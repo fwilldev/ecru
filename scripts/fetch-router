@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+// Downloads the pinned ai-media-router release for a target triple, verifies its
+// SHA256 against scripts/router.lock.json and installs it as a Tauri sidecar.
+// Usage: node scripts/fetch-router [target-triple]   (default: rustc host triple)
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const lock = JSON.parse(readFileSync(join(root, "scripts", "router.lock.json"), "utf8"));
+
+const target =
+  process.argv[2] ??
+  execFileSync("rustc", ["-vV"], { encoding: "utf8" }).match(/^host: (.+)$/m)?.[1];
+const entry = lock.targets[target];
+if (!entry) {
+  console.error(`fetch-router: no pinned asset for target "${target}". Known: ${Object.keys(lock.targets).join(", ")}`);
+  process.exit(1);
+}
+
+const url = `${lock.baseUrl}/${lock.version}/${entry.asset}`;
+console.log(`fetch-router: ${url}`);
+const res = await fetch(url);
+if (!res.ok) {
+  console.error(`fetch-router: download failed with HTTP ${res.status}`);
+  process.exit(1);
+}
+const data = Buffer.from(await res.arrayBuffer());
+const actual = createHash("sha256").update(data).digest("hex");
+if (actual !== entry.sha256) {
+  console.error(`fetch-router: checksum mismatch for ${entry.asset}\n  expected ${entry.sha256}\n  actual   ${actual}`);
+  process.exit(1);
+}
+
+const exe = target.includes("windows") ? ".exe" : "";
+const work = mkdtempSync(join(tmpdir(), "ecru-router-"));
+try {
+  const archive = join(work, entry.asset);
+  writeFileSync(archive, data);
+  if (entry.asset.endsWith(".zip") && process.platform !== "win32") {
+    execFileSync("unzip", ["-q", archive, "-d", work]);
+  } else {
+    // bsdtar (macOS, Windows 10+) also extracts zip archives.
+    execFileSync("tar", ["-xf", archive, "-C", work]);
+  }
+  const stem = entry.asset.replace(/\.(tar\.gz|zip)$/, "");
+  const outDir = join(root, "src-tauri", "binaries");
+  const out = join(outDir, `ai-media-router-${target}${exe}`);
+  mkdirSync(outDir, { recursive: true });
+  copyFileSync(join(work, stem, `ai-media-router${exe}`), out);
+  chmodSync(out, 0o755);
+  console.log(`fetch-router: verified ${lock.version} -> ${out}`);
+} finally {
+  rmSync(work, { recursive: true, force: true });
+}

@@ -1,0 +1,26 @@
+{
+  "version": "v0.1.0",
+  "baseUrl": "https://github.com/jutsuhq/ai-media-router/releases/download",
+  "targets": {
+    "aarch64-apple-darwin": {
+      "asset": "ai-media-router-v0.1.0-aarch64-apple-darwin.tar.gz",
+      "sha256": "316dfea3d7deee2d87f82bdf9460c3818b8b385fd47ddecaf43955c20f5c1211"
+    },
+    "x86_64-apple-darwin": {
+      "asset": "ai-media-router-v0.1.0-x86_64-apple-darwin.tar.gz",
+      "sha256": "c206ce791b6bd13fbb0bc5af66c030af3b6f2d923b0a234516939e40790419a6"
+    },
+    "aarch64-unknown-linux-gnu": {
+      "asset": "ai-media-router-v0.1.0-aarch64-unknown-linux-gnu.tar.gz",
+      "sha256": "0b74e3f3c69256a4eba5264a994ab4a3d34ba85188d17467f76d6f440877e275"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "asset": "ai-media-router-v0.1.0-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "cc4e141f2715427d2ffe008a4892ddfad9afaed25c3711496d1bc633ef31c4ae"
+    },
+    "x86_64-pc-windows-msvc": {
+      "asset": "ai-media-router-v0.1.0-x86_64-pc-windows-msvc.zip",
+      "sha256": "c0942c838c17e54564fe78484e2b620008f0acb025bf3594d5744fa127c4bec9"
+    }
+  }
+}
