@@ -51,7 +51,7 @@ pub struct Config {
     pub binary: PathBuf,
     pub home: PathBuf,
     pub log_file: PathBuf,
-    /// Removed from the inherited environment so only Ecru's key store feeds the router.
+    /// Env vars stripped before spawn, so a shell-profile key cannot override the key store.
     pub clear_env: Vec<String>,
     /// Evaluated on every (re)start, so key changes apply after `restart()`.
     pub env: EnvFn,
