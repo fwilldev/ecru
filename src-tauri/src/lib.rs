@@ -7,8 +7,10 @@ mod sidecar;
 
 use std::{path::PathBuf, sync::Arc};
 
+use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 struct Core {
     keys: Arc<keys::KeyStore>,
@@ -17,6 +19,7 @@ struct Core {
     http: reqwest::Client,
     media: media::MediaCache,
     log_dir: PathBuf,
+    pending_update: tokio::sync::Mutex<Option<Update>>,
     // Held for the app's lifetime; later phases query it.
     _db: std::sync::Mutex<rusqlite::Connection>,
 }
@@ -95,6 +98,89 @@ async fn export_diagnostics(app: AppHandle) -> Result<String, String> {
     .map_err(|e| format!("cannot write {}: {e}", out.display()))?;
     log::info!("diagnostics exported to {}", out.display());
     Ok(out.to_string_lossy().into_owned())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppInfo {
+    version: String,
+    commit: &'static str,
+    channel: &'static str,
+}
+
+/// `ECRU_COMMIT` and `ECRU_CHANNEL` are set by `scripts/release-dev` (or CI) at build time;
+/// the update endpoint comes from the channel's config overlay, so local builds have none.
+#[tauri::command]
+fn app_info(app: AppHandle) -> AppInfo {
+    AppInfo {
+        version: app.package_info().version.to_string(),
+        commit: option_env!("ECRU_COMMIT").unwrap_or("unknown"),
+        channel: option_env!("ECRU_CHANNEL").unwrap_or("local"),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateInfo {
+    version: String,
+    notes: Option<String>,
+    date: Option<String>,
+}
+
+#[tauri::command]
+async fn update_check(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
+    let result = app
+        .updater_builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .build()
+        .map_err(|e| e.to_string())?
+        .check()
+        .await
+        .map_err(|e| e.to_string());
+    let update = match result {
+        Ok(u) => u,
+        Err(e) => {
+            log::warn!("update check failed: {e}");
+            return Err(e);
+        }
+    };
+    let info = update.as_ref().map(|u| UpdateInfo {
+        version: u.version.clone(),
+        notes: u.body.clone(),
+        date: u.date.map(|d| d.to_string()),
+    });
+    match &info {
+        Some(i) => log::info!("update available: {}", i.version),
+        None => log::info!("update check: up to date"),
+    }
+    *app.state::<Core>().pending_update.lock().await = update;
+    Ok(info)
+}
+
+/// Downloads (signature-verified by the plugin), installs and relaunches.
+#[tauri::command]
+async fn update_install(app: AppHandle) -> Result<(), String> {
+    let core = app.state::<Core>();
+    let update = core
+        .pending_update
+        .lock()
+        .await
+        .take()
+        .ok_or("no update pending; check for updates first")?;
+    let bytes = update
+        .download(|_, _| {}, || {})
+        .await
+        .map_err(|e| e.to_string())?;
+    log::info!("update {} downloaded; installing", update.version);
+    // The NSIS installer exits this process right away and must be able to replace the sidecar.
+    if cfg!(windows) {
+        core.sidecar.stop().await;
+    }
+    update.install(bytes).map_err(|e| {
+        log::error!("update install failed: {e}");
+        e.to_string()
+    })?;
+    app.restart();
 }
 
 /// The bundled sidecar sits next to the main executable (Tauri strips the target triple).
@@ -178,6 +264,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         http: reqwest::Client::new(),
         media: media::MediaCache::default(),
         log_dir,
+        pending_update: tokio::sync::Mutex::new(None),
         _db: std::sync::Mutex::new(db),
     });
     Ok(())
@@ -207,6 +294,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(log)
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(setup)
         .register_asynchronous_uri_scheme_protocol("media", |ctx, req, responder| {
             let app = ctx.app_handle().clone();
@@ -223,7 +311,10 @@ pub fn run() {
             key_set,
             key_delete,
             ffmpeg_status,
-            export_diagnostics
+            export_diagnostics,
+            app_info,
+            update_check,
+            update_install
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

@@ -15,7 +15,8 @@
       "restarting": "restarting",
       "failed": "failed",
       "stopped": "stopped"
-    }
+    },
+    "backup": "The router was updated. Your previous router data was backed up to {{path}}"
   },
   "ffmpeg": {
     "found": "ffmpeg found: {{version}}",
@@ -30,5 +31,19 @@
     "export": "Export diagnostics",
     "saved": "Diagnostics saved to {{path}}",
     "failed": "Export failed: {{error}}"
+  },
+  "about": {
+    "title": "About",
+    "version": "Version {{version}}",
+    "commit": "Commit {{commit}}",
+    "channel": "Channel {{channel}}",
+    "check": "Check for updates",
+    "checking": "Checking for updates…",
+    "upToDate": "Ecru is up to date.",
+    "available": "Version {{version}} is available.",
+    "install": "Install and restart",
+    "installing": "Installing update…",
+    "unreachable": "Update server not reachable. Ecru works normally; try again later.",
+    "failed": "Update failed: {{error}}"
   }
 }

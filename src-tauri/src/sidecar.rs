@@ -43,6 +43,8 @@ pub struct RouterStatus {
     pub port: Option<u16>,
     pub version: Option<String>,
     pub error: Option<String>,
+    /// Where the router home was backed up before this router version first ran.
+    pub backup: Option<String>,
 }
 
 pub type EnvFn = Box<dyn Fn() -> Vec<(String, String)> + Send + Sync>;
@@ -76,6 +78,7 @@ impl Sidecar {
             port: None,
             version: None,
             error: None,
+            backup: None,
         });
         let (ctl, ctl_rx) = mpsc::unbounded_channel();
         let task = tokio::spawn(supervise(cfg, status_tx, ctl_rx));
@@ -123,6 +126,25 @@ async fn supervise(
     mut ctl: mpsc::UnboundedReceiver<Ctl>,
 ) {
     let version = read_version(&cfg.binary).await;
+    kill_stale(&cfg.home).await;
+    let backup = match backup_on_version_change(&cfg.home, version.as_deref()) {
+        Ok(b) => b.map(|p| p.to_string_lossy().into_owned()),
+        Err(e) => {
+            let error = format!(
+                "router version changed but backing up {} failed: {e}; not starting it",
+                cfg.home.display()
+            );
+            log::error!("{error}");
+            status.send_replace(RouterStatus {
+                state: State::Failed,
+                port: None,
+                version,
+                error: Some(error),
+                backup: None,
+            });
+            return;
+        }
+    };
     let set = |state, port, error: Option<String>| {
         if let Some(e) = &error {
             log::warn!("router {state:?}: {e}");
@@ -134,9 +156,9 @@ async fn supervise(
             port,
             version: version.clone(),
             error,
+            backup: backup.clone(),
         });
     };
-    kill_stale(&cfg.home).await;
     let mut crashes = 0u32;
 
     loop {
@@ -214,6 +236,62 @@ async fn supervise(
             },
         }
     }
+}
+
+/// The router has no DB migrations yet, so a new pinned version must never touch the only copy
+/// of an older home. Copies `<home>` to `<home>-backups/<old>-<unix time>` when the version
+/// recorded in `<home>/ecru-router.version` differs (or is missing for a non-empty home).
+fn backup_on_version_change(
+    home: &std::path::Path,
+    version: Option<&str>,
+) -> std::io::Result<Option<PathBuf>> {
+    let Some(version) = version else {
+        return Ok(None);
+    };
+    let marker = home.join("ecru-router.version");
+    let old = std::fs::read_to_string(&marker).ok();
+    let mut backup = None;
+    if old.as_deref().map(str::trim) != Some(version) && dir_has_entries(home) {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or_default();
+        let mut dest = home.as_os_str().to_owned();
+        dest.push("-backups");
+        let dest = PathBuf::from(dest).join(format!(
+            "{}-{stamp}",
+            old.as_deref().map_or("unknown", str::trim)
+        ));
+        copy_dir(home, &dest)?;
+        log::warn!(
+            "router version changed ({} -> {version}); backed up {} to {}",
+            old.as_deref().map_or("unknown", str::trim),
+            home.display(),
+            dest.display()
+        );
+        backup = Some(dest);
+    }
+    std::fs::create_dir_all(home)?;
+    std::fs::write(&marker, version)?;
+    Ok(backup)
+}
+
+fn dir_has_entries(dir: &std::path::Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|mut d| d.next().is_some())
+}
+
+fn copy_dir(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let to = dst.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir(&entry.path(), &to)?;
+        } else {
+            std::fs::copy(entry.path(), to)?;
+        }
+    }
+    Ok(())
 }
 
 async fn read_version(binary: &PathBuf) -> Option<String> {
@@ -415,6 +493,49 @@ mod tests {
             path.display()
         );
         path
+    }
+
+    #[test]
+    fn backs_up_home_only_when_router_version_changes() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().join("router");
+        let backups = tmp.path().join("router-backups");
+
+        assert_eq!(
+            backup_on_version_change(&home, Some("0.1.0")).unwrap(),
+            None
+        );
+        std::fs::create_dir_all(home.join("db")).unwrap();
+        std::fs::write(home.join("db/lib.sqlite"), "v1").unwrap();
+        assert_eq!(
+            backup_on_version_change(&home, Some("0.1.0")).unwrap(),
+            None
+        );
+        assert!(!backups.exists());
+
+        let dest = backup_on_version_change(&home, Some("0.2.0"))
+            .unwrap()
+            .unwrap();
+        assert!(dest.starts_with(&backups));
+        assert!(
+            dest.file_name()
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .starts_with("0.1.0-")
+        );
+        assert_eq!(
+            std::fs::read_to_string(dest.join("db/lib.sqlite")).unwrap(),
+            "v1"
+        );
+        assert_eq!(
+            std::fs::read_to_string(home.join("ecru-router.version")).unwrap(),
+            "0.2.0"
+        );
+        assert_eq!(
+            backup_on_version_change(&home, Some("0.2.0")).unwrap(),
+            None
+        );
     }
 
     async fn wait_for(rx: &mut watch::Receiver<RouterStatus>, state: State) -> RouterStatus {

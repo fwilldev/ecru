@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import About from "./features/about/About";
 import {
   exportDiagnostics,
   ffmpegStatus,
@@ -46,6 +47,7 @@ export default function App() {
           </p>
         )}
         {router?.error && <p>{router.error}</p>}
+        {router?.backup && <p>{t("router.backup", { path: router.backup })}</p>}
       </header>
       <section>
         <h2>{t("placeholder.title")}</h2>
@@ -67,6 +69,7 @@ export default function App() {
         </button>
         {diagnostics && <p>{diagnostics}</p>}
       </section>
+      <About />
     </main>
   );
 }
