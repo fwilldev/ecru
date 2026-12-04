@@ -90,7 +90,15 @@ function loadEnv(name, required) {
 const ts = (...a) => read("tailscale", ["--socket=/var/run/tailscaled.socket", ...a]);
 
 // ---------------------------------------------------------------- pre-flight
-const updaterEnv = loadEnv("updater.env", true);
+const updaterFile = loadEnv("updater.env", true);
+// `tauri build` only reads TAURI_SIGNING_PRIVATE_KEY (path or content), not the _PATH variant.
+const updaterEnv = {
+  TAURI_SIGNING_PRIVATE_KEY: readFileSync(
+    updaterFile.TAURI_SIGNING_PRIVATE_KEY_PATH ?? join(secrets, "updater.key"),
+    "utf8",
+  ).trim(),
+  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: updaterFile.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? "",
+};
 const signingEnv = loadEnv("signing.env", false);
 const winEnv = loadEnv("windows.env", false);
 const signingVars = [
