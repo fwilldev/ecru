@@ -1,0 +1,111 @@
+/*
+ * Ecru design tokens (handover section H). The only file allowed to contain raw color values;
+ * `pnpm lint` fails on hex colors anywhere else in src/.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Palette */
+  --bg-0: #010736;
+  --bg-1: #0d1c42;
+  --bg-2: #22396f;
+  --fg: #fcf1d0;
+  --fg-2: rgb(252 241 208 / 0.72);
+  --fg-3: rgb(252 241 208 / 0.6);
+  --fg-disabled: rgb(252 241 208 / 0.4);
+  --line: #22396f;
+  --line-strong: rgb(252 241 208 / 0.24);
+  /* Text on cream surfaces (primary button, filled labels). */
+  --on-fg: #010736;
+
+  /* Cream alpha steps for subtle fills, threads and grids. */
+  --fg-a04: rgb(252 241 208 / 0.04);
+  --fg-a08: rgb(252 241 208 / 0.08);
+  --fg-a12: rgb(252 241 208 / 0.12);
+  --fg-a16: rgb(252 241 208 / 0.16);
+  --fg-a32: rgb(252 241 208 / 0.32);
+  --fg-a88: rgb(252 241 208 / 0.88);
+  /* Navy scrim behind dialogs. */
+  --scrim: rgb(1 7 54 / 0.72);
+
+  /* Status: only for status, always paired with an icon or text. */
+  --ok: #7fd1a8;
+  --warn: #f2c46d;
+  --err: #f28b82;
+  --info: #8fb3ff;
+  --err-a12: rgb(242 139 130 / 0.12);
+  --err-a40: rgb(242 139 130 / 0.4);
+
+  /* Typography */
+  --font-ui: "Archivo Variable", "Archivo", system-ui, sans-serif;
+  --font-display: "Archivo Variable", "Archivo", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --stretch-ui: 100%;
+  --stretch-semi: 112.5%;
+  --stretch-expanded: 125%;
+  --tracking-label: 0.06em;
+
+  --text-label: 11px;
+  --lh-label: 16px;
+  --text-meta: 12px;
+  --lh-meta: 16px;
+  --text-base: 13px;
+  --lh-base: 20px;
+  --text-strong: 14px;
+  --lh-strong: 20px;
+  --text-panel: 16px;
+  --lh-panel: 24px;
+  --text-page: 20px;
+  --lh-page: 28px;
+  --text-big: 32px;
+  --lh-big: 40px;
+  --text-micro: 10px;
+  --lh-micro: 14px;
+
+  /* Spacing: 4 px grid */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+
+  /* Control sizes */
+  --ctl-h: 28px;
+  --ctl-h-sm: 24px;
+  --ctl-h-lg: 40px;
+  --icon: 16px;
+  --icon-sm: 14px;
+  --topbar-h: 48px;
+  --panel-head-h: 44px;
+
+  /* Radii: controls max 2 px, panels and cards 0 */
+  --r-0: 0;
+  --r-ctl: 2px;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 160ms;
+  --dur-slow: 200ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Z layers */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-titlebar: 100;
+  --z-popover: 400;
+  --z-overlay: 500;
+  --z-dialog: 600;
+  --z-palette: 700;
+  --z-toast: 800;
+  --z-tooltip: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}

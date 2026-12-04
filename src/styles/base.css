@@ -1,15 +1,175 @@
-/* Placeholder until the design tokens land in Phase 1d. */
-:root {
-  color-scheme: dark;
-  background: #010736;
-  color: #fcf1d0;
-  font-family: system-ui, sans-serif;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
 }
 
 body {
+  background: var(--bg-0);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  line-height: var(--lh-base);
+  font-stretch: var(--stretch-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
   margin: 0;
 }
 
-.shell {
-  padding: 2rem;
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+input,
+textarea,
+[data-selectable] {
+  user-select: text;
+}
+
+::selection {
+  background: var(--bg-2);
+  color: var(--fg);
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 1px solid var(--fg);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bg-2);
+}
+
+/* Lucide icons: 1.5 stroke with square ends. CSS beats the SVG presentation attributes. */
+svg.lucide {
+  flex: none;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+/* Type scale */
+.t-label {
+  font-family: var(--font-display);
+  font-size: var(--text-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+  font-stretch: var(--stretch-expanded);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--fg-2);
+}
+
+.t-meta {
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+}
+
+.t-strong {
+  font-size: var(--text-strong);
+  line-height: var(--lh-strong);
+  font-weight: 500;
+}
+
+.t-panel {
+  font-family: var(--font-display);
+  font-size: var(--text-panel);
+  line-height: var(--lh-panel);
+  font-weight: 600;
+  font-stretch: var(--stretch-semi);
+}
+
+.t-page {
+  font-family: var(--font-display);
+  font-size: var(--text-page);
+  line-height: var(--lh-page);
+  font-weight: 600;
+  font-stretch: var(--stretch-expanded);
+}
+
+.t-big {
+  font-family: var(--font-display);
+  font-size: var(--text-big);
+  line-height: var(--lh-big);
+  font-weight: 600;
+  font-stretch: var(--stretch-expanded);
+}
+
+.t-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  line-height: var(--lh-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.fg-2 {
+  color: var(--fg-2);
+}
+
+.fg-3 {
+  color: var(--fg-3);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Forced focus ring for the component overview. */
+.is-focus {
+  outline: 1px solid var(--fg);
+  outline-offset: 2px;
 }
