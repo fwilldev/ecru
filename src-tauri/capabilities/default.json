@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window",
+  "description": "Main window: events only. App commands are the Rust core's own; no fs, shell, http or log plugin access.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:event:default"]
 }

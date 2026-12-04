@@ -6,5 +6,29 @@
   "placeholder": {
     "title": "Studio",
     "body": "Nothing here yet. The studio arrives in a later phase."
+  },
+  "router": {
+    "label": "Router {{version}}: {{state}} (port {{port}})",
+    "state": {
+      "starting": "starting",
+      "healthy": "healthy",
+      "restarting": "restarting",
+      "failed": "failed",
+      "stopped": "stopped"
+    }
+  },
+  "ffmpeg": {
+    "found": "ffmpeg found: {{version}}",
+    "missing": "ffmpeg not found. Generations work without it, but media tools and video previews need ffmpeg and ffprobe.",
+    "hint": {
+      "macos": "Install it with Homebrew: brew install ffmpeg, then restart Ecru.",
+      "windows": "Install it with winget: winget install Gyan.FFmpeg, then restart Ecru.",
+      "linux": "Install ffmpeg with your package manager (e.g. sudo apt install ffmpeg), then restart Ecru."
+    }
+  },
+  "diagnostics": {
+    "export": "Export diagnostics",
+    "saved": "Diagnostics saved to {{path}}",
+    "failed": "Export failed: {{error}}"
   }
 }
