@@ -8,6 +8,11 @@ import "./styles/base.css";
 import "./components/components.css";
 import "./shell/shell.css";
 import App from "./App";
+import { checkForUpdate } from "./features/about/update";
+import { inTauri } from "./shell/window-controls";
+
+// Fire and forget: the result only surfaces as a top bar notice, never blocks startup.
+if (inTauri) void checkForUpdate({ silent: true });
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

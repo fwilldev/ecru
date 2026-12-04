@@ -1,46 +1,19 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, RefreshCw } from "lucide-react";
-import { Button, Section } from "../../components";
-import { appInfo, updateCheck, updateInstall, type AppInfo, type UpdateInfo } from "../../core";
+import { Button, Section, Tooltip } from "../../components";
+import { appInfo, type AppInfo } from "../../core";
 import { inTauri } from "../../shell/window-controls";
-
-type Phase =
-  | { kind: "idle" }
-  | { kind: "checking" }
-  | { kind: "upToDate" }
-  | { kind: "available"; update: UpdateInfo }
-  | { kind: "installing" }
-  | { kind: "unreachable" }
-  | { kind: "failed"; error: string };
+import { checkForUpdate, installUpdate, useUpdatePhase } from "./update";
 
 export function AboutSection() {
   const { t } = useTranslation();
   const [info, setInfo] = useState<AppInfo | null>(null);
-  const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  const phase = useUpdatePhase();
 
   useEffect(() => {
-    if (!inTauri) return;
-    appInfo().then(setInfo, () => undefined);
-    // Silent on failure: an unreachable update server must never block or nag.
-    updateCheck().then(
-      (update) => update && setPhase({ kind: "available", update }),
-      () => undefined,
-    );
+    if (inTauri) appInfo().then(setInfo, () => undefined);
   }, []);
-
-  const check = () => {
-    setPhase({ kind: "checking" });
-    updateCheck().then(
-      (update) => setPhase(update ? { kind: "available", update } : { kind: "upToDate" }),
-      () => setPhase({ kind: "unreachable" }),
-    );
-  };
-
-  const install = () => {
-    setPhase({ kind: "installing" });
-    updateInstall().catch((err: unknown) => setPhase({ kind: "failed", error: String(err) }));
-  };
 
   const rows = info
     ? ([
@@ -75,7 +48,7 @@ export function AboutSection() {
             variant="primary"
             icon={<Download />}
             loading={phase.kind === "installing"}
-            onClick={install}
+            onClick={() => void installUpdate()}
           >
             {t("about.install")}
           </Button>
@@ -84,12 +57,38 @@ export function AboutSection() {
             icon={<RefreshCw />}
             loading={phase.kind === "checking"}
             disabled={!inTauri}
-            onClick={check}
+            onClick={() => void checkForUpdate()}
           >
             {t("about.check")}
           </Button>
         )}
       </div>
     </Section>
+  );
+}
+
+/** Unobtrusive top bar notice; renders only once an update is known. */
+export function UpdateNotice() {
+  const { t } = useTranslation();
+  const phase = useUpdatePhase();
+  if (phase.kind !== "available" && phase.kind !== "installing") return null;
+  return (
+    <Tooltip
+      content={
+        phase.kind === "available"
+          ? t("about.available", { version: phase.update.version })
+          : t("about.installing")
+      }
+    >
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={<Download />}
+        loading={phase.kind === "installing"}
+        onClick={() => void installUpdate()}
+      >
+        {t("about.install")}
+      </Button>
+    </Tooltip>
   );
 }

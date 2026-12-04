@@ -16,6 +16,7 @@ import {
   toast,
   type Tone,
 } from "../components";
+import { UpdateNotice } from "../features/about/About";
 import { platform } from "../shortcuts/registry";
 import { TABS, navigate, type Route } from "./routes";
 import { WindowControls, inTauri } from "./window-controls";
@@ -102,6 +103,8 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
         <span className="cmdk-text">{t("palette.trigger")}</span>
         <Kbd shortcut="palette" />
       </button>
+
+      <UpdateNotice />
 
       <Tooltip content={t("spend.hint")}>
         <div className="tb-stat" tabIndex={0}>
