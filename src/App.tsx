@@ -1,72 +1,61 @@
-import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
-import {
-  exportDiagnostics,
-  ffmpegStatus,
-  onRouterStatus,
-  routerStatus,
-  type FfmpegStatus,
-  type RouterStatus,
-} from "./core";
+import { Suspense, lazy, useState, type ComponentType } from "react";
+import { Toaster, TooltipProvider } from "./components";
+import { useShortcut } from "./shortcuts/registry";
+import { CommandPalette } from "./shell/command-palette";
+import { LibraryPage, LorasPage, ReferencesPage, StudioPage, ToolsPage } from "./shell/pages";
+import { navigate, useRoute, type Route } from "./shell/routes";
+import { SettingsPage } from "./shell/settings-page";
+import { ShortcutsDialog } from "./shell/shortcuts-dialog";
+import { TopBar } from "./shell/topbar";
+
+// Dev-only route; the import is dropped from production bundles.
+const DevComponents = import.meta.env.DEV
+  ? lazy(() => import("./features/dev-components/components-page"))
+  : () => null;
+
+const PAGES: Record<Route, ComponentType> = {
+  studio: StudioPage,
+  library: LibraryPage,
+  tools: ToolsPage,
+  references: ReferencesPage,
+  loras: LorasPage,
+  settings: SettingsPage,
+  "dev/components": DevComponents,
+};
 
 export default function App() {
-  const { t } = useTranslation();
-  const [router, setRouter] = useState<RouterStatus | null>(null);
-  const [ffmpeg, setFfmpeg] = useState<FfmpegStatus | null>(null);
-  const [diagnostics, setDiagnostics] = useState<string | null>(null);
+  const route = useRoute();
+  const [palette, setPalette] = useState(false);
+  const [help, setHelp] = useState(false);
 
-  useEffect(() => {
-    const unlisten = onRouterStatus(setRouter);
-    void routerStatus().then(setRouter);
-    void ffmpegStatus().then(setFfmpeg);
-    return () => void unlisten.then((u) => u());
-  }, []);
+  useShortcut("palette", () => setPalette((o) => !o));
+  useShortcut("help", () => setHelp(true), !palette);
+  useShortcut("settings", () => navigate("settings"));
+  useShortcut("nav.studio", () => navigate("studio"));
+  useShortcut("nav.library", () => navigate("library"));
+  useShortcut("nav.tools", () => navigate("tools"));
+  useShortcut("nav.references", () => navigate("references"));
+  useShortcut("nav.loras", () => navigate("loras"));
 
-  const exportDiag = () =>
-    exportDiagnostics().then(
-      (path) => setDiagnostics(t("diagnostics.saved", { path })),
-      (err: unknown) => setDiagnostics(t("diagnostics.failed", { error: String(err) })),
-    );
-
-  const platform =
-    ffmpeg?.platform === "macos" || ffmpeg?.platform === "windows" ? ffmpeg.platform : "linux";
-
+  const Page = PAGES[route];
   return (
-    <main className="shell">
-      <header>
-        <h1>{t("app.name")}</h1>
-        <p>{t("app.tagline")}</p>
-        {router && (
-          <p role="status">
-            {t("router.label", {
-              state: t(`router.state.${router.state}`),
-              version: router.version ?? "?",
-              port: router.port ?? "-",
-            })}
-          </p>
-        )}
-        {router?.error && <p>{router.error}</p>}
-      </header>
-      <section>
-        <h2>{t("placeholder.title")}</h2>
-        <p>{t("placeholder.body")}</p>
-      </section>
-      {ffmpeg && (
-        <section>
-          <p>
-            {ffmpeg.ffmpeg && ffmpeg.ffprobe
-              ? t("ffmpeg.found", { version: ffmpeg.ffmpeg.version })
-              : t("ffmpeg.missing")}
-          </p>
-          {!(ffmpeg.ffmpeg && ffmpeg.ffprobe) && <p>{t(`ffmpeg.hint.${platform}`)}</p>}
-        </section>
-      )}
-      <section>
-        <button type="button" onClick={() => void exportDiag()}>
-          {t("diagnostics.export")}
-        </button>
-        {diagnostics && <p>{diagnostics}</p>}
-      </section>
-    </main>
+    <TooltipProvider>
+      <Toaster>
+        <div className="app">
+          <TopBar route={route} onPalette={() => setPalette(true)} />
+          <main className="app-main">
+            <Suspense>
+              <Page />
+            </Suspense>
+          </main>
+        </div>
+        <CommandPalette
+          open={palette}
+          onOpenChange={setPalette}
+          onShortcuts={() => setHelp(true)}
+        />
+        <ShortcutsDialog open={help} onOpenChange={setHelp} />
+      </Toaster>
+    </TooltipProvider>
   );
 }

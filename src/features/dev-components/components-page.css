@@ -1,0 +1,108 @@
+.dc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-8) var(--sp-12);
+}
+.dc-group > .t-label {
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--line);
+}
+.dc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--sp-6) var(--sp-6);
+  margin-top: var(--sp-6);
+}
+.dc-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.dc-wide {
+  grid-column: 1 / -1;
+}
+.dc-demo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.dc-demo > .input,
+.dc-demo > .textarea,
+.dc-demo > .select-trigger,
+.dc-demo > .field,
+.dc-demo > .slider-row,
+.dc-demo > .model-card,
+.dc-demo > .dc-stack,
+.dc-demo > div[role="tablist"],
+.dc-demo > div:has(> .tabs-list) {
+  align-self: stretch;
+}
+.dc-row {
+  display: grid;
+  grid-template-columns: 80px repeat(6, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--sp-4);
+}
+.dc-rowlabel {
+  padding-bottom: 6px;
+}
+.dc-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.dc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.dc-swatch {
+  display: block;
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--line);
+}
+.dc-picker {
+  width: 384px;
+}
+.dc-context {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 72px;
+  border: 1px dashed var(--line-strong);
+  color: var(--fg-3);
+}
+.dc-skel {
+  display: grid;
+  grid-template-columns: 96px 240px;
+  gap: var(--sp-3);
+}
+.dc-scroll {
+  width: 100%;
+  height: 120px;
+  border: 1px solid var(--line);
+}
+.dc-scroll-inner {
+  padding: var(--sp-1) 0;
+}
+.dc-scroll-row {
+  padding: var(--sp-1) var(--sp-3);
+}
+.dc-panel {
+  width: 400px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+}
+.dc-empty {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--bg-0);
+}

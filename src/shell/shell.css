@@ -1,0 +1,321 @@
+.app {
+  display: grid;
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+  height: 100vh;
+  min-width: 960px;
+}
+.app-main {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Top bar / title bar ---------- */
+.topbar {
+  position: relative;
+  z-index: var(--z-titlebar);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: 0 var(--sp-3) 0 var(--sp-4);
+  background: var(--bg-0);
+  border-bottom: 1px solid var(--line);
+}
+/* Room for the native macOS traffic lights (overlay title bar, positioned in tauri.macos.conf.json). */
+.topbar[data-platform="macos"] {
+  padding-left: 84px;
+}
+/* Native-looking controls sit flush right on Windows/Linux. */
+.topbar[data-platform="windows"],
+.topbar[data-platform="linux"] {
+  padding-right: 0;
+}
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: var(--lh-base);
+  font-weight: 700;
+  font-stretch: var(--stretch-expanded);
+  letter-spacing: 0.14em;
+}
+.project {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--ctl-h);
+  max-width: 200px;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.project span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.project svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: var(--fg-3);
+}
+.project:hover,
+.project[data-state="open"] {
+  border-color: var(--line-strong);
+}
+.tabs {
+  display: flex;
+  align-self: stretch;
+  margin-left: var(--sp-2);
+}
+.tab {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  margin-bottom: -1px;
+  font-family: var(--font-display);
+  font-size: var(--text-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+  font-stretch: var(--stretch-expanded);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fg-3);
+  border-bottom: 1px solid transparent;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.tab:hover {
+  color: var(--fg);
+}
+.tab[aria-current="page"] {
+  color: var(--fg);
+  border-bottom-color: var(--fg);
+}
+.tab:focus-visible {
+  outline-offset: -4px;
+}
+.spacer {
+  flex: 1;
+  align-self: stretch;
+}
+.cmdk-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 280px;
+  min-width: 0;
+  flex-shrink: 1;
+  height: var(--ctl-h);
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  color: var(--fg-3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.cmdk-trigger:hover {
+  border-color: var(--line-strong);
+  color: var(--fg-2);
+}
+.cmdk-trigger svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+.cmdk-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmdk-trigger .kbd-group {
+  margin-left: auto;
+}
+.tb-stat {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 20px;
+  padding-left: var(--sp-4);
+  border-left: 1px solid var(--line);
+  white-space: nowrap;
+}
+.tb-stat:focus-visible {
+  outline-offset: 4px;
+}
+
+.winctl {
+  display: flex;
+  align-self: stretch;
+  margin-left: calc(var(--sp-1) * -1);
+}
+.winctl button {
+  width: 46px;
+  display: grid;
+  place-items: center;
+  color: var(--fg-2);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.winctl button:hover {
+  background: var(--bg-2);
+  color: var(--fg);
+}
+.winctl button svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+.winctl .winctl-close:hover {
+  background: var(--err);
+  color: var(--on-fg);
+}
+.winctl button:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (max-width: 1360px) {
+  .cmdk-trigger {
+    width: auto;
+  }
+  .cmdk-text,
+  .tb-hide-narrow {
+    display: none;
+  }
+}
+
+/* ---------- Pages ---------- */
+.page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.page-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.page-body.scroll-root {
+  display: block;
+}
+
+.studio {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.composer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-1);
+  border-right: 1px solid var(--line);
+}
+.composer .empty {
+  flex: 1;
+}
+.timeline {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+/* Fine grid behind the timeline: 1 px lines every 24 px, stronger every 120 px. */
+.timeline-canvas {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  background-color: var(--bg-0);
+  background-image:
+    linear-gradient(var(--fg-a04) 1px, transparent 1px),
+    linear-gradient(90deg, var(--fg-a04) 1px, transparent 1px),
+    linear-gradient(var(--fg-a08) 1px, transparent 1px),
+    linear-gradient(90deg, var(--fg-a08) 1px, transparent 1px);
+  background-size:
+    24px 24px,
+    24px 24px,
+    120px 120px,
+    120px 120px;
+  background-position: -1px -1px;
+}
+.timeline-canvas .empty-mark {
+  background: var(--bg-0);
+}
+
+.settings-col {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-6) var(--sp-12);
+}
+.settings-col .section {
+  padding-left: 0;
+  padding-right: 0;
+}
+.settings-col .empty {
+  align-items: flex-start;
+  justify-content: flex-start;
+  flex-direction: row;
+  text-align: left;
+  padding: var(--sp-2) 0 0;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-6);
+}
+
+/* ---------- Command palette ---------- */
+.palette {
+  position: fixed;
+  top: 18vh;
+  left: 50%;
+  z-index: var(--z-palette);
+  width: min(600px, calc(100vw - var(--sp-12)));
+  background: var(--bg-1);
+  border: 1px solid var(--line-strong);
+  transform: translateX(-50%);
+  animation: ecru-rise-in var(--dur-base) var(--ease-out);
+}
+.palette .cmd-input {
+  height: 48px;
+  padding: 0 var(--sp-3) 0 var(--sp-4);
+}
+.palette .cmd-input input {
+  font-size: var(--text-strong);
+}
+.palette .cmd-list {
+  max-height: min(400px, 50vh);
+}
+
+/* ---------- Shortcuts overview ---------- */
+.shortcut-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-6);
+}
+.shortcut-list {
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shortcut-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  height: 32px;
+  border-bottom: 1px solid var(--line);
+}

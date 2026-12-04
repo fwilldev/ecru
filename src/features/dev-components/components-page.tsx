@@ -1,0 +1,707 @@
+import { useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  Copy,
+  Download,
+  Film,
+  Image,
+  ImagePlus,
+  Images,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Trash2,
+  WandSparkles,
+  Wrench,
+} from "lucide-react";
+import {
+  Badge,
+  Button,
+  Checkbox,
+  ContentLabel,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+  Dialog,
+  DialogClose,
+  EmptyState,
+  Field,
+  IconButton,
+  Input,
+  Kbd,
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuItem,
+  MenuLabel,
+  MenuSeparator,
+  MenuTrigger,
+  ModelPicker,
+  PanelHeader,
+  Popover,
+  RadioGroup,
+  ScrollArea,
+  Section,
+  Segmented,
+  Select,
+  Skeleton,
+  Slider,
+  StatusDot,
+  Switch,
+  Tabs,
+  Tag,
+  Textarea,
+  ToastPreview,
+  Tooltip,
+  toast,
+  type ModelOption,
+} from "../../components";
+import "./components-page.css";
+
+// Sample catalog data for the overview only; names are props, not UI copy.
+const MODELS: ModelOption[] = [
+  {
+    id: "wan-2.5-i2v",
+    name: "Wan 2.5 I2V",
+    family: "Wan",
+    mark: "WAN",
+    sub: "image to video · up to 10 s",
+    providers: [
+      { id: "spicy", name: "SpicyAPI", price: "$0.050/s", content: "permissive", cheapest: true },
+      { id: "nano", name: "NanoGPT", price: "$0.056/s", content: "filtered" },
+      { id: "or", name: "OpenRouter", price: "$0.060/s", content: "filtered" },
+    ],
+  },
+  {
+    id: "kling-2.5",
+    name: "Kling 2.5 Turbo Pro",
+    family: "Kling",
+    mark: "KL",
+    sub: "image to video · 5 or 10 s",
+    providers: [{ id: "spicy", name: "SpicyAPI", price: "$0.070/s", content: "filtered" }],
+  },
+  {
+    id: "seedream-4",
+    name: "Seedream 4",
+    family: "Seedream",
+    mark: "SD",
+    sub: "text to image · up to 4K",
+    providers: [{ id: "spicy", name: "SpicyAPI", price: "$0.030", content: "explicit" }],
+  },
+];
+
+const ROWS = Array.from({ length: 16 }, (_, i) => `asset_${String(i + 1).padStart(4, "0")}`);
+
+function State({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className={wide ? "dc-cell dc-wide" : "dc-cell"}>
+      <span className="t-mono fg-3">{label}</span>
+      <div className="dc-demo">{children}</div>
+    </div>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="dc-group">
+      <h2 className="t-label">{title}</h2>
+      <div className="dc-grid">{children}</div>
+    </section>
+  );
+}
+
+export default function ComponentsPage() {
+  const { t } = useTranslation();
+  const [seg, setSeg] = useState("video");
+  const [task, setTask] = useState("i2v");
+  const [slider, setSlider] = useState(7.5);
+  const [check, setCheck] = useState(true);
+  const [sw, setSw] = useState(true);
+  const [radio, setRadio] = useState("16:9");
+  const [model, setModel] = useState("wan-2.5-i2v");
+  const [prov, setProv] = useState("spicy");
+  const [dialog, setDialog] = useState(false);
+  const [lineage, setLineage] = useState(false);
+
+  const st = {
+    def: t("dev.state.default"),
+    hover: t("dev.state.hover"),
+    active: t("dev.state.active"),
+    focus: t("dev.state.focus"),
+    disabled: t("dev.state.disabled"),
+    loading: t("dev.state.loading"),
+    empty: t("dev.state.empty"),
+    error: t("dev.state.error"),
+    on: t("dev.state.on"),
+    off: t("dev.state.off"),
+    mixed: t("dev.state.mixed"),
+    open: t("dev.state.open"),
+  };
+
+  return (
+    <div className="page">
+      <PanelHeader title={t("dev.components")} meta={t("dev.overviewMeta")} />
+      <ScrollArea className="page-body">
+        <div className="dc">
+          <Group title={t("dev.g.type")}>
+            <State label="t-big 32/40" wide>
+              <span className="t-big">{t("dev.sample.headline")}</span>
+            </State>
+            <State label="t-page 20/28">
+              <span className="t-page">{t("nav.library")}</span>
+            </State>
+            <State label="t-panel 16/24">
+              <span className="t-panel">{t("studio.composer")}</span>
+            </State>
+            <State label="t-strong 14/20">
+              <span className="t-strong">{t("dev.sample.model")}</span>
+            </State>
+            <State label="base 13/20">
+              <span>{t("dev.sample.body")}</span>
+            </State>
+            <State label="t-meta 12/16">
+              <span className="t-meta fg-2">{t("dev.sample.meta")}</span>
+            </State>
+            <State label="t-label 11/16">
+              <span className="t-label">{t("dev.sample.label")}</span>
+            </State>
+            <State label="t-mono 12/16">
+              <span className="t-mono">{t("dev.sample.mono")}</span>
+            </State>
+          </Group>
+
+          <Group title={t("dev.g.color")}>
+            {(
+              [
+                "bg-0",
+                "bg-1",
+                "bg-2",
+                "fg",
+                "fg-2",
+                "fg-3",
+                "fg-disabled",
+                "line-strong",
+                "ok",
+                "warn",
+                "err",
+                "info",
+              ] as const
+            ).map((c) => (
+              <State key={c} label={`--${c}`}>
+                <span className="dc-swatch" style={{ background: `var(--${c})` }} />
+              </State>
+            ))}
+          </Group>
+
+          <Group title={t("dev.g.button")}>
+            {(["primary", "secondary", "ghost", "danger"] as const).map((v) => (
+              <div key={v} className="dc-row dc-wide">
+                <span className="t-mono fg-3 dc-rowlabel">{v}</span>
+                <State label={st.def}>
+                  <Button variant={v}>{t("dev.sample.action")}</Button>
+                </State>
+                <State label={st.hover}>
+                  <Button variant={v} className="is-hover">
+                    {t("dev.sample.action")}
+                  </Button>
+                </State>
+                <State label={st.active}>
+                  <Button variant={v} className="is-active">
+                    {t("dev.sample.action")}
+                  </Button>
+                </State>
+                <State label={st.focus}>
+                  <Button variant={v} className="is-focus">
+                    {t("dev.sample.action")}
+                  </Button>
+                </State>
+                <State label={st.disabled}>
+                  <Button variant={v} disabled>
+                    {t("dev.sample.action")}
+                  </Button>
+                </State>
+                <State label={st.loading}>
+                  <Button variant={v} loading>
+                    {t("dev.sample.action")}
+                  </Button>
+                </State>
+              </div>
+            ))}
+            <State label={t("dev.sample.large")} wide>
+              <Button variant="primary" size="lg" block keys="mod+enter">
+                {t("dev.sample.generate")}
+              </Button>
+            </State>
+            <State label={t("dev.sample.withIcon")}>
+              <Button icon={<WandSparkles />} variant="ghost" size="sm">
+                {t("dev.sample.enhance")}
+              </Button>
+            </State>
+            <State label={t("dev.sample.icon")}>
+              <div className="dc-inline">
+                <IconButton label={t("dev.sample.reset")} icon={<RotateCcw />} />
+                <IconButton
+                  label={t("dev.sample.reset")}
+                  icon={<RotateCcw />}
+                  className="is-hover"
+                />
+                <IconButton label={t("dev.sample.reset")} icon={<RotateCcw />} active />
+                <IconButton
+                  label={t("dev.sample.reset")}
+                  icon={<RotateCcw />}
+                  className="is-focus"
+                />
+                <IconButton label={t("dev.sample.reset")} icon={<RotateCcw />} disabled />
+              </div>
+            </State>
+          </Group>
+
+          <Group title={t("dev.g.input")}>
+            <State label={st.def}>
+              <Input placeholder={t("dev.sample.search")} icon={<Search />} />
+            </State>
+            <State label={st.hover}>
+              <Input placeholder={t("dev.sample.search")} icon={<Search />} className="is-hover" />
+            </State>
+            <State label={st.focus}>
+              <Input
+                defaultValue={t("dev.sample.query")}
+                icon={<Search />}
+                className="is-focus-within"
+              />
+            </State>
+            <State label={st.disabled}>
+              <Input placeholder={t("dev.sample.search")} icon={<Search />} disabled />
+            </State>
+            <State label={st.loading}>
+              <Input defaultValue={t("dev.sample.query")} icon={<Search />} loading />
+            </State>
+            <State label={st.error}>
+              <Field label={t("dev.sample.seed")} error={t("dev.sample.seedError")}>
+                {(id) => <Input id={id} mono defaultValue="-12" invalid />}
+              </Field>
+            </State>
+            <State label={t("dev.sample.withField")}>
+              <Field label={t("dev.sample.seed")} hint={t("dev.sample.seedHint")}>
+                {(id) => (
+                  <Input id={id} mono defaultValue="418820" trailing={<Kbd keys="mod+r" />} />
+                )}
+              </Field>
+            </State>
+            <State label={t("dev.sample.textarea")} wide>
+              <Textarea
+                defaultValue={t("dev.sample.prompt")}
+                footer={
+                  <>
+                    <Button variant="ghost" size="sm" icon={<WandSparkles />}>
+                      {t("dev.sample.enhance")}
+                    </Button>
+                    <span className="count t-mono">{t("dev.sample.count")}</span>
+                  </>
+                }
+              />
+            </State>
+            <State label={`${t("dev.sample.textarea")} · ${st.error}`}>
+              <Textarea placeholder={t("dev.sample.promptPlaceholder")} invalid />
+            </State>
+            <State label={`${t("dev.sample.textarea")} · ${st.disabled}`}>
+              <Textarea placeholder={t("dev.sample.promptPlaceholder")} disabled />
+            </State>
+          </Group>
+
+          <Group title={t("dev.g.select")}>
+            <State label={st.def}>
+              <Select
+                aria-label={t("dev.sample.aspect")}
+                defaultValue="16:9"
+                options={[
+                  { value: "16:9", label: "16:9" },
+                  { value: "9:16", label: "9:16" },
+                  { value: "1:1", label: "1:1" },
+                  { value: "21:9", label: "21:9", disabled: true },
+                ]}
+              />
+            </State>
+            <State label={t("dev.sample.placeholder")}>
+              <Select
+                aria-label={t("dev.sample.aspect")}
+                placeholder={t("dev.sample.choose")}
+                options={[{ value: "a", label: "16:9" }]}
+              />
+            </State>
+            <State label={st.error}>
+              <Select
+                aria-label={t("dev.sample.aspect")}
+                placeholder={t("dev.sample.choose")}
+                invalid
+                options={[{ value: "a", label: "16:9" }]}
+              />
+            </State>
+            <State label={st.disabled}>
+              <Select
+                aria-label={t("dev.sample.aspect")}
+                defaultValue="a"
+                disabled
+                options={[{ value: "a", label: "16:9" }]}
+              />
+            </State>
+            <State label={t("dev.sample.compact")}>
+              <Select
+                aria-label={t("dev.sample.aspect")}
+                compact
+                defaultValue="all"
+                options={[
+                  { value: "all", label: t("dev.sample.allTypes") },
+                  { value: "img", label: t("dev.sample.images") },
+                ]}
+              />
+            </State>
+          </Group>
+
+          <Group title={t("dev.g.picker")}>
+            <State label={st.def} wide>
+              <div className="dc-picker">
+                <ModelPicker
+                  models={MODELS}
+                  value={model}
+                  onValueChange={setModel}
+                  provider={prov}
+                  onProviderChange={setProv}
+                />
+              </div>
+            </State>
+            <State label={st.loading}>
+              <ModelPicker models={[]} state="loading" />
+            </State>
+            <State label={st.empty}>
+              <ModelPicker models={[]} state="empty" />
+            </State>
+            <State label={st.error}>
+              <ModelPicker models={[]} state="error" />
+            </State>
+          </Group>
+
+          <Group title={t("dev.g.choice")}>
+            <State label={t("dev.sample.slider")} wide>
+              <Field label={t("dev.sample.guidance")}>
+                {(id) => (
+                  <Slider
+                    id={id}
+                    value={slider}
+                    min={1}
+                    max={20}
+                    step={0.5}
+                    onValueChange={setSlider}
+                    format={(v) => v.toFixed(1)}
+                  />
+                )}
+              </Field>
+            </State>
+            <State label={`${t("dev.sample.slider")} · ${st.disabled}`}>
+              <Slider aria-label={t("dev.sample.guidance")} value={4} max={10} disabled />
+            </State>
+            <State label={t("dev.sample.checkbox")}>
+              <div className="dc-stack">
+                <Checkbox checked={check} onCheckedChange={setCheck} label={st.on} />
+                <Checkbox checked={false} label={st.off} />
+                <Checkbox checked="indeterminate" label={st.mixed} />
+                <Checkbox checked disabled label={st.disabled} />
+              </div>
+            </State>
+            <State label={t("dev.sample.switch")}>
+              <div className="dc-stack">
+                <Switch checked={sw} onCheckedChange={setSw} label={st.on} />
+                <Switch checked={false} label={st.off} />
+                <Switch checked={false} disabled label={st.disabled} />
+                <Switch checked disabled label={`${st.on} · ${st.disabled}`} />
+              </div>
+            </State>
+            <State label={t("dev.sample.radio")}>
+              <RadioGroup
+                aria-label={t("dev.sample.aspect")}
+                value={radio}
+                onValueChange={setRadio}
+                options={[
+                  { value: "16:9", label: "16:9" },
+                  { value: "9:16", label: "9:16" },
+                  { value: "1:1", label: "1:1", disabled: true },
+                ]}
+              />
+            </State>
+            <State label={t("dev.sample.segmented")} wide>
+              <div className="dc-stack">
+                <Segmented
+                  aria-label={t("dev.sample.media")}
+                  value={seg}
+                  onValueChange={setSeg}
+                  options={[
+                    { value: "image", label: t("dev.sample.image"), icon: <Image /> },
+                    { value: "video", label: t("dev.sample.video"), icon: <Film /> },
+                  ]}
+                />
+                <Segmented
+                  aria-label={t("dev.sample.task")}
+                  mono
+                  value={task}
+                  onValueChange={setTask}
+                  options={[
+                    { value: "t2v", label: "T2V" },
+                    { value: "i2v", label: "I2V" },
+                    { value: "v2v", label: "V2V" },
+                    { value: "lip", label: "Lipsync", disabled: true },
+                  ]}
+                />
+              </div>
+            </State>
+          </Group>
+
+          <Group title={t("dev.g.tabs")}>
+            <State label={st.def} wide>
+              <Tabs
+                defaultValue="prompt"
+                tabs={[
+                  {
+                    value: "prompt",
+                    label: t("dev.sample.tabPrompt"),
+                    content: t("dev.sample.body"),
+                  },
+                  {
+                    value: "params",
+                    label: t("dev.sample.tabParams"),
+                    content: t("dev.sample.meta"),
+                  },
+                  { value: "file", label: t("dev.sample.tabFile"), content: null, disabled: true },
+                ]}
+              />
+            </State>
+          </Group>
+
+          <Group title={t("dev.g.overlay")}>
+            <State label={t("dev.sample.tooltip")}>
+              <Tooltip content={t("dev.sample.generate")} keys="mod+enter" open side="right">
+                <Button variant="primary">{t("dev.sample.generate")}</Button>
+              </Tooltip>
+            </State>
+            <State label={t("dev.sample.dropdown")}>
+              <Menu>
+                <MenuTrigger asChild>
+                  <Button>{t("dev.sample.openMenu")}</Button>
+                </MenuTrigger>
+                <MenuContent>
+                  <MenuLabel>{t("dev.sample.asset")}</MenuLabel>
+                  <MenuItem icon={<ImagePlus />} shortcut="palette">
+                    {t("dev.sample.useAsRef")}
+                  </MenuItem>
+                  <MenuItem icon={<Copy />}>{t("dev.sample.remix")}</MenuItem>
+                  <MenuItem icon={<Download />} disabled>
+                    {t("dev.sample.download")}
+                  </MenuItem>
+                  <MenuCheckboxItem checked={lineage} onCheckedChange={setLineage}>
+                    {t("dev.sample.lineage")}
+                  </MenuCheckboxItem>
+                  <MenuSeparator />
+                  <MenuItem icon={<Trash2 />} danger>
+                    {t("dev.sample.delete")}
+                  </MenuItem>
+                </MenuContent>
+              </Menu>
+            </State>
+            <State label={t("dev.sample.context")}>
+              <ContextMenu>
+                <ContextMenuTrigger className="dc-context">
+                  {t("dev.sample.rightClick")}
+                </ContextMenuTrigger>
+                <ContextMenuContent>
+                  <ContextMenuItem icon={<ImagePlus />}>{t("dev.sample.useAsRef")}</ContextMenuItem>
+                  <ContextMenuItem icon={<Wrench />} aux="×2">
+                    {t("dev.sample.upscale")}
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem icon={<Trash2 />} danger>
+                    {t("dev.sample.delete")}
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              </ContextMenu>
+            </State>
+            <State label={t("dev.sample.dialog")}>
+              <Dialog
+                open={dialog}
+                onOpenChange={setDialog}
+                trigger={<Button>{t("dev.sample.openDialog")}</Button>}
+                title={t("dev.sample.deleteTitle")}
+                description={t("dev.sample.deleteBody")}
+                footer={
+                  <>
+                    <DialogClose asChild>
+                      <Button variant="ghost">{t("common.cancel")}</Button>
+                    </DialogClose>
+                    <Button variant="danger" icon={<Trash2 />} onClick={() => setDialog(false)}>
+                      {t("dev.sample.delete")}
+                    </Button>
+                  </>
+                }
+              />
+            </State>
+            <State label={t("dev.sample.popover")}>
+              <Popover trigger={<Button>{t("dev.sample.openPopover")}</Button>}>
+                <div className="dc-stack">
+                  <span className="t-label">{t("dev.sample.threads")}</span>
+                  <span className="fg-2">{t("dev.sample.popoverBody")}</span>
+                </div>
+              </Popover>
+            </State>
+            <State label={t("dev.sample.toast")}>
+              <Button
+                onClick={() =>
+                  toast({
+                    tone: "ok",
+                    title: t("dev.sample.toastTitle"),
+                    description: t("dev.sample.toastBody"),
+                  })
+                }
+              >
+                {t("dev.sample.showToast")}
+              </Button>
+            </State>
+            <State label={t("dev.sample.toastTones")} wide>
+              <ToastPreview
+                list={[
+                  {
+                    tone: "ok",
+                    title: t("dev.sample.toastTitle"),
+                    description: t("dev.sample.toastBody"),
+                  },
+                  {
+                    tone: "err",
+                    title: t("dev.sample.toastErr"),
+                    description: t("dev.sample.toastErrBody"),
+                  },
+                ]}
+              />
+            </State>
+          </Group>
+
+          <Group title={t("dev.g.display")}>
+            <State label={t("dev.sample.badges")} wide>
+              <div className="dc-inline">
+                <Badge tone="ok">{t("dev.sample.ready")}</Badge>
+                <Badge tone="warn">{t("dev.sample.lowBalance")}</Badge>
+                <Badge tone="err">{t("dev.sample.failed")}</Badge>
+                <Badge tone="info">{t("dev.sample.running")}</Badge>
+                <Badge>{t("dev.sample.local")}</Badge>
+              </div>
+            </State>
+            <State label={t("dev.sample.contentLabels")}>
+              <div className="dc-inline">
+                <ContentLabel level="filtered" />
+                <ContentLabel level="permissive" />
+                <ContentLabel level="explicit" />
+              </div>
+            </State>
+            <State label={t("dev.sample.tagDot")}>
+              <div className="dc-inline">
+                <Tag>{t("picker.cheapest")}</Tag>
+                <StatusDot tone="ok" />
+                <StatusDot tone="warn" />
+                <StatusDot tone="err" />
+                <StatusDot />
+              </div>
+            </State>
+            <State label={t("dev.sample.kbd")}>
+              <div className="dc-inline">
+                <Kbd shortcut="palette" />
+                <Kbd shortcut="help" />
+                <Kbd keys="mod+shift+enter" />
+              </div>
+            </State>
+            <State label={t("dev.sample.skeleton")} wide>
+              <div className="dc-skel">
+                <Skeleton width={96} height={72} />
+                <div>
+                  <Skeleton text width="60%" />
+                  <Skeleton text width="40%" />
+                  <Skeleton text width="50%" />
+                </div>
+              </div>
+            </State>
+            <State label={t("dev.sample.scroll")}>
+              <ScrollArea className="dc-scroll">
+                <div className="dc-scroll-inner">
+                  {ROWS.map((r) => (
+                    <div key={r} className="dc-scroll-row t-mono">
+                      {r}
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </State>
+          </Group>
+
+          <Group title={t("dev.g.panel")}>
+            <State label={t("dev.sample.panelHeader")} wide>
+              <div className="dc-panel">
+                <PanelHeader
+                  title={t("studio.timeline")}
+                  meta={t("dev.sample.timelineMeta")}
+                  actions={
+                    <>
+                      <Switch
+                        checked={lineage}
+                        onCheckedChange={setLineage}
+                        label={t("dev.sample.lineage")}
+                      />
+                      <IconButton label={t("dev.sample.threads")} icon={<Sparkles />} active />
+                    </>
+                  }
+                />
+                <Section
+                  label={t("dev.sample.model")}
+                  aux={<span className="t-mono">{t("dev.sample.modelCount")}</span>}
+                >
+                  <span className="fg-2">{t("dev.sample.body")}</span>
+                </Section>
+                <Section label={t("dev.sample.presets")} collapsible>
+                  <span className="fg-2">{t("dev.sample.body")}</span>
+                </Section>
+                <Section
+                  label={t("dev.sample.loras")}
+                  collapsible
+                  defaultOpen={false}
+                  aux={<span className="t-mono">{0}</span>}
+                />
+              </div>
+            </State>
+          </Group>
+
+          <Group title={t("dev.g.empty")}>
+            <State label={st.empty} wide>
+              <div className="dc-empty">
+                <EmptyState
+                  icon={<Images />}
+                  title={t("library.emptyTitle")}
+                  body={t("library.emptyBody")}
+                  actions={<Button variant="primary">{t("common.openStudio")}</Button>}
+                />
+              </div>
+            </State>
+            <State label={`${st.empty} · ${t("dev.sample.compact")}`}>
+              <EmptyState compact icon={<Sparkles />} title={t("studio.emptyTitle")} />
+            </State>
+            <State label={st.error}>
+              <EmptyState
+                compact
+                error
+                icon={<Wrench />}
+                title={t("picker.errorTitle")}
+                body={t("picker.errorBody")}
+                actions={<Button size="sm">{t("common.retry")}</Button>}
+              />
+            </State>
+          </Group>
+        </div>
+      </ScrollArea>
+    </div>
+  );
+}

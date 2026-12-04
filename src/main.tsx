@@ -1,7 +1,12 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./i18n";
+import "./styles/tokens.css";
 import "./styles/base.css";
+import "./components/components.css";
+import "./shell/shell.css";
 import App from "./App";
 
 createRoot(document.getElementById("root") as HTMLElement).render(
