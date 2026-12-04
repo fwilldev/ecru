@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Serves ~/ecru-builds tailnet-only: a python http.server on 127.0.0.1 (LaunchAgent
+# de.wss.ecru-builds) behind `tailscale serve` on HTTPS port 8445. Idempotent.
+# Never uses `tailscale funnel`; other serve ports (443, 8443) are left untouched.
+set -euo pipefail
+
+ROOT="${ECRU_BUILDS_ROOT:-$HOME/ecru-builds}"
+PORT="${ECRU_BUILDS_LOCAL_PORT:-8446}"
+HTTPS_PORT="${ECRU_BUILDS_HTTPS_PORT:-8445}"
+LABEL=de.wss.ecru-builds
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+TS=(tailscale --socket=/var/run/tailscaled.socket)
+here="$(cd "$(dirname "$0")" && pwd)"
+
+mkdir -p "$ROOT/dev" "$HOME/Library/Logs" "$HOME/Library/LaunchAgents"
+sed -e "s|__ROOT__|$ROOT|" -e "s|__PORT__|$PORT|" -e "s|__LOG__|$HOME/Library/Logs/$LABEL.log|" \
+  "$here/launchd/$LABEL.plist" >"$PLIST"
+plutil -lint "$PLIST" >/dev/null
+
+launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$PLIST"
+
+for _ in $(seq 20); do
+  curl -fsS -o /dev/null "http://127.0.0.1:$PORT/" && break
+  sleep 0.5
+done
+curl -fsS -o /dev/null "http://127.0.0.1:$PORT/" || { echo "local server did not come up" >&2; exit 1; }
+
+"${TS[@]}" serve --bg --https="$HTTPS_PORT" "http://127.0.0.1:$PORT"
+host="$("${TS[@]}" status --self --json | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')"
+url="https://$host:$HTTPS_PORT/dev/"
+curl -fsS -o /dev/null -w "%{http_code} $url\n" "$url"
