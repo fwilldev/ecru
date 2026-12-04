@@ -1,0 +1,9 @@
+.env
+.env.*
+*.p8
+*.p12
+node_modules/
+dist/
+target/
+src-tauri/binaries/
+.DS_Store
