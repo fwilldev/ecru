@@ -1,0 +1,10 @@
+{
+  "app": {
+    "name": "Ecru",
+    "tagline": "Multi-provider AI media studio"
+  },
+  "placeholder": {
+    "title": "Studio",
+    "body": "Nothing here yet. The studio arrives in a later phase."
+  }
+}

@@ -1,0 +1,15 @@
+/* Placeholder until the design tokens land in Phase 1d. */
+:root {
+  color-scheme: dark;
+  background: #010736;
+  color: #fcf1d0;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+.shell {
+  padding: 2rem;
+}
