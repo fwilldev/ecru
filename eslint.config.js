@@ -22,6 +22,11 @@ export default tseslint.config(
     },
   },
   {
+    // Test fixtures are not user-facing text.
+    files: ["src/**/*.test.{ts,tsx}"],
+    rules: { "react/jsx-no-literals": "off" },
+  },
+  {
     files: ["scripts/**", "*.config.{js,ts}"],
     languageOptions: { globals: globals.node },
   },

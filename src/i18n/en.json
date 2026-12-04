@@ -1,14 +1,45 @@
 {
   "app": {
     "name": "Ecru",
-    "tagline": "Multi-provider AI media studio"
+    "wordmark": "ECRU"
   },
-  "placeholder": {
-    "title": "Studio",
-    "body": "Nothing here yet. The studio arrives in a later phase."
+  "common": {
+    "close": "Close",
+    "dismiss": "Dismiss",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "openStudio": "Open Studio",
+    "openLibrary": "Open Library",
+    "openSettings": "Open Settings"
+  },
+  "nav": {
+    "label": "Main",
+    "studio": "Studio",
+    "library": "Library",
+    "tools": "Tools",
+    "references": "References",
+    "loras": "LoRAs",
+    "settings": "Settings"
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close window"
+  },
+  "project": {
+    "all": "All assets",
+    "new": "New project"
+  },
+  "spend": {
+    "today": "Today",
+    "hint": "Spend across all providers today. Updates when generations finish."
   },
   "router": {
+    "short": "Router",
     "label": "Router {{version}}: {{state}} (port {{port}})",
+    "unknown": "Router status unavailable",
+    "offline": "offline",
     "state": {
       "starting": "starting",
       "healthy": "healthy",
@@ -17,9 +48,95 @@
       "stopped": "stopped"
     }
   },
+  "palette": {
+    "trigger": "Search or run a command",
+    "title": "Command palette",
+    "placeholder": "Type a command or page",
+    "empty": "No matching commands",
+    "navigation": "Navigation",
+    "general": "General",
+    "goTo": "Go to {{page}}"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "groups": {
+      "general": "General",
+      "navigation": "Navigation"
+    },
+    "actions": {
+      "palette": "Open command palette",
+      "help": "Show keyboard shortcuts",
+      "settings": "Open Settings",
+      "nav": {
+        "studio": "Go to Studio",
+        "library": "Go to Library",
+        "tools": "Go to Tools",
+        "references": "Go to References",
+        "loras": "Go to LoRAs"
+      }
+    }
+  },
+  "content": {
+    "filtered": "Filtered",
+    "permissive": "Permissive",
+    "explicit": "Explicit"
+  },
+  "picker": {
+    "choose": "Choose a model",
+    "search": "Search models",
+    "noMatch": "No models match",
+    "provider": "Provider",
+    "cheapest": "Cheapest",
+    "providerCount_one": "{{count}} provider",
+    "providerCount_other": "{{count}} providers",
+    "emptyTitle": "No provider set up",
+    "emptyBody": "Add an API key to see models",
+    "errorTitle": "Catalog unavailable",
+    "errorBody": "The model list could not be loaded",
+    "setup": "Set up provider"
+  },
+  "studio": {
+    "composer": "Composer",
+    "timeline": "Timeline",
+    "collapse": "Collapse composer",
+    "assetCount_one": "{{count}} asset",
+    "assetCount_other": "{{count}} assets",
+    "noProviderTitle": "No provider set up",
+    "noProviderBody": "Add an API key for SpicyAPI, OpenRouter or NanoGPT to start generating.",
+    "setUpProvider": "Set up provider",
+    "emptyTitle": "Nothing generated yet",
+    "emptyBody": "Results appear here over time. Threads connect each asset to the references it was made from."
+  },
+  "library": {
+    "emptyTitle": "Your library is empty",
+    "emptyBody": "Every image and video you generate is stored here, searchable and grouped into collections."
+  },
+  "tools": {
+    "emptyTitle": "No tools yet",
+    "emptyBody": "Extract frames, trim, reframe and upscale. Each tool takes assets in and puts a new asset on the timeline."
+  },
+  "references": {
+    "emptyTitle": "No references yet",
+    "emptyBody": "Save characters and styles from your library to reuse them across generations."
+  },
+  "loras": {
+    "emptyTitle": "No LoRAs yet",
+    "emptyBody": "Add LoRAs to use them with models that support them. Each provider needs its key first."
+  },
+  "settings": {
+    "providers": "Providers",
+    "noProvidersTitle": "No provider set up",
+    "noProvidersBody": "Provider keys are managed here once provider packages land. Keys stay in the system keychain.",
+    "media": "Media",
+    "ffmpeg": "ffmpeg",
+    "ffmpegUnknown": "Status is only available in the desktop app.",
+    "detected": "Detected",
+    "missing": "Missing",
+    "diagnostics": "Diagnostics",
+    "diagnosticsBody": "Logs and system info as a ZIP, with keys redacted."
+  },
   "ffmpeg": {
     "found": "ffmpeg found: {{version}}",
-    "missing": "ffmpeg not found. Generations work without it, but media tools and video previews need ffmpeg and ffprobe.",
     "hint": {
       "macos": "Install it with Homebrew: brew install ffmpeg, then restart Ecru.",
       "windows": "Install it with winget: winget install Gyan.FFmpeg, then restart Ecru.",
@@ -28,7 +145,129 @@
   },
   "diagnostics": {
     "export": "Export diagnostics",
-    "saved": "Diagnostics saved to {{path}}",
-    "failed": "Export failed: {{error}}"
+    "exportShort": "Export",
+    "savedTitle": "Diagnostics saved",
+    "failedTitle": "Export failed"
+  },
+  "dev": {
+    "components": "Component overview",
+    "sampleToast": "Show sample toast",
+    "sampleToastBody": "Toasts stack bottom right and close after five seconds.",
+    "overviewMeta": "Dev build only",
+    "g": {
+      "type": "Typography",
+      "color": "Color tokens",
+      "button": "Button",
+      "input": "Input and textarea",
+      "select": "Select",
+      "picker": "Model picker",
+      "choice": "Slider, checkbox, switch, radio, segmented",
+      "tabs": "Tabs",
+      "overlay": "Tooltip, menus, dialog, popover, toast",
+      "display": "Badge, labels, kbd, skeleton, scroll area",
+      "panel": "Panel and section header",
+      "empty": "Empty and error states"
+    },
+    "state": {
+      "default": "default",
+      "hover": "hover",
+      "active": "active",
+      "focus": "focus",
+      "disabled": "disabled",
+      "loading": "loading",
+      "empty": "empty",
+      "error": "error",
+      "on": "on",
+      "off": "off",
+      "mixed": "mixed",
+      "open": "open"
+    },
+    "sample": {
+      "headline": "Nothing generated yet",
+      "model": "Wan 2.5 I2V",
+      "body": "Slow push-in on the model under a flickering neon sign.",
+      "meta": "1080p · 10.0 s · 24 fps",
+      "label": "References",
+      "mono": "seed 418820 · $0.050/s",
+      "action": "Action",
+      "large": "large, block, shortcut",
+      "generate": "Generate",
+      "withIcon": "with icon",
+      "enhance": "Enhance",
+      "icon": "icon: default, hover, active, focus, disabled",
+      "reset": "Reset composer",
+      "search": "Search assets",
+      "query": "neon portrait",
+      "seed": "Seed",
+      "seedError": "Seed must be a positive number",
+      "seedHint": "Leave empty for a random seed",
+      "withField": "field with hint",
+      "textarea": "textarea",
+      "prompt": "Slow push-in on the model under a flickering neon sign, rain sheeting off the awning.",
+      "promptPlaceholder": "Describe what to generate",
+      "count": "86 / 2000",
+      "aspect": "Aspect ratio",
+      "placeholder": "placeholder",
+      "choose": "Choose",
+      "compact": "compact",
+      "allTypes": "All types",
+      "images": "Images",
+      "slider": "slider",
+      "guidance": "Guidance",
+      "checkbox": "checkbox",
+      "switch": "switch",
+      "radio": "radio group",
+      "segmented": "segmented",
+      "media": "Media type",
+      "image": "Image",
+      "video": "Video",
+      "task": "Task",
+      "tabPrompt": "Prompt",
+      "tabParams": "Parameters",
+      "tabFile": "File",
+      "tooltip": "tooltip with shortcut",
+      "dropdown": "dropdown menu",
+      "openMenu": "Open menu",
+      "asset": "Asset",
+      "useAsRef": "Use as reference",
+      "remix": "Remix",
+      "download": "Download",
+      "lineage": "Lineage of selection only",
+      "delete": "Delete",
+      "context": "context menu",
+      "rightClick": "Right-click here",
+      "upscale": "Upscale",
+      "dialog": "dialog",
+      "openDialog": "Open dialog",
+      "deleteTitle": "Delete 3 assets?",
+      "deleteBody": "The files are removed from disk. Threads to other assets stay visible as broken links.",
+      "popover": "popover",
+      "openPopover": "Open popover",
+      "threads": "Threads",
+      "popoverBody": "Solid: reference. Dashed: start or end frame. Dotted: style.",
+      "toast": "toast",
+      "showToast": "Show toast",
+      "toastTones": "toast tones",
+      "toastTitle": "Generation finished",
+      "toastBody": "Wan 2.5 I2V · 10.0 s · $0.50",
+      "toastErr": "Generation failed",
+      "toastErrBody": "provider_error · 422",
+      "badges": "status badges",
+      "ready": "Ready",
+      "lowBalance": "Low balance",
+      "failed": "Failed",
+      "running": "Running",
+      "local": "Local",
+      "contentLabels": "content labels",
+      "tagDot": "tag, status dots",
+      "kbd": "kbd",
+      "skeleton": "skeleton",
+      "scroll": "scroll area",
+      "panelHeader": "panel header, section, collapsible",
+      "timelineMeta": "15 assets · $2.11",
+      "modelCount": "84 video models",
+      "presets": "Presets",
+      "loras": "LoRAs"
+    }
   }
 }

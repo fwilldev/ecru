@@ -1,0 +1,113 @@
+import { useEffect, useRef } from "react";
+
+export type Platform = "macos" | "windows" | "linux";
+
+export function detectPlatform(ua: string): Platform {
+  if (/Mac|iPhone|iPad/.test(ua)) return "macos";
+  if (/Windows/.test(ua)) return "windows";
+  return "linux";
+}
+
+function currentPlatform(): Platform {
+  if (typeof navigator === "undefined") return "linux";
+  // Dev-only override so browser screenshots can show each platform's window chrome.
+  const forced = import.meta.env.DEV
+    ? new URLSearchParams(globalThis.location?.search).get("platform")
+    : null;
+  if (forced === "macos" || forced === "windows" || forced === "linux") return forced;
+  return detectPlatform(navigator.userAgent);
+}
+
+export const platform: Platform = currentPlatform();
+
+export type ShortcutGroup = "general" | "navigation";
+
+/** Every shortcut lives here so the palette, tooltips, menus and the `?` overview agree. */
+export const SHORTCUTS = {
+  palette: { keys: "mod+k", group: "general" },
+  help: { keys: "?", group: "general" },
+  settings: { keys: "mod+,", group: "general" },
+  "nav.studio": { keys: "mod+1", group: "navigation" },
+  "nav.library": { keys: "mod+2", group: "navigation" },
+  "nav.tools": { keys: "mod+3", group: "navigation" },
+  "nav.references": { keys: "mod+4", group: "navigation" },
+  "nav.loras": { keys: "mod+5", group: "navigation" },
+} as const satisfies Record<string, { keys: string; group: ShortcutGroup }>;
+
+export type ShortcutId = keyof typeof SHORTCUTS;
+
+export const shortcutIds = Object.keys(SHORTCUTS) as ShortcutId[];
+
+const MAC_SYMBOLS: Record<string, string> = {
+  mod: "⌘",
+  shift: "⇧",
+  alt: "⌥",
+  ctrl: "⌃",
+  enter: "↵",
+  escape: "Esc",
+  backspace: "⌫",
+};
+
+const PC_NAMES: Record<string, string> = {
+  mod: "Ctrl",
+  shift: "Shift",
+  alt: "Alt",
+  ctrl: "Ctrl",
+  enter: "Enter",
+  escape: "Esc",
+  backspace: "Backspace",
+};
+
+/** Splits a key combo into display parts, e.g. "mod+k" → ["⌘", "K"] on macOS, ["Ctrl", "K"] elsewhere. */
+export function keyParts(keys: string, os: Platform = platform): string[] {
+  const names = os === "macos" ? MAC_SYMBOLS : PC_NAMES;
+  return keys.split("+").map((p) => names[p] ?? (p.length === 1 ? p.toUpperCase() : p));
+}
+
+export interface KeyLike {
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+}
+
+export function matches(e: KeyLike, keys: string, os: Platform = platform): boolean {
+  const parts = keys.split("+");
+  const key = parts.pop() ?? "";
+  const want = new Set(parts);
+  const mod = want.has("mod");
+  const meta = os === "macos" ? mod : false;
+  const ctrl = os === "macos" ? want.has("ctrl") : mod || want.has("ctrl");
+  if (e.metaKey !== meta || e.ctrlKey !== ctrl || e.altKey !== want.has("alt")) return false;
+  // Symbols like "?" already imply Shift on most layouts, so Shift only counts for letters, digits and named keys.
+  const symbol = key.length === 1 && !/[a-z0-9]/i.test(key);
+  if (!symbol && e.shiftKey !== want.has("shift")) return false;
+  return e.key.toLowerCase() === key.toLowerCase();
+}
+
+function isEditable(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+}
+
+/** Runs `handler` when the shortcut fires. Modifier-less shortcuts never fire while typing. */
+export function useShortcut(id: ShortcutId, handler: () => void, enabled = true) {
+  const ref = useRef(handler);
+  useEffect(() => {
+    ref.current = handler;
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    const { keys } = SHORTCUTS[id];
+    const bare = !keys.includes("+");
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || !matches(e, keys)) return;
+      if (bare && isEditable(e.target)) return;
+      e.preventDefault();
+      ref.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [id, enabled]);
+}
