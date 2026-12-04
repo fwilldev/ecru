@@ -1,0 +1,63 @@
+# Fallback Windows build for scripts/release-dev when terra-pc is unreachable.
+# Manual only (private repo minutes). The installer is signed for the updater on the
+# Mac mini afterwards, so no signing key is needed here.
+name: Windows build
+run-name: windows-build ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Exact commit to build
+        required: true
+      version:
+        description: App version, e.g. 0.1.0-dev.3
+        required: true
+      config:
+        description: Tauri config overlay (JSON) from release-dev
+        required: true
+
+jobs:
+  nsis:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+      - name: Fetch pinned router sidecar
+        run: node scripts/fetch-router x86_64-pc-windows-msvc
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: Build NSIS installer
+        shell: pwsh
+        env:
+          OVERLAY: ${{ inputs.config }}
+          ECRU_CHANNEL: dev
+          ECRU_COMMIT: ${{ inputs.commit }}
+        run: |
+          $env:ECRU_COMMIT = $env:ECRU_COMMIT.Substring(0, 12)
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP\overlay.json", $env:OVERLAY)
+          pnpm tauri build --bundles nsis --config "$env:RUNNER_TEMP\overlay.json"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ecru-windows
+          path: src-tauri/target/release/bundle/nsis/Ecru_${{ inputs.version }}_x64-setup.exe
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,448 @@
+#!/usr/bin/env node
+// Builds, verifies and publishes a dev test build (handover section J). See docs/release-dev.md.
+//
+//   scripts/release-dev [--note "text" | --note-file path] [--mac-only] [--any-branch] [--dry-run]
+//
+// Secrets come only from ~/.ecru-secrets/*.env (never the repo). Nothing is published unless
+// every step succeeded; the previous build stays live otherwise.
+import { execFileSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { verifyUpdaterSignature } from "./lib/updater-sig.mjs";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const secrets = join(homedir(), ".ecru-secrets");
+const KEEP = 5;
+const CHECKLIST = [
+  "Installation or update runs through without manual steps",
+  "App starts, the router sidecar runs (status at the top)",
+  "Enter a key, key test succeeds (Keychain on macOS, Credential Manager on Windows)",
+  "Generate an image and a video, both appear in the timeline",
+  "Video plays and can be scrubbed",
+  "Fonts, lines and spacing look clean (also at Windows scaling 125 % and 150 %)",
+  "Window title bar, drag & drop from Explorer/Finder, shortcuts (Cmd/Ctrl)",
+  "Quit the app: no router process is left behind",
+];
+
+const { values: opts } = parseArgs({
+  options: {
+    note: { type: "string" },
+    "note-file": { type: "string" },
+    "mac-only": { type: "boolean", default: false },
+    "any-branch": { type: "boolean", default: false },
+    "dry-run": { type: "boolean", default: false },
+  },
+});
+const dry = opts["dry-run"];
+
+const log = (msg) => console.log(`\x1b[1mrelease-dev:\x1b[0m ${msg}`);
+const warn = (msg) => console.warn(`\x1b[1;33m${"!".repeat(72)}\n${msg}\n${"!".repeat(72)}\x1b[0m`);
+const fail = (msg) => {
+  throw new Error(msg);
+};
+
+const baseEnv = { ...process.env, PATH: `${homedir()}/.cargo/bin:${process.env.PATH}` };
+/** Read-only commands always run; side effects are only printed in --dry-run. */
+const read = (cmd, args, o = {}) =>
+  execFileSync(cmd, args, { cwd: root, encoding: "utf8", env: baseEnv, ...o }).trim();
+const run = (cmd, args, o = {}) => {
+  console.log(`$ ${[cmd, ...args].join(" ")}`);
+  if (dry) return "";
+  return execFileSync(cmd, args, { cwd: root, stdio: "inherit", env: baseEnv, ...o });
+};
+const ok = (cmd, args, o = {}) => {
+  try {
+    execFileSync(cmd, args, { stdio: "ignore", env: baseEnv, ...o });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+function loadEnv(name, required) {
+  const file = join(secrets, name);
+  if (!existsSync(file)) {
+    if (required) fail(`${file} missing (see docs/release-dev.md)`);
+    return {};
+  }
+  const env = {};
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const m = line.match(/^\s*(?:export\s+)?([A-Z0-9_]+)=(.*)$/);
+    if (m) env[m[1]] = m[2].trim().replace(/^(["'])(.*)\1$/, "$2");
+  }
+  return env;
+}
+
+const ts = (...a) => read("tailscale", ["--socket=/var/run/tailscaled.socket", ...a]);
+
+// ---------------------------------------------------------------- pre-flight
+const updaterFile = loadEnv("updater.env", true);
+// `tauri build` only reads TAURI_SIGNING_PRIVATE_KEY (path or content), not the _PATH variant.
+const updaterEnv = {
+  TAURI_SIGNING_PRIVATE_KEY: readFileSync(
+    updaterFile.TAURI_SIGNING_PRIVATE_KEY_PATH ?? join(secrets, "updater.key"),
+    "utf8",
+  ).trim(),
+  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: updaterFile.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? "",
+};
+const signingEnv = loadEnv("signing.env", false);
+const winEnv = loadEnv("windows.env", false);
+const signingVars = [
+  "APPLE_SIGNING_IDENTITY",
+  "APPLE_API_KEY",
+  "APPLE_API_KEY_PATH",
+  "APPLE_API_ISSUER",
+];
+const signed = signingVars.every((k) => signingEnv[k]);
+if (Object.keys(signingEnv).length && !signed) {
+  fail(`signing.env is incomplete; it needs all of ${signingVars.join(", ")}`);
+}
+
+const conf = JSON.parse(readFileSync(join(root, "src-tauri/tauri.conf.json"), "utf8"));
+const pubkey = conf.plugins.updater.pubkey;
+if (readFileSync(join(secrets, "updater.key.pub"), "utf8").trim() !== pubkey) {
+  fail("~/.ecru-secrets/updater.key.pub does not match the pubkey in tauri.conf.json");
+}
+
+if (read("git", ["status", "--porcelain"])) fail("working tree is not clean; commit first");
+const branch = read("git", ["rev-parse", "--abbrev-ref", "HEAD"]);
+if (branch !== "main" && !opts["any-branch"])
+  fail(`on branch ${branch}, not main (--any-branch to override)`);
+const sha = read("git", ["rev-parse", "HEAD"]);
+const shortSha = sha.slice(0, 12);
+
+const outRoot = process.env.ECRU_BUILDS_ROOT ?? join(homedir(), "ecru-builds");
+const devDir = join(outRoot, "dev");
+const host =
+  process.env.ECRU_BUILDS_HOST ??
+  JSON.parse(ts("status", "--self", "--json")).Self.DNSName.replace(/\.$/, "");
+const baseUrl = `https://${host}:${process.env.ECRU_BUILDS_HTTPS_PORT ?? "8445"}/dev`;
+
+const historyFile = join(devDir, "history.json");
+const history = existsSync(historyFile) ? JSON.parse(readFileSync(historyFile, "utf8")) : [];
+const baseVersion = conf.version.replace(/-.*$/, "");
+const lastN = Math.max(
+  0,
+  ...history
+    .map((b) => b.version.match(/^(.+)-dev\.(\d+)$/))
+    .filter((m) => m && m[1] === baseVersion)
+    .map((m) => Number(m[2])),
+);
+const version = `${baseVersion}-dev.${lastN + 1}`;
+const note = opts["note-file"]
+  ? readFileSync(opts["note-file"], "utf8").trim()
+  : (opts.note ?? "").trim();
+
+log(`${version} from ${branch}@${shortSha} -> ${baseUrl}`);
+if (!signed) {
+  warn(
+    "macOS signing secrets (~/.ecru-secrets/signing.env) not found.\n" +
+      "This build is UNSIGNED and NOT notarized: Gatekeeper will block the first install\n" +
+      "(right-click > Open, or System Settings > Privacy & Security > Open Anyway).\n" +
+      "See docs/signing-setup.md.",
+  );
+}
+
+const work = mkdtempSync(join(tmpdir(), "ecru-release-"));
+const staging = join(devDir, `.staging-${version}`);
+try {
+  release();
+} catch (e) {
+  rmSync(staging, { recursive: true, force: true });
+  console.error(`\x1b[1;31mrelease-dev failed, nothing published: ${e.message}\x1b[0m`);
+  process.exitCode = 1;
+} finally {
+  rmSync(work, { recursive: true, force: true });
+}
+
+function release() {
+  // ---------------------------------------------------------------- checks
+  log("running checks");
+  for (const s of ["lint", "format:check", "typecheck", "test"]) run("pnpm", ["-s", s]);
+  const cargo = { cwd: join(root, "src-tauri") };
+  run("node", ["scripts/fetch-router", "aarch64-apple-darwin"]);
+  run("cargo", ["fmt", "--check"], cargo);
+  run("cargo", ["clippy", "--all-targets", "--", "-D", "warnings"], cargo);
+  run("cargo", ["test"], cargo);
+
+  const overlay = (forMac) => ({
+    version,
+    bundle: {
+      // Windows artifacts are signed here on the Mac; the key never leaves it.
+      createUpdaterArtifacts: forMac,
+      ...(forMac && !signed ? { macOS: { signingIdentity: "-" } } : {}),
+    },
+    plugins: { updater: { endpoints: [`${baseUrl}/latest.json`] } },
+  });
+  const buildEnv = { ECRU_CHANNEL: "dev", ECRU_COMMIT: shortSha };
+
+  // ---------------------------------------------------------------- macOS
+  const macOverlay = join(work, "mac.json");
+  writeFileSync(macOverlay, JSON.stringify(overlay(true)));
+  log("building macOS (aarch64)");
+  run("pnpm", ["tauri", "build", "--bundles", "app", "--config", macOverlay], {
+    env: { ...baseEnv, ...buildEnv, ...updaterEnv, ...signingEnv },
+  });
+  const macDir = join(root, "src-tauri/target/release/bundle/macos");
+  const app = join(macDir, "Ecru.app");
+  const files = {
+    dmg: `Ecru_${version}_aarch64.dmg`,
+    macUpdate: `Ecru_${version}_aarch64.app.tar.gz`,
+    winSetup: `Ecru_${version}_x64-setup.exe`,
+  };
+  if (!dry) mkdirSync(staging, { recursive: true });
+  run("cp", [join(macDir, "Ecru.app.tar.gz"), join(staging, files.macUpdate)]);
+  run("cp", [join(macDir, "Ecru.app.tar.gz.sig"), join(staging, `${files.macUpdate}.sig`)]);
+  if (!dry && !existsSync(join(app, "Contents/MacOS/ai-media-router")))
+    fail("router sidecar missing from Ecru.app");
+
+  // hdiutil instead of Tauri's bundle_dmg.sh: its Finder AppleScript times out headless.
+  const dmgRoot = join(work, "dmg");
+  if (!dry) {
+    mkdirSync(dmgRoot);
+    symlinkSync("/Applications", join(dmgRoot, "Applications"));
+  }
+  run("ditto", [app, join(dmgRoot, "Ecru.app")]);
+  const dmg = join(staging, files.dmg);
+  run("hdiutil", [
+    "create",
+    "-volname",
+    "Ecru",
+    "-srcfolder",
+    dmgRoot,
+    "-ov",
+    "-format",
+    "UDZO",
+    dmg,
+  ]);
+
+  if (signed) {
+    log("signing, notarizing and stapling the DMG");
+    const id = signingEnv.APPLE_SIGNING_IDENTITY;
+    run("codesign", ["--sign", id, "--timestamp", dmg]);
+    run("xcrun", [
+      "notarytool",
+      "submit",
+      dmg,
+      "--wait",
+      "--key",
+      signingEnv.APPLE_API_KEY_PATH,
+      "--key-id",
+      signingEnv.APPLE_API_KEY,
+      "--issuer",
+      signingEnv.APPLE_API_ISSUER,
+    ]);
+    run("xcrun", ["stapler", "staple", dmg]);
+    run("xcrun", ["stapler", "validate", dmg]);
+    // The update archive must contain the notarized, stapled app as well.
+    const unpacked = join(work, "update");
+    run("mkdir", ["-p", unpacked]);
+    run("tar", ["-xzf", join(staging, files.macUpdate), "-C", unpacked]);
+    run("xcrun", ["stapler", "validate", join(unpacked, "Ecru.app")]);
+    run("spctl", ["--assess", "--type", "execute", "--verbose", join(unpacked, "Ecru.app")]);
+  }
+
+  // ---------------------------------------------------------------- Windows
+  if (opts["mac-only"]) {
+    warn("--mac-only: no Windows build; latest.json will only list darwin-aarch64.");
+    delete files.winSetup;
+  } else {
+    const setup = join(staging, files.winSetup);
+    buildWindows(JSON.stringify(overlay(false)), buildEnv, setup);
+    log("signing the Windows installer for the updater");
+    run("pnpm", ["-s", "tauri", "signer", "sign", "--app-version", version, setup], {
+      env: { ...baseEnv, ...updaterEnv },
+    });
+  }
+
+  if (dry) return log("dry run: nothing built or published");
+
+  // ---------------------------------------------------------------- verify
+  log("verifying artifacts and updater signatures");
+  const updates = { "darwin-aarch64": files.macUpdate };
+  if (files.winSetup) updates["windows-x86_64"] = files.winSetup;
+  const platforms = {};
+  for (const [platform, file] of Object.entries(updates)) {
+    const signature = readFileSync(join(staging, `${file}.sig`), "utf8");
+    verifyUpdaterSignature({ pubkey, signature, data: readFileSync(join(staging, file)), version });
+    platforms[platform] = { signature, url: `${baseUrl}/builds/${version}/${file}` };
+  }
+  for (const f of Object.values(files)) if (!existsSync(join(staging, f))) fail(`missing ${f}`);
+
+  // ---------------------------------------------------------------- publish
+  const date = new Date().toISOString();
+  const entry = { version, date, commit: shortSha, branch, signed, note, files };
+  const latest = { version, notes: note, pub_date: date, platforms };
+  const kept = [entry, ...history].slice(0, KEEP);
+  const pruned = history.filter((b) => !kept.includes(b));
+
+  const builds = join(devDir, "builds");
+  mkdirSync(builds, { recursive: true });
+  renameSync(staging, join(builds, version));
+  const publish = (name, content) => {
+    writeFileSync(join(devDir, `.${name}.tmp`), content);
+    renameSync(join(devDir, `.${name}.tmp`), join(devDir, name));
+  };
+  publish("history.json", JSON.stringify(kept, null, 2));
+  publish("index.html", indexHtml(kept));
+  publish("latest.json", JSON.stringify(latest, null, 2));
+  for (const b of pruned) rmSync(join(builds, b.version), { recursive: true, force: true });
+
+  const served = JSON.parse(read("curl", ["-fsS", `${baseUrl}/latest.json`]));
+  if (served.version !== version)
+    fail(`served latest.json says ${served.version}, expected ${version}`);
+  log(`published ${version}: ${baseUrl}/`);
+}
+
+// ---------------------------------------------------------------- Windows build
+function buildWindows(overlayJson, buildEnv, out) {
+  const target = `${winEnv.ECRU_WIN_USER ?? "fabian"}@${winEnv.ECRU_WIN_HOST ?? "terra-pc"}`;
+  const sshKey = winEnv.ECRU_WIN_SSH_KEY ?? join(homedir(), ".ssh/ecru_terra");
+  const sshOpts = ["-i", sshKey, "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
+  const reachable = ok("ssh", [...sshOpts, target, "exit"]);
+  if (reachable || dry) {
+    if (!reachable) log(`dry run: ${target} unreachable; printing its commands anyway`);
+    buildOnTerra(target, sshOpts, overlayJson, buildEnv, out);
+    if (reachable) return;
+  }
+  log(`${target} unreachable; falling back to GitHub Actions`);
+  buildOnGitHub(overlayJson, out);
+}
+
+/** Ships the exact commit as a git bundle, so terra-pc needs neither a token nor a push. */
+function buildOnTerra(target, sshOpts, overlayJson, buildEnv, out) {
+  const dir = (winEnv.ECRU_WIN_DIR ?? "C:/ecru-build").replaceAll("\\", "/");
+  const win = dir.replaceAll("/", "\\");
+  log(`building Windows on ${target}:${dir}`);
+  const bundle = join(work, "ecru.bundle");
+  run("git", ["bundle", "create", bundle, "HEAD"]);
+  const ps1 = join(work, "build.ps1");
+  writeFileSync(ps1, windowsScript(win, overlayJson, buildEnv));
+  if (dry) console.log(`--- build.ps1 ---\n${readFileSync(ps1, "utf8")}---`);
+  run("ssh", [
+    ...sshOpts,
+    target,
+    `powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path '${win}' | Out-Null"`,
+  ]);
+  run("scp", [...sshOpts, bundle, ps1, `${target}:${dir}/`]);
+  run("ssh", [
+    ...sshOpts,
+    target,
+    `powershell -NoProfile -ExecutionPolicy Bypass -File "${win}\\build.ps1"`,
+  ]);
+  run("scp", [...sshOpts, `${target}:${dir}/out/${basename(out)}`, out]);
+}
+
+function windowsScript(win, overlayJson, buildEnv) {
+  return `$ErrorActionPreference = 'Stop'
+function Run([string]$exe) { & $exe @args; if ($LASTEXITCODE -ne 0) { throw "$exe $args failed ($LASTEXITCODE)" } }
+$root = '${win}'
+$repo = "$root\\ecru"
+if (-not (Test-Path "$repo\\.git")) { Run git init -q $repo }
+Set-Location $repo
+Run git fetch -q --force "$root\\ecru.bundle" '+HEAD:refs/ecru/build'
+Run git checkout -q --force --detach ${sha}
+Run git clean -ffdq
+# WriteAllText writes UTF-8 without BOM (Set-Content in PowerShell 5.1 would add one).
+[IO.File]::WriteAllText("$root\\overlay.json", @'
+${overlayJson}
+'@)
+$env:ECRU_CHANNEL = '${buildEnv.ECRU_CHANNEL}'
+$env:ECRU_COMMIT = '${buildEnv.ECRU_COMMIT}'
+Run pnpm install --frozen-lockfile
+Run pnpm -s test
+Run node scripts/fetch-router x86_64-pc-windows-msvc
+Push-Location src-tauri; Run cargo test; Pop-Location
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue src-tauri\\target\\release\\bundle\\nsis, "$root\\out"
+Run pnpm tauri build --bundles nsis --config "$root\\overlay.json"
+New-Item -ItemType Directory -Force -Path "$root\\out" | Out-Null
+Copy-Item "src-tauri\\target\\release\\bundle\\nsis\\Ecru_${version}_x64-setup.exe" "$root\\out\\"
+`;
+}
+
+function buildOnGitHub(overlayJson, out) {
+  if (!dry) {
+    run("git", ["fetch", "-q", "origin"]);
+    if (!read("git", ["branch", "-r", "--contains", sha]))
+      fail(`${shortSha} is not pushed; GitHub Actions cannot build it`);
+  }
+  const title = `windows-build ${version}`;
+  run("gh", [
+    "workflow",
+    "run",
+    "windows-build.yml",
+    "--ref",
+    branch,
+    "-f",
+    `commit=${sha}`,
+    "-f",
+    `version=${version}`,
+    "-f",
+    `config=${overlayJson}`,
+  ]);
+  if (dry) return;
+  let id;
+  for (let i = 0; i < 30 && !id; i++) {
+    execFileSync("sleep", ["4"]);
+    const runs = JSON.parse(
+      read("gh", [
+        "run",
+        "list",
+        "--workflow",
+        "windows-build.yml",
+        "--json",
+        "databaseId,displayTitle",
+        "--limit",
+        "20",
+      ]),
+    );
+    id = runs.find((r) => r.displayTitle === title)?.databaseId;
+  }
+  if (!id) fail(`workflow run "${title}" did not appear`);
+  run("gh", ["run", "watch", String(id), "--exit-status"]);
+  const dl = join(work, "gh");
+  run("gh", ["run", "download", String(id), "-n", "ecru-windows", "-D", dl]);
+  cpSync(join(dl, basename(out)), out);
+}
+
+// ---------------------------------------------------------------- index page
+function indexHtml(builds) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const link = (b, f, label) =>
+    f ? `<a href="builds/${esc(b.version)}/${esc(f)}">${label}</a>` : "";
+  const [cur, ...older] = builds;
+  const badge = (b) => (b.signed ? "" : ` <strong class="warn">unsigned</strong>`);
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Ecru dev builds</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;background:#010736;color:#fcf1d0}
+a{color:#fcf1d0}.warn{color:#ffb347}pre{white-space:pre-wrap;background:#0d1c42;padding:.75rem}li{margin:.2rem 0}</style></head>
+<body>
+<h1>Ecru dev ${esc(cur.version)}${badge(cur)}</h1>
+<p>${esc(new Date(cur.date).toUTCString())} · commit <code>${esc(cur.commit)}</code> (${esc(cur.branch)})</p>
+<p>${link(cur, cur.files.dmg, "macOS (Apple Silicon) .dmg")}${cur.files.winSetup ? " · " + link(cur, cur.files.winSetup, "Windows x64 installer") : " · <span class=warn>no Windows build</span>"}</p>
+${cur.signed ? "" : `<p class="warn">Unsigned macOS build: after copying Ecru to Applications, right-click it and choose Open (or System Settings › Privacy &amp; Security › Open Anyway).</p>`}
+<p>Windows: SmartScreen warns about the unsigned installer — “More info” › “Run anyway”.</p>
+<h2>Test note</h2>
+<pre>${esc(cur.note || "No note.")}</pre>
+<h2>Checklist (both devices)</h2>
+<ol>${CHECKLIST.map((c) => `<li><label><input type="checkbox"> ${esc(c)}</label></li>`).join("")}</ol>
+<h2>Older builds</h2>
+<ul>${older.map((b) => `<li>${esc(b.version)}${badge(b)} · ${esc(b.date.slice(0, 10))} · ${link(b, b.files.dmg, "macOS")}${b.files.winSetup ? " · " + link(b, b.files.winSetup, "Windows") : ""}</li>`).join("") || "<li>none</li>"}</ul>
+</body></html>
+`;
+}

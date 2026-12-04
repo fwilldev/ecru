@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileArchive, PlugZap } from "lucide-react";
 import { Badge, Button, EmptyState, PanelHeader, ScrollArea, Section, toast } from "../components";
+import { AboutSection } from "../features/about/About";
 import { exportDiagnostics, ffmpegStatus, type FfmpegStatus } from "../core";
 import { inTauri } from "./window-controls";
 
@@ -77,6 +78,7 @@ export function SettingsPage() {
               </Button>
             </div>
           </Section>
+          <AboutSection />
         </div>
       </ScrollArea>
     </div>

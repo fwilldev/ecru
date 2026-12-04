@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, FolderPlus, Search, Settings2 } from "lucide-react";
 import { onRouterStatus, routerStatus, type RouterState, type RouterStatus } from "../core";
@@ -13,6 +13,7 @@ import {
   MenuTrigger,
   StatusDot,
   Tooltip,
+  toast,
   type Tone,
 } from "../components";
 import { platform } from "../shortcuts/registry";
@@ -28,13 +29,26 @@ const ROUTER_TONE: Record<RouterState, Tone | undefined> = {
 };
 
 function useRouterStatus() {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<RouterStatus | null>(null);
+  const shownBackup = useRef<string | null>(null);
   useEffect(() => {
     if (!inTauri) return;
     const unlisten = onRouterStatus(setStatus);
     routerStatus().then(setStatus, () => undefined);
     return () => void unlisten.then((u) => u());
   }, []);
+  // Every later status event repeats the backup path; announce it once.
+  const backup = status?.backup ?? null;
+  useEffect(() => {
+    if (!backup || shownBackup.current === backup) return;
+    shownBackup.current = backup;
+    toast({
+      tone: "info",
+      title: t("router.backupTitle"),
+      description: t("router.backup", { path: backup }),
+    });
+  }, [backup, t]);
   return status;
 }
 

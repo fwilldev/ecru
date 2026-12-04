@@ -46,7 +46,9 @@
       "restarting": "restarting",
       "failed": "failed",
       "stopped": "stopped"
-    }
+    },
+    "backup": "Your previous router data was backed up to {{path}}",
+    "backupTitle": "Router updated"
   },
   "palette": {
     "trigger": "Search or run a command",
@@ -269,5 +271,20 @@
       "presets": "Presets",
       "loras": "LoRAs"
     }
+  },
+  "about": {
+    "title": "About",
+    "version": "Version",
+    "commit": "Commit",
+    "channel": "Channel",
+    "check": "Check for updates",
+    "checking": "Checking for updates…",
+    "upToDate": "Ecru is up to date.",
+    "available": "Version {{version}} is available.",
+    "install": "Install and restart",
+    "installing": "Installing update…",
+    "unreachable": "Update server not reachable. Ecru works normally; try again later.",
+    "failed": "Update failed: {{error}}",
+    "updates": "Updates"
   }
 }
