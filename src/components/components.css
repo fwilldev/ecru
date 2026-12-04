@@ -32,7 +32,6 @@
   }
 }
 
-/* ---------- Button ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -182,7 +181,6 @@
   cursor: not-allowed;
 }
 
-/* ---------- Kbd ---------- */
 .kbd-group {
   display: inline-flex;
   gap: 2px;
@@ -202,7 +200,6 @@
   border-radius: var(--r-ctl);
 }
 
-/* ---------- Field, Input, Textarea ---------- */
 .field {
   display: flex;
   flex-direction: column;
@@ -329,7 +326,6 @@
   color: var(--fg-3);
 }
 
-/* ---------- Select ---------- */
 .select-trigger {
   display: flex;
   align-items: center;
@@ -382,7 +378,6 @@
   border-color: var(--line);
 }
 
-/* ---------- Menus, select content, popover ---------- */
 .menu,
 .popover {
   z-index: var(--z-popover);
@@ -470,7 +465,6 @@
   background: var(--line);
 }
 
-/* ---------- Slider ---------- */
 .slider {
   position: relative;
   display: flex;
@@ -522,7 +516,6 @@
   text-align: right;
 }
 
-/* ---------- Checkbox, radio, switch ---------- */
 .choice {
   display: inline-flex;
   align-items: center;
@@ -635,7 +628,6 @@
   background: var(--bg-1);
 }
 
-/* ---------- Segmented control ---------- */
 .seg {
   display: flex;
   gap: 1px;
@@ -693,7 +685,6 @@
   text-transform: none;
 }
 
-/* ---------- Tabs ---------- */
 .tabs-list {
   display: flex;
   border-bottom: 1px solid var(--line);
@@ -738,7 +729,6 @@
   padding-top: var(--sp-4);
 }
 
-/* ---------- Tooltip ---------- */
 .tooltip {
   z-index: var(--z-tooltip);
   display: flex;
@@ -759,7 +749,6 @@
   border-color: var(--line-strong);
 }
 
-/* ---------- Dialog ---------- */
 .dialog-scrim {
   position: fixed;
   inset: 0;
@@ -811,7 +800,6 @@
   border-top: 1px solid var(--line);
 }
 
-/* ---------- Toast ---------- */
 .toast-viewport {
   position: fixed;
   right: var(--sp-4);
@@ -882,7 +870,6 @@
   --tone: var(--info);
 }
 
-/* ---------- Badge, tag, content label ---------- */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -943,7 +930,6 @@
   color: var(--on-fg);
 }
 
-/* ---------- Skeleton ---------- */
 .skeleton {
   display: block;
   background: var(--bg-2);
@@ -954,7 +940,6 @@
   margin: 6px 0;
 }
 
-/* ---------- ScrollArea ---------- */
 .scroll-root {
   overflow: hidden;
   min-height: 0;
@@ -991,7 +976,6 @@
   background: var(--fg-a32);
 }
 
-/* ---------- Panel and section headers ---------- */
 .panel-head {
   display: flex;
   align-items: center;
@@ -1056,7 +1040,6 @@
   margin-top: 0;
 }
 
-/* ---------- Empty state ---------- */
 .empty {
   display: flex;
   flex-direction: column;
@@ -1136,7 +1119,6 @@
   border-top: 0;
 }
 
-/* ---------- Model picker ---------- */
 .model-card {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-ctl);
