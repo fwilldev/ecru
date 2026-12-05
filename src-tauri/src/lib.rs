@@ -150,28 +150,22 @@ async fn catalog_list(
 ) -> Result<Vec<catalog::CatalogState>, String> {
     let core = app.state::<Core>();
     let reg = core.registry();
-    let mut jobs = Vec::new();
+    let mut out = Vec::new();
+    // ponytail: one provider after the other; join the loads once there are many packages.
     for pkg in reg
         .packages
         .iter()
         .filter(|p| provider.as_ref().is_none_or(|id| *id == p.id))
     {
         let key = core.key_for(pkg)?;
-        let core = &core;
-        jobs.push(async move {
-            catalog::load(
-                &core.provider_http,
-                &core.catalog,
-                pkg,
-                key.as_deref(),
-                force,
-            )
-            .await
-        });
-    }
-    let mut out = Vec::new();
-    for job in jobs {
-        let state = job.await;
+        let state = catalog::load(
+            &core.provider_http,
+            &core.catalog,
+            pkg,
+            key.as_deref(),
+            force,
+        )
+        .await;
         if let Some(e) = &state.error {
             log::warn!("catalog {}: {e}", state.provider);
         }
@@ -211,12 +205,18 @@ async fn provider_fetch(
 ) -> Result<FetchResponse, String> {
     let core = app.state::<Core>();
     let pkg = core.package(&provider)?;
+    let method = method.as_deref().unwrap_or("GET");
+    if method != "GET" && !catalog::is_quote_url(&pkg, &url) {
+        return Err(format!(
+            "{provider}: only the catalog's quote URL takes {method}"
+        ));
+    }
     let key = core.key_for(&pkg)?;
     let (status, body) = catalog::fetch(
         &core.provider_http,
         &pkg,
         key.as_deref(),
-        method.as_deref().unwrap_or("GET"),
+        method,
         &url,
         body.as_ref(),
     )

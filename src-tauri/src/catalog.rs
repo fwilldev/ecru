@@ -260,6 +260,16 @@ pub async fn fetch(
     Ok((status, String::from_utf8_lossy(&bytes).into_owned()))
 }
 
+/// POST through `provider_fetch` is limited to the catalog's free quote, so the frontend cannot
+/// start paid work with the attached key.
+pub fn is_quote_url(pkg: &Package, url: &str) -> bool {
+    pkg.catalog
+        .as_ref()
+        .and_then(|c| c.quote.as_ref())
+        .and_then(|q| q["url"].as_str())
+        == Some(url)
+}
+
 /// Loads one package's catalog: static entries directly, declarative ones from the cache when it
 /// is younger than 24 h (unless `force`), otherwise from the network, falling back to the cache.
 pub async fn load(
@@ -441,6 +451,24 @@ mod tests {
             }]
         );
         assert!(extract(&src, &serde_json::json!({ "data": {} })).is_err());
+    }
+
+    #[test]
+    fn only_the_quote_url_takes_post() {
+        let reg = registry();
+        let spicy = reg.get("spicyapi").unwrap();
+        assert!(is_quote_url(
+            spicy,
+            "https://api.spicyapi.ai/api/v1/jobs/quote"
+        ));
+        assert!(!is_quote_url(
+            spicy,
+            "https://api.spicyapi.ai/api/v1/jobs/createTask"
+        ));
+        assert!(!is_quote_url(
+            reg.get("openrouter").unwrap(),
+            "https://openrouter.ai/api/v1/images"
+        ));
     }
 
     #[tokio::test]
