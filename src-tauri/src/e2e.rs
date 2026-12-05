@@ -1525,3 +1525,164 @@ async fn training_runs_against_the_mock_trainer() {
         "stays failed"
     );
 }
+
+/// SpicyAPI balance in USD (free), for the spend check of the paid runs.
+async fn spicy_balance(http: &reqwest::Client, key: &str) -> f64 {
+    let v: Value = http
+        .get("https://api.spicyapi.ai/api/v1/chat/credit")
+        .bearer_auth(key)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    v["data"]["available"].as_str().unwrap().parse().unwrap()
+}
+
+/// Submits one job through the router and waits for it; returns the finished job.
+async fn run_job(http: &reqwest::Client, base: &str, req: &crate::jobs::JobRequest) -> Value {
+    let body = crate::jobs::router_body(req, false);
+    let pf: Value = http
+        .post(format!("{base}/v1/jobs/preflight"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(pf["ready"], true, "preflight: {pf}");
+    let job: Value = http
+        .post(format!("{base}/v1/jobs"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let id = job["id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{job}"))
+        .to_owned();
+    let deadline = Instant::now() + Duration::from_secs(300);
+    loop {
+        let done: Value = http
+            .get(format!("{base}/v1/jobs/{id}?wait_secs=30"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        if done["status"] == "done" || done["status"] == "failed" || Instant::now() > deadline {
+            return done;
+        }
+    }
+}
+
+/// The paid LoRA runs (Phase 7, about 0.012 USD): FLUX.1 schnell with a small public LoRA from a
+/// link, then the same file as a local upload (spicy://f/…, cached for the second resolve).
+/// LoRA: goofyai/3D_Render_for_Flux (Apache-2.0, 19 MB, trigger "3D render").
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: needs SPICYAPI_API_KEY, about 0.012 USD (2 × 0.006) on flux-1-schnell-lora"]
+async fn real_spicyapi_lora_runs() {
+    const URL: &str =
+        "https://huggingface.co/goofyai/3D_Render_for_Flux/resolve/main/3D_render_flux.safetensors";
+    const MODEL: &str = "black-forest-labs/flux-1-schnell-lora/text-to-image";
+    let tmp = tempfile::tempdir().unwrap();
+    let key = env_key("SPICYAPI_API_KEY");
+    let http = reqwest::Client::new();
+    let before = spicy_balance(&http, &key).await;
+    let (_router, base) = router_with(tmp.path(), &[("SPICYAPI_API_KEY", key.clone())]).await;
+    let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
+    let cx = crate::loras::Ctx {
+        http: &http,
+        base: base.clone(),
+        db: &db,
+        policy: Box::new(|p| Ok((p == "spicyapi").then_some(86_400))),
+    };
+
+    let mut link = lora_entry("url");
+    link.url = Some(URL.into());
+    // The scratch copy of the same LoRA for the upload run; deleted with the temp dir.
+    let file = tmp.path().join("3D_render_flux.safetensors");
+    let bytes = http.get(URL).send().await.unwrap().bytes().await.unwrap();
+    crate::loras::check_safetensors("3D_render_flux.safetensors", bytes.len() as u64, &bytes)
+        .unwrap();
+    std::fs::write(&file, &bytes).unwrap();
+    let mut local = lora_entry("localFile");
+    local.file_path = Some(file.to_string_lossy().into_owned());
+    let (uid, lid) = {
+        let c = db.lock().unwrap();
+        (
+            crate::db::insert_lora(&c, &link).unwrap(),
+            crate::db::insert_lora(&c, &local).unwrap(),
+        )
+    };
+
+    let mut total = 0.0;
+    for (label, id) in [("link", &uid), ("upload", &lid)] {
+        let mut input = serde_json::json!({
+            "prompt": "3D render, a red paper lantern on a wooden table, soft window light",
+            "aspect_ratio": "1:1",
+            "loras": [{ "path": format!("{{{{lora:{id}}}}}"), "scale": 1 }],
+        });
+        crate::loras::resolve_with(&cx, "spicyapi", &mut input)
+            .await
+            .unwrap();
+        let path = input["loras"][0]["path"].as_str().unwrap().to_owned();
+        if label == "upload" {
+            assert!(path.starts_with("spicy://f/"), "{path}");
+            let mut again =
+                serde_json::json!({ "loras": [{ "path": format!("{{{{lora:{id}}}}}") }] });
+            crate::loras::resolve_with(&cx, "spicyapi", &mut again)
+                .await
+                .unwrap();
+            assert_eq!(again["loras"][0]["path"], path.as_str(), "cached reference");
+        } else {
+            assert_eq!(path, URL);
+        }
+        assert!(total + 0.006 < 0.16, "would pass 80 % of the phase budget");
+        let req = crate::jobs::JobRequest {
+            provider: "spicyapi".into(),
+            model: MODEL.into(),
+            input: input.as_object().unwrap().clone(),
+            estimated_cost_usd: Some(0.006),
+            project: Some("Phase 7 LoRA run".into()),
+            threads: vec![],
+            loras: vec![],
+        };
+        let started = Instant::now();
+        let done = run_job(&http, &base, &req).await;
+        assert_eq!(done["status"], "done", "{label}: {done}");
+        let cost = done["cost"].as_f64().unwrap_or(0.0);
+        total += cost;
+        let a = &done["assets"][0];
+        println!(
+            "{label}: job {} done in {:.1}s, cost {cost} USD, {} {}x{}, lora path {}",
+            done["id"],
+            started.elapsed().as_secs_f64(),
+            a["mime"],
+            a["width"],
+            a["height"],
+            if label == "upload" {
+                "spicy://f/…"
+            } else {
+                URL
+            },
+        );
+        if let Ok(dir) = std::env::var("ECRU_RUN_OUT") {
+            let src = a["path"].as_str().unwrap();
+            std::fs::copy(
+                src,
+                std::path::Path::new(&dir).join(format!("lora-{label}.png")),
+            )
+            .unwrap();
+        }
+    }
+    let after = spicy_balance(&http, &key).await;
+    println!("balance {before} -> {after}, jobs {total}");
+    assert!(before - after < 0.02, "spent {}", before - after);
+}
