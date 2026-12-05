@@ -424,6 +424,32 @@ async function smokePhase7(
     );
   }
 
+  // The character LoRA wizard renders from the character page (References › character › Train LoRA).
+  navigate("references");
+  await wait(800);
+  document.querySelector<HTMLElement>(".char-card")?.click();
+  await wait(600);
+  [...document.querySelectorAll<HTMLButtonElement>("button")]
+    .find((b) => b.textContent?.trim() === "Train LoRA")
+    ?.click();
+  await wait(800);
+  void log(
+    `smoke lora wizard ${JSON.stringify({
+      open: !!document.querySelector(".lora-wizard"),
+      sections: [...document.querySelectorAll(".lora-wizard .section-label, .lora-wizard .t-label")]
+        .map((e) => e.textContent)
+        .slice(0, 12),
+      dataset: document.querySelectorAll(".dataset-item").length,
+      trigger: document.querySelector<HTMLInputElement>(
+        '.lora-wizard input[aria-label="Trigger word"]',
+      )?.value,
+      trainings: document.querySelectorAll(".lora-wizard .training-row").length,
+      characterLoras: getState().loras.filter((l) => l.characterId === character).length,
+    })}`,
+  );
+  navigate("studio");
+  await wait(300);
+
   const spicy = catalogOf(getState()).find(
     (m) =>
       m.provider === "spicyapi" &&
