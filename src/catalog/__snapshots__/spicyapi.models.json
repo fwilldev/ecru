@@ -518,7 +518,7 @@
         }
       ]
     },
-    "content": "explicit",
+    "content": "permissive",
     "priceHint": {
       "unit": "second",
       "usd": 0.0706
@@ -650,7 +650,7 @@
         }
       ]
     },
-    "content": "explicit",
+    "content": "permissive",
     "priceHint": {
       "unit": "second",
       "usd": 0.115
@@ -776,7 +776,7 @@
         "url"
       ]
     },
-    "content": "explicit",
+    "content": "permissive",
     "priceHint": {
       "unit": "image",
       "usd": 0.042
@@ -1417,7 +1417,7 @@
         "url"
       ]
     },
-    "content": "explicit",
+    "content": "permissive",
     "priceHint": {
       "unit": "second",
       "usd": 0.0625
@@ -1733,7 +1733,7 @@
         }
       ]
     },
-    "content": "explicit",
+    "content": "permissive",
     "priceHint": {
       "unit": "second",
       "usd": 0.084
@@ -3328,7 +3328,7 @@
         }
       ]
     },
-    "content": "explicit",
+    "content": "permissive",
     "priceHint": {
       "unit": "image",
       "usd": 0.16

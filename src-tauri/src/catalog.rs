@@ -430,7 +430,8 @@ mod tests {
         let wan = by("alibaba/wan-3.0-spicy/image-to-video").unwrap();
         assert_eq!(
             (wan.explicit, wan.content.as_deref()),
-            (Some(true), Some("explicit"))
+            (Some(true), Some("permissive")),
+            "`unrestricted` is permissive; `mature` alone makes it explicit"
         );
         let gpt = by("openai/gpt-image-2/text-to-image").unwrap();
         assert_eq!(gpt.content.as_deref(), Some("filtered"));

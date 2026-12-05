@@ -600,7 +600,7 @@
       ]
     },
     {
-      "content": "explicit",
+      "content": "permissive",
       "explicit": false,
       "family": "bytedance/seedance-2.5-flash",
       "id": "bytedance/seedance-2.5-flash/reference-to-video",
@@ -855,7 +855,7 @@
       ]
     },
     {
-      "content": "explicit",
+      "content": "permissive",
       "explicit": false,
       "family": "bytedance/seedance-2.5-flash",
       "id": "bytedance/seedance-2.5-flash/video-extend",
@@ -1000,7 +1000,7 @@
       ]
     },
     {
-      "content": "explicit",
+      "content": "permissive",
       "explicit": false,
       "family": "minimax/h3-image-open-lora",
       "id": "minimax/h3-image-open-lora/edit",
@@ -2030,7 +2030,7 @@
       ]
     },
     {
-      "content": "explicit",
+      "content": "permissive",
       "explicit": false,
       "family": "minimax/h3-singularity-lora",
       "id": "minimax/h3-singularity-lora/image-to-video",
@@ -2207,7 +2207,7 @@
       ]
     },
     {
-      "content": "explicit",
+      "content": "permissive",
       "explicit": true,
       "family": "alibaba/wan-3.0-spicy",
       "id": "alibaba/wan-3.0-spicy/image-to-video",
@@ -2514,7 +2514,7 @@
       ]
     },
     {
-      "content": "explicit",
+      "content": "permissive",
       "explicit": false,
       "family": "veed/lipsync-2.0",
       "id": "veed/lipsync-2.0/lip-sync",
@@ -2588,7 +2588,7 @@
       ]
     },
     {
-      "content": "explicit",
+      "content": "permissive",
       "explicit": true,
       "family": "alibaba/qwen-image-spicy-edit",
       "id": "alibaba/qwen-image-spicy-edit/edit",
@@ -3829,7 +3829,7 @@
       ]
     },
     {
-      "content": "explicit",
+      "content": "permissive",
       "explicit": false,
       "family": "spicyapi/face-swap-pro-v1",
       "id": "spicyapi/face-swap-pro-v1/edit",

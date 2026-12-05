@@ -128,7 +128,7 @@ describe("SpicyAPI translation", () => {
     const level = (id: string) => find(spicy, id).content;
     expect(level("alibaba/wan-3.0-spicy/image-to-video")).toBe("explicit");
     expect(level("alibaba/qwen-image-spicy-edit/edit")).toBe("explicit");
-    expect(level("spicyapi/face-swap-pro-v1/edit")).toBe("explicit"); // unrestricted
+    expect(level("spicyapi/face-swap-pro-v1/edit")).toBe("permissive"); // unrestricted
     expect(level("openai/gpt-image-2/text-to-image")).toBe("filtered");
     expect(level("meshy/relief/image-to-3d")).toBe("permissive"); // unspecified → package default
     const tierOf = (tier: string) =>
@@ -137,7 +137,7 @@ describe("SpicyAPI translation", () => {
           data: { items: { model: string; policyTier?: string; available?: boolean }[] };
         }
       ).data.items.filter((i) => i.policyTier === tier && spicy?.some((m) => m.model === i.model));
-    for (const tier of ["borderline", "unspecified"])
+    for (const tier of ["unrestricted", "borderline", "unspecified"])
       for (const i of tierOf(tier))
         if (!/spicy/.test(i.model)) expect(level(i.model)).toBe("permissive");
     for (const i of tierOf("softened")) expect(level(i.model)).toBe("filtered");

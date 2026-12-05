@@ -17,10 +17,11 @@ sources:
       tags: /badges
       policy: /policyTier
       available: /available
-    # policyTier describes the model, SpicyAPI itself does not gate. `borderline` and `unspecified`
+    # policyTier describes the model, SpicyAPI itself does not gate; explicit comes only from
+    # mature or spicy/uncensored markers. `borderline` and `unspecified`
     # fall through to provider.yaml `content` (permissive).
     policy_map:
-      unrestricted: explicit
+      unrestricted: permissive
       softened: filtered
       filtered: filtered
 # Free, no task, valid 5 min; the exact price for this input (docs/providers/spicyapi.md).
