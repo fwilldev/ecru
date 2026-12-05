@@ -1,0 +1,133 @@
+# SpicyAPI
+
+Provider package: `providers/spicyapi/` (`router.toml`, `provider.yaml` stub, `fixtures/`). Docs: https://docs.spicyapi.ai (API host `api.spicyapi.ai`; `spicyapi.com` is unrelated). Verified on 2026-12-05 against router v0.1.0.
+
+## API facts (native task API)
+
+| Step    | Request                                                                                                                                      | Notes                                                                                                                                                                                         |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth    | `Authorization: Bearer $SPICYAPI_API_KEY`                                                                                                    | Free check: `GET /api/v1/chat/credit` (`[auth_check]`).                                                                                                                                       |
+| Quote   | `POST /api/v1/jobs/quote` `{model, input}`                                                                                                   | Free, no task, no hold. Returns `quoteId`, `estimatedCost` (= `maxCharge`, USD decimal string), `unit`, `quantity`, `expiresAt` (5 min).                                                      |
+| Create  | `POST /api/v1/jobs/createTask` `{model, input, quoteId, expectedCost}`                                                                       | HTTP `202`, body `code: 200`, `data.taskId` (`job_…`), `data.estimatedCost` (the hold). Header `Idempotency-Key` (≤ 128 chars, 24 h, tied to the API key and the request).                    |
+| Status  | `GET /api/v1/jobs/recordInfo?taskId=…`                                                                                                       | `data.state`: `queued`, `running`, `succeeded`, `failed`, `expired`, (`canceled`, historical only). `data.cost` + `data.settled`. Failure: `errorCode` (closed set of nine) + `errorMessage`. |
+| Outputs | `data.output.assets[].url`                                                                                                                   | Signed, ~20 min, fetched **without** credentials. Text endpoints answer in `data.output.text` instead.                                                                                        |
+| Upload  | `POST /api/v1/common/upload-url` `{contentType, bytes}` → `PUT uploadUrl` with the ticket's `headers` → `POST /api/v1/files/{fileId}/commit` | Commit returns `data.uri` = `spicy://f/<fileId>`, valid one day. No filename field. Images ≤ 10 MiB, video/audio ≤ 90 MiB, LoRA `.safetensors` ≤ 2 GiB.                                       |
+| Catalog | `GET /api/v1/models?modality=image\|video\|audio\|text&includeSchema=1&includeExamples=1`, `GET /api/v1/models/{model}`                      | Not paginated. Public, keyless variant for evaluation only: `GET /console/v1/catalog/models`.                                                                                                 |
+
+Errors use the envelope `{code, msg, request_id}` (business `code` 200 = ok), also on non-2xx HTTP.
+
+## Native API vs compatibility layer
+
+The handover expected a kie-like "compatibility layer" (`/jobs/recordInfo`) next to a separate native API. In reality `createTask`/`recordInfo` **is** the native API (kie-shaped paths under `/api/v1/jobs/`), and quotes are a separate free call. The compatibility endpoints are the OpenAI/Anthropic/Gemini text routes and OpenAI Videos (`POST /v1/videos`); those price at acceptance and reject `quoteId`/`expectedCost`.
+
+Decision: the spec uses the native API exactly as the handover wanted: `[prepare]` = quote, `[submit]` = createTask with `quoteId` + `expectedCost`, `Idempotency-Key` = the router's per-job `{{uuid}}`. Every feature used (`prepare`, step `headers`, `put` upload with `put_headers` and `complete`, `[errors.kinds]`, `[errors.hints]`, `ttl_secs`, `usage`) exists in router v0.1.0 (`src/providers/spec.rs`).
+
+### Deviations worth knowing
+
+- **No status pointer in `[poll]`.** A `succeeded` task may still list an asset with `pending: true` and no `url` while it is copied into storage. With `status = "/data/state"` the router would fail such a job ("finished, but outputs matched no media"). Without a status pointer the job finishes when an asset `url` appears and fails when `errorCode` appears (`failed`, `expired`). Fixture `t2i-pending-asset` guards this. Cost: the router shows "no outputs yet" instead of the provider state while running, and a task whose assets all end `unavailable` would keep polling until the router gives up.
+- **Upload format** is a presigned PUT plus commit, not multipart: mapped to router `type = "put"` with `complete`. The router sends the signed `Content-Type` and `Content-Length` from the ticket; verified for real.
+- **The router never sees the quote price as its estimate.** Budgets need `estimated_cost_usd` on `POST /v1/jobs`; Ecru must take it from its own quote (Phase 3/4: call quote via `provider_fetch` before generate, or use the catalog price). The provider still refuses to charge more than the quote.
+
+## End-to-end test (2026-12-05)
+
+Router started with its own temporary home, key only in the process environment:
+
+```sh
+node scripts/fetch-router
+HOME_DIR="$(mktemp -d)"; mkdir -p "$HOME_DIR/providers"
+cp providers/spicyapi/router.toml "$HOME_DIR/providers/spicyapi.toml"
+export SPICYAPI_API_KEY="…"   # from the key store; never in files or history
+src-tauri/binaries/ai-media-router-aarch64-apple-darwin --home "$HOME_DIR" serve --bind 127.0.0.1:8797
+```
+
+`GET /v1/keys` reports `SPICYAPI_API_KEY` with `source: environment`; `POST /v1/providers/spicyapi/test_key` → `accepted`.
+
+```sh
+R=http://127.0.0.1:8797
+curl -s -X PUT $R/v1/budgets -H 'Content-Type: application/json' \
+  -d '{"name":"ecru-phase2","limit_usd":0.9}'
+```
+
+Prices were checked first with free quotes directly against SpicyAPI:
+
+```sh
+curl -s -X POST https://api.spicyapi.ai/api/v1/jobs/quote \
+  -H "Authorization: Bearer $SPICYAPI_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"model":"openai/gpt-image-2/text-to-image","input":{"prompt":"a red paper lantern on a wooden table, soft window light, photo","quality":"low","resolution":"1k","aspect_ratio":"16:9"}}'
+# estimatedCost "0.00304", unit per_image
+```
+
+### 1. Text-to-image
+
+```sh
+cat > job-img.json <<'EOF'
+{"provider":"spicyapi","model":"openai/gpt-image-2/text-to-image",
+ "input":{"prompt":"a red paper lantern on a wooden table, soft window light, photo","quality":"low","resolution":"1k","aspect_ratio":"16:9"},
+ "budget":"ecru-phase2","estimated_cost_usd":0.00304}
+EOF
+curl -s -X POST $R/v1/jobs/preflight -H 'Content-Type: application/json' -d @job-img.json   # ready: true
+curl -s -X POST $R/v1/jobs -H 'Content-Type: application/json' -d @job-img.json            # -> {"id": "<job>", "status": "running"}
+curl -s "$R/v1/jobs/<job>?wait_secs=50"
+```
+
+Result: `done`, cost **0.00304 USD** (settled), ~24 s end to end (provider: 21 s), PNG 1344×768.
+
+### 2. Image-to-video with that image as start frame
+
+The library asset is referenced as `{{asset:<id>}}`; the router uploads it through `[upload]` and puts the `spicy://f/…` URI into `image_url`. The upload alone can be tested for free with `POST $R/v1/assets/<asset>/upload {"provider":"spicyapi"}`.
+
+```sh
+cat > job-vid.json <<'EOF'
+{"provider":"spicyapi","model":"pixverse/v6/image-to-video",
+ "input":{"prompt":"the lantern flame flickers, slow push-in","image_url":"{{asset:<asset id of the PNG>}}","duration_seconds":1,"resolution":"360p","generate_audio":false},
+ "budget":"ecru-phase2","estimated_cost_usd":0.0222}
+EOF
+curl -s -X POST $R/v1/jobs/preflight -H 'Content-Type: application/json' -d @job-vid.json   # "1 file(s) to upload"
+curl -s -X POST $R/v1/jobs -H 'Content-Type: application/json' -d @job-vid.json
+curl -s "$R/v1/jobs/<job>?wait_secs=50"
+```
+
+Result: `done`, cost **0.0222 USD** (settled), ~29 s end to end including the upload (provider: 23 s), H.264 MP4 640×360, 1.04 s.
+
+### Spend
+
+| Task                                                                   | Model                                              | Cost (USD)        |
+| ---------------------------------------------------------------------- | -------------------------------------------------- | ----------------- |
+| Text-to-image                                                          | `openai/gpt-image-2/text-to-image` (low, 1k, 16:9) | 0.00304           |
+| Image-to-video                                                         | `pixverse/v6/image-to-video` (1 s, 360p, no audio) | 0.0222            |
+| Fixture task (unreachable `image_url`, `failed` / `generation_failed`) | `pixverse/v6/image-to-video`                       | 0 (hold released) |
+| **Total**                                                              |                                                    | **0.02524**       |
+
+Matches the account balance difference before/after and `GET /api/v1/jobs` (`settled: true` on all three).
+
+Why these models: cheapest per job in the catalog on that day. `gpt-image-2` low starts at 0.001816 (1:3), 16:9 is 0.00304 and a usable start frame. For image-to-video, price × minimum duration: `pixverse/v6` bills per second from 1 s (0.0222 at 360p without audio); `pruna-ai/p-video-2-pro` is cheaper per second but needs ≥ 5 s (0.05).
+
+## Fixtures and checks
+
+- `fixtures/*.json`: router replay fixtures (real responses, sanitized: task/request/file ids, quote ids, signed URLs and hashes replaced): `t2i-succeeded`, `i2v-succeeded`, `i2v-running-then-failed`, `t2i-pending-asset`, `quote-rejected` (HTTP 400 from quote), `upload` (ticket, PUT, commit).
+- `fixtures/raw/models.json`: catalog sample with `inputSchema`, pricing and examples for one image and one video model, for the Phase 3 catalog loader.
+- `pnpm check:specs` runs the pinned router's offline `spec check` on every `providers/*/router.toml` and replays its fixtures; CI runs it on Linux after `fetch-router`.
+
+## Quirks
+
+- `input` is validated strictly: one unknown field is a `400`. The server adds defaults to the stored input (`seed`, `shot_type`, `num_outputs`, `output_format`, `official_fallback`).
+- A quote is bound to the exact `model` + `input` + key; any change → `40901` at create, nothing charged. The router quotes immediately before create, so this only bites on a price change in between.
+- The quote already validates media URLs: a web page instead of a file fails the quote with `400` and a clear message. A URL to a missing file passes the quote and fails the task (`generation_failed`, cost 0).
+- `errorMessage` wording changes; branch on `errorCode` only.
+- `createTask?wait=<s>` (≤ 60) can return the terminal record directly; not used, the router polls.
+- Tasks are visible only to the key that created them (`404` otherwise): rotating a key orphans in-flight tasks.
+- An accepted task cannot be canceled; the router's cancel only stops waiting.
+- `GET /api/v1/jobs` lists the key's tasks (ids, model, state, cost, settled; no prompts or media) for recovery after a restart.
+
+## Notes for Phase 3 (catalog layer)
+
+- **Source:** `GET /api/v1/models?includeSchema=1` (all modalities in one call without `modality`, or one call per modality). 222 image and 266 video endpoints on 2026-12-05. Cache ≤ 60 s, per account (prices are account-specific).
+- **Model id** = `publisher/model/task`; group by `family`; `displayName`, `provider` (creator), `modality`, `tasks[]` (e.g. `text-to-image`, `image-to-image`/`edit`, `image-to-video`, `text-to-video`, `reference-to-video`, `upscale`, `video-extend`, `lip-sync`), `enabled` + `available` + `availability` (`planned`, `available`, `preview`, `maintenance`).
+- **Schema:** JSON Schema 2020-12. Sort by `x-ui.order` descending (never by key order); `x-ui.primary`, `x-ui.advanced`, `x-ui.widget` (`textarea`, `text`, `number`, `slider`, `switch`, `select`, `radio`, `upload`, `multi-upload`, `object-list`, `hidden`, …), `x-ui.enum_labels`, `x-ui.step`, `x-ui.unit`, `x-ui.accept`, `x-ui.max_size_mb`, `x-ui.affects_price`. Ignore unknown `x-ui` keys. 38 schemas use conditional keywords (`if`/`allOf`/`oneOf`/`anyOf`): the control builder must at least pass them through for server validation. Full contract: https://docs.spicyapi.ai/docs/schema
+- **File fields:** `x-ui.widget` `upload` (string: URL, `data:` URI ≤ 1 MiB, or `spicy://f/…`) and `multi-upload` (array). Common names: `image_url` (start frame), `last_image_url` (end frame), `reference_image_urls`, `video_url`, `mesh_url`.
+- **Pricing:** `pricing[]` tiers `{variant, unit, price, currency}`; `variant` is `field=value` pairs joined by `;` (URL-encoded values, e.g. `aspect_ratio=16%3A9`), or a bare value when one field selects it. Variant fields: `inputSchema["x-pricing"].variantFields` (present on every model), otherwise `x-ui.affects_price`. Amount = `price × input[quantityField]` (e.g. `duration_seconds`; empty = 1). A price-affecting field that is neither the quantity nor a variant field (often per reference image) adds a charge the table does not show → treat `pricing` as a floor and quote. Best UX: show the catalog estimate instantly, then a free quote (debounced) as the exact price before Generate.
+- **Content flags:** `mature` (bool; 3 image, 29 video endpoints) and `policyTier` (`unrestricted`, `softened`, `borderline`, `filtered`, `unspecified`), mirrored as `badges` `policy_*`, plus `mature_capable`. Model ids containing `-spicy` (73 endpoints) are the uncensored variants. Purely informational on SpicyAPI's side (no gate) — matches our "label, don't gate" rule.
+- **Other badges:** `audio_output`, `high_resolution`, `reference_input`, `fast_tier` (seen), `commercial_use`, `no_watermark` (documented); ignore unknown values. `relatedModels[]`, `toolkit` (`subject-swap`), `taskTimeoutSeconds`, `maxOutputDurationSeconds`, `version`/`updatedAt` for change detection.
+- **LoRAs:** endpoints with `-lora` in the id take `loras: [{path, scale}]` (`x-ui.widget: object-list`, up to 3, `scale` 0–4, `path` = URL or `spicy://f/…` of an uploaded `.safetensors`, uploaded as `application/octet-stream`, ticket valid 2 h). Private Hugging Face links can be imported server-side (docs: guide-image-generation#weights-are-yours).
+- **Examples:** `examples[].input` are inputs already valid against the current schema — useful as Composer presets and for tests without guessing.
+- **Text models** (`modality=text`, OpenAI-compatible `https://api.spicyapi.ai/v1`) can serve the prompt AI (Phase 5) with the same key.
