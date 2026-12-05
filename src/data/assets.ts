@@ -46,6 +46,15 @@ export interface Asset {
   rating: number;
   tags: string[];
   collections: string[];
+  /** Router assets: `media://` URLs. Sample assets use the bundled placeholder art instead. */
+  media?: { thumb: string; full: string; video?: string };
+  /** Exact width / height when known; cards and tiles use it instead of `ratio`. */
+  aspect?: number;
+  /** Router job status text while running (the provider's last reported status). */
+  progressText?: string;
+  retryable?: boolean;
+  /** The provider reported no USD cost (yet): `cost` is Ecru's estimate. */
+  costEstimated?: boolean;
 }
 
 export const RATIO_VALUE: Record<Ratio, number> = {
@@ -75,7 +84,8 @@ const VIDEO_THEMES: Record<string, Ratio> = {
   "portrait-neon": "9x16",
 };
 
-export function mediaOf(a: Pick<Asset, "theme" | "ratio" | "kind">) {
+export function mediaOf(a: Pick<Asset, "theme" | "ratio" | "kind" | "media">) {
+  if (a.media) return a.media;
   const name = `${a.theme}-${a.ratio}`;
   return {
     thumb: `/sample/thumb/${name}.webp`,

@@ -31,7 +31,14 @@
   },
   "project": {
     "all": "All assets",
-    "new": "New project"
+    "new": "New project",
+    "createFailed": "Project could not be created",
+    "newTitle": "New project",
+    "newBody": "New results are saved into the current project. It appears in the router library with its first asset.",
+    "name": "Project name",
+    "create": "Create project",
+    "assets_one": "{{count}} asset",
+    "assets_other": "{{count}} assets"
   },
   "spend": {
     "today": "Today",
@@ -167,7 +174,9 @@
     "addToCollection": "Add to collection",
     "exportZip": "Export ZIP",
     "clear": "Clear",
-    "size": "{{mb}} MB"
+    "size": "{{mb}} MB",
+    "loading": "Loading…",
+    "revealAll": "Explicit results are blurred (Settings › Content)"
   },
   "tools": {
     "emptyTitle": "No tools yet",
@@ -208,7 +217,24 @@
         }
       }
     },
-    "contentNote": "Ratings only describe what a model can do. Nothing is locked, and each provider's terms of use apply."
+    "contentNote": "Ratings only describe what a model can do. Nothing is locked, and each provider's terms of use apply.",
+    "providersFolder": "Your provider packages",
+    "providersFolderBody": "Add your own provider as a folder here, then press Refresh. See docs/adding-a-provider.md.",
+    "openProvidersFolder": "Open providers folder",
+    "folderFailed": "The folder could not be opened",
+    "budgets": "Budgets",
+    "budgetGlobal": "Global budget",
+    "budgetGlobalBody": "A spending cap across all providers, counted from when you set it. The router refuses jobs that would exceed it.",
+    "budgetProject": "Budget of {{project}}",
+    "budgetProjectBody": "A cap for everything generated into this project.",
+    "budgetNone": "No limit",
+    "budgetSpent": "{{spent}} of {{limit}} spent",
+    "budgetSave": "Save",
+    "budgetRemove": "Remove",
+    "budgetInvalid": "Enter an amount in USD",
+    "budgetSaved": "Budget saved",
+    "budgetFailed": "Budget could not be saved",
+    "budgetNoProject": "Pick a project in the top bar to give it a budget."
   },
   "ffmpeg": {
     "found": "ffmpeg found: {{version}}",
@@ -368,7 +394,9 @@
       "empty": "Show empty project",
       "noProvider": "Show without provider",
       "catalogError": "Show catalog error",
-      "loadError": "Show timeline load error"
+      "loadError": "Show timeline load error",
+      "live": "Back to my library",
+      "stress5000": "Load 5,000-asset stress data"
     }
   },
   "tasks": {
@@ -485,8 +513,25 @@
     "blocker": {
       "noModel": "Choose a model first",
       "needsInput": "Add a reference for this task",
-      "needsPrompt": "Write a prompt first"
-    }
+      "needsPrompt": "Write a prompt first",
+      "budget": "This job does not fit the budget"
+    },
+    "preflightFailed": "Preflight failed",
+    "preflightChecking": "Preflight…",
+    "preflightReady": "Ready · router preflight runs on Generate",
+    "preflightPassed": "Preflight ok",
+    "preflightSkipped": "Preflight skipped for this model · catalog estimate used",
+    "quoted": "Exact price from {{provider}}",
+    "estimated": "Catalog estimate",
+    "lowerBound": "At least this; extra charges may apply",
+    "budgetLeft": "Budget · {{left}} left",
+    "budgetLeftOf": "{{scope}} · {{left}} of {{limit}} left",
+    "budgetGlobal": "Global",
+    "loadingCatalog": "Loading models…",
+    "catalogErrorTitle": "Models could not be loaded",
+    "priceLoading": "Loading price…",
+    "submitting": "Starting…",
+    "atLeast": "≥ "
   },
   "jobs": {
     "finished": "Generation finished",
@@ -497,7 +542,26 @@
     "remixed": "Settings loaded into the Composer",
     "extractModel": "Extract frame",
     "deleted_one": "Asset deleted",
-    "deleted_other": "{{count}} assets deleted"
+    "deleted_other": "{{count}} assets deleted",
+    "importFailed": "The file could not be imported",
+    "cancelFailed": "The job could not be cancelled",
+    "retryFailed": "The job could not be started again",
+    "toolsLater": "Media tools arrive with the Tools page. For now, extract the frame in an editor and drop it into a slot.",
+    "noUpscaler": "No upscaler in the catalog of your providers",
+    "upscaleLoaded": "Loaded into the Composer as upscale input",
+    "deleteFailed": "Deleting failed",
+    "submitFailed": "The job could not be started",
+    "failed": "Generation failed",
+    "title": "Jobs",
+    "running_one": "{{count}} running",
+    "running_other": "{{count}} running",
+    "none": "No running or failed jobs",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "dismiss": "Remove from timeline",
+    "waiting": "Waiting",
+    "queued": "Submitted",
+    "cost": " · {{cost}}"
   },
   "actions": {
     "useAsRef": "Use as reference",
@@ -547,7 +611,16 @@
     "failed": "Failed",
     "percent": "{{n}}%",
     "seconds": "{{n}}s",
-    "ratio": "{{ratio}}"
+    "ratio": "{{ratio}}",
+    "overviewMode": "Overview · zoom in to see assets",
+    "clusterHint_one": "{{count}} asset · click to zoom in",
+    "clusterHint_other": "{{count}} assets · click to zoom in",
+    "loading": "Loading the library…",
+    "cancel": "Cancel job",
+    "retry": "Retry",
+    "copyPrompt": "Copy prompt",
+    "useAsStart": "Use as start frame",
+    "copied": "Prompt copied"
   },
   "inspector": {
     "title": "Inspector: {{model}}",
@@ -614,7 +687,15 @@
     "collections": "Collections",
     "notes": "Notes",
     "notePlaceholder": "Add a note",
-    "hashShort": "{{head}}…{{tail}}"
+    "hashShort": "{{head}}…{{tail}}",
+    "input": "Input",
+    "timings": "Timings",
+    "started": "Started",
+    "finished": "Finished",
+    "lineage": "Lineage",
+    "blurred": "Explicit result · hidden by your Settings",
+    "reveal": "Show",
+    "costEstimated": "{{cost}} (estimate)"
   },
   "providers": {
     "refresh": "Refresh",
@@ -660,5 +741,16 @@
     "keySaved": "Saved",
     "keyStored": "Key saved",
     "keyRemoved": "Key removed"
+  },
+  "tray": {
+    "show": "Show Ecru",
+    "quit": "Quit Ecru",
+    "running": "Ecru · {n} running",
+    "idle": "Ecru",
+    "doneTitle": "Generation finished",
+    "failedTitle": "Generation failed",
+    "doneBody": "{model} is ready in Ecru.",
+    "keepsRunningTitle": "Ecru keeps running",
+    "keepsRunningBody": "{n} jobs are still generating. Ecru stays in the menu bar or tray until they finish."
   }
 }

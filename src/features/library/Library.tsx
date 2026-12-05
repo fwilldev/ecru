@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TKey } from "../../i18n";
 import {
@@ -37,6 +37,9 @@ import {
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
 import { actions, useStudio } from "../../data/store";
+import { settingSet } from "../../core";
+import { inTauri } from "../../shell/window-controls";
+import { SETTING_BLUR_EXPLICIT } from "../settings/Providers";
 import { navigate } from "../../shell/routes";
 import { useShortcut } from "../../shortcuts/registry";
 import { Inspector } from "../inspector/Inspector";
@@ -58,7 +61,11 @@ export function LibraryPage() {
   const [content, setContent] = useState<ContentLevel[]>([]);
   const [collection, setCollection] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("newest");
-  const [blur, setBlur] = useState(false);
+  const blur = useStudio((s) => s.blurExplicit);
+  const setBlur = (on: boolean) => {
+    void actions.setContentSetting("blurExplicit", on);
+    if (inTauri) void settingSet(SETTING_BLUR_EXPLICIT, String(on)).catch(() => undefined);
+  };
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [picked, setPicked] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
@@ -250,73 +257,77 @@ export function LibraryPage() {
         ) : (
           <ContextMenu>
             <ContextMenuTrigger asChild>
-              <div className="lib-scroll">
-                <div className={cx("masonry", picked.length > 0 && "is-picking")}>
-                  {list.map((a) => {
-                    const hidden = blur && a.content === "explicit" && !revealed.has(a.id);
-                    return (
-                      <div
-                        key={a.id}
-                        className={cx(
-                          "tile",
-                          pickedSet.has(a.id) && "is-picked",
-                          selected === a.id && "is-current",
-                          hidden && "is-blurred",
+              <VirtualGrid
+                items={list}
+                render={(a) => {
+                  const hidden = blur && a.content === "explicit" && !revealed.has(a.id);
+                  const thumb = mediaOf(a).thumb;
+                  return (
+                    <div
+                      key={a.id}
+                      className={cx(
+                        "tile",
+                        pickedSet.has(a.id) && "is-picked",
+                        selected === a.id && "is-current",
+                        hidden && "is-blurred",
+                      )}
+                      onClick={(e) => click(e, a)}
+                      onContextMenu={() => setMenuTarget(a)}
+                    >
+                      <div className="tile-media">
+                        {a.status === "done" && thumb ? (
+                          <img src={thumb} alt="" loading="lazy" decoding="async" />
+                        ) : (
+                          <div className={cx("tile-placeholder", `is-${a.status}`)}>
+                            {a.status === "failed" ? <TriangleAlert aria-hidden /> : null}
+                            <span className="t-label">
+                              {t(
+                                a.status === "failed"
+                                  ? "timeline.failed"
+                                  : a.status === "running"
+                                    ? "timeline.running"
+                                    : "composer.video",
+                              )}
+                            </span>
+                          </div>
                         )}
-                        onClick={(e) => click(e, a)}
-                        onContextMenu={() => setMenuTarget(a)}
-                      >
-                        <div
-                          className="tile-media"
-                          style={{ aspectRatio: `${a.width} / ${a.height}` }}
-                        >
-                          {a.status === "done" ? (
-                            <img src={mediaOf(a).thumb} alt="" loading="lazy" decoding="async" />
-                          ) : (
-                            <div className={cx("tile-placeholder", `is-${a.status}`)}>
-                              {a.status === "failed" ? <TriangleAlert aria-hidden /> : null}
-                              <span className="t-label">
-                                {t(a.status === "failed" ? "timeline.failed" : "timeline.running")}
-                              </span>
-                            </div>
-                          )}
-                          {hidden && (
-                            <span className="tile-reveal t-label">
-                              <EyeOff aria-hidden />
-                              {t("library.reveal")}
-                            </span>
-                          )}
-                          {a.kind === "video" && a.status === "done" && (
-                            <span className="card-badge t-mono">
-                              {t("timeline.seconds", { n: a.duration?.toFixed(1) })}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            className="tile-check"
-                            role="checkbox"
-                            aria-checked={pickedSet.has(a.id)}
-                            aria-label={t("library.select", { id: a.id })}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPicked(toggle(picked, a.id));
-                              setAnchor(a.id);
-                            }}
-                          >
-                            {pickedSet.has(a.id) && <Check aria-hidden />}
-                          </button>
-                        </div>
-                        <div className="tile-cap">
-                          <span className="tile-name">{a.modelName}</span>
-                          <span className="t-mono">
-                            {a.provider === "local" ? t("timeline.local") : formatUsd(a.cost)}
+                        {hidden && (
+                          <span className="tile-reveal t-label">
+                            <EyeOff aria-hidden />
+                            {t("library.reveal")}
                           </span>
-                        </div>
+                        )}
+                        {a.kind === "video" && a.status === "done" && (
+                          <span className="card-badge t-mono">
+                            {t("timeline.seconds", { n: a.duration?.toFixed(1) })}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className="tile-check"
+                          role="checkbox"
+                          aria-checked={pickedSet.has(a.id)}
+                          aria-label={t("library.select", { id: a.id })}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPicked(toggle(picked, a.id));
+                            setAnchor(a.id);
+                          }}
+                        >
+                          {pickedSet.has(a.id) && <Check aria-hidden />}
+                        </button>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
+                      <div className="tile-cap">
+                        <span className="tile-name">{a.modelName}</span>
+                        <span className="t-mono">
+                          {a.provider === "local" ? t("timeline.local") : formatUsd(a.cost)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                }}
+                className={cx("lib-scroll", picked.length > 0 && "is-picking")}
+              />
             </ContextMenuTrigger>
             <ContextMenuContent>
               {menuTarget && (
@@ -382,6 +393,74 @@ export function LibraryPage() {
         )}
 
         {inspector && selected && <Inspector list={list} onStep={step} />}
+      </div>
+    </div>
+  );
+}
+
+const TILE_MIN = 200;
+const GAP = 12;
+const CAPTION_H = 36;
+const OVERSCAN_ROWS = 2;
+
+/**
+ * Square tiles in a grid, only the rows in view (plus a little overscan) are mounted, so thumbnails
+ * off-screen are released and thousands of assets cost a few dozen DOM nodes.
+ */
+function VirtualGrid<T extends { id: string }>({
+  items,
+  render,
+  className,
+}: {
+  items: T[];
+  render: (item: T) => ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 0, h: 0, top: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() =>
+      setBox((b) => ({ ...b, w: el.clientWidth, h: el.clientHeight })),
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const inner = Math.max(0, box.w - GAP * 2);
+  const cols = Math.max(1, Math.floor((inner + GAP) / (TILE_MIN + GAP)));
+  const tileW = (inner - GAP * (cols - 1)) / cols;
+  const rowH = tileW + CAPTION_H + GAP;
+  const rows = Math.ceil(items.length / cols);
+  const first = Math.max(0, Math.floor(box.top / rowH) - OVERSCAN_ROWS);
+  const last = Math.min(rows, Math.ceil((box.top + box.h) / rowH) + OVERSCAN_ROWS);
+  const shown = box.w ? items.slice(first * cols, last * cols) : [];
+  return (
+    <div
+      ref={ref}
+      className={className}
+      onScroll={(e) => {
+        const top = e.currentTarget.scrollTop;
+        setBox((b) => (Math.abs(b.top - top) < rowH / 4 ? b : { ...b, top }));
+      }}
+    >
+      <div className="vgrid" style={{ height: rows * rowH + GAP }}>
+        {shown.map((item, i) => {
+          const n = first * cols + i;
+          return (
+            <div
+              key={item.id}
+              className="vgrid-cell"
+              style={{
+                width: tileW,
+                height: tileW + CAPTION_H,
+                transform: `translate(${GAP + (n % cols) * (tileW + GAP)}px, ${GAP + Math.floor(n / cols) * rowH}px)`,
+              }}
+            >
+              {render(item)}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

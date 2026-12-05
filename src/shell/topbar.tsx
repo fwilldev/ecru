@@ -1,24 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, FolderPlus, Search, Settings2 } from "lucide-react";
+import { Search, Settings2 } from "lucide-react";
 import { onRouterStatus, routerStatus, type RouterState, type RouterStatus } from "../core";
-import {
-  IconButton,
-  Kbd,
-  Menu,
-  MenuCheckboxItem,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-  StatusDot,
-  Tooltip,
-  toast,
-  type Tone,
-} from "../components";
+import { IconButton, Kbd, StatusDot, Tooltip, toast, type Tone } from "../components";
 import { spendToday, useStudio } from "../data/store";
 import { UpdateNotice } from "../features/about/About";
 import { platform } from "../shortcuts/registry";
+import { JobsMenu, ProjectMenu } from "./projects";
 import { TABS, navigate, type Route } from "./routes";
 import { WindowControls, inTauri } from "./window-controls";
 
@@ -74,19 +62,7 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
         {t("app.wordmark")}
       </div>
 
-      <Menu>
-        <MenuTrigger className="project">
-          <span>{t("project.all")}</span>
-          <ChevronDown aria-hidden />
-        </MenuTrigger>
-        <MenuContent>
-          <MenuCheckboxItem checked>{t("project.all")}</MenuCheckboxItem>
-          <MenuSeparator />
-          <MenuItem icon={<FolderPlus />} disabled>
-            {t("project.new")}
-          </MenuItem>
-        </MenuContent>
-      </Menu>
+      <ProjectMenu />
 
       <nav className="tabs" aria-label={t("nav.label")}>
         {TABS.map((tab) => (
@@ -107,6 +83,8 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
       </button>
 
       <UpdateNotice />
+
+      <JobsMenu />
 
       <Tooltip content={t("spend.hint")}>
         <div className="tb-stat" tabIndex={0}>

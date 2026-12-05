@@ -180,7 +180,59 @@ export function videoEntry(m: VideoModel): CatalogEntry {
   };
 }
 
+interface ImageEndpoint {
+  supported_parameters?: Record<string, Descriptor>;
+  pricing?: { billable: string; unit: string; cost_usd: number | string; variant?: string }[];
+}
+
+/**
+ * Flat per-image prices of `GET /images/models/{id}/endpoints` as tiers. A variant such as `low_1k`
+ * is matched part by part against the enum values of the model's parameters (`quality=low`,
+ * `resolution=1K`). Token prices are skipped: the price per image is only known afterwards.
+ */
+export function imagePrice(entry: CatalogEntry, endpoints: ImageEndpoint[]): CatalogEntry | null {
+  const ep = endpoints[0];
+  const props = entry.schema?.properties ?? {};
+  const fields = new Set<string>();
+  const tiers: RawTier[] = [];
+  for (const p of ep?.pricing ?? []) {
+    if (p.billable !== "output_image" || p.unit !== "image") continue;
+    const parts: string[] = [];
+    let ok = true;
+    for (const bit of p.variant ? p.variant.split("_") : []) {
+      const hit = Object.entries(props).find(([, s]) =>
+        s.enum?.some((v) => String(v).toLowerCase() === bit.toLowerCase()),
+      );
+      const value = hit?.[1].enum?.find((v) => String(v).toLowerCase() === bit.toLowerCase());
+      if (!hit || value === undefined) {
+        ok = false;
+        break;
+      }
+      fields.add(hit[0]);
+      parts.push(`${encodeURIComponent(hit[0])}=${encodeURIComponent(String(value))}`);
+    }
+    if (ok) tiers.push({ variant: parts.join(";"), unit: "per_image", price: Number(p.cost_usd) });
+  }
+  if (!tiers.length) return null;
+  const tokens = (ep?.pricing ?? []).some((p) => p.unit === "token");
+  return {
+    ...entry,
+    pricing: tiers,
+    schema: {
+      ...entry.schema,
+      // Token-priced inputs (prompt, reference images) can add to the flat image price.
+      "x-pricing": { variantFields: [...fields], floor: tokens },
+    },
+  };
+}
+
 const source: CatalogSource = {
+  async price(entry, { authFetch }) {
+    if (entry.modality !== "image" || entry.pricing?.length) return null;
+    const id = entry.id.replace(/^image:/, "");
+    const res = await json(await authFetch(`${BASE}/images/models/${id}/endpoints`), "endpoints");
+    return imagePrice(entry, (res as { endpoints?: ImageEndpoint[] }).endpoints ?? []);
+  },
   async load({ authFetch }) {
     const [images, videos] = await Promise.all([
       authFetch(`${BASE}/images/models`).then((r) => json(r, "images/models")),

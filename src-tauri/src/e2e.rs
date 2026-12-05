@@ -9,7 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::{
     catalog::{self, Cache},
@@ -112,14 +112,29 @@ async fn mock_provider_end_to_end_through_the_real_router() {
             .unwrap(),
     )
     .unwrap();
+    // The request Ecru's job_submit sends: estimate and project travel along.
+    let req = crate::jobs::JobRequest {
+        provider: "mock".into(),
+        model: "mock/still-fast".into(),
+        input: input.as_object().unwrap().clone(),
+        estimated_cost_usd: Some(0.002),
+        project: Some("E2E Project".into()),
+        threads: vec![],
+    };
+    let body = crate::jobs::router_body(&req, false);
+    let pf: Value = http
+        .post(format!("{base}/v1/jobs/preflight"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(pf["ready"], true, "{pf}");
     let job: Value = http
         .post(format!("{base}/v1/jobs"))
-        .json(&json!({
-            "provider": "mock",
-            "model": "mock/still-fast",
-            "input": input,
-            "estimated_cost_usd": 0.002,
-        }))
+        .json(&body)
         .send()
         .await
         .unwrap()
@@ -159,5 +174,44 @@ async fn mock_provider_end_to_end_through_the_real_router() {
         .await
         .unwrap();
     assert!(file.starts_with(b"\x89PNG"), "asset is not the mock PNG");
+
+    // Library: the project's assets and jobs merge into one item with its job.
+    let q = format!(
+        "limit=100&collection={}",
+        crate::library::encode("E2E Project")
+    );
+    let get = |path: String| {
+        let http = http.clone();
+        async move {
+            http.get(path)
+                .send()
+                .await
+                .unwrap()
+                .json::<Value>()
+                .await
+                .unwrap()
+        }
+    };
+    let assets = get(format!("{base}/v1/assets?{q}")).await;
+    let jobs = get(format!("{base}/v1/jobs?{q}")).await;
+    let items = crate::library::merge(
+        assets["assets"].as_array().unwrap(),
+        jobs["jobs"].as_array().unwrap(),
+        Some("e2e project"),
+        &Default::default(),
+    );
+    assert_eq!(items.len(), 1, "{items:?}");
+    assert_eq!(items[0].id, asset);
+    assert_eq!(items[0].job.as_ref().unwrap()["id"], id);
+    let path = items[0].asset.as_ref().unwrap()["path"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    // media:// reads the file from disk in ranges.
+    let r =
+        crate::media::serve_file(std::path::Path::new(&path), "image/png", Some("bytes=0-3")).await;
+    assert_eq!(r.status(), tauri::http::StatusCode::PARTIAL_CONTENT);
+    assert_eq!(r.body().as_slice(), b"\x89PNG");
     router.stop().await;
 }

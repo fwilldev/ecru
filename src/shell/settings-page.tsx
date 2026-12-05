@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { FileArchive } from "lucide-react";
 import { Badge, Button, PanelHeader, ScrollArea, Section, toast } from "../components";
 import { AboutSection } from "../features/about/About";
+import { BudgetsSection } from "../features/settings/Budgets";
 import { ProvidersSection } from "../features/settings/Providers";
 import { exportDiagnostics, ffmpegStatus, type FfmpegStatus } from "../core";
 import { inTauri } from "./window-controls";
@@ -37,6 +38,7 @@ export function SettingsPage() {
       <ScrollArea className="page-body">
         <div className="settings-col">
           <ProvidersSection />
+          <BudgetsSection />
           <Section label={t("settings.media")}>
             <div className="settings-row">
               <div>

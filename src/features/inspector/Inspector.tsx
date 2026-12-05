@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Copy,
   Download,
+  EyeOff,
   Film,
   FolderOpen,
   ImagePlus,
@@ -41,6 +42,7 @@ import {
   cx,
   toast,
 } from "../../components";
+import { assetReveal } from "../../core";
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
 import { actions, useProgress, useStudio } from "../../data/store";
@@ -60,9 +62,12 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
   const { t } = useTranslation();
   const selected = useStudio((s) => s.selected);
   const assets = useStudio((s) => s.assets);
+  const blurSetting = useStudio((s) => s.blurExplicit);
+  const [revealed, setRevealed] = useState<string | null>(null);
   const a = assets.find((x) => x.id === selected);
   useShortcut("asset.close", actions.closeInspector);
   if (!a) return null;
+  const blurred = blurSetting && a.content === "explicit" && revealed !== a.id;
   const index = list.findIndex((x) => x.id === a.id);
   const done = a.status === "done";
   const soon = (key: TKey) => () =>
@@ -126,7 +131,18 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
           label={t("actions.showInFolder")}
           icon={<FolderOpen />}
           disabled={!done}
-          onClick={soon("actions.showInFolder")}
+          onClick={
+            a.media
+              ? () =>
+                  assetReveal(a.id).catch((e: unknown) =>
+                    toast({
+                      tone: "err",
+                      title: t("actions.showInFolder"),
+                      description: String(e),
+                    }),
+                  )
+              : soon("actions.showInFolder")
+          }
         />
         <IconButton
           label={t("actions.delete")}
@@ -147,10 +163,22 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
         className="insp-media"
         onClick={(e) => e.target === e.currentTarget && actions.closeInspector()}
       >
-        {a.status === "running" ? (
+        {blurred && a.status === "done" ? (
+          <div className="insp-placeholder insp-blurred">
+            <EyeOff aria-hidden />
+            <span className="t-meta">{t("inspector.blurred")}</span>
+            <Button size="sm" onClick={() => setRevealed(a.id)}>
+              {t("inspector.reveal")}
+            </Button>
+          </div>
+        ) : a.status === "running" ? (
           <div className="insp-placeholder">
             <span className="t-label">{t("timeline.running")}</span>
-            <Progress asset={a} />
+            {a.progressText ? (
+              <span className="t-mono fg-3">{a.progressText}</span>
+            ) : (
+              <Progress asset={a} />
+            )}
           </div>
         ) : a.status === "failed" ? (
           <div className="insp-placeholder is-failed">
@@ -197,7 +225,10 @@ function ImageStage({ asset }: { asset: Asset }) {
     return () => ro.disconnect();
   }, []);
 
-  const fitScale = size.w ? Math.min(size.w / asset.width, size.h / asset.height, 1) : 0;
+  const [natural, setNatural] = useState({ w: asset.width, h: asset.height });
+  const iw = natural.w || 1;
+  const ih = natural.h || 1;
+  const fitScale = size.w ? Math.min(size.w / iw, size.h / ih, 1) : 0;
   const scale = zoom || fitScale;
   const set = (z: number) => {
     setZoom(z);
@@ -235,16 +266,20 @@ function ImageStage({ asset }: { asset: Asset }) {
           draggable={false}
           className="checker"
           onDoubleClick={() => set(zoom ? 0 : 1)}
+          onLoad={(e) => {
+            const im = e.currentTarget;
+            if (!asset.width) setNatural({ w: im.naturalWidth, h: im.naturalHeight });
+          }}
           style={{
-            width: asset.width * scale,
-            height: asset.height * scale,
+            width: iw * scale,
+            height: ih * scale,
             transform: `translate(${pan.x}px, ${pan.y}px)`,
           }}
         />
       </div>
       <div className="transport">
         <span className="t-mono fg-3">
-          {t("inspector.dimensions", { w: asset.width, h: asset.height })}
+          {t("inspector.dimensions", { w: natural.w, h: natural.h })}
         </span>
         <span className="spacer" />
         <span className="t-mono fg-2">{t("timeline.percent", { n: Math.round(scale * 100) })}</span>
@@ -322,7 +357,7 @@ function VideoStage({ asset }: { asset: Asset }) {
         <video
           ref={video}
           src={media.video}
-          poster={media.full}
+          poster={asset.media ? media.thumb || undefined : media.full}
           autoPlay
           muted={muted}
           loop={loop}
@@ -559,13 +594,38 @@ function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
         <Kv
           rows={[
             [t("inspector.jobId"), a.jobId, true],
+            [t("inspector.provider"), PROVIDERS[a.provider] ?? a.provider],
+            [t("inspector.model"), a.model, true],
             [t("inspector.jobTime"), t("inspector.seconds", { n: a.jobSeconds }), true],
             [
               t("inspector.cost"),
-              a.provider === "local" ? t("timeline.local") : formatUsd(a.cost),
+              a.provider === "local"
+                ? t("timeline.local")
+                : a.costEstimated
+                  ? t("inspector.costEstimated", { cost: formatUsd(a.cost) })
+                  : formatUsd(a.cost),
               true,
             ],
-            [t("inspector.created"), dateTime.format(a.createdAt), true],
+            ...(a.jobSeconds
+              ? [
+                  [
+                    t("inspector.started"),
+                    dateTime.format(a.createdAt - a.jobSeconds * 1000),
+                    true,
+                  ] as [string, ReactNode, boolean],
+                  [t("inspector.finished"), dateTime.format(a.createdAt), true] as [
+                    string,
+                    ReactNode,
+                    boolean,
+                  ],
+                ]
+              : [
+                  [t("inspector.created"), dateTime.format(a.createdAt), true] as [
+                    string,
+                    ReactNode,
+                    boolean,
+                  ],
+                ]),
             [t("inspector.seed"), a.seed ?? t("inspector.none"), true],
           ]}
         />

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { Task } from "../../catalog/types";
 import { estimateCost, formatUsd } from "../../catalog/price";
+import type { CatalogModel } from "../../catalog/types";
 import {
   Button,
   EmptyState,
@@ -47,8 +48,11 @@ import { SAMPLE_LORAS, describe, enhance, shotList, stream } from "../../data/pr
 import {
   actions,
   blockerOf,
+  budgetLeft,
   catalogOf,
+  composedInput,
   findAsset,
+  getState,
   offersFor,
   slotsOf,
   tasksFor,
@@ -66,7 +70,15 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
   const { t } = useTranslation();
   const scenario = useStudio((s) => s.scenario);
   const c = useStudio((s) => s.composer);
-  const catalog = catalogOf(scenario);
+  const catalog = useStudio(catalogOf);
+  const isLive = scenario === "live";
+  const hasProvider = useStudio((s) => s.hasProvider);
+  const catalogState = useStudio((s) => s.catalogState);
+  const quote = useStudio((s) => s.quote);
+  const budgets = useStudio((s) => s.budgets);
+  const left = useStudio(budgetLeft);
+  const preflight = useStudio((s) => s.preflight);
+  const submitting = useStudio((s) => s.submitting);
   const model = catalog.find((m) => offerKey(m) === c.offer);
   const slots = slotsOf(model, c.task);
   const blocker = useStudio(blockerOf);
@@ -79,7 +91,9 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
     const names = [...new Set(offers.map((m) => m.name))];
     return names.map((name) => {
       const list = offers.filter((m) => m.name === name);
-      const sorted = [...list].sort((a, b) => (a.priceHint?.usd ?? 9) - (b.priceHint?.usd ?? 9));
+      const sorted = [...list].sort(
+        (a, b) => (a.priceHint?.usd ?? Infinity) - (b.priceHint?.usd ?? Infinity),
+      );
       const first = sorted[0];
       const family = first?.family ?? name;
       return {
@@ -107,7 +121,12 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
     });
   })();
 
-  const estimate = model ? estimateCost(model, c.values, c.count) : null;
+  const input = model ? (isLive ? composedInput(getState(), model) : c.values) : null;
+  const estimate = model && input ? estimateCost(model, input, c.count) : null;
+  const quoted =
+    isLive && model && input && quote?.key === `${offerKey(model)}|${JSON.stringify(input)}`
+      ? quote.usd
+      : null;
   const filled = slots.filter((_, i) => c.slots[i]).length;
 
   const runAi = (kind: "enhance" | "describe" | "shots") => {
@@ -129,13 +148,15 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
     );
   };
 
+  const catalogFailed =
+    scenario === "catalogError" || (isLive && catalogState === "error" && !catalog.length);
   useShortcut(
     "generate",
     actions.generate,
-    scenario !== "noProvider" && scenario !== "catalogError",
+    scenario !== "noProvider" && !catalogFailed && hasProvider,
   );
 
-  if (scenario === "noProvider") {
+  if (scenario === "noProvider" || (isLive && catalogState === "ready" && !hasProvider)) {
     return (
       <aside className="composer">
         <PanelHeader
@@ -168,7 +189,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
             <IconButton
               label={t("composer.reset")}
               icon={<RotateCcw />}
-              onClick={() => actions.setScenario(scenario)}
+              onClick={actions.resetComposer}
             />
             <CollapseButton onClick={onCollapse} />
           </>
@@ -191,12 +212,13 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
               aria-label={t("composer.task")}
               value={c.task}
               onValueChange={(v) => actions.setTask(v as Task)}
-              options={tasksFor(catalog.length ? catalog : catalogOf("sample"), c.modality).map(
-                (k) => ({
-                  value: k,
-                  label: t(`tasks.${k}`),
-                }),
-              )}
+              options={tasksFor(
+                catalog.length || isLive ? catalog : catalogOf({ scenario: "sample", catalog: [] }),
+                c.modality,
+              ).map((k) => ({
+                value: k,
+                label: t(`tasks.${k}`),
+              }))}
             />
           </div>
         </div>
@@ -218,8 +240,14 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
             onValueChange={actions.setModel}
             provider={c.offer}
             onProviderChange={actions.setOffer}
-            state={scenario === "catalogError" ? "error" : "ready"}
-            onRetry={() => actions.setScenario("sample")}
+            state={
+              catalogFailed
+                ? "error"
+                : isLive && catalogState === "loading" && !catalog.length
+                  ? "loading"
+                  : "ready"
+            }
+            onRetry={actions.reload}
           />
         </Section>
 
@@ -482,9 +510,26 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
             </div>
           </div>
           <div className="estimate">
-            {estimate ? (
+            {quoted !== null ? (
               <>
-                <div className="t-mono fg-3">
+                <Tooltip
+                  content={t("composer.quoted", {
+                    provider: PROVIDERS[model?.provider ?? ""] ?? model?.provider,
+                  })}
+                >
+                  <div className="t-mono fg-3" tabIndex={0}>
+                    {t("composer.formulaUnits", { count: c.count, price: formatUsd(quoted) })}
+                  </div>
+                </Tooltip>
+                <div className="estimate-total">{formatUsd(quoted * c.count)}</div>
+              </>
+            ) : estimate ? (
+              <>
+                <div
+                  className="t-mono fg-3"
+                  title={estimate.floor ? t("composer.lowerBound") : t("composer.estimated")}
+                >
+                  {estimate.floor ? t("composer.atLeast") : ""}
                   {estimate.unit === "second"
                     ? t("composer.formulaSeconds", {
                         count: c.count,
@@ -503,27 +548,66 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
             )}
           </div>
         </div>
+        {isLive && budgets.length > 0 && left !== null && (
+          <div className="t-mono fg-3 budget-line">
+            {budgets.length === 1 && budgets[0]
+              ? t("composer.budgetLeftOf", {
+                  scope:
+                    budgets[0].scope === "global" ? t("composer.budgetGlobal") : budgets[0].scope,
+                  left: formatUsd(Math.max(0, left)),
+                  limit: formatUsd(budgets[0].limitUsd),
+                })
+              : t("composer.budgetLeft", { left: formatUsd(Math.max(0, left)) })}
+          </div>
+        )}
         <Button
           variant="primary"
           size="lg"
           block
           shortcut="generate"
           className="generate"
+          loading={submitting}
+          disabled={submitting}
           onClick={actions.generate}
         >
-          {t("composer.generate")}
+          {t(submitting ? "composer.submitting" : "composer.generate")}
         </Button>
-        <div className={cx("preflight t-meta", blocker && "is-blocked")}>
-          {blocker ? <CircleAlert aria-hidden /> : <Check aria-hidden />}
-          {blocker
-            ? t(`composer.blocker.${blocker}`)
-            : t("composer.preflightOk", {
-                provider: PROVIDERS[model?.provider ?? ""] ?? "",
-                balance: formatUsd(38.2),
-              })}
-        </div>
+        <PreflightLine blocker={blocker} model={model} live={isLive} preflight={preflight} />
       </div>
     </aside>
+  );
+}
+
+function PreflightLine({
+  blocker,
+  model,
+  live,
+  preflight,
+}: {
+  blocker: ReturnType<typeof blockerOf>;
+  model: CatalogModel | undefined;
+  live: boolean;
+  preflight: ReturnType<typeof getState>["preflight"];
+}) {
+  const { t } = useTranslation();
+  const blocked = !!blocker || preflight.state === "blocked";
+  let text: string;
+  if (blocker) text = t(`composer.blocker.${blocker}`);
+  else if (!live)
+    text = t("composer.preflightOk", {
+      provider: PROVIDERS[model?.provider ?? ""] ?? "",
+      balance: formatUsd(38.2),
+    });
+  else if (preflight.state === "checking") text = t("composer.preflightChecking");
+  else if (preflight.state === "blocked") text = preflight.message ?? t("composer.preflightFailed");
+  else if (preflight.state === "skipped") text = t("composer.preflightSkipped");
+  else if (preflight.state === "ok") text = t("composer.preflightPassed");
+  else text = t("composer.preflightReady");
+  return (
+    <div className={cx("preflight t-meta", blocked && "is-blocked")} title={text}>
+      {blocked ? <CircleAlert aria-hidden /> : <Check aria-hidden />}
+      <span className="preflight-text">{text}</span>
+    </div>
   );
 }
 
@@ -610,7 +694,12 @@ function RefSlot({ slot, index, assetId }: { slot: Slot; index: number; assetId:
       return;
     }
     const f = e.dataTransfer.files[0];
-    if (f) actions.importFile(f.name, index);
+    if (!f) return;
+    if (!f.type.startsWith(wantsVideo ? "video/" : "image/")) {
+      toast({ tone: "warn", title: t(wantsVideo ? "composer.needsVideo" : "composer.needsImage") });
+      return;
+    }
+    void actions.importDropped(f, index);
   };
 
   return (
@@ -651,7 +740,7 @@ function RefSlot({ slot, index, assetId }: { slot: Slot; index: number; assetId:
           accept={wantsVideo ? "video/*" : "image/*"}
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) actions.importFile(f.name, index);
+            if (f) void actions.importDropped(f, index);
             e.target.value = "";
           }}
         />

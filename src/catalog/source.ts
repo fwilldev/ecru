@@ -18,6 +18,11 @@ export type AuthFetch = (
  */
 export interface CatalogSource {
   load(ctx: { authFetch: AuthFetch; keyAvailable: boolean }): Promise<CatalogEntry[]>;
+  /**
+   * Optional: prices of one model, fetched when it is selected instead of with the whole catalog
+   * (one request per model). Returns the entry with `pricing` (and `x-pricing`) filled, or null.
+   */
+  price?(entry: CatalogEntry, ctx: { authFetch: AuthFetch }): Promise<CatalogEntry | null>;
 }
 
 /** Bundled loaders by package folder. Only shipped code; user packages are YAML only. */

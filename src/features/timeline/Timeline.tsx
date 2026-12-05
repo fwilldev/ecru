@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -10,7 +11,10 @@ import {
 import { useTranslation } from "react-i18next";
 import type { TKey } from "../../i18n";
 import {
+  Ban,
   ChevronDown,
+  Clapperboard,
+  Copy,
   Download,
   Film,
   FolderOpen,
@@ -20,6 +24,7 @@ import {
   Minus,
   PanelLeftOpen,
   Plus,
+  RotateCw,
   Scan,
   Shuffle,
   Sparkles,
@@ -28,7 +33,6 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import {
-  MiniMap,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -58,6 +62,7 @@ import {
 import { formatUsd } from "../../catalog/price";
 import type { Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
+import { assetReveal } from "../../core";
 import { actions, findAsset, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 import { Inspector } from "../inspector/Inspector";
@@ -72,6 +77,18 @@ import {
   lineageOf,
   timeToX,
 } from "./layout";
+import {
+  LOD_AGGREGATE,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  cull,
+  fitViewport,
+  modeOf,
+  renderRect,
+  xsOf,
+  type Viewport,
+} from "./lod";
+import { ClusterCanvas, MiniOverview, zoomInAt } from "./overview";
 import { edgeTypes, lodOf, nodeTypes, type AssetNode, type ThreadEdgeData } from "./nodes";
 
 const AXIS_H = 28;
@@ -113,6 +130,7 @@ function TimelineInner({
 }) {
   const { t } = useTranslation();
   const scenario = useStudio((s) => s.scenario);
+  const library = useStudio((s) => s.library);
   const assets = useStudio((s) => s.assets);
   const selected = useStudio((s) => s.selected);
   const inspector = useStudio((s) => s.inspector);
@@ -149,6 +167,28 @@ function TimelineInner({
     return layout.order.map((id) => byId.get(id)).filter((a): a is Asset => !!a);
   }, [visible, layout]);
 
+  const xs = useMemo(() => xsOf(layout), [layout]);
+  const viewW = Math.max(1, size.w - GUTTER_W);
+  const viewH = Math.max(1, size.h - AXIS_H);
+  // Re-renders only when the snapped render rectangle or the LOD side changes, not on every pan frame.
+  const rectKey = useViewportStore(
+    useCallback(
+      (st: ViewportStore) => {
+        const [x, y, zoom] = st.transform;
+        const r = renderRect({ x, y, zoom }, viewW, viewH);
+        return `${r.x0}|${r.y0}|${r.x1}|${r.y1}|${zoom < LOD_AGGREGATE ? "a" : "n"}`;
+      },
+      [viewW, viewH],
+    ),
+  );
+  const culled = useMemo(() => {
+    const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = rectKey.split("|").map(Number);
+    const ids = cull(layout, xs, { x0, y0, x1, y1 });
+    const aggregate = rectKey.endsWith("a") || modeOf(1, ids.length) === "aggregate";
+    return { ids: aggregate ? [] : ids, aggregate };
+  }, [rectKey, layout, xs]);
+  const shown = useMemo(() => new Set(culled.ids), [culled]);
+
   const baseNodes = useMemo(
     () =>
       ordered.map((a) => {
@@ -174,21 +214,26 @@ function TimelineInner({
     [ordered, layout],
   );
   const nodes = useMemo(
-    () => baseNodes.map((n) => (n.id === selected ? { ...n, selected: true } : n)),
-    [baseNodes, selected],
+    () =>
+      baseNodes
+        .filter((n) => shown.has(n.id))
+        .map((n) => (n.id === selected ? { ...n, selected: true } : n)),
+    [baseNodes, selected, shown],
   );
   const edges = useMemo<Edge<ThreadEdgeData>[]>(
     () =>
-      layout.threads.map((th) => ({
-        id: th.id,
-        source: th.source,
-        target: th.target,
-        type: "thread",
-        data: { role: th.role },
-        selectable: false,
-        focusable: false,
-      })),
-    [layout],
+      layout.threads
+        .filter((th) => shown.has(th.source) && shown.has(th.target))
+        .map((th) => ({
+          id: th.id,
+          source: th.source,
+          target: th.target,
+          type: "thread",
+          data: { role: th.role },
+          selectable: false,
+          focusable: false,
+        })),
+    [layout, shown],
   );
 
   // Hover lights the full lineage and dims the rest; selection lights its threads only.
@@ -211,27 +256,22 @@ function TimelineInner({
 
   const centerOn = useCallback(
     (id: string) => {
-      const n = rf.getInternalNode(id);
+      const p = layout.placed.get(id);
       const el = view.current;
-      if (!n || !el) return;
+      if (!p || !el) return;
       const { x, y, zoom } = rf.getViewport();
-      const w = n.measured.width ?? 160;
-      const sx = n.internals.positionAbsolute.x * zoom + x;
-      const sy = n.internals.positionAbsolute.y * zoom + y;
+      const sx = p.x * zoom + x;
+      const sy = p.y * zoom + y;
       const W = el.clientWidth - GUTTER_W;
       const H = el.clientHeight - AXIS_H;
-      if (sx < 24 || sy < 24 || sx + w * zoom > W - 24 || sy + CARD_H * zoom > H - 24) {
-        void rf.setCenter(
-          n.internals.positionAbsolute.x + w / 2,
-          n.internals.positionAbsolute.y + CARD_H / 2,
-          {
-            zoom,
-            duration: 160,
-          },
-        );
+      if (sx < 24 || sy < 24 || sx + p.w * zoom > W - 24 || sy + CARD_H * zoom > H - 24) {
+        void rf.setCenter(p.x + p.w / 2, p.y + CARD_H / 2, {
+          zoom: Math.max(zoom, LOD_AGGREGATE * 1.5),
+          duration: 160,
+        });
       }
     },
-    [rf],
+    [rf, layout],
   );
 
   const step = (dir: -1 | 1) => {
@@ -265,11 +305,21 @@ function TimelineInner({
     }
   };
 
-  const fit = useCallback(() => void rf.fitView({ padding: "48px", duration: 200 }), [rf]);
+  const fit = useCallback(
+    () => void rf.setViewport(fitViewport(layout, viewW, viewH), { duration: 200 }),
+    [rf, layout, viewW, viewH],
+  );
+  const zoomTo = useCallback((v: Viewport) => void rf.setViewport(v, { duration: 200 }), [rf]);
   const zoomSelection = useCallback(() => {
-    if (!selected) return fit();
-    void rf.fitView({ nodes: [{ id: selected }], padding: "120px", maxZoom: 1.25, duration: 200 });
-  }, [rf, selected, fit]);
+    const p = selected ? layout.placed.get(selected) : undefined;
+    if (!p) return fit();
+    const zoom = Math.min(1.25, (viewW - 240) / p.w, (viewH - 240) / CARD_H);
+    zoomTo({
+      x: viewW / 2 - (p.x + p.w / 2) * zoom,
+      y: viewH / 2 - (p.y + CARD_H / 2) * zoom,
+      zoom,
+    });
+  }, [selected, layout, fit, zoomTo, viewW, viewH]);
 
   // Start on the newest work at 100%: "now" sits near the right edge, lane 1 at the top.
   const initial = useRef<string>("");
@@ -279,7 +329,7 @@ function TimelineInner({
     if (!ready || !el || initial.current === scenario || !visible.length) return;
     initial.current = scenario;
     const W = el.clientWidth - GUTTER_W;
-    if (scenario === "stress") {
+    if (scenario.startsWith("stress")) {
       // Zoomed out far enough for the thumbnail level of detail, on the newest work.
       void rf.setViewport({ x: W - 96 - layout.width * 0.16, y: 24, zoom: 0.16 });
       return;
@@ -324,16 +374,24 @@ function TimelineInner({
   const filterCount = Object.values(filters).reduce((n, l) => n + l.length, 0);
 
   let body: ReactNode;
-  if (scenario === "loadError") {
+  if (scenario === "loadError" || (library === "error" && !assets.length)) {
     body = (
       <EmptyState
         error
         icon={<TriangleAlert />}
         title={t("timeline.errorTitle")}
         body={t("timeline.errorBody")}
-        actions={<Button onClick={() => actions.setScenario("sample")}>{t("common.retry")}</Button>}
+        actions={
+          <Button
+            onClick={scenario === "live" ? actions.reload : () => actions.setScenario("sample")}
+          >
+            {t("common.retry")}
+          </Button>
+        }
       />
     );
+  } else if (!assets.length && (library === "loading" || library === "idle")) {
+    body = <EmptyState compact icon={<Sparkles />} title={t("timeline.loading")} body="" />;
   } else if (!assets.length) {
     body = (
       <EmptyState icon={<Sparkles />} title={t("studio.emptyTitle")} body={t("studio.emptyBody")} />
@@ -469,14 +527,14 @@ function TimelineInner({
         {body ?? (
           <ContextMenu>
             <ContextMenuTrigger asChild>
-              <div className="tl-flow">
+              <div className={cx("tl-flow", culled.aggregate && "is-aggregate")}>
                 <ReactFlow
                   nodes={nodes}
                   edges={edges}
                   nodeTypes={nodeTypes}
                   edgeTypes={edgeTypes}
-                  minZoom={0.04}
-                  maxZoom={2.5}
+                  minZoom={MIN_ZOOM}
+                  maxZoom={MAX_ZOOM}
                   panOnScroll
                   zoomOnPinch
                   zoomOnDoubleClick={false}
@@ -487,21 +545,25 @@ function TimelineInner({
                   attributionPosition="top-right"
                   onInit={() => setReady(true)}
                   onNodeClick={(_, n) => actions.select(n.id, true)}
-                  onPaneClick={() => actions.select(null)}
+                  onPaneClick={(e) => {
+                    if (!culled.aggregate) return actions.select(null);
+                    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                    zoomTo(zoomInAt(e.clientX - r.left, e.clientY - r.top, rf.getViewport()));
+                  }}
                   onNodeMouseEnter={(_, n) => setHover(n.id)}
                   onNodeMouseLeave={() => setHover(null)}
                   onNodeContextMenu={(_, n) => setMenuTarget(n.id)}
                   onPaneContextMenu={() => setMenuTarget(null)}
-                >
-                  <MiniMap
-                    pannable
-                    zoomable
-                    position="bottom-right"
-                    ariaLabel={t("timeline.overview")}
-                    nodeClassName={(n) => `mm-${(n.data as { asset: Asset }).asset.status}`}
-                    nodeBorderRadius={0}
+                ></ReactFlow>
+                {culled.aggregate && (
+                  <ClusterCanvas
+                    layout={layout}
+                    xs={xs}
+                    assets={visible}
+                    width={viewW}
+                    height={viewH}
                   />
-                </ReactFlow>
+                )}
               </div>
             </ContextMenuTrigger>
             <ContextMenuContent>
@@ -540,7 +602,17 @@ function TimelineInner({
           <>
             <Axis layout={layout} width={size.w} />
             <Gutter lanes={layout.lanes} height={size.h} />
-            {legend && <Legend />}
+            {legend && !culled.aggregate && <Legend />}
+            {culled.aggregate && (
+              <div className="tl-float tl-lod-hint t-mono fg-3">{t("timeline.overviewMode")}</div>
+            )}
+            <MiniOverview
+              layout={layout}
+              assets={visible}
+              viewW={viewW}
+              viewH={viewH}
+              label={t("timeline.overview")}
+            />
             <ZoomBar onFit={fit} onSelection={zoomSelection} hasSelection={!!selected} />
           </>
         )}
@@ -561,8 +633,37 @@ export function AssetMenuItems({
 }) {
   const { t } = useTranslation();
   const done = a.status === "done";
+  const live = useStudio((s) => s.scenario) === "live";
   const soon = (key: TKey) => () =>
     toast({ tone: "info", title: t(key), description: t("prototype.notWired") });
+  const reveal = () =>
+    assetReveal(a.id).catch((e: unknown) =>
+      toast({ tone: "err", title: t("actions.showInFolder"), description: String(e) }),
+    );
+  if (a.status === "running" || (a.status === "failed" && live)) {
+    return (
+      <>
+        {a.status === "running" ? (
+          <Item icon={<Ban />} onSelect={() => actions.cancel(a.id)}>
+            {t("timeline.cancel")}
+          </Item>
+        ) : (
+          <Item icon={<RotateCw />} onSelect={() => actions.retry(a.id)}>
+            {t("timeline.retry")}
+          </Item>
+        )}
+        {a.prompt && (
+          <Item icon={<Copy />} onSelect={() => copyPrompt(a.prompt, t("timeline.copied"))}>
+            {t("timeline.copyPrompt")}
+          </Item>
+        )}
+        <Separator />
+        <Item icon={<Trash2 />} danger onSelect={() => actions.remove([a.id])}>
+          {t(a.status === "running" ? "jobs.dismiss" : "actions.delete")}
+        </Item>
+      </>
+    );
+  }
   return (
     <>
       <Item
@@ -573,6 +674,20 @@ export function AssetMenuItems({
       >
         {t("actions.useAsRef")}
       </Item>
+      {a.kind === "image" && (
+        <Item
+          icon={<Clapperboard />}
+          disabled={!done}
+          onSelect={() => actions.useAsStartFrame(a.id)}
+        >
+          {t("timeline.useAsStart")}
+        </Item>
+      )}
+      {a.prompt && (
+        <Item icon={<Copy />} onSelect={() => copyPrompt(a.prompt, t("timeline.copied"))}>
+          {t("timeline.copyPrompt")}
+        </Item>
+      )}
       <Item icon={<Shuffle />} onSelect={() => actions.remix(a.id)}>
         {t("actions.remix")}
       </Item>
@@ -594,7 +709,11 @@ export function AssetMenuItems({
       <Item icon={<Download />} disabled={!done} onSelect={soon("actions.download")}>
         {t("actions.download")}
       </Item>
-      <Item icon={<FolderOpen />} disabled={!done} onSelect={soon("actions.showInFolder")}>
+      <Item
+        icon={<FolderOpen />}
+        disabled={!done}
+        onSelect={a.media ? reveal : soon("actions.showInFolder")}
+      >
         {t("actions.showInFolder")}
       </Item>
       <Separator />
@@ -603,6 +722,11 @@ export function AssetMenuItems({
       </Item>
     </>
   );
+}
+
+function copyPrompt(text: string, label: string) {
+  void navigator.clipboard?.writeText(text);
+  toast({ tone: "ok", title: label });
 }
 
 function FilterMenu({
@@ -670,82 +794,121 @@ const dateFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numer
 
 /** Time axis in mono: scaled ticks per segment, collapsed pauses as breaks, "now" marker. */
 function Axis({ layout, width }: { layout: ReturnType<typeof layoutTimeline>; width: number }) {
+  const [tx, , zoom] = useViewportStore(transformSel);
+  // Marks are laid out in zoomed flow px and only rebuilt when the zoom or the screen-sized window
+  // changes; panning just moves the container (pans used to re-render every tick, see lod.ts).
+  const bucket = Math.floor(-tx / Math.max(1, width));
+  return (
+    <AxisMarks layout={layout} width={width} zoom={zoom} bucket={bucket} offset={GUTTER_W + tx} />
+  );
+}
+
+const AxisMarks = memo(function AxisMarks({
+  layout,
+  width,
+  zoom,
+  bucket,
+  offset,
+}: {
+  layout: ReturnType<typeof layoutTimeline>;
+  width: number;
+  zoom: number;
+  bucket: number;
+  offset: number;
+}) {
   const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(id);
   }, []);
-  const [tx, , zoom] = useViewportStore(transformSel);
-  const minutes = INTERVALS.find((m) => m * PX_PER_MIN * zoom >= 96) ?? 480;
-  const step = minutes * 60_000;
-  const toScreen = (x: number) => GUTTER_W + tx + x * zoom;
-  const visible = (sx: number) => sx >= GUTTER_W - 40 && sx <= width + 40;
-  const marks: ReactNode[] = [];
-  // Break and day labels win; tick labels too close to them are dropped.
-  const reserved: [number, number][] = [];
-  let prevDay = "";
-  layout.segments.forEach((seg, i) => {
-    const day = dateFmt.format(seg.t0);
-    const sx0 = toScreen(seg.x0);
-    const free = (l: number) => l >= (reserved.at(-1)?.[1] ?? -Infinity);
-    if (day !== prevDay && visible(sx0) && free(sx0 - 8)) {
-      reserved.push([sx0 - 8, sx0 + 64]);
+  const items = useMemo(() => {
+    const minutes = INTERVALS.find((m) => m * PX_PER_MIN * zoom >= 96) ?? 480;
+    const step = minutes * 60_000;
+    const w = Math.max(1, width);
+    // Window of three screens around the current one, in zoomed flow px.
+    const lo = (bucket - 1) * w - 40;
+    const hi = (bucket + 2) * w + 40;
+    const at = (x: number) => x * zoom;
+    const inside = (zx: number) => zx >= lo && zx <= hi;
+    const marks: ReactNode[] = [];
+    const reserved: [number, number][] = [];
+    let prevDay = "";
+    layout.segments.forEach((seg, i) => {
+      const day = dateFmt.format(seg.t0);
+      const zx0 = at(seg.x0);
+      const free = (l: number) => l >= (reserved.at(-1)?.[1] ?? -Infinity);
+      if (day !== prevDay && inside(zx0) && free(zx0 - 8)) {
+        reserved.push([zx0 - 8, zx0 + 64]);
+        marks.push(
+          <span key={`d${i}`} className="tl-day" style={{ left: zx0 }}>
+            {day}
+          </span>,
+        );
+      }
+      prevDay = day;
+      const next = layout.segments[i + 1];
+      if (!next) return;
+      const bx = at(next.x0 - BREAK_W / 2);
+      if (!inside(bx) || !free(bx - 30)) return;
+      reserved.push([bx - 30, bx + 30]);
+      const hours = Math.round((next.t0 - seg.t1) / 3_600_000);
       marks.push(
-        <span key={`d${i}`} className="tl-day" style={{ left: sx0 }}>
-          {day}
+        <span
+          key={`b${i}`}
+          className="tl-break"
+          style={{ left: bx }}
+          title={t("timeline.breakHint")}
+        >
+          {hours >= 1 ? t("timeline.gapHours", { n: hours }) : t("timeline.gapShort")}
         </span>,
       );
-    }
-    prevDay = day;
-    const next = layout.segments[i + 1];
-    if (!next) return;
-    const bx = toScreen(next.x0 - BREAK_W / 2);
-    if (!visible(bx) || !free(bx - 30)) return;
-    reserved.push([bx - 30, bx + 30]);
-    const hours = Math.round((next.t0 - seg.t1) / 3_600_000);
-    marks.push(
-      <span key={`b${i}`} className="tl-break" style={{ left: bx }} title={t("timeline.breakHint")}>
-        {hours >= 1 ? t("timeline.gapHours", { n: hours }) : t("timeline.gapShort")}
-      </span>,
-    );
-  });
-  const ticks: ReactNode[] = [];
-  const pad = ((BREAK_W / 2 - 8) * 60_000) / PX_PER_MIN;
-  layout.segments.forEach((seg, i) => {
-    const from = i === 0 ? seg.t0 - 10 * 60_000 : seg.t0 - pad;
-    const to = i === layout.segments.length - 1 ? seg.t1 + 30 * 60_000 : seg.t1 + pad;
-    for (let tt = Math.ceil(from / step) * step; tt <= to; tt += step) {
-      const sx = toScreen(seg.x0 + ((tt - seg.t0) / 60_000) * PX_PER_MIN);
-      if (!visible(sx)) continue;
-      ticks.push(<span key={`t${i}-${tt}`} className="tl-tick" style={{ left: sx }} />);
-      if (reserved.some(([l, r]) => sx + 32 > l && sx - 32 < r)) continue;
-      ticks.push(
-        <span key={`l${i}-${tt}`} className="tl-tick-label" style={{ left: sx }}>
-          {timeFmt.format(tt)}
-        </span>,
-      );
-    }
-  });
-  const items = [...ticks, ...marks];
+    });
+    const ticks: ReactNode[] = [];
+    const pad = ((BREAK_W / 2 - 8) * 60_000) / PX_PER_MIN;
+    layout.segments.forEach((seg, i) => {
+      const segLo = at(seg.x0 - BREAK_W);
+      const segHi = at(seg.x0 + ((seg.t1 - seg.t0) / 60_000) * PX_PER_MIN + BREAK_W);
+      if (segHi < lo || segLo > hi) return;
+      const from = i === 0 ? seg.t0 - 10 * 60_000 : seg.t0 - pad;
+      const to = i === layout.segments.length - 1 ? seg.t1 + 30 * 60_000 : seg.t1 + pad;
+      for (let tt = Math.ceil(from / step) * step; tt <= to; tt += step) {
+        const zx = at(seg.x0 + ((tt - seg.t0) / 60_000) * PX_PER_MIN);
+        if (!inside(zx)) continue;
+        ticks.push(<span key={`t${i}-${tt}`} className="tl-tick" style={{ left: zx }} />);
+        if (reserved.some(([l, r]) => zx + 32 > l && zx - 32 < r)) continue;
+        ticks.push(
+          <span key={`l${i}-${tt}`} className="tl-tick-label" style={{ left: zx }}>
+            {timeFmt.format(tt)}
+          </span>,
+        );
+      }
+    });
+    return [...ticks, ...marks];
+  }, [layout, zoom, bucket, width, t]);
   const nowX = timeToX(layout.segments.slice(-1), now);
-  const nowSx = nowX === undefined ? undefined : toScreen(nowX + 0);
+  const nowZx = nowX === undefined ? undefined : nowX * zoom;
+  const style = { transform: `translateX(${offset}px)` };
   return (
     <>
       <div className="tl-axis">
-        {items}
-        {nowSx !== undefined && visible(nowSx) && (
-          <span className="tl-now" style={{ left: nowSx }}>
-            {t("timeline.now")}
-          </span>
-        )}
+        <div className="tl-axis-track" style={style}>
+          {items}
+          {nowZx !== undefined && (
+            <span className="tl-now" style={{ left: nowZx }}>
+              {t("timeline.now")}
+            </span>
+          )}
+        </div>
       </div>
-      {nowSx !== undefined && visible(nowSx) && (
-        <div className="tl-now-line" style={{ left: nowSx }} />
+      {nowZx !== undefined && (
+        <div className="tl-now-track" style={style}>
+          <div className="tl-now-line" style={{ left: nowZx }} />
+        </div>
       )}
     </>
   );
-}
+});
 
 /** Background grid that pans and zooms with the flow: minor lines per 32 flow px, major per 160. */
 function Grid() {

@@ -535,13 +535,84 @@ span.chip {
   background: var(--fg);
   color: var(--on-fg);
 }
-.tl-now-line {
+.tl-axis-track {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.tl-now-track {
   position: absolute;
   top: 28px;
   bottom: 0;
+  left: 0;
+  width: 0;
   z-index: 1;
-  border-left: 1px dashed var(--fg-3);
   pointer-events: none;
+  will-change: transform;
+}
+.tl-now-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--fg-3);
+}
+/* Aggregated overview below the LOD threshold: one canvas instead of DOM cards and threads. */
+.tl-clusters {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.tl-flow.is-aggregate .react-flow__pane {
+  cursor: zoom-in;
+}
+.tl-mini {
+  position: absolute;
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  z-index: 4;
+  width: 200px;
+  height: 120px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.tl-lod-hint {
+  left: calc(48px + var(--sp-4));
+  bottom: var(--sp-4);
+  padding: var(--sp-1) var(--sp-2);
+}
+.card.is-blurred .card-th img,
+.card.is-blurred .card-th video {
+  filter: blur(14px) saturate(0.6);
+}
+.card-th-running.is-indeterminate .card-progress {
+  width: 30%;
+  animation: tl-indeterminate 1.6s var(--ease-out) infinite;
+}
+@keyframes tl-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-th-running.is-indeterminate .card-progress {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+}
+.budget-line {
+  margin-bottom: var(--sp-2);
+}
+.preflight-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tl-gutter {
   position: absolute;
@@ -1184,10 +1255,24 @@ span.chip {
   min-height: 0;
   overflow-y: auto;
 }
-.masonry {
-  padding: var(--sp-4) var(--sp-6) 96px;
-  columns: 236px;
-  column-gap: var(--sp-3);
+.vgrid {
+  position: relative;
+  margin-bottom: 96px;
+}
+.vgrid-cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.vgrid-cell > .tile {
+  height: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vgrid-cell .tile-media {
+  flex: 1;
+  min-height: 0;
 }
 .tile {
   position: relative;
@@ -1214,7 +1299,7 @@ span.chip {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .tile.is-blurred img {
   filter: blur(18px);
@@ -1281,7 +1366,7 @@ span.chip {
   height: 12px;
 }
 .tile:hover .tile-check,
-.masonry.is-picking .tile-check,
+.lib-scroll.is-picking .tile-check,
 .tile-check:focus-visible {
   opacity: 1;
 }
@@ -1327,4 +1412,63 @@ span.chip {
 }
 .selbar .t-label {
   margin-right: var(--sp-2);
+}
+
+/* Project dialog and job queue (top bar). */
+.project-form {
+  display: flex;
+  gap: var(--sp-2);
+}
+.project-form .input {
+  flex: 1;
+}
+.tb-jobs {
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+.tb-jobs svg {
+  width: 14px;
+  height: 14px;
+}
+.jobs-pop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 320px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: var(--sp-3);
+}
+.jobs-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.jobs-row > svg {
+  width: 14px;
+  height: 14px;
+}
+.jobs-text > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jobs-spin {
+  width: 10px;
+  height: 10px;
+  border: 1px dashed var(--fg-2);
+}
+.fg-err {
+  color: var(--err);
+}
+.budget-edit {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.budget-edit .input {
+  width: 112px;
 }

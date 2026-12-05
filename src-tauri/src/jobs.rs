@@ -135,6 +135,82 @@ pub fn router_body(req: &JobRequest, global_budget: bool) -> Value {
     body
 }
 
+/// Largest library file inlined as a `data:` URI (providers without `[upload]`, e.g. OpenRouter).
+const INLINE_MAX: u64 = 20 * 1024 * 1024;
+
+/// Replaces whole-string `{{asset:<id>}}` values by `data:` URIs from `uris`; returns how many.
+pub fn inline_assets(v: &mut Value, uris: &HashMap<String, String>) -> usize {
+    match v {
+        Value::String(s) => {
+            let id = s
+                .strip_prefix("{{asset:")
+                .and_then(|r| r.strip_suffix("}}"));
+            match id.and_then(|id| uris.get(id)) {
+                Some(uri) => {
+                    *s = uri.clone();
+                    1
+                }
+                None => 0,
+            }
+        }
+        Value::Array(l) => l.iter_mut().map(|x| inline_assets(x, uris)).sum(),
+        Value::Object(m) => m.values_mut().map(|x| inline_assets(x, uris)).sum(),
+        _ => 0,
+    }
+}
+
+/// Router v0.1.0 can only resolve `{{asset:…}}` for providers with an `[upload]` section. For the others
+/// (OpenRouter's built-in spec), local references go in as `data:` URIs, which OpenRouter accepts.
+async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
+    let input = Value::Object(req.input.clone());
+    let ids: Vec<String> = library::placeholders(&input)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    if ids.is_empty() {
+        return Ok(req.clone());
+    }
+    let info = router(
+        core,
+        reqwest::Method::GET,
+        &format!("/v1/providers/{}", library::encode(&req.provider)),
+        None,
+    )
+    .await?;
+    if !info["upload"].is_null() {
+        return Ok(req.clone());
+    }
+    use base64::Engine;
+    let mut uris = HashMap::new();
+    for id in ids {
+        let a = router(
+            core,
+            reqwest::Method::GET,
+            &format!("/v1/assets/{}", library::encode(&id)),
+            None,
+        )
+        .await?;
+        let path = a["path"].as_str().ok_or("asset has no file")?;
+        let meta = tokio::fs::metadata(path).await.map_err(|e| e.to_string())?;
+        if meta.len() > INLINE_MAX {
+            return Err(format!(
+                "router:{} takes references only inline; {id} is larger than {} MB",
+                req.provider,
+                INLINE_MAX >> 20
+            ));
+        }
+        let bytes = tokio::fs::read(path).await.map_err(|e| e.to_string())?;
+        let mime = a["mime"].as_str().unwrap_or("application/octet-stream");
+        let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+        uris.insert(id, format!("data:{mime};base64,{b64}"));
+    }
+    let mut out = req.clone();
+    let mut v = Value::Object(std::mem::take(&mut out.input));
+    inline_assets(&mut v, &uris);
+    out.input = v.as_object().cloned().unwrap_or_default();
+    Ok(out)
+}
+
 /// Running jobs, for the tray count and the job list after a reload.
 #[derive(Default)]
 pub struct Tracker(Mutex<HashMap<String, Phase>>);
@@ -333,11 +409,12 @@ async fn submit(app: &AppHandle, req: JobRequest) -> Result<Value, String> {
     let budgets = budgets(&core, req.project.as_deref()).await?;
     check_budgets(req.estimated_cost_usd, &budgets)?;
     let global = budgets.iter().any(|b| b.scope == "global");
+    let sent = prepare(&core, &req).await?;
     let job = router(
         &core,
         reqwest::Method::POST,
         "/v1/jobs",
-        Some(&router_body(&req, global)),
+        Some(&router_body(&sent, global)),
     )
     .await?;
     let id = job["id"].as_str().ok_or("router:no job id")?.to_owned();
@@ -499,6 +576,23 @@ mod tests {
         assert!(!skip_preflight("openrouter", "video:tbc/mischief-1"));
         assert!(!skip_preflight("spicyapi", "image:anything"));
         assert!(!skip_preflight("mock", "mock/still-fast"));
+    }
+
+    #[test]
+    fn inlines_asset_placeholders() {
+        let mut input = json!({
+            "prompt": "keep {{asset:aa}} inside text",
+            "frame_images": [{ "type": "image_url", "image_url": { "url": "{{asset:aa}}" } }],
+            "other": "{{asset:zz}}"
+        });
+        let uris = HashMap::from([("aa".to_string(), "data:image/png;base64,AAAA".to_string())]);
+        assert_eq!(inline_assets(&mut input, &uris), 1);
+        assert_eq!(
+            input["frame_images"][0]["image_url"]["url"],
+            "data:image/png;base64,AAAA"
+        );
+        assert_eq!(input["prompt"], "keep {{asset:aa}} inside text");
+        assert_eq!(input["other"], "{{asset:zz}}");
     }
 
     #[test]

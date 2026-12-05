@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, KeyRound, PlugZap, RefreshCw, UserPlus } from "lucide-react";
+import { ExternalLink, FolderOpen, KeyRound, PlugZap, RefreshCw, UserPlus } from "lucide-react";
 import {
   Badge,
   Button,
@@ -15,6 +15,7 @@ import {
   keyDelete,
   keySet,
   providerOpen,
+  providersFolderOpen,
   providersRescan,
   settingSet,
   settingsGet,
@@ -24,6 +25,7 @@ import {
 import { loadCatalog, type Catalog } from "../../catalog/load";
 import { formatUsd } from "../../catalog/price";
 import type { CatalogModel } from "../../catalog/types";
+import { actions } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
 
 /** Comfort settings, both off by default. Labels stay visible; nothing is gated. */
@@ -43,6 +45,8 @@ export function ProvidersSection() {
     (force ? providersRescan().then(() => loadCatalog(true)) : loadCatalog(false))
       .then(setCatalog, fail(t("providers.loadFailed")))
       .finally(() => setBusy(false));
+    // Keys and packages decide which models the Composer offers.
+    actions.reload();
   };
 
   useEffect(() => {
@@ -86,6 +90,19 @@ export function ProvidersSection() {
             ))}
           </div>
         )}
+        <div className="settings-row">
+          <div>
+            <p className="t-strong">{t("settings.providersFolder")}</p>
+            <p className="fg-2">{t("settings.providersFolderBody")}</p>
+          </div>
+          <Button
+            icon={<FolderOpen />}
+            disabled={!inTauri}
+            onClick={() => providersFolderOpen().catch(fail(t("settings.folderFailed")))}
+          >
+            {t("settings.openProvidersFolder")}
+          </Button>
+        </div>
       </Section>
       <ContentSettings />
     </>
@@ -295,6 +312,10 @@ function ContentSettings() {
   }, []);
   const toggle = (key: string, on: boolean) => {
     setValues((v) => ({ ...v, [key]: String(on) }));
+    void actions.setContentSetting(
+      key === SETTING_HIDE_EXPLICIT ? "hideExplicit" : "blurExplicit",
+      on,
+    );
     settingSet(key, String(on)).catch(fail(t("providers.settingFailed")));
   };
   return (

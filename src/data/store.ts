@@ -1,8 +1,34 @@
 import { useSyncExternalStore } from "react";
-import { defaultValues, type Values } from "../catalog/input";
+import { buildInput, defaultValues, type Values } from "../catalog/input";
+import { loadCatalog, modelPrice, quotePrice, visibleModels, type Catalog } from "../catalog/load";
+import { estimateCost } from "../catalog/price";
 import type { CatalogModel, ImageRole, Task } from "../catalog/types";
 import { toast } from "../components";
+import {
+  assetImport,
+  assetsDelete,
+  assetsRate,
+  budgetsGet,
+  jobCancel,
+  jobPreflight,
+  jobRetry,
+  jobSubmit,
+  libraryPage,
+  onJobEvent,
+  onRouterStatus,
+  projectCreate,
+  projectsList,
+  settingSet,
+  settingsGet,
+  trayLabels,
+  type BudgetView,
+  type JobEvent,
+  type JobRequest,
+  type LibraryItem,
+  type ProjectInfo,
+} from "../core";
 import i18n, { type TKey } from "../i18n";
+import { inTauri } from "../shell/window-controls";
 import {
   localAsset,
   makeAsset,
@@ -14,13 +40,31 @@ import {
   type Ratio,
 } from "./assets";
 import { CAMERA_PRESETS, FILTER_PRESETS, SAMPLE_CATALOG, STYLE_PRESETS, offerKey } from "./catalog";
+import { toAsset } from "./live";
 
 /**
- * Prototype data source. Everything here is sample data; Phase 2 swaps `loadAssets` and the
- * catalog for the Rust core (router assets, jobs and the catalog cache) behind the same store.
+ * The single data source of the UI. `live` (the default inside Ecru) reads the router library, the
+ * provider catalogs and job events through the Rust core; the other scenarios are sample data for
+ * development, screenshots and the timeline stress fixture (command palette, `?stress=N`).
  */
 
-export type Scenario = "sample" | "stress" | "empty" | "noProvider" | "catalogError" | "loadError";
+export type Scenario =
+  | "live"
+  | "sample"
+  | "stress"
+  | "stress5000"
+  | "empty"
+  | "noProvider"
+  | "catalogError"
+  | "loadError";
+
+export type LoadState = "idle" | "loading" | "ready" | "error";
+
+/** Result of the last preflight in the Composer. */
+export interface PreflightState {
+  state: "idle" | "checking" | "ok" | "skipped" | "blocked";
+  message?: string;
+}
 
 export interface Slot {
   role: ImageRole | "video";
@@ -51,6 +95,24 @@ interface State {
   selected: string | null;
   inspector: boolean;
   composer: ComposerState;
+  /** Live catalog, already filtered by "Hide explicit models". */
+  catalog: CatalogModel[];
+  catalogState: LoadState;
+  catalogError: string | null;
+  /** At least one provider package is usable (key stored, or no key needed). */
+  hasProvider: boolean;
+  library: LoadState;
+  libraryError: string | null;
+  hideExplicit: boolean;
+  blurExplicit: boolean;
+  /** Current project (router collection); null = all assets. */
+  project: string | null;
+  projects: ProjectInfo[];
+  budgets: BudgetView[];
+  /** Exact price of the current input from the provider's free quote, keyed by the input. */
+  quote: { key: string; usd: number } | null;
+  preflight: PreflightState;
+  submitting: boolean;
 }
 
 /** Reference slots for a model and task: none for text-only tasks, the video slot only for V2V. */
@@ -70,8 +132,12 @@ export function slotsOf(m: CatalogModel | undefined, task: Task): Slot[] {
 }
 
 const NO_CATALOG: CatalogModel[] = [];
-export const catalogOf = (s: Scenario): CatalogModel[] =>
-  s === "noProvider" || s === "catalogError" ? NO_CATALOG : SAMPLE_CATALOG;
+export const catalogOf = (s: Pick<State, "scenario" | "catalog">): CatalogModel[] =>
+  s.scenario === "live"
+    ? s.catalog
+    : s.scenario === "noProvider" || s.scenario === "catalogError"
+      ? NO_CATALOG
+      : SAMPLE_CATALOG;
 
 export const offersFor = (catalog: CatalogModel[], modality: string, task: Task) =>
   catalog.filter((m) => m.modality === modality && m.tasks.includes(task));
@@ -104,6 +170,21 @@ function withOffer(c: ComposerState, m: CatalogModel): ComposerState {
   };
 }
 
+function liveComposer(catalog: CatalogModel[]): ComposerState {
+  const base: ComposerState = {
+    modality: "image",
+    task: "t2i",
+    modelName: "",
+    offer: "",
+    prompt: "",
+    values: {},
+    slots: [],
+    loras: [],
+    count: 1,
+  };
+  return withModel(base, catalog);
+}
+
 function initialComposer(catalog: CatalogModel[], assets: Asset[]): ComposerState {
   const c = withModel(
     {
@@ -131,19 +212,35 @@ function initialComposer(catalog: CatalogModel[], assets: Asset[]): ComposerStat
 function loadAssets(s: Scenario): Asset[] {
   if (s === "sample" || s === "catalogError") return sampleAssets();
   if (s === "stress") return sampleAssets(stressCount, 11, Date.now(), SAMPLE_CATALOG, 0.6);
+  if (s === "stress5000") return sampleAssets(5000, 11, Date.now(), SAMPLE_CATALOG, 0.6);
   return [];
 }
 
 const stressParam = Number(new URLSearchParams(globalThis.location?.search).get("stress"));
 const stressCount = stressParam > 0 ? stressParam : 2000;
-const initialScenario: Scenario = stressParam > 0 ? "stress" : "sample";
+const initialScenario: Scenario = stressParam > 0 ? "stress" : inTauri ? "live" : "sample";
 const initialAssets = loadAssets(initialScenario);
 let state: State = {
   scenario: initialScenario,
   assets: initialAssets,
   selected: null,
   inspector: false,
-  composer: initialComposer(SAMPLE_CATALOG, initialAssets),
+  composer:
+    initialScenario === "live" ? liveComposer([]) : initialComposer(SAMPLE_CATALOG, initialAssets),
+  catalog: [],
+  catalogState: "idle",
+  catalogError: null,
+  hasProvider: initialScenario !== "live",
+  library: initialScenario === "live" ? "idle" : "ready",
+  libraryError: null,
+  hideExplicit: false,
+  blurExplicit: false,
+  project: null,
+  projects: [],
+  budgets: [],
+  quote: null,
+  preflight: { state: "idle" },
+  submitting: false,
 };
 const listeners = new Set<() => void>();
 
@@ -164,14 +261,64 @@ export function useStudio<T>(selector: (s: State) => T): T {
 }
 
 const NEEDS_INPUT: Task[] = ["i2i", "edit", "i2v", "v2v", "upscale", "lipsync"];
-export type Blocker = "noModel" | "needsInput" | "needsPrompt";
+export type Blocker = "noModel" | "needsInput" | "needsPrompt" | "budget";
 
-/** Preflight in the prototype: what keeps Generate from running, if anything. */
+export const currentModel = (s: State) =>
+  catalogOf(s).find((m) => offerKey(m) === s.composer.offer);
+
+/** Job input of the current Composer state for one model. */
+export function composedInput(s: State, model: CatalogModel): Record<string, unknown> {
+  const c = s.composer;
+  const slots = slotsOf(model, c.task);
+  const images: { assetId: string; role: ImageRole; field: string }[] = [];
+  const videos: string[] = [];
+  slots.forEach((slot, i) => {
+    const id = c.slots[i];
+    if (!id) return;
+    if (slot.role === "video") videos.push(id);
+    else images.push({ assetId: id, role: slot.role, field: slot.field });
+  });
+  return buildInput(model, {
+    prompt: c.prompt,
+    values: c.values,
+    camera: c.camera,
+    snippets: [c.filter, c.style].filter((x): x is string => !!x),
+    images,
+    videos,
+    loras: c.loras.map((l) => ({ ref: l.ref, scale: l.scale })),
+  });
+}
+
+/** Cost of one job: the provider quote when it answered for exactly this input, else the catalog. */
+export function jobEstimate(s: State): number | null {
+  const m = currentModel(s);
+  if (!m) return null;
+  const input = composedInput(s, m);
+  if (s.quote && s.quote.key === quoteKey(m, input)) return s.quote.usd;
+  return estimateCost(m, input, 1)?.totalUsd ?? null;
+}
+
+const quoteKey = (m: CatalogModel, input: Record<string, unknown>) =>
+  `${offerKey(m)}|${JSON.stringify(input)}`;
+
+/** Budget left before the tightest budget is hit, or null without budgets. */
+export function budgetLeft(s: State): number | null {
+  if (!s.budgets.length) return null;
+  return Math.min(...s.budgets.map((b) => b.limitUsd - b.spentUsd));
+}
+
+/** What keeps Generate from running, if anything (the router's preflight runs on submit). */
 export function blockerOf(s: State): Blocker | null {
   const c = s.composer;
-  if (!catalogOf(s.scenario).some((m) => offerKey(m) === c.offer)) return "noModel";
+  if (!catalogOf(s).some((m) => offerKey(m) === c.offer)) return "noModel";
   if (NEEDS_INPUT.includes(c.task) && !c.slots.some(Boolean)) return "needsInput";
-  if (!c.prompt.trim() && c.task !== "upscale") return "needsPrompt";
+  const m = currentModel(s);
+  const promptless = c.task === "upscale" || m?.promptField === null;
+  if (!c.prompt.trim() && !promptless) return "needsPrompt";
+  const left = budgetLeft(s);
+  const est = s.scenario === "live" ? jobEstimate(s) : null;
+  if (left !== null && (left <= 0 || (est !== null && est * c.count > left + 1e-9)))
+    return "budget";
   return null;
 }
 
@@ -185,7 +332,7 @@ export function spendToday(s: State): number {
 }
 
 export const findAsset = (id: string | null) => state.assets.find((a) => a.id === id);
-const catalog = () => catalogOf(state.scenario);
+const catalog = () => catalogOf(state);
 const t = (key: TKey, opts?: Record<string, unknown>) => i18n.t(key, opts ?? {});
 
 /* Simulated jobs: progress ticks until the job completes into a finished asset. */
@@ -257,7 +404,13 @@ trackSampleJobs();
 
 export const actions = {
   setScenario(scenario: Scenario) {
-    const cat = catalogOf(scenario);
+    if (scenario === "live") {
+      set({ scenario, assets: [], selected: null, inspector: false, library: "idle" });
+      jobs.clear();
+      void live.start();
+      return;
+    }
+    const cat = catalogOf({ scenario, catalog: [] });
     const assets = loadAssets(scenario);
     set({
       scenario,
@@ -265,8 +418,41 @@ export const actions = {
       selected: null,
       inspector: false,
       composer: initialComposer(cat.length ? cat : SAMPLE_CATALOG, assets),
+      library: "ready",
+      hasProvider: true,
     });
     trackSampleJobs();
+  },
+
+  resetComposer() {
+    if (state.scenario !== "live") return actions.setScenario(state.scenario);
+    set({ composer: liveComposer(catalog()), quote: null, preflight: { state: "idle" } });
+  },
+
+  /** Live mode: reload catalog and library from the core (Retry buttons, Refresh). */
+  reload() {
+    if (state.scenario !== "live") return actions.setScenario(state.scenario);
+    void live.loadCatalog(true);
+    void live.loadLibrary(true);
+  },
+
+  async setProject(project: string | null) {
+    set({ project, selected: null, inspector: false });
+    if (inTauri) void settingSet("project.current", project ?? "").catch(() => undefined);
+    if (state.scenario === "live") {
+      await live.loadLibrary(true);
+      void live.loadBudgets();
+    }
+  },
+
+  async createProject(name: string) {
+    try {
+      await projectCreate(name);
+      set({ projects: await projectsList() });
+      await actions.setProject(name.trim());
+    } catch (e) {
+      toast({ tone: "err", title: t("project.createFailed"), description: String(e) });
+    }
   },
 
   select(id: string | null, inspector?: boolean) {
@@ -301,6 +487,18 @@ export const actions = {
     if (m) set({ composer: withOffer(state.composer, m) });
   },
 
+  async importDropped(file: File, index: number) {
+    if (state.scenario !== "live") return actions.importFile(file.name, index);
+    try {
+      const item = await assetImport(file);
+      const a = toAsset(item, catalog(), state.project);
+      set((s) => ({ assets: [...s.assets.filter((x) => x.id !== a.id), a] }));
+      actions.setSlot(index, a.id);
+    } catch (e) {
+      toast({ tone: "err", title: t("jobs.importFailed"), description: String(e) });
+    }
+  },
+
   setSlot(index: number, assetId: string | null) {
     const slots = [...state.composer.slots];
     slots[index] = assetId;
@@ -330,6 +528,10 @@ export const actions = {
     const blocker = blockerOf(state);
     if (blocker) {
       toast({ tone: "warn", title: t(`composer.blocker.${blocker}`) });
+      return;
+    }
+    if (state.scenario === "live") {
+      void live.generate();
       return;
     }
     const c = state.composer;
@@ -402,6 +604,37 @@ export const actions = {
     set({ composer: { ...c, slots: values } });
   },
 
+  /** Puts an image into the start-frame slot, switching to image-to-video when needed. */
+  useAsStartFrame(id: string) {
+    const a = findAsset(id);
+    if (!a || a.kind !== "image" || a.status !== "done") return;
+    let c = state.composer;
+    const firstOf = (m: CatalogModel | undefined, task: Task) =>
+      slotsOf(m, task).findIndex((s) => s.role === "first");
+    let model = catalog().find((m) => offerKey(m) === c.offer);
+    if (c.modality !== "video" || firstOf(model, c.task) < 0) {
+      const withFirst = offersFor(catalog(), "video", "i2v").find((m) => firstOf(m, "i2v") >= 0);
+      c = withModel(
+        { ...c, modality: "video", task: "i2v", slots: [] },
+        catalog(),
+        withFirst?.name,
+      );
+      model = catalog().find((m) => offerKey(m) === c.offer);
+    }
+    const slots = slotsOf(model, c.task);
+    const index = Math.max(
+      firstOf(model, c.task),
+      slots.findIndex((s) => s.role !== "video"),
+    );
+    if (index < 0) {
+      toast({ tone: "warn", title: t("jobs.noSlot") });
+      return;
+    }
+    const values = [...c.slots];
+    values[index] = id;
+    set({ composer: { ...c, slots: values } });
+  },
+
   remix(id: string) {
     const a = findAsset(id);
     const model = catalog().find((m) => m.provider === a?.provider && m.model === a?.model);
@@ -443,7 +676,43 @@ export const actions = {
     toast({ tone: "info", title: t("jobs.remixed"), description: a.modelName });
   },
 
+  cancel(id: string) {
+    if (state.scenario !== "live") return actions.remove([id]);
+    jobCancel(findAsset(id)?.jobId || id).catch((e: unknown) =>
+      toast({ tone: "err", title: t("jobs.cancelFailed"), description: String(e) }),
+    );
+  },
+
+  retry(id: string) {
+    const a = findAsset(id);
+    if (!a || state.scenario !== "live") return;
+    jobRetry(a.jobId || id)
+      .then((job) => {
+        set((s) => ({
+          assets: [
+            ...s.assets.filter((x) => x.id !== id),
+            toAsset(
+              { id: job.id, asset: null, job, refs: [], createdAt: job.created_at * 1000 },
+              catalog(),
+              s.project,
+            ),
+          ].map((x) => (x.id === job.id ? { ...x, refs: a.refs } : x)),
+        }));
+      })
+      .catch((e: unknown) =>
+        toast({ tone: "err", title: t("jobs.retryFailed"), description: String(e) }),
+      );
+  },
+
   extractLastFrame(id: string) {
+    if (state.scenario === "live") {
+      toast({
+        tone: "info",
+        title: t("actions.extractLastFrame"),
+        description: t("jobs.toolsLater"),
+      });
+      return;
+    }
     const a = findAsset(id);
     if (!a || a.kind !== "video" || a.status !== "done") return;
     const rnd = rng(Date.now());
@@ -465,6 +734,23 @@ export const actions = {
   },
 
   upscale(id: string) {
+    if (state.scenario === "live") {
+      const a = findAsset(id);
+      if (!a || a.kind !== "image" || a.status !== "done") return;
+      if (!catalog().some((m) => m.tasks.includes("upscale"))) {
+        toast({ tone: "warn", title: t("jobs.noUpscaler") });
+        return;
+      }
+      set({
+        composer: withModel(
+          { ...state.composer, modality: "image", task: "upscale", slots: [] },
+          catalog(),
+        ),
+      });
+      actions.setSlot(0, id);
+      toast({ tone: "info", title: t("jobs.upscaleLoaded") });
+      return;
+    }
     const a = findAsset(id);
     const model = SAMPLE_CATALOG.find((m) => m.tasks.includes("upscale"));
     if (!a || !model || a.kind !== "image" || a.status !== "done") return;
@@ -495,24 +781,304 @@ export const actions = {
   },
 
   remove(ids: string[]) {
-    const gone = new Set(ids);
-    for (const id of ids) jobs.delete(id);
-    set((s) => ({
-      assets: s.assets.filter((a) => !gone.has(a.id)),
-      selected: s.selected && gone.has(s.selected) ? null : s.selected,
-      inspector: s.selected && gone.has(s.selected) ? false : s.inspector,
-      composer: {
-        ...s.composer,
-        slots: s.composer.slots.map((x) => (x && gone.has(x) ? null : x)),
-      },
-    }));
-    toast({ tone: "info", title: t("jobs.deleted", { count: ids.length }) });
+    if (state.scenario === "live") {
+      const assets = ids.filter((id) => findAsset(id)?.status === "done");
+      const jobsOnly = ids.filter((id) => !assets.includes(id));
+      void assetsDelete(assets)
+        .then(() => drop([...assets, ...jobsOnly]))
+        .catch((e: unknown) =>
+          toast({ tone: "err", title: t("jobs.deleteFailed"), description: String(e) }),
+        );
+      return;
+    }
+    drop(ids);
   },
 
   update(id: string, patch: Partial<Pick<Asset, "rating" | "tags" | "collections">>) {
     set((s) => ({ assets: s.assets.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
+    if (state.scenario === "live" && patch.rating)
+      void assetsRate([id], patch.rating).catch(() => undefined);
+  },
+
+  async setContentSetting(key: "hideExplicit" | "blurExplicit", on: boolean) {
+    set(key === "hideExplicit" ? { hideExplicit: on } : { blurExplicit: on });
+    if (key === "hideExplicit" && state.scenario === "live") live.applyCatalog();
+  },
+
+  refreshBudgets() {
+    void live.loadBudgets();
   },
 };
+
+function drop(ids: string[]) {
+  const gone = new Set(ids);
+  for (const id of ids) jobs.delete(id);
+  set((s) => ({
+    assets: s.assets.filter((a) => !gone.has(a.id)),
+    selected: s.selected && gone.has(s.selected) ? null : s.selected,
+    inspector: s.selected && gone.has(s.selected) ? false : s.inspector,
+    composer: {
+      ...s.composer,
+      slots: s.composer.slots.map((x) => (x && gone.has(x) ? null : x)),
+    },
+  }));
+  toast({ tone: "info", title: t("jobs.deleted", { count: ids.length }) });
+}
+
+/* Live mode: Rust core commands and events. */
+
+/** Items per `library_page` call; the timeline renders as pages arrive. */
+export const PAGE_SIZE = 500;
+let fullCatalog: Catalog | null = null;
+let started = false;
+let libraryRun = 0;
+
+export const live = {
+  async start() {
+    if (!inTauri) return;
+    if (!started) {
+      started = true;
+      void onJobEvent(live.onJob);
+      void onRouterStatus((s) => {
+        if (s.state === "healthy" && state.scenario === "live" && state.library !== "ready")
+          void live.loadLibrary(true);
+      });
+      void trayLabels({
+        show: t("tray.show"),
+        quit: t("tray.quit"),
+        running: t("tray.running"),
+        idle: t("tray.idle"),
+        doneTitle: t("tray.doneTitle"),
+        failedTitle: t("tray.failedTitle"),
+        doneBody: t("tray.doneBody"),
+        keepsRunningTitle: t("tray.keepsRunningTitle"),
+        keepsRunningBody: t("tray.keepsRunningBody"),
+      }).catch(() => undefined);
+    }
+    const settings = (await settingsGet().catch(() => null)) ?? {};
+    set({
+      hideExplicit: settings["catalog.hideExplicit"] === "true",
+      blurExplicit: settings["library.blurExplicit"] === "true",
+      project: settings["project.current"] || null,
+    });
+    void projectsList()
+      .then((projects) => set({ projects: projects ?? [] }))
+      .catch(() => undefined);
+    await Promise.all([live.loadCatalog(false), live.loadLibrary(false)]);
+    void live.loadBudgets();
+  },
+
+  async loadCatalog(force: boolean) {
+    set({ catalogState: "loading" });
+    try {
+      fullCatalog = await loadCatalog(force);
+      set({
+        hasProvider: fullCatalog.providers.some(
+          (p) => p.errors.length === 0 && (p.auth === "none" || p.keys.some((k) => k.set)),
+        ),
+        catalogState: "ready",
+        catalogError:
+          fullCatalog.states.find((st) => st.error && !st.entries.length)?.error ?? null,
+      });
+      live.applyCatalog();
+    } catch (e) {
+      set({ catalogState: "error", catalogError: String(e), hasProvider: false });
+    }
+  },
+
+  /** Usable models: from providers with a key (or none needed), minus explicit ones when hidden. */
+  applyCatalog() {
+    if (!fullCatalog) return;
+    const usable = new Set(
+      fullCatalog.providers
+        .filter((p) => p.errors.length === 0 && (p.auth === "none" || p.keys.some((k) => k.set)))
+        .map((p) => p.id),
+    );
+    const models = visibleModels(
+      fullCatalog.models.filter((m) => usable.has(m.provider)),
+      state.hideExplicit,
+    );
+    const keep = models.some((m) => offerKey(m) === state.composer.offer);
+    set((s) => ({
+      catalog: models,
+      composer: keep ? s.composer : withModel(liveComposer(models), models, undefined),
+      assets: s.assets.map((a) => {
+        const m = models.find((x) => x.provider === a.provider && x.model === a.model);
+        return m ? { ...a, modelName: m.name, content: m.content } : a;
+      }),
+    }));
+    void live.refreshPrice();
+  },
+
+  async loadLibrary(refresh: boolean) {
+    const run = ++libraryRun;
+    const project = state.project;
+    set({ library: "loading", libraryError: null });
+    try {
+      let offset = 0;
+      let all: Asset[] = [];
+      for (;;) {
+        const page = await libraryPage(project, offset, PAGE_SIZE, refresh && offset === 0);
+        if (run !== libraryRun) return;
+        if (!page) throw new Error("no response from the core");
+        all = all.concat(page.items.map((it) => toAsset(it, catalog(), project)));
+        offset += page.items.length;
+        // Oldest first for the timeline; pages arrive newest first.
+        set({ assets: [...all].reverse() });
+        if (!page.items.length || offset >= page.total) break;
+      }
+      for (const a of all) if (a.status === "running") progress.delete(a.id);
+      set({ library: "ready" });
+    } catch (e) {
+      if (run === libraryRun) set({ library: "error", libraryError: String(e) });
+    }
+  },
+
+  async loadBudgets() {
+    if (!inTauri || state.scenario !== "live") return;
+    try {
+      set({ budgets: (await budgetsGet(state.project)) ?? [] });
+    } catch {
+      set({ budgets: [] });
+    }
+  },
+
+  /** Lazy model price (OpenRouter images) and the provider's free quote for the exact price. */
+  async refreshPrice() {
+    const m = currentModel(state);
+    if (!m || !fullCatalog || state.scenario !== "live") return;
+    if (!m.pricing) {
+      const priced = await modelPrice(fullCatalog, m);
+      if (priced?.pricing) {
+        const swap = (x: CatalogModel) =>
+          offerKey(x) === offerKey(priced)
+            ? { ...x, pricing: priced.pricing, priceHint: priced.priceHint }
+            : x;
+        fullCatalog = { ...fullCatalog, models: fullCatalog.models.map(swap) };
+        set((s) => ({ catalog: s.catalog.map(swap) }));
+      }
+    }
+    const spec = fullCatalog.providers.find((p) => p.id === m.provider)?.quote;
+    if (!spec) return;
+    const model = currentModel(state);
+    if (!model) return;
+    const input = composedInput(state, model);
+    const key = quoteKey(model, input);
+    if (state.quote?.key === key) return;
+    const usd = await quotePrice(model.provider, spec, model.model, input);
+    if (usd !== null && currentModel(state) === model) set({ quote: { key, usd } });
+  },
+
+  async generate() {
+    const model = currentModel(state);
+    if (!model || state.submitting) return;
+    const c = state.composer;
+    const input = composedInput(state, model);
+    const slots = slotsOf(model, c.task);
+    const threads = slots.flatMap((s, i) => {
+      const id = c.slots[i];
+      return id
+        ? [
+            {
+              sourceAssetId: id,
+              role: s.role === "video" ? "reference" : s.role,
+              slotField: s.field,
+            },
+          ]
+        : [];
+    });
+    const req: JobRequest = {
+      provider: model.provider,
+      model: model.model,
+      input,
+      estimatedCostUsd: jobEstimate(state),
+      project: state.project,
+      threads,
+    };
+    set({ submitting: true, preflight: { state: "checking" } });
+    try {
+      const pf = await jobPreflight(req);
+      if (!pf.ready) {
+        const message = pf.problems.join(" · ");
+        set({ preflight: { state: "blocked", message } });
+        toast({ tone: "err", title: t("composer.preflightFailed"), description: message });
+        return;
+      }
+      set({ preflight: { state: pf.skipped ? "skipped" : "ok" } });
+      for (let k = 0; k < c.count; k++) {
+        const job = await jobSubmit(req);
+        const placeholder = toAsset(
+          { id: job.id, asset: null, job, refs: threads, createdAt: job.created_at * 1000 },
+          catalog(),
+          state.project,
+        );
+        set((s) => ({
+          assets: s.assets.some((a) => a.id === job.id) ? s.assets : [...s.assets, placeholder],
+        }));
+      }
+      void live.loadBudgets();
+    } catch (e) {
+      const msg = String(e);
+      set({ preflight: { state: "blocked", message: msg } });
+      toast({
+        tone: "err",
+        title: t(msg.startsWith("budget:") ? "composer.blocker.budget" : "jobs.submitFailed"),
+        description: msg.replace(/^(budget|router):/, ""),
+      });
+    } finally {
+      set({ submitting: false });
+    }
+  },
+
+  onJob(e: JobEvent) {
+    if (state.scenario !== "live") return;
+    const ours =
+      !state.project || e.job.save_to?.collection?.toLowerCase() === state.project.toLowerCase();
+    if (!ours) return;
+    if (e.phase === "done" && e.items.length) {
+      const made = e.items.map((it: LibraryItem) => toAsset(it, catalog(), state.project));
+      set((s) => ({
+        assets: [
+          ...s.assets.filter((a) => a.id !== e.id && !made.some((m) => m.id === a.id)),
+          ...made,
+        ],
+        selected: s.selected === e.id ? (made[0]?.id ?? null) : s.selected,
+      }));
+      toast({
+        tone: "ok",
+        title: t("jobs.finished"),
+        description: t("jobs.finishedBody", { model: made[0]?.modelName ?? e.job.model }),
+      });
+      void live.loadBudgets();
+      return;
+    }
+    const next = toAsset(
+      { id: e.id, asset: null, job: e.job, refs: [], createdAt: e.job.created_at * 1000 },
+      catalog(),
+      state.project,
+    );
+    set((s) => {
+      const prev = s.assets.find((a) => a.id === e.id);
+      const merged = prev ? { ...next, refs: prev.refs } : next;
+      if (e.phase === "cancelled") return { assets: s.assets.filter((a) => a.id !== e.id) };
+      return {
+        assets: prev ? s.assets.map((a) => (a.id === e.id ? merged : a)) : [...s.assets, merged],
+      };
+    });
+    if (e.phase === "failed")
+      toast({ tone: "err", title: t("jobs.failed"), description: e.job.error ?? e.job.model });
+  },
+};
+
+if (initialScenario === "live") void live.start();
+
+/** Lets the Composer refresh the price after edits without each component wiring it up. */
+let priceTimer: ReturnType<typeof setTimeout> | undefined;
+subscribe(() => {
+  if (state.scenario !== "live") return;
+  clearTimeout(priceTimer);
+  priceTimer = setTimeout(() => void live.refreshPrice(), 400);
+});
 
 function themeFromPrompt(prompt: string, rnd: () => number): string {
   const p = prompt.toLowerCase();

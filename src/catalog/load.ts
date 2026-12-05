@@ -97,3 +97,46 @@ export async function quotePrice(
     return null;
   }
 }
+
+const priced = new Map<string, Promise<CatalogModel | null>>();
+
+/**
+ * Lazy price of one model through its package's `catalog.ts` `price` hook (OpenRouter images: one
+ * endpoints request per model). Cached per session; null when there is no hook or no flat price.
+ */
+export function modelPrice(
+  catalog: Catalog,
+  model: CatalogModel,
+  api: Pick<CoreApi, "providerFetch"> = core,
+): Promise<CatalogModel | null> {
+  const key = `${model.provider}:${model.model}`;
+  const hit = priced.get(key);
+  if (hit) return hit;
+  const entry = catalog.states
+    .find((s) => s.provider === model.provider)
+    ?.entries.find((e) => e.id === model.model);
+  const source = scriptSources[model.provider];
+  if (!entry || !source || model.pricing) return Promise.resolve(null);
+  const p = source()
+    .then((s) =>
+      s.price?.(entry, { authFetch: (url, init) => api.providerFetch(model.provider, url, init) }),
+    )
+    .then((filled) => {
+      if (!filled) return null;
+      const info = catalog.providers.find((x) => x.id === model.provider);
+      return (
+        toCatalogModels(
+          model.provider,
+          [filled],
+          info?.overrides ?? [],
+          info?.content ?? undefined,
+        )[0] ?? null
+      );
+    })
+    .catch(() => {
+      priced.delete(key);
+      return null;
+    });
+  priced.set(key, p);
+  return p;
+}

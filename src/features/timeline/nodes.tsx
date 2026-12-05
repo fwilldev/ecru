@@ -16,7 +16,7 @@ import type { ImageRole } from "../../catalog/types";
 import { formatUsd } from "../../catalog/price";
 import { Tooltip, cx } from "../../components";
 import { ASSET_MIME, mediaOf, type Asset } from "../../data/assets";
-import { useProgress } from "../../data/store";
+import { useProgress, useStudio } from "../../data/store";
 import { THUMB_H } from "./layout";
 
 export type AssetNode = Node<{ asset: Asset }, "asset">;
@@ -40,6 +40,7 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
   const [hover, setHover] = useState(false);
   const a = data.asset;
   const media = mediaOf(a);
+  const blurred = useStudio((s) => s.blurExplicit) && a.content === "explicit";
   const handles = (
     <>
       <Handle type="target" position={Position.Left} style={handleStyle} isConnectable={false} />
@@ -77,7 +78,9 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
   } else {
     thumb = (
       <div className="card-th">
-        <img src={media.thumb} alt="" draggable={false} decoding="async" />
+        {media.thumb && (
+          <img src={media.thumb} alt="" draggable={false} decoding="async" loading="lazy" />
+        )}
         {full && hover && media.video && (
           <video src={media.video} autoPlay muted loop playsInline />
         )}
@@ -92,7 +95,13 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
 
   const card = (
     <div
-      className={cx("card", `is-${a.status}`, selected && "is-selected", full && "nopan")}
+      className={cx(
+        "card",
+        `is-${a.status}`,
+        selected && "is-selected",
+        full && "nopan",
+        blurred && "is-blurred",
+      )}
       data-asset={a.id}
       data-kind={a.kind}
       draggable={full && a.status === "done"}
@@ -138,7 +147,21 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
 
 function RunningThumb({ asset, label }: { asset: Asset; label: boolean }) {
   const { t } = useTranslation();
-  const pct = Math.round(useProgress(asset.id, asset.progress) * 100);
+  const pct = Math.round(useProgress(asset.id, asset.progress ?? -1) * 100);
+  // Router jobs report a status text, not a percentage.
+  if (pct < 0) {
+    return (
+      <div className="card-th card-th-running is-indeterminate">
+        {label && <span className="t-label">{t("timeline.running")}</span>}
+        {label && asset.progressText && (
+          <span className="card-pct t-mono" title={asset.progressText}>
+            {asset.progressText.slice(0, 24)}
+          </span>
+        )}
+        <span className="card-progress" />
+      </div>
+    );
+  }
   return (
     <div className="card-th card-th-running">
       {label && <span className="t-label">{t("timeline.running")}</span>}

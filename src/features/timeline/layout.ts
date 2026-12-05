@@ -44,8 +44,11 @@ export interface Layout {
   width: number;
 }
 
-export const cardWidth = (a: Pick<Asset, "ratio">) =>
-  Math.max(MIN_CARD_W, Math.round(THUMB_H * RATIO_VALUE[a.ratio]));
+export const cardWidth = (a: Pick<Asset, "ratio" | "aspect">) =>
+  Math.max(
+    MIN_CARD_W,
+    Math.min(THUMB_H * 3, Math.round(THUMB_H * (a.aspect ?? RATIO_VALUE[a.ratio]))),
+  );
 
 /**
  * Time runs left to right, lanes are assigned greedily: a derived asset tries its first source's
