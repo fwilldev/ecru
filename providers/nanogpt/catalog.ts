@@ -435,9 +435,10 @@ export function videoPricing(
 export function videoEntry(m: VideoModel): CatalogEntry {
   const params = m.supported_parameters?.parameters ?? {};
   const caps = m.capabilities ?? {};
-  const text = m.architecture?.input_modalities?.includes("text") ?? true;
+  // Video models take a prompt even when `input_modalities` lists no text: P-Video image-to-video
+  // (["image"]) answers "requires a prompt" without one (real run 2026-12-05).
   const properties: Record<string, JsonSchema> = {};
-  if (text) properties.prompt = { type: "string" };
+  properties.prompt = { type: "string" };
   const have = new Set<MediaKind | "first">();
   for (const [name, p] of Object.entries(params)) {
     if (name === "prompt") continue;
@@ -481,7 +482,7 @@ export function videoEntry(m: VideoModel): CatalogEntry {
     tasks,
     schema: {
       type: "object",
-      required: text && caps.text_to_video ? ["prompt"] : [],
+      required: caps.text_to_video || caps.image_to_video ? ["prompt"] : [],
       properties,
       ...(xPricing ? { "x-pricing": xPricing } : {}),
     },

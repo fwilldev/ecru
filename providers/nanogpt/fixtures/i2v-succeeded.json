@@ -1,0 +1,85 @@
+{
+  "source": "Real exchange on 2026-12-05 through router v0.1.0 (job trace of src-tauri/src/e2e.rs real_nanogpt_run); key, account id, request ids, signed storage URLs and base64 replaced, response headers reduced to content-type, status, bodies and cost unchanged; start frame replaced by an 8-byte PNG. The content URL is relative and signed; the router joins it to base_url",
+  "model": "video:pruna-ai/p-video/image-to-video",
+  "input": {
+    "duration": 1,
+    "imageDataUrl": "data:image/png;base64,iVBORw0KGgo=",
+    "prompt": "the lantern flame flickers, slow push-in",
+    "resolution": "720p"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.nano-gpt.com/api/generate-video",
+        "headers": {
+          "x-api-key": "<NANOGPT_API_KEY>"
+        },
+        "body": {
+          "duration": 1,
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgo=",
+          "prompt": "the lantern flame flickers, slow push-in",
+          "resolution": "720p",
+          "model": "pruna-ai/p-video/image-to-video"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cost": 0.02,
+          "eventsUrl": "/api/generate-video/events?runId=vid_fixture0001",
+          "id": "vid_fixture0001",
+          "model": "pruna-ai/p-video/image-to-video",
+          "paymentSource": "USD",
+          "requestId": "vid_fixture0001",
+          "runId": "vid_fixture0001",
+          "status": "pending",
+          "statusTransport": "webhook_sse"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.nano-gpt.com/api/video/status?requestId=vid_fixture0001",
+        "headers": {
+          "x-api-key": "<NANOGPT_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "data": {
+            "output": {
+              "expiresAt": "2026-12-06T18:11:19.956Z",
+              "video": {
+                "url": "/api/generate-video/content?runId=vid_fixture0001&model=pruna-ai%2Fp-video%2Fimage-to-video&variant=video-0&expires=1796580681&sig=REDACTED"
+              },
+              "videoUrls": [
+                "/api/generate-video/content?runId=vid_fixture0001&model=pruna-ai%2Fp-video%2Fimage-to-video&variant=video-0&expires=1796580681&sig=REDACTED"
+              ]
+            },
+            "request_id": "vid_fixture0001",
+            "status": "COMPLETED",
+            "videoUrl": "/api/generate-video/content?runId=vid_fixture0001&model=pruna-ai%2Fp-video%2Fimage-to-video&variant=video-0&expires=1796580681&sig=REDACTED",
+            "video_url": "/api/generate-video/content?runId=vid_fixture0001&model=pruna-ai%2Fp-video%2Fimage-to-video&variant=video-0&expires=1796580681&sig=REDACTED"
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": [
+      "https://api.nano-gpt.com/api/generate-video/content?runId=vid_fixture0001&model=pruna-ai%2Fp-video%2Fimage-to-video&variant=video-0&expires=1796580681&sig=REDACTED"
+    ],
+    "cost": 0.02
+  }
+}

@@ -7,24 +7,23 @@ base_url = "https://api.nano-gpt.com"
 cost_unit = "USD"
 notes = """
 Ecru spec for router v0.1.0 (docs/providers/nanogpt.md). Images are synchronous:
-POST /api/v1/images/generations (OpenAI-compatible) returns `data[]` with
-`b64_json` (default) or a signed `url` (24 h), plus `cost` and
-`remainingBalance` in USD. Videos (`video:` prefix) are asynchronous:
+POST /api/v1/images/generations (OpenAI-compatible) with `response_format: url`
+returns `data[].url` (signed, 24 h; `b64_json` when presigning fails), plus
+`cost` and `remainingBalance` in USD. Videos (`video:` prefix) are asynchronous:
 POST /api/generate-video -> 202 {runId, status: pending, cost (pre-charge)}
--> GET /api/video/status?requestId=<runId>. The docs show two status shapes
-(`data.status` COMPLETED/FAILED with `data.output.video.url`, and a flat
-`status`/`videoUrl`), so [poll] has no status pointer: the job finishes when a
-video URL appears in either place and fails when an error appears. Video URLs
-are signed for 24 h and need no key; NanoGPT deletes stored files after about
-a day. References: NanoGPT takes base64 data URLs in the request itself, so
-[upload] is `data_uri` (routes check 30 MB per image; the OpenAI-compatible
-image route asks for <= 4 MB). Free price quotes: POST /api/estimate-image-cost
+-> GET /api/video/status?requestId=<runId>, which answers (real run
+2026-12-05) `data.status` COMPLETED/FAILED/CANCELED with the video at
+`data.output.video.url`: a relative content URL, signed for 24 h (joined to
+base_url). The poll has no cost; the submit's pre-charge is the price.
+NanoGPT deletes stored files after about a day. References: NanoGPT takes
+base64 data URLs in the request itself, so [upload] is `data_uri` (routes check
+30 MB per image; the OpenAI-compatible image route asks for <= 4 MB). Free price quotes: POST /api/estimate-image-cost
 and /api/estimate-video-cost (Ecru's catalog.yaml).
 """
 
 [example]
-model = "hidream"
-input = { prompt = "a red paper lantern on a wooden table, soft window light", size = "1024x1024" }
+model = "krea-2/turbo"
+input = { prompt = "a red paper lantern on a wooden table, soft window light, photo", size = "square" }
 
 [auth]
 type = "header"
@@ -47,7 +46,10 @@ invalid_input = ["invalid_input_references", "conflicting_image_inputs", "missin
 
 [submit]
 url = "/api/v1/images/generations"
-body = { "$merge" = "{{input}}", model = "{{model}}" }
+# Signed URLs (24 h) instead of base64: the download's Content-Type gives the real format (the
+# base64 answer has none, and edits came back as JPEG). NanoGPT falls back to `b64_json` when it
+# cannot presign; then `output_mime` labels it PNG.
+body = { "$merge" = "{{input}}", model = "{{model}}", response_format = "url" }
 cost = "/cost"
 outputs = ["/data"]
 outputs_base64 = ["/data/*"]
@@ -69,6 +71,9 @@ cost = "/cost"
 
 [route.poll]
 url = "/api/video/status?requestId={{id}}"
-error = ["/data/userFriendlyError", "/data/error", "/error"]
+status = "/data/status"
+success = ["COMPLETED"]
+failure = ["FAILED", "CANCELED", "CANCELLED"]
+error = ["/data/userFriendlyError", "/data/error"]
 cost = "/data/cost"
-outputs = ["/data/output/video/url", "/videoUrl"]
+outputs = ["/data/output/video/url"]

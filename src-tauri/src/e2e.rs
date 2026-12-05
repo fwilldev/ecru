@@ -1093,6 +1093,11 @@ async fn real_nanogpt_run() {
     println!("balance before: {before} USD");
     let out = |var: &str| std::env::var(var).ok().map(PathBuf::from);
     let mut start: Option<String> = None;
+    // Spend of earlier runs in this phase counts toward the same 0.10 USD budget.
+    let spent: f64 = std::env::var("ECRU_SPENT_USD")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0.0);
     let mut total = 0.0;
     for name in ["e2e-t2i-input", "e2e-edit-input", "e2e-i2v-input"] {
         let mut text = std::fs::read_to_string(
@@ -1106,8 +1111,8 @@ async fn real_nanogpt_run() {
         let model = f["model"].as_str().unwrap();
         let quote = nanogpt_quote(&http, model, &f["input"]).await;
         assert!(
-            total + quote < 0.08,
-            "would pass 80 % of the 0.10 USD budget: {total} + {quote}"
+            spent + total + quote < 0.08,
+            "would pass 80 % of the 0.10 USD budget: {spent} + {total} + {quote}"
         );
         let req = JobRequest {
             provider: "nanogpt".into(),

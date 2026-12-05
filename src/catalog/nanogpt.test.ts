@@ -202,11 +202,14 @@ describe("NanoGPT catalog.ts (real public model lists, 2026-12-05)", () => {
       ),
     ).toEqual(e2eT2i.input);
     const i2v = find(e2eI2v.model);
-    expect(i2v.promptField).toBeNull();
+    // P-Video lists only image input but rejects a job without prompt (real run 2026-12-05).
+    expect(i2v.promptField).toBe("prompt");
+    expect(i2v.required).toEqual(["prompt"]);
     expect(
       buildInput(
         i2v,
         req({
+          prompt: e2eI2v.input.prompt,
           values: { ...defaultValues(i2v), duration: 1, resolution: "720p" },
           images: [{ assetId: "START_ASSET", role: "first" }],
         }),

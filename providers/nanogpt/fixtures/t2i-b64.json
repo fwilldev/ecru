@@ -1,9 +1,9 @@
 {
-  "source": "Response shape of POST /api/v1/images/generations in the public docs (https://docs.nano-gpt.com/api-reference/endpoint/image-generation-openai, OpenAPI OpenAIImageGenerationsResponse) and the ComfyUI reference node (data[0].b64_json); prices from GET /api/v1/image-models on 2026-12-05; base64 replaced by an 8-byte PNG signature",
-  "model": "hidream",
+  "source": "Real exchange on 2026-12-05 through router v0.1.0 (first run, job trace of src-tauri/src/e2e.rs real_nanogpt_run); key, account id, request ids, signed storage URLs and base64 replaced, response headers reduced to content-type, status, bodies and cost unchanged; the request then had no `response_format` and NanoGPT answered base64 (the fallback when it cannot presign). The request below carries today's `response_format: url`",
+  "model": "krea-2/turbo",
   "input": {
-    "prompt": "a red paper lantern on a wooden table, soft window light",
-    "size": "1024x1024"
+    "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+    "size": "square"
   },
   "exchanges": [
     {
@@ -15,30 +15,34 @@
           "x-api-key": "<NANOGPT_API_KEY>"
         },
         "body": {
-          "prompt": "a red paper lantern on a wooden table, soft window light",
-          "size": "1024x1024",
-          "model": "hidream"
+          "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+          "size": "square",
+          "model": "krea-2/turbo",
+          "response_format": "url"
         }
       },
       "response": {
         "status": 200,
-        "headers": {},
+        "headers": {
+          "content-type": "application/json"
+        },
         "body": {
-          "created": 1796476790,
+          "cost": 0.002,
+          "created": 1796494077,
           "data": [
             {
               "b64_json": "iVBORw0KGgo="
             }
           ],
-          "cost": 0.0153,
           "paymentSource": "USD",
-          "remainingBalance": 4.9847
+          "remainingBalance": 5.04638039,
+          "requestId": "media-image:00000000-0000-4000-8000-000000000000:1796494074489:fixture"
         }
       }
     }
   ],
   "expect": {
     "outputs": ["inline:image/png:8"],
-    "cost": 0.0153
+    "cost": 0.002
   }
 }

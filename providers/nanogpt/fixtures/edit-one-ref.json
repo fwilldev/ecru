@@ -1,0 +1,53 @@
+{
+  "source": "Real exchange on 2026-12-05 through router v0.1.0 (job trace of src-tauri/src/e2e.rs real_nanogpt_run); key, account id, request ids, signed storage URLs and base64 replaced, response headers reduced to content-type, status, bodies and cost unchanged; the reference (the T2I result, a data URI from the router's data_uri upload) replaced by an 8-byte PNG",
+  "model": "minimax-image-01",
+  "input": {
+    "imageDataUrl": "data:image/png;base64,iVBORw0KGgo=",
+    "prompt": "the same lantern on a stone windowsill at dusk",
+    "size": "1024*1024"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.nano-gpt.com/api/v1/images/generations",
+        "headers": {
+          "x-api-key": "<NANOGPT_API_KEY>"
+        },
+        "body": {
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgo=",
+          "prompt": "the same lantern on a stone windowsill at dusk",
+          "size": "1024*1024",
+          "model": "minimax-image-01",
+          "response_format": "url"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "cost": 0.005,
+          "created": 1796494257,
+          "data": [
+            {
+              "storageKey": "images/00000000-0000-4000-8000-000000000000/__private/generated/1796494258610-FIXTURE.jpg",
+              "url": "https://storage.example.com/nanogpt/generated/fixture.jpg?X-Amz-Signature=REDACTED"
+            }
+          ],
+          "paymentSource": "USD",
+          "remainingBalance": 5.03438039,
+          "requestId": "media-image:00000000-0000-4000-8000-000000000000:1796494232958:fixture"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": [
+      "https://storage.example.com/nanogpt/generated/fixture.jpg?X-Amz-Signature=REDACTED"
+    ],
+    "cost": 0.005
+  }
+}

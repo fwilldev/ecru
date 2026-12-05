@@ -1,6 +1,7 @@
 {
   "model": "video:pruna-ai/p-video/image-to-video",
   "input": {
+    "prompt": "the lantern flame flickers, slow push-in",
     "duration": 1,
     "resolution": "720p",
     "imageDataUrl": "{{asset:START_ASSET}}"

@@ -19,7 +19,8 @@
           "prompt": "x",
           "imageDataUrl": "data:image/png;base64,iVBORw0KGgo=",
           "input_references": ["data:image/png;base64,iVBORw0KGgo="],
-          "model": "hidream"
+          "model": "hidream",
+          "response_format": "url"
         }
       },
       "response": {

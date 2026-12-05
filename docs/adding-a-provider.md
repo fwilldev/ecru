@@ -97,7 +97,8 @@ Patterns that proved useful (see `providers/nanogpt/router.toml`):
 
 - **Synchronous images and asynchronous videos in one spec:** make the synchronous endpoint the top-level `[submit]` (with `outputs`, no `[poll]`) and give the asynchronous one a `[[route]]` with `strip_prefix = "video:"`; the catalog then prefixes video ids. This keeps the router's preflight working for the synchronous jobs (a fallback to a top-level poll step that needs `{{id}}` breaks it, as with OpenRouter's built-in `image:` route).
 - **Providers that take files inline:** `[upload] type = "data_uri"`. The router then resolves `{{asset:…}}` itself, and the free quote sees the same data URI.
-- **Status shapes you cannot pin down from the docs:** leave out `status` and list several `outputs` and `error` pointers; the job finishes when an output appears and fails when an error does.
+- **Status shapes you cannot pin down from the docs:** until a real run shows the answer, leave out `status` and list several `outputs` and `error` pointers; the job finishes when an output appears and fails when an error does (NanoGPT's spec did this until its first real video; SpicyAPI keeps it for pending assets).
+- **Inline base64 results without a MIME type:** ask for URLs if the API offers them (`response_format: url`); `output_mime` labels every base64 result with one type, even when the bytes are JPEG.
 
 ### 3. `catalog.yaml` (static)
 
