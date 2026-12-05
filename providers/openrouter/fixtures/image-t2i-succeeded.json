@@ -1,0 +1,61 @@
+{
+  "source": "Real OpenRouter response on 2026-12-05 through router v0.1.0 (POST /api/v1/images, recraft/recraft-v4.1-flash, 16:9); base64 image and generation id replaced, usage and cost unchanged",
+  "model": "image:recraft/recraft-v4.1-flash",
+  "input": {
+    "aspect_ratio": "16:9",
+    "prompt": "a red paper lantern on a wooden table, soft window light, photo"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/images",
+        "headers": {
+          "authorization": "Bearer <OPENROUTER_API_KEY>"
+        },
+        "body": {
+          "aspect_ratio": "16:9",
+          "model": "recraft/recraft-v4.1-flash",
+          "prompt": "a red paper lantern on a wooden table, soft window light, photo"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "created": 1796476790,
+          "data": [
+            {
+              "b64_json": "UklGRiQAAABXRUJQ",
+              "media_type": "image/webp"
+            }
+          ],
+          "usage": {
+            "completion_tokens": 4175,
+            "completion_tokens_details": {
+              "image_tokens": 4175,
+              "reasoning_tokens": 0
+            },
+            "cost": 0.007,
+            "cost_details": {
+              "upstream_inference_completions_cost": 0.007,
+              "upstream_inference_cost": 0.007,
+              "upstream_inference_prompt_cost": 0
+            },
+            "is_byok": false,
+            "prompt_tokens": 16,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            },
+            "total_tokens": 4191
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["inline:image/webp:12"],
+    "cost": 0.007
+  }
+}

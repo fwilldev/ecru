@@ -1,0 +1,85 @@
+{
+  "source": "Real OpenRouter responses on 2026-12-05 through router v0.1.0 (POST /api/v1/videos + GET /api/v1/videos/{id}, tbc/mischief-1, 3 s, 480p, first frame as data URI); generation id and data URI replaced, usage and cost unchanged",
+  "model": "video:tbc/mischief-1",
+  "input": {
+    "aspect_ratio": "16:9",
+    "duration": 3,
+    "frame_images": [
+      {
+        "frame_type": "first_frame",
+        "image_url": {
+          "url": "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
+        },
+        "type": "image_url"
+      }
+    ],
+    "prompt": "the lantern flame flickers, slow push-in",
+    "resolution": "480p"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/videos",
+        "headers": {
+          "authorization": "Bearer <OPENROUTER_API_KEY>"
+        },
+        "body": {
+          "aspect_ratio": "16:9",
+          "duration": 3,
+          "frame_images": [
+            {
+              "frame_type": "first_frame",
+              "image_url": {
+                "url": "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
+              },
+              "type": "image_url"
+            }
+          ],
+          "model": "tbc/mischief-1",
+          "prompt": "the lantern flame flickers, slow push-in",
+          "resolution": "480p"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {},
+        "body": {
+          "id": "gen-vid-1",
+          "polling_url": "https://openrouter.ai/api/v1/videos/gen-vid-1",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://openrouter.ai/api/v1/videos/gen-vid-1",
+        "headers": {
+          "authorization": "Bearer <OPENROUTER_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "generation_id": "gen-vid-1",
+          "id": "gen-vid-1",
+          "polling_url": "https://openrouter.ai/api/v1/videos/gen-vid-1",
+          "status": "completed",
+          "unsigned_urls": ["https://openrouter.ai/api/v1/videos/gen-vid-1/content?index=0"],
+          "usage": {
+            "cost": 0.015,
+            "is_byok": false
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://openrouter.ai/api/v1/videos/gen-vid-1/content?index=0"],
+    "cost": 0.015
+  }
+}
