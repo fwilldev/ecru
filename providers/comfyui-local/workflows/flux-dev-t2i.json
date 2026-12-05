@@ -1,0 +1,81 @@
+{
+  "9": {
+    "inputs": {
+      "filename_prefix": "ecru",
+      "images": ["51", 0]
+    },
+    "class_type": "SaveImage"
+  },
+  "45": {
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    },
+    "class_type": "VAELoader"
+  },
+  "46": {
+    "inputs": {
+      "unet_name": "flux1-dev.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader"
+  },
+  "47": {
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp16.safetensors",
+      "type": "flux",
+      "device": "default"
+    },
+    "class_type": "DualCLIPLoader"
+  },
+  "48": {
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptySD3LatentImage"
+  },
+  "49": {
+    "inputs": {
+      "text": "",
+      "clip": ["47", 0]
+    },
+    "class_type": "CLIPTextEncode"
+  },
+  "50": {
+    "inputs": {
+      "seed": 1,
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": ["46", 0],
+      "positive": ["53", 0],
+      "negative": ["52", 0],
+      "latent_image": ["48", 0]
+    },
+    "class_type": "KSampler"
+  },
+  "51": {
+    "inputs": {
+      "samples": ["50", 0],
+      "vae": ["45", 0]
+    },
+    "class_type": "VAEDecode"
+  },
+  "52": {
+    "inputs": {
+      "conditioning": ["49", 0]
+    },
+    "class_type": "ConditioningZeroOut"
+  },
+  "53": {
+    "inputs": {
+      "guidance": 3.5,
+      "conditioning": ["49", 0]
+    },
+    "class_type": "FluxGuidance"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ecru provider package: workflows/<id>.yaml (ComfyUI workflow template)",
+  "description": "A ComfyUI workflow in API format (`graph`, a JSON file next to this one) shown as a catalog model. `inputs`, `media` and `lora` map the Composer's flat input onto node inputs written as `<node id>.inputs.<input name>`. Choice lists, defaults and ranges come from the server's /object_info when not given here. The file name without `.yaml` is the model id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "modality", "tasks", "inputs"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "modality": { "enum": ["image", "video"] },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "enum": ["t2i", "i2i", "edit", "t2v", "i2v", "upscale"] }
+    },
+    "family": {
+      "description": "Base model family (e.g. `sd1.5`, `sdxl`, `flux.1`, `z-image`, `wan2.2-5b`): the LoRA filter and the Inspector label.",
+      "type": "string"
+    },
+    "graph": {
+      "description": "API-format workflow file next to this one. Default: `<id>.json`.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+\\.json$"
+    },
+    "inputs": {
+      "description": "Flat input field → node input(s). Well-known names become Composer controls: `prompt`, `negative_prompt`, `seed`, `aspect_ratio` (with `options`), `duration`; every other field is listed under Advanced.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": { "$ref": "#/$defs/input" }
+    },
+    "media": {
+      "description": "Media slots: flat field (`image`, `start_image`, …) → the LoadImage node input that gets the file.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["to"],
+        "properties": {
+          "to": { "$ref": "#/$defs/target" },
+          "role": { "enum": ["first", "last", "reference", "style"] },
+          "required": { "type": "boolean", "default": true }
+        }
+      }
+    },
+    "lora": {
+      "description": "Where LoRA loaders go: one LoraLoader per selected LoRA is chained after these outputs, and everything that used them is rewired to the last loader. Without `clip` the loaders are LoraLoaderModelOnly.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model"],
+      "properties": {
+        "model": { "$ref": "#/$defs/output" },
+        "clip": { "$ref": "#/$defs/output" },
+        "max": { "type": "integer", "minimum": 1, "maximum": 8, "default": 4 },
+        "families": {
+          "description": "LoRA base families that fit. Default: [`family`].",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "target": {
+      "description": "`<node id>.inputs.<input name>`.",
+      "type": "string",
+      "pattern": "^[^.\\s]+\\.inputs\\.[A-Za-z0-9_]+$"
+    },
+    "output": {
+      "description": "[node id, output index] as in an API-format link.",
+      "type": "array",
+      "prefixItems": [{ "type": "string" }, { "type": "integer", "minimum": 0 }],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["to"],
+      "properties": {
+        "to": {
+          "description": "One target, or several that get the same value (`aspect_ratio`: width target, then height target).",
+          "oneOf": [
+            { "$ref": "#/$defs/target" },
+            { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/target" } }
+          ]
+        },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "default": { "type": ["string", "number", "boolean"] },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "options": {
+          "description": "`aspect_ratio` only: ratio → [width, height].",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 16 },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "scale": {
+          "description": "The node gets value × scale + offset (seconds → frames: scale = fps, offset = 1).",
+          "type": "number"
+        },
+        "offset": { "type": "number" }
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# FLUX.1 [dev] from split files with core nodes, after ComfyUI's official FLUX example: UNETLoader
+# (models/diffusion_models), DualCLIPLoader type flux (clip_l + t5xxl in models/text_encoders),
+# VAELoader (ae.safetensors), FluxGuidance, KSampler at cfg 1. Also runs FLUX.1 [schnell] files
+# (set steps to 4).
+name: FLUX.1 · Text to image
+description: FLUX.1 dev or schnell from separate model, text encoder and VAE files.
+modality: image
+tasks: [t2i]
+family: flux.1
+inputs:
+  prompt: { to: "49.inputs.text" }
+  aspect_ratio:
+    to: ["48.inputs.width", "48.inputs.height"]
+    default: "1:1"
+    options:
+      "1:1": [1024, 1024]
+      "3:4": [896, 1152]
+      "4:3": [1152, 896]
+      "2:3": [832, 1216]
+      "3:2": [1216, 832]
+      "9:16": [768, 1344]
+      "16:9": [1344, 768]
+  seed: { to: "50.inputs.seed" }
+  unet_name: { to: "46.inputs.unet_name", title: Diffusion model }
+  weight_dtype: { to: "46.inputs.weight_dtype", title: Weight type }
+  clip_name1: { to: "47.inputs.clip_name1", title: CLIP-L text encoder }
+  clip_name2: { to: "47.inputs.clip_name2", title: T5 text encoder }
+  vae_name: { to: "45.inputs.vae_name", title: VAE }
+  steps: { to: "50.inputs.steps", minimum: 1, maximum: 60 }
+  guidance: { to: "53.inputs.guidance", title: Guidance, minimum: 1, maximum: 10 }
+  sampler_name: { to: "50.inputs.sampler_name", title: Sampler }
+  scheduler: { to: "50.inputs.scheduler", title: Scheduler }
+lora:
+  model: ["46", 0]
+  clip: ["47", 0]
+  max: 4

@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# Wan 2.2 TI2V 5B with core nodes (ComfyUI's official template): UNETLoader, CLIPLoader type wan
+# (umt5_xxl), VAELoader (wan2.2_vae), ModelSamplingSD3 shift 8, Wan22ImageToVideoLatent, KSampler
+# (uni_pc, cfg 5), CreateVideo at 24 fps, SaveVideo. Frames = 24 × seconds + 1 (4k+1, as Wan needs).
+# Needs ComfyUI ≥ 0.3.46 (Wan22ImageToVideoLatent); about 8 GB VRAM with the fp8 text encoder.
+name: Wan 2.2 5B · Text to video
+description: Text to video at 720p, 24 fps.
+modality: video
+tasks: [t2v]
+family: wan2.2-5b
+inputs:
+  prompt: { to: "6.inputs.text" }
+  negative_prompt: { to: "7.inputs.text" }
+  aspect_ratio:
+    to: ["55.inputs.width", "55.inputs.height"]
+    default: "16:9"
+    options:
+      "16:9": [1280, 704]
+      "9:16": [704, 1280]
+      "1:1": [960, 960]
+  duration: { to: "55.inputs.length", scale: 24, offset: 1, minimum: 1, maximum: 5, default: 3 }
+  seed: { to: "3.inputs.seed" }
+  unet_name: { to: "37.inputs.unet_name", title: Diffusion model }
+  clip_name: { to: "38.inputs.clip_name", title: Text encoder }
+  vae_name: { to: "39.inputs.vae_name", title: VAE }
+  steps: { to: "3.inputs.steps", minimum: 1, maximum: 50 }
+  cfg: { to: "3.inputs.cfg", minimum: 1, maximum: 10 }
+  sampler_name: { to: "3.inputs.sampler_name", title: Sampler }
+  scheduler: { to: "3.inputs.scheduler", title: Scheduler }
+lora:
+  model: ["37", 0]
+  max: 2

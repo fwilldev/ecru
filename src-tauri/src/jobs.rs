@@ -490,11 +490,29 @@ async fn submit(app: &AppHandle, req: JobRequest) -> Result<Value, String> {
     Ok(job)
 }
 
+/// The router does not tell the provider about a cancel; a ComfyUI server is told here (queue entry
+/// removed or the running prompt interrupted), so the GPU stops working on it.
 #[tauri::command]
 pub async fn job_cancel(app: AppHandle, id: String) -> Result<Value, String> {
     let core = app.state::<Core>();
+    let local = local_prompt(&core, &id).await;
     let path = format!("/v1/jobs/{}/cancel", library::encode(&id));
-    router(&core, reqwest::Method::POST, &path, None).await
+    let res = router(&core, reqwest::Method::POST, &path, None).await?;
+    if let Some((conn, pid)) = local
+        && let Err(e) = crate::comfyui::cancel(&core.comfy_http, &conn, &pid).await
+    {
+        log::warn!("job {id}: cancel at ComfyUI: {}", crate::keys::redact(&e));
+    }
+    Ok(res)
+}
+
+/// Connection and prompt id when the job runs on a configured ComfyUI server.
+async fn local_prompt(core: &Core, id: &str) -> Option<(crate::comfyui::Conn, String)> {
+    let path = format!("/v1/jobs/{}?debug=true", library::encode(id));
+    let job = router(core, reqwest::Method::GET, &path, None).await.ok()?;
+    let pkg = core.package(job["provider"].as_str()?).ok()?;
+    let conn = crate::comfyui::conn(core, &pkg).ok()??;
+    Some((conn, crate::comfyui::prompt_id(&job)?))
 }
 
 /// Starts the same request again: provider, model, input (placeholders kept), project, estimate, roles.
@@ -558,9 +576,12 @@ pub fn watch(app: AppHandle, id: String) {
     crate::tray::update(&app);
     tauri::async_runtime::spawn(async move {
         let core = app.state::<Core>();
-        let path = format!("/v1/jobs/{}?wait_secs=50", library::encode(&id));
+        let mut path = format!("/v1/jobs/{}?wait_secs=50", library::encode(&id));
         let mut last: Option<(Phase, Value)> = None;
         let mut errors = 0u32;
+        // ComfyUI jobs: the router has no progress for them, so the queue position is read from the
+        // server between short polls (`localQueue`: 0 = running, n = prompts ahead).
+        let mut local: Option<Option<(crate::comfyui::Conn, String)>> = None;
         loop {
             let job = match router(&core, reqwest::Method::GET, &path, None).await {
                 Ok(j) => {
@@ -577,10 +598,31 @@ pub fn watch(app: AppHandle, id: String) {
                     continue;
                 }
             };
+            let mut job = job;
             let phase = Phase::of(&job);
-            let changed = last
-                .as_ref()
-                .is_none_or(|(p, j)| *p != phase || j["progress"] != job["progress"]);
+            if phase == Phase::Running {
+                if local.is_none() {
+                    local = Some(local_prompt(&core, &id).await);
+                    if matches!(local, Some(Some(_))) {
+                        path = format!("/v1/jobs/{}?wait_secs=3", library::encode(&id));
+                    }
+                }
+                if let Some(Some((conn, pid))) = &local {
+                    let pos = conn
+                        .get(&core.comfy_http, "/queue")
+                        .await
+                        .ok()
+                        .and_then(|q| crate::comfyui::queue_position(&q, pid));
+                    // "provider returned an empty response" is how the router reports a busy server.
+                    job["progress"] = Value::Null;
+                    job["localQueue"] = json!(pos);
+                }
+            }
+            let changed = last.as_ref().is_none_or(|(p, j)| {
+                *p != phase
+                    || j["progress"] != job["progress"]
+                    || j["localQueue"] != job["localQueue"]
+            });
             if changed {
                 let items = if phase == Phase::Done {
                     finished_items(&core, &job)

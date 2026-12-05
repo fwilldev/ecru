@@ -1,0 +1,32 @@
+{
+  "env": {
+    "COMFYUI_URL": "http://127.0.0.1:8188"
+  },
+  "source": "ComfyUI POST /upload/image (server.py image_upload): multipart `image`, answer {name, subfolder, type}",
+  "upload": {
+    "file_name": "frame.png",
+    "mime": "image/png"
+  },
+  "exchanges": [
+    {
+      "step": "upload",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8188/upload/image",
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "name": "frame.png",
+          "subfolder": "",
+          "type": "input"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "reference": "frame.png"
+  }
+}

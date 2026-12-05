@@ -169,10 +169,24 @@ pub fn next_expiry(prev: Option<(&str, i64)>, got: &str, now: i64, ttl: i64) -> 
     }
 }
 
-/// What resolving needs: the router, app.db and each provider's upload policy (provider.yaml `lora`:
-/// `Some(ttl)` when local files may be uploaded). A struct so the e2e test can run it without `Core`.
-/// provider → upload lifetime in seconds when local files may be uploaded there.
-pub type Policy<'a> = Box<dyn Fn(&str) -> Result<Option<i64>, String> + Send + Sync + 'a>;
+/// How a provider takes local and linked LoRAs (provider.yaml `lora`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Mode {
+    /// Links only.
+    Links,
+    /// Local files go through the router's `[upload]`; the reference lives this many seconds.
+    Upload(i64),
+    /// File names on the provider's own server (ComfyUI): copied into `dir` when configured,
+    /// otherwise matched by file name against `files` (the server's list).
+    ServerFiles {
+        dir: Option<PathBuf>,
+        files: Vec<String>,
+    },
+}
+
+/// What resolving needs: the router, app.db and each provider's LoRA mode. A struct so the e2e test
+/// can run it without `Core`.
+pub type Policy<'a> = Box<dyn Fn(&str) -> Result<Mode, String> + Send + Sync + 'a>;
 
 pub struct Ctx<'a> {
     pub http: &'a reqwest::Client,
@@ -202,12 +216,24 @@ pub fn ctx(core: &Core) -> Result<Ctx<'_>, String> {
         db: &core.db,
         policy: Box::new(|provider| {
             let pkg = core.package(provider)?;
-            Ok(pkg
-                .manifest
-                .as_ref()
-                .and_then(|m| m.lora.as_ref())
-                .filter(|l| l.upload)
-                .map(|l| l.upload_ttl_secs.map_or(DEFAULT_TTL_SECS, |s| s as i64)))
+            let Some(l) = pkg.manifest.as_ref().and_then(|m| m.lora.as_ref()) else {
+                return Ok(Mode::Links);
+            };
+            if l.files.as_deref() == Some("server") {
+                let files = crate::comfyui::conn(core, &pkg)?
+                    .and_then(|c| core.comfy_info.get(provider, &c.url))
+                    .map(|info| crate::comfyui::lora_files(&info))
+                    .unwrap_or_default();
+                return Ok(Mode::ServerFiles {
+                    dir: crate::comfyui::loras_dir(core, provider),
+                    files,
+                });
+            }
+            Ok(if l.upload {
+                Mode::Upload(l.upload_ttl_secs.map_or(DEFAULT_TTL_SECS, |s| s as i64))
+            } else {
+                Mode::Links
+            })
         }),
     })
 }
@@ -283,18 +309,54 @@ async fn reference(cx: &Ctx<'_>, l: &db::Lora, provider: &str) -> Result<String,
             )),
             _ => Err(format!("lora:{} has no provider reference", l.name)),
         },
-        "localFile" => match ((cx.policy)(provider)?, &l.url) {
-            (Some(ttl), _) => upload(cx, l, provider, ttl).await,
-            (None, Some(url)) => Ok(url.clone()),
-            (None, None) => Err(format!(
+        kind => match ((cx.policy)(provider)?, &l.url) {
+            (Mode::ServerFiles { dir, files }, _) => server_file(l, &dir, &files),
+            (Mode::Upload(ttl), _) if kind == "localFile" => upload(cx, l, provider, ttl).await,
+            (_, Some(url)) => Ok(url.clone()),
+            (_, None) if kind == "localFile" => Err(format!(
                 "lora:{provider} takes LoRAs only as links; add a download URL for {}",
                 l.name
             )),
+            (_, None) => Err(format!("lora:{} has no URL", l.name)),
         },
-        _ => l
-            .url
-            .clone()
-            .ok_or_else(|| format!("lora:{} has no URL", l.name)),
+    }
+}
+
+/// A library LoRA as a file name on a ComfyUI server: already there under its file name, else
+/// copied into the configured LoRA folder (local files only), else a hint where to put it.
+pub fn server_file(
+    l: &db::Lora,
+    dir: &Option<PathBuf>,
+    files: &[String],
+) -> Result<String, String> {
+    let file = l
+        .file_name
+        .clone()
+        .or_else(|| {
+            l.url
+                .as_deref()
+                .map(|u| format!("{}.safetensors", name_from_url(u)))
+        })
+        .unwrap_or_else(|| format!("{}.safetensors", l.name));
+    if let Some(found) = crate::comfyui::match_lora(files, &file) {
+        return Ok(found);
+    }
+    match (dir, &l.file_path) {
+        (Some(dir), Some(src)) => crate::comfyui::copy_lora(
+            dir,
+            Path::new(src),
+            &crate::comfyui::copy_name(&l.id, &file),
+        )
+        .map_err(|e| format!("lora:{e}")),
+        _ => Err(format!(
+            "lora:{} is not on the ComfyUI server; put {file} into ComfyUI/models/loras{}",
+            l.name,
+            if l.file_path.is_some() {
+                " or set the LoRA folder in Settings › Local"
+            } else {
+                ""
+            }
+        )),
     }
 }
 

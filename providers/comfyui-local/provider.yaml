@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Local generation on a ComfyUI server you run (this machine or another one, e.g. over Tailscale).
+# Settings › Local holds the URL (passed to the router as COMFYUI_URL) and the optional token.
+# Models = the workflow templates in workflows/ (API-format JSON + a YAML mapping), shown only while
+# the server answers; choices come from its /object_info. Facts: docs/providers/comfyui-local.md.
+id: comfyui-local
+name: ComfyUI (local)
+docs: https://docs.comfy.org/development/comfyui-server/comms_routes
+capabilities: [image, video]
+# Your own server and checkpoints: no provider filter, but nothing here is made for explicit content.
+content: permissive
+# No key needed; COMFYUI_TOKEN is optional (a server behind an authenticating proxy), sent as Bearer.
+auth:
+  type: none
+  env: [COMFYUI_TOKEN]
+router_spec: router.toml
+local:
+  api: comfyui
+  url_env: COMFYUI_URL
+  default_url: http://127.0.0.1:8188
+lora:
+  files: server

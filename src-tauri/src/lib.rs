@@ -1,4 +1,5 @@
 mod catalog;
+mod comfyui;
 mod db;
 mod diagnostics;
 #[cfg(test)]
@@ -47,6 +48,10 @@ struct Core {
     /// App data dir (`ECRU_DATA_DIR` in debug profiles); LoRA files live in `loras/` below it.
     data: PathBuf,
     loras: loras::Imports,
+    /// ComfyUI: no redirects, short connect timeout; /object_info per package; router env (URLs).
+    comfy_http: reqwest::Client,
+    comfy_info: comfyui::InfoCache,
+    local_env: Arc<std::sync::Mutex<comfyui::LocalEnv>>,
 }
 
 struct Paths {
@@ -151,6 +156,7 @@ async fn providers_rescan(app: AppHandle) -> Result<Vec<providers::ProviderInfo>
         log::info!("provider packages changed; restarting router");
         core.sidecar.restart();
     }
+    comfyui::apply_env(&core)?;
     providers_list(core)
 }
 
@@ -170,6 +176,14 @@ async fn catalog_list(
         .iter()
         .filter(|p| provider.as_ref().is_none_or(|id| *id == p.id))
     {
+        if pkg.catalog_kind == providers::CatalogKind::Workflows {
+            let state = comfyui::catalog(&core, pkg, force).await;
+            if let Some(e) = &state.error {
+                log::info!("catalog {}: {e}", state.provider);
+            }
+            out.push(state);
+            continue;
+        }
         let key = core.key_for(pkg)?;
         let state = catalog::load(
             &core.provider_http,
@@ -542,17 +556,27 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let env_keys = keys.clone();
     let names_keys = keys.clone();
     let ffmpeg_env = ffmpeg.router_env();
+    let local_env = Arc::new(std::sync::Mutex::new(comfyui::router_env(
+        &registry,
+        &db::settings(&db)?,
+    )));
+    let (env_local, names_local) = (local_env.clone(), local_env.clone());
     let cfg = sidecar::Config {
         binary: paths.binary.clone(),
         home: paths.router_home.clone(),
         log_file: log_dir.join("router.log"),
-        clear_env: Box::new(move || names_keys.names()),
+        clear_env: Box::new(move || {
+            let mut names = names_keys.names();
+            names.extend(names_local.lock().unwrap().names.clone());
+            names
+        }),
         env: Box::new(move || {
             let mut env = env_keys.env().unwrap_or_else(|e| {
                 log::error!("{e}");
                 Vec::new()
             });
             env.extend(ffmpeg_env.clone());
+            env.extend(env_local.lock().unwrap().vars.clone());
             env
         }),
     };
@@ -611,6 +635,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         llm: llm::LlmState::new(),
         data: data.clone(),
         loras: loras::Imports::default(),
+        comfy_http: comfyui::client(),
+        comfy_info: comfyui::InfoCache::default(),
+        local_env,
     });
     Ok(())
 }
@@ -736,7 +763,10 @@ pub fn run() {
             training::trainings_list,
             training::training_start,
             training::training_cancel,
-            training::dataset_export
+            training::dataset_export,
+            comfyui::local_list,
+            comfyui::local_set,
+            comfyui::local_test
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

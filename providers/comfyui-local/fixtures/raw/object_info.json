@@ -1,0 +1,547 @@
+{
+  "KSampler": {
+    "input": {
+      "required": {
+        "seed": [
+          "INT",
+          {
+            "default": 1,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "steps": [
+          "INT",
+          {
+            "default": 8,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "cfg": [
+          "INT",
+          {
+            "default": 1,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "sampler_name": [["euler", "euler_ancestral", "dpmpp_2m", "res_multistep", "uni_pc"], {}],
+        "scheduler": [
+          "COMBO",
+          {
+            "options": ["normal", "karras", "simple", "beta"]
+          }
+        ],
+        "denoise": [
+          "INT",
+          {
+            "default": 1,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "model": ["*"],
+        "positive": ["*"],
+        "negative": ["*"],
+        "latent_image": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "KSampler",
+    "display_name": "KSampler",
+    "category": "mock",
+    "output_node": false
+  },
+  "CheckpointLoaderSimple": {
+    "input": {
+      "required": {
+        "ckpt_name": [["v1-5-pruned-emaonly-fp16.safetensors", "sd_xl_base_1.0.safetensors"], {}]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "CheckpointLoaderSimple",
+    "display_name": "CheckpointLoaderSimple",
+    "category": "mock",
+    "output_node": false
+  },
+  "CLIPTextEncode": {
+    "input": {
+      "required": {
+        "text": [
+          "STRING",
+          {
+            "multiline": true
+          }
+        ],
+        "clip": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "CLIPTextEncode",
+    "display_name": "CLIPTextEncode",
+    "category": "mock",
+    "output_node": false
+  },
+  "VAEDecode": {
+    "input": {
+      "required": {
+        "samples": ["*"],
+        "vae": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "VAEDecode",
+    "display_name": "VAEDecode",
+    "category": "mock",
+    "output_node": false
+  },
+  "SaveImage": {
+    "input": {
+      "required": {
+        "filename_prefix": [
+          "STRING",
+          {
+            "multiline": false
+          }
+        ],
+        "images": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "SaveImage",
+    "display_name": "SaveImage",
+    "category": "mock",
+    "output_node": true
+  },
+  "LoadImage": {
+    "input": {
+      "required": {
+        "image": [
+          ["example.png"],
+          {
+            "image_upload": true
+          }
+        ]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "LoadImage",
+    "display_name": "LoadImage",
+    "category": "mock",
+    "output_node": false
+  },
+  "VAEEncode": {
+    "input": {
+      "required": {
+        "pixels": ["*"],
+        "vae": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "VAEEncode",
+    "display_name": "VAEEncode",
+    "category": "mock",
+    "output_node": false
+  },
+  "EmptyLatentImage": {
+    "input": {
+      "required": {
+        "width": [
+          "INT",
+          {
+            "default": 512,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "height": [
+          "INT",
+          {
+            "default": 512,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "batch_size": [
+          "INT",
+          {
+            "default": 1,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "EmptyLatentImage",
+    "display_name": "EmptyLatentImage",
+    "category": "mock",
+    "output_node": false
+  },
+  "VAELoader": {
+    "input": {
+      "required": {
+        "vae_name": [["ae.safetensors", "wan2.2_vae.safetensors"], {}]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "VAELoader",
+    "display_name": "VAELoader",
+    "category": "mock",
+    "output_node": false
+  },
+  "UNETLoader": {
+    "input": {
+      "required": {
+        "unet_name": [
+          [
+            "flux1-dev.safetensors",
+            "z_image_turbo_bf16.safetensors",
+            "wan2.2_ti2v_5B_fp16.safetensors"
+          ],
+          {}
+        ],
+        "weight_dtype": [
+          "COMBO",
+          {
+            "options": ["default", "fp8_e4m3fn"]
+          }
+        ]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "UNETLoader",
+    "display_name": "UNETLoader",
+    "category": "mock",
+    "output_node": false
+  },
+  "DualCLIPLoader": {
+    "input": {
+      "required": {
+        "clip_name1": [["clip_l.safetensors"], {}],
+        "clip_name2": [
+          "COMBO",
+          {
+            "options": ["t5xxl_fp16.safetensors", "t5xxl_fp8_e4m3fn.safetensors"]
+          }
+        ],
+        "type": [["stable_diffusion", "flux", "wan", "lumina2", "sd3"], {}],
+        "device": [
+          "COMBO",
+          {
+            "options": ["default", "cpu"]
+          }
+        ]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "DualCLIPLoader",
+    "display_name": "DualCLIPLoader",
+    "category": "mock",
+    "output_node": false
+  },
+  "EmptySD3LatentImage": {
+    "input": {
+      "required": {
+        "width": [
+          "INT",
+          {
+            "default": 1024,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "height": [
+          "INT",
+          {
+            "default": 1024,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "batch_size": [
+          "INT",
+          {
+            "default": 1,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "EmptySD3LatentImage",
+    "display_name": "EmptySD3LatentImage",
+    "category": "mock",
+    "output_node": false
+  },
+  "ConditioningZeroOut": {
+    "input": {
+      "required": {
+        "conditioning": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "ConditioningZeroOut",
+    "display_name": "ConditioningZeroOut",
+    "category": "mock",
+    "output_node": false
+  },
+  "FluxGuidance": {
+    "input": {
+      "required": {
+        "guidance": [
+          "FLOAT",
+          {
+            "default": 3.5,
+            "min": 0,
+            "max": 100,
+            "step": 0.01
+          }
+        ],
+        "conditioning": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "FluxGuidance",
+    "display_name": "FluxGuidance",
+    "category": "mock",
+    "output_node": false
+  },
+  "CLIPLoader": {
+    "input": {
+      "required": {
+        "clip_name": [
+          "COMBO",
+          {
+            "options": ["umt5_xxl_fp8_e4m3fn_scaled.safetensors", "qwen_3_4b.safetensors"]
+          }
+        ],
+        "type": [["stable_diffusion", "flux", "wan", "lumina2", "sd3"], {}],
+        "device": [
+          "COMBO",
+          {
+            "options": ["default", "cpu"]
+          }
+        ]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "CLIPLoader",
+    "display_name": "CLIPLoader",
+    "category": "mock",
+    "output_node": false
+  },
+  "ModelSamplingSD3": {
+    "input": {
+      "required": {
+        "shift": [
+          "INT",
+          {
+            "default": 8,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "model": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "ModelSamplingSD3",
+    "display_name": "ModelSamplingSD3",
+    "category": "mock",
+    "output_node": false
+  },
+  "Wan22ImageToVideoLatent": {
+    "input": {
+      "required": {
+        "width": [
+          "INT",
+          {
+            "default": 1280,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "height": [
+          "INT",
+          {
+            "default": 704,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "length": [
+          "INT",
+          {
+            "default": 73,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "batch_size": [
+          "INT",
+          {
+            "default": 1,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "vae": ["*"],
+        "start_image": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "Wan22ImageToVideoLatent",
+    "display_name": "Wan22ImageToVideoLatent",
+    "category": "mock",
+    "output_node": false
+  },
+  "CreateVideo": {
+    "input": {
+      "required": {
+        "fps": [
+          "INT",
+          {
+            "default": 24,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "images": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "CreateVideo",
+    "display_name": "CreateVideo",
+    "category": "mock",
+    "output_node": false
+  },
+  "SaveVideo": {
+    "input": {
+      "required": {
+        "filename_prefix": [
+          "STRING",
+          {
+            "multiline": false
+          }
+        ],
+        "format": [["video/h264-mp4", "auto", "mp4"], {}],
+        "codec": [
+          "COMBO",
+          {
+            "options": ["auto", "h264"]
+          }
+        ],
+        "format.codec": [
+          "STRING",
+          {
+            "multiline": false
+          }
+        ],
+        "video": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "SaveVideo",
+    "display_name": "SaveVideo",
+    "category": "mock",
+    "output_node": true
+  },
+  "ModelSamplingAuraFlow": {
+    "input": {
+      "required": {
+        "shift": [
+          "INT",
+          {
+            "default": 3,
+            "min": 0,
+            "max": 281474976710655
+          }
+        ],
+        "model": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "ModelSamplingAuraFlow",
+    "display_name": "ModelSamplingAuraFlow",
+    "category": "mock",
+    "output_node": false
+  },
+  "LoraLoader": {
+    "input": {
+      "required": {
+        "model": ["MODEL"],
+        "clip": ["CLIP"],
+        "lora_name": [["mock-style.safetensors", "characters/mock-face.safetensors"], {}],
+        "strength_model": [
+          "FLOAT",
+          {
+            "default": 1,
+            "min": -100,
+            "max": 100,
+            "step": 0.01
+          }
+        ],
+        "strength_clip": [
+          "FLOAT",
+          {
+            "default": 1,
+            "min": -100,
+            "max": 100,
+            "step": 0.01
+          }
+        ]
+      }
+    },
+    "output": ["MODEL", "CLIP"],
+    "name": "LoraLoader",
+    "category": "loaders"
+  },
+  "LoraLoaderModelOnly": {
+    "input": {
+      "required": {
+        "model": ["MODEL"],
+        "lora_name": [
+          "COMBO",
+          {
+            "options": ["mock-style.safetensors", "characters/mock-face.safetensors"]
+          }
+        ],
+        "strength_model": [
+          "FLOAT",
+          {
+            "default": 1,
+            "min": -100,
+            "max": 100,
+            "step": 0.01
+          }
+        ]
+      }
+    },
+    "output": ["MODEL"],
+    "name": "LoraLoaderModelOnly",
+    "category": "loaders"
+  }
+}

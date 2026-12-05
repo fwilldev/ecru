@@ -1,0 +1,264 @@
+{
+  "env": {
+    "COMFYUI_URL": "http://127.0.0.1:8188"
+  },
+  "source": "core SaveVideo output (comfy_extras/nodes_video.py: ui images + animated), shape from ComfyUI source",
+  "model": "wan22-5b-t2v",
+  "input": {
+    "3": {
+      "inputs": {
+        "seed": 1,
+        "steps": 20,
+        "cfg": 5,
+        "sampler_name": "uni_pc",
+        "scheduler": "simple",
+        "denoise": 1,
+        "model": ["48", 0],
+        "positive": ["6", 0],
+        "negative": ["7", 0],
+        "latent_image": ["55", 0]
+      },
+      "class_type": "KSampler"
+    },
+    "6": {
+      "inputs": {
+        "text": "",
+        "clip": ["38", 0]
+      },
+      "class_type": "CLIPTextEncode"
+    },
+    "7": {
+      "inputs": {
+        "text": "",
+        "clip": ["38", 0]
+      },
+      "class_type": "CLIPTextEncode"
+    },
+    "8": {
+      "inputs": {
+        "samples": ["3", 0],
+        "vae": ["39", 0]
+      },
+      "class_type": "VAEDecode"
+    },
+    "37": {
+      "inputs": {
+        "unet_name": "wan2.2_ti2v_5B_fp16.safetensors",
+        "weight_dtype": "default"
+      },
+      "class_type": "UNETLoader"
+    },
+    "38": {
+      "inputs": {
+        "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+        "type": "wan",
+        "device": "default"
+      },
+      "class_type": "CLIPLoader"
+    },
+    "39": {
+      "inputs": {
+        "vae_name": "wan2.2_vae.safetensors"
+      },
+      "class_type": "VAELoader"
+    },
+    "48": {
+      "inputs": {
+        "shift": 8,
+        "model": ["37", 0]
+      },
+      "class_type": "ModelSamplingSD3"
+    },
+    "55": {
+      "inputs": {
+        "width": 1280,
+        "height": 704,
+        "length": 73,
+        "batch_size": 1,
+        "vae": ["39", 0]
+      },
+      "class_type": "Wan22ImageToVideoLatent"
+    },
+    "57": {
+      "inputs": {
+        "fps": 24,
+        "images": ["8", 0]
+      },
+      "class_type": "CreateVideo"
+    },
+    "58": {
+      "inputs": {
+        "filename_prefix": "video/ecru",
+        "format": "auto",
+        "codec": "auto",
+        "format.codec": "auto",
+        "video": ["57", 0]
+      },
+      "class_type": "SaveVideo"
+    }
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8188/prompt",
+        "headers": {},
+        "body": {
+          "prompt": {
+            "3": {
+              "inputs": {
+                "seed": 1,
+                "steps": 20,
+                "cfg": 5,
+                "sampler_name": "uni_pc",
+                "scheduler": "simple",
+                "denoise": 1,
+                "model": ["48", 0],
+                "positive": ["6", 0],
+                "negative": ["7", 0],
+                "latent_image": ["55", 0]
+              },
+              "class_type": "KSampler"
+            },
+            "6": {
+              "inputs": {
+                "text": "",
+                "clip": ["38", 0]
+              },
+              "class_type": "CLIPTextEncode"
+            },
+            "7": {
+              "inputs": {
+                "text": "",
+                "clip": ["38", 0]
+              },
+              "class_type": "CLIPTextEncode"
+            },
+            "8": {
+              "inputs": {
+                "samples": ["3", 0],
+                "vae": ["39", 0]
+              },
+              "class_type": "VAEDecode"
+            },
+            "37": {
+              "inputs": {
+                "unet_name": "wan2.2_ti2v_5B_fp16.safetensors",
+                "weight_dtype": "default"
+              },
+              "class_type": "UNETLoader"
+            },
+            "38": {
+              "inputs": {
+                "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+                "type": "wan",
+                "device": "default"
+              },
+              "class_type": "CLIPLoader"
+            },
+            "39": {
+              "inputs": {
+                "vae_name": "wan2.2_vae.safetensors"
+              },
+              "class_type": "VAELoader"
+            },
+            "48": {
+              "inputs": {
+                "shift": 8,
+                "model": ["37", 0]
+              },
+              "class_type": "ModelSamplingSD3"
+            },
+            "55": {
+              "inputs": {
+                "width": 1280,
+                "height": 704,
+                "length": 73,
+                "batch_size": 1,
+                "vae": ["39", 0]
+              },
+              "class_type": "Wan22ImageToVideoLatent"
+            },
+            "57": {
+              "inputs": {
+                "fps": 24,
+                "images": ["8", 0]
+              },
+              "class_type": "CreateVideo"
+            },
+            "58": {
+              "inputs": {
+                "filename_prefix": "video/ecru",
+                "format": "auto",
+                "codec": "auto",
+                "format.codec": "auto",
+                "video": ["57", 0]
+              },
+              "class_type": "SaveVideo"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "prompt_id": "6f0c9f2e-0000-4000-8000-000000000001",
+          "number": 3,
+          "node_errors": {}
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8188/history/6f0c9f2e-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "6f0c9f2e-0000-4000-8000-000000000001": {
+            "prompt": [3, "6f0c9f2e-0000-4000-8000-000000000001", {}, {}, ["58"]],
+            "outputs": {
+              "58": {
+                "images": [
+                  {
+                    "filename": "ecru_00001_.mp4",
+                    "subfolder": "video",
+                    "type": "output"
+                  }
+                ],
+                "animated": [true]
+              }
+            },
+            "status": {
+              "status_str": "success",
+              "completed": true,
+              "messages": [
+                [
+                  "execution_start",
+                  {
+                    "prompt_id": "6f0c9f2e-0000-4000-8000-000000000001"
+                  }
+                ],
+                [
+                  "execution_success",
+                  {
+                    "prompt_id": "6f0c9f2e-0000-4000-8000-000000000001"
+                  }
+                ]
+              ]
+            },
+            "meta": {}
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["http://127.0.0.1:8188/view?filename=ecru_00001_.mp4&subfolder=video&type=output"]
+  }
+}

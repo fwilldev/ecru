@@ -1268,7 +1268,13 @@ async fn loras_resolve_through_the_real_router() {
         http: &http,
         base: base.clone(),
         db: &db,
-        policy: Box::new(|p| Ok((p == "mock").then_some(120))),
+        policy: Box::new(|p| {
+            Ok(if p == "mock" {
+                crate::loras::Mode::Upload(120)
+            } else {
+                crate::loras::Mode::Links
+            })
+        }),
     };
     let uploads = || async {
         reqwest::get("http://127.0.0.1:8799/v1/uploads")
@@ -1601,7 +1607,13 @@ async fn real_spicyapi_lora_runs() {
         http: &http,
         base: base.clone(),
         db: &db,
-        policy: Box::new(|p| Ok((p == "spicyapi").then_some(86_400))),
+        policy: Box::new(|p| {
+            Ok(if p == "spicyapi" {
+                crate::loras::Mode::Upload(86_400)
+            } else {
+                crate::loras::Mode::Links
+            })
+        }),
     };
 
     let mut link = lora_entry("url");

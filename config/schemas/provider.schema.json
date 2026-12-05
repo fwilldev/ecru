@@ -47,7 +47,7 @@
       "required": ["type"],
       "properties": {
         "type": {
-          "description": "`key`: API key from the key store. `none`: no credentials. `account`: reserved for a future sign-in flow; such packages load but cannot authenticate yet.",
+          "description": "`key`: API key from the key store. `none`: no credentials needed; names in `env` are optional tokens (e.g. for a server behind an authenticating proxy) that the key store accepts and passes to the router when set. `account`: reserved for a future sign-in flow; such packages load but cannot authenticate yet.",
           "enum": ["key", "none", "account"]
         },
         "env": {
@@ -95,7 +95,7 @@
       }
     },
     "balance": {
-      "description": "Free request that returns the account balance in USD, shown in Settings › Providers and used to warn before a job the balance cannot pay. Sent by the Rust core with the key attached; the host must be in `hosts`.",
+      "description": "Free request that returns the account balance in USD, shown in Settings \u203a Providers and used to warn before a job the balance cannot pay. Sent by the Rust core with the key attached; the host must be in `hosts`.",
       "type": "object",
       "additionalProperties": false,
       "required": ["url", "value"],
@@ -126,7 +126,7 @@
       "additionalProperties": false,
       "properties": {
         "upload": {
-          "description": "Local `.safetensors` files go through the router's `[upload]` and the returned reference (e.g. `spicy://f/…`) is put into the LoRA field.",
+          "description": "Local `.safetensors` files go through the router's `[upload]` and the returned reference (e.g. `spicy://f/\u2026`) is put into the LoRA field.",
           "type": "boolean",
           "default": false
         },
@@ -134,6 +134,10 @@
           "description": "How long an uploaded reference stays valid; Ecru caches it and uploads again before it runs out (default 86400).",
           "type": "integer",
           "minimum": 60
+        },
+        "files": {
+          "description": "`server`: LoRAs are file names on the provider's own server (ComfyUI `models/loras`). Library files are copied into the configured LoRA folder (Settings \u203a Local) or matched by file name against the server's list; provider references are server file names.",
+          "enum": ["server"]
         }
       }
     },
@@ -162,6 +166,28 @@
       "description": "Only loaded by debug builds and tests (the mock provider).",
       "type": "boolean",
       "default": false
+    },
+    "local": {
+      "description": "A server the user runs (ComfyUI). Its URL is set in Settings \u203a Local and passed to the router as `url_env`; the catalog is built from `workflows/` and the server's `/object_info`. Without a reachable URL the package contributes no models.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["api", "url_env"],
+      "properties": {
+        "api": {
+          "description": "Protocol of the server.",
+          "enum": ["comfyui"]
+        },
+        "url_env": {
+          "description": "Env var the router spec reads the base URL from (`{{env.<name>}}`).",
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*_URL$"
+        },
+        "default_url": {
+          "description": "Suggested URL in Settings \u203a Local.",
+          "type": "string",
+          "pattern": "^https?://"
+        }
+      }
     }
   }
 }

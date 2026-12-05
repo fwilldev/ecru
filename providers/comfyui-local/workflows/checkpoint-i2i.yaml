@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# img2img with core nodes (LoadImage → VAEEncode → KSampler with denoise < 1), after ComfyUI's
+# img2img example. Works with SD 1.5 and SDXL checkpoints; the output keeps the input's size.
+name: Checkpoint · Image to image
+description: Repaints a reference image; Denoise sets how much changes (0.3 subtle, 0.8 loose).
+modality: image
+tasks: [i2i]
+family: sd1.5
+inputs:
+  prompt: { to: "6.inputs.text" }
+  negative_prompt: { to: "7.inputs.text" }
+  seed: { to: "3.inputs.seed" }
+  ckpt_name: { to: "4.inputs.ckpt_name", title: Checkpoint }
+  denoise: { to: "3.inputs.denoise", title: Denoise, minimum: 0.05, maximum: 1 }
+  steps: { to: "3.inputs.steps", minimum: 1, maximum: 100 }
+  cfg: { to: "3.inputs.cfg", minimum: 1, maximum: 20 }
+  sampler_name: { to: "3.inputs.sampler_name", title: Sampler }
+  scheduler: { to: "3.inputs.scheduler", title: Scheduler }
+media:
+  image: { to: "10.inputs.image", role: reference }
+lora:
+  model: ["4", 0]
+  clip: ["4", 1]
+  max: 4
+  families: [sd1.5, sdxl]

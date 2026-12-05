@@ -1,0 +1,24 @@
+{
+  "system": {
+    "os": "posix",
+    "ram_total": 68719476736,
+    "ram_free": 34359738368,
+    "comfyui_version": "0.4.0-mock",
+    "required_frontend_version": "1.30.0",
+    "python_version": "3.12.8",
+    "pytorch_version": "2.9.0",
+    "embedded_python": false,
+    "argv": ["main.py", "--listen"]
+  },
+  "devices": [
+    {
+      "name": "cuda:0 Mock RTX 4090 : cudaMallocAsync",
+      "type": "cuda",
+      "index": 0,
+      "vram_total": 25757220864,
+      "vram_free": 24000000000,
+      "torch_vram_total": 0,
+      "torch_vram_free": 0
+    }
+  ]
+}

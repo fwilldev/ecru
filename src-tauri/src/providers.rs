@@ -54,6 +54,18 @@ pub struct Manifest {
     pub dev_only: bool,
     pub balance: Option<Balance>,
     pub lora: Option<LoraPolicy>,
+    pub local: Option<LocalSpec>,
+}
+
+/// provider.yaml `local`: a server the user runs; its URL comes from Settings › Local.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalSpec {
+    pub api: String,
+    #[serde(alias = "url_env")]
+    pub url_env: String,
+    #[serde(default, alias = "default_url")]
+    pub default_url: Option<String>,
 }
 
 /// provider.yaml `lora`: how the provider takes LoRA weights beyond plain links.
@@ -64,6 +76,9 @@ pub struct LoraPolicy {
     pub upload: bool,
     /// How long an uploaded reference stays valid; Ecru uploads again before it runs out.
     pub upload_ttl_secs: Option<u64>,
+    /// `server`: LoRAs are file names on the provider's own server (ComfyUI `models/loras`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files: Option<String>,
 }
 
 /// provider.yaml `balance`: a free request that returns the account balance in USD.
@@ -149,6 +164,8 @@ pub enum CatalogKind {
     Declarative,
     /// Bundled `catalog.ts`, run in the frontend through `provider_fetch`.
     Script,
+    /// `workflows/` templates of a `local.api: comfyui` package, typed by the server's /object_info.
+    Workflows,
     None,
 }
 
@@ -166,9 +183,13 @@ pub struct Package {
     pub llm: Option<Value>,
     /// Validated `training.yaml`: LoRA trainers (Phase 7).
     pub training: Option<Value>,
+    /// ComfyUI workflow templates (`workflows/*.yaml`).
+    pub workflows: Vec<crate::comfyui::Template>,
     pub router: RouterSpec,
     /// Reasons the package is unusable or partly ignored. Empty = valid.
     pub errors: Vec<String>,
+    /// Workflow templates that were skipped (the package stays valid).
+    pub template_errors: Vec<String>,
 }
 
 impl Package {
@@ -210,7 +231,11 @@ pub struct ProviderInfo {
     pub llm: Option<Value>,
     /// training.yaml: LoRA trainers.
     pub training: Option<Value>,
+    /// provider.yaml `local`: a server the user runs (Settings › Local).
+    pub local: Option<LocalSpec>,
+    pub workflows: usize,
     pub errors: Vec<String>,
+    pub warnings: Vec<String>,
 }
 
 impl Package {
@@ -247,7 +272,10 @@ impl Package {
             content: m.and_then(|m| m.content.clone()),
             llm: self.llm.clone(),
             training: self.training.clone(),
+            local: m.and_then(|m| m.local.clone()),
+            workflows: self.workflows.len(),
             errors: self.errors.clone(),
+            warnings: self.template_errors.clone(),
         }
     }
 }
@@ -378,8 +406,10 @@ fn load(id: &str, dir: &Path, origin: Origin, check: SpecCheck) -> Package {
         overrides: Vec::new(),
         llm: None,
         training: None,
+        workflows: Vec::new(),
         router: RouterSpec::None,
         errors: Vec::new(),
+        template_errors: Vec::new(),
     };
 
     let manifest_path = dir.join("provider.yaml");
@@ -494,6 +524,24 @@ fn load(id: &str, dir: &Path, origin: Origin, check: SpecCheck) -> Package {
                 pkg.errors.extend(errs);
             }
         }
+    }
+
+    if pkg
+        .manifest
+        .as_ref()
+        .and_then(|m| m.local.as_ref())
+        .is_some_and(|l| l.api == "comfyui")
+    {
+        let (list, errs) = crate::comfyui::load_templates(dir);
+        // A broken template is skipped with its reason; the others stay usable.
+        for e in errs {
+            log::warn!("provider package {id}: {e}");
+            pkg.template_errors.push(e);
+        }
+        if !list.is_empty() && pkg.catalog_kind == CatalogKind::None {
+            pkg.catalog_kind = CatalogKind::Workflows;
+        }
+        pkg.workflows = list;
     }
 
     let declared = pkg.manifest.as_ref().and_then(|m| m.router_spec.as_deref());
@@ -649,6 +697,7 @@ pub(crate) mod tests {
         assert_eq!(
             ids,
             [
+                "comfyui-local",
                 "fal",
                 "lmstudio",
                 "mock",
@@ -689,9 +738,20 @@ pub(crate) mod tests {
             reg.get("spicyapi").unwrap().router,
             RouterSpec::Package { .. }
         ));
+        let comfy = reg.get("comfyui-local").unwrap();
+        assert_eq!(comfy.catalog_kind, CatalogKind::Workflows);
+        assert!(matches!(comfy.router, RouterSpec::Package { .. }));
+        assert!(
+            comfy.template_errors.is_empty(),
+            "{:?}",
+            comfy.template_errors
+        );
+        assert_eq!(comfy.workflows.len(), 7);
+        assert_eq!(comfy.manifest.as_ref().unwrap().auth.kind, "none");
         assert_eq!(
             reg.key_names(),
             [
+                "COMFYUI_TOKEN",
                 "FAL_KEY",
                 "MOCK_API_KEY",
                 "NANOGPT_API_KEY",

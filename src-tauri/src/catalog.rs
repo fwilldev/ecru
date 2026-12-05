@@ -72,6 +72,9 @@ pub struct Entry {
     pub explicit: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
+    /// ComfyUI template (`comfyui.rs`): graph, input mapping, LoRA insertion point, server state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workflow: Option<Value>,
 }
 
 const MODALITIES: [&str; 3] = ["image", "video", "audio"];
@@ -125,6 +128,7 @@ pub fn extract(src: &Source, body: &Value) -> Result<Vec<Entry>, String> {
             content: text(at(item, "policy")).and_then(|p| src.policy_map.get(&p).cloned()),
             explicit: at(item, "explicit").and_then(|v| v.as_bool()),
             tags: list(at(item, "tags")),
+            workflow: None,
         });
     }
     Ok(out)
@@ -450,6 +454,18 @@ mod tests {
                 }
                 // Static catalogs (fal) go through the same snapshot, so the frontend tests see them.
                 (Some(def), CatalogKind::Static) => def.models.clone(),
+                // Workflow templates typed by the mock server's /object_info.
+                (_, CatalogKind::Workflows) => {
+                    let info: Value = serde_json::from_str(
+                        &std::fs::read_to_string(pkg.dir.join("fixtures/raw/object_info.json"))
+                            .unwrap(),
+                    )
+                    .unwrap();
+                    pkg.workflows
+                        .iter()
+                        .map(|t| crate::comfyui::entry(t, &info))
+                        .collect()
+                }
                 _ => continue,
             };
             assert!(!entries.is_empty(), "{}: no entries", pkg.id);

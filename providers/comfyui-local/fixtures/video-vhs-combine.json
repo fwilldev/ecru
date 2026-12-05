@@ -1,0 +1,199 @@
+{
+  "env": {
+    "COMFYUI_URL": "http://127.0.0.1:8188"
+  },
+  "source": "VideoHelperSuite VHS_VideoCombine output (`gifs`), shape from its videohelpersuite/nodes.py",
+  "model": "custom-vhs",
+  "input": {
+    "3": {
+      "class_type": "KSampler",
+      "inputs": {
+        "seed": 42,
+        "steps": 20,
+        "cfg": 7,
+        "sampler_name": "euler",
+        "scheduler": "normal",
+        "denoise": 1,
+        "model": ["4", 0],
+        "positive": ["6", 0],
+        "negative": ["7", 0],
+        "latent_image": ["5", 0]
+      }
+    },
+    "4": {
+      "class_type": "CheckpointLoaderSimple",
+      "inputs": {
+        "ckpt_name": "v1-5-pruned-emaonly-fp16.safetensors"
+      }
+    },
+    "5": {
+      "class_type": "EmptyLatentImage",
+      "inputs": {
+        "width": 512,
+        "height": 512,
+        "batch_size": 1
+      }
+    },
+    "6": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "a paper boat on a river",
+        "clip": ["4", 1]
+      }
+    },
+    "7": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "blurry",
+        "clip": ["4", 1]
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": ["3", 0],
+        "vae": ["4", 2]
+      }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "filename_prefix": "ecru",
+        "images": ["8", 0]
+      }
+    }
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8188/prompt",
+        "headers": {},
+        "body": {
+          "prompt": {
+            "3": {
+              "class_type": "KSampler",
+              "inputs": {
+                "seed": 42,
+                "steps": 20,
+                "cfg": 7,
+                "sampler_name": "euler",
+                "scheduler": "normal",
+                "denoise": 1,
+                "model": ["4", 0],
+                "positive": ["6", 0],
+                "negative": ["7", 0],
+                "latent_image": ["5", 0]
+              }
+            },
+            "4": {
+              "class_type": "CheckpointLoaderSimple",
+              "inputs": {
+                "ckpt_name": "v1-5-pruned-emaonly-fp16.safetensors"
+              }
+            },
+            "5": {
+              "class_type": "EmptyLatentImage",
+              "inputs": {
+                "width": 512,
+                "height": 512,
+                "batch_size": 1
+              }
+            },
+            "6": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "text": "a paper boat on a river",
+                "clip": ["4", 1]
+              }
+            },
+            "7": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "text": "blurry",
+                "clip": ["4", 1]
+              }
+            },
+            "8": {
+              "class_type": "VAEDecode",
+              "inputs": {
+                "samples": ["3", 0],
+                "vae": ["4", 2]
+              }
+            },
+            "9": {
+              "class_type": "SaveImage",
+              "inputs": {
+                "filename_prefix": "ecru",
+                "images": ["8", 0]
+              }
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "prompt_id": "6f0c9f2e-0000-4000-8000-000000000001",
+          "number": 3,
+          "node_errors": {}
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8188/history/6f0c9f2e-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "6f0c9f2e-0000-4000-8000-000000000001": {
+            "prompt": [3, "6f0c9f2e-0000-4000-8000-000000000001", {}, {}, ["20"]],
+            "outputs": {
+              "20": {
+                "gifs": [
+                  {
+                    "filename": "AnimateDiff_00001.mp4",
+                    "subfolder": "",
+                    "type": "output",
+                    "format": "video/h264-mp4",
+                    "frame_rate": 16,
+                    "workflow": "AnimateDiff_00001.png",
+                    "fullpath": "/srv/ComfyUI/output/AnimateDiff_00001.mp4"
+                  }
+                ]
+              }
+            },
+            "status": {
+              "status_str": "success",
+              "completed": true,
+              "messages": [
+                [
+                  "execution_start",
+                  {
+                    "prompt_id": "6f0c9f2e-0000-4000-8000-000000000001"
+                  }
+                ],
+                [
+                  "execution_success",
+                  {
+                    "prompt_id": "6f0c9f2e-0000-4000-8000-000000000001"
+                  }
+                ]
+              ]
+            },
+            "meta": {}
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["http://127.0.0.1:8188/view?filename=AnimateDiff_00001.mp4&subfolder=&type=output"]
+  }
+}
