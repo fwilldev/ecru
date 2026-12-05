@@ -229,6 +229,10 @@
   justify-content: space-between;
   gap: var(--sp-6);
 }
+.settings-row + .settings-row,
+.settings-row + .fg-3 {
+  margin-top: var(--sp-4);
+}
 
 .palette {
   position: fixed;
@@ -328,6 +332,9 @@
 .pv-actions:empty {
   display: none;
 }
+.pv-models li > :nth-child(n + 3) {
+  justify-self: end;
+}
 .pv-models summary {
   cursor: pointer;
 }
@@ -340,7 +347,7 @@
 }
 .pv-models li {
   display: grid;
-  grid-template-columns: 1fr 1.4fr max-content max-content;
+  grid-template-columns: 1fr 1.4fr 88px 104px;
   align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-1) 0;
