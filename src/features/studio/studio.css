@@ -1472,3 +1472,6 @@ span.chip {
 .budget-edit .input {
   width: 112px;
 }
+.pv-folder {
+  margin-top: var(--sp-4);
+}

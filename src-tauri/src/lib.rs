@@ -267,6 +267,12 @@ fn dev_stress() -> Option<DevStress> {
     })
 }
 
+/// Debug builds: `ECRU_SMOKE=1` runs the live smoke test against the mock provider.
+#[tauri::command]
+fn dev_smoke() -> bool {
+    cfg!(debug_assertions) && std::env::var_os("ECRU_SMOKE").is_some()
+}
+
 #[tauri::command]
 fn dev_log(line: String) {
     if cfg!(debug_assertions) {
@@ -653,6 +659,7 @@ pub fn run() {
             setting_set,
             providers_folder_open,
             dev_stress,
+            dev_smoke,
             dev_log,
             jobs::job_preflight,
             jobs::job_submit,

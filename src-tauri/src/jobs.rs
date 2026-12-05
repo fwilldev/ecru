@@ -117,11 +117,14 @@ pub fn project_spend(jobs: &[Value], project: &str) -> f64 {
 }
 
 /// The request the router gets: our estimate always travels along (the router never sees provider quotes).
+/// `reuse: false` because Generate always means a new variant: without it the router hands back the
+/// running job of an identical request (Count 2 would make one image).
 pub fn router_body(req: &JobRequest, global_budget: bool) -> Value {
     let mut body = json!({
         "provider": req.provider,
         "model": req.model,
         "input": req.input,
+        "reuse": false,
     });
     if let Some(e) = req.estimated_cost_usd {
         body["estimated_cost_usd"] = json!(e);
@@ -683,6 +686,7 @@ mod tests {
                 "provider": "openrouter",
                 "model": "image:recraft/recraft-v4.1-flash",
                 "input": { "prompt": "x" },
+                "reuse": false,
                 "estimated_cost_usd": 0.007,
                 "save_to": { "collection": "Night Shift" },
                 "budget": GLOBAL_BUDGET,
@@ -693,6 +697,6 @@ mod tests {
             project: None,
             ..req
         };
-        assert_eq!(router_body(&bare, false).as_object().unwrap().len(), 3);
+        assert_eq!(router_body(&bare, false).as_object().unwrap().len(), 4);
     }
 }

@@ -15,7 +15,11 @@ import { inTauri } from "./shell/window-controls";
 // Fire and forget: the result only surfaces as a top bar notice, never blocks startup.
 if (inTauri) void checkForUpdate({ silent: true });
 // Debug builds of the core answer `dev_stress` when ECRU_STRESS is set; release builds never do.
-if (inTauri) void import("./features/timeline/dev-stress").then((m) => m.runDevStress());
+if (inTauri)
+  void import("./features/timeline/dev-stress").then((m) => {
+    void m.runDevStress();
+    void m.runDevSmoke();
+  });
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

@@ -213,7 +213,7 @@
       "library": {
         "blurExplicit": {
           "title": "Blur explicit results",
-          "body": "Blur explicit results in Timeline and Library until clicked (from the next update)."
+          "body": "Blur explicit results in the Timeline, the Library and the Inspector until you choose to show them."
         }
       }
     },

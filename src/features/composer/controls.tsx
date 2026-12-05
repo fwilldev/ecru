@@ -53,15 +53,26 @@ function ControlField({
     case "resolution":
       return (
         <Field label={label}>
-          {() => (
-            <Segmented
-              mono
-              aria-label={label}
-              value={String(value ?? "")}
-              onValueChange={onChange}
-              options={c.options.map((o) => ({ value: o, label: o }))}
-            />
-          )}
+          {(id) =>
+            // Real catalogs list up to a dozen ratios; past six a segmented row overflows the panel.
+            c.options.length > 6 ? (
+              <Select
+                id={id}
+                aria-label={label}
+                value={String(value ?? "")}
+                onValueChange={onChange}
+                options={c.options.map((o) => ({ value: o, label: o }))}
+              />
+            ) : (
+              <Segmented
+                mono
+                aria-label={label}
+                value={String(value ?? "")}
+                onValueChange={onChange}
+                options={c.options.map((o) => ({ value: o, label: o }))}
+              />
+            )
+          }
         </Field>
       );
     case "duration": {

@@ -90,7 +90,7 @@ export function ProvidersSection() {
             ))}
           </div>
         )}
-        <div className="settings-row">
+        <div className="settings-row pv-folder">
           <div>
             <p className="t-strong">{t("settings.providersFolder")}</p>
             <p className="fg-2">{t("settings.providersFolderBody")}</p>

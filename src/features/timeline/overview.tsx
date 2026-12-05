@@ -124,19 +124,21 @@ export function MiniOverview({
   const [x, y, zoom] = useViewportStore(transformSel);
   const status = useStatus(assets);
   const fullH = Math.max(1, layout.lanes * LANE_H);
-  const scale = Math.min(MINI_W / Math.max(1, layout.width), MINI_H / fullH);
+  // Time and lanes scale separately: a long session would otherwise be a one-pixel strip.
+  const sx = MINI_W / Math.max(1, layout.width);
+  const sy = MINI_H / fullH;
 
   // Cards are bucketed per lane and minimap pixel: at most lanes × 200 rectangles.
   const cells = useMemo(() => {
     const m = new Map<string, { x: number; lane: number; failed: boolean }>();
     for (const p of layout.placed.values()) {
-      const key = `${p.lane}:${Math.floor(p.x * scale)}`;
+      const key = `${p.lane}:${Math.floor(p.x * sx)}`;
       const failed = status(p.id) === "failed";
       const prev = m.get(key);
       m.set(key, { x: p.x, lane: p.lane, failed: (prev?.failed ?? true) && failed });
     }
     return [...m.values()];
-  }, [layout, scale, status]);
+  }, [layout, sx, status]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -146,23 +148,23 @@ export function MiniOverview({
     const c = tokens(canvas);
     for (const cell of cells) {
       ctx.fillStyle = cell.failed ? c.err : c.fg3;
-      ctx.fillRect(cell.x * scale, cell.lane * LANE_H * scale, 2, Math.max(1, CARD_H * scale));
+      ctx.fillRect(cell.x * sx, cell.lane * LANE_H * sy, 2, Math.max(1, CARD_H * sy));
     }
     ctx.strokeStyle = c.fg;
     ctx.lineWidth = 1;
     ctx.strokeRect(
-      (-x / zoom) * scale + 0.5,
-      (-y / zoom) * scale + 0.5,
-      Math.max(4, (viewW / zoom) * scale),
-      Math.max(4, (viewH / zoom) * scale),
+      (-x / zoom) * sx + 0.5,
+      (-y / zoom) * sy + 0.5,
+      Math.max(4, (viewW / zoom) * sx),
+      Math.max(4, (viewH / zoom) * sy),
     );
-  }, [cells, scale, x, y, zoom, viewW, viewH]);
+  }, [cells, sx, sy, x, y, zoom, viewW, viewH]);
 
   const move = (e: PointerEvent<HTMLCanvasElement>) => {
     if (e.type === "pointermove" && e.buttons !== 1) return;
     const r = e.currentTarget.getBoundingClientRect();
-    const fx = (e.clientX - r.left) / scale;
-    const fy = (e.clientY - r.top) / scale;
+    const fx = (e.clientX - r.left) / sx;
+    const fy = (e.clientY - r.top) / sy;
     void rf.setViewport({ x: viewW / 2 - fx * zoom, y: viewH / 2 - fy * zoom, zoom });
   };
 

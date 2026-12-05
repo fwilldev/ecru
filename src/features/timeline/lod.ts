@@ -127,9 +127,6 @@ export function fitViewport(layout: Layout, w: number, h: number, pad = 48): Vie
     MIN_ZOOM,
     Math.min(1.25, (w - pad * 2) / Math.max(1, layout.width), (h - pad * 2) / Math.max(1, height)),
   );
-  return {
-    x: (w - layout.width * zoom) / 2,
-    y: Math.max(pad / 2, (h - height * zoom) / 2),
-    zoom,
-  };
+  // Lane 1 stays at the top, as in the card view.
+  return { x: (w - layout.width * zoom) / 2, y: pad / 2, zoom };
 }
