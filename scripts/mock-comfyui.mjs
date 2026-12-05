@@ -1,13 +1,8 @@
 #!/usr/bin/env node
-// Mock ComfyUI server for tests and the real-window smoke: the HTTP routes the router's built-in
-// ComfyUI flow and Ecru's core use (/prompt, /history, /view, /upload/image, /object_info,
-// /system_stats, /queue, /interrupt), with response shapes recorded from ComfyUI's server.py.
-// /object_info lists every node class used by providers/comfyui-local/workflows/*.json (half of the
-// combos in the old list form, half in the newer COMBO form), so the bundled templates validate.
-// A prompt whose text contains "fail" fails at execution (out of memory); a workflow with a video
-// output node returns an MP4.
-// `--loras <dir>` adds the .safetensors files of a folder to the LoRA list (Ecru's LoRA-folder copy).
-// Usage: node scripts/mock-comfyui.mjs [--port 8796] [--token T] [--missing ClassA,ClassB] [--loras dir]
+// Mock ComfyUI (response shapes from ComfyUI's server.py) for tests and the smoke. /object_info lists
+// the node classes of the bundled templates, combos in both list and COMBO form. Prompt text "fail"
+// fails at execution; video output nodes return an MP4; `--loras <dir>` adds that folder's LoRAs.
+// Usage: node scripts/mock-comfyui.mjs [--port 8796] [--token T] [--missing A,B] [--loras dir]
 import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
