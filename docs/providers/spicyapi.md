@@ -1,6 +1,6 @@
 # SpicyAPI
 
-Provider package: `providers/spicyapi/` (`router.toml`, `provider.yaml` stub, `fixtures/`). Docs: https://docs.spicyapi.ai (API host `api.spicyapi.ai`; `spicyapi.com` is unrelated). Verified on 2026-12-05 against router v0.1.0.
+Provider package: `providers/spicyapi/` (`provider.yaml`, `router.toml`, `catalog.yaml`, `overrides/`, `fixtures/`). Docs: https://docs.spicyapi.ai (API host `api.spicyapi.ai`; `spicyapi.com` is unrelated). Verified on 2026-12-05 against router v0.1.0.
 
 ## API facts (native task API)
 
@@ -105,7 +105,7 @@ Why these models: cheapest per job in the catalog on that day. `gpt-image-2` low
 ## Fixtures and checks
 
 - `fixtures/*.json`: router replay fixtures (real responses, sanitized: task/request/file ids, quote ids, signed URLs and hashes replaced): `t2i-succeeded`, `i2v-succeeded`, `i2v-running-then-failed`, `t2i-pending-asset`, `quote-rejected` (HTTP 400 from quote), `upload` (ticket, PUT, commit).
-- `fixtures/raw/models.json`: catalog sample with `inputSchema`, pricing and examples for one image and one video model, for the Phase 3 catalog loader.
+- `fixtures/raw/catalog.json`: real `GET /api/v1/models?includeSchema=1&includeExamples=1` response from 2026-12-05, trimmed to 21 of 643 endpoints chosen to cover the translation's cases (mature and `-spicy` models, every `policyTier`, LoRA endpoints, conditional schemas, masks, multi-uploads, video extend, lip sync, upscale, audio, an unavailable and a text model); `request_id` removed, nothing account-specific apart from the prices. Its extraction through `catalog.yaml` is snapshotted in `fixtures/snapshots/entries.json`, the translation in `src/catalog/__snapshots__/spicyapi.models.json`.
 - `pnpm check:specs` runs the pinned router's offline `spec check` on every `providers/*/router.toml` and replays its fixtures; CI runs it on Linux after `fetch-router`.
 
 ## Quirks
@@ -131,3 +131,11 @@ Why these models: cheapest per job in the catalog on that day. `gpt-image-2` low
 - **LoRAs:** endpoints with `-lora` in the id take `loras: [{path, scale}]` (`x-ui.widget: object-list`, up to 3, `scale` 0–4, `path` = URL or `spicy://f/…` of an uploaded `.safetensors`, uploaded as `application/octet-stream`, ticket valid 2 h). Private Hugging Face links can be imported server-side (docs: guide-image-generation#weights-are-yours).
 - **Examples:** `examples[].input` are inputs already valid against the current schema — useful as Composer presets and for tests without guessing.
 - **Text models** (`modality=text`, OpenAI-compatible `https://api.spicyapi.ai/v1`) can serve the prompt AI (Phase 5) with the same key.
+
+## Catalog in Ecru (Phase 3)
+
+- `catalog.yaml` is declarative: one source, `GET /api/v1/models?includeSchema=1` with the key (prices are per account), items at `/data/items`. Text models and `available: false` are skipped. Cached 24 h on disk; a key change drops the cache.
+- **Content level mapping** (per model, handover B priorities): `mature: true`, or `spicy`/`uncensored` as a word in the id or name (e.g. `wan-3.0-spicy`, `qwen-image-spicy-edit`; the publisher `spicyapi/` does not count) → `explicit`. Otherwise `policyTier` via `policy_map`: `unrestricted` → `permissive`; `filtered`, `softened`, `borderline` → `filtered`; `unspecified` → no label, so the default `filtered`. SpicyAPI documents both fields only as informational, without defining the tiers, so `borderline` and `softened` are mapped conservatively.
+- **Pricing:** `pricing[]` + `x-pricing.variantFields` + `quantityField` → `estimateCost(model, input)`. A field with `x-ui.affects_price` that is neither a variant field nor the quantity marks the estimate as a lower bound (`pricing.floor`).
+- **Quote:** `catalog.yaml` `quote` (`POST /api/v1/jobs/quote`, price at `/data/estimatedCost`); `quotePrice()` sends it through `provider_fetch`. Not called anywhere yet (Phase 4: debounced before Generate, then `estimated_cost_usd`).
+- **Overrides:** `overrides/flux-3-klein-base-lora.yaml` sets the LoRA base family and the upload source for that family (example for the format).

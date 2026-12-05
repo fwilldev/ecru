@@ -1,5 +1,11 @@
 # Providers
 
-Provider packages: one folder per provider (router spec, catalog, `llm.yaml`, fixtures). Discovered automatically; adding a provider means adding a folder, not app code.
+Provider packages: one folder per provider, discovered automatically. Adding a provider means adding a folder, not app code. Guide: [`docs/adding-a-provider.md`](../docs/adding-a-provider.md); formats: [`config/schemas/`](../config/schemas/).
 
-Each `router.toml` is checked offline with `pnpm check:specs` (pinned router `spec check` + fixture replay). Top-level `fixtures/*.json` are router replay fixtures; `fixtures/raw/` holds raw samples for the catalog layer. Per-provider notes: `docs/providers/`.
+| Package      | Router spec                     | Catalog                                          | Notes                                       |
+| ------------ | ------------------------------- | ------------------------------------------------ | ------------------------------------------- |
+| `spicyapi`   | `router.toml` (native task API) | declarative (`/api/v1/models?includeSchema=1`)   | `docs/providers/spicyapi.md`                |
+| `openrouter` | built into the router           | `catalog.ts` (public image and video model APIs) | `docs/providers/openrouter.md`              |
+| `mock`       | `router.toml`                   | declarative, `node scripts/mock-provider.mjs`    | `dev_only`: debug builds and tests, no code |
+
+Checks: `pnpm check:specs` (pinned router `spec check` + replay of the top-level `fixtures/*.json`, also for built-in specs), `cargo test` (schemas, extraction snapshots in `fixtures/snapshots/`, mock end-to-end) and `pnpm test` (translation snapshots in `src/catalog/__snapshots__/`). `fixtures/raw/` holds real provider responses; each package documents their origin in `fixtures/README.md`.
