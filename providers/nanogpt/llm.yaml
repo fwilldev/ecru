@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI-compatible text API (https://docs.nano-gpt.com/api-reference/endpoint/models).
+# `detailed=true` adds `capabilities.vision`; the list is public (619 models on 2026-12-05).
+# Default: cheapest well-known vision model that day (USD 0.03 / 0.13 per million tokens).
+api: openai
+base_url: https://nano-gpt.com/api/v1
+key_env: NANOGPT_API_KEY
+models:
+  url: https://nano-gpt.com/api/v1/models?detailed=true
+  vision: /capabilities/vision
+default_model: qwen/qwen3.7-flash

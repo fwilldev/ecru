@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Text models for the prompt AI only (no media package).
+id: openai
+name: OpenAI
+docs: https://developers.openai.com/api/docs
+terms: https://openai.com/policies/terms-of-use
+capabilities: [text]
+auth:
+  type: key
+  env: [OPENAI_API_KEY]
+hosts: [api.openai.com]
+signup:
+  url: https://platform.openai.com/signup
+  affiliate: false

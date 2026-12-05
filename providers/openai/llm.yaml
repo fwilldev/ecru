@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# https://developers.openai.com/api/reference/resources/models/methods/list: `{data: [{id, owned_by}]}`,
+# no capability flags, so vision is the default model's or set by hand in Settings › Prompt AI.
+# Default: cheapest OpenAI vision model listed by OpenRouter and NanoGPT on 2026-12-05.
+api: openai
+base_url: https://api.openai.com/v1
+key_env: OPENAI_API_KEY
+models:
+  url: https://api.openai.com/v1/models
+default_model: gpt-6-luna

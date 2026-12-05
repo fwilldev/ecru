@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Text models for the prompt AI only, for now. Phase 6 adds the media side
+# (router.toml + catalog) to this same folder.
+id: nanogpt
+name: NanoGPT
+docs: https://docs.nano-gpt.com
+terms: https://nano-gpt.com/terms
+capabilities: [text]
+auth:
+  type: key
+  env: [NANOGPT_API_KEY]
+hosts: [nano-gpt.com]
+signup:
+  url: https://nano-gpt.com
+  affiliate: false

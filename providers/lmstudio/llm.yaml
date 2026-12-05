@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# https://lmstudio.ai/docs/developer/openai-compat/models: GET /v1/models → {data: [{id, object, owned_by}]}.
+api: openai
+base_url: http://localhost:1234/v1
+models:
+  url: http://localhost:1234/v1/models
+default_model: qwen/qwen3-vl-8b

@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Local prompt AI, no key. Start the server in LM Studio (Developer › Start server, port 1234).
+id: lmstudio
+name: LM Studio (local)
+docs: https://lmstudio.ai/docs/developer/openai-compat
+capabilities: [text]
+auth: { type: none }
+hosts: [localhost:1234, 127.0.0.1:1234]

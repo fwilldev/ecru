@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Ecru provider package: llm.yaml",
-  "description": "Text models of a provider for the prompt AI (Phase 5). Phase 3b only loads, validates and shows this file; there is no client yet. Every URL host must be listed in provider.yaml `hosts`, and `key_env` in `auth.env`.",
+  "description": "Text models of a provider for the prompt AI. Every URL host must be listed in provider.yaml `hosts`, and `key_env` in `auth.env`. A text-only provider is a package with just provider.yaml (`capabilities: [text]`) and this file.",
   "type": "object",
   "additionalProperties": false,
   "required": ["api", "base_url", "models", "default_model"],
@@ -41,6 +41,16 @@
           "type": "string",
           "pattern": "^(/.*)?$",
           "default": "/id"
+        },
+        "name": {
+          "description": "JSON Pointer to the display name. Default `/name`, else the id.",
+          "type": "string",
+          "pattern": "^(/.*)?$"
+        },
+        "vision": {
+          "description": "JSON Pointer to the \"reads images\" flag: a boolean, or a list/string of input modalities containing `image`. Default: `/architecture/input_modalities`, `/input_modalities`, `/capabilities/vision`, `/vision`. Without a flag the default model counts as vision-capable and others can be set by hand.",
+          "type": "string",
+          "pattern": "^(/.*)?$"
         },
         "where": {
           "description": "Keep only items whose value at each pointer equals the given string, e.g. `{\"/task\": \"chat\"}` for a list that mixes text and media models.",

@@ -558,7 +558,18 @@ pub(crate) mod tests {
         let check = router_spec_check(&bin);
         let reg = Registry::discover(&repo_providers(), Path::new("/nonexistent"), true, &check);
         let ids: Vec<&str> = reg.packages.iter().map(|p| p.id.as_str()).collect();
-        assert_eq!(ids, ["mock", "openrouter", "spicyapi"]);
+        assert_eq!(
+            ids,
+            [
+                "lmstudio",
+                "mock",
+                "nanogpt",
+                "ollama",
+                "openai",
+                "openrouter",
+                "spicyapi"
+            ]
+        );
         for p in &reg.packages {
             assert!(p.is_valid(), "{}: {:?}", p.id, p.errors);
         }
@@ -577,10 +588,25 @@ pub(crate) mod tests {
         ));
         assert_eq!(
             reg.key_names(),
-            ["MOCK_API_KEY", "OPENROUTER_API_KEY", "SPICYAPI_API_KEY"]
+            [
+                "MOCK_API_KEY",
+                "NANOGPT_API_KEY",
+                "OPENAI_API_KEY",
+                "OPENROUTER_API_KEY",
+                "SPICYAPI_API_KEY"
+            ]
         );
-        for id in ["openrouter", "spicyapi"] {
-            let llm = reg.get(id).unwrap().llm.as_ref().expect("llm.yaml");
+        for id in [
+            "openrouter",
+            "spicyapi",
+            "nanogpt",
+            "openai",
+            "ollama",
+            "lmstudio",
+        ] {
+            let pkg = reg.get(id).unwrap();
+            assert!(pkg.errors.is_empty(), "{id}: {:?}", pkg.errors);
+            let llm = pkg.llm.as_ref().expect("llm.yaml");
             assert!(llm["default_model"].is_string(), "{id}");
         }
 

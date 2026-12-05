@@ -1,0 +1,1194 @@
+//! Prompt AI: one OpenAI-compatible chat client for every package with an `llm.yaml` and for keyless
+//! custom endpoints (a local server). Keys come from the key store and are attached here; the frontend
+//! sends `{providerId, model, messages}` and receives the stream through a Tauri channel. Images travel
+//! as library asset ids and become `image_url` data URLs here (the router's 512 px JPEG preview).
+
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use tauri::{AppHandle, Manager, State, ipc::Channel};
+use tokio::sync::Notify;
+
+use crate::{Core, db, jobs, keys, library, providers::Package};
+
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// Until the response headers arrive (a cold local model can take a while to load).
+const FIRST_BYTE_TIMEOUT: Duration = Duration::from_secs(90);
+/// Silence between two stream chunks.
+const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
+const TOTAL_TIMEOUT: Duration = Duration::from_secs(300);
+const MODELS_TTL: Duration = Duration::from_secs(60 * 60);
+const MAX_IMAGE: u64 = 5 * 1024 * 1024;
+const EXCERPT: usize = 300;
+
+/// Prepended to every character request by the core, whatever system prompt the user edited.
+pub const ADULT_RULE: &str = "Hard rule: every character is an adult, at least 21 years old, and must be described and shown as clearly adult. Never describe, suggest or depict a minor or a childlike body, face or age. If the request asks for anything else, make the character an adult anyway.";
+
+/// Pointers checked for a vision flag when `llm.yaml` names none (OpenRouter, NanoGPT `detailed`, others).
+const VISION_POINTERS: [&str; 4] = [
+    "/architecture/input_modalities",
+    "/input_modalities",
+    "/capabilities/vision",
+    "/vision",
+];
+
+/// An OpenAI-compatible text API: from a package's `llm.yaml`, or a custom keyless endpoint.
+#[derive(Debug, Clone)]
+pub struct Endpoint {
+    pub id: String,
+    pub name: String,
+    pub base_url: String,
+    pub models: ModelsDef,
+    pub default_model: Option<String>,
+    pub key_env: Option<String>,
+    /// The package, when the endpoint comes from one: its hosts and auth header apply.
+    pub package: Option<Package>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct ModelsDef {
+    pub url: String,
+    #[serde(default = "default_items")]
+    pub items: String,
+    #[serde(default = "default_id")]
+    pub id: String,
+    pub name: Option<String>,
+    pub vision: Option<String>,
+    #[serde(default, rename = "where")]
+    pub where_: BTreeMap<String, String>,
+}
+
+fn default_items() -> String {
+    "/data".into()
+}
+fn default_id() -> String {
+    "/id".into()
+}
+
+impl Endpoint {
+    pub fn from_package(pkg: &Package) -> Option<Self> {
+        let llm = pkg.llm.as_ref()?;
+        let m = pkg.manifest.as_ref()?;
+        Some(Self {
+            id: pkg.id.clone(),
+            name: m.name.clone(),
+            base_url: llm["base_url"].as_str()?.trim_end_matches('/').to_owned(),
+            models: serde_json::from_value(llm["models"].clone()).ok()?,
+            default_model: llm["default_model"].as_str().map(Into::into),
+            key_env: llm["key_env"].as_str().map(Into::into),
+            package: Some(pkg.clone()),
+        })
+    }
+
+    pub fn custom(e: &db::LlmEndpoint) -> Self {
+        let base = e.base_url.trim_end_matches('/').to_owned();
+        Self {
+            id: e.id.clone(),
+            name: e.name.clone(),
+            models: ModelsDef {
+                url: format!("{base}/models"),
+                ..ModelsDef::default_with()
+            },
+            base_url: base,
+            default_model: None,
+            key_env: None,
+            package: None,
+        }
+    }
+
+    /// Package endpoints may only reach their declared hosts (same rule as catalog requests);
+    /// custom endpoints never carry a key, so any http(s) URL is fine.
+    pub fn url(&self, url: &str) -> Result<reqwest::Url, String> {
+        match self.package.as_ref().and_then(|p| p.manifest.as_ref()) {
+            Some(m) => crate::catalog::allowed_url(m, url),
+            None => {
+                let u = reqwest::Url::parse(url).map_err(|e| format!("bad URL {url}: {e}"))?;
+                if !matches!(u.scheme(), "http" | "https") {
+                    return Err(format!("{url}: only http and https are allowed"));
+                }
+                Ok(u)
+            }
+        }
+    }
+
+    fn auth(&self, req: reqwest::RequestBuilder, key: Option<&str>) -> reqwest::RequestBuilder {
+        match (key, self.package.as_ref().and_then(|p| p.manifest.as_ref())) {
+            (Some(k), Some(m)) => {
+                let (name, value) = m.auth.header_for(k);
+                req.header(name, value)
+            }
+            _ => req,
+        }
+    }
+
+    pub fn is_local(&self) -> bool {
+        reqwest::Url::parse(&self.base_url)
+            .ok()
+            .and_then(|u| {
+                u.host_str()
+                    .map(|h| matches!(h, "localhost" | "127.0.0.1" | "[::1]"))
+            })
+            .unwrap_or(false)
+    }
+}
+
+impl ModelsDef {
+    fn default_with() -> Self {
+        Self {
+            items: default_items(),
+            id: default_id(),
+            ..Self::default()
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmModel {
+    pub id: String,
+    pub name: String,
+    /// From the model list, a manual flag, or `None` when unknown.
+    pub vision: Option<bool>,
+}
+
+fn vision_of(v: &Value) -> Option<bool> {
+    match v {
+        Value::Bool(b) => Some(*b),
+        Value::String(s) => Some(s.contains("image")),
+        Value::Array(a) => Some(a.iter().any(|x| x.as_str() == Some("image"))),
+        _ => None,
+    }
+}
+
+/// Applies `llm.yaml` `models` to a list response: items, `where` filter, id, name, vision flag.
+/// The suggested default model counts as vision-capable when the list says nothing (llm.yaml documents it so).
+pub fn parse_models(def: &ModelsDef, body: &Value, default_model: Option<&str>) -> Vec<LlmModel> {
+    let items = body.pointer(&def.items).and_then(Value::as_array);
+    let mut out: Vec<LlmModel> = items
+        .into_iter()
+        .flatten()
+        .filter(|it| {
+            def.where_
+                .iter()
+                .all(|(p, want)| it.pointer(p).and_then(Value::as_str) == Some(want.as_str()))
+        })
+        .filter_map(|it| {
+            let id = it.pointer(&def.id)?.as_str()?.to_owned();
+            let name = def
+                .name
+                .as_deref()
+                .and_then(|p| it.pointer(p))
+                .or_else(|| it.get("name"))
+                .and_then(Value::as_str)
+                .unwrap_or(&id)
+                .to_owned();
+            let vision = match &def.vision {
+                Some(p) => it.pointer(p).and_then(vision_of),
+                None => VISION_POINTERS
+                    .iter()
+                    .find_map(|p| it.pointer(p).and_then(vision_of)),
+            }
+            .or_else(|| (Some(id.as_str()) == default_model).then_some(true));
+            Some(LlmModel { id, name, vision })
+        })
+        .collect();
+    out.sort_by_key(|m| (m.name.to_lowercase(), m.id.clone()));
+    out.dedup_by(|a, b| a.id == b.id);
+    out
+}
+
+/// One parsed server-sent event payload of a chat completion stream.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Chunk {
+    Text(String),
+    Finish(String),
+    Done,
+    Error(String),
+}
+
+/// Splits a byte stream into SSE `data:` payloads. Chunks may end anywhere, even inside a UTF-8
+/// character; events end at a blank line, multi-line `data:` fields are joined with `\n`.
+#[derive(Default)]
+pub struct SseParser {
+    buf: Vec<u8>,
+    data: Vec<String>,
+}
+
+impl SseParser {
+    pub fn feed(&mut self, bytes: &[u8]) -> Vec<String> {
+        self.buf.extend_from_slice(bytes);
+        let mut out = Vec::new();
+        while let Some(pos) = self.buf.iter().position(|&b| b == b'\n') {
+            let line: Vec<u8> = self.buf.drain(..=pos).collect();
+            let line = String::from_utf8_lossy(&line);
+            let line = line.trim_end_matches(['\n', '\r']);
+            if line.is_empty() {
+                if !self.data.is_empty() {
+                    out.push(self.data.join("\n"));
+                    self.data.clear();
+                }
+            } else if let Some(d) = line.strip_prefix("data:") {
+                self.data.push(d.strip_prefix(' ').unwrap_or(d).to_owned());
+            }
+            // `event:`, `id:`, `retry:` and `:` comments (OpenRouter's keep-alive) carry nothing we use.
+        }
+        out
+    }
+
+    /// What is left when the connection closes without a final blank line.
+    pub fn finish(&mut self) -> Option<String> {
+        let rest = String::from_utf8_lossy(&std::mem::take(&mut self.buf)).into_owned();
+        if let Some(d) = rest.trim_end().strip_prefix("data:") {
+            self.data.push(d.trim_start().to_owned());
+        }
+        (!self.data.is_empty()).then(|| std::mem::take(&mut self.data).join("\n"))
+    }
+}
+
+/// Interprets one `data:` payload of the OpenAI streaming format.
+pub fn chunk_of(data: &str) -> Vec<Chunk> {
+    if data.trim() == "[DONE]" {
+        return vec![Chunk::Done];
+    }
+    let Ok(v) = serde_json::from_str::<Value>(data) else {
+        return Vec::new();
+    };
+    if let Some(e) = v.get("error").filter(|e| !e.is_null()) {
+        let msg = e["message"]
+            .as_str()
+            .map(Into::into)
+            .unwrap_or_else(|| e.to_string());
+        return vec![Chunk::Error(msg)];
+    }
+    let mut out = Vec::new();
+    if let Some(c) = v
+        .pointer("/choices/0/delta/content")
+        .and_then(Value::as_str)
+        && !c.is_empty()
+    {
+        out.push(Chunk::Text(c.into()));
+    }
+    if let Some(f) = v
+        .pointer("/choices/0/finish_reason")
+        .and_then(Value::as_str)
+    {
+        if f == "error" {
+            out.push(Chunk::Error(
+                "the provider ended the stream with an error".into(),
+            ));
+        } else {
+            out.push(Chunk::Finish(f.into()));
+        }
+    }
+    out
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum LlmEvent {
+    Delta {
+        text: String,
+    },
+    #[serde(rename_all = "camelCase")]
+    Done {
+        finish_reason: Option<String>,
+        cancelled: bool,
+    },
+    Error {
+        message: String,
+    },
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatRequest {
+    /// Chosen by the frontend so it can cancel.
+    pub id: String,
+    pub provider_id: String,
+    pub model: String,
+    pub messages: Vec<Message>,
+    /// `enhance`, `describe`, `shots`, `character`: the core adds the adult rule to `character`.
+    pub task: Option<String>,
+    pub max_tokens: Option<u32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Message {
+    pub role: String,
+    pub content: Content,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum Content {
+    Text(String),
+    Parts(Vec<Part>),
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Part {
+    Text {
+        text: String,
+    },
+    Image {
+        #[serde(rename = "assetId")]
+        asset_id: String,
+    },
+}
+
+impl ChatRequest {
+    pub fn asset_ids(&self) -> Vec<String> {
+        self.messages
+            .iter()
+            .flat_map(|m| match &m.content {
+                Content::Parts(p) => p
+                    .iter()
+                    .filter_map(|p| match p {
+                        Part::Image { asset_id } => Some(asset_id.clone()),
+                        Part::Text { .. } => None,
+                    })
+                    .collect(),
+                Content::Text(_) => Vec::new(),
+            })
+            .collect()
+    }
+
+    /// The `POST /chat/completions` body; `images` maps asset ids to data URLs.
+    pub fn body(&self, images: &HashMap<String, String>) -> Result<Value, String> {
+        let mut messages = Vec::new();
+        if self.task.as_deref() == Some("character") {
+            messages.push(json!({ "role": "system", "content": ADULT_RULE }));
+        }
+        for m in &self.messages {
+            if !matches!(m.role.as_str(), "system" | "user" | "assistant") {
+                return Err(format!("unknown message role `{}`", m.role));
+            }
+            let content = match &m.content {
+                Content::Text(t) => json!(t),
+                Content::Parts(parts) => {
+                    let mut out = Vec::new();
+                    for p in parts {
+                        out.push(match p {
+                            Part::Text { text } => json!({ "type": "text", "text": text }),
+                            Part::Image { asset_id } => {
+                                let url = images
+                                    .get(asset_id)
+                                    .ok_or_else(|| format!("image {asset_id} is not loaded"))?;
+                                json!({ "type": "image_url", "image_url": { "url": url } })
+                            }
+                        });
+                    }
+                    Value::Array(out)
+                }
+            };
+            messages.push(json!({ "role": m.role, "content": content }));
+        }
+        let mut body = json!({ "model": self.model, "messages": messages, "stream": true });
+        if let Some(n) = self.max_tokens {
+            body["max_tokens"] = json!(n);
+        }
+        Ok(body)
+    }
+}
+
+fn excerpt(s: &str) -> String {
+    let t: String = s.trim().chars().take(EXCERPT).collect();
+    if s.trim().chars().count() > EXCERPT {
+        format!("{t}…")
+    } else {
+        t
+    }
+}
+
+/// Streams one chat completion, calling `emit` per event. Returns the error message (unredacted:
+/// the caller redacts it) when the request fails before or during the stream.
+pub async fn stream_chat(
+    http: &reqwest::Client,
+    ep: &Endpoint,
+    key: Option<&str>,
+    body: &Value,
+    cancel: Arc<Notify>,
+    emit: &mut (dyn FnMut(LlmEvent) + Send),
+) -> Result<(), String> {
+    let url = ep.url(&format!("{}/chat/completions", ep.base_url))?;
+    let req = ep
+        .auth(http.post(url), key)
+        .header("Accept", "text/event-stream")
+        .json(body);
+    let started = Instant::now();
+    let send = tokio::time::timeout(FIRST_BYTE_TIMEOUT, req.send());
+    let mut res = tokio::select! {
+        _ = cancel.notified() => {
+            emit(LlmEvent::Done { finish_reason: None, cancelled: true });
+            return Ok(());
+        }
+        r = send => r
+            .map_err(|_| format!("{}: no answer within {} s", ep.name, FIRST_BYTE_TIMEOUT.as_secs()))?
+            .map_err(|e| format!("{}: {}", ep.name, e.without_url()))?,
+    };
+    let status = res.status();
+    if !status.is_success() {
+        let text = res.text().await.unwrap_or_default();
+        return Err(format!(
+            "{}: HTTP {}: {}",
+            ep.name,
+            status.as_u16(),
+            excerpt(&text)
+        ));
+    }
+    let mut parser = SseParser::default();
+    let mut finish: Option<String> = None;
+    loop {
+        if started.elapsed() > TOTAL_TIMEOUT {
+            return Err(format!(
+                "{}: stream longer than {} s",
+                ep.name,
+                TOTAL_TIMEOUT.as_secs()
+            ));
+        }
+        let next = tokio::time::timeout(IDLE_TIMEOUT, res.chunk());
+        let chunk = tokio::select! {
+            _ = cancel.notified() => {
+                emit(LlmEvent::Done { finish_reason: None, cancelled: true });
+                return Ok(());
+            }
+            c = next => c
+                .map_err(|_| format!("{}: stream stalled for {} s", ep.name, IDLE_TIMEOUT.as_secs()))?
+                .map_err(|e| format!("{}: {}", ep.name, e.without_url()))?,
+        };
+        let ended = chunk.is_none();
+        let payloads = match chunk {
+            Some(bytes) => parser.feed(&bytes),
+            None => parser.finish().into_iter().collect(),
+        };
+        for data in payloads {
+            for c in chunk_of(&data) {
+                match c {
+                    Chunk::Text(text) => emit(LlmEvent::Delta { text }),
+                    Chunk::Finish(f) => finish = Some(f),
+                    Chunk::Error(e) => return Err(format!("{}: {}", ep.name, excerpt(&e))),
+                    Chunk::Done => {
+                        emit(LlmEvent::Done {
+                            finish_reason: finish.take(),
+                            cancelled: false,
+                        });
+                        return Ok(());
+                    }
+                }
+            }
+        }
+        if ended {
+            // Some servers (older Ollama builds) close without `[DONE]`.
+            emit(LlmEvent::Done {
+                finish_reason: finish.take(),
+                cancelled: false,
+            });
+            return Ok(());
+        }
+    }
+}
+
+pub async fn fetch_models(
+    http: &reqwest::Client,
+    ep: &Endpoint,
+    key: Option<&str>,
+) -> Result<Vec<LlmModel>, String> {
+    let url = ep.url(&ep.models.url)?;
+    let res = ep
+        .auth(http.get(url), key)
+        .timeout(Duration::from_secs(20))
+        .send()
+        .await
+        .map_err(|e| format!("{}: {}", ep.name, e.without_url()))?;
+    let status = res.status();
+    let text = res.text().await.map_err(|e| e.without_url().to_string())?;
+    if !status.is_success() {
+        return Err(format!(
+            "{}: HTTP {}: {}",
+            ep.name,
+            status.as_u16(),
+            excerpt(&text)
+        ));
+    }
+    let body: Value = serde_json::from_str(&text)
+        .map_err(|e| format!("{}: model list is not JSON: {e}", ep.name))?;
+    Ok(parse_models(&ep.models, &body, ep.default_model.as_deref()))
+}
+
+/// Model lists (1 h) and the cancel handles of running chats.
+pub struct LlmState {
+    pub http: reqwest::Client,
+    models: Mutex<HashMap<String, (Instant, Vec<LlmModel>)>>,
+    running: Mutex<HashMap<String, Arc<Notify>>>,
+}
+
+impl LlmState {
+    pub fn new() -> Self {
+        Self {
+            // No redirects: a redirect could carry a key to a host outside the allowlist.
+            http: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .connect_timeout(CONNECT_TIMEOUT)
+                .build()
+                .expect("http client"),
+            models: Mutex::default(),
+            running: Mutex::default(),
+        }
+    }
+}
+
+fn endpoints(core: &Core) -> Result<Vec<Endpoint>, String> {
+    let mut out: Vec<Endpoint> = core
+        .registry()
+        .packages
+        .iter()
+        .filter(|p| p.is_valid())
+        .filter_map(Endpoint::from_package)
+        .collect();
+    let custom = db::llm_endpoints(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
+    out.extend(custom.iter().map(Endpoint::custom));
+    Ok(out)
+}
+
+fn endpoint(core: &Core, id: &str) -> Result<Endpoint, String> {
+    endpoints(core)?
+        .into_iter()
+        .find(|e| e.id == id)
+        .ok_or_else(|| format!("unknown prompt AI provider `{id}`"))
+}
+
+fn key_of(core: &Core, ep: &Endpoint) -> Result<Option<String>, String> {
+    match &ep.key_env {
+        Some(name) => match core.keys.get(name)? {
+            Some(k) => Ok(Some(k)),
+            None => Err(format!("{}: no key stored ({name})", ep.name)),
+        },
+        None => Ok(None),
+    }
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmProviderInfo {
+    pub id: String,
+    pub name: String,
+    pub base_url: String,
+    pub default_model: Option<String>,
+    pub key_env: Option<String>,
+    pub key_set: bool,
+    pub local: bool,
+    pub custom: bool,
+}
+
+#[tauri::command]
+pub fn llm_providers(core: State<Core>) -> Result<Vec<LlmProviderInfo>, String> {
+    let stored: Vec<String> = core.keys.env()?.into_iter().map(|(k, _)| k).collect();
+    Ok(endpoints(&core)?
+        .into_iter()
+        .map(|e| LlmProviderInfo {
+            key_set: e.key_env.as_ref().is_none_or(|k| stored.contains(k)),
+            local: e.is_local(),
+            custom: e.package.is_none(),
+            id: e.id,
+            name: e.name,
+            base_url: e.base_url,
+            default_model: e.default_model,
+            key_env: e.key_env,
+        })
+        .collect())
+}
+
+/// Model list of one provider (cached 1 h unless `force`), with manual vision flags applied.
+#[tauri::command]
+pub async fn llm_models(
+    app: AppHandle,
+    provider_id: String,
+    force: bool,
+) -> Result<Vec<LlmModel>, String> {
+    let core = app.state::<Core>();
+    let ep = endpoint(&core, &provider_id)?;
+    let cached = core
+        .llm
+        .models
+        .lock()
+        .unwrap()
+        .get(&provider_id)
+        .filter(|(at, _)| !force && at.elapsed() < MODELS_TTL)
+        .map(|(_, m)| m.clone());
+    let mut models = match cached {
+        Some(m) => m,
+        None => {
+            let key = key_of(&core, &ep)?;
+            let m = fetch_models(&core.llm.http, &ep, key.as_deref())
+                .await
+                .map_err(|e| keys::redact_with(&e, &key.into_iter().collect::<Vec<_>>()))?;
+            core.llm
+                .models
+                .lock()
+                .unwrap()
+                .insert(provider_id.clone(), (Instant::now(), m.clone()));
+            m
+        }
+    };
+    let flags =
+        db::llm_vision(&core.db.lock().unwrap(), &provider_id).map_err(|e| e.to_string())?;
+    for m in &mut models {
+        if let Some(v) = flags.get(&m.id) {
+            m.vision = Some(*v);
+        }
+    }
+    Ok(models)
+}
+
+/// Image assets as data URLs: the router's JPEG preview (512 px wide), else the file itself up to 5 MB.
+async fn load_images(core: &Core, ids: &[String]) -> Result<HashMap<String, String>, String> {
+    use base64::Engine;
+    let mut out = HashMap::new();
+    for id in ids {
+        if out.contains_key(id) {
+            continue;
+        }
+        let a = jobs::router(
+            core,
+            reqwest::Method::GET,
+            &format!("/v1/assets/{}", library::encode(id)),
+            None,
+        )
+        .await?;
+        let mime = a["mime"].as_str().unwrap_or_default();
+        let (path, mime) = match a["preview"].as_str().filter(|p| !p.is_empty()) {
+            Some(p) => (p, "image/jpeg"),
+            None if mime.starts_with("image/") => (a["path"].as_str().unwrap_or_default(), mime),
+            None => return Err(format!("asset {id} is not an image")),
+        };
+        let meta = tokio::fs::metadata(path)
+            .await
+            .map_err(|e| format!("asset {id}: {e}"))?;
+        if meta.len() > MAX_IMAGE {
+            return Err(format!(
+                "asset {id} is larger than {} MB and has no preview (install ffmpeg)",
+                MAX_IMAGE >> 20
+            ));
+        }
+        let bytes = tokio::fs::read(path).await.map_err(|e| e.to_string())?;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+        out.insert(id.clone(), format!("data:{mime};base64,{b64}"));
+    }
+    Ok(out)
+}
+
+/// Streams a chat completion to `on_event`. Always ends with one `done` or `error` event.
+#[tauri::command]
+pub async fn llm_chat(
+    app: AppHandle,
+    req: ChatRequest,
+    on_event: Channel<LlmEvent>,
+) -> Result<(), String> {
+    let core = app.state::<Core>();
+    let cancel = Arc::new(Notify::new());
+    core.llm
+        .running
+        .lock()
+        .unwrap()
+        .insert(req.id.clone(), cancel.clone());
+    let mut emit = |e: LlmEvent| {
+        let _ = on_event.send(e);
+    };
+    let mut secrets = Vec::new();
+    let result = async {
+        let ep = endpoint(&core, &req.provider_id)?;
+        let key = key_of(&core, &ep)?;
+        secrets.extend(key.clone());
+        let images = load_images(&core, &req.asset_ids()).await?;
+        let body = req.body(&images)?;
+        log::info!(
+            "prompt AI {}: {} {} ({} images)",
+            req.task.as_deref().unwrap_or("chat"),
+            ep.id,
+            req.model,
+            images.len()
+        );
+        stream_chat(
+            &core.llm.http,
+            &ep,
+            key.as_deref(),
+            &body,
+            cancel,
+            &mut emit,
+        )
+        .await
+    }
+    .await;
+    core.llm.running.lock().unwrap().remove(&req.id);
+    if let Err(e) = result {
+        let message = keys::redact_with(&e, &secrets);
+        log::warn!("prompt AI failed: {message}");
+        emit(LlmEvent::Error { message });
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn llm_cancel(core: State<Core>, id: String) {
+    if let Some(n) = core.llm.running.lock().unwrap().get(&id) {
+        n.notify_one();
+    }
+}
+
+#[tauri::command]
+pub fn llm_endpoint_add(
+    core: State<Core>,
+    name: String,
+    base_url: String,
+) -> Result<String, String> {
+    let u = reqwest::Url::parse(base_url.trim()).map_err(|e| format!("bad URL: {e}"))?;
+    if !matches!(u.scheme(), "http" | "https") {
+        return Err("only http and https URLs".into());
+    }
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("name is empty".into());
+    }
+    db::add_llm_endpoint(&core.db.lock().unwrap(), name, u.as_str()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn llm_endpoint_delete(core: State<Core>, id: String) -> Result<(), String> {
+    core.llm.models.lock().unwrap().remove(&id);
+    db::delete_llm_endpoint(&core.db.lock().unwrap(), &id).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn llm_vision_set(
+    core: State<Core>,
+    provider_id: String,
+    model: String,
+    vision: bool,
+) -> Result<(), String> {
+    db::set_llm_vision(&core.db.lock().unwrap(), &provider_id, &model, vision)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn llm_tasks_get(core: State<Core>) -> Result<Vec<db::LlmTask>, String> {
+    db::llm_tasks(&core.db.lock().unwrap()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn llm_task_set(
+    core: State<Core>,
+    task: String,
+    provider_id: String,
+    model: String,
+) -> Result<(), String> {
+    db::set_llm_task(&core.db.lock().unwrap(), &task, &provider_id, &model)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn prompt_overrides_get(core: State<Core>) -> Result<BTreeMap<String, String>, String> {
+    db::prompt_overrides(&core.db.lock().unwrap()).map_err(|e| e.to_string())
+}
+
+/// `text: null` resets the prompt to the bundled default.
+#[tauri::command]
+pub fn prompt_override_set(
+    core: State<Core>,
+    prompt_id: String,
+    text: Option<String>,
+) -> Result<(), String> {
+    db::set_prompt_override(&core.db.lock().unwrap(), &prompt_id, text.as_deref())
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    #[test]
+    fn sse_parser_handles_split_chunks_crlf_and_utf8() {
+        let stream = "data: {\"choices\":[{\"delta\":{\"content\":\"Grüße\"}}]}\r\n\r\n: keep-alive\n\ndata: [DONE]\n\n";
+        let bytes = stream.as_bytes();
+        // Every possible split point, including inside `ü`.
+        for cut in 0..bytes.len() {
+            let mut p = SseParser::default();
+            let mut got = p.feed(&bytes[..cut]);
+            got.extend(p.feed(&bytes[cut..]));
+            assert_eq!(got.len(), 2, "cut {cut}: {got:?}");
+            assert_eq!(chunk_of(&got[0]), vec![Chunk::Text("Grüße".into())]);
+            assert_eq!(chunk_of(&got[1]), vec![Chunk::Done]);
+        }
+    }
+
+    #[test]
+    fn sse_parser_joins_multiline_data_and_flushes_the_tail() {
+        let mut p = SseParser::default();
+        assert_eq!(
+            p.feed(b"data: a\ndata: b\n\nevent: x\ndata: tail"),
+            vec!["a\nb"]
+        );
+        assert_eq!(p.finish().as_deref(), Some("tail"));
+        assert_eq!(p.finish(), None);
+    }
+
+    #[test]
+    fn chunks_text_finish_and_errors() {
+        assert_eq!(
+            chunk_of(r#"{"choices":[{"delta":{"content":"hi"},"finish_reason":"stop"}]}"#),
+            vec![Chunk::Text("hi".into()), Chunk::Finish("stop".into())]
+        );
+        assert_eq!(
+            chunk_of(r#"{"choices":[{"delta":{"role":"assistant","content":""}}]}"#),
+            vec![]
+        );
+        assert_eq!(
+            chunk_of(r#"{"error":{"message":"Rate limited","code":429}}"#),
+            vec![Chunk::Error("Rate limited".into())]
+        );
+        assert_eq!(chunk_of("not json"), vec![]);
+    }
+
+    fn def(v: Value) -> ModelsDef {
+        serde_json::from_value(v).unwrap()
+    }
+
+    #[test]
+    fn model_list_filter_and_vision() {
+        let spicy = def(json!({ "url": "https://x/models", "where": { "/task": "chat" } }));
+        let body = json!({ "data": [
+            { "id": "a/chat", "task": "chat" },
+            { "id": "b/img", "task": "text-to-image" },
+            { "id": "c/chat", "task": "chat" },
+            { "id": "a/chat", "task": "chat" }
+        ]});
+        let got = parse_models(&spicy, &body, Some("c/chat"));
+        assert_eq!(
+            got.iter()
+                .map(|m| (m.id.as_str(), m.vision))
+                .collect::<Vec<_>>(),
+            vec![("a/chat", None), ("c/chat", Some(true))]
+        );
+
+        let or = def(json!({ "url": "https://x/models" }));
+        let body = json!({ "data": [
+            { "id": "q/flash", "name": "Qwen Flash", "architecture": { "input_modalities": ["text", "image"] } },
+            { "id": "t/text", "name": "Text Only", "architecture": { "input_modalities": ["text"] } },
+            { "id": "n/nano", "capabilities": { "vision": true } }
+        ]});
+        let got = parse_models(&or, &body, None);
+        assert_eq!(
+            got,
+            vec![
+                LlmModel {
+                    id: "n/nano".into(),
+                    name: "n/nano".into(),
+                    vision: Some(true)
+                },
+                LlmModel {
+                    id: "q/flash".into(),
+                    name: "Qwen Flash".into(),
+                    vision: Some(true)
+                },
+                LlmModel {
+                    id: "t/text".into(),
+                    name: "Text Only".into(),
+                    vision: Some(false)
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn real_model_list_fixtures_parse() {
+        for (pkg, default) in [
+            ("openrouter", "qwen/qwen3.7-flash"),
+            ("spicyapi", "xiaomi/mimo-v2.6-flash/chat"),
+            ("nanogpt", "qwen/qwen3.7-flash"),
+        ] {
+            let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../providers")
+                .join(pkg);
+            let llm: Value =
+                serde_yaml_ng::from_str(&std::fs::read_to_string(dir.join("llm.yaml")).unwrap())
+                    .unwrap();
+            let body: Value = serde_json::from_str(
+                &std::fs::read_to_string(dir.join("fixtures/raw/llm-models.json")).unwrap(),
+            )
+            .unwrap();
+            let d: ModelsDef = serde_json::from_value(llm["models"].clone()).unwrap();
+            let models = parse_models(&d, &body, Some(default));
+            assert!(models.len() >= 3, "{pkg}: {models:?}");
+            let m = models.iter().find(|m| m.id == default).expect(default);
+            assert_eq!(m.vision, Some(true), "{pkg}");
+            if pkg != "spicyapi" {
+                assert!(
+                    models.iter().any(|m| m.vision == Some(false)),
+                    "{pkg}: a text-only model"
+                );
+            }
+            if pkg == "spicyapi" {
+                assert!(models.iter().all(|m| m.id.ends_with("/chat")), "{models:?}");
+            }
+        }
+    }
+
+    fn req(task: Option<&str>, messages: Value) -> ChatRequest {
+        serde_json::from_value(json!({
+            "id": "r1", "providerId": "p", "model": "m", "task": task, "messages": messages
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn body_builds_vision_parts_and_adds_the_adult_rule_for_characters() {
+        let r = req(
+            Some("character"),
+            json!([
+                { "role": "system", "content": "Describe a character." },
+                { "role": "user", "content": [ { "type": "text", "text": "this" }, { "type": "image", "assetId": "a1" } ] }
+            ]),
+        );
+        assert_eq!(r.asset_ids(), vec!["a1"]);
+        assert!(r.body(&HashMap::new()).is_err());
+        let images = HashMap::from([("a1".to_owned(), "data:image/jpeg;base64,AA".to_owned())]);
+        let b = r.body(&images).unwrap();
+        assert_eq!(b["stream"], true);
+        assert_eq!(b["messages"][0]["content"], ADULT_RULE);
+        assert_eq!(b["messages"][1]["content"], "Describe a character.");
+        assert_eq!(
+            b["messages"][2]["content"][1]["image_url"]["url"],
+            "data:image/jpeg;base64,AA"
+        );
+        let plain = req(Some("enhance"), json!([{ "role": "user", "content": "x" }]));
+        assert_eq!(
+            plain.body(&images).unwrap()["messages"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        let bad = req(None, json!([{ "role": "tool", "content": "x" }]));
+        assert!(bad.body(&images).is_err());
+    }
+
+    /// A tiny OpenAI-compatible server: `/v1/models`, a streaming `/v1/chat/completions` (split
+    /// into awkward chunks), and `/bad/...` answering 401 with the key echoed back.
+    async fn mock_server(stall: bool) -> (String, tokio::task::JoinHandle<()>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let task = tokio::spawn(async move {
+            loop {
+                let Ok((mut s, _)) = listener.accept().await else {
+                    return;
+                };
+                tokio::spawn(async move {
+                    let mut buf = vec![0u8; 65536];
+                    let mut n = 0;
+                    loop {
+                        let r = s.read(&mut buf[n..]).await.unwrap_or(0);
+                        if r == 0 {
+                            break;
+                        }
+                        n += r;
+                        let text = String::from_utf8_lossy(&buf[..n]);
+                        if let Some(h) = text.find("\r\n\r\n") {
+                            let len = text[..h]
+                                .lines()
+                                .find_map(|l| {
+                                    l.to_lowercase()
+                                        .strip_prefix("content-length:")
+                                        .map(|v| v.trim().parse::<usize>().unwrap())
+                                })
+                                .unwrap_or(0);
+                            if n >= h + 4 + len {
+                                break;
+                            }
+                        }
+                    }
+                    let head = String::from_utf8_lossy(&buf[..n]).to_string();
+                    let line = head.lines().next().unwrap_or_default().to_owned();
+                    let auth = head
+                        .lines()
+                        .find(|l| l.to_lowercase().starts_with("authorization:"))
+                        .unwrap_or("")
+                        .to_owned();
+                    if line.starts_with("GET /v1/models") {
+                        let body = r#"{"object":"list","data":[{"id":"llava:7b","object":"model"},{"id":"qwen3:4b","object":"model"}]}"#;
+                        let _ = s.write_all(format!("HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len()).as_bytes()).await;
+                    } else if line.starts_with("POST /bad") {
+                        let body =
+                            format!("{{\"error\":{{\"message\":\"invalid key, got {auth}\"}}}}");
+                        let _ = s.write_all(format!("HTTP/1.1 401 Unauthorized\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len()).as_bytes()).await;
+                    } else {
+                        let _ = s.write_all(b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n").await;
+                        let sse = "data: {\"choices\":[{\"delta\":{\"role\":\"assistant\",\"content\":\"\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"A quiet \"}}]}\n\n: ping\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"harbour\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
+                        let bytes = sse.as_bytes();
+                        for part in bytes.chunks(7) {
+                            if s.write_all(part).await.is_err() {
+                                return;
+                            }
+                            let _ = s.flush().await;
+                            if stall {
+                                tokio::time::sleep(Duration::from_secs(30)).await;
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        (base, task)
+    }
+
+    fn local(base: &str) -> Endpoint {
+        Endpoint::custom(&db::LlmEndpoint {
+            id: "custom-1".into(),
+            name: "Local".into(),
+            base_url: format!("{base}/v1/"),
+        })
+    }
+
+    #[tokio::test]
+    async fn local_keyless_endpoint_lists_models_and_streams() {
+        let (base, server) = mock_server(false).await;
+        let ep = local(&base);
+        assert!(ep.is_local());
+        let http = LlmState::new().http;
+        let models = fetch_models(&http, &ep, None).await.unwrap();
+        assert_eq!(
+            models.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(),
+            ["llava:7b", "qwen3:4b"]
+        );
+        let body = req(None, json!([{ "role": "user", "content": "x" }]))
+            .body(&HashMap::new())
+            .unwrap();
+        let mut events = Vec::new();
+        stream_chat(&http, &ep, None, &body, Arc::new(Notify::new()), &mut |e| {
+            events.push(e)
+        })
+        .await
+        .unwrap();
+        let text: String = events
+            .iter()
+            .filter_map(|e| match e {
+                LlmEvent::Delta { text } => Some(text.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(text, "A quiet harbour");
+        assert_eq!(
+            events.last(),
+            Some(&LlmEvent::Done {
+                finish_reason: Some("stop".into()),
+                cancelled: false
+            })
+        );
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn cancel_stops_a_stalled_stream() {
+        let (base, server) = mock_server(true).await;
+        let ep = local(&base);
+        let http = LlmState::new().http;
+        let body = json!({ "model": "m", "messages": [], "stream": true });
+        let cancel = Arc::new(Notify::new());
+        let c2 = cancel.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            c2.notify_one();
+        });
+        let mut events = Vec::new();
+        let started = Instant::now();
+        stream_chat(&http, &ep, None, &body, cancel, &mut |e| events.push(e))
+            .await
+            .unwrap();
+        assert!(started.elapsed() < Duration::from_secs(5));
+        assert_eq!(
+            events.last(),
+            Some(&LlmEvent::Done {
+                finish_reason: None,
+                cancelled: true
+            })
+        );
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn http_errors_name_provider_status_and_never_the_key() {
+        let (base, server) = mock_server(false).await;
+        let mut ep = local(&base);
+        ep.base_url = format!("{base}/bad");
+        // A package endpoint attaches the key; build one around the mock host.
+        let dir = tempfile::tempdir().unwrap();
+        let host = base.trim_start_matches("http://").to_owned();
+        let pkg_dir = dir.path().join("demo");
+        std::fs::create_dir_all(&pkg_dir).unwrap();
+        std::fs::write(
+            pkg_dir.join("provider.yaml"),
+            format!("id: demo\nname: Demo\ndocs: https://demo.test\ncapabilities: [text]\nauth: {{ type: key, env: [DEMO_API_KEY] }}\nhosts: [\"{host}\"]\n"),
+        )
+        .unwrap();
+        std::fs::write(
+            pkg_dir.join("llm.yaml"),
+            format!("api: openai\nbase_url: {base}/bad\nkey_env: DEMO_API_KEY\nmodels: {{ url: \"{base}/v1/models\" }}\ndefault_model: m\n"),
+        )
+        .unwrap();
+        let reg = crate::providers::Registry::discover(
+            dir.path(),
+            &dir.path().join("none"),
+            false,
+            &|_: &std::path::Path| Ok(String::new()),
+        );
+        let pkg = reg.get("demo").unwrap();
+        assert!(pkg.errors.is_empty(), "{:?}", pkg.errors);
+        let ep = Endpoint::from_package(pkg).unwrap();
+        let http = LlmState::new().http;
+        let key = "sk-test-secret-123";
+        let mut events = Vec::new();
+        let err = stream_chat(
+            &http,
+            &ep,
+            Some(key),
+            &json!({}),
+            Arc::new(Notify::new()),
+            &mut |e| events.push(e),
+        )
+        .await
+        .unwrap_err();
+        assert!(err.starts_with("Demo: HTTP 401: "), "{err}");
+        let shown = keys::redact_with(&err, &[key.to_owned()]);
+        assert!(!shown.contains(key), "{shown}");
+        assert!(shown.contains("[REDACTED]"), "{shown}");
+        assert!(events.is_empty());
+        // Events and provider infos never carry a key field.
+        let ev = serde_json::to_string(&LlmEvent::Error { message: shown }).unwrap();
+        assert!(!ev.contains(key));
+        server.abort();
+    }
+
+    #[test]
+    fn package_endpoints_stay_on_their_hosts() {
+        let dir = tempfile::tempdir().unwrap();
+        let reg = crate::providers::Registry::discover(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../providers"),
+            dir.path(),
+            false,
+            &|_: &std::path::Path| Ok(String::new()),
+        );
+        let ep = Endpoint::from_package(reg.get("openrouter").unwrap()).unwrap();
+        assert!(
+            ep.url("https://openrouter.ai/api/v1/chat/completions")
+                .is_ok()
+        );
+        assert!(ep.url("https://evil.test/v1/chat/completions").is_err());
+        let custom = local("http://127.0.0.1:9");
+        assert!(custom.url("file:///etc/passwd").is_err());
+    }
+}

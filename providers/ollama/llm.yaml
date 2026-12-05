@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# https://docs.ollama.com/api/openai-compatibility: base http://localhost:11434/v1, images only as
+# base64 data URLs (which is what Ecru sends). The model list has no vision flag.
+api: openai
+base_url: http://localhost:11434/v1
+models:
+  url: http://localhost:11434/v1/models
+default_model: qwen3-vl:8b

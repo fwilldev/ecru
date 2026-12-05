@@ -42,7 +42,54 @@ const MIGRATIONS: &[&str] = &[
         budget_usd REAL,
         updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );",
+    // Phase 5: prompt AI (custom keyless endpoints, provider/model per task, manual vision flags, system
+    // prompt overrides) and Character Studio. A character's images are a router reference (`ref_name`);
+    // the view of each image is kept here. Phase 7 LoRA records will point at `characters.id`.
+    "CREATE TABLE llm_endpoints (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        base_url TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TABLE llm_tasks (
+        id TEXT PRIMARY KEY,
+        task TEXT NOT NULL UNIQUE,
+        provider_id TEXT NOT NULL,
+        model TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TABLE llm_vision (
+        id TEXT PRIMARY KEY,
+        provider_id TEXT NOT NULL,
+        model TEXT NOT NULL,
+        vision INTEGER NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        UNIQUE (provider_id, model)
+    );
+    CREATE TABLE prompt_overrides (
+        id TEXT PRIMARY KEY,
+        prompt_id TEXT NOT NULL UNIQUE,
+        text TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TABLE characters (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        ref_name TEXT NOT NULL UNIQUE,
+        description TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TABLE character_images (
+        id TEXT PRIMARY KEY,
+        character_id TEXT NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
+        asset_id TEXT NOT NULL,
+        view TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        UNIQUE (character_id, view)
+    );",
 ];
+
+const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 
 /// One lineage edge with the role the source played (`first`, `last`, `reference`, `style`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -192,6 +239,230 @@ pub fn set_setting(conn: &Connection, key: &str, value: &str) -> rusqlite::Resul
     Ok(())
 }
 
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmEndpoint {
+    pub id: String,
+    pub name: String,
+    pub base_url: String,
+}
+
+pub fn llm_endpoints(conn: &Connection) -> rusqlite::Result<Vec<LlmEndpoint>> {
+    let mut stmt = conn.prepare("SELECT id, name, base_url FROM llm_endpoints ORDER BY name")?;
+    stmt.query_map([], |r| {
+        Ok(LlmEndpoint {
+            id: r.get(0)?,
+            name: r.get(1)?,
+            base_url: r.get(2)?,
+        })
+    })?
+    .collect()
+}
+
+pub fn add_llm_endpoint(conn: &Connection, name: &str, base_url: &str) -> rusqlite::Result<String> {
+    let id = format!("custom-{}", uuid::Uuid::new_v4());
+    conn.execute(
+        "INSERT INTO llm_endpoints (id, name, base_url) VALUES (?1, ?2, ?3)",
+        (&id, name, base_url),
+    )?;
+    Ok(id)
+}
+
+pub fn delete_llm_endpoint(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM llm_endpoints WHERE id = ?1", [id])?;
+    Ok(())
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmTask {
+    pub task: String,
+    pub provider_id: String,
+    pub model: String,
+}
+
+pub fn llm_tasks(conn: &Connection) -> rusqlite::Result<Vec<LlmTask>> {
+    let mut stmt = conn.prepare("SELECT task, provider_id, model FROM llm_tasks ORDER BY task")?;
+    stmt.query_map([], |r| {
+        Ok(LlmTask {
+            task: r.get(0)?,
+            provider_id: r.get(1)?,
+            model: r.get(2)?,
+        })
+    })?
+    .collect()
+}
+
+pub fn set_llm_task(
+    conn: &Connection,
+    task: &str,
+    provider: &str,
+    model: &str,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        &format!(
+            "INSERT INTO llm_tasks (id, task, provider_id, model) VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT (task) DO UPDATE SET provider_id = excluded.provider_id, model = excluded.model,
+               updated_at = {NOW}"
+        ),
+        (uuid::Uuid::new_v4().to_string(), task, provider, model),
+    )?;
+    Ok(())
+}
+
+/// Manual "reads images" flags of one provider, by model id.
+pub fn llm_vision(conn: &Connection, provider: &str) -> rusqlite::Result<BTreeMap<String, bool>> {
+    let mut stmt = conn.prepare("SELECT model, vision FROM llm_vision WHERE provider_id = ?1")?;
+    stmt.query_map([provider], |r| Ok((r.get(0)?, r.get::<_, i64>(1)? != 0)))?
+        .collect()
+}
+
+pub fn set_llm_vision(
+    conn: &Connection,
+    provider: &str,
+    model: &str,
+    vision: bool,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        &format!(
+            "INSERT INTO llm_vision (id, provider_id, model, vision) VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT (provider_id, model) DO UPDATE SET vision = excluded.vision, updated_at = {NOW}"
+        ),
+        (uuid::Uuid::new_v4().to_string(), provider, model, vision as i64),
+    )?;
+    Ok(())
+}
+
+pub fn prompt_overrides(conn: &Connection) -> rusqlite::Result<BTreeMap<String, String>> {
+    let mut stmt = conn.prepare("SELECT prompt_id, text FROM prompt_overrides")?;
+    stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect()
+}
+
+/// `None` deletes the override, so the bundled default applies again.
+pub fn set_prompt_override(
+    conn: &Connection,
+    prompt_id: &str,
+    text: Option<&str>,
+) -> rusqlite::Result<()> {
+    match text {
+        Some(t) => conn.execute(
+            &format!(
+                "INSERT INTO prompt_overrides (id, prompt_id, text) VALUES (?1, ?2, ?3)
+                 ON CONFLICT (prompt_id) DO UPDATE SET text = excluded.text, updated_at = {NOW}"
+            ),
+            (uuid::Uuid::new_v4().to_string(), prompt_id, t),
+        )?,
+        None => conn.execute(
+            "DELETE FROM prompt_overrides WHERE prompt_id = ?1",
+            [prompt_id],
+        )?,
+    };
+    Ok(())
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CharacterImage {
+    pub view: String,
+    pub asset_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Character {
+    pub id: String,
+    pub name: String,
+    pub ref_name: String,
+    pub description: String,
+    pub images: Vec<CharacterImage>,
+    pub updated_at: String,
+}
+
+pub fn characters(conn: &Connection) -> rusqlite::Result<Vec<Character>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, name, ref_name, description, updated_at FROM characters ORDER BY updated_at DESC",
+    )?;
+    let mut out: Vec<Character> = stmt
+        .query_map([], |r| {
+            Ok(Character {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                ref_name: r.get(2)?,
+                description: r.get(3)?,
+                updated_at: r.get(4)?,
+                images: Vec::new(),
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut stmt =
+        conn.prepare("SELECT character_id, view, asset_id FROM character_images ORDER BY rowid")?;
+    let rows = stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            CharacterImage {
+                view: r.get(1)?,
+                asset_id: r.get(2)?,
+            },
+        ))
+    })?;
+    for row in rows {
+        let (id, img) = row?;
+        if let Some(c) = out.iter_mut().find(|c| c.id == id) {
+            c.images.push(img);
+        }
+    }
+    Ok(out)
+}
+
+/// Creates or updates a character (by id) and replaces its images. Returns the id.
+pub fn save_character(
+    conn: &mut Connection,
+    id: Option<&str>,
+    name: &str,
+    ref_name: &str,
+    description: &str,
+    images: &[CharacterImage],
+) -> rusqlite::Result<String> {
+    let tx = conn.transaction()?;
+    let id = match id {
+        Some(id) => {
+            tx.execute(
+                &format!(
+                    "UPDATE characters SET name = ?2, ref_name = ?3, description = ?4, updated_at = {NOW} WHERE id = ?1"
+                ),
+                (id, name, ref_name, description),
+            )?;
+            id.to_owned()
+        }
+        None => {
+            let id = uuid::Uuid::new_v4().to_string();
+            tx.execute(
+                "INSERT INTO characters (id, name, ref_name, description) VALUES (?1, ?2, ?3, ?4)",
+                (&id, name, ref_name, description),
+            )?;
+            id
+        }
+    };
+    tx.execute(
+        "DELETE FROM character_images WHERE character_id = ?1",
+        [&id],
+    )?;
+    for img in images {
+        tx.execute(
+            "INSERT INTO character_images (id, character_id, asset_id, view) VALUES (?1, ?2, ?3, ?4)",
+            (uuid::Uuid::new_v4().to_string(), &id, &img.asset_id, &img.view),
+        )?;
+    }
+    tx.commit()?;
+    Ok(id)
+}
+
+pub fn delete_character(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM characters WHERE id = ?1", [id])?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -277,6 +548,97 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn migrates_from_version_two_and_keeps_phase_5_records() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("app.db");
+        {
+            let mut conn = Connection::open(&path).unwrap();
+            let tx = conn.transaction().unwrap();
+            tx.execute_batch(MIGRATIONS[0]).unwrap();
+            tx.execute_batch(MIGRATIONS[1]).unwrap();
+            tx.pragma_update(None, "user_version", 2).unwrap();
+            tx.commit().unwrap();
+            conn.execute("INSERT INTO projects (id, name) VALUES ('p', 'Night')", [])
+                .unwrap();
+        }
+        let mut conn = open(&path).unwrap();
+        assert_eq!(projects(&conn).unwrap().len(), 1);
+
+        let id = add_llm_endpoint(&conn, "Ollama box", "http://127.0.0.1:11434/v1").unwrap();
+        assert_eq!(llm_endpoints(&conn).unwrap()[0].id, id);
+        delete_llm_endpoint(&conn, &id).unwrap();
+        assert!(llm_endpoints(&conn).unwrap().is_empty());
+
+        set_llm_task(&conn, "enhance", "openrouter", "a").unwrap();
+        set_llm_task(&conn, "enhance", "spicyapi", "b").unwrap();
+        assert_eq!(
+            llm_tasks(&conn).unwrap(),
+            vec![LlmTask {
+                task: "enhance".into(),
+                provider_id: "spicyapi".into(),
+                model: "b".into()
+            }]
+        );
+
+        set_llm_vision(&conn, "spicyapi", "m", true).unwrap();
+        set_llm_vision(&conn, "spicyapi", "m", false).unwrap();
+        assert_eq!(
+            llm_vision(&conn, "spicyapi").unwrap(),
+            BTreeMap::from([("m".into(), false)])
+        );
+
+        set_prompt_override(&conn, "enhance.image", Some("mine")).unwrap();
+        assert_eq!(prompt_overrides(&conn).unwrap()["enhance.image"], "mine");
+        set_prompt_override(&conn, "enhance.image", None).unwrap();
+        assert!(
+            prompt_overrides(&conn).unwrap().is_empty(),
+            "reset to default"
+        );
+
+        let imgs = vec![
+            CharacterImage {
+                view: "face".into(),
+                asset_id: "a1".into(),
+            },
+            CharacterImage {
+                view: "body".into(),
+                asset_id: "a2".into(),
+            },
+        ];
+        let cid =
+            save_character(&mut conn, None, "Mara", "char-mara", "adult woman", &imgs).unwrap();
+        let swapped = vec![
+            imgs[0].clone(),
+            CharacterImage {
+                view: "body".into(),
+                asset_id: "a3".into(),
+            },
+        ];
+        save_character(
+            &mut conn,
+            Some(&cid),
+            "Mara",
+            "char-mara",
+            "adult woman",
+            &swapped,
+        )
+        .unwrap();
+        let all = characters(&conn).unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].images, swapped);
+        assert!(
+            save_character(&mut conn, None, "mara", "char-x", "", &[]).is_err(),
+            "names are unique"
+        );
+        delete_character(&conn, &cid).unwrap();
+        assert!(characters(&conn).unwrap().is_empty());
+        let left: i64 = conn
+            .query_row("SELECT COUNT(*) FROM character_images", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(left, 0, "images go with the character");
     }
 
     #[test]

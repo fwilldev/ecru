@@ -7,8 +7,10 @@ mod ffmpeg;
 mod jobs;
 mod keys;
 mod library;
+mod llm;
 mod media;
 mod providers;
+mod references;
 mod sidecar;
 mod tray;
 
@@ -39,6 +41,7 @@ struct Core {
     log_dir: PathBuf,
     pending_update: tokio::sync::Mutex<Option<Update>>,
     db: std::sync::Mutex<rusqlite::Connection>,
+    llm: llm::LlmState,
 }
 
 struct Paths {
@@ -588,6 +591,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         log_dir,
         pending_update: tokio::sync::Mutex::new(None),
         db: std::sync::Mutex::new(db),
+        llm: llm::LlmState::new(),
     });
     Ok(())
 }
@@ -675,7 +679,27 @@ pub fn run() {
             library::asset_import,
             library::projects_list,
             library::project_create,
-            tray::tray_labels
+            tray::tray_labels,
+            llm::llm_providers,
+            llm::llm_models,
+            llm::llm_chat,
+            llm::llm_cancel,
+            llm::llm_endpoint_add,
+            llm::llm_endpoint_delete,
+            llm::llm_vision_set,
+            llm::llm_tasks_get,
+            llm::llm_task_set,
+            llm::prompt_overrides_get,
+            llm::prompt_override_set,
+            references::snippets_list,
+            references::snippet_save,
+            references::snippet_delete,
+            references::references_list,
+            references::reference_save,
+            references::reference_delete,
+            references::characters_list,
+            references::character_save,
+            references::character_delete
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Local prompt AI, no key. Ollama must be running (`ollama serve`) with a pulled model.
+id: ollama
+name: Ollama (local)
+docs: https://docs.ollama.com/api/openai-compatibility
+capabilities: [text]
+auth: { type: none }
+hosts: [localhost:11434, 127.0.0.1:11434]
