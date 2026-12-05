@@ -14,7 +14,7 @@ import type { CatalogModel } from "./types";
 
 /** Rust's loader output per declarative package (src-tauri/src/catalog.rs snapshot test). */
 const extracted = import.meta.glob<{ entries: CatalogEntry[]; overrides: Override[] }>(
-  "../../providers/*/fixtures/catalog.entries.json",
+  "../../providers/*/fixtures/snapshots/entries.json",
   { eager: true, import: "default" },
 );
 const raw = import.meta.glob<unknown>("../../providers/*/fixtures/raw/*.json", {
@@ -247,5 +247,60 @@ describe("content level priority", () => {
     });
     expect(m?.safetyField).toBe("enable_safety_checker");
     expect(m?.content).toBe("filtered");
+  });
+});
+
+describe("overrides", () => {
+  const entry: CatalogEntry = {
+    id: "fam/model-a",
+    name: "A",
+    modality: "video",
+    tasks: ["image-to-video"],
+    schema: {
+      properties: {
+        prompt: { type: "string" },
+        cam: { type: "string", enum: ["orbit", "dolly"] },
+        steps: { type: "integer" },
+        duration: { type: "integer", minimum: 2, maximum: 8 },
+      },
+    },
+  };
+
+  it("maps unknown fields onto controls, hides fields and replaces controls of the same kind", () => {
+    const m = toCatalogModel("x", entry, [
+      { match: "other/*", name: "never" },
+      {
+        match: ["fam/*"],
+        controls: [
+          { kind: "camera", field: "cam", presets: ["orbit"] },
+          { kind: "duration", field: "duration", min: 2, max: 8, options: [4, 8] },
+        ],
+        hide: ["steps"],
+        content: "permissive",
+      },
+    ]);
+    expect(m?.name).toBe("A");
+    expect(m?.extra).toEqual({});
+    expect(m?.controls).toEqual([
+      { kind: "camera", field: "cam", presets: ["orbit"] },
+      { kind: "duration", field: "duration", min: 2, max: 8, options: [4, 8] },
+    ]);
+    expect(m?.content).toBe("permissive");
+  });
+
+  it("removes a detected LoRA with `lora: null`", () => {
+    const withLora: CatalogEntry = {
+      ...entry,
+      schema: {
+        properties: {
+          loras: {
+            type: "array",
+            items: { properties: { url: { type: "string" }, scale: { type: "number" } } },
+          },
+        },
+      },
+    };
+    expect(toCatalogModel("x", withLora)?.lora?.itemShape).toBe("url_scale");
+    expect(toCatalogModel("x", withLora, [{ match: "*", lora: null }])?.lora).toBeUndefined();
   });
 });

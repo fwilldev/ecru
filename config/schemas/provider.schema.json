@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ecru.app/schemas/provider.schema.json",
   "title": "Ecru provider package: provider.yaml",
   "type": "object",
   "additionalProperties": false,
@@ -11,13 +10,20 @@
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]*$"
     },
-    "name": { "type": "string", "minLength": 1 },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
     "logo": {
       "description": "SVG or PNG file inside the package folder.",
       "type": "string",
       "pattern": "^[A-Za-z0-9._-]+\\.(svg|png)$"
     },
-    "docs": { "type": "string", "format": "uri", "pattern": "^https?://" },
+    "docs": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://"
+    },
     "terms": {
       "description": "The provider's terms of use, linked from the provider details.",
       "type": "string",
@@ -27,7 +33,9 @@
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "enum": ["image", "video", "audio", "text"] }
+      "items": {
+        "enum": ["image", "video", "audio", "text"]
+      }
     },
     "auth": {
       "type": "object",
@@ -42,7 +50,10 @@
           "description": "Env var names of the keys. They are passed to the router and are the only names the key store accepts.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*_(KEY|TOKEN|SECRET)$" }
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*_(KEY|TOKEN|SECRET)$"
+          }
         },
         "header": {
           "description": "Header that carries the key for catalog requests and provider_fetch. Default `Authorization`.",
@@ -54,14 +65,30 @@
           "type": "string"
         }
       },
-      "if": { "properties": { "type": { "const": "key" } } },
-      "then": { "required": ["env"], "properties": { "env": { "minItems": 1 } } }
+      "if": {
+        "properties": {
+          "type": {
+            "const": "key"
+          }
+        }
+      },
+      "then": {
+        "required": ["env"],
+        "properties": {
+          "env": {
+            "minItems": 1
+          }
+        }
+      }
     },
     "hosts": {
       "description": "Hosts the catalog loader and provider_fetch may reach, with the key attached. Nothing else is allowed.",
       "type": "array",
       "uniqueItems": true,
-      "items": { "type": "string", "pattern": "^[a-z0-9.-]+(:[0-9]+)?$" }
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9.-]+(:[0-9]+)?$"
+      }
     },
     "signup": {
       "type": "object",
@@ -73,7 +100,10 @@
           "type": "string",
           "pattern": "^https://"
         },
-        "affiliate": { "type": "boolean", "default": false }
+        "affiliate": {
+          "type": "boolean",
+          "default": false
+        }
       }
     },
     "router_spec": {

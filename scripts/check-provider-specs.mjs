@@ -1,9 +1,18 @@
 #!/usr/bin/env node
 // Validates every providers/<key>/router.toml with the pinned router's offline `spec check`
-// and replays its fixtures (no network). Needs the sidecar from scripts/fetch-router.
+// and replays its fixtures (no network). Packages with `router_spec: builtin` replay their
+// fixtures against the router's built-in spec. Needs the sidecar from scripts/fetch-router.
 // Usage: node scripts/check-provider-specs.mjs   (ROUTER_BIN overrides the binary path)
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
@@ -34,7 +43,10 @@ const failures = [];
 const providers = join(root, "providers");
 for (const key of readdirSync(providers).sort()) {
   const spec = join(providers, key, "router.toml");
-  if (!existsSync(spec)) continue;
+  const manifest = join(providers, key, "provider.yaml");
+  const builtin =
+    existsSync(manifest) && /^router_spec:\s*builtin\s*$/m.test(readFileSync(manifest, "utf8"));
+  if (!existsSync(spec) && !builtin) continue;
   const home = mkdtempSync(join(tmpdir(), "ecru-spec-"));
   try {
     const fixtures = join(home, "providers", "fixtures", key);
@@ -46,7 +58,8 @@ for (const key of readdirSync(providers).sort()) {
     }
     // A key in the environment is never needed: check_spec sends nothing.
     const env = { ...process.env, AI_MEDIA_ROUTER_HOME: home };
-    const out = execFileSync(bin, ["spec", "check", key, "--file", spec], {
+    const args = builtin ? ["spec", "check", key] : ["spec", "check", key, "--file", spec];
+    const out = execFileSync(bin, args, {
       env,
       encoding: "utf8",
     });

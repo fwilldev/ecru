@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ecru.app/schemas/catalog.schema.json",
   "title": "Ecru provider package: catalog.yaml",
   "description": "Either a static model list (`models`) or declarative sources (`sources`): a model list URL plus JSON Pointers into each item. Both yield the same catalog entries, which the generic JSON Schema translation turns into controls.",
   "type": "object",

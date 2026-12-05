@@ -369,7 +369,7 @@ mod tests {
     }
 
     /// Every declarative package: its raw fixture through its own catalog.yaml, snapshotted with its
-    /// overrides as `fixtures/catalog.entries.json` (the input of the frontend's snapshot tests).
+    /// overrides as `fixtures/snapshots/entries.json` (the input of the frontend's snapshot tests).
     #[test]
     fn declarative_packages_extract_their_fixtures() {
         let reg = registry();
@@ -383,7 +383,7 @@ mod tests {
             let entries = extract(&def.sources[0], &raw).unwrap();
             assert!(!entries.is_empty(), "{}: no entries", pkg.id);
             snapshot(
-                &pkg.dir.join("fixtures/catalog.entries.json"),
+                &pkg.dir.join("fixtures/snapshots/entries.json"),
                 &serde_json::json!({ "overrides": pkg.overrides, "entries": entries }),
             );
             seen += 1;

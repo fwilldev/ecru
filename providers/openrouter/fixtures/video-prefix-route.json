@@ -1,0 +1,60 @@
+{
+  "source": "OpenRouter Video API docs (POST /api/v1/videos, GET /api/v1/videos/{id}); `video:` prefix with frame_images as Ecru's catalog builds them",
+  "model": "video:google/veo-3.1",
+  "input": {
+    "prompt": "a red fox running through snow",
+    "duration": 4,
+    "frame_images": [
+      {
+        "type": "image_url",
+        "image_url": { "url": "https://example.com/first.png" },
+        "frame_type": "first_frame"
+      }
+    ]
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/videos",
+        "headers": { "authorization": "Bearer <OPENROUTER_API_KEY>" },
+        "body": {
+          "model": "google/veo-3.1",
+          "prompt": "a red fox running through snow",
+          "duration": 4,
+          "frame_images": [
+            {
+              "type": "image_url",
+              "image_url": { "url": "https://example.com/first.png" },
+              "frame_type": "first_frame"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {},
+        "body": { "id": "vid_1", "status": "pending" }
+      }
+    },
+    {
+      "step": "poll",
+      "request": { "method": "GET", "url": "https://openrouter.ai/api/v1/videos/vid_1" },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "vid_1",
+          "status": "completed",
+          "unsigned_urls": ["https://openrouter.ai/api/v1/videos/vid_1/content?index=0"],
+          "usage": { "cost": 1.6 }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://openrouter.ai/api/v1/videos/vid_1/content?index=0"],
+    "cost": 1.6
+  }
+}

@@ -661,6 +661,34 @@ pub(crate) mod tests {
         );
     }
 
+    /// The step-by-step example in docs/adding-a-provider.md, read from the page itself.
+    #[test]
+    fn docs_example_is_a_valid_package() {
+        let doc = std::fs::read_to_string(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../docs/adding-a-provider.md"),
+        )
+        .unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let mut files = 0;
+        for part in doc.split("<!-- file: ").skip(1) {
+            let (path, rest) = part.split_once(" -->").unwrap();
+            let body = rest.split("```").nth(1).unwrap();
+            let body = body.split_once('\n').unwrap().1;
+            write(tmp.path(), path, body);
+            files += 1;
+        }
+        assert_eq!(files, 3);
+        let bin = router_binary();
+        let check = router_spec_check(&bin);
+        let reg = Registry::discover(tmp.path(), Path::new("/none"), false, &check);
+        let acme = reg.get("acme").unwrap();
+        assert!(acme.is_valid(), "{:?}", acme.errors);
+        assert!(matches!(acme.router, RouterSpec::Package { .. }));
+        assert_eq!(acme.catalog_kind, CatalogKind::Static);
+        assert_eq!(acme.catalog.as_ref().unwrap().models[0].id, "acme/sketch");
+        assert_eq!(reg.key_names(), ["ACME_API_KEY"]);
+    }
+
     #[test]
     fn signup_url_drops_an_unfilled_affiliate_parameter() {
         assert_eq!(

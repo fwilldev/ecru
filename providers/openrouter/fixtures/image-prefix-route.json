@@ -1,0 +1,39 @@
+{
+  "source": "OpenRouter Image API docs (POST /api/v1/images, b64_json response); checks that Ecru's `image:` prefix routes a slug the built-in globs miss",
+  "model": "image:recraft/recraft-v2",
+  "input": {
+    "prompt": "a red fox in snow",
+    "aspect_ratio": "16:9",
+    "input_references": [
+      { "type": "image_url", "image_url": { "url": "https://example.com/ref.png" } }
+    ]
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/images",
+        "headers": { "authorization": "Bearer <OPENROUTER_API_KEY>" },
+        "body": {
+          "model": "recraft/recraft-v2",
+          "prompt": "a red fox in snow",
+          "aspect_ratio": "16:9",
+          "input_references": [
+            { "type": "image_url", "image_url": { "url": "https://example.com/ref.png" } }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "created": 1748372400,
+          "data": [{ "b64_json": "iVBORw0KGgo=", "media_type": "image/png" }],
+          "usage": { "cost": 0.04 }
+        }
+      }
+    }
+  ],
+  "expect": { "outputs": ["inline:image/png:8"], "cost": 0.04 }
+}
