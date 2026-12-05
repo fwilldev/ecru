@@ -514,7 +514,8 @@ async function smokePhase8(
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const healthy = async () => {
     await wait(500);
-    for (let i = 0; i < 100 && (await core.routerStatus()).state !== "healthy"; i++) await wait(200);
+    for (let i = 0; i < 100 && (await core.routerStatus()).state !== "healthy"; i++)
+      await wait(200);
   };
   const local = () => catalogOf(getState()).filter((m) => m.provider === "comfyui-local");
 

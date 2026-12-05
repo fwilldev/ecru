@@ -2,9 +2,7 @@
   "CLIPLoader": {
     "input": {
       "required": {
-        "clip_name": [
-          []
-        ],
+        "clip_name": [[]],
         "type": [
           [
             "stable_diffusion",
@@ -45,10 +43,7 @@
       },
       "optional": {
         "device": [
-          [
-            "default",
-            "cpu"
-          ],
+          ["default", "cpu"],
           {
             "advanced": true
           }
@@ -56,24 +51,13 @@
       }
     },
     "input_order": {
-      "required": [
-        "clip_name",
-        "type"
-      ],
-      "optional": [
-        "device"
-      ]
+      "required": ["clip_name", "type"],
+      "optional": ["device"]
     },
     "is_input_list": false,
-    "output": [
-      "CLIP"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "CLIP"
-    ],
+    "output": ["CLIP"],
+    "output_is_list": [false],
+    "output_name": ["CLIP"],
     "name": "CLIPLoader",
     "display_name": "Load CLIP",
     "description": "Recipes:\nsd: clip-l\nstable cascade: clip-g\nsd3: t5 xxl / clip-g / clip-l\nstable audio: t5 base\nmochi: t5 xxl\ncogvideox: t5 xxl (226-token padding)\ncosmos: old t5 xxl\nlumina2: gemma 2 2B\nwan: umt5 xxl\nhidream: llama-3.1 (Recommend) or t5\nomnigen2: qwen vl 2.5 3B\njoyimage: qwen3-vl 8B\nlens: gpt-oss-20b\npixeldit: gemma 2 2B elm\nminimax: MiniMax H3 Qwen3-VL or Music3 Qwen/RVQ\nflux3: qwen3-vl 4B\nfibo2: qwen3-vl 4B",
@@ -103,21 +87,12 @@
       }
     },
     "input_order": {
-      "required": [
-        "text",
-        "clip"
-      ]
+      "required": ["text", "clip"]
     },
     "is_input_list": false,
-    "output": [
-      "CONDITIONING"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "CONDITIONING"
-    ],
+    "output": ["CONDITIONING"],
+    "output_is_list": [false],
+    "output_name": ["CONDITIONING"],
     "name": "CLIPTextEncode",
     "display_name": "CLIP Text Encode (Prompt)",
     "description": "Encodes a text prompt using a CLIP model into an embedding that can be used to guide the diffusion model towards generating specific images.",
@@ -143,9 +118,7 @@
     "input": {
       "required": {
         "ckpt_name": [
-          [
-            "v1-5-pruned-emaonly-fp16.safetensors"
-          ],
+          ["v1-5-pruned-emaonly-fp16.safetensors"],
           {
             "tooltip": "The name of the checkpoint (model) to load."
           }
@@ -153,26 +126,12 @@
       }
     },
     "input_order": {
-      "required": [
-        "ckpt_name"
-      ]
+      "required": ["ckpt_name"]
     },
     "is_input_list": false,
-    "output": [
-      "MODEL",
-      "CLIP",
-      "VAE"
-    ],
-    "output_is_list": [
-      false,
-      false,
-      false
-    ],
-    "output_name": [
-      "MODEL",
-      "CLIP",
-      "VAE"
-    ],
+    "output": ["MODEL", "CLIP", "VAE"],
+    "output_is_list": [false, false, false],
+    "output_name": ["MODEL", "CLIP", "VAE"],
     "name": "CheckpointLoaderSimple",
     "display_name": "Load Checkpoint",
     "description": "Loads a diffusion model checkpoint, diffusion models are used to denoise latents.",
@@ -197,26 +156,16 @@
   "ConditioningZeroOut": {
     "input": {
       "required": {
-        "conditioning": [
-          "CONDITIONING"
-        ]
+        "conditioning": ["CONDITIONING"]
       }
     },
     "input_order": {
-      "required": [
-        "conditioning"
-      ]
+      "required": ["conditioning"]
     },
     "is_input_list": false,
-    "output": [
-      "CONDITIONING"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "CONDITIONING"
-    ],
+    "output": ["CONDITIONING"],
+    "output_is_list": [false],
+    "output_name": ["CONDITIONING"],
     "name": "ConditioningZeroOut",
     "display_name": "Conditioning Zero Out",
     "description": "",
@@ -224,10 +173,7 @@
     "category": "model/conditioning/transform",
     "output_node": false,
     "has_intermediate_output": false,
-    "search_aliases": [
-      "null conditioning",
-      "clear conditioning"
-    ]
+    "search_aliases": ["null conditioning", "clear conditioning"]
   },
   "CreateVideo": {
     "input": {
@@ -261,11 +207,7 @@
             "tooltip": "Auto uses 8-bit for sRGB and 10-bit for HDR. Explicit 8-bit and 10-bit choices are independent of colorspace.",
             "default": "auto",
             "multiselect": false,
-            "options": [
-              "auto",
-              8,
-              10
-            ]
+            "options": ["auto", 8, 10]
           }
         ],
         "color_space": [
@@ -274,11 +216,7 @@
             "tooltip": "Colorspace of the input images. HDR selects BT.2020/HLG and HDR PQ selects BT.2020/PQ.",
             "default": "sRGB",
             "multiselect": false,
-            "options": [
-              "sRGB",
-              "HDR",
-              "HDR PQ"
-            ]
+            "options": ["sRGB", "HDR", "HDR PQ"]
           }
         ],
         "chroma_subsampling": [
@@ -287,13 +225,7 @@
             "tooltip": "444 keeps full color resolution, 422 halves horizontal color resolution, and 420 halves both axes. Auto uses the codec default. Unsupported choices use the closest supported mode and print a console warning.",
             "default": "auto",
             "multiselect": false,
-            "options": [
-              "auto",
-              "444",
-              "422",
-              "420",
-              "none"
-            ]
+            "options": ["auto", "444", "422", "420", "none"]
           }
         ],
         "codec": [
@@ -303,43 +235,20 @@
             "advanced": true,
             "default": "none",
             "multiselect": false,
-            "options": [
-              "none",
-              "auto",
-              "h264",
-              "av1",
-              "prores"
-            ]
+            "options": ["none", "auto", "h264", "av1", "prores"]
           }
         ]
       }
     },
     "input_order": {
-      "required": [
-        "images",
-        "fps"
-      ],
-      "optional": [
-        "audio",
-        "bit_depth",
-        "color_space",
-        "chroma_subsampling",
-        "codec"
-      ]
+      "required": ["images", "fps"],
+      "optional": ["audio", "bit_depth", "color_space", "chroma_subsampling", "codec"]
     },
     "is_input_list": false,
-    "output": [
-      "VIDEO"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "VIDEO"
-    ],
-    "output_tooltips": [
-      null
-    ],
+    "output": ["VIDEO"],
+    "output_is_list": [false],
+    "output_name": ["VIDEO"],
+    "output_tooltips": [null],
     "output_matchtypes": null,
     "name": "CreateVideo",
     "display_name": "Create Video",
@@ -352,21 +261,15 @@
     "dev_only": false,
     "api_node": false,
     "price_badge": null,
-    "search_aliases": [
-      "images to video"
-    ],
+    "search_aliases": ["images to video"],
     "essentials_category": "Video Tools",
     "has_intermediate_output": false
   },
   "DualCLIPLoader": {
     "input": {
       "required": {
-        "clip_name1": [
-          []
-        ],
-        "clip_name2": [
-          []
-        ],
+        "clip_name1": [[]],
+        "clip_name2": [[]],
         "type": [
           [
             "sdxl",
@@ -386,10 +289,7 @@
       },
       "optional": {
         "device": [
-          [
-            "default",
-            "cpu"
-          ],
+          ["default", "cpu"],
           {
             "advanced": true
           }
@@ -397,25 +297,13 @@
       }
     },
     "input_order": {
-      "required": [
-        "clip_name1",
-        "clip_name2",
-        "type"
-      ],
-      "optional": [
-        "device"
-      ]
+      "required": ["clip_name1", "clip_name2", "type"],
+      "optional": ["device"]
     },
     "is_input_list": false,
-    "output": [
-      "CLIP"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "CLIP"
-    ],
+    "output": ["CLIP"],
+    "output_is_list": [false],
+    "output_name": ["CLIP"],
     "name": "DualCLIPLoader",
     "display_name": "Load CLIP (Dual)",
     "description": "Recipes:\nsdxl: clip-l, clip-g\nsd3: clip-l, clip-g / clip-l, t5 / clip-g, t5\nflux: clip-l, t5\nhidream: at least one of t5 or llama, recommended t5 and llama\nhunyuan_image: qwen2.5vl 7b and byt5 small\nnewbie: gemma-3-4b-it, jina clip v2",
@@ -460,22 +348,12 @@
       }
     },
     "input_order": {
-      "required": [
-        "width",
-        "height",
-        "batch_size"
-      ]
+      "required": ["width", "height", "batch_size"]
     },
     "is_input_list": false,
-    "output": [
-      "LATENT"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "LATENT"
-    ],
+    "output": ["LATENT"],
+    "output_is_list": [false],
+    "output_name": ["LATENT"],
     "name": "EmptyLatentImage",
     "display_name": "Empty Latent Image",
     "description": "Create a new batch of empty latent images to be denoised via sampling.",
@@ -483,9 +361,7 @@
     "category": "model/latent",
     "output_node": false,
     "has_intermediate_output": false,
-    "output_tooltips": [
-      "The empty latent image batch."
-    ],
+    "output_tooltips": ["The empty latent image batch."],
     "search_aliases": [
       "empty",
       "empty latent",
@@ -527,25 +403,13 @@
       }
     },
     "input_order": {
-      "required": [
-        "width",
-        "height",
-        "batch_size"
-      ]
+      "required": ["width", "height", "batch_size"]
     },
     "is_input_list": false,
-    "output": [
-      "LATENT"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "LATENT"
-    ],
-    "output_tooltips": [
-      null
-    ],
+    "output": ["LATENT"],
+    "output_is_list": [false],
+    "output_name": ["LATENT"],
+    "output_tooltips": [null],
     "output_matchtypes": null,
     "name": "EmptySD3LatentImage",
     "display_name": null,
@@ -565,10 +429,7 @@
   "FluxGuidance": {
     "input": {
       "required": {
-        "conditioning": [
-          "CONDITIONING",
-          {}
-        ],
+        "conditioning": ["CONDITIONING", {}],
         "guidance": [
           "FLOAT",
           {
@@ -581,24 +442,13 @@
       }
     },
     "input_order": {
-      "required": [
-        "conditioning",
-        "guidance"
-      ]
+      "required": ["conditioning", "guidance"]
     },
     "is_input_list": false,
-    "output": [
-      "CONDITIONING"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "CONDITIONING"
-    ],
-    "output_tooltips": [
-      null
-    ],
+    "output": ["CONDITIONING"],
+    "output_is_list": [false],
+    "output_name": ["CONDITIONING"],
+    "output_tooltips": [null],
     "output_matchtypes": null,
     "name": "FluxGuidance",
     "display_name": null,
@@ -767,15 +617,9 @@
       ]
     },
     "is_input_list": false,
-    "output": [
-      "LATENT"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "LATENT"
-    ],
+    "output": ["LATENT"],
+    "output_is_list": [false],
+    "output_name": ["LATENT"],
     "name": "KSampler",
     "display_name": "KSampler",
     "description": "Uses the provided model, positive and negative conditioning to denoise the latent image.",
@@ -783,26 +627,14 @@
     "category": "model/sampling",
     "output_node": false,
     "has_intermediate_output": false,
-    "output_tooltips": [
-      "The denoised latent."
-    ],
-    "search_aliases": [
-      "sampler",
-      "sample",
-      "generate",
-      "denoise",
-      "diffuse",
-      "txt2img",
-      "img2img"
-    ]
+    "output_tooltips": ["The denoised latent."],
+    "search_aliases": ["sampler", "sample", "generate", "denoise", "diffuse", "txt2img", "img2img"]
   },
   "LoadImage": {
     "input": {
       "required": {
         "image": [
-          [
-            "example.png"
-          ],
+          ["example.png"],
           {
             "image_upload": true
           }
@@ -810,23 +642,12 @@
       }
     },
     "input_order": {
-      "required": [
-        "image"
-      ]
+      "required": ["image"]
     },
     "is_input_list": false,
-    "output": [
-      "IMAGE",
-      "MASK"
-    ],
-    "output_is_list": [
-      false,
-      false
-    ],
-    "output_name": [
-      "IMAGE",
-      "MASK"
-    ],
+    "output": ["IMAGE", "MASK"],
+    "output_is_list": [false, false],
+    "output_name": ["IMAGE", "MASK"],
     "name": "LoadImage",
     "display_name": "Load Image",
     "description": "",
@@ -889,27 +710,12 @@
       }
     },
     "input_order": {
-      "required": [
-        "model",
-        "clip",
-        "lora_name",
-        "strength_model",
-        "strength_clip"
-      ]
+      "required": ["model", "clip", "lora_name", "strength_model", "strength_clip"]
     },
     "is_input_list": false,
-    "output": [
-      "MODEL",
-      "CLIP"
-    ],
-    "output_is_list": [
-      false,
-      false
-    ],
-    "output_name": [
-      "MODEL",
-      "CLIP"
-    ],
+    "output": ["MODEL", "CLIP"],
+    "output_is_list": [false, false],
+    "output_name": ["MODEL", "CLIP"],
     "name": "LoraLoader",
     "display_name": "Load LoRA (Model and CLIP)",
     "description": "This LoRA loader is used to modify both diffusion and CLIP models, altering the way in which latents are denoised such as applying styles. Multiple LoRA nodes can be linked together.",
@@ -917,28 +723,15 @@
     "category": "model/loaders",
     "output_node": false,
     "has_intermediate_output": false,
-    "output_tooltips": [
-      "The modified diffusion model.",
-      "The modified CLIP model."
-    ],
-    "search_aliases": [
-      "lora",
-      "load lora",
-      "apply lora",
-      "lora loader",
-      "lora model"
-    ],
+    "output_tooltips": ["The modified diffusion model.", "The modified CLIP model."],
+    "search_aliases": ["lora", "load lora", "apply lora", "lora loader", "lora model"],
     "essentials_category": "Image Generation"
   },
   "LoraLoaderModelOnly": {
     "input": {
       "required": {
-        "model": [
-          "MODEL"
-        ],
-        "lora_name": [
-          []
-        ],
+        "model": ["MODEL"],
+        "lora_name": [[]],
         "strength_model": [
           "FLOAT",
           {
@@ -951,22 +744,12 @@
       }
     },
     "input_order": {
-      "required": [
-        "model",
-        "lora_name",
-        "strength_model"
-      ]
+      "required": ["model", "lora_name", "strength_model"]
     },
     "is_input_list": false,
-    "output": [
-      "MODEL"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "MODEL"
-    ],
+    "output": ["MODEL"],
+    "output_is_list": [false],
+    "output_name": ["MODEL"],
     "name": "LoraLoaderModelOnly",
     "display_name": "Load LoRA",
     "description": "This LoRAs loader is used to modify the diffusion model, altering the way in which latents are denoised such as applying styles. Multiple LoRA nodes can be linked together.",
@@ -974,25 +757,14 @@
     "category": "model/loaders",
     "output_node": false,
     "has_intermediate_output": false,
-    "output_tooltips": [
-      "The modified diffusion model.",
-      "The modified CLIP model."
-    ],
-    "search_aliases": [
-      "lora",
-      "load lora",
-      "apply lora",
-      "lora loader",
-      "lora model"
-    ],
+    "output_tooltips": ["The modified diffusion model.", "The modified CLIP model."],
+    "search_aliases": ["lora", "load lora", "apply lora", "lora loader", "lora model"],
     "essentials_category": "Image Generation"
   },
   "ModelSamplingAuraFlow": {
     "input": {
       "required": {
-        "model": [
-          "MODEL"
-        ],
+        "model": ["MODEL"],
         "shift": [
           "FLOAT",
           {
@@ -1005,10 +777,7 @@
       },
       "optional": {
         "sampling": [
-          [
-            "flow",
-            "img_to_img_velocity"
-          ],
+          ["flow", "img_to_img_velocity"],
           {
             "default": "flow",
             "advanced": true
@@ -1017,24 +786,13 @@
       }
     },
     "input_order": {
-      "required": [
-        "model",
-        "shift"
-      ],
-      "optional": [
-        "sampling"
-      ]
+      "required": ["model", "shift"],
+      "optional": ["sampling"]
     },
     "is_input_list": false,
-    "output": [
-      "MODEL"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "MODEL"
-    ],
+    "output": ["MODEL"],
+    "output_is_list": [false],
+    "output_name": ["MODEL"],
     "name": "ModelSamplingAuraFlow",
     "display_name": "ModelSamplingAuraFlow",
     "description": "",
@@ -1047,9 +805,7 @@
   "ModelSamplingSD3": {
     "input": {
       "required": {
-        "model": [
-          "MODEL"
-        ],
+        "model": ["MODEL"],
         "shift": [
           "FLOAT",
           {
@@ -1062,21 +818,12 @@
       }
     },
     "input_order": {
-      "required": [
-        "model",
-        "shift"
-      ]
+      "required": ["model", "shift"]
     },
     "is_input_list": false,
-    "output": [
-      "MODEL"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "MODEL"
-    ],
+    "output": ["MODEL"],
+    "output_is_list": [false],
+    "output_name": ["MODEL"],
     "name": "ModelSamplingSD3",
     "display_name": "ModelSamplingSD3",
     "description": "",
@@ -1109,25 +856,13 @@
       }
     },
     "input_order": {
-      "required": [
-        "images",
-        "filename_prefix"
-      ],
-      "hidden": [
-        "prompt",
-        "extra_pnginfo"
-      ]
+      "required": ["images", "filename_prefix"],
+      "hidden": ["prompt", "extra_pnginfo"]
     },
     "is_input_list": false,
-    "output": [
-      "IMAGE"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "images"
-    ],
+    "output": ["IMAGE"],
+    "output_is_list": [false],
+    "output_name": ["images"],
     "name": "SaveImage",
     "display_name": "Save Image",
     "description": "Saves the input images to your ComfyUI output directory.",
@@ -1672,41 +1407,20 @@
         ]
       },
       "hidden": {
-        "prompt": [
-          "PROMPT"
-        ],
-        "extra_pnginfo": [
-          "EXTRA_PNGINFO"
-        ]
+        "prompt": ["PROMPT"],
+        "extra_pnginfo": ["EXTRA_PNGINFO"]
       }
     },
     "input_order": {
-      "required": [
-        "video",
-        "filename_prefix",
-        "format"
-      ],
-      "optional": [
-        "codec"
-      ],
-      "hidden": [
-        "prompt",
-        "extra_pnginfo"
-      ]
+      "required": ["video", "filename_prefix", "format"],
+      "optional": ["codec"],
+      "hidden": ["prompt", "extra_pnginfo"]
     },
     "is_input_list": false,
-    "output": [
-      "VIDEO"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "video"
-    ],
-    "output_tooltips": [
-      "The input video, unchanged."
-    ],
+    "output": ["VIDEO"],
+    "output_is_list": [false],
+    "output_name": ["video"],
+    "output_tooltips": ["The input video, unchanged."],
     "output_matchtypes": null,
     "name": "SaveVideo",
     "display_name": "Save Video",
@@ -1719,25 +1433,16 @@
     "dev_only": false,
     "api_node": false,
     "price_badge": null,
-    "search_aliases": [
-      "export video"
-    ],
+    "search_aliases": ["export video"],
     "essentials_category": "Basics",
     "has_intermediate_output": false
   },
   "UNETLoader": {
     "input": {
       "required": {
-        "unet_name": [
-          []
-        ],
+        "unet_name": [[]],
         "weight_dtype": [
-          [
-            "default",
-            "fp8_e4m3fn",
-            "fp8_e4m3fn_fast",
-            "fp8_e5m2"
-          ],
+          ["default", "fp8_e4m3fn", "fp8_e4m3fn_fast", "fp8_e5m2"],
           {
             "advanced": true
           }
@@ -1745,21 +1450,12 @@
       }
     },
     "input_order": {
-      "required": [
-        "unet_name",
-        "weight_dtype"
-      ]
+      "required": ["unet_name", "weight_dtype"]
     },
     "is_input_list": false,
-    "output": [
-      "MODEL"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "MODEL"
-    ],
+    "output": ["MODEL"],
+    "output_is_list": [false],
+    "output_name": ["MODEL"],
     "name": "UNETLoader",
     "display_name": "Load Diffusion Model",
     "description": "",
@@ -1787,21 +1483,12 @@
       }
     },
     "input_order": {
-      "required": [
-        "samples",
-        "vae"
-      ]
+      "required": ["samples", "vae"]
     },
     "is_input_list": false,
-    "output": [
-      "IMAGE"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "IMAGE"
-    ],
+    "output": ["IMAGE"],
+    "output_is_list": [false],
+    "output_name": ["IMAGE"],
     "name": "VAEDecode",
     "display_name": "VAE Decode",
     "description": "Decodes latent images back into pixel space images.",
@@ -1809,43 +1496,23 @@
     "category": "model/latent",
     "output_node": false,
     "has_intermediate_output": false,
-    "output_tooltips": [
-      "The decoded image."
-    ],
-    "search_aliases": [
-      "decode",
-      "decode latent",
-      "latent to image",
-      "render latent"
-    ]
+    "output_tooltips": ["The decoded image."],
+    "search_aliases": ["decode", "decode latent", "latent to image", "render latent"]
   },
   "VAEEncode": {
     "input": {
       "required": {
-        "pixels": [
-          "IMAGE"
-        ],
-        "vae": [
-          "VAE"
-        ]
+        "pixels": ["IMAGE"],
+        "vae": ["VAE"]
       }
     },
     "input_order": {
-      "required": [
-        "pixels",
-        "vae"
-      ]
+      "required": ["pixels", "vae"]
     },
     "is_input_list": false,
-    "output": [
-      "LATENT"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "LATENT"
-    ],
+    "output": ["LATENT"],
+    "output_is_list": [false],
+    "output_name": ["LATENT"],
     "name": "VAEEncode",
     "display_name": "VAE Encode",
     "description": "",
@@ -1853,37 +1520,21 @@
     "category": "model/latent",
     "output_node": false,
     "has_intermediate_output": false,
-    "search_aliases": [
-      "encode",
-      "encode image",
-      "image to latent"
-    ]
+    "search_aliases": ["encode", "encode image", "image to latent"]
   },
   "VAELoader": {
     "input": {
       "required": {
-        "vae_name": [
-          [
-            "pixel_space"
-          ]
-        ]
+        "vae_name": [["pixel_space"]]
       }
     },
     "input_order": {
-      "required": [
-        "vae_name"
-      ]
+      "required": ["vae_name"]
     },
     "is_input_list": false,
-    "output": [
-      "VAE"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "VAE"
-    ],
+    "output": ["VAE"],
+    "output_is_list": [false],
+    "output_name": ["VAE"],
     "name": "VAELoader",
     "display_name": "Load VAE",
     "description": "",
@@ -1896,10 +1547,7 @@
   "Wan22ImageToVideoLatent": {
     "input": {
       "required": {
-        "vae": [
-          "VAE",
-          {}
-        ],
+        "vae": ["VAE", {}],
         "width": [
           "INT",
           {
@@ -1937,37 +1585,18 @@
         ]
       },
       "optional": {
-        "start_image": [
-          "IMAGE",
-          {}
-        ]
+        "start_image": ["IMAGE", {}]
       }
     },
     "input_order": {
-      "required": [
-        "vae",
-        "width",
-        "height",
-        "length",
-        "batch_size"
-      ],
-      "optional": [
-        "start_image"
-      ]
+      "required": ["vae", "width", "height", "length", "batch_size"],
+      "optional": ["start_image"]
     },
     "is_input_list": false,
-    "output": [
-      "LATENT"
-    ],
-    "output_is_list": [
-      false
-    ],
-    "output_name": [
-      "LATENT"
-    ],
-    "output_tooltips": [
-      null
-    ],
+    "output": ["LATENT"],
+    "output_is_list": [false],
+    "output_name": ["LATENT"],
+    "output_tooltips": [null],
     "output_matchtypes": null,
     "name": "Wan22ImageToVideoLatent",
     "display_name": null,

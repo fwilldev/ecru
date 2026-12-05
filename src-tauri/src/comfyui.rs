@@ -84,8 +84,9 @@ pub fn check_template(def: &Value, graph: &Value) -> Vec<String> {
     let mut errs = Vec::new();
     match format_of(graph) {
         Format::Api => {}
-        Format::Ui => errs
-            .push("graph is the editor format; export it with File → Export (API)".to_owned()),
+        Format::Ui => {
+            errs.push("graph is the editor format; export it with File → Export (API)".to_owned())
+        }
         Format::Invalid(e) => errs.push(format!("graph: {e}")),
     }
     if !errs.is_empty() {
@@ -1514,7 +1515,8 @@ mod tests {
     fn a_real_comfyui_0_47_object_info_types_every_template() {
         // Trimmed /object_info of a real ComfyUI 0.47.0 (one SD 1.5 checkpoint installed).
         let text =
-            std::fs::read_to_string(repo().join("fixtures/raw/object_info-comfyui-0.47.json")).unwrap();
+            std::fs::read_to_string(repo().join("fixtures/raw/object_info-comfyui-0.47.json"))
+                .unwrap();
         let info: Value = serde_json::from_str(&text).unwrap();
         let (list, _) = load_templates(&repo());
         for t in &list {
@@ -1523,7 +1525,10 @@ mod tests {
         }
         let sd = entry(list.iter().find(|t| t.id == "sd15-t2i").unwrap(), &info);
         let props = &sd.schema.unwrap()["properties"];
-        assert_eq!(props["ckpt_name"]["enum"], json!(["v1-5-pruned-emaonly-fp16.safetensors"]));
+        assert_eq!(
+            props["ckpt_name"]["enum"],
+            json!(["v1-5-pruned-emaonly-fp16.safetensors"])
+        );
         assert!(props["sampler_name"]["enum"].as_array().unwrap().len() > 10);
         assert_eq!(props["steps"]["maximum"], 100);
         let wan = entry(list.iter().find(|t| t.id == "wan22-5b-t2v").unwrap(), &info);
@@ -1533,5 +1538,4 @@ mod tests {
             "no Wan files on that server"
         );
     }
-
 }
