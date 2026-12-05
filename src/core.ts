@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { CatalogEntry, Override } from "./catalog/schema";
 import type { FetchResult } from "./catalog/source";
@@ -265,3 +265,130 @@ const MEDIA_BASE = /Windows/.test(globalThis.navigator?.userAgent ?? "")
   ? "http://media.localhost"
   : "media://localhost";
 export const mediaUrl = (kind: "asset" | "preview", id: string) => `${MEDIA_BASE}/${kind}/${id}`;
+
+/* Prompt AI (Phase 5): shapes mirror src-tauri/src/llm.rs. Keys stay in the core. */
+
+export interface LlmProvider {
+  id: string;
+  name: string;
+  baseUrl: string;
+  defaultModel: string | null;
+  keyEnv: string | null;
+  /** True when no key is needed or one is stored. */
+  keySet: boolean;
+  local: boolean;
+  custom: boolean;
+}
+
+export interface LlmModel {
+  id: string;
+  name: string;
+  vision: boolean | null;
+}
+
+export type LlmPart = { type: "text"; text: string } | { type: "image"; assetId: string };
+
+export interface LlmMessage {
+  role: "system" | "user" | "assistant";
+  content: string | LlmPart[];
+}
+
+export interface LlmChat {
+  id: string;
+  providerId: string;
+  model: string;
+  messages: LlmMessage[];
+  task?: string;
+  maxTokens?: number;
+}
+
+export type LlmEvent =
+  | { type: "delta"; text: string }
+  | { type: "done"; finishReason: string | null; cancelled: boolean }
+  | { type: "error"; message: string };
+
+export interface LlmTaskChoice {
+  task: string;
+  providerId: string;
+  model: string;
+}
+
+export const llmProviders = () => invoke<LlmProvider[]>("llm_providers");
+export const llmModels = (providerId: string, force = false) =>
+  invoke<LlmModel[]>("llm_models", { providerId, force });
+export function llmChat(req: LlmChat, onEvent: (e: LlmEvent) => void) {
+  const channel = new Channel<LlmEvent>();
+  channel.onmessage = onEvent;
+  return invoke<null>("llm_chat", { req, onEvent: channel });
+}
+export const llmCancel = (id: string) => invoke<null>("llm_cancel", { id });
+export const llmEndpointAdd = (name: string, baseUrl: string) =>
+  invoke<string>("llm_endpoint_add", { name, baseUrl });
+export const llmEndpointDelete = (id: string) => invoke<null>("llm_endpoint_delete", { id });
+export const llmVisionSet = (providerId: string, model: string, vision: boolean) =>
+  invoke<null>("llm_vision_set", { providerId, model, vision });
+export const llmTasksGet = () => invoke<LlmTaskChoice[]>("llm_tasks_get");
+export const llmTaskSet = (task: string, providerId: string, model: string) =>
+  invoke<null>("llm_task_set", { task, providerId, model });
+export const promptOverridesGet = () => invoke<Record<string, string>>("prompt_overrides_get");
+export const promptOverrideSet = (promptId: string, text: string | null) =>
+  invoke<null>("prompt_override_set", { promptId, text });
+
+/* Presets (router snippets), references, characters. */
+
+export interface Snippet {
+  name: string;
+  text: string;
+  description: string;
+  updated_at: number;
+}
+
+export type ReferenceKind =
+  "character" | "style" | "product" | "environment" | "composition" | "brand";
+
+export interface Reference {
+  id: string;
+  name: string;
+  kind: ReferenceKind;
+  description: string;
+  tags: string;
+  created_at: number;
+  updated_at: number;
+  /** Router assets in order, each with its role (`front`, `face`, …). */
+  assets: (RouterAsset & { role: string | null })[];
+}
+
+export interface CharacterImage {
+  view: string;
+  assetId: string;
+}
+
+export interface Character {
+  id: string;
+  name: string;
+  refName: string;
+  description: string;
+  images: CharacterImage[];
+  updatedAt: string;
+}
+
+export const snippetsList = () => invoke<Snippet[]>("snippets_list");
+export const snippetSave = (name: string, text: string, description: string) =>
+  invoke<Snippet>("snippet_save", { name, text, description });
+export const snippetDelete = (name: string) => invoke<null>("snippet_delete", { name });
+export const referencesList = () => invoke<Reference[]>("references_list");
+export const referenceSave = (
+  name: string,
+  kind: ReferenceKind,
+  description: string,
+  images: { assetId: string; role: string | null }[],
+) => invoke<Reference>("reference_save", { name, kind, description, images });
+export const referenceDelete = (name: string) => invoke<null>("reference_delete", { name });
+export const charactersList = () => invoke<Character[]>("characters_list");
+export const characterSave = (req: {
+  id: string | null;
+  name: string;
+  description: string;
+  images: CharacterImage[];
+}) => invoke<Character>("character_save", { req });
+export const characterDelete = (id: string) => invoke<null>("character_delete", { id });

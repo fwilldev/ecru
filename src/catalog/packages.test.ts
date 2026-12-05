@@ -352,7 +352,7 @@ describe("lazy model prices (catalog.ts price hook)", () => {
     const m = priced && toCatalogModel("openrouter", priced);
     if (!m) throw new Error("no price");
     expect(m.pricing?.variantFields.sort()).toEqual(["quality", "resolution"]);
-    expect(estimateCost(m, { quality: "low", resolution: "1K" })?.totalUsd).toBe(0.008);
+    expect(estimateCost(m, { quality: "low", resolution: "1K" })?.totalUsd).toBe(0.0075);
     expect(estimateCost(m, { quality: "high", resolution: "2K" })?.totalUsd).toBe(0.03);
     expect(m.priceHint).toEqual({ unit: "image", usd: 0.0075 });
   });

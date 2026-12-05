@@ -1,19 +1,16 @@
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   CircleAlert,
   Check,
   Clapperboard,
   Image as ImageIcon,
-  ListVideo,
   Minus,
   PanelLeftClose,
   Plus,
   PlugZap,
   RotateCcw,
-  ScanText,
-  Sparkles,
-  WandSparkles,
+  Settings2,
   X,
 } from "lucide-react";
 import type { Task } from "../../catalog/types";
@@ -29,6 +26,7 @@ import {
   ScrollArea,
   Section,
   Segmented,
+  Select,
   Slider,
   Textarea,
   Tooltip,
@@ -37,14 +35,11 @@ import {
   type ModelOption,
 } from "../../components";
 import { ASSET_MIME, mediaOf } from "../../data/assets";
-import {
-  CAMERA_PRESETS,
-  FILTER_PRESETS,
-  PROVIDERS,
-  STYLE_PRESETS,
-  offerKey,
-} from "../../data/catalog";
-import { SAMPLE_LORAS, describe, enhance, shotList, stream } from "../../data/prompt-ai";
+import { PROVIDERS, offerKey } from "../../data/catalog";
+import { SAMPLE_LORAS } from "../../data/prompt-ai";
+import { cameraValue, groupPresets, type Preset } from "../../presets/presets";
+import { AiSwitcher, useComposerAi } from "../prompt-ai/ComposerAi";
+import { openReferences } from "../references/tab";
 import {
   actions,
   blockerOf,
@@ -54,12 +49,12 @@ import {
   findAsset,
   getState,
   offersFor,
+  presetsOf,
   slotsOf,
   tasksFor,
   useStudio,
   type Slot,
 } from "../../data/store";
-import type { TKey } from "../../i18n";
 import { navigate } from "../../shell/routes";
 import { useShortcut } from "../../shortcuts/registry";
 import { Advanced, Controls } from "./controls";
@@ -82,9 +77,15 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
   const model = catalog.find((m) => offerKey(m) === c.offer);
   const slots = slotsOf(model, c.task);
   const blocker = useStudio(blockerOf);
-  const [aiBusy, setAiBusy] = useState<string | null>(null);
-  const cancel = useRef<() => void>(undefined);
-  useEffect(() => () => cancel.current?.(), []);
+  const presets = groupPresets(useStudio(presetsOf));
+  const characters = useStudio((s) => s.characters);
+  const ai = useComposerAi({
+    prompt: c.prompt,
+    modality: c.modality,
+    model,
+    slotIds: c.slots,
+    onPrompt: (prompt) => actions.composer({ prompt }),
+  });
 
   const options: ModelOption[] = (() => {
     const offers = offersFor(catalog, c.modality, c.task);
@@ -128,25 +129,6 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
       ? quote.usd
       : null;
   const filled = slots.filter((_, i) => c.slots[i]).length;
-
-  const runAi = (kind: "enhance" | "describe" | "shots") => {
-    if (aiBusy) return;
-    let text: string;
-    if (kind === "describe") {
-      const id = c.slots.find((x) => x && findAsset(x)?.kind === "image");
-      if (!id) {
-        toast({ tone: "warn", title: t("promptAi.needImage") });
-        return;
-      }
-      text = describe(findAsset(id));
-    } else text = kind === "enhance" ? enhance(c.prompt) : shotList(c.prompt);
-    setAiBusy(kind);
-    cancel.current = stream(
-      text,
-      (prompt) => actions.composer({ prompt }),
-      () => setAiBusy(null),
-    );
-  };
 
   const catalogFailed =
     scenario === "catalogError" || (isLive && catalogState === "error" && !catalog.length);
@@ -251,61 +233,40 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
           />
         </Section>
 
-        <Section
-          label={t("composer.prompt")}
-          aux={
-            <Tooltip content={t("promptAi.modelHint")}>
-              <span className="prompt-llm t-mono" tabIndex={0}>
-                <Sparkles aria-hidden />
-                {t("promptAi.model")}
-              </span>
-            </Tooltip>
-          }
-        >
+        <Section label={t("composer.prompt")} aux={<AiSwitcher task="enhance" />}>
           <Textarea
             className="prompt-box"
             aria-label={t("composer.prompt")}
             placeholder={t("composer.promptPlaceholder")}
             value={c.prompt}
             maxLength={MAX_PROMPT}
-            readOnly={!!aiBusy}
+            readOnly={ai.busy}
             onChange={(e) => actions.composer({ prompt: e.target.value })}
             footer={
               <>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<WandSparkles />}
-                  loading={aiBusy === "enhance"}
-                  onClick={() => runAi("enhance")}
-                >
-                  {t("promptAi.enhance")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<ScanText />}
-                  loading={aiBusy === "describe"}
-                  onClick={() => runAi("describe")}
-                >
-                  {t("promptAi.describe")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={<ListVideo />}
-                  loading={aiBusy === "shots"}
-                  onClick={() => runAi("shots")}
-                >
-                  {t("promptAi.shots")}
-                </Button>
+                {ai.buttons}
                 <span className="count t-mono">
                   {t("composer.charCount", { n: c.prompt.length, max: MAX_PROMPT })}
                 </span>
               </>
             }
           />
+          {ai.panel}
         </Section>
+
+        {characters.length > 0 && (
+          <Section label={t("composer.character")}>
+            <Select
+              aria-label={t("composer.character")}
+              value={c.character ?? "none"}
+              onValueChange={(id) => actions.useCharacter(id === "none" ? undefined : id)}
+              options={[
+                { value: "none", label: t("composer.noCharacter") },
+                ...characters.map((ch) => ({ value: ch.id, label: ch.name })),
+              ]}
+            />
+          </Section>
+        )}
 
         {slots.length > 0 && (
           <Section
@@ -451,16 +412,31 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
           </Section>
         )}
 
-        <Section collapsible label={t("composer.presets")}>
+        <Section
+          collapsible
+          label={t("composer.presets")}
+          aux={
+            <IconButton
+              size="sm"
+              label={t("presets.manage")}
+              icon={<Settings2 />}
+              onClick={() => openReferences("presets")}
+            />
+          }
+        >
           {c.modality === "video" && (
             <PresetGroup
               label={t("presets.camera")}
-              group="camera"
-              ids={CAMERA_PRESETS}
+              presets={presets.camera}
               value={c.camera}
               onChange={(camera) => actions.composer({ camera })}
               hint={
-                model?.controls.some((x) => x.kind === "camera" && x.field)
+                model &&
+                c.camera &&
+                cameraValue(
+                  model,
+                  presets.camera.find((p) => p.name === c.camera) ?? { name: c.camera },
+                )
                   ? t("presets.cameraField")
                   : undefined
               }
@@ -468,15 +444,13 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
           )}
           <PresetGroup
             label={t("presets.filter")}
-            group="filter"
-            ids={FILTER_PRESETS}
+            presets={presets.filter}
             value={c.filter}
             onChange={(filter) => actions.composer({ filter })}
           />
           <PresetGroup
             label={t("presets.style")}
-            group="style"
-            ids={STYLE_PRESETS}
+            presets={presets.style}
             value={c.style}
             onChange={(style) => actions.composer({ style })}
           />
@@ -625,15 +599,13 @@ function CollapseButton({ onClick }: { onClick: () => void }) {
 
 function PresetGroup({
   label,
-  group,
-  ids,
+  presets,
   value,
   onChange,
   hint,
 }: {
   label: string;
-  group: string;
-  ids: string[];
+  presets: Preset[];
   value?: string;
   onChange: (v: string | undefined) => void;
   hint?: string;
@@ -646,16 +618,18 @@ function PresetGroup({
         {hint && <span className="t-mono fg-3">{hint}</span>}
       </div>
       <div className="chips" role="group" aria-label={label}>
-        {ids.map((id) => (
-          <button
-            key={id}
-            type="button"
-            className="chip"
-            aria-pressed={value === id}
-            onClick={() => onChange(value === id ? undefined : id)}
-          >
-            {t(`presets.${group}s.${id}` as TKey)}
-          </button>
+        {presets.length === 0 && <span className="t-meta fg-3">{t("presets.noneInGroup")}</span>}
+        {presets.map((p) => (
+          <Tooltip key={p.name} content={p.text}>
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={value === p.name}
+              onClick={() => onChange(value === p.name ? undefined : p.name)}
+            >
+              {p.label}
+            </button>
+          </Tooltip>
         ))}
       </div>
     </div>

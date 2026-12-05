@@ -1,0 +1,305 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ArrowLeft, Check, RefreshCw, UserRoundPlus, Wand2, X } from "lucide-react";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  PanelHeader,
+  ScrollArea,
+  Select,
+  toast,
+} from "../../components";
+import { characterDelete, characterSave, type Character } from "../../core";
+import { formatUsd } from "../../catalog/price";
+import type { CatalogModel } from "../../catalog/types";
+import { PROVIDERS, offerKey } from "../../data/catalog";
+import { actions, budgetLeft, catalogOf, getState, live, useStudio } from "../../data/store";
+import type { Asset } from "../../data/assets";
+import {
+  VIEWS,
+  anchorsFor,
+  characterModels,
+  portraitModels,
+  viewPrompt,
+  type View,
+} from "../../characters/characters";
+import { runStep, stepEstimate, type Step } from "../../characters/studio";
+import { DeleteButton } from "./ReferencesPage";
+import { Thumb, thumbOf } from "./common";
+
+const fail = (title: string) => (err: unknown) =>
+  toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
+
+export function CharactersTab({
+  onNew,
+  onOpen,
+}: {
+  onNew: () => void;
+  onOpen: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const characters = useStudio((s) => s.characters);
+  if (!characters.length)
+    return (
+      <EmptyState
+        icon={<UserRoundPlus />}
+        title={t("characters.emptyTitle")}
+        body={t("characters.emptyBody")}
+        actions={
+          <Button variant="primary" icon={<UserRoundPlus />} onClick={onNew}>
+            {t("characters.new")}
+          </Button>
+        }
+      />
+    );
+  return (
+    <div className="char-grid">
+      {characters.map((c) => {
+        const face = c.images.find((i) => i.view === "face") ?? c.images[0];
+        return (
+          <button key={c.id} type="button" className="char-card" onClick={() => onOpen(c.id)}>
+            {face ? <Thumb id={face.assetId} /> : <span className="ref-thumb ref-thumb-missing" />}
+            <span className="t-strong">{c.name}</span>
+            <span className="t-mono fg-3 t-meta">
+              {t("characters.viewCount", { count: c.images.length })}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Model choice with provider, price and the "suitable for characters" mark. */
+export function ModelChoice({
+  models,
+  value,
+  onChange,
+  suitable,
+  label,
+}: {
+  models: CatalogModel[];
+  value: CatalogModel | undefined;
+  onChange: (m: CatalogModel) => void;
+  suitable?: (m: CatalogModel) => boolean;
+  label: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Select
+      aria-label={label}
+      value={value ? offerKey(value) : undefined}
+      placeholder={t("characters.noModel")}
+      onValueChange={(k) => {
+        const m = models.find((x) => offerKey(x) === k);
+        if (m) onChange(m);
+      }}
+      options={models.map((m) => ({
+        value: offerKey(m),
+        label: (
+          <span className="char-model-opt">
+            {m.name}
+            <span className="fg-3 t-mono">
+              {PROVIDERS[m.provider] ?? m.provider}
+              {m.priceHint ? ` · ${formatUsd(m.priceHint.usd)}` : ""}
+            </span>
+            {suitable?.(m) && <Badge tone="ok">{t("characters.suitable")}</Badge>}
+          </span>
+        ),
+      }))}
+    />
+  );
+}
+
+/** Estimate line plus a budget check, as in the Composer. */
+export function CostLine({ step }: { step: Step | null }) {
+  const { t } = useTranslation();
+  const left = useStudio(budgetLeft);
+  const est = step ? stepEstimate(step) : null;
+  const over = est && left !== null && est.totalUsd > left + 1e-9;
+  return (
+    <span className={over ? "t-mono t-meta err-text" : "t-mono t-meta fg-2"}>
+      {est
+        ? t(over ? "characters.overBudget" : "characters.cost", { price: formatUsd(est.totalUsd) })
+        : t("composer.noPrice")}
+    </span>
+  );
+}
+
+export const overBudget = (step: Step) => {
+  const est = stepEstimate(step);
+  const left = budgetLeft(getState());
+  return !!est && left !== null && est.totalUsd > left + 1e-9;
+};
+
+export function CharacterDetail({ id, onBack }: { id: string; onBack: () => void }) {
+  const { t } = useTranslation();
+  const ch = useStudio((s) => s.characters.find((c) => c.id === id));
+  const catalog = useStudio(catalogOf);
+  const editModels = characterModels(catalog);
+  const faceModels = portraitModels(catalog);
+  const [model, setModel] = useState<CatalogModel | undefined>(editModels[0]?.model);
+  const [faceModel, setFaceModel] = useState<CatalogModel | undefined>(faceModels[0]);
+  const [busy, setBusy] = useState<View | null>(null);
+  const [pending, setPending] = useState<{ view: View; asset: Asset } | null>(null);
+
+  if (!ch)
+    return (
+      <div className="page">
+        <PanelHeader title={t("characters.title")} />
+        <EmptyState
+          icon={<UserRoundPlus />}
+          title={t("characters.missing")}
+          actions={<Button onClick={onBack}>{t("characters.back")}</Button>}
+        />
+      </div>
+    );
+
+  const stepFor = (view: View): Step | null => {
+    const m = view === "face" ? faceModel : model;
+    return m
+      ? {
+          view,
+          model: m,
+          prompt: viewPrompt(view, ch.description),
+          refs: anchorsFor(view, ch.images),
+          count: 1,
+        }
+      : null;
+  };
+
+  const regenerate = (view: View) => {
+    const step = stepFor(view);
+    if (!step || busy) return;
+    if (overBudget(step)) {
+      toast({ tone: "warn", title: t("composer.blocker.budget") });
+      return;
+    }
+    setBusy(view);
+    runStep(step)
+      .then(
+        (made) => {
+          if (made[0]) setPending({ view, asset: made[0] });
+        },
+        fail(t("characters.generateFailed")),
+      )
+      .finally(() => setBusy(null));
+  };
+
+  const keep = (c: Character, view: View, assetId: string) =>
+    characterSave({
+      id: c.id,
+      name: c.name,
+      description: c.description,
+      images: [...c.images.filter((i) => i.view !== view), { view, assetId }],
+    })
+      .then(() => live.loadReferences())
+      .then(() => setPending(null), fail(t("characters.saveFailed")));
+
+  return (
+    <div className="page">
+      <PanelHeader
+        title={ch.name}
+        actions={
+          <>
+            <Button size="sm" variant="ghost" icon={<ArrowLeft />} onClick={onBack}>
+              {t("characters.back")}
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              icon={<Wand2 />}
+              onClick={() => actions.useCharacterNow(ch.id)}
+            >
+              {t("characters.useInComposer")}
+            </Button>
+            <DeleteButton
+              label={t("characters.delete")}
+              confirm={t("characters.deleteConfirm", { name: ch.name })}
+              onConfirm={() =>
+                characterDelete(ch.id)
+                  .then(() => live.loadReferences())
+                  .then(onBack, fail(t("characters.saveFailed")))
+              }
+            />
+          </>
+        }
+      />
+      <ScrollArea className="page-body">
+        <div className="refs-col">
+          <p className="fg-2 char-desc">{ch.description}</p>
+          <div className="char-models">
+            <label className="t-label">{t("characters.portraitModel")}</label>
+            <ModelChoice
+              label={t("characters.portraitModel")}
+              models={faceModels}
+              value={faceModel}
+              onChange={setFaceModel}
+            />
+            <label className="t-label">{t("characters.editModel")}</label>
+            <ModelChoice
+              label={t("characters.editModel")}
+              models={editModels.map((x) => x.model)}
+              suitable={(m) => !!editModels.find((x) => x.model === m)?.suitable}
+              value={model}
+              onChange={setModel}
+            />
+          </div>
+          <div className="char-views">
+            {VIEWS.map((view) => {
+              const img = ch.images.find((i) => i.view === view);
+              const step = stepFor(view);
+              return (
+                <div key={view} className="char-view">
+                  {pending?.view === view ? (
+                    <figure className="ref-thumb is-pending">
+                      <img src={thumbOf(pending.asset.id)} alt="" />
+                    </figure>
+                  ) : img ? (
+                    <Thumb id={img.assetId} />
+                  ) : (
+                    <span className="ref-thumb ref-thumb-missing" />
+                  )}
+                  <span className="t-label">{t(`views.${view}`)}</span>
+                  {pending?.view === view ? (
+                    <div className="char-view-actions">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        icon={<Check />}
+                        onClick={() => keep(ch, view, pending.asset.id)}
+                      >
+                        {t("characters.keep")}
+                      </Button>
+                      <Button size="sm" icon={<X />} onClick={() => setPending(null)}>
+                        {t("characters.discard")}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="char-view-actions">
+                      <Button
+                        size="sm"
+                        icon={<RefreshCw />}
+                        loading={busy === view}
+                        disabled={
+                          !step ||
+                          (busy !== null && busy !== view) ||
+                          (view !== "face" && !anchorsFor(view, ch.images).length)
+                        }
+                        onClick={() => regenerate(view)}
+                      >
+                        {t(img ? "characters.regenerate" : "characters.generate")}
+                      </Button>
+                      <CostLine step={step} />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </ScrollArea>
+    </div>
+  );
+}

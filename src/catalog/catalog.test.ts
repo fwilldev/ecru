@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findOffer } from "../data/catalog";
 import { buildInput, defaultValues, type ComposeRequest } from "./input";
-import { estimateCost } from "./price";
+import { estimateCost, formatUsd } from "./price";
 import type { CatalogModel } from "./types";
 
 const offer = (key: string) => findOffer(key) as CatalogModel;
@@ -35,12 +35,22 @@ describe("controls to input", () => {
   it("puts a field-less camera preset and snippets into the prompt, a mapped one into its field", () => {
     const wan = offer("spicyapi:wan-2.5");
     expect(
-      buildInput(wan, req({ prompt: "Go", camera: "orbit", snippets: ["neo_noir"] })).prompt,
-    ).toBe("Go {{snippet:orbit}} {{snippet:neo_noir}}");
+      buildInput(wan, req({ prompt: "Go", camera: "camera_orbit", snippets: ["style_neo_noir"] }))
+        .prompt,
+    ).toBe("Go {{snippet:camera_orbit}} {{snippet:style_neo_noir}}");
     const kling = offer("spicyapi:kling-2.5-turbo-pro");
-    const input = buildInput(kling, req({ prompt: "Go", camera: "orbit" }));
+    const input = buildInput(kling, req({ prompt: "Go", camera: "camera_orbit" }));
     expect(input.prompt).toBe("Go");
     expect(input.camera_control).toBe("orbit");
+    // A preset the model's camera field does not know stays a snippet; the field is not set.
+    const own = buildInput(kling, req({ prompt: "Go", camera: "camera_tracking" }));
+    expect(own.prompt).toBe("Go {{snippet:camera_tracking}}");
+    expect(own.camera_control).toBeUndefined();
+    // Models without any camera control still get the preset as text.
+    const seedream = offer("spicyapi:seedream-4");
+    expect(buildInput(seedream, req({ prompt: "Go", camera: "camera_orbit" })).prompt).toBe(
+      "Go {{snippet:camera_orbit}}",
+    );
   });
 
   it("writes media as asset placeholders, single value when the slot takes one", () => {
@@ -110,6 +120,21 @@ describe("cost estimate", () => {
   it("prices images per image and avoids float noise", () => {
     expect(estimateCost(offer("spicyapi:seedream-4"), {}, 3)?.totalUsd).toBe(0.09);
     expect(estimateCost(offer("nanogpt:flux-kontext/pro"), {}, 3)?.totalUsd).toBe(0.135);
+  });
+
+  it("rounds to 0.0001 USD and shows small prices with up to four digits", () => {
+    const m = {
+      ...offer("spicyapi:seedream-4"),
+      priceHint: { unit: "image" as const, usd: 0.0075 },
+    };
+    expect(estimateCost(m, {}, 1)?.totalUsd).toBe(0.0075);
+    expect(estimateCost(m, {}, 3)?.totalUsd).toBe(0.0225);
+    expect(
+      estimateCost({ ...m, priceHint: { unit: "image", usd: 0.00012345 } }, {})?.totalUsd,
+    ).toBe(0.0001);
+    expect(formatUsd(0.0075)).toBe("$0.0075");
+    expect(formatUsd(0.007)).toBe("$0.007");
+    expect(formatUsd(1.5)).toBe("$1.50");
   });
 
   it("returns null without a price hint", () => {

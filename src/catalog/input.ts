@@ -1,3 +1,4 @@
+import { cameraValue } from "../presets/presets";
 import type { CatalogModel, Control, ImageRole, MediaSlot } from "./types";
 
 export type Values = Record<string, string | number | boolean | undefined>;
@@ -6,9 +7,9 @@ export interface ComposeRequest {
   prompt: string;
   /** Control and Advanced values keyed by the model's field name. */
   values: Values;
-  /** Camera preset id; becomes a field value or a prompt snippet. */
+  /** Camera preset (snippet name): the model's camera field when a value matches, else a prompt snippet. */
   camera?: string;
-  /** Filter and style preset ids, appended as router snippets. */
+  /** Filter and style presets (snippet names), appended as router snippets. */
   snippets: string[];
   /** `field` picks the slot; without it the first slot offering the role (or the first slot) is used. */
   images: { assetId: string; role: ImageRole; field?: string }[];
@@ -78,16 +79,16 @@ function putMedia(
 /** Builds the `input` object for `POST /v1/jobs` from the generic composer state. */
 export function buildInput(model: CatalogModel, req: ComposeRequest): Record<string, unknown> {
   const input: Record<string, unknown> = {};
-  const camera = model.controls.find((c) => c.kind === "camera");
+  const cam = req.camera ? cameraValue(model, { name: req.camera }) : null;
   const parts = [req.prompt.trim()];
-  if (req.camera && camera && !camera.field) parts.push(snippetRef(req.camera));
+  if (req.camera && !cam) parts.push(snippetRef(req.camera));
   parts.push(...req.snippets.map(snippetRef));
   const promptField = model.promptField === undefined ? "prompt" : model.promptField;
   if (promptField) input[promptField] = parts.filter(Boolean).join(" ");
 
   for (const c of model.controls) {
     if (!c.field) continue;
-    const v = c.kind === "camera" ? req.camera : (req.values[c.field] ?? controlDefault(c));
+    const v = c.kind === "camera" ? cam?.value : (req.values[c.field] ?? controlDefault(c));
     if (v === undefined || v === "") continue;
     input[c.field] = c.kind === "seed" ? Number(v) : v;
   }

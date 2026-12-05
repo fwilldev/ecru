@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Layers, UserSquare, Wrench } from "lucide-react";
+import { Layers, Wrench } from "lucide-react";
 import { Button, EmptyState, PanelHeader } from "../components";
 import { navigate } from "./routes";
 
@@ -48,20 +48,6 @@ export function ToolsPage() {
   );
 }
 
-export function ReferencesPage() {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t("nav.references")}
-      icon={<UserSquare />}
-      empty={t("references.emptyTitle")}
-      body={t("references.emptyBody")}
-      action={t("common.openLibrary")}
-      onAction={() => navigate("library")}
-    />
-  );
-}
-
 export function LorasPage() {
   const { t } = useTranslation();
   return (
@@ -75,3 +61,5 @@ export function LorasPage() {
     />
   );
 }
+
+export { ReferencesPage } from "../features/references/ReferencesPage";

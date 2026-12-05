@@ -9,6 +9,7 @@ import {
   assetsDelete,
   assetsRate,
   budgetsGet,
+  charactersList,
   jobCancel,
   jobPreflight,
   jobRetry,
@@ -18,16 +19,24 @@ import {
   onRouterStatus,
   projectCreate,
   projectsList,
+  referencesList,
   settingSet,
+  snippetSave,
+  snippetsList,
   settingsGet,
   trayLabels,
   type BudgetView,
+  type Character,
   type JobEvent,
   type JobRequest,
   type LibraryItem,
   type ProjectInfo,
+  type Reference,
 } from "../core";
+import { STARTER, categoryOf, type Preset } from "../presets/presets";
+import { fillFromCharacter } from "../characters/characters";
 import i18n, { type TKey } from "../i18n";
+import { navigate } from "../shell/routes";
 import { inTauri } from "../shell/window-controls";
 import {
   localAsset,
@@ -39,7 +48,7 @@ import {
   type AssetRef,
   type Ratio,
 } from "./assets";
-import { CAMERA_PRESETS, FILTER_PRESETS, SAMPLE_CATALOG, STYLE_PRESETS, offerKey } from "./catalog";
+import { SAMPLE_CATALOG, offerKey } from "./catalog";
 import { toAsset } from "./live";
 
 /**
@@ -87,6 +96,8 @@ export interface ComposerState {
   slots: (string | null)[];
   loras: { name: string; ref: string; scale: number }[];
   count: number;
+  /** Character whose set filled the reference slots. */
+  character?: string;
 }
 
 interface State {
@@ -113,6 +124,10 @@ interface State {
   quote: { key: string; usd: number } | null;
   preflight: PreflightState;
   submitting: boolean;
+  /** Camera, filter and style presets: router snippets (live) or the starter set (samples). */
+  presets: Preset[];
+  references: Reference[];
+  characters: Character[];
 }
 
 /** Reference slots for a model and task: none for text-only tasks, the video slot only for V2V. */
@@ -195,8 +210,8 @@ function initialComposer(catalog: CatalogModel[], assets: Asset[]): ComposerStat
       prompt:
         "Slow push-in on the courier under a flickering neon sign, rain sheeting off the awning, reflections pooling on wet asphalt.",
       values: {},
-      camera: "dolly_in",
-      filter: "kodak_2383",
+      camera: "camera_dolly_in",
+      filter: "filter_kodak_2383",
       slots: [],
       loras: [],
       count: 1,
@@ -241,6 +256,9 @@ let state: State = {
   quote: null,
   preflight: { state: "idle" },
   submitting: false,
+  presets: [],
+  references: [],
+  characters: [],
 };
 const listeners = new Set<() => void>();
 
@@ -499,6 +517,64 @@ export const actions = {
     }
   },
 
+  addAssets(list: Asset[]) {
+    set((s) => ({ assets: [...s.assets, ...list] }));
+  },
+
+  /**
+   * Fills the reference slots from a character set (best images per model and task). A text-only task
+   * switches to the matching reference task first.
+   */
+  useCharacter(id: string | undefined) {
+    const ch = state.characters.find((c) => c.id === id);
+    if (!ch) {
+      actions.composer({ character: undefined });
+      return;
+    }
+    actions.fillImages(ch.images, ch.id);
+  },
+
+  /** "Use in Composer" from the character page. */
+  useCharacterNow(id: string) {
+    actions.useCharacter(id);
+    navigate("studio");
+  },
+
+  /** A reference's images in order: the first counts as the main (face) view, then the rest. */
+  useReference(assetIds: string[]) {
+    const views = ["face", "three_quarter", "body", "side", "profile", "back"];
+    actions.fillImages(
+      assetIds.map((assetId, i) => ({ view: views[i] ?? `extra${i}`, assetId })),
+      undefined,
+    );
+    navigate("studio");
+  },
+
+  fillImages(images: { view: string; assetId: string }[], character: string | undefined) {
+    let c = state.composer;
+    if (
+      !slotsOf(currentModel(state), c.task).some(
+        (x) => x.role === "reference" || x.role === "first",
+      )
+    ) {
+      const task: Task = c.modality === "video" ? "i2v" : "edit";
+      c = withModel({ ...c, task, slots: [] }, catalog());
+    }
+    const model = catalog().find((m) => offerKey(m) === c.offer);
+    const slots = slotsOf(model, c.task);
+    if (!slots.length) {
+      toast({ tone: "warn", title: t("jobs.noSlot") });
+      return;
+    }
+    set({
+      composer: {
+        ...c,
+        character,
+        slots: fillFromCharacter(slots, images, c.task, c.slots),
+      },
+    });
+  },
+
   setSlot(index: number, assetId: string | null) {
     const slots = [...state.composer.slots];
     slots[index] = assetId;
@@ -652,9 +728,9 @@ export const actions = {
       task: a.task,
       modelName: model.name,
       prompt: a.prompt,
-      camera: a.presets.find((p) => CAMERA_PRESETS.includes(p)),
-      filter: a.presets.find((p) => FILTER_PRESETS.includes(p)),
-      style: a.presets.find((p) => STYLE_PRESETS.includes(p)),
+      camera: a.presets.find((p) => categoryOf(p) === "camera"),
+      filter: a.presets.find((p) => categoryOf(p) === "filter"),
+      style: a.presets.find((p) => categoryOf(p) === "style"),
       slots: [],
       loras: a.loras.map((l) => ({ name: l.name, ref: l.name, scale: l.scale })),
       count: 1,
@@ -833,6 +909,47 @@ let fullCatalog: Catalog | null = null;
 let started = false;
 let libraryRun = 0;
 
+/** A media package that can run jobs: valid, with a key (or none needed). Text-only packages do not count. */
+const usableMedia = (p: Catalog["providers"][number]) =>
+  p.errors.length === 0 &&
+  p.capabilities.some((c) => c === "image" || c === "video" || c === "audio") &&
+  (p.auth === "none" || p.keys.some((k) => k.set));
+
+let starter: Preset[] | null = null;
+const samplePresets = (): Preset[] =>
+  (starter ??= STARTER.map((p) => ({ ...p, label: t(`presets.starter.${p.name}` as TKey) })));
+
+/** Presets of the current scenario. */
+export const presetsOf = (s: Pick<State, "scenario" | "presets">) =>
+  s.scenario === "live" ? s.presets : samplePresets();
+
+/** Resolves when a submitted job is done (its output assets) or rejects when it fails. */
+const waiters = new Map<string, { resolve: (a: Asset[]) => void; reject: (e: Error) => void }>();
+/** Terminal job events, in case one arrives before its waiter is registered. */
+const finished = new Map<string, JobEvent>();
+export function awaitJob(id: string): Promise<Asset[]> {
+  return new Promise<Asset[]>((resolve, reject) => {
+    waiters.set(id, { resolve, reject });
+    const e = finished.get(id);
+    if (e) settle(e);
+  });
+}
+function settle(e: JobEvent) {
+  const w = waiters.get(e.id);
+  if (!w) {
+    finished.set(e.id, e);
+    if (finished.size > 200) finished.delete(finished.keys().next().value ?? "");
+    return;
+  }
+  waiters.delete(e.id);
+  finished.delete(e.id);
+  if (e.phase === "done")
+    w.resolve(e.items.map((it: LibraryItem) => toAsset(it, catalog(), state.project)));
+  else w.reject(new Error(e.job.error ?? e.phase));
+}
+
+export class PreflightError extends Error {}
+
 export const live = {
   async start() {
     if (!inTauri) return;
@@ -842,6 +959,10 @@ export const live = {
       void onRouterStatus((s) => {
         if (s.state === "healthy" && state.scenario === "live" && state.library !== "ready")
           void live.loadLibrary(true);
+        if (s.state === "healthy" && state.scenario === "live") {
+          void live.loadPresets();
+          void live.loadReferences();
+        }
       });
       void trayLabels({
         show: t("tray.show"),
@@ -866,6 +987,41 @@ export const live = {
       .catch(() => undefined);
     await Promise.all([live.loadCatalog(false), live.loadLibrary(false)]);
     void live.loadBudgets();
+    void live.loadPresets();
+    void live.loadReferences();
+  },
+
+  /** Router snippets as presets; the starter set is seeded once (deleted starters stay deleted). */
+  async loadPresets() {
+    if (!inTauri || state.scenario !== "live") return;
+    try {
+      let list = await snippetsList();
+      const settings = (await settingsGet().catch(() => null)) ?? {};
+      if (settings["presets.seeded"] !== "1") {
+        const have = new Set(list.map((x) => x.name));
+        for (const p of samplePresets())
+          if (!have.has(p.name)) await snippetSave(p.name, p.text, p.label);
+        await settingSet("presets.seeded", "1");
+        list = await snippetsList();
+      }
+      set({
+        presets: list
+          .filter((x) => categoryOf(x.name))
+          .map((x) => ({ name: x.name, text: x.text, label: x.description || x.name })),
+      });
+    } catch {
+      // The router is not up yet; the healthy event loads them.
+    }
+  },
+
+  async loadReferences() {
+    if (!inTauri || state.scenario !== "live") return;
+    try {
+      const [references, characters] = await Promise.all([referencesList(), charactersList()]);
+      set({ references, characters });
+    } catch {
+      // Same as above: retried when the router turns healthy.
+    }
   },
 
   async loadCatalog(force: boolean) {
@@ -873,9 +1029,7 @@ export const live = {
     try {
       fullCatalog = await loadCatalog(force);
       set({
-        hasProvider: fullCatalog.providers.some(
-          (p) => p.errors.length === 0 && (p.auth === "none" || p.keys.some((k) => k.set)),
-        ),
+        hasProvider: fullCatalog.providers.some(usableMedia),
         catalogState: "ready",
         catalogError:
           fullCatalog.states.find((st) => st.error && !st.entries.length)?.error ?? null,
@@ -889,11 +1043,7 @@ export const live = {
   /** Usable models: from providers with a key (or none needed), minus explicit ones when hidden. */
   applyCatalog() {
     if (!fullCatalog) return;
-    const usable = new Set(
-      fullCatalog.providers
-        .filter((p) => p.errors.length === 0 && (p.auth === "none" || p.keys.some((k) => k.set)))
-        .map((p) => p.id),
-    );
+    const usable = new Set(fullCatalog.providers.filter(usableMedia).map((p) => p.id));
     const models = visibleModels(
       fullCatalog.models.filter((m) => usable.has(m.provider)),
       state.hideExplicit,
@@ -997,32 +1147,19 @@ export const live = {
     };
     set({ submitting: true, preflight: { state: "checking" } });
     try {
-      const pf = await jobPreflight(req);
-      if (!pf.ready) {
-        const message = pf.problems.join(" · ");
-        set({ preflight: { state: "blocked", message } });
-        toast({ tone: "err", title: t("composer.preflightFailed"), description: message });
-        return;
-      }
-      set({ preflight: { state: pf.skipped ? "skipped" : "ok" } });
-      for (let k = 0; k < c.count; k++) {
-        const job = await jobSubmit(req);
-        const placeholder = toAsset(
-          { id: job.id, asset: null, job, refs: threads, createdAt: job.created_at * 1000 },
-          catalog(),
-          state.project,
-        );
-        set((s) => ({
-          assets: s.assets.some((a) => a.id === job.id) ? s.assets : [...s.assets, placeholder],
-        }));
-      }
-      void live.loadBudgets();
+      await live.run(req, c.count, (preflight) => set({ preflight }));
     } catch (e) {
-      const msg = String(e);
+      const msg = String(e instanceof Error ? e.message : e);
       set({ preflight: { state: "blocked", message: msg } });
       toast({
         tone: "err",
-        title: t(msg.startsWith("budget:") ? "composer.blocker.budget" : "jobs.submitFailed"),
+        title: t(
+          msg.startsWith("budget:")
+            ? "composer.blocker.budget"
+            : e instanceof PreflightError
+              ? "composer.preflightFailed"
+              : "jobs.submitFailed",
+        ),
         description: msg.replace(/^(budget|router):/, ""),
       });
     } finally {
@@ -1030,8 +1167,39 @@ export const live = {
     }
   },
 
+  /** Preflight, then `count` jobs; adds running placeholders and returns the job ids. */
+  async run(
+    req: JobRequest,
+    count: number,
+    onPreflight?: (p: PreflightState) => void,
+  ): Promise<string[]> {
+    const pf = await jobPreflight(req);
+    if (!pf.ready) {
+      const message = pf.problems.join(" · ");
+      onPreflight?.({ state: "blocked", message });
+      throw new PreflightError(message);
+    }
+    onPreflight?.({ state: pf.skipped ? "skipped" : "ok" });
+    const ids: string[] = [];
+    for (let k = 0; k < count; k++) {
+      const job = await jobSubmit(req);
+      ids.push(job.id);
+      const placeholder = toAsset(
+        { id: job.id, asset: null, job, refs: req.threads, createdAt: job.created_at * 1000 },
+        catalog(),
+        state.project,
+      );
+      set((s) => ({
+        assets: s.assets.some((a) => a.id === job.id) ? s.assets : [...s.assets, placeholder],
+      }));
+    }
+    void live.loadBudgets();
+    return ids;
+  },
+
   onJob(e: JobEvent) {
     if (state.scenario !== "live") return;
+    if (e.phase === "done" || e.phase === "failed" || e.phase === "cancelled") settle(e);
     const ours =
       !state.project || e.job.save_to?.collection?.toLowerCase() === state.project.toLowerCase();
     if (!ours) return;

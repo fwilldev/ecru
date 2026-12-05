@@ -1,0 +1,122 @@
+import type { CatalogModel, Task } from "../catalog/types";
+import type { CharacterImage } from "../core";
+
+/** Views of a character set, in the order the wizard makes them. */
+export const VIEWS = ["face", "body", "three_quarter", "side", "back", "profile"] as const;
+export type View = (typeof VIEWS)[number];
+/** Views made in step 4 from the chosen face and body. */
+export const EXTRA_VIEWS: View[] = ["three_quarter", "side", "back", "profile"];
+
+/** Short form of the adult rule, part of every wizard generation prompt. */
+export const ADULT_PROMPT = "The person is a clearly adult man or woman, at least 21 years old.";
+
+export interface ViewOptions {
+  underwear?: boolean;
+}
+
+/** Generation prompt for one view. Face and body come first; the others repeat the anchors. */
+export function viewPrompt(view: View, description: string, o: ViewOptions = {}): string {
+  const who = description.trim().replace(/\.$/, "");
+  const outfit = o.underwear
+    ? "wearing plain, simple, non-revealing underwear in a neutral color"
+    : "wearing simple tight-fitting plain athletic clothing (fitted t-shirt and leggings) so the build is visible";
+  const studio =
+    "plain light grey seamless studio background, soft even studio lighting, sharp focus, photorealistic";
+  const same =
+    "the same person as in the reference images: identical face, hair, skin tone, build and clothing";
+  const parts: Record<View, string> = {
+    face: `Studio portrait photo of ${who}. Head and shoulders, facing the camera, neutral expression, ${studio}.`,
+    body: `Full-body studio photo, front view, of the same person as in the reference image (identical face, hair and skin tone): ${who}. Standing straight, arms relaxed at the sides, ${outfit}, whole body from head to feet in frame, ${studio}.`,
+    three_quarter: `Full-body studio photo, three-quarter view (body turned 45 degrees), of ${same}. ${studio}.`,
+    side: `Full-body studio photo, side view (body turned 90 degrees, facing left), of ${same}. ${studio}.`,
+    back: `Full-body studio photo, back view (seen from behind), of ${same}. ${studio}.`,
+    profile: `Close-up studio portrait in profile (head turned 90 degrees, facing left), of ${same}. Head and shoulders, ${studio}.`,
+  };
+  return `${parts[view]} ${ADULT_PROMPT}`;
+}
+
+/** Reference images per view the wizard sends: face for the body, face + body for the rest. */
+export function anchorsFor(view: View, images: CharacterImage[]): string[] {
+  const of = (v: View) => images.find((i) => i.view === v)?.assetId;
+  const ids = view === "face" ? [] : view === "body" ? [of("face")] : [of("face"), of("body")];
+  return ids.filter((x): x is string => !!x);
+}
+
+const MULTI_REF =
+  /seedream|nano[ -]?banana|gemini.*image|kontext|qwen.*edit|flux[ .-]?2|gpt.*image/i;
+
+export const maxRefs = (m: CatalogModel) => (m.media.images ?? []).reduce((n, s) => n + s.max, 0);
+
+/** Image models that take reference images (edit or image-to-image), for Character Studio. */
+export function characterModels(catalog: CatalogModel[]) {
+  return catalog
+    .filter(
+      (m) =>
+        m.modality === "image" &&
+        (m.tasks.includes("edit") || m.tasks.includes("i2i")) &&
+        maxRefs(m) > 0,
+    )
+    .map((m) => ({
+      model: m,
+      refs: maxRefs(m),
+      // Several reference inputs keep face and body together; these families are known for it.
+      suitable: maxRefs(m) >= 2 || MULTI_REF.test(`${m.name} ${m.family ?? ""} ${m.model}`),
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.suitable) - Number(a.suitable) ||
+        (a.model.priceHint?.usd ?? Infinity) - (b.model.priceHint?.usd ?? Infinity),
+    );
+}
+
+/** Text-to-image models for the face step; edit models that also do T2I come first (same look). */
+export function portraitModels(catalog: CatalogModel[]) {
+  return catalog
+    .filter((m) => m.modality === "image" && m.tasks.includes("t2i"))
+    .sort(
+      (a, b) =>
+        Number(b.tasks.includes("edit")) - Number(a.tasks.includes("edit")) ||
+        (a.priceHint?.usd ?? Infinity) - (b.priceHint?.usd ?? Infinity),
+    );
+}
+
+interface SlotLike {
+  role: "first" | "last" | "reference" | "style" | "video";
+}
+
+/**
+ * Fills reference slots from a character set for a model and task. Start-frame slots (I2V) take the
+ * full-body front view; reference slots take face first, then the other views; end-frame, style and
+ * video slots keep what they hold. Every image is used at most once.
+ */
+export function fillFromCharacter(
+  slots: SlotLike[],
+  images: CharacterImage[],
+  task: Task,
+  current: (string | null)[] = [],
+): (string | null)[] {
+  const out = slots.map((_, i) => current[i] ?? null);
+  const used = new Set<string>();
+  const take = (order: string[]) => {
+    for (const v of order) {
+      const img = images.find((i) => i.view === v && !used.has(i.assetId));
+      if (img) {
+        used.add(img.assetId);
+        return img.assetId;
+      }
+    }
+    return null;
+  };
+  const firstOrder = ["body", "three_quarter", "face"];
+  const refOrder =
+    task === "i2v" || task === "r2v"
+      ? ["face", "three_quarter", "body", "side", "profile", "back"]
+      : ["face", "body", "three_quarter", "side", "profile", "back"];
+  slots.forEach((s, i) => {
+    if (s.role === "first") out[i] = take(firstOrder) ?? out[i] ?? null;
+  });
+  slots.forEach((s, i) => {
+    if (s.role === "reference") out[i] = take(refOrder) ?? out[i] ?? null;
+  });
+  return out;
+}

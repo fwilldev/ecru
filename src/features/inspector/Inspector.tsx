@@ -45,7 +45,7 @@ import {
 import { assetReveal } from "../../core";
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
-import { actions, useProgress, useStudio } from "../../data/store";
+import { actions, presetsOf, useProgress, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
@@ -472,6 +472,7 @@ function Kv({ rows }: { rows: [string, ReactNode, boolean?][] }) {
 
 function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
   const { t } = useTranslation();
+  const presets = useStudio(presetsOf);
   const [note, setNote] = useState("");
   const params = Object.entries(a.input).filter(
     ([k, v]) =>
@@ -481,13 +482,7 @@ function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
   );
   const json = JSON.stringify(a.input, null, 2);
   const derived = assets.filter((x) => x.refs.some((r) => r.assetId === a.id));
-  const presetLabel = (p: string) => {
-    for (const g of ["cameras", "filters", "styles"]) {
-      const key = `presets.${g}.${p}` as TKey;
-      if (t(key) !== key) return t(key);
-    }
-    return p;
-  };
+  const presetLabel = (p: string) => presets.find((x) => x.name === p)?.label ?? p;
   const statusTone = a.status === "done" ? "ok" : a.status === "failed" ? "err" : "info";
   const frames = a.duration && a.fps ? Math.round(a.duration * a.fps) : 0;
 

@@ -8,9 +8,12 @@ export const PROVIDERS: Record<string, string> = {
   local: "Local",
 };
 
-export const CAMERA_PRESETS = ["dolly_in", "orbit", "crane_up", "handheld", "static"];
-export const FILTER_PRESETS = ["kodak_2383", "bleach_bypass", "cross_process"];
-export const STYLE_PRESETS = ["editorial", "neo_noir", "documentary"];
+/** Camera values of the sample models' own camera fields. */
+export const CAMERA_MOVES = ["dolly_in", "orbit", "crane_up", "handheld", "static"];
+/** Sample presets (snippet names), as seeded into the router in the live app. */
+export const CAMERA_PRESETS = CAMERA_MOVES.map((m) => `camera_${m}`);
+export const FILTER_PRESETS = ["filter_kodak_2383", "filter_bleach_bypass", "filter_cross_process"];
+export const STYLE_PRESETS = ["style_editorial", "style_neo_noir", "style_documentary"];
 
 const aspect = (options: string[], def?: string): Control => ({
   kind: "aspect_ratio",
@@ -144,7 +147,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
         aspect(["16:9", "9:16", "1:1"]),
         { kind: "duration", field: "duration", min: 5, max: 10, options: [5, 10] },
         negative,
-        { kind: "camera", field: "camera_control", presets: CAMERA_PRESETS },
+        { kind: "camera", field: "camera_control", presets: CAMERA_MOVES },
       ],
       extra: { cfg_scale: { type: "number", minimum: 0, maximum: 1, default: 0.5 } },
       media: { images: [{ field: "start_image", max: 1, roles: ["first"] }] },
@@ -172,7 +175,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
         { kind: "audio", field: "generate_audio", default: true },
         seed,
         negative,
-        { kind: "camera", presets: CAMERA_PRESETS },
+        { kind: "camera", presets: CAMERA_MOVES },
       ],
       extra: {
         enable_prompt_expansion: { type: "boolean", default: true },
@@ -218,7 +221,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
         },
         { kind: "duration", field: "duration", min: 5, max: 10, options: [5, 10] },
         seed,
-        { kind: "camera", presets: CAMERA_PRESETS },
+        { kind: "camera", presets: CAMERA_MOVES },
       ],
       extra: { camera_fixed: { type: "boolean", default: false } },
       media: { images: [{ field: "image", max: 2, roles: ["first", "last"] }] },

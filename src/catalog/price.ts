@@ -10,8 +10,8 @@ export interface Estimate {
   floor: boolean;
 }
 
-/** Round to a tenth of a cent so 3 × $0.035 shows as $0.105, not 0.10500000000000001. */
-const round = (v: number) => Math.round(v * 1000) / 1000;
+/** Round to 0.0001 USD so 3 × $0.035 is 0.105 (not 0.10500000000000001) and 0.0075 stays 0.0075. */
+export const round = (v: number) => Math.round(v * 10_000) / 10_000;
 
 /**
  * Cost before starting, for `estimated_cost_usd` on `POST /v1/jobs` (the router does not know
@@ -60,7 +60,8 @@ const usd3 = new Intl.NumberFormat(undefined, {
   style: "currency",
   currency: "USD",
   minimumFractionDigits: 3,
+  maximumFractionDigits: 4,
 });
 
-/** Prices below ten cents keep a third digit so per-second prices stay distinguishable. */
+/** Prices below ten cents keep a third (and a fourth, when set) digit so small prices stay distinguishable. */
 export const formatUsd = (v: number) => (v !== 0 && Math.abs(v) < 0.1 ? usd3 : usd2).format(v);
