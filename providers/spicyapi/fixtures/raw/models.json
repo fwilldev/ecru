@@ -1,0 +1,1186 @@
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "total": 2,
+    "items": [
+      {
+        "model": "openai/gpt-image-2/text-to-image",
+        "family": "openai/gpt-image-2",
+        "familyPageSlug": "gpt-image-2",
+        "familyDisplayName": "GPT Image 2",
+        "displayName": "GPT Image 2 · Text to Image",
+        "provider": "OpenAI",
+        "modality": "image",
+        "tasks": ["text-to-image"],
+        "async": true,
+        "mature": false,
+        "policyTier": "filtered",
+        "taskTimeoutSeconds": 1800,
+        "enabled": true,
+        "available": true,
+        "quantityField": "num_outputs",
+        "pricing": [
+          {
+            "variant": "aspect_ratio=1%3A3;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.001816",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A1;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.001816",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=21%3A9;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.00244",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A21;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.00244",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A2;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.002752",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A1;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.002752",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A3;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.002872",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A1;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.002872",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=16%3A9;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.00304",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A16;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.00304",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A3;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.003568",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A2;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.003568",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A3;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.003736",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A1;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.003736",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A4;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.003856",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A3;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.003856",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A5;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.004192",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=5%3A4;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.004192",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=21%3A9;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.004456",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A21;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.004456",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A1;quality=low;resolution=1k",
+            "unit": "per_image",
+            "price": "0.005104",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A2;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.005152",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A1;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.005152",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=16%3A9;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.005704",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A16;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.005704",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=21%3A9;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.006016",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A21;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.006016",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A3;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.006712",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A2;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.006712",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A4;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.007312",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A3;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.007312",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A2;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.0076",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A1;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.0076",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A5;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.008128",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=5%3A4;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.008128",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=16%3A9;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.009304",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A16;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.009304",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A1;quality=low;resolution=2k",
+            "unit": "per_image",
+            "price": "0.009928",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A3;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.011176",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A2;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.011176",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A4;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.01192",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A3;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.01192",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A5;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.01324",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=5%3A4;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.01324",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A3;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.01396",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A1;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.01396",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A1;quality=low;resolution=4k",
+            "unit": "per_image",
+            "price": "0.016216",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=21%3A9;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.018592",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A21;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.018592",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A2;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.020368",
+            "officialFallbackPrice": "0.021472",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A1;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.020368",
+            "officialFallbackPrice": "0.021472",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=16%3A9;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.020998",
+            "officialFallbackPrice": "0.023992",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A16;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.020998",
+            "officialFallbackPrice": "0.023992",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A3;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.022",
+            "officialFallbackPrice": "0.028",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A2;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.022",
+            "officialFallbackPrice": "0.028",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A4;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.022864",
+            "officialFallbackPrice": "0.031456",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A3;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.022864",
+            "officialFallbackPrice": "0.031456",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A5;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.023626",
+            "officialFallbackPrice": "0.034504",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=5%3A4;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.023626",
+            "officialFallbackPrice": "0.034504",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A3;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.024112",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A1;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.024112",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A1;quality=medium;resolution=1k",
+            "unit": "per_image",
+            "price": "0.025636",
+            "officialFallbackPrice": "0.042544",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A3;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.032272",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A1;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.032272",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=21%3A9;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.03688",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A21;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.03688",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A2;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.043072",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A1;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.043072",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=16%3A9;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.048064",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A16;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.048064",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=21%3A9;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.050776",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A21;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.050776",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A3;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.054616",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A1;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.054616",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A3;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.055432",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A2;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.055432",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A4;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.062416",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A3;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.062416",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A2;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.0652",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A1;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.0652",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A5;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.067984",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=5%3A4;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.067984",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=21%3A9;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.07144",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A21;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.07144",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=16%3A9;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.080464",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A16;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.080464",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A2;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.082936",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A1;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.082936",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A1;quality=medium;resolution=2k",
+            "unit": "per_image",
+            "price": "0.086032",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A3;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.094288",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A2;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.094288",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A3;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.095248",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A1;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.095248",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=16%3A9;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.096472",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A16;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.096472",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A4;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.103984",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A3;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.103984",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A3;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.110728",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A2;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.110728",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A5;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.11296",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=5%3A4;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.11296",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A4;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.124624",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A3;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.124624",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A3;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.127864",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A1;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.127864",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A5;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.135064",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=5%3A4;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.135064",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A1;quality=medium;resolution=4k",
+            "unit": "per_image",
+            "price": "0.14272",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=21%3A9;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.142816",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A21;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.142816",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A1;quality=high;resolution=1k",
+            "unit": "per_image",
+            "price": "0.168976",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A2;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.171016",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A1;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.171016",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=16%3A9;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.19456",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A16;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.19456",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=21%3A9;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.197104",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A21;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.197104",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A3;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.220456",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A2;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.220456",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A4;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.248464",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A3;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.248464",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A2;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.259552",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A1;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.259552",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A5;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.274216",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=5%3A4;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.274216",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=16%3A9;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.320608",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=9%3A16;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.320608",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A1;quality=high;resolution=2k",
+            "unit": "per_image",
+            "price": "0.342928",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=2%3A3;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.37588",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A2;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.37588",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=3%3A4;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.414736",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A3;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.414736",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=4%3A5;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.456544",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=5%3A4;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.456544",
+            "currency": "USD"
+          },
+          {
+            "variant": "aspect_ratio=1%3A1;quality=high;resolution=4k",
+            "unit": "per_image",
+            "price": "0.569656",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "aspect_ratio=1%3A3;quality=low;resolution=1k",
+          "unit": "per_image",
+          "price": "0.001816",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "type": "object",
+          "required": ["prompt"],
+          "x-pricing": {
+            "billingMode": "formula",
+            "variantFields": ["quality", "resolution", "aspect_ratio"]
+          },
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "widget": "textarea"
+              },
+              "maxLength": 5000,
+              "minLength": 1,
+              "description": "Describe the image you want."
+            },
+            "quality": {
+              "enum": ["low", "medium", "high"],
+              "type": "string",
+              "x-ui": {
+                "order": 76,
+                "widget": "select",
+                "affects_price": true
+              },
+              "default": "medium",
+              "description": "Rendering quality. Higher tiers add detail, time and cost."
+            },
+            "resolution": {
+              "enum": ["1k", "2k", "4k"],
+              "type": "string",
+              "x-ui": {
+                "order": 78,
+                "widget": "radio",
+                "affects_price": true
+              },
+              "default": "1k",
+              "description": "Output size tier."
+            },
+            "num_outputs": {
+              "type": "integer",
+              "x-ui": {
+                "step": 1,
+                "order": 60,
+                "widget": "slider",
+                "affects_price": true
+              },
+              "default": 1,
+              "maximum": 10,
+              "minimum": 1,
+              "description": "How many images to return, each billed separately."
+            },
+            "aspect_ratio": {
+              "enum": [
+                "1:1",
+                "1:2",
+                "1:3",
+                "2:1",
+                "2:3",
+                "3:1",
+                "3:2",
+                "3:4",
+                "4:3",
+                "4:5",
+                "5:4",
+                "9:16",
+                "9:21",
+                "16:9",
+                "21:9"
+              ],
+              "type": "string",
+              "x-ui": {
+                "order": 80,
+                "widget": "select",
+                "affects_price": true
+              },
+              "default": "1:1",
+              "description": "Output aspect ratio."
+            },
+            "output_format": {
+              "enum": ["png", "jpeg", "webp"],
+              "type": "string",
+              "x-ui": {
+                "order": 20,
+                "widget": "select"
+              },
+              "default": "png",
+              "description": "File format of the returned images."
+            },
+            "output_quality": {
+              "type": "integer",
+              "x-ui": {
+                "step": 1,
+                "order": 15,
+                "widget": "slider"
+              },
+              "maximum": 100,
+              "minimum": 0,
+              "description": "Compression quality for JPEG and WebP, from 0 to 100."
+            },
+            "official_fallback": {
+              "type": "boolean",
+              "x-ui": {
+                "order": 10,
+                "widget": "switch"
+              },
+              "default": true,
+              "description": "If the economy route cannot complete the request, retry it on the official route and bill it at the official price."
+            }
+          },
+          "additionalProperties": false
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["high_resolution", "policy_filtered"],
+        "relatedModels": [
+          "openai/gpt-image-2.5-sunburst",
+          "openai/gpt-image-2.5-flare",
+          "google/nano-banana-pro"
+        ],
+        "examples": [
+          {
+            "id": "neon-poster",
+            "input": {
+              "prompt": "A late-night film poster. A woman in a cropped red leather jacket and a black slip top leans against a rain-streaked phone booth under pink and teal neon, looking straight into the lens, hair damp, city bokeh behind her. Across the top, a bold condensed title reads \"AFTER HOURS\"; along the bottom in small spaced capitals: \"ONE NIGHT ONLY · DOORS AT 11\". Cinematic 35mm grain.",
+              "quality": "medium",
+              "resolution": "1k",
+              "aspect_ratio": "2:3",
+              "output_format": "png"
+            },
+            "sortWeight": 140
+          }
+        ],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
+      },
+      {
+        "model": "pixverse/v6/image-to-video",
+        "family": "pixverse/v6",
+        "familyPageSlug": "pixverse-v6",
+        "familyDisplayName": "PixVerse V6",
+        "displayName": "PixVerse V6 · Image to Video",
+        "provider": "PixVerse",
+        "modality": "video",
+        "tasks": ["image-to-video"],
+        "async": true,
+        "mature": false,
+        "policyTier": "filtered",
+        "taskTimeoutSeconds": 3600,
+        "maxOutputDurationSeconds": 15,
+        "enabled": true,
+        "available": true,
+        "quantityField": "duration_seconds",
+        "pricing": [
+          {
+            "variant": "generate_audio=false;resolution=360p",
+            "unit": "per_second",
+            "price": "0.0222",
+            "currency": "USD"
+          },
+          {
+            "variant": "generate_audio=false;resolution=540p",
+            "unit": "per_second",
+            "price": "0.0311",
+            "currency": "USD"
+          },
+          {
+            "variant": "generate_audio=true;resolution=360p",
+            "unit": "per_second",
+            "price": "0.0311",
+            "currency": "USD"
+          },
+          {
+            "variant": "generate_audio=false;resolution=720p",
+            "unit": "per_second",
+            "price": "0.04",
+            "currency": "USD"
+          },
+          {
+            "variant": "generate_audio=true;resolution=540p",
+            "unit": "per_second",
+            "price": "0.04",
+            "currency": "USD"
+          },
+          {
+            "variant": "generate_audio=true;resolution=720p",
+            "unit": "per_second",
+            "price": "0.0533",
+            "currency": "USD"
+          },
+          {
+            "variant": "generate_audio=false;resolution=1080p",
+            "unit": "per_second",
+            "price": "0.08",
+            "currency": "USD"
+          },
+          {
+            "variant": "generate_audio=true;resolution=1080p",
+            "unit": "per_second",
+            "price": "0.1022",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "generate_audio=false;resolution=360p",
+          "unit": "per_second",
+          "price": "0.0222",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "duration_seconds": {
+              "default": 5,
+              "description": "Clip length in whole seconds, 1 to 15. Billed per second.",
+              "maximum": 15,
+              "minimum": 1,
+              "type": "integer",
+              "x-ui": {
+                "affects_price": true,
+                "order": 60,
+                "step": 1,
+                "unit": "s",
+                "widget": "slider"
+              }
+            },
+            "generate_audio": {
+              "default": false,
+              "description": "Generate sound with the picture. Costs more per second when on.",
+              "type": "boolean",
+              "x-ui": {
+                "affects_price": true,
+                "order": 50,
+                "widget": "switch"
+              }
+            },
+            "image_url": {
+              "contentMediaType": ["image/jpeg", "image/png", "image/webp", "image/gif"],
+              "description": "First frame. JPG, PNG or WebP up to 20 MB; the clip's aspect ratio follows this image.",
+              "format": "uri",
+              "type": "string",
+              "x-ui": {
+                "accept": ["image/jpeg", "image/png", "image/webp"],
+                "max_size_mb": 20,
+                "order": 95,
+                "widget": "upload"
+              }
+            },
+            "last_image_url": {
+              "contentMediaType": ["image/jpeg", "image/png", "image/webp", "image/gif"],
+              "description": "Optional last frame: the clip moves from the first image to this one.",
+              "format": "uri",
+              "type": "string",
+              "x-ui": {
+                "accept": ["image/jpeg", "image/png", "image/webp"],
+                "max_size_mb": 20,
+                "order": 90,
+                "widget": "upload"
+              }
+            },
+            "prompt": {
+              "description": "What happens after the first frame, or between the first and last frame.",
+              "maxLength": 5000,
+              "minLength": 3,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "primary": true,
+                "widget": "textarea"
+              }
+            },
+            "resolution": {
+              "default": "720p",
+              "description": "Output resolution. Higher tiers cost more per second.",
+              "enum": ["360p", "540p", "720p", "1080p"],
+              "type": "string",
+              "x-ui": {
+                "affects_price": true,
+                "order": 70,
+                "widget": "radio"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            },
+            "shot_type": {
+              "default": "single",
+              "description": "single keeps one continuous shot; multi lets the model cut the clip into several shots.",
+              "enum": ["single", "multi"],
+              "type": "string",
+              "x-ui": {
+                "order": 40,
+                "widget": "radio"
+              }
+            }
+          },
+          "required": ["image_url", "prompt"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "variant_matrix",
+            "variantFields": ["resolution", "generate_audio"]
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["audio_output", "high_resolution", "policy_filtered"],
+        "relatedModels": ["pixverse/v6-max", "pixverse/v6-effects", "kling/4.0"],
+        "examples": [
+          {
+            "id": "gas-station-night-map",
+            "input": {
+              "seed": 7,
+              "prompt": "The sodium lamp above the pumps flickers fully on. He folds the road map, slides it into his jacket and walks to the driver door as a truck passes, its headlights sweeping across him. Handheld, slow push-in.",
+              "image_url": "https://cdn.spicyapi.ai/models/examples/inputs/82b2832113685863.jpeg",
+              "shot_type": "single",
+              "resolution": "540p",
+              "generate_audio": false,
+              "duration_seconds": 5
+            },
+            "sortWeight": 150
+          }
+        ],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
+      }
+    ]
+  },
+  "request_id": "req_FIXTURE9002"
+}

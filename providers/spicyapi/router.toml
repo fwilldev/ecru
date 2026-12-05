@@ -1,0 +1,79 @@
+key = "spicyapi"
+name = "SpicyAPI"
+catalog = []
+docs = "https://docs.spicyapi.ai/docs/models"
+model_hint = "Exact model id from GET https://api.spicyapi.ai/api/v1/models (form `publisher/model/task`, e.g. `openai/gpt-image-2/text-to-image`). `input` is that model's input object, validated against its `inputSchema` (one unknown field is a 400). The price quote is requested automatically."
+base_url = "https://api.spicyapi.ai"
+cost_unit = "USD"
+notes = """
+Native task API (Ecru spec, router v0.1.0). Flow: [prepare] POST
+/api/v1/jobs/quote {model, input} (free, valid 5 min) -> POST
+/api/v1/jobs/createTask {model, input, quoteId, expectedCost} with the per-job
+uuid as Idempotency-Key -> GET /api/v1/jobs/recordInfo?taskId=.
+The quote pins the price: a changed input, key or price fails with code
+40901 and nothing is charged.
+[poll] has no status pointer on purpose: a succeeded task may still list
+assets with `pending: true` and no `url` while they are copied to storage,
+so the job finishes when an asset url appears and fails when `errorCode`
+appears (failed, expired). Result URLs are signed, valid ~20 min, fetched
+without credentials. `cost` is a USD decimal string; final once `settled`.
+Uploads: ticket -> PUT (signed Content-Type and Content-Length) -> commit;
+the reference is `spicy://f/<fileId>`, valid one day.
+"""
+
+[example]
+model = "openai/gpt-image-2/text-to-image"
+input = { prompt = "a red paper lantern on a wooden table, soft window light", quality = "low", resolution = "1k", aspect_ratio = "16:9" }
+
+[auth]
+type = "bearer"
+env = ["SPICYAPI_API_KEY"]
+
+[auth_check]
+url = "/api/v1/chat/credit"
+
+[errors]
+code = "/code"
+ok = [200]
+message = "/msg"
+
+[errors.kinds]
+moderation = ["content_rejected"]
+invalid_input = ["invalid_request", "unsupported_combination", "invalid_asset"]
+rate_limit = ["rate_limited"]
+provider_error = ["upstream_unavailable", "upstream_failed", "generation_failed"]
+
+[errors.hints]
+"quote" = "the quote no longer matches the request (input, key or price changed, or it expired); submit again to get a fresh quote"
+"invalid_asset" = "a reference file is gone; upload it again and use the new spicy:// URI"
+
+[prepare]
+url = "/api/v1/jobs/quote"
+body = { model = "{{model}}", input = "{{input}}" }
+capture = { quote_id = "/data/quoteId", expected_cost = "/data/estimatedCost" }
+
+[submit]
+url = "/api/v1/jobs/createTask"
+headers = { "Idempotency-Key" = "{{uuid}}" }
+body = { model = "{{model}}", input = "{{input}}", quoteId = "{{quote_id}}", expectedCost = "{{expected_cost}}" }
+capture = { id = "/data/taskId" }
+cost = "/data/estimatedCost"
+
+[poll]
+url = "/api/v1/jobs/recordInfo?taskId={{id}}"
+error = ["/data/errorCode", "/data/errorMessage"]
+cost = "/data/cost"
+outputs = ["/data/output/assets"]
+
+[upload]
+type = "put"
+url = "/api/v1/common/upload-url"
+body = { contentType = "{{mime}}", bytes = "{{size_bytes}}" }
+capture = { upload_url = "/data/uploadUrl", file_id = "/data/fileId" }
+put_headers = "/data/headers"
+result = "/data/uri"
+ttl_secs = 86400
+usage = "Put the returned spicy://f/<fileId> URI unchanged into the model's file field (inputSchema x-ui.widget `upload`, e.g. `image_url`; inside an array for `multi-upload`)."
+
+[upload.complete]
+url = "/api/v1/files/{{file_id}}/commit"

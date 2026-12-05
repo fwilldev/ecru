@@ -1,0 +1,6 @@
+# Minimal stub; the full package format (catalog, llm.yaml, signup link) comes in Phase 3.
+id: spicyapi
+name: SpicyAPI
+docs: https://docs.spicyapi.ai
+keys: [SPICYAPI_API_KEY]
+router_spec: router.toml

@@ -1,0 +1,162 @@
+{
+  "source": "real job 2026-12-05 (router trace, sanitized); start frame uploaded via [upload]",
+  "model": "pixverse/v6/image-to-video",
+  "input": {
+    "prompt": "the lantern flame flickers, slow push-in",
+    "image_url": "spicy://f/fil_FIXTURE0001",
+    "duration_seconds": 1,
+    "resolution": "360p",
+    "generate_audio": false
+  },
+  "exchanges": [
+    {
+      "step": "prepare",
+      "request": {
+        "method": "POST",
+        "url": "https://api.spicyapi.ai/api/v1/jobs/quote",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>"
+        },
+        "body": {
+          "model": "pixverse/v6/image-to-video",
+          "input": {
+            "prompt": "the lantern flame flickers, slow push-in",
+            "image_url": "spicy://f/fil_FIXTURE0001",
+            "duration_seconds": 1,
+            "resolution": "360p",
+            "generate_audio": false
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "msg": "success",
+          "data": {
+            "quoteId": "QUOTE_ID",
+            "model": "pixverse/v6/image-to-video",
+            "estimatedCost": "0.0222",
+            "maxCharge": "0.0222",
+            "currency": "USD",
+            "quantity": "1",
+            "unit": "per_second",
+            "expiresAt": "2026-12-05T12:10:03Z"
+          },
+          "request_id": "req_FIXTURE0001"
+        }
+      }
+    },
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.spicyapi.ai/api/v1/jobs/createTask",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>",
+          "idempotency-key": "00000000-0000-4000-8000-000000000000"
+        },
+        "body": {
+          "model": "pixverse/v6/image-to-video",
+          "input": {
+            "prompt": "the lantern flame flickers, slow push-in",
+            "image_url": "spicy://f/fil_FIXTURE0001",
+            "duration_seconds": 1,
+            "resolution": "360p",
+            "generate_audio": false
+          },
+          "quoteId": "QUOTE_ID",
+          "expectedCost": "0.0222"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "data": {
+            "deadlineAt": "2026-12-05T13:05:53.112923111Z",
+            "estimatedCost": "0.0222",
+            "state": "queued",
+            "taskId": "job_FIXTURE0002"
+          },
+          "msg": "success",
+          "request_id": "req_FIXTURE0004"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.spicyapi.ai/api/v1/jobs/recordInfo?taskId=job_FIXTURE0002",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "data": {
+            "completedAt": "2026-12-05T12:06:16.598021Z",
+            "contentState": "present",
+            "cost": "0.0222",
+            "createdAt": "2026-12-05T12:05:53.112923Z",
+            "deadlineAt": "2026-12-05T13:05:53.112923Z",
+            "input": {
+              "duration_seconds": 1,
+              "generate_audio": false,
+              "image_url": "spicy://f/fil_FIXTURE0001",
+              "prompt": "the lantern flame flickers, slow push-in",
+              "resolution": "360p",
+              "seed": 1263346716,
+              "shot_type": "single"
+            },
+            "model": "pixverse/v6/image-to-video",
+            "output": {
+              "assets": [
+                {
+                  "bytes": 112057,
+                  "codec": "h264",
+                  "durationSeconds": 1.041667,
+                  "expiresAt": "2026-12-05T12:26:20.250355279Z",
+                  "hasAlpha": false,
+                  "height": 360,
+                  "key": "tasks/2026/12/05/job_FIXTURE0002/5e74ecc052a73adee719ab8cbefe1bf3.mp4",
+                  "mime": "video/mp4",
+                  "pixelFormat": "yuv420p",
+                  "role": "video",
+                  "url": "https://files.spicyapi.ai/r/tasks/fixture/result-0.mp4?X-Amz-Signature=REDACTED",
+                  "width": 640
+                }
+              ]
+            },
+            "retention": {
+              "outputsExpireAt": "2026-12-19T12:06:16.598021Z",
+              "promptsExpireAt": "2027-01-04T12:06:16.598021Z",
+              "source": "platform"
+            },
+            "settled": true,
+            "state": "succeeded",
+            "taskId": "job_FIXTURE0002"
+          },
+          "msg": "success",
+          "request_id": "req_FIXTURE0005"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://files.spicyapi.ai/r/tasks/fixture/result-0.mp4?X-Amz-Signature=REDACTED"],
+    "cost": 0.0222
+  }
+}

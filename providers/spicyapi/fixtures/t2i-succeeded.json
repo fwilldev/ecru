@@ -1,0 +1,156 @@
+{
+  "source": "real job 2026-12-05 (router trace, sanitized; quote shape from a direct quote call)",
+  "model": "openai/gpt-image-2/text-to-image",
+  "input": {
+    "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+    "quality": "low",
+    "resolution": "1k",
+    "aspect_ratio": "16:9"
+  },
+  "exchanges": [
+    {
+      "step": "prepare",
+      "request": {
+        "method": "POST",
+        "url": "https://api.spicyapi.ai/api/v1/jobs/quote",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>"
+        },
+        "body": {
+          "model": "openai/gpt-image-2/text-to-image",
+          "input": {
+            "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+            "quality": "low",
+            "resolution": "1k",
+            "aspect_ratio": "16:9"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "msg": "success",
+          "data": {
+            "quoteId": "QUOTE_ID",
+            "model": "openai/gpt-image-2/text-to-image",
+            "estimatedCost": "0.00304",
+            "maxCharge": "0.00304",
+            "currency": "USD",
+            "quantity": "1",
+            "unit": "per_image",
+            "expiresAt": "2026-12-05T12:10:03Z",
+            "expectedCharge": "0.00304",
+            "billingRoutes": ["official"]
+          },
+          "request_id": "req_FIXTURE0001"
+        }
+      }
+    },
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.spicyapi.ai/api/v1/jobs/createTask",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>",
+          "idempotency-key": "00000000-0000-4000-8000-000000000000"
+        },
+        "body": {
+          "model": "openai/gpt-image-2/text-to-image",
+          "input": {
+            "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+            "quality": "low",
+            "resolution": "1k",
+            "aspect_ratio": "16:9"
+          },
+          "quoteId": "QUOTE_ID",
+          "expectedCost": "0.00304"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "data": {
+            "deadlineAt": "2026-12-05T12:35:03.633425627Z",
+            "estimatedCost": "0.00304",
+            "state": "queued",
+            "taskId": "job_FIXTURE0001"
+          },
+          "msg": "success",
+          "request_id": "req_FIXTURE0002"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.spicyapi.ai/api/v1/jobs/recordInfo?taskId=job_FIXTURE0001",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "data": {
+            "billingRoute": "official",
+            "completedAt": "2026-12-05T12:05:24.728582Z",
+            "contentState": "present",
+            "cost": "0.00304",
+            "createdAt": "2026-12-05T12:05:03.633425Z",
+            "deadlineAt": "2026-12-05T12:35:03.633425Z",
+            "input": {
+              "aspect_ratio": "16:9",
+              "num_outputs": 1,
+              "official_fallback": true,
+              "output_format": "png",
+              "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+              "quality": "low",
+              "resolution": "1k"
+            },
+            "model": "openai/gpt-image-2/text-to-image",
+            "output": {
+              "assets": [
+                {
+                  "bytes": 1280016,
+                  "expiresAt": "2026-12-05T12:25:26.256244111Z",
+                  "key": "tasks/2026/12/05/job_FIXTURE0001/e5a49d4fbd523368391e9811f83f52b2.png",
+                  "mime": "image/png",
+                  "role": "image",
+                  "url": "https://files.spicyapi.ai/r/tasks/fixture/result-0.png?X-Amz-Signature=REDACTED"
+                }
+              ]
+            },
+            "retention": {
+              "outputsExpireAt": "2026-12-19T12:05:24.728582Z",
+              "promptsExpireAt": "2027-01-04T12:05:24.728582Z",
+              "source": "platform"
+            },
+            "settled": true,
+            "state": "succeeded",
+            "taskId": "job_FIXTURE0001"
+          },
+          "msg": "success",
+          "request_id": "req_FIXTURE0003"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://files.spicyapi.ai/r/tasks/fixture/result-0.png?X-Amz-Signature=REDACTED"],
+    "cost": 0.00304
+  }
+}

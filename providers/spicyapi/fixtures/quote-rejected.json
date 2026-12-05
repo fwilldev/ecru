@@ -1,0 +1,47 @@
+{
+  "source": "real quote response 2026-12-05 (direct curl, sanitized)",
+  "model": "pixverse/v6/image-to-video",
+  "input": {
+    "prompt": "a slow pan",
+    "image_url": "https://docs.spicyapi.ai/docs/tasks",
+    "duration_seconds": 1,
+    "resolution": "360p",
+    "generate_audio": false
+  },
+  "exchanges": [
+    {
+      "step": "prepare",
+      "request": {
+        "method": "POST",
+        "url": "https://api.spicyapi.ai/api/v1/jobs/quote",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>"
+        },
+        "body": {
+          "model": "pixverse/v6/image-to-video",
+          "input": {
+            "prompt": "a slow pan",
+            "image_url": "https://docs.spicyapi.ai/docs/tasks",
+            "duration_seconds": 1,
+            "resolution": "360p",
+            "generate_audio": false
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 400,
+          "msg": "The link in image_url opens a web page on docs.spicyapi.ai, not the file itself. Open the image or video on its own, copy that direct link (it usually ends in .jpg, .png, .webp or .mp4) and try again, or upload the file directly",
+          "request_id": "req_FIXTURE0010"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": "opens a web page"
+  }
+}

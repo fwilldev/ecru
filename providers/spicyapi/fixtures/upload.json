@@ -1,0 +1,97 @@
+{
+  "source": "real upload 2026-12-05 (direct curl, sanitized; sizes set to the 7-byte replay file)",
+  "upload": {
+    "file_name": "frame.png",
+    "mime": "image/png"
+  },
+  "exchanges": [
+    {
+      "step": "upload",
+      "request": {
+        "method": "POST",
+        "url": "https://api.spicyapi.ai/api/v1/common/upload-url",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>",
+          "content-type": "application/json"
+        },
+        "body": {
+          "contentType": "image/png",
+          "bytes": 7
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "msg": "success",
+          "data": {
+            "fileId": "fil_FIXTURE0002",
+            "key": "spicy://f/fil_FIXTURE0002",
+            "uploadUrl": "https://storage.example.com/uploads/tmp/fixture?X-Amz-Signature=REDACTED",
+            "method": "PUT",
+            "headers": {
+              "Content-Length": "7",
+              "Content-Type": "image/png"
+            },
+            "expiresAt": "2026-12-05T12:27:08.752960142Z",
+            "maxBytes": 10485760
+          },
+          "request_id": "req_FIXTURE0011"
+        }
+      }
+    },
+    {
+      "step": "upload_put",
+      "request": {
+        "method": "PUT",
+        "url": "https://storage.example.com/uploads/tmp/fixture?X-Amz-Signature=REDACTED",
+        "headers": {
+          "content-type": "image/png",
+          "content-length": "7"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": ""
+      }
+    },
+    {
+      "step": "upload_complete",
+      "request": {
+        "method": "POST",
+        "url": "https://api.spicyapi.ai/api/v1/files/fil_FIXTURE0002/commit",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "msg": "success",
+          "data": {
+            "fileId": "fil_FIXTURE0002",
+            "status": "ready",
+            "bytes": 7,
+            "contentType": "image/png",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "uri": "spicy://f/fil_FIXTURE0002",
+            "expiresAt": "2026-12-06T12:07:11.497646532Z",
+            "durationSeconds": "0"
+          },
+          "request_id": "req_FIXTURE0012"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "reference": "spicy://f/fil_FIXTURE0002"
+  }
+}

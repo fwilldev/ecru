@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "fetch-router": "node scripts/fetch-router",
+    "check:specs": "node scripts/check-provider-specs.mjs",
     "lint": "eslint . && node scripts/check-raw-hex.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -1,0 +1,190 @@
+{
+  "source": "real task 2026-12-05 with an unreachable image_url (direct curl, sanitized)",
+  "model": "pixverse/v6/image-to-video",
+  "input": {
+    "prompt": "a slow pan",
+    "image_url": "https://cdn.spicyapi.ai/models/examples/inputs/0000000000000000.jpeg",
+    "duration_seconds": 1,
+    "resolution": "360p",
+    "generate_audio": false
+  },
+  "exchanges": [
+    {
+      "step": "prepare",
+      "request": {
+        "method": "POST",
+        "url": "https://api.spicyapi.ai/api/v1/jobs/quote",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>"
+        },
+        "body": {
+          "model": "pixverse/v6/image-to-video",
+          "input": {
+            "prompt": "a slow pan",
+            "image_url": "https://cdn.spicyapi.ai/models/examples/inputs/0000000000000000.jpeg",
+            "duration_seconds": 1,
+            "resolution": "360p",
+            "generate_audio": false
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "msg": "success",
+          "data": {
+            "quoteId": "QUOTE_ID",
+            "model": "pixverse/v6/image-to-video",
+            "estimatedCost": "0.0222",
+            "maxCharge": "0.0222",
+            "currency": "USD",
+            "quantity": "1",
+            "unit": "per_second",
+            "expiresAt": "2026-12-05T12:11:54Z"
+          },
+          "request_id": "req_FIXTURE0006"
+        }
+      }
+    },
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.spicyapi.ai/api/v1/jobs/createTask",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>",
+          "idempotency-key": "00000000-0000-4000-8000-000000000000"
+        },
+        "body": {
+          "model": "pixverse/v6/image-to-video",
+          "input": {
+            "prompt": "a slow pan",
+            "image_url": "https://cdn.spicyapi.ai/models/examples/inputs/0000000000000000.jpeg",
+            "duration_seconds": 1,
+            "resolution": "360p",
+            "generate_audio": false
+          },
+          "quoteId": "QUOTE_ID",
+          "expectedCost": "0.0222"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "msg": "success",
+          "data": {
+            "taskId": "job_FIXTURE0003",
+            "state": "queued",
+            "estimatedCost": "0.0222",
+            "deadlineAt": "2026-12-05T13:06:54.559398078Z"
+          },
+          "request_id": "req_FIXTURE0007"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.spicyapi.ai/api/v1/jobs/recordInfo?taskId=job_FIXTURE0003",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "msg": "success",
+          "data": {
+            "taskId": "job_FIXTURE0003",
+            "model": "pixverse/v6/image-to-video",
+            "state": "running",
+            "input": {
+              "seed": 1417484158,
+              "prompt": "a slow pan",
+              "image_url": "https://cdn.spicyapi.ai/models/examples/inputs/0000000000000000.jpeg",
+              "shot_type": "single",
+              "resolution": "360p",
+              "generate_audio": false,
+              "duration_seconds": 1
+            },
+            "cost": "0.0222",
+            "settled": false,
+            "createdAt": "2026-12-05T12:06:54.559398Z",
+            "deadlineAt": "2026-12-05T13:06:54.559398Z",
+            "contentState": "present",
+            "retention": {
+              "outputsExpireAt": "2026-12-19T12:06:54.559398Z",
+              "promptsExpireAt": "2027-01-04T12:06:54.559398Z",
+              "source": "platform"
+            }
+          },
+          "request_id": "req_FIXTURE0008"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.spicyapi.ai/api/v1/jobs/recordInfo?taskId=job_FIXTURE0003",
+        "headers": {
+          "authorization": "Bearer <SPICYAPI_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "code": 200,
+          "msg": "success",
+          "data": {
+            "taskId": "job_FIXTURE0003",
+            "model": "pixverse/v6/image-to-video",
+            "state": "failed",
+            "input": {
+              "seed": 1417484158,
+              "prompt": "a slow pan",
+              "image_url": "https://cdn.spicyapi.ai/models/examples/inputs/0000000000000000.jpeg",
+              "shot_type": "single",
+              "resolution": "360p",
+              "generate_audio": false,
+              "duration_seconds": 1
+            },
+            "errorCode": "generation_failed",
+            "errorMessage": "Invalid or inaccessible media_url. Please check and provide a valid URL.",
+            "cost": "0",
+            "settled": true,
+            "createdAt": "2026-12-05T12:06:54.559398Z",
+            "deadlineAt": "2026-12-05T13:06:54.559398Z",
+            "completedAt": "2026-12-05T12:06:59.604457Z",
+            "contentState": "present",
+            "retention": {
+              "outputsExpireAt": "2026-12-19T12:06:59.604457Z",
+              "promptsExpireAt": "2027-01-04T12:06:59.604457Z",
+              "source": "platform"
+            }
+          },
+          "request_id": "req_FIXTURE0009"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": "generation_failed; Invalid or inaccessible media_url"
+  }
+}
