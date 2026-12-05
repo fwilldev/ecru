@@ -42,7 +42,7 @@ function useRouterStatus() {
   return status;
 }
 
-const usd = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" });
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 export function TopBar({ route, onPalette }: { route: Route; onPalette: () => void }) {
   const { t } = useTranslation();

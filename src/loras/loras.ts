@@ -88,12 +88,12 @@ export function keepFor(list: ComposerLora[], loras: Lora[], model: CatalogModel
     .map((c) => ({ ...c, scale: clampScale(c.scale, model.lora) }));
 }
 
-const mb = new Intl.NumberFormat(undefined, {
+const mb = new Intl.NumberFormat("en-US", {
   style: "unit",
   unit: "megabyte",
   maximumFractionDigits: 1,
 });
-const gb = new Intl.NumberFormat(undefined, {
+const gb = new Intl.NumberFormat("en-US", {
   style: "unit",
   unit: "gigabyte",
   maximumFractionDigits: 2,

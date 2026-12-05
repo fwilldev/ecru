@@ -78,8 +78,8 @@ export function estimateCost(
   };
 }
 
-const usd2 = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" });
-const usd3 = new Intl.NumberFormat(undefined, {
+const usd2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const usd3 = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
   minimumFractionDigits: 3,
