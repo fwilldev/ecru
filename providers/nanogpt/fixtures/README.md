@@ -1,3 +1,11 @@
 # NanoGPT fixtures
 
+No key was available in Phase 6, so the router fixtures are written from the documented response shapes, not from job traces. Replace them with sanitized traces of `real_nanogpt_run` (`ECRU_TRACE_OUT`) once a key exists.
+
+- `t2i-b64.json`, `t2i-url.json`, `edit-two-refs.json`, `image-rejected.json`: `POST /api/v1/images/generations` as in https://docs.nano-gpt.com/api-reference/endpoint/image-generation-openai (OpenAPI `OpenAIImageGenerationsResponse`) and the ComfyUI reference node; the error shape from https://docs.nano-gpt.com/api-reference/image-generation (Error Reference). Base64 replaced by an 8-byte PNG signature, signed URLs by `storage.example.com`. Costs from the public list and the free quote on 2026-12-05.
+- `t2v-succeeded.json` (nested `data.status`), `i2v-flat-status.json` (flat OpenAPI `status`/`videoUrl`), `video-failed.json`: `POST /api/generate-video` and `GET /api/video/status` as in https://docs.nano-gpt.com/api-reference/endpoint/video-generation and https://docs.nano-gpt.com/api-reference/endpoint/video-status-unified.
+- `upload.json`: `[upload] type = "data_uri"` (nothing is sent).
+- `raw/image-models.json`: `GET https://api.nano-gpt.com/api/v1/image-models?detailed=true` (public) on 2026-12-05, 31 of 273 models chosen to cover the translation's cases (sizes, rendering speeds, reference surcharges, token billing, megapixel bands, upscalers, inpainting, uncensored and adult markers); icon fields dropped, long descriptions shortened.
+- `raw/video-models.json`: `GET https://api.nano-gpt.com/api/v1/video-models?detailed=true` (public) on 2026-12-05, 23 of 232 models (per-second, per-duration, per-video, with/without audio and minimum prices, start/end frames, references, extend, upscale, avatar, spicy); long descriptions shortened, options of one 1,287-value parameter trimmed to 40 (`x-fixture-note`).
+- `raw/e2e-*.json`: inputs of the ignored paid test `real_nanogpt_run` and of the free `nanogpt_jobs_preflight_through_the_real_router` (src-tauri/src/e2e.rs); `src/catalog/nanogpt.test.ts` proves the Composer builds exactly these.
 - `raw/llm-models.json`: prompt AI model list (`GET https://nano-gpt.com/api/v1/models?detailed=true`, public, 2026-12-05), 4 of 619 models, trimmed to id, name, architecture, capabilities, pricing.

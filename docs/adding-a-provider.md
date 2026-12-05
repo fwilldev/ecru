@@ -47,6 +47,16 @@ signup:
 
 `auth.env` names are the only names the key store accepts for this provider; Ecru passes the stored values to the router as environment variables. Catalog requests send the key as `Authorization: Bearer <key>` unless `auth.header`/`auth.prefix` say otherwise.
 
+Optional: a free **balance** request, shown in Settings › Providers; the Composer refuses a job whose estimate is above it.
+
+```yaml
+balance:
+  url: https://api.acme.example/v1/balance # host must be in `hosts`
+  method: GET # or POST
+  value: /data/usd # JSON Pointer to the USD balance (number or decimal string)
+  header: x-api-key # optional: another key header than auth.header for this route, no prefix
+```
+
 ### 2. `router.toml`
 
 The router ([ai-media-router](https://github.com/jutsuhq/ai-media-router), pinned, see `docs/provider-spec.md` in its repo) runs the jobs. Ecru checks the file with the router's offline `spec check` and copies it to `<router home>/providers/<id>.toml`.
@@ -82,6 +92,12 @@ outputs = ["/images"]
 ```
 
 If the pinned router already has a spec with this key (e.g. `openrouter`), skip the file and write `router_spec: builtin` in `provider.yaml`.
+
+Patterns that proved useful (see `providers/nanogpt/router.toml`):
+
+- **Synchronous images and asynchronous videos in one spec:** make the synchronous endpoint the top-level `[submit]` (with `outputs`, no `[poll]`) and give the asynchronous one a `[[route]]` with `strip_prefix = "video:"`; the catalog then prefixes video ids. This keeps the router's preflight working for the synchronous jobs (a fallback to a top-level poll step that needs `{{id}}` breaks it, as with OpenRouter's built-in `image:` route).
+- **Providers that take files inline:** `[upload] type = "data_uri"`. The router then resolves `{{asset:…}}` itself, and the free quote sees the same data URI.
+- **Status shapes you cannot pin down from the docs:** leave out `status` and list several `outputs` and `error` pointers; the job finishes when an output appears and fails when an error does.
 
 ### 3. `catalog.yaml` (static)
 
@@ -140,9 +156,25 @@ sources:
     defaults: { modality: image } # for lists that omit a field
 ```
 
-`providers/spicyapi/catalog.yaml` shows the full set, including `policy_map` and a free price `quote`. Declarative catalogs are cached for 24 hours per provider; Refresh forces a reload, and a failed reload keeps the last good list with a hint.
+`providers/spicyapi/catalog.yaml` shows the full set, including `policy_map` and a free price `quote`.
 
-Only if neither form fits (e.g. OpenRouter's capability lists are not JSON Schema), a **built-in** package may ship `catalog.ts`, implementing `CatalogSource` (`src/catalog/source.ts`). It runs in the frontend and reaches the provider only through the `provider_fetch` command, which enforces `hosts` and attaches the key.
+**Quotes.** `quote` is one request or a list; the first entry whose `match` (glob on the model id) fits prices a model. The body's string `{{model}}` and `{{input}}` are replaced whole, `"$merge": "{{input}}"` merges the input's fields into the body, and `strip_prefix` removes a routing prefix from the id. Before quoting, Ecru replaces local references (`{{asset:…}}`) with what the router's upload returns for this provider (URL, provider id or data URI), so prices that grow with reference images come out exact; the router reuses that upload for the job. A built-in package with `catalog.ts` may ship a `catalog.yaml` that holds only `quote` (NanoGPT):
+
+```yaml
+quote:
+  - match: "video:*"
+    strip_prefix: "video:"
+    url: https://api.nano-gpt.com/api/estimate-video-cost
+    body: { model: "{{model}}", settings: "{{input}}" }
+    price: /cost
+  - url: https://api.nano-gpt.com/api/estimate-image-cost
+    body: { $merge: "{{input}}", model: "{{model}}", nImages: 1 }
+    price: /cost
+```
+
+POST through `provider_fetch` is allowed only to these URLs. Declarative catalogs are cached for 24 hours per provider; Refresh forces a reload, and a failed reload keeps the last good list with a hint.
+
+Only if neither form fits (e.g. OpenRouter's capability lists and NanoGPT's UI parameter descriptors are not JSON Schema), a **built-in** package may ship `catalog.ts`, implementing `CatalogSource` (`src/catalog/source.ts`). It runs in the frontend and reaches the provider only through the `provider_fetch` command, which enforces `hosts` and attaches the key.
 
 ## How the translation reads a schema
 
@@ -152,7 +184,7 @@ Only if neither form fits (e.g. OpenRouter's capability lists are not JSON Schem
 - **Common controls:** `aspect*` enum → aspect ratio; `resolution`/`size` enum → resolution; numeric `*duration*` → duration (min, max, step, enum options); boolean `generate_audio`/`audio` → audio; `seed`; `negative_prompt`; `camera*` enum → camera.
 - **LoRA:** an array field named `*lora*` with `{url|path|id, scale|weight|strength}` items.
 - **Everything else** goes unchanged to Advanced. `if`/`then`/`else`/`allOf`/`oneOf`/`anyOf` are passed through for validation.
-- **Pricing:** `pricing[].variant` is `field=value;…` (URL-encoded) or a bare value when one field selects the tier; variant fields come from `x-pricing.variantFields` or `x-ui.affects_price`. A price-affecting field outside the table marks the estimate as a lower bound.
+- **Pricing:** `pricing[].variant` is `field=value;…` (URL-encoded) or a bare value when one field selects the tier; variant fields come from `x-pricing.variantFields` or `x-ui.affects_price`. A price-affecting field outside the table marks the estimate as a lower bound. `x-pricing.references` (`{base, each, included}`) prices reference images per output image: `base` replaces the tier price once a reference is given, `each` is added per reference beyond `included`.
 - **Content level** (per provider and model): 1. override `content`; 2. the provider's own marking: an explicit flag, `spicy`/`uncensored`/`nsfw`/`explicit` as a word in id, name or tags, then its mapped `policy` label; 3. a safety switch in the schema (`enable_safety_checker`, …) means filtered; 4. `content` in `provider.yaml` (the package default, e.g. `permissive` for a provider that does not filter itself, like SpicyAPI), else filtered. Labels never gate anything.
 
 ## Overrides
@@ -165,6 +197,8 @@ content: permissive # beats every other rule
 controls: # replaces the generic control of the same kind; the field leaves Advanced
   - { kind: camera, field: camera_move, presets: [orbit, dolly_in] }
 hide: [line_weight] # drop from Advanced
+reference_price: # charge for reference images the price table misses, per output image
+  each: 0.009 # per reference beyond `included` (default 0); `base` replaces the tier price
 lora: # LoraSupport, or null to remove a detected one
   field: loras
   max: 2

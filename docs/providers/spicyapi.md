@@ -144,3 +144,9 @@ Why these models: cheapest per job in the catalog on that day. `gpt-image-2` low
 - **Pricing:** `pricing[]` + `x-pricing.variantFields` + `quantityField` → `estimateCost(model, input)`. A field with `x-ui.affects_price` that is neither a variant field nor the quantity marks the estimate as a lower bound (`pricing.floor`).
 - **Quote:** `catalog.yaml` `quote` (`POST /api/v1/jobs/quote`, price at `/data/estimatedCost`); `quotePrice()` sends it through `provider_fetch`. Not called anywhere yet (Phase 4: debounced before Generate, then `estimated_cost_usd`).
 - **Overrides:** `overrides/flux-3-klein-base-lora.yaml` sets the LoRA base family and the upload source for that family (example for the format).
+
+## Exact edit prices and balance (Phase 6)
+
+- The catalog prices `openai/gpt-image-2/edit` without the reference images (OpenAI bills them as input tokens). Free quotes after free uploads on 2026-12-05 (9:16, low, 1k, 1024 px references): no reference 0.00304 (`text-to-image`), one 0.0128704, two 0.0227008, the same as the Phase 5 real runs (0.0130544 with a different first reference, 0.0227008). No paid call was needed.
+- Ecru now quotes such inputs exactly: `{{asset:…}}` is first uploaded through the router (`POST /v1/assets/{id}/upload`, free, reused by the job) and the quote gets the `spicy://f/…` URI. Without a quote, `overrides/gpt-image-2-edit-references.yaml` adds 0.0092 per reference, so the estimate stays an "at least" price close to the real one.
+- Balance: `GET /api/v1/chat/credit` → `data.available` (USD decimal string), declared as provider.yaml `balance`.
