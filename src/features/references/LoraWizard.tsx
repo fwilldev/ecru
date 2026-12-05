@@ -388,7 +388,7 @@ function TrainSection({
             options={trainers.map((x) => ({
               value: `${x.provider}|${x.spec.id}`,
               label: `${x.spec.name} · ${PROVIDERS[x.provider] ?? x.providerName}${
-                x.keySet ? "" : ` · ${t("loraWizard.needsKey")}`
+                x.keySet ? "" : ` · ${t(x.local ? "loraWizard.needsSetup" : "loraWizard.needsKey")}`
               }`,
             }))}
           />
@@ -440,7 +440,11 @@ function TrainSection({
         </Button>
         {trainer && !trainer.keySet && (
           <Button variant="ghost" onClick={() => navigate("settings")}>
-            {t("loraWizard.addKey", { provider: PROVIDERS[trainer.provider] ?? trainer.provider })}
+            {trainer.local
+              ? t("loraWizard.setUpLocal")
+              : t("loraWizard.addKey", {
+                  provider: PROVIDERS[trainer.provider] ?? trainer.provider,
+                })}
           </Button>
         )}
       </div>

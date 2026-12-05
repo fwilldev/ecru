@@ -1007,11 +1007,16 @@ let fullCatalog: Catalog | null = null;
 let started = false;
 let libraryRun = 0;
 
-/** A media package that can run jobs: valid, with a key (or none needed). Text-only packages do not count. */
+/**
+ * A media package that can run jobs: valid, with a router spec and a key (or none needed). Text-only
+ * and trainer-only packages do not count; a local server counts only while it offers templates.
+ */
 const usableMedia = (p: Catalog["providers"][number]) =>
   p.errors.length === 0 &&
+  p.routerSpec.state !== "none" &&
   p.capabilities.some((c) => c === "image" || c === "video" || c === "audio") &&
-  (p.auth === "none" || p.keys.some((k) => k.set));
+  (p.auth === "none" || p.keys.some((k) => k.set)) &&
+  (!p.local || !!fullCatalog?.states.some((s) => s.provider === p.id && s.entries.length));
 
 let starter: Preset[] | null = null;
 const samplePresets = (): Preset[] =>

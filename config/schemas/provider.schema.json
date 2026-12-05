@@ -168,17 +168,17 @@
       "default": false
     },
     "local": {
-      "description": "A server the user runs (ComfyUI). Its URL is set in Settings \u203a Local and passed to the router as `url_env`; the catalog is built from `workflows/` and the server's `/object_info`. Without a reachable URL the package contributes no models.",
+      "description": "A tool the user runs. `comfyui`: a ComfyUI server; its URL is set in Settings \u203a Local and passed to the router as `url_env`; the catalog is built from `workflows/` and the server's `/object_info`, and without a reachable URL the package contributes no models. `command`: a local program (bundled packages only) whose folder and interpreter are set in Settings \u203a Local, used by the `local` trainers in training.yaml.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["api", "url_env"],
+      "required": ["api"],
       "properties": {
         "api": {
-          "description": "Protocol of the server.",
-          "enum": ["comfyui"]
+          "description": "Kind of tool.",
+          "enum": ["comfyui", "command"]
         },
         "url_env": {
-          "description": "Env var the router spec reads the base URL from (`{{env.<name>}}`).",
+          "description": "`comfyui`: env var the router spec reads the base URL from (`{{env.<name>}}`).",
           "type": "string",
           "pattern": "^[A-Z][A-Z0-9_]*_URL$"
         },
@@ -186,8 +186,32 @@
           "description": "Suggested URL in Settings \u203a Local.",
           "type": "string",
           "pattern": "^https?://"
+        },
+        "program": {
+          "description": "`command`: default interpreter shown in Settings \u203a Local, e.g. `python`.",
+          "type": "string",
+          "minLength": 1
+        },
+        "entry": {
+          "description": "`command`: file that must exist in the configured folder (the check in Settings \u203a Local), e.g. `run.py`.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._/-]+$"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "api": {
+                "const": "comfyui"
+              }
+            }
+          },
+          "then": {
+            "required": ["url_env"]
+          }
+        }
+      ]
     }
   }
 }

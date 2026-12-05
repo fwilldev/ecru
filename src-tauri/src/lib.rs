@@ -14,6 +14,7 @@ mod media;
 mod providers;
 mod references;
 mod sidecar;
+mod trainer_local;
 mod training;
 mod tray;
 
@@ -773,6 +774,7 @@ pub fn run() {
             comfyui::local_list,
             comfyui::local_set,
             comfyui::local_test,
+            comfyui::local_check,
             comfyui::workflow_save
         ])
         .build(tauri::generate_context!())

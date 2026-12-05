@@ -18,6 +18,7 @@
 use std::{
     collections::HashMap,
     io::{Cursor, Write},
+    path::PathBuf,
     time::Duration,
 };
 
@@ -77,6 +78,8 @@ impl State {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TrainerInfo {
+    /// Runs on this computer (training.yaml `local`); `key_set` then means "folder configured".
+    pub local: bool,
     pub provider: String,
     pub provider_name: String,
     pub key_set: bool,
@@ -265,14 +268,17 @@ pub fn trainers_list(app: AppHandle) -> Result<Vec<TrainerInfo>, String> {
     for pkg in core.registry().packages.iter().filter(|p| p.is_valid()) {
         let Some(t) = &pkg.training else { continue };
         let key_set = core.key_for(pkg)?.is_some();
+        let tool = local_tool(&core, pkg).is_some();
         for spec in t["trainers"].as_array().into_iter().flatten() {
+            let local = spec.get("local").is_some();
             out.push(TrainerInfo {
+                local,
+                key_set: if local { tool } else { key_set },
                 provider: pkg.id.clone(),
                 provider_name: pkg
                     .manifest
                     .as_ref()
                     .map_or(pkg.id.clone(), |m| m.name.clone()),
-                key_set,
                 spec: spec.clone(),
             });
         }
@@ -283,6 +289,25 @@ pub fn trainers_list(app: AppHandle) -> Result<Vec<TrainerInfo>, String> {
 #[tauri::command]
 pub fn trainings_list(app: AppHandle) -> Result<Vec<db::Training>, String> {
     db::trainings(&app.state::<Core>().db.lock().unwrap()).map_err(|e| e.to_string())
+}
+
+/// Folder and program of a `local.api: command` package (bundled only), when the folder is set.
+pub fn local_tool(core: &Core, pkg: &crate::providers::Package) -> Option<(PathBuf, String)> {
+    let l = pkg.manifest.as_ref()?.local.as_ref()?;
+    if l.api != "command" || pkg.origin != crate::providers::Origin::Builtin {
+        return None;
+    }
+    let settings = db::settings(&core.db.lock().unwrap()).ok()?;
+    let dir = settings
+        .get(&crate::comfyui::dir_key(&pkg.id))
+        .filter(|d| !d.trim().is_empty())?;
+    let program = settings
+        .get(&crate::comfyui::program_key(&pkg.id))
+        .filter(|p| !p.trim().is_empty())
+        .cloned()
+        .or_else(|| l.program.clone())
+        .unwrap_or_else(|| "python".into());
+    Some((PathBuf::from(dir), program))
 }
 
 fn trainer(
@@ -320,9 +345,18 @@ pub struct StartRequest {
 pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Training, String> {
     let core = app.state::<Core>();
     let (pkg, spec) = trainer(&core, &req.provider, &req.trainer)?;
-    let key = core
-        .key_for(&pkg)?
-        .ok_or_else(|| format!("add a key for {} first", req.provider))?;
+    let local = spec.get("local").is_some();
+    let tool = if local {
+        Some(local_tool(&core, &pkg).ok_or("set the trainer folder in Settings › Local first")?)
+    } else {
+        None
+    };
+    let key = if local {
+        String::new()
+    } else {
+        core.key_for(&pkg)?
+            .ok_or_else(|| format!("add a key for {} first", req.provider))?
+    };
     let trigger = req.trigger_word.trim();
     if trigger.is_empty() || trigger.contains(char::is_whitespace) {
         return Err("the trigger word must be one word without spaces".into());
@@ -343,7 +377,12 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
             "the price is now {usd:.4} USD; confirm the new price to start"
         ));
     }
-    let zip = dataset_zip(&dataset(&core, &req.images).await?, trigger)?;
+    let items = dataset(&core, &req.images).await?;
+    let zip = if local {
+        Vec::new()
+    } else {
+        dataset_zip(&items, trigger)?
+    };
     let row = db::Training {
         id: uuid::Uuid::new_v4().to_string(),
         character_id: req.character_id.clone(),
@@ -374,7 +413,20 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
     tauri::async_runtime::spawn(async move {
         let core = handle.state::<Core>();
         let cx = ctx(&handle, &core);
-        if let Err(e) = run(&cx, &pkg, &spec, &key, row.id.clone(), Some(zip)).await {
+        let res = match tool {
+            Some((dir, program)) => {
+                let tool = crate::trainer_local::Tool {
+                    package: pkg.dir.clone(),
+                    dir,
+                    program,
+                    run_dir: core.data.join("training").join(&row.id),
+                    ffmpeg: core.ffmpeg.ffmpeg.as_ref().map(|t| t.path.clone()),
+                };
+                crate::trainer_local::run(&cx, &tool, &spec, &row.id, items).await
+            }
+            None => run(&cx, &pkg, &spec, &key, row.id.clone(), Some(zip)).await,
+        };
+        if let Err(e) = res {
             finish_failed(&cx, &row.id, &e);
         }
     });
@@ -382,7 +434,7 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
 }
 
 /// Marks the run cancelled; polling stops. The provider is not told (fal has no reliable cancel for
-/// running trainings), so it may still finish and charge.
+/// running trainings), so it may still finish and charge. A local trainer process is killed.
 #[tauri::command]
 pub fn training_cancel(app: AppHandle, id: String) -> Result<(), String> {
     let core = app.state::<Core>();
@@ -652,12 +704,6 @@ async fn download(cx: &Ctx<'_>, row: &db::Training, link: &str) -> Result<String
     if !res.status().is_success() {
         return Err(format!("download: HTTP {}", res.status().as_u16()));
     }
-    let dir = cx.loras_dir.clone();
-    tokio::fs::create_dir_all(&dir)
-        .await
-        .map_err(|e| e.to_string())?;
-    let id = uuid::Uuid::new_v4().to_string();
-    let path = dir.join(format!("{id}.safetensors"));
     let mut bytes: Vec<u8> = Vec::new();
     while let Some(chunk) = res
         .chunk()
@@ -669,17 +715,28 @@ async fn download(cx: &Ctx<'_>, row: &db::Training, link: &str) -> Result<String
             return Err("download: the file is larger than 2 GB".into());
         }
     }
+    save_lora(cx, row, &bytes, Some(link))
+}
+
+/// Checks and stores trained weights as a library LoRA linked to the run's character.
+pub fn save_lora(
+    cx: &Ctx<'_>,
+    row: &db::Training,
+    bytes: &[u8],
+    link: Option<&str>,
+) -> Result<String, String> {
     let file_name = format!("{}.safetensors", row.trigger_word);
-    loras::check_safetensors(&file_name, bytes.len() as u64, &bytes)?;
-    tokio::fs::write(&path, &bytes)
-        .await
-        .map_err(|e| e.to_string())?;
+    loras::check_safetensors(&file_name, bytes.len() as u64, bytes)?;
+    std::fs::create_dir_all(&cx.loras_dir).map_err(|e| e.to_string())?;
+    let id = uuid::Uuid::new_v4().to_string();
+    let path = cx.loras_dir.join(format!("{id}.safetensors"));
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
     let entry = db::Lora {
         id,
         name: row.name.clone(),
         base_family: row.base_family.clone(),
         source_kind: "localFile".into(),
-        url: Some(link.to_owned()),
+        url: link.map(str::to_owned),
         file_name: Some(file_name),
         file_path: Some(path.to_string_lossy().into_owned()),
         file_size: Some(bytes.len() as i64),
@@ -708,6 +765,16 @@ pub fn resume(app: AppHandle) {
         match State::parse(&t.state) {
             Some(State::Uploading) => {
                 finish_failed(&cx, &t.id, "Ecru closed during the upload; start again")
+            }
+            // A local trainer process ends with Ecru.
+            Some(State::Queued | State::Running | State::Downloading)
+                if t.request["runDir"].is_string() =>
+            {
+                finish_failed(
+                    &cx,
+                    &t.id,
+                    "Ecru closed during the local training; start again",
+                )
             }
             Some(State::Queued | State::Running | State::Downloading) => {
                 let Ok((pkg, spec)) = trainer(&core, &t.provider, &t.trainer) else {

@@ -62,10 +62,16 @@ pub struct Manifest {
 #[serde(rename_all = "camelCase")]
 pub struct LocalSpec {
     pub api: String,
-    #[serde(alias = "url_env")]
-    pub url_env: String,
+    /// `comfyui`: env var of the server URL for the router spec.
+    #[serde(default, alias = "url_env")]
+    pub url_env: Option<String>,
     #[serde(default, alias = "default_url")]
     pub default_url: Option<String>,
+    /// `command`: default program (e.g. `python`) and the file the configured folder must hold.
+    #[serde(default)]
+    pub program: Option<String>,
+    #[serde(default)]
+    pub entry: Option<String>,
 }
 
 /// provider.yaml `lora`: how the provider takes LoRA weights beyond plain links.
@@ -738,6 +744,7 @@ pub(crate) mod tests {
                 "comfyui-local",
                 "fal",
                 "lmstudio",
+                "local-ai-toolkit",
                 "mock",
                 "nanogpt",
                 "ollama",
@@ -786,6 +793,13 @@ pub(crate) mod tests {
         );
         assert_eq!(comfy.workflows.len(), 7);
         assert_eq!(comfy.manifest.as_ref().unwrap().auth.kind, "none");
+        let toolkit = reg.get("local-ai-toolkit").unwrap();
+        let trainers = toolkit.training.as_ref().unwrap()["trainers"]
+            .as_array()
+            .unwrap();
+        assert_eq!(trainers.len(), 3);
+        assert!(trainers.iter().all(|t| t["local"]["args"][0] == "run.py"));
+        assert_eq!(toolkit.router, RouterSpec::None);
         assert_eq!(
             reg.key_names(),
             [

@@ -133,6 +133,11 @@ export interface LocalInfo {
   tokenSet: boolean;
   templates: number;
   warnings: string[];
+  /** `command` tools (local trainers): folder, program, default program, trainers. */
+  dir: string;
+  program: string;
+  defaultProgram: string | null;
+  trainers: number;
 }
 
 export interface LocalTest {
@@ -149,6 +154,11 @@ export const localList = () => invoke<LocalInfo[]>("local_list");
 /** Saves URL and LoRA folder; true when the router restarted for a new URL. */
 export const localSet = (provider: string, url: string, lorasDir: string) =>
   invoke<boolean>("local_set", { provider, url, lorasDir });
+export const localToolSet = (provider: string, dir: string, program: string) =>
+  invoke<boolean>("local_set", { provider, dir, program });
+/** Checks a local tool's folder and program; returns the program's version line. */
+export const localCheck = (provider: string, dir: string, program: string) =>
+  invoke<string>("local_check", { provider, dir, program });
 export const localTest = (provider: string, url?: string) =>
   invoke<LocalTest>("local_test", { provider, url });
 /** Saves an imported API-format workflow as a template of `provider`; returns its id. */
@@ -554,6 +564,8 @@ export interface TrainerSpec {
 }
 
 export interface TrainerInfo {
+  /** Runs on this computer (training.yaml `local`); `keySet` then means "folder set in Settings › Local". */
+  local?: boolean;
   provider: string;
   providerName: string;
   keySet: boolean;

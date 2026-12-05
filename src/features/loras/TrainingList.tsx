@@ -11,6 +11,14 @@ const RUNNING = ["uploading", "queued", "running", "downloading"];
 export const isRunning = (t: Training) => RUNNING.includes(t.state);
 
 /** Training runs (newest first): state, trainer, price; running ones can be stopped. */
+/** Step and total of a local run (the trainer's progress bar), when known. */
+function progressOf(x: Training): { step: number; total: number } | null {
+  const p = x.request.progress as { step?: unknown; total?: unknown } | undefined;
+  return typeof p?.step === "number" && typeof p.total === "number"
+    ? { step: p.step, total: p.total }
+    : null;
+}
+
 export function TrainingList({
   compact,
   characterId,
@@ -47,6 +55,9 @@ export function TrainingList({
                   price: x.estimateUsd !== null ? formatUsd(x.estimateUsd) : "—",
                 })}
               </p>
+              {x.state === "running" && progressOf(x) && (
+                <p className="t-mono t-meta fg-2">{t("training.progress", progressOf(x) ?? {})}</p>
+              )}
               {x.error && <p className="t-meta err-text">{x.error}</p>}
             </div>
             {isRunning(x) && (

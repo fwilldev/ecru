@@ -2290,3 +2290,135 @@ async fn real_comfyui_remote() {
     assert_eq!(done["status"], "done", "{done}");
     router.stop().await;
 }
+
+/// Local training without a GPU: the bundled ai-toolkit trainer (config template, args, output path)
+/// run against `scripts/mock-ai-toolkit/run.py` (program `node`): dataset with captions, progress from
+/// the tqdm bar, the result in the library linked to the character; a failing run reports the
+/// trainer's last lines; Stop kills the process.
+#[tokio::test(flavor = "multi_thread")]
+async fn local_training_runs_against_the_mock_ai_toolkit() {
+    use crate::training::{self, DatasetItem, State};
+    let tmp = tempfile::tempdir().unwrap();
+    let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &|p: &Path| {
+        Ok(p.parent()
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .into())
+    });
+    let pkg = reg.get("local-ai-toolkit").unwrap().clone();
+    let spec = pkg.training.as_ref().unwrap()["trainers"][0].clone();
+    let mut conn = crate::db::open(&tmp.path().join("app.db")).unwrap();
+    let character =
+        crate::db::save_character(&mut conn, None, "Mara", "Mara", "adult woman", &[]).unwrap();
+    let db = std::sync::Mutex::new(conn);
+    let http = reqwest::Client::new();
+    let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::<(String, Value)>::new()));
+    let seen = events.clone();
+    let cx = training::Ctx {
+        provider_http: &http,
+        http: &http,
+        db: &db,
+        loras_dir: tmp.path().join("loras"),
+        emit: Box::new(move |t| {
+            seen.lock()
+                .unwrap()
+                .push((t.state.clone(), t.request["progress"].clone()))
+        }),
+    };
+    let items = || {
+        (0..4)
+            .map(|i| DatasetItem {
+                ext: "png".into(),
+                bytes: format!("\u{89}PNG {i}").into_bytes(),
+                caption: format!("pose {i}"),
+            })
+            .collect::<Vec<_>>()
+    };
+    let start = |trigger: &str| {
+        let row = crate::db::Training {
+            id: uuid::Uuid::new_v4().to_string(),
+            character_id: Some(character.clone()),
+            provider: "local-ai-toolkit".into(),
+            trainer: "ai-toolkit/flux-dev".into(),
+            name: "Mara LoRA".into(),
+            trigger_word: trigger.into(),
+            base_family: "flux.1".into(),
+            state: State::Uploading.as_str().into(),
+            request: serde_json::json!({ "steps": 1500 }),
+            estimate_usd: Some(0.0),
+            error: None,
+            lora_id: None,
+            created_at: String::new(),
+            updated_at: String::new(),
+        };
+        crate::db::save_training(&db.lock().unwrap(), &row).unwrap();
+        row.id
+    };
+    let tool = |id: &str| crate::trainer_local::Tool {
+        package: pkg.dir.clone(),
+        dir: repo_providers().join("../scripts/mock-ai-toolkit"),
+        program: "node".into(),
+        run_dir: tmp.path().join("training").join(id),
+        ffmpeg: None,
+    };
+
+    let ok = start("mara_ecru");
+    crate::trainer_local::run(&cx, &tool(&ok), &spec, &ok, items())
+        .await
+        .unwrap();
+    let done = crate::db::training(&db.lock().unwrap(), &ok)
+        .unwrap()
+        .unwrap();
+    assert_eq!(done.state, "succeeded", "{done:?}");
+    let states: Vec<String> = events.lock().unwrap().iter().map(|e| e.0.clone()).collect();
+    assert_eq!(states.first().map(String::as_str), Some("queued"));
+    assert!(states.contains(&"running".to_owned()), "{states:?}");
+    assert_eq!(&states[states.len() - 2..], ["downloading", "succeeded"]);
+    let last_progress = events
+        .lock()
+        .unwrap()
+        .iter()
+        .rev()
+        .find(|e| e.0 == "running")
+        .map(|e| e.1.clone())
+        .unwrap();
+    assert_eq!(last_progress["total"], 20, "{last_progress}");
+    let config =
+        std::fs::read_to_string(tmp.path().join("training").join(&ok).join("config.yaml")).unwrap();
+    assert!(config.contains("steps: 1500") && config.contains("trigger_word: 'mara_ecru'"));
+    let lora = crate::db::lora(&db.lock().unwrap(), done.lora_id.as_deref().unwrap())
+        .unwrap()
+        .unwrap();
+    assert_eq!(lora.character_id.as_deref(), Some(character.as_str()));
+    assert_eq!((lora.base_family.as_str(), lora.url), ("flux.1", None));
+    assert_eq!(lora.trigger_words, ["mara_ecru"]);
+
+    let bad = start("fail");
+    let e = crate::trainer_local::run(&cx, &tool(&bad), &spec, &bad, items())
+        .await
+        .unwrap_err();
+    assert!(
+        e.contains("code 1") && e.contains("CUDA out of memory"),
+        "{e}"
+    );
+
+    let slow = start("slow");
+    let stop = async {
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        training::transition(&cx, &slow, State::Cancelled, |_| {}).unwrap();
+    };
+    let slow_tool = tool(&slow);
+    let (res, ()) = tokio::join!(
+        crate::trainer_local::run(&cx, &slow_tool, &spec, &slow, items()),
+        stop
+    );
+    res.unwrap();
+    let stopped = crate::db::training(&db.lock().unwrap(), &slow)
+        .unwrap()
+        .unwrap();
+    assert_eq!(stopped.state, "cancelled");
+    assert!(stopped.lora_id.is_none());
+}

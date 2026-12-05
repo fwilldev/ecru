@@ -1083,7 +1083,8 @@
       "failed": "failed",
       "cancelled": "stopped"
     },
-    "meta": "{{state}} · {{provider}} · {{trainer}} · {{price}}"
+    "meta": "{{state}} · {{provider}} · {{trainer}} · {{price}}",
+    "progress": "step {{step}} of {{total}}"
   },
   "loraWizard": {
     "title": "LoRA for {{name}}",
@@ -1131,7 +1132,9 @@
     "confirmTitle": "Start a paid training?",
     "confirmBody": "{{provider}} trains {{trainer}} on {{count}} images with the trigger word {{trigger}} for {{price}}. The provider charges this when the run starts.",
     "confirmAction": "Train for {{price}}",
-    "loraName": "{{name}} LoRA"
+    "loraName": "{{name}} LoRA",
+    "needsSetup": "set up in Settings › Local",
+    "setUpLocal": "Set up the local trainer"
   },
   "local": {
     "intro": "Generate on a ComfyUI server you run, on this computer or another one (for example over Tailscale). Its workflow templates appear in the model picker under “Local · ComfyUI” only while the server answers.",
@@ -1168,7 +1171,17 @@
     "missingNodes": "Missing nodes",
     "missingFor": "{{id}}: {{nodes}}",
     "promptAi": "Local prompt AI",
-    "promptAiHint": "Ollama and LM Studio from the prompt AI packages; choose their models per task in Prompt AI above. A server on another machine is a custom endpoint there."
+    "promptAiHint": "Ollama and LM Studio from the prompt AI packages; choose their models per task in Prompt AI above. A server on another machine is a custom endpoint there.",
+    "trainers_one": "{{count}} LoRA trainer",
+    "trainers_other": "{{count}} LoRA trainers",
+    "toolBroken": "Not ready",
+    "toolHint": "Trains character LoRAs on this computer with ostris/ai-toolkit (install it first: git clone, venv, pip install -r requirements.txt). Needs an NVIDIA GPU with 12–24 GB; Apple silicon is experimental and slow.",
+    "toolDir": "ai-toolkit folder",
+    "toolDirHint": "The folder that contains run.py.",
+    "toolDirPlaceholder": "/path/to/ai-toolkit",
+    "program": "Python",
+    "programHint": "The Python of ai-toolkit’s environment, e.g. venv/bin/python (Windows: venv\\Scripts\\python.exe). Empty = python on the PATH.",
+    "check": "Check"
   },
   "import": {
     "title": "Import a ComfyUI workflow",

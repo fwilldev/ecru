@@ -5,9 +5,11 @@ import { Badge, Button, EmptyState, Field, Input, Section, toast } from "../../c
 import {
   keyDelete,
   keySet,
+  localCheck,
   localList,
   localSet,
   localTest,
+  localToolSet,
   type LocalInfo,
   type LocalTest,
 } from "../../core";
@@ -50,7 +52,13 @@ export function LocalSection() {
           body={t(inTauri ? "local.noServersBody" : "settings.desktopOnly")}
         />
       ) : (
-        rows?.map((r) => <ServerForm key={r.provider} row={r} onSaved={reload} />)
+        rows?.map((r) =>
+          r.api === "command" ? (
+            <ToolForm key={r.provider} row={r} onSaved={reload} />
+          ) : (
+            <ServerForm key={r.provider} row={r} onSaved={reload} />
+          ),
+        )
       )}
       {llm.length > 0 && (
         <>
@@ -270,6 +278,109 @@ function ServerForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<v
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** A local trainer (ai-toolkit): its folder and the Python of its environment. */
+function ToolForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<void> }) {
+  const { t } = useTranslation();
+  const [dir, setDir] = useState(row.dir);
+  const [program, setProgram] = useState(row.program);
+  const [busy, setBusy] = useState<"check" | "save" | null>(null);
+  const [version, setVersion] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const dirty = dir !== row.dir || program !== row.program;
+
+  const check = () => {
+    setBusy("check");
+    return localCheck(row.provider, dir, program)
+      .then(
+        (v) => {
+          setVersion(v);
+          setError(null);
+        },
+        (e: unknown) => {
+          setVersion(null);
+          setError(String(e));
+        },
+      )
+      .finally(() => setBusy(null));
+  };
+  const save = () => {
+    setBusy("save");
+    localToolSet(row.provider, dir, program)
+      .then(onSaved)
+      .then(
+        () => toast({ tone: "ok", title: t("local.saved") }),
+        (e: unknown) =>
+          toast({ tone: "err", title: t("local.saveFailed"), description: String(e) }),
+      )
+      .finally(() => setBusy(null));
+  };
+
+  return (
+    <div className="local-server">
+      <div className="settings-row">
+        <div>
+          <p className="t-strong">{row.name}</p>
+          <p className="fg-3 t-meta">{t("local.trainers", { count: row.trainers })}</p>
+        </div>
+        {error ? (
+          <Badge tone="err">{t("local.toolBroken")}</Badge>
+        ) : version ? (
+          <Badge tone="ok">{version}</Badge>
+        ) : (
+          <Badge>{t(row.dir ? "local.notTested" : "local.notSet")}</Badge>
+        )}
+      </div>
+      <p className="fg-3 t-meta">{t("local.toolHint")}</p>
+      <div className="local-fields">
+        <Field label={t("local.toolDir")} hint={t("local.toolDirHint")}>
+          {(id) => (
+            <Input
+              id={id}
+              mono
+              value={dir}
+              placeholder={t("local.toolDirPlaceholder")}
+              onChange={(e) => setDir(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={t("local.program")} hint={t("local.programHint")}>
+          {(id) => (
+            <Input
+              id={id}
+              mono
+              value={program}
+              placeholder={row.defaultProgram ?? "python"}
+              onChange={(e) => setProgram(e.target.value)}
+            />
+          )}
+        </Field>
+      </div>
+      {error && <p className="t-meta err-text">{error}</p>}
+      <div className="local-actions">
+        <Button
+          size="sm"
+          icon={<PlugZap />}
+          loading={busy === "check"}
+          disabled={!dir || !!busy}
+          onClick={() => void check()}
+        >
+          {t("local.check")}
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          icon={<Save />}
+          loading={busy === "save"}
+          disabled={!dirty || !!busy}
+          onClick={save}
+        >
+          {t("local.save")}
+        </Button>
+      </div>
     </div>
   );
 }

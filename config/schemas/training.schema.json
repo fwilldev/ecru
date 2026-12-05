@@ -9,49 +9,67 @@
     "trainers": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/trainer" }
+      "items": {
+        "$ref": "#/$defs/trainer"
+      }
     }
   },
   "$defs": {
-    "pointer": { "type": "string", "pattern": "^(/.*)?$" },
-    "url": { "type": "string", "pattern": "^https?://" },
+    "pointer": {
+      "type": "string",
+      "pattern": "^(/.*)?$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https?://"
+    },
     "trainer": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "name",
-        "base_family",
-        "min_images",
-        "price",
-        "dataset",
-        "submit",
-        "status",
-        "result"
-      ],
+      "required": ["id", "name", "base_family", "min_images", "price"],
       "properties": {
         "id": {
           "description": "The provider's id of the trainer.",
           "type": "string",
           "minLength": 1
         },
-        "name": { "type": "string", "minLength": 1 },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
         "base_family": {
           "description": "LoRA base family of the result (catalog `LoraSupport.baseFamilies`), e.g. `flux.1`.",
           "type": "string",
           "minLength": 1
         },
-        "docs": { "$ref": "#/$defs/url" },
-        "min_images": { "type": "integer", "minimum": 1 },
-        "max_images": { "type": "integer", "minimum": 1 },
+        "docs": {
+          "$ref": "#/$defs/url"
+        },
+        "min_images": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_images": {
+          "type": "integer",
+          "minimum": 1
+        },
         "steps": {
           "type": "object",
           "additionalProperties": false,
           "required": ["default"],
           "properties": {
-            "default": { "type": "integer", "minimum": 1 },
-            "min": { "type": "integer", "minimum": 1 },
-            "max": { "type": "integer", "minimum": 1 }
+            "default": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "min": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         },
         "price": {
@@ -60,16 +78,28 @@
           "additionalProperties": false,
           "required": ["usd", "per"],
           "properties": {
-            "usd": { "type": "number", "minimum": 0 },
-            "per": { "enum": ["run", "step"] },
-            "min_usd": { "type": "number", "minimum": 0 }
+            "usd": {
+              "type": "number",
+              "minimum": 0
+            },
+            "per": {
+              "enum": ["run", "step"]
+            },
+            "min_usd": {
+              "type": "number",
+              "minimum": 0
+            }
           }
         },
         "duration": {
-          "description": "Typical duration shown before the start, e.g. `5–20 min`.",
+          "description": "Typical duration shown before the start, e.g. `5\u201320 min`.",
           "type": "string"
         },
-        "poll_secs": { "type": "integer", "minimum": 1, "default": 15 },
+        "poll_secs": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 15
+        },
         "dataset": {
           "type": "object",
           "additionalProperties": false,
@@ -81,10 +111,18 @@
               "additionalProperties": false,
               "required": ["url", "upload_url", "file_url"],
               "properties": {
-                "url": { "$ref": "#/$defs/url" },
-                "body": { "type": "object" },
-                "upload_url": { "$ref": "#/$defs/pointer" },
-                "file_url": { "$ref": "#/$defs/pointer" }
+                "url": {
+                  "$ref": "#/$defs/url"
+                },
+                "body": {
+                  "type": "object"
+                },
+                "upload_url": {
+                  "$ref": "#/$defs/pointer"
+                },
+                "file_url": {
+                  "$ref": "#/$defs/pointer"
+                }
               }
             }
           }
@@ -94,11 +132,21 @@
           "additionalProperties": false,
           "required": ["url", "body", "request_id"],
           "properties": {
-            "url": { "$ref": "#/$defs/url" },
-            "body": { "type": "object" },
-            "request_id": { "$ref": "#/$defs/pointer" },
-            "status_url": { "$ref": "#/$defs/pointer" },
-            "response_url": { "$ref": "#/$defs/pointer" }
+            "url": {
+              "$ref": "#/$defs/url"
+            },
+            "body": {
+              "type": "object"
+            },
+            "request_id": {
+              "$ref": "#/$defs/pointer"
+            },
+            "status_url": {
+              "$ref": "#/$defs/pointer"
+            },
+            "response_url": {
+              "$ref": "#/$defs/pointer"
+            }
           }
         },
         "status": {
@@ -107,11 +155,29 @@
           "additionalProperties": false,
           "required": ["url", "state", "done"],
           "properties": {
-            "url": { "type": "string", "minLength": 1 },
-            "state": { "$ref": "#/$defs/pointer" },
-            "done": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
-            "failed": { "type": "array", "items": { "type": "string" } },
-            "error": { "$ref": "#/$defs/pointer" }
+            "url": {
+              "type": "string",
+              "minLength": 1
+            },
+            "state": {
+              "$ref": "#/$defs/pointer"
+            },
+            "done": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "failed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "error": {
+              "$ref": "#/$defs/pointer"
+            }
           }
         },
         "result": {
@@ -120,12 +186,78 @@
           "additionalProperties": false,
           "required": ["url", "lora_url"],
           "properties": {
-            "url": { "type": "string", "minLength": 1 },
-            "lora_url": { "$ref": "#/$defs/pointer" },
-            "error": { "$ref": "#/$defs/pointer" }
+            "url": {
+              "type": "string",
+              "minLength": 1
+            },
+            "lora_url": {
+              "$ref": "#/$defs/pointer"
+            },
+            "error": {
+              "$ref": "#/$defs/pointer"
+            }
+          }
+        },
+        "local": {
+          "description": "Runs on this computer: Ecru writes the dataset (images + same-name .txt captions) into a run folder, fills `config` (a file next to training.yaml) and starts the package's program with `args` in the configured folder. Placeholders (whole or inside strings): {{dataset_dir}}, {{output_dir}}, {{config}}, {{name}}, {{trigger_word}}, {{steps}}, {{device}} (`mps` on macOS, else `cuda:0`). In the config, placeholders stand in quotes and become YAML values (numbers bare, text single-quoted).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["config", "args", "output"],
+          "properties": {
+            "config": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]+$"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "progress": {
+              "description": "`tqdm`: step and total from `N/M [` in the program's output (split on CR and LF).",
+              "enum": ["tqdm"],
+              "default": "tqdm"
+            },
+            "output": {
+              "description": "The trained .safetensors once the program exits with 0.",
+              "type": "string",
+              "minLength": 1
+            },
+            "images": {
+              "description": "Image formats the trainer reads; others are converted to PNG with ffmpeg.",
+              "type": "array",
+              "items": {
+                "enum": ["png", "jpg", "jpeg", "webp"]
+              }
+            }
           }
         }
-      }
+      },
+      "description": "A remote trainer (`dataset` \u2192 `submit` \u2192 `status` \u2192 `result`, key attached) or a local one (`local`: a command of a bundled package with `local.api: command`).",
+      "allOf": [
+        {
+          "if": {
+            "required": ["local"]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["dataset"]
+                },
+                {
+                  "required": ["submit"]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": ["dataset", "submit", "status", "result"]
+          }
+        }
+      ]
     }
   }
 }

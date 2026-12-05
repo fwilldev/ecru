@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../../config/schemas/training.schema.json
+# ai-toolkit trainers run as local commands (free, your GPU). Configs follow ai-toolkit's
+# config/examples (main, 2026-12): sampling off, LoRA rank 16, flowmatch for FLUX/Z-Image, DDPM for
+# SDXL. Models download from Hugging Face on the first run (FLUX.1 dev needs an accepted license and
+# `huggingface-cli login`). Durations are community numbers for an RTX 4090; Apple silicon (MPS) is
+# experimental in ai-toolkit and much slower.
+trainers:
+  - id: ai-toolkit/flux-dev
+    name: FLUX.1 dev LoRA (local)
+    base_family: flux.1
+    docs: https://github.com/ostris/ai-toolkit/blob/main/config/examples/train_lora_flux_24gb.yaml
+    min_images: 4
+    steps: { default: 1500, min: 250, max: 6000 }
+    price: { usd: 0, per: run }
+    duration: "about 1–2 h on a 24 GB NVIDIA GPU"
+    local:
+      config: flux-dev.yaml
+      args: [run.py, "{{config}}"]
+      progress: tqdm
+      output: "{{output_dir}}/{{name}}/{{name}}.safetensors"
+      images: [png, jpg, jpeg]
+  - id: ai-toolkit/sdxl
+    name: SDXL LoRA (local)
+    base_family: sdxl
+    docs: https://github.com/ostris/ai-toolkit
+    min_images: 4
+    steps: { default: 2000, min: 250, max: 8000 }
+    price: { usd: 0, per: run }
+    duration: "about 30–60 min on a 12 GB NVIDIA GPU"
+    local:
+      config: sdxl.yaml
+      args: [run.py, "{{config}}"]
+      progress: tqdm
+      output: "{{output_dir}}/{{name}}/{{name}}.safetensors"
+      images: [png, jpg, jpeg]
+  - id: ai-toolkit/z-image-turbo
+    name: Z-Image Turbo LoRA (local)
+    base_family: z-image
+    docs: https://github.com/ostris/ai-toolkit
+    min_images: 4
+    steps: { default: 1500, min: 250, max: 6000 }
+    price: { usd: 0, per: run }
+    duration: "about 45–90 min on a 16 GB NVIDIA GPU"
+    local:
+      config: z-image-turbo.yaml
+      args: [run.py, "{{config}}"]
+      progress: tqdm
+      output: "{{output_dir}}/{{name}}/{{name}}.safetensors"
+      images: [png, jpg, jpeg]

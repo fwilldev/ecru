@@ -490,6 +490,15 @@ pub fn loras_key(provider: &str) -> String {
     format!("local.{provider}.lorasDir")
 }
 
+/// `local.api: command`: the tool's folder and program.
+pub fn dir_key(provider: &str) -> String {
+    format!("local.{provider}.dir")
+}
+
+pub fn program_key(provider: &str) -> String {
+    format!("local.{provider}.program")
+}
+
 /// Trailing slashes off; only http(s) with a host; no credentials in the URL (the token goes into
 /// the key store, so it never shows up in logs or job traces).
 pub fn normalize_url(raw: &str) -> Result<String, String> {
@@ -514,12 +523,17 @@ pub fn router_env(
 ) -> LocalEnv {
     let mut env = LocalEnv::default();
     for p in reg.packages.iter().filter(|p| p.is_valid()) {
-        let Some(local) = p.manifest.as_ref().and_then(|m| m.local.as_ref()) else {
+        let Some(name) = p
+            .manifest
+            .as_ref()
+            .and_then(|m| m.local.as_ref())
+            .and_then(|l| l.url_env.clone())
+        else {
             continue;
         };
-        env.names.push(local.url_env.clone());
+        env.names.push(name.clone());
         if let Some(url) = settings.get(&url_key(&p.id)).filter(|u| !u.is_empty()) {
-            env.vars.push((local.url_env.clone(), url.clone()));
+            env.vars.push((name, url.clone()));
         }
     }
     env
@@ -942,6 +956,21 @@ pub struct LocalInfo {
     pub token_set: bool,
     pub templates: usize,
     pub warnings: Vec<String>,
+    /// `command` tools: folder, program (default from provider.yaml), number of trainers.
+    pub dir: String,
+    pub program: String,
+    pub default_program: Option<String>,
+    pub trainers: usize,
+}
+
+/// A bundled `local.api: command` package (user packages never run programs).
+fn command_of(pkg: &Package) -> Option<&crate::providers::LocalSpec> {
+    pkg.manifest
+        .as_ref()
+        .and_then(|m| m.local.as_ref())
+        .filter(|l| {
+            l.api == "command" && pkg.is_valid() && pkg.origin == crate::providers::Origin::Builtin
+        })
 }
 
 #[tauri::command]
@@ -953,7 +982,7 @@ pub fn local_list(core: State<Core>) -> Result<Vec<LocalInfo>, String> {
         .packages
         .iter()
         .filter_map(|p| {
-            let l = local_of(p)?;
+            let l = local_of(p).or_else(|| command_of(p))?;
             let token = p.key_names().first().cloned();
             Some(LocalInfo {
                 provider: p.id.clone(),
@@ -966,33 +995,109 @@ pub fn local_list(core: State<Core>) -> Result<Vec<LocalInfo>, String> {
                 token,
                 templates: p.workflows.len(),
                 warnings: p.template_errors.clone(),
+                dir: settings.get(&dir_key(&p.id)).cloned().unwrap_or_default(),
+                program: settings
+                    .get(&program_key(&p.id))
+                    .cloned()
+                    .unwrap_or_default(),
+                default_program: l.program.clone(),
+                trainers: p
+                    .training
+                    .as_ref()
+                    .map_or(0, |t| t["trainers"].as_array().map_or(0, Vec::len)),
             })
         })
         .collect())
 }
 
-/// Saves URL and LoRA folder; the router restarts only when the URL changed.
+/// Saves a ComfyUI package's URL and LoRA folder (the router restarts only when the URL changed), or
+/// a command tool's folder and program.
 #[tauri::command]
 pub fn local_set(
     core: State<Core>,
     provider: String,
-    url: String,
-    loras_dir: String,
+    url: Option<String>,
+    loras_dir: Option<String>,
+    dir: Option<String>,
+    program: Option<String>,
 ) -> Result<bool, String> {
     let pkg = core.package(&provider)?;
+    if command_of(&pkg).is_some() {
+        let dir = dir.unwrap_or_default();
+        let dir = dir.trim();
+        if !dir.is_empty() && !Path::new(dir).is_dir() {
+            return Err(format!("the folder {dir} does not exist on this computer"));
+        }
+        let conn = core.db.lock().unwrap();
+        db::set_setting(&conn, &dir_key(&provider), dir).map_err(|e| e.to_string())?;
+        db::set_setting(
+            &conn,
+            &program_key(&provider),
+            program.unwrap_or_default().trim(),
+        )
+        .map_err(|e| e.to_string())?;
+        return Ok(false);
+    }
     local_of(&pkg).ok_or_else(|| format!("{provider} is not a local server package"))?;
-    let url = normalize_url(&url)?;
-    let dir = loras_dir.trim();
-    if !dir.is_empty() && !Path::new(dir).is_dir() {
-        return Err(format!("the folder {dir} does not exist on this computer"));
+    let url = normalize_url(&url.unwrap_or_default())?;
+    let loras = loras_dir.unwrap_or_default();
+    let loras = loras.trim();
+    if !loras.is_empty() && !Path::new(loras).is_dir() {
+        return Err(format!(
+            "the folder {loras} does not exist on this computer"
+        ));
     }
     {
         let conn = core.db.lock().unwrap();
         db::set_setting(&conn, &url_key(&provider), &url).map_err(|e| e.to_string())?;
-        db::set_setting(&conn, &loras_key(&provider), dir).map_err(|e| e.to_string())?;
+        db::set_setting(&conn, &loras_key(&provider), loras).map_err(|e| e.to_string())?;
     }
     core.comfy_info.forget(&provider);
     apply_env(&core)
+}
+
+/// Checks a command tool: the folder holds `entry`, the program starts (`--version`). Returns its
+/// version line.
+#[tauri::command]
+pub async fn local_check(
+    app: AppHandle,
+    provider: String,
+    dir: String,
+    program: String,
+) -> Result<String, String> {
+    let core = app.state::<Core>();
+    let pkg = core.package(&provider)?;
+    let l = command_of(&pkg).ok_or_else(|| format!("{provider} is not a local tool package"))?;
+    let dir = PathBuf::from(dir.trim());
+    if let Some(entry) = &l.entry
+        && !dir.join(entry).is_file()
+    {
+        return Err(format!(
+            "{} has no {entry}; pick the tool's folder",
+            dir.display()
+        ));
+    }
+    let program = Some(program.trim().to_owned())
+        .filter(|p| !p.is_empty())
+        .or_else(|| l.program.clone())
+        .unwrap_or_else(|| "python".into());
+    let out = tokio::process::Command::new(&program)
+        .arg("--version")
+        .current_dir(&dir)
+        .output()
+        .await
+        .map_err(|e| format!("cannot start {program}: {e}"))?;
+    let text = String::from_utf8_lossy(if out.stdout.is_empty() {
+        &out.stderr
+    } else {
+        &out.stdout
+    })
+    .trim()
+    .to_owned();
+    if !out.status.success() {
+        return Err(format!("{program} --version failed: {text}"));
+    }
+    Ok(text)
 }
 
 /// "Test connection": version, GPUs, model counts; also refreshes /object_info. The URL may be a

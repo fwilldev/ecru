@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Local LoRA training with ostris/ai-toolkit (MIT) on this computer: Ecru writes the dataset and a
+# config from training.yaml, runs `<python> run.py <config>` in the ai-toolkit folder set in
+# Settings › Local, reads the progress bar and imports the result into the LoRA library.
+# Facts and requirements: docs/providers/comfyui-local.md › Local LoRA training.
+id: local-ai-toolkit
+name: ai-toolkit (local training)
+docs: https://github.com/ostris/ai-toolkit
+capabilities: [image]
+auth: { type: none }
+local:
+  api: command
+  program: python
+  entry: run.py
