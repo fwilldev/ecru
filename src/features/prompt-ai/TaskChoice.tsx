@@ -11,7 +11,8 @@ export function TaskChoice({ task, compact }: { task: PromptTask; compact?: bool
   const providers = useAi((s) => s.providers);
   const choices = useAi((s) => s.choices);
   // Computed outside the selector: a fresh object per call would make the store re-render forever.
-  const choice = choiceFor(task, { choices, providers });
+  const listed = useAi((s) => s.models);
+  const choice = choiceFor(task, { choices, providers, models: listed });
   const models = useAi((s) => (choice ? s.models[choice.providerId] : undefined));
   const [error, setError] = useState<string | null>(null);
   const providerId = choice?.providerId;

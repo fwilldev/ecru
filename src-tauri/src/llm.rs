@@ -453,7 +453,7 @@ pub async fn stream_chat(
             }
             r = send => r
                 .map_err(|_| format!("{}: no answer within {} s", ep.name, FIRST_BYTE_TIMEOUT.as_secs()))?
-                .map_err(|e| format!("{}: {}", ep.name, e.without_url()))?,
+                .map_err(|e| send_error(ep, e))?,
         };
         let status = res.status();
         // `extra_body` holds hints (e.g. "no reasoning"); a model that rejects them gets the plain request.
@@ -528,6 +528,20 @@ pub async fn stream_chat(
     }
 }
 
+/// A request error as the user should read it: a local server that is not running says so.
+fn send_error(ep: &Endpoint, e: reqwest::Error) -> String {
+    if e.is_connect() && ep.is_local() {
+        return format!(
+            "{} is not running at {} (connection refused): start the server, then try again",
+            ep.name, ep.base_url
+        );
+    }
+    if e.is_timeout() {
+        return format!("{}: no answer in time", ep.name);
+    }
+    format!("{}: {}", ep.name, e.without_url())
+}
+
 pub async fn fetch_models(
     http: &reqwest::Client,
     ep: &Endpoint,
@@ -539,7 +553,7 @@ pub async fn fetch_models(
         .timeout(Duration::from_secs(20))
         .send()
         .await
-        .map_err(|e| format!("{}: {}", ep.name, e.without_url()))?;
+        .map_err(|e| send_error(ep, e))?;
     let status = res.status();
     let text = res.text().await.map_err(|e| e.without_url().to_string())?;
     if !status.is_success() {
@@ -1224,5 +1238,15 @@ mod tests {
         assert!(ep.url("https://evil.test/v1/chat/completions").is_err());
         let custom = local("http://127.0.0.1:9");
         assert!(custom.url("file:///etc/passwd").is_err());
+    }
+
+    #[tokio::test]
+    async fn an_offline_local_server_says_it_is_not_running() {
+        // Port 9 (discard) is closed on test machines: the connection is refused at once.
+        let ep = local("http://127.0.0.1:9/v1");
+        let e = fetch_models(&reqwest::Client::new(), &ep, None)
+            .await
+            .unwrap_err();
+        assert!(e.contains("is not running at http://127.0.0.1:9/v1"), "{e}");
     }
 }

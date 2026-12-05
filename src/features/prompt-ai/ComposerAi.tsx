@@ -228,7 +228,8 @@ export function AiSwitcher({ task }: { task: PromptTask }) {
   const { t } = useTranslation();
   const choices = useAi((s) => s.choices);
   const providers = useAi((s) => s.providers);
-  const choice = choiceFor(task, { choices, providers });
+  const listed = useAi((s) => s.models);
+  const choice = choiceFor(task, { choices, providers, models: listed });
   return (
     <Popover
       align="end"

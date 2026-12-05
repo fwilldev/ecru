@@ -9,6 +9,7 @@ import {
   PanelLeftClose,
   Plus,
   PlugZap,
+  RefreshCw,
   RotateCcw,
   Settings2,
   X,
@@ -45,6 +46,7 @@ import {
   composedInput,
   findAsset,
   getState,
+  live as liveData,
   offersFor,
   presetsOf,
   slotsOf,
@@ -94,7 +96,8 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
         (a, b) => (a.priceHint?.usd ?? Infinity) - (b.priceHint?.usd ?? Infinity),
       );
       const first = sorted[0];
-      const family = first?.family ?? name;
+      // ComfyUI templates are grouped together; their own family (sd1.5, flux.1, …) filters LoRAs.
+      const family = first?.workflow ? t("composer.localGroup") : (first?.family ?? name);
       return {
         id: name,
         name,
@@ -110,9 +113,11 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
         providers: sorted.map((m, i) => ({
           id: offerKey(m),
           name: PROVIDERS[m.provider] ?? m.provider,
-          price: m.priceHint
-            ? t(`price.${m.priceHint.unit}`, { price: formatUsd(m.priceHint.usd) })
-            : "",
+          price: m.workflow
+            ? t("composer.localPrice")
+            : m.priceHint
+              ? t(`price.${m.priceHint.unit}`, { price: formatUsd(m.priceHint.usd) })
+              : "",
           content: m.content,
           cheapest: i === 0 && sorted.length > 1,
         })),
@@ -204,12 +209,22 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
         <Section
           label={t("composer.model")}
           aux={
-            <span className="t-mono fg-3">
-              {t("composer.modelCount", {
-                count: options.length,
-                modality: t(`composer.${c.modality}`),
-              })}
-            </span>
+            <>
+              <span className="t-mono fg-3">
+                {t("composer.modelCount", {
+                  count: options.length,
+                  modality: t(`composer.${c.modality}`),
+                })}
+              </span>
+              {model?.workflow && (
+                <IconButton
+                  size="sm"
+                  label={t("composer.localRefresh")}
+                  icon={<RefreshCw />}
+                  onClick={() => void liveData.refreshLocal(model.provider)}
+                />
+              )}
+            </>
           }
         >
           <ModelPicker
@@ -227,6 +242,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
             }
             onRetry={actions.reload}
           />
+          {model?.workflow && <LocalNotes model={model} />}
         </Section>
 
         <Section label={t("composer.prompt")} aux={<AiSwitcher task="enhance" />}>
@@ -436,6 +452,27 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
         <PreflightLine blocker={blocker} model={model} live={isLive} preflight={preflight} />
       </div>
     </aside>
+  );
+}
+
+/** What a ComfyUI template still needs on the server: custom nodes, model files. */
+function LocalNotes({ model }: { model: CatalogModel }) {
+  const { t } = useTranslation();
+  const wf = model.workflow;
+  if (!wf) return null;
+  return (
+    <>
+      {wf.missingNodes.length > 0 && (
+        <p className="t-meta warn-text local-note">
+          {t("composer.localMissingNodes", { nodes: wf.missingNodes.join(", ") })}
+        </p>
+      )}
+      {wf.missingModels.length > 0 && (
+        <p className="t-meta warn-text local-note">
+          {t("composer.localMissingModels", { fields: wf.missingModels.join(", ") })}
+        </p>
+      )}
+    </>
   );
 }
 

@@ -15,6 +15,7 @@ import {
   jobRetry,
   jobSubmit,
   libraryPage,
+  localTest,
   loraUsage,
   lorasList,
   onTrainingEvent,
@@ -323,7 +324,8 @@ export function useStudio<T>(selector: (s: State) => T): T {
 }
 
 const NEEDS_INPUT: Task[] = ["i2i", "edit", "i2v", "v2v", "upscale", "lipsync"];
-export type Blocker = "noModel" | "needsInput" | "needsPrompt" | "budget" | "balance";
+export type Blocker =
+  "noModel" | "needsInput" | "needsPrompt" | "budget" | "balance" | "localMissing";
 
 export const currentModel = (s: State) =>
   catalogOf(s).find((m) => offerKey(m) === s.composer.offer);
@@ -375,6 +377,8 @@ export function blockerOf(s: State): Blocker | null {
   if (!catalogOf(s).some((m) => offerKey(m) === c.offer)) return "noModel";
   if (NEEDS_INPUT.includes(c.task) && !c.slots.some(Boolean)) return "needsInput";
   const m = currentModel(s);
+  if (m?.workflow && (m.workflow.missingNodes.length || m.workflow.missingModels.length))
+    return "localMissing";
   const promptless = c.task === "upscale" || m?.promptField === null;
   if (!c.prompt.trim() && !promptless) return "needsPrompt";
   const left = budgetLeft(s);
@@ -1150,6 +1154,12 @@ export const live = {
     } catch {
       // Same as above: retried when the router turns healthy.
     }
+  },
+
+  /** Reads the ComfyUI server's models again (/object_info) and rebuilds its templates. */
+  async refreshLocal(provider: string) {
+    await localTest(provider).catch(() => undefined);
+    await live.loadCatalog(false);
   },
 
   async loadCatalog(force: boolean) {

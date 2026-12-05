@@ -50,6 +50,24 @@ describe("prompt AI provider/model choice", () => {
     });
   });
 
+  it("with only a local server, an installed model replaces a suggestion that is not pulled", () => {
+    const ollama = provider({ id: "ollama", local: true, defaultModel: "qwen3-vl:8b" });
+    const models = {
+      ollama: [
+        { id: "llama3.2:3b", name: "llama3.2:3b", vision: null },
+        { id: "gemma3:4b", name: "gemma3:4b", vision: true },
+      ],
+    };
+    const s = { choices: [], providers: [ollama], models };
+    expect(choiceFor("enhance", s)).toEqual({ providerId: "ollama", model: "llama3.2:3b" });
+    expect(choiceFor("describe", s)).toEqual({ providerId: "ollama", model: "gemma3:4b" });
+    // Not loaded yet (or offline): the package's suggestion stays.
+    expect(choiceFor("enhance", { ...s, models: {} })).toEqual({
+      providerId: "ollama",
+      model: "qwen3-vl:8b",
+    });
+  });
+
   it("renders without a render loop once providers are loaded (choice computed outside the store selector)", async () => {
     await loadAi();
     await act(async () => {

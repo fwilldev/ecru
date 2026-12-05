@@ -50,6 +50,10 @@ export async function loadAi() {
     overrides: overrides ?? {},
     loaded: true,
   });
+  // Local servers: their installed models decide the default (the package's suggestion may not be
+  // pulled). Offline servers stay quiet here; the error shows when the user runs an action.
+  for (const p of state.providers)
+    if (p.local && p.keySet && !state.models[p.id]) void loadModels(p.id).catch(() => undefined);
 }
 
 export async function loadModels(providerId: string, force = false): Promise<LlmModel[]> {
@@ -60,17 +64,24 @@ export async function loadModels(providerId: string, force = false): Promise<Llm
 
 /**
  * Provider and model for a task: the saved choice, else the first remote provider with a key and a
- * suggested model (remote first: a local server may not be running), else the first local one.
+ * suggested model (remote first: a local server may not be running), else the first local one. For
+ * a local server whose model list is loaded, an installed model replaces a suggestion that is not
+ * pulled (a vision model for Describe).
  */
 export function choiceFor(
   task: PromptTask,
-  s: Pick<AiState, "choices" | "providers"> = state,
+  s: Pick<AiState, "choices" | "providers"> & Partial<Pick<AiState, "models">> = state,
 ): { providerId: string; model: string } | null {
   const saved = s.choices.find((c) => c.task === task);
   if (saved && s.providers.some((p) => p.id === saved.providerId)) return saved;
   const ready = s.providers.filter((p) => p.keySet && p.defaultModel);
   const pick = ready.find((p) => !p.local) ?? ready[0];
-  return pick ? { providerId: pick.id, model: pick.defaultModel ?? "" } : null;
+  if (!pick) return null;
+  const listed = pick.local ? s.models?.[pick.id] : undefined;
+  if (!listed?.length || listed.some((m) => m.id === pick.defaultModel))
+    return { providerId: pick.id, model: pick.defaultModel ?? "" };
+  const installed = (task === "describe" && listed.find((m) => m.vision)) || listed[0];
+  return { providerId: pick.id, model: installed?.id ?? pick.defaultModel ?? "" };
 }
 
 export async function setChoice(task: PromptTask, providerId: string, model: string) {

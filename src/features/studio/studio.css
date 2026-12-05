@@ -1475,3 +1475,7 @@ span.chip {
 .pv-folder {
   margin-top: var(--sp-4);
 }
+
+.local-note {
+  margin: var(--sp-2) 0 0;
+}
