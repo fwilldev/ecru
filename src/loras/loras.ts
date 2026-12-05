@@ -1,0 +1,89 @@
+import type { CatalogModel, LoraSupport } from "../catalog/types";
+import type { Lora } from "../core";
+
+/** What the Composer puts into the LoRA item; the core replaces it with what the provider takes. */
+export const loraRef = (id: string) => `{{lora:${id}}}`;
+
+/** Why a LoRA cannot be used with a model, or null when it fits. */
+export type LoraProblem = "family" | "upload" | "provider" | "noRef";
+
+/**
+ * Compatibility of a library LoRA with a model's `LoraSupport`, checked before the job (handover E:
+ * "a clear hint instead of a silent failure"). The base family must be listed (an untagged LoRA or a
+ * model without known families passes); the source must be something the provider takes.
+ */
+export function loraProblem(lora: Lora, model: CatalogModel): LoraProblem | null {
+  const s = model.lora;
+  if (!s) return "family";
+  const fam = lora.baseFamily.trim().toLowerCase();
+  if (fam && s.baseFamilies.length && !s.baseFamilies.some((f) => f.toLowerCase() === fam))
+    return "family";
+  if (s.itemShape === "id_scale" || (s.source.length === 1 && s.source[0] === "provider_id"))
+    return lora.sourceKind === "providerRef" && lora.provider === model.provider ? null : "noRef";
+  if (lora.sourceKind === "providerRef")
+    return lora.provider === model.provider ? null : "provider";
+  if (lora.sourceKind === "localFile" && !lora.url && !s.source.includes("provider_upload"))
+    return "upload";
+  return null;
+}
+
+/** Strength range of the model (schema), or a common default. */
+export const scaleRange = (s: LoraSupport | undefined) =>
+  s?.scale ?? { min: 0, max: 2, default: 1 };
+
+/** Keeps a strength inside the model's range, rounded to 0.05 like the slider. */
+export function clampScale(v: number, s: LoraSupport | undefined): number {
+  const { min, max } = scaleRange(s);
+  const x = Number.isFinite(v) ? v : scaleRange(s).default;
+  return Math.round(Math.min(max, Math.max(min, x)) * 100) / 100;
+}
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The word (or phrase) appears in the prompt as a whole word, case-insensitively. */
+const mentions = (prompt: string, word: string) =>
+  new RegExp(`(^|[^\\p{L}\\p{N}_])${escape(word)}($|[^\\p{L}\\p{N}_])`, "iu").test(prompt);
+
+/**
+ * Puts missing trigger words in front of the prompt ("w1, w2, prompt"). Idempotent: words that are
+ * already in the prompt are not added again.
+ */
+export function withTriggerWords(prompt: string, words: string[]): string {
+  const missing = [...new Set(words.map((w) => w.trim()).filter((w) => w && !mentions(prompt, w)))];
+  if (!missing.length) return prompt;
+  const rest = prompt.trim();
+  return rest ? `${missing.join(", ")}, ${rest}` : missing.join(", ");
+}
+
+/** LoRAs of the library that fit the model first, then the others with their problem. */
+export function pickable(loras: Lora[], model: CatalogModel) {
+  return loras
+    .map((l) => ({ lora: l, problem: loraProblem(l, model) }))
+    .sort(
+      (a, b) => Number(!!a.problem) - Number(!!b.problem) || a.lora.name.localeCompare(b.lora.name),
+    );
+}
+
+/** Base families known from the catalog's LoRA models, for the library's family field. */
+export function knownFamilies(models: CatalogModel[]): string[] {
+  return [...new Set(models.flatMap((m) => m.lora?.baseFamilies ?? []))].sort();
+}
+
+/** A LoRA in the Composer: library id, the name for display, strength. */
+export interface ComposerLora {
+  id: string;
+  name: string;
+  scale: number;
+}
+
+/** LoRAs kept when switching models: compatible ones, at most `max`, strengths clamped. */
+export function keepFor(list: ComposerLora[], loras: Lora[], model: CatalogModel): ComposerLora[] {
+  if (!model.lora) return [];
+  return list
+    .filter((c) => {
+      const l = loras.find((x) => x.id === c.id);
+      return !l || !loraProblem(l, model);
+    })
+    .slice(0, model.lora.max)
+    .map((c) => ({ ...c, scale: clampScale(c.scale, model.lora) }));
+}

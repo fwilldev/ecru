@@ -87,6 +87,66 @@ const MIGRATIONS: &[&str] = &[
         updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
         UNIQUE (character_id, view)
     );",
+    // Phase 7: LoRA library. `source_kind` url | localFile | providerRef; local files are copied to
+    // `<app data>/loras/` and imported into the router library (tag `ecru-lora`) only when a provider
+    // needs an upload. Upload references expire (SpicyAPI: one day), so they are cached with
+    // `expires_at` (unix seconds). `job_loras` remembers which LoRAs a job used, for the Inspector and
+    // "used in"; `trainings` holds LoRA training runs per character.
+    "CREATE TABLE loras (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        base_family TEXT NOT NULL DEFAULT '',
+        source_kind TEXT NOT NULL CHECK (source_kind IN ('url', 'localFile', 'providerRef')),
+        url TEXT,
+        file_name TEXT,
+        file_path TEXT,
+        file_size INTEGER,
+        router_asset_id TEXT,
+        provider TEXT,
+        provider_ref TEXT,
+        trigger_words TEXT NOT NULL DEFAULT '[]',
+        default_scale REAL NOT NULL DEFAULT 1,
+        preview_asset_id TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        character_id TEXT REFERENCES characters (id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TABLE lora_uploads (
+        id TEXT PRIMARY KEY,
+        lora_id TEXT NOT NULL REFERENCES loras (id) ON DELETE CASCADE,
+        provider TEXT NOT NULL,
+        reference TEXT NOT NULL,
+        expires_at INTEGER NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        UNIQUE (lora_id, provider)
+    );
+    CREATE TABLE job_loras (
+        id TEXT PRIMARY KEY,
+        job_id TEXT NOT NULL,
+        lora_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        scale REAL NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE INDEX job_loras_job ON job_loras (job_id);
+    CREATE INDEX job_loras_lora ON job_loras (lora_id);
+    CREATE TABLE trainings (
+        id TEXT PRIMARY KEY,
+        character_id TEXT REFERENCES characters (id) ON DELETE SET NULL,
+        provider TEXT NOT NULL,
+        trainer TEXT NOT NULL,
+        name TEXT NOT NULL,
+        trigger_word TEXT NOT NULL,
+        base_family TEXT NOT NULL,
+        state TEXT NOT NULL,
+        request TEXT NOT NULL DEFAULT '{}',
+        estimate_usd REAL,
+        error TEXT,
+        lora_id TEXT,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
@@ -463,6 +523,317 @@ pub fn delete_character(conn: &Connection, id: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// One LoRA library entry. `source_kind`: `url` (`url`), `localFile` (`file_*`, copied into the app
+/// data dir) or `providerRef` (`provider` + `provider_ref`, a LoRA that already lives at a provider).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Lora {
+    #[serde(default)]
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub base_family: String,
+    pub source_kind: String,
+    pub url: Option<String>,
+    pub file_name: Option<String>,
+    pub file_path: Option<String>,
+    pub file_size: Option<i64>,
+    pub router_asset_id: Option<String>,
+    pub provider: Option<String>,
+    pub provider_ref: Option<String>,
+    #[serde(default)]
+    pub trigger_words: Vec<String>,
+    pub default_scale: f64,
+    pub preview_asset_id: Option<String>,
+    #[serde(default)]
+    pub notes: String,
+    pub character_id: Option<String>,
+    #[serde(default)]
+    pub created_at: String,
+    #[serde(default)]
+    pub updated_at: String,
+}
+
+/// What the LoRA page can change after adding.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LoraEdit {
+    pub name: String,
+    pub base_family: String,
+    pub trigger_words: Vec<String>,
+    pub default_scale: f64,
+    pub preview_asset_id: Option<String>,
+    pub notes: String,
+    pub character_id: Option<String>,
+}
+
+const LORA_COLS: &str = "id, name, base_family, source_kind, url, file_name, file_path, file_size, router_asset_id, provider, provider_ref, trigger_words, default_scale, preview_asset_id, notes, character_id, created_at, updated_at";
+
+fn lora_row(r: &rusqlite::Row) -> rusqlite::Result<Lora> {
+    let words: String = r.get(11)?;
+    Ok(Lora {
+        id: r.get(0)?,
+        name: r.get(1)?,
+        base_family: r.get(2)?,
+        source_kind: r.get(3)?,
+        url: r.get(4)?,
+        file_name: r.get(5)?,
+        file_path: r.get(6)?,
+        file_size: r.get(7)?,
+        router_asset_id: r.get(8)?,
+        provider: r.get(9)?,
+        provider_ref: r.get(10)?,
+        trigger_words: serde_json::from_str(&words).unwrap_or_default(),
+        default_scale: r.get(12)?,
+        preview_asset_id: r.get(13)?,
+        notes: r.get(14)?,
+        character_id: r.get(15)?,
+        created_at: r.get(16)?,
+        updated_at: r.get(17)?,
+    })
+}
+
+pub fn loras(conn: &Connection) -> rusqlite::Result<Vec<Lora>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {LORA_COLS} FROM loras ORDER BY name COLLATE NOCASE"
+    ))?;
+    stmt.query_map([], lora_row)?.collect()
+}
+
+pub fn lora(conn: &Connection, id: &str) -> rusqlite::Result<Option<Lora>> {
+    let mut stmt = conn.prepare(&format!("SELECT {LORA_COLS} FROM loras WHERE id = ?1"))?;
+    let mut rows = stmt.query_map([id], lora_row)?;
+    rows.next().transpose()
+}
+
+/// Inserts a new entry (a fresh UUID when `id` is empty) and returns its id.
+pub fn insert_lora(conn: &Connection, l: &Lora) -> rusqlite::Result<String> {
+    let id = if l.id.is_empty() {
+        uuid::Uuid::new_v4().to_string()
+    } else {
+        l.id.clone()
+    };
+    conn.execute(
+        "INSERT INTO loras (id, name, base_family, source_kind, url, file_name, file_path, file_size,
+           router_asset_id, provider, provider_ref, trigger_words, default_scale, preview_asset_id, notes, character_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+        rusqlite::params![
+            id,
+            l.name,
+            l.base_family,
+            l.source_kind,
+            l.url,
+            l.file_name,
+            l.file_path,
+            l.file_size,
+            l.router_asset_id,
+            l.provider,
+            l.provider_ref,
+            serde_json::to_string(&l.trigger_words).unwrap_or_else(|_| "[]".into()),
+            l.default_scale,
+            l.preview_asset_id,
+            l.notes,
+            l.character_id,
+        ],
+    )?;
+    Ok(id)
+}
+
+pub fn update_lora(conn: &Connection, id: &str, e: &LoraEdit) -> rusqlite::Result<usize> {
+    conn.execute(
+        &format!(
+            "UPDATE loras SET name = ?2, base_family = ?3, trigger_words = ?4, default_scale = ?5,
+               preview_asset_id = ?6, notes = ?7, character_id = ?8, updated_at = {NOW} WHERE id = ?1"
+        ),
+        rusqlite::params![
+            id,
+            e.name,
+            e.base_family,
+            serde_json::to_string(&e.trigger_words).unwrap_or_else(|_| "[]".into()),
+            e.default_scale,
+            e.preview_asset_id,
+            e.notes,
+            e.character_id,
+        ],
+    )
+}
+
+pub fn set_lora_router_asset(conn: &Connection, id: &str, asset: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        &format!("UPDATE loras SET router_asset_id = ?2, updated_at = {NOW} WHERE id = ?1"),
+        (id, asset),
+    )?;
+    Ok(())
+}
+
+pub fn delete_lora(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM loras WHERE id = ?1", [id])?;
+    Ok(())
+}
+
+/// The cached provider reference of a LoRA and its expiry (unix seconds), expired or not.
+pub fn upload_of(
+    conn: &Connection,
+    lora_id: &str,
+    provider: &str,
+) -> rusqlite::Result<Option<(String, i64)>> {
+    let mut stmt = conn.prepare(
+        "SELECT reference, expires_at FROM lora_uploads WHERE lora_id = ?1 AND provider = ?2",
+    )?;
+    let mut rows = stmt.query_map((lora_id, provider), |r| Ok((r.get(0)?, r.get(1)?)))?;
+    rows.next().transpose()
+}
+
+pub fn put_upload(
+    conn: &Connection,
+    lora_id: &str,
+    provider: &str,
+    reference: &str,
+    expires_at: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        &format!(
+            "INSERT INTO lora_uploads (id, lora_id, provider, reference, expires_at) VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT (lora_id, provider) DO UPDATE SET reference = excluded.reference,
+               expires_at = excluded.expires_at, updated_at = {NOW}"
+        ),
+        (uuid::Uuid::new_v4().to_string(), lora_id, provider, reference, expires_at),
+    )?;
+    Ok(())
+}
+
+/// A LoRA as one job used it (name kept, so the Inspector still shows it after the entry is gone).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JobLora {
+    pub lora_id: String,
+    pub name: String,
+    pub scale: f64,
+}
+
+pub fn add_job_loras(conn: &Connection, job_id: &str, loras: &[JobLora]) -> rusqlite::Result<()> {
+    for l in loras {
+        conn.execute(
+            "INSERT INTO job_loras (id, job_id, lora_id, name, scale) VALUES (?1, ?2, ?3, ?4, ?5)",
+            (
+                uuid::Uuid::new_v4().to_string(),
+                job_id,
+                &l.lora_id,
+                &l.name,
+                l.scale,
+            ),
+        )?;
+    }
+    Ok(())
+}
+
+/// LoRAs per job id.
+pub fn job_loras(
+    conn: &Connection,
+) -> rusqlite::Result<std::collections::HashMap<String, Vec<JobLora>>> {
+    let mut out: std::collections::HashMap<String, Vec<JobLora>> = Default::default();
+    let mut stmt =
+        conn.prepare("SELECT job_id, lora_id, name, scale FROM job_loras ORDER BY rowid")?;
+    let rows = stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            JobLora {
+                lora_id: r.get(1)?,
+                name: r.get(2)?,
+                scale: r.get(3)?,
+            },
+        ))
+    })?;
+    for row in rows {
+        let (job, l) = row?;
+        out.entry(job).or_default().push(l);
+    }
+    Ok(out)
+}
+
+/// One LoRA training run. `state`: see `training::State`; `request` holds the provider's ids and URLs.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Training {
+    pub id: String,
+    pub character_id: Option<String>,
+    pub provider: String,
+    pub trainer: String,
+    pub name: String,
+    pub trigger_word: String,
+    pub base_family: String,
+    pub state: String,
+    pub request: serde_json::Value,
+    pub estimate_usd: Option<f64>,
+    pub error: Option<String>,
+    pub lora_id: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+const TRAINING_COLS: &str = "id, character_id, provider, trainer, name, trigger_word, base_family, state, request, estimate_usd, error, lora_id, created_at, updated_at";
+
+fn training_row(r: &rusqlite::Row) -> rusqlite::Result<Training> {
+    let req: String = r.get(8)?;
+    Ok(Training {
+        id: r.get(0)?,
+        character_id: r.get(1)?,
+        provider: r.get(2)?,
+        trainer: r.get(3)?,
+        name: r.get(4)?,
+        trigger_word: r.get(5)?,
+        base_family: r.get(6)?,
+        state: r.get(7)?,
+        request: serde_json::from_str(&req).unwrap_or_default(),
+        estimate_usd: r.get(9)?,
+        error: r.get(10)?,
+        lora_id: r.get(11)?,
+        created_at: r.get(12)?,
+        updated_at: r.get(13)?,
+    })
+}
+
+pub fn trainings(conn: &Connection) -> rusqlite::Result<Vec<Training>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {TRAINING_COLS} FROM trainings ORDER BY created_at DESC"
+    ))?;
+    stmt.query_map([], training_row)?.collect()
+}
+
+pub fn training(conn: &Connection, id: &str) -> rusqlite::Result<Option<Training>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {TRAINING_COLS} FROM trainings WHERE id = ?1"
+    ))?;
+    let mut rows = stmt.query_map([id], training_row)?;
+    rows.next().transpose()
+}
+
+pub fn save_training(conn: &Connection, t: &Training) -> rusqlite::Result<()> {
+    conn.execute(
+        &format!(
+            "INSERT INTO trainings (id, character_id, provider, trainer, name, trigger_word, base_family, state, request, estimate_usd, error, lora_id)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+             ON CONFLICT (id) DO UPDATE SET state = excluded.state, request = excluded.request,
+               error = excluded.error, lora_id = excluded.lora_id, updated_at = {NOW}"
+        ),
+        rusqlite::params![
+            t.id,
+            t.character_id,
+            t.provider,
+            t.trainer,
+            t.name,
+            t.trigger_word,
+            t.base_family,
+            t.state,
+            t.request.to_string(),
+            t.estimate_usd,
+            t.error,
+            t.lora_id,
+        ],
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -639,6 +1010,144 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM character_images", [], |r| r.get(0))
             .unwrap();
         assert_eq!(left, 0, "images go with the character");
+    }
+
+    fn sample_lora(name: &str) -> Lora {
+        Lora {
+            id: String::new(),
+            name: name.into(),
+            base_family: "flux.1".into(),
+            source_kind: "url".into(),
+            url: Some("https://huggingface.co/a/b/resolve/main/c.safetensors".into()),
+            file_name: None,
+            file_path: None,
+            file_size: None,
+            router_asset_id: None,
+            provider: None,
+            provider_ref: None,
+            trigger_words: vec!["mjv6".into()],
+            default_scale: 0.8,
+            preview_asset_id: None,
+            notes: String::new(),
+            character_id: None,
+            created_at: String::new(),
+            updated_at: String::new(),
+        }
+    }
+
+    #[test]
+    fn migrates_from_version_three_and_stores_loras() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("app.db");
+        {
+            let mut conn = Connection::open(&path).unwrap();
+            let tx = conn.transaction().unwrap();
+            for m in &MIGRATIONS[..3] {
+                tx.execute_batch(m).unwrap();
+            }
+            tx.pragma_update(None, "user_version", 3).unwrap();
+            tx.commit().unwrap();
+        }
+        let mut conn = open(&path).unwrap();
+        let cid = save_character(&mut conn, None, "Mara", "Mara", "adult woman", &[]).unwrap();
+
+        let id = insert_lora(&conn, &sample_lora("Film")).unwrap();
+        assert_eq!(uuid::Uuid::parse_str(&id).unwrap().get_version_num(), 4);
+        let got = lora(&conn, &id).unwrap().unwrap();
+        assert_eq!(got.trigger_words, vec!["mjv6".to_string()]);
+        assert!(got.updated_at.ends_with('Z'));
+
+        let edit = LoraEdit {
+            name: "Film v2".into(),
+            base_family: "flux.1".into(),
+            trigger_words: vec!["a".into(), "b c".into()],
+            default_scale: 1.2,
+            preview_asset_id: Some("asset1".into()),
+            notes: "n".into(),
+            character_id: Some(cid.clone()),
+        };
+        assert_eq!(update_lora(&conn, &id, &edit).unwrap(), 1);
+        let got = lora(&conn, &id).unwrap().unwrap();
+        assert_eq!(
+            (
+                got.name.as_str(),
+                got.default_scale,
+                got.trigger_words.len()
+            ),
+            ("Film v2", 1.2, 2)
+        );
+        assert!(
+            conn.execute(
+                "INSERT INTO loras (id, name, source_kind) VALUES ('x', 'bad', 'ftp')",
+                []
+            )
+            .is_err(),
+            "source kinds are checked"
+        );
+
+        put_upload(&conn, &id, "spicyapi", "spicy://f/old", 1_000).unwrap();
+        put_upload(&conn, &id, "spicyapi", "spicy://f/new", 90_000).unwrap();
+        assert_eq!(
+            upload_of(&conn, &id, "spicyapi").unwrap(),
+            Some(("spicy://f/new".into(), 90_000))
+        );
+        assert_eq!(upload_of(&conn, &id, "fal").unwrap(), None);
+
+        let used = JobLora {
+            lora_id: id.clone(),
+            name: "Film v2".into(),
+            scale: 0.7,
+        };
+        add_job_loras(&conn, "job1", std::slice::from_ref(&used)).unwrap();
+        assert_eq!(job_loras(&conn).unwrap()["job1"], vec![used]);
+
+        delete_character(&conn, &cid).unwrap();
+        assert_eq!(
+            lora(&conn, &id).unwrap().unwrap().character_id,
+            None,
+            "the LoRA stays"
+        );
+        delete_lora(&conn, &id).unwrap();
+        assert!(loras(&conn).unwrap().is_empty());
+        let left: i64 = conn
+            .query_row("SELECT COUNT(*) FROM lora_uploads", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(left, 0, "uploads go with the LoRA");
+        assert_eq!(
+            job_loras(&conn).unwrap()["job1"].len(),
+            1,
+            "job history keeps the name"
+        );
+
+        let t = Training {
+            id: "t1".into(),
+            character_id: None,
+            provider: "fal".into(),
+            trainer: "fal-ai/flux-lora-fast-training".into(),
+            name: "Mara".into(),
+            trigger_word: "mara_tw".into(),
+            base_family: "flux.1".into(),
+            state: "submitted".into(),
+            request: serde_json::json!({ "request_id": "r1" }),
+            estimate_usd: Some(2.0),
+            error: None,
+            lora_id: None,
+            created_at: String::new(),
+            updated_at: String::new(),
+        };
+        save_training(&conn, &t).unwrap();
+        save_training(
+            &conn,
+            &Training {
+                state: "succeeded".into(),
+                lora_id: Some("l".into()),
+                ..t
+            },
+        )
+        .unwrap();
+        let all = trainings(&conn).unwrap();
+        assert_eq!((all.len(), all[0].state.as_str()), (1, "succeeded"));
+        assert_eq!(all[0].request["request_id"], "r1");
     }
 
     #[test]

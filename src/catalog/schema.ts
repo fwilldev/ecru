@@ -83,7 +83,8 @@ export interface Override {
   content?: ContentLevel;
   controls?: Control[];
   media?: Partial<MediaSlots>;
-  lora?: LoraSupport | null;
+  /** Merged into the detected LoRA support (or a full one for models without); null removes it. */
+  lora?: Partial<LoraSupport> | null;
   hide?: string[];
   reference_price?: ReferencePrice;
 }
@@ -181,22 +182,73 @@ function imageRole(name: string, modality: string): ImageRole {
   return modality === "video" ? "first" : "reference";
 }
 
-function loraOf(name: string, p: JsonSchema, family?: string): LoraSupport | undefined {
+/**
+ * LoRA base family from a model family or id, shared across providers: LoRAs trained on one base
+ * model fit every endpoint of that base. Unknown bases keep their own name (without `-lora`), so
+ * LoRAs tagged with it still match; overrides correct the rest.
+ */
+const BASE_FAMILIES: [RegExp, string][] = [
+  [/flux[-._]?3[-._]?klein/, "flux.3-klein"],
+  [/flux[-._]?2[-._]?klein[-._]?(base[-._]?)?4b/, "flux.2-klein-4b"],
+  [/flux[-._]?2[-._]?klein[-._]?(base[-._]?)?9b/, "flux.2-klein-9b"],
+  [/flux[-._]?2/, "flux.2"],
+  [/flux[-._]?1|flux[-._](lora|dev|schnell|krea)|(^|\/)flux$/, "flux.1"],
+  [/z[-._]?image/, "z-image"],
+  [/qwen[-._]?image[-._]?2[._]\d/, "qwen-image-2"],
+  [/qwen[-._]?image/, "qwen-image"],
+  [/wan[-._/]?v?2[._]2[-._]5b/, "wan2.2-5b"],
+  [/wan[-._/]?v?2[._]2/, "wan2.2"],
+  [/wan[-._/]?v?2[._]1/, "wan2.1"],
+  [/ltx[-._]?2/, "ltx-2"],
+  [/sdxl|pony[-._]?xl|illustrious/, "sdxl"],
+];
+
+export function loraBaseFamily(familyOrId: string): string {
+  const s = familyOrId.toLowerCase();
+  for (const [re, base] of BASE_FAMILIES) if (re.test(s)) return base;
+  return s
+    .replace(/[-_/]lora$/, "")
+    .replace(/\/lora\//, "/")
+    .replace(/[-_]lora\b/, "");
+}
+
+function loraOf(
+  name: string,
+  p: JsonSchema,
+  familyOrId: string,
+  upload: boolean,
+): LoraSupport | undefined {
   if (!/lora/.test(name) || typeOf(p) !== "array") return undefined;
-  const props = Object.keys(p.items?.properties ?? {});
+  const items = p.items?.properties ?? {};
+  const props = Object.keys(items);
   const has = (k: string) => props.includes(k);
-  const scale = ["scale", "weight", "strength"].find(has);
-  const base = { field: name, max: p.maxItems ?? 1, baseFamilies: family ? [family] : [] };
-  if (has("url") && scale === "scale") return { ...base, itemShape: "url_scale", source: ["url"] };
-  if (has("id") && scale === "scale")
+  const scaleKey = ["scale", "weight", "strength"].find(has);
+  const sp = scaleKey ? items[scaleKey] : undefined;
+  const scale = sp
+    ? {
+        min: sp.minimum ?? 0,
+        max: sp.maximum ?? 2,
+        default: typeof sp.default === "number" ? sp.default : 1,
+      }
+    : undefined;
+  const urlSource: LoraSupport["source"] = upload ? ["url", "provider_upload"] : ["url"];
+  const base = {
+    field: name,
+    max: p.maxItems ?? 1,
+    baseFamilies: [loraBaseFamily(familyOrId)],
+    ...(scale ? { scale } : {}),
+  };
+  if (has("url") && scaleKey === "scale")
+    return { ...base, itemShape: "url_scale", source: urlSource };
+  if (has("id") && scaleKey === "scale")
     return { ...base, itemShape: "id_scale", source: ["provider_id"] };
   const ref = ["path", "url", "lora_url", "id"].find(has);
-  if (ref === undefined || scale === undefined) return undefined;
+  if (ref === undefined || scaleKey === undefined) return undefined;
   return {
     ...base,
     itemShape: "custom",
-    template: { [ref]: ref === "id" ? "{{id}}" : "{{url}}", [scale]: "{{scale}}" },
-    source: ref === "id" ? ["provider_id"] : ["url"],
+    template: { [ref]: ref === "id" ? "{{id}}" : "{{url}}", [scaleKey]: "{{scale}}" },
+    source: ref === "id" ? ["provider_id"] : urlSource,
   };
 }
 
@@ -313,7 +365,7 @@ export function applyOverrides(model: CatalogModel, overrides: Override[]): Cata
     if (o.tasks) m.tasks = o.tasks;
     if (o.content) m.content = o.content;
     if (o.lora === null) delete m.lora;
-    else if (o.lora) m.lora = o.lora;
+    else if (o.lora) m.lora = { ...m.lora, ...o.lora } as LoraSupport;
     if (o.reference_price && m.pricing)
       m.pricing = { ...m.pricing, references: withFields(o.reference_price, m.media) };
   }
@@ -327,11 +379,18 @@ const withFields = (r: ReferencePrice, media: MediaSlots) => ({
 });
 
 /** One catalog entry → `CatalogModel`; null for entries the app cannot use (e.g. text models). */
+/** Package facts the translation needs beyond the entry (provider.yaml). */
+export interface PackageHints {
+  /** provider.yaml `lora.upload`: local LoRA files can be uploaded through the router. */
+  loraUpload?: boolean;
+}
+
 export function toCatalogModel(
   provider: string,
   entry: CatalogEntry,
   overrides: Override[] = [],
   fallback?: ContentLevel,
+  hints: PackageHints = {},
 ): CatalogModel | null {
   if (!MODALITIES.includes(entry.modality as Modality)) return null;
   const schema = entry.schema ?? {};
@@ -378,7 +437,7 @@ export function toCatalogModel(
       (media[key] ??= []).push(slot);
       continue;
     }
-    if (!lora && (lora = loraOf(name, p, entry.family))) continue;
+    if (!lora && (lora = loraOf(name, p, entry.family ?? entry.id, !!hints.loraUpload))) continue;
     const control = controlOf(name, p);
     if (control && !controls.some((c) => c.kind === control.kind)) {
       controls.push(control);
@@ -426,4 +485,5 @@ export const toCatalogModels = (
   entries: CatalogEntry[],
   overrides: Override[] = [],
   fallback?: ContentLevel,
-) => entries.flatMap((e) => toCatalogModel(provider, e, overrides, fallback) ?? []);
+  hints: PackageHints = {},
+) => entries.flatMap((e) => toCatalogModel(provider, e, overrides, fallback, hints) ?? []);

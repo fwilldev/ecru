@@ -452,6 +452,7 @@ mod tests {
                 &pkg.dir.join("fixtures/snapshots/entries.json"),
                 &serde_json::json!({
                     "content": pkg.manifest.as_ref().and_then(|m| m.content.clone()),
+                    "lora": pkg.manifest.as_ref().and_then(|m| m.lora.clone()),
                     "overrides": pkg.overrides,
                     "entries": entries
                 }),

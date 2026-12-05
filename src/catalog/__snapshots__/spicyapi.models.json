@@ -765,15 +765,21 @@
       "field": "loras",
       "max": 3,
       "baseFamilies": [
-        "minimax/h3-image-open-lora"
+        "minimax/h3-image-open"
       ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
       "itemShape": "custom",
       "template": {
         "path": "{{url}}",
         "scale": "{{scale}}"
       },
       "source": [
-        "url"
+        "url",
+        "provider_upload"
       ]
     },
     "content": "permissive",
@@ -1173,20 +1179,25 @@
       ]
     },
     "lora": {
+      "field": "loras",
+      "max": 3,
       "baseFamilies": [
         "flux.3-klein"
       ],
-      "field": "loras",
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
       "itemShape": "custom",
-      "max": 3,
-      "source": [
-        "url",
-        "provider_upload"
-      ],
       "template": {
         "path": "{{url}}",
         "scale": "{{scale}}"
-      }
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
     },
     "content": "filtered",
     "priceHint": {
@@ -1406,15 +1417,21 @@
       "field": "loras",
       "max": 3,
       "baseFamilies": [
-        "minimax/h3-singularity-lora"
+        "minimax/h3-singularity"
       ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
       "itemShape": "custom",
       "template": {
         "path": "{{url}}",
         "scale": "{{scale}}"
       },
       "source": [
-        "url"
+        "url",
+        "provider_upload"
       ]
     },
     "content": "permissive",
@@ -3349,6 +3366,1178 @@
     "required": [
       "image_url",
       "reference_image_url"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "black-forest-labs/flux-1-schnell-lora/text-to-image",
+    "name": "FLUX.1 Schnell LoRA · Text to Image",
+    "family": "black-forest-labs/flux-1-schnell-lora",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "9:21"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Container of the returned image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "flux.1"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.006
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.006
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "black-forest-labs/flux-1-dev-lora/text-to-image",
+    "name": "FLUX.1 Dev LoRA · Text to Image",
+    "family": "black-forest-labs/flux-1-dev-lora",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "9:21"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "guidance_scale": {
+        "type": "number",
+        "description": "How closely the image follows the prompt, from 0 to 20.",
+        "default": 3.5,
+        "minimum": 0,
+        "maximum": 20
+      },
+      "steps": {
+        "type": "integer",
+        "description": "Denoising steps, from 1 to 50. Fewer steps return faster and a little softer.",
+        "default": 28,
+        "minimum": 1,
+        "maximum": 50
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Container of the returned image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "flux.1"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.018
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.018
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "black-forest-labs/flux-2-klein-4b-lora/text-to-image",
+    "name": "FLUX.2 Klein 4B LoRA · Text to Image",
+    "family": "black-forest-labs/flux-2-klein-4b-lora",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "9:21"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "flux.2-klein-4b"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0156
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0156
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "alibaba/z-image-turbo-lora/text-to-image",
+    "name": "Z-Image Turbo LoRA · Text to Image",
+    "family": "alibaba/z-image-turbo-lora",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "9:21"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Container of the returned image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "z-image"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.012
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.012
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "alibaba/qwen-image-2512-lora/edit",
+    "name": "Qwen Image 2512 LoRA · Image Editing",
+    "family": "alibaba/qwen-image-2512-lora",
+    "modality": "image",
+    "tasks": [
+      "i2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "9:21"
+        ]
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Container of the returned image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 3,
+          "list": true,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "qwen-image"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 2,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image_urls"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "alibaba/qwen-image-2.1-lora/text-to-image",
+    "name": "Qwen Image 2.1 LoRA · Text to Image",
+    "family": "alibaba/qwen-image-2.1-lora",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "9:21",
+          "2:1",
+          "1:2",
+          "3:1",
+          "1:3",
+          "5:4",
+          "4:5"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "1.5k",
+          "2k"
+        ],
+        "default": "1k"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Container of the returned image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "qwen-image-2"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "resolution": "1.5k"
+          },
+          "unit": "image",
+          "usd": 0.054
+        },
+        {
+          "variant": {
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.102
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "1k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "alibaba/wan-2.2-lora/image-to-video",
+    "name": "Wan 2.2 LoRA · Image To Video",
+    "family": "alibaba/wan-2.2-lora",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p"
+        ],
+        "default": "480p"
+      },
+      {
+        "kind": "duration",
+        "field": "duration_seconds",
+        "min": 5,
+        "max": 8,
+        "step": 1,
+        "options": [
+          5,
+          8
+        ]
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "high_noise_loras": {
+        "type": "json",
+        "description": "LoRA weights applied to the high-noise expert."
+      },
+      "low_noise_loras": {
+        "type": "json",
+        "description": "LoRA weights applied to the low-noise expert."
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "wan2.2"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0204
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.0204
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.0408
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration_seconds",
+      "defaults": {
+        "resolution": "480p",
+        "duration_seconds": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "alibaba/wan-2.2-5b-lora/text-to-video",
+    "name": "Wan 2.2 5B LoRA · Text to Video",
+    "family": "alibaba/wan-2.2-5b-lora",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "wan2.2-5b"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.12
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "lightricks/ltx-2.3-lora/text-to-video",
+    "name": "LTX-2.3 LoRA · Text to Video",
+    "family": "lightricks/ltx-2.3-lora",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "duration",
+        "field": "duration_seconds",
+        "min": 5,
+        "max": 20,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "ltx-2"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.024
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.024
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.036
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.048
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration_seconds",
+      "defaults": {
+        "resolution": "720p",
+        "duration_seconds": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "prefect/pony-xl-lora/text-to-image",
+    "name": "Prefect Pony XL LoRA · Text to Image",
+    "family": "prefect/pony-xl-lora",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "9:21"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "guidance_scale": {
+        "type": "number",
+        "description": "How closely the image follows the prompt, from 1 to 20.",
+        "default": 3.5,
+        "minimum": 1,
+        "maximum": 20
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Container of the returned image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "sdxl"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.024
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.024
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "pruna-ai/p-image-lora/text-to-image",
+    "name": "P-Image LoRA · Text to Image",
+    "family": "pruna-ai/p-image-lora",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "custom"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "width": {
+        "type": "integer",
+        "description": "Output width in pixels for the custom aspect ratio, 256 to 1440 in steps of 16; 1024 when left out.",
+        "minimum": 256,
+        "maximum": 1440
+      },
+      "height": {
+        "type": "integer",
+        "description": "Output height in pixels for the custom aspect ratio, 256 to 1440 in steps of 16; 1024 when left out.",
+        "minimum": 256,
+        "maximum": 1440
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Container of the returned image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 1,
+      "baseFamilies": [
+        "p-image",
+        "z-image"
+      ],
+      "scale": {
+        "min": -1,
+        "max": 3,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.006
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.006
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "spicyapi",
+    "model": "krea/2-turbo-lora/text-to-image",
+    "name": "Krea 2 Turbo LoRA · Text to Image",
+    "family": "krea/2-turbo-lora",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "9:21",
+          "2:1",
+          "1:2",
+          "3:1",
+          "1:3",
+          "5:4",
+          "4:5"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "krea/2-turbo"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0216
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.0216
+        },
+        {
+          "variant": {
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.036
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "1k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
     ]
   }
 ]

@@ -56,7 +56,9 @@ export async function loadCatalog(force = false, api: CoreApi = core): Promise<C
   const byId = new Map(providers.map((p) => [p.id, p]));
   const models = states.flatMap((s) => {
     const p = byId.get(s.provider);
-    return toCatalogModels(s.provider, s.entries, p?.overrides ?? [], p?.content ?? undefined);
+    return toCatalogModels(s.provider, s.entries, p?.overrides ?? [], p?.content ?? undefined, {
+      loraUpload: p?.lora?.upload,
+    });
   });
   return { providers, states, models };
 }
@@ -147,6 +149,7 @@ export function modelPrice(
           [filled],
           info?.overrides ?? [],
           info?.content ?? undefined,
+          { loraUpload: info?.lora?.upload },
         )[0] ?? null
       );
     })

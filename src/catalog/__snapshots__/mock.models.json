@@ -198,5 +198,70 @@
     "required": [
       "prompt"
     ]
+  },
+  {
+    "provider": "mock",
+    "model": "mock/still-lora",
+    "name": "Mock Still LoRA",
+    "family": "mock-still-lora",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 2,
+      "baseFamilies": [
+        "mock-still"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 2,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url",
+        "provider_upload"
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.003
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.003
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
   }
 ]

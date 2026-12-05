@@ -120,6 +120,23 @@
         }
       }
     },
+    "lora": {
+      "description": "How the provider takes LoRA weights beyond plain https links (the catalog detects which models take LoRAs).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "upload": {
+          "description": "Local `.safetensors` files go through the router's `[upload]` and the returned reference (e.g. `spicy://f/…`) is put into the LoRA field.",
+          "type": "boolean",
+          "default": false
+        },
+        "upload_ttl_secs": {
+          "description": "How long an uploaded reference stays valid; Ecru caches it and uploads again before it runs out (default 86400).",
+          "type": "integer",
+          "minimum": 60
+        }
+      }
+    },
     "signup": {
       "type": "object",
       "additionalProperties": false,

@@ -18,3 +18,8 @@ signup:
   url: https://spicyapi.ai/register
   affiliate: false
 router_spec: router.toml
+# LoRA weights: links pass through; local .safetensors go through the router's [upload]
+# (spicy://f/…, kept one day by SpicyAPI; docs/providers/spicyapi.md › LoRAs).
+lora:
+  upload: true
+  upload_ttl_secs: 86400

@@ -73,6 +73,10 @@ export interface ProviderInfo {
   quote: QuoteSpec | QuoteSpec[] | null;
   /** provider.yaml declares a balance request (`providerBalance`). */
   balance: boolean;
+  /** provider.yaml `lora`: local LoRA files go through the router's upload. */
+  lora?: { upload: boolean; upload_ttl_secs?: number } | null;
+  /** training.yaml: LoRA trainers. */
+  training?: { trainers: TrainerSpec[] } | null;
   overrides: Override[];
   /** provider.yaml `content`: level for models no other rule rates. */
   content: ContentLevel | null;
@@ -184,7 +188,15 @@ export interface LibraryItem {
   asset: RouterAsset | null;
   job: RouterJob | null;
   refs: Thread[];
+  /** LoRAs the job used (Phase 7). */
+  loras?: JobLora[];
   createdAt: number;
+}
+
+export interface JobLora {
+  loraId: string;
+  name: string;
+  scale: number;
 }
 
 export interface JobRequest {
@@ -194,6 +206,8 @@ export interface JobRequest {
   estimatedCostUsd: number | null;
   project: string | null;
   threads: Thread[];
+  /** LoRAs referenced as `{{lora:<id>}}` in `input`, with their strength. */
+  loras?: JobLora[];
 }
 
 export type JobPhase = "waiting" | "running" | "done" | "failed" | "cancelled";
@@ -405,3 +419,143 @@ export const characterSave = (req: {
   images: CharacterImage[];
 }) => invoke<Character>("character_save", { req });
 export const characterDelete = (id: string) => invoke<null>("character_delete", { id });
+
+/* LoRAs and training (Phase 7): shapes mirror src-tauri/src/db.rs, loras.rs and training.rs. */
+
+export type LoraSourceKind = "url" | "localFile" | "providerRef";
+
+export interface Lora {
+  id: string;
+  name: string;
+  baseFamily: string;
+  sourceKind: LoraSourceKind;
+  url: string | null;
+  fileName: string | null;
+  filePath: string | null;
+  fileSize: number | null;
+  routerAssetId: string | null;
+  provider: string | null;
+  providerRef: string | null;
+  triggerWords: string[];
+  defaultScale: number;
+  previewAssetId: string | null;
+  notes: string;
+  characterId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NewLora {
+  name?: string;
+  baseFamily: string;
+  triggerWords: string[];
+  defaultScale: number;
+  notes?: string;
+  characterId?: string | null;
+}
+
+export type LoraEdit = Pick<
+  Lora,
+  | "name"
+  | "baseFamily"
+  | "triggerWords"
+  | "defaultScale"
+  | "previewAssetId"
+  | "notes"
+  | "characterId"
+>;
+
+export const lorasList = () => invoke<Lora[]>("loras_list");
+export const loraAddUrl = (url: string, meta: NewLora) =>
+  invoke<Lora>("lora_add_url", { url, meta });
+export const loraAddRef = (provider: string, reference: string, meta: NewLora) =>
+  invoke<Lora>("lora_add_ref", { provider, reference, meta });
+export const loraUpdate = (id: string, edit: LoraEdit) => invoke<Lora>("lora_update", { id, edit });
+export const loraDelete = (id: string) => invoke<null>("lora_delete", { id });
+export const loraReveal = (id: string) => invoke<null>("lora_reveal", { id });
+export const loraUsage = () => invoke<Record<string, string[]>>("lora_usage");
+
+/** Chunk size for local LoRA files: big enough to be quick, small enough to keep memory flat. */
+const CHUNK = 8 * 1024 * 1024;
+
+/** Streams a picked or dropped `.safetensors` file to the core in chunks; `onProgress` gets 0…1. */
+export async function loraImport(
+  file: File,
+  meta: NewLora,
+  onProgress?: (share: number) => void,
+): Promise<Lora> {
+  const token = await invoke<string>("lora_import_begin", { name: file.name, size: file.size });
+  try {
+    for (let at = 0; at < file.size; at += CHUNK) {
+      const part = new Uint8Array(await file.slice(at, at + CHUNK).arrayBuffer());
+      await invoke<number>("lora_import_chunk", part, { headers: { "x-import": token } });
+      onProgress?.(Math.min(1, (at + part.length) / file.size));
+    }
+    return await invoke<Lora>("lora_import_finish", { token, meta });
+  } catch (e) {
+    void invoke("lora_import_cancel", { token }).catch(() => undefined);
+    throw e;
+  }
+}
+
+export interface TrainerSpec {
+  id: string;
+  name: string;
+  base_family: string;
+  docs?: string;
+  min_images: number;
+  max_images?: number;
+  steps?: { default: number; min?: number; max?: number };
+  price: { usd: number; per: "run" | "step"; min_usd?: number };
+  duration?: string;
+}
+
+export interface TrainerInfo {
+  provider: string;
+  providerName: string;
+  keySet: boolean;
+  spec: TrainerSpec;
+}
+
+export type TrainingState =
+  "uploading" | "queued" | "running" | "downloading" | "succeeded" | "failed" | "cancelled";
+
+export interface Training {
+  id: string;
+  characterId: string | null;
+  provider: string;
+  trainer: string;
+  name: string;
+  triggerWord: string;
+  baseFamily: string;
+  state: TrainingState;
+  request: Record<string, unknown>;
+  estimateUsd: number | null;
+  error: string | null;
+  loraId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CaptionedImage {
+  assetId: string;
+  caption: string;
+}
+
+export const trainersList = () => invoke<TrainerInfo[]>("trainers_list");
+export const trainingsList = () => invoke<Training[]>("trainings_list");
+export const trainingStart = (req: {
+  characterId: string | null;
+  provider: string;
+  trainer: string;
+  name: string;
+  triggerWord: string;
+  steps: number | null;
+  images: CaptionedImage[];
+  confirmedUsd: number;
+}) => invoke<Training>("training_start", { req });
+export const trainingCancel = (id: string) => invoke<null>("training_cancel", { id });
+export const datasetExport = (name: string, triggerWord: string, images: CaptionedImage[]) =>
+  invoke<string>("dataset_export", { name, triggerWord, images });
+export const onTrainingEvent = (cb: (t: Training) => void): Promise<UnlistenFn> =>
+  listen<Training>("training-event", (e) => cb(e.payload));

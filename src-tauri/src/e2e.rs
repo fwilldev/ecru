@@ -21,7 +21,13 @@ use crate::{
     sidecar::{self, Sidecar, State},
 };
 
-struct MockServer(Child);
+/// Holds the mock's fixed port (8799) for one test at a time.
+struct MockServer(
+    Child,
+    #[allow(dead_code)] tokio::sync::MutexGuard<'static, ()>,
+);
+
+static MOCK_PORT: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 impl Drop for MockServer {
     fn drop(&mut self) {
@@ -31,13 +37,14 @@ impl Drop for MockServer {
 }
 
 async fn start_mock() -> MockServer {
+    let guard = MOCK_PORT.lock().await;
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../scripts/mock-provider.mjs");
     let child = Command::new("node")
         .arg(script)
         .stdout(Stdio::null())
         .spawn()
         .expect("node is needed for the mock provider");
-    let server = MockServer(child);
+    let server = MockServer(child, guard);
     let deadline = Instant::now() + Duration::from_secs(10);
     while Instant::now() < deadline {
         if reqwest::get("http://127.0.0.1:8799/v1/models")
@@ -81,7 +88,8 @@ async fn mock_provider_end_to_end_through_the_real_router() {
         [
             "mock/still-fast",
             "mock/motion-loop",
-            "mock/still-uncensored"
+            "mock/still-uncensored",
+            "mock/still-lora"
         ]
     );
 
@@ -120,6 +128,7 @@ async fn mock_provider_end_to_end_through_the_real_router() {
         estimated_cost_usd: Some(0.002),
         project: Some("E2E Project".into()),
         threads: vec![],
+        loras: vec![],
     };
     let body = crate::jobs::router_body(&req, false);
     let pf: Value = http
@@ -258,6 +267,7 @@ async fn real_openrouter_image() {
         estimated_cost_usd: Some(0.007),
         project: Some("Phase 4 real run".into()),
         threads: vec![],
+        loras: vec![],
     };
     jobs::check_budgets(req.estimated_cost_usd, &[global]).unwrap();
     assert!(jobs::skip_preflight(&req.provider, &req.model));
@@ -421,6 +431,7 @@ async fn real_openrouter_i2v_local_start_frame() {
         estimated_cost_usd: Some(0.015),
         project: Some("Phase 4 real run".into()),
         threads: vec![],
+        loras: vec![],
     };
     assert!(!jobs::skip_preflight(&req.provider, &req.model));
     let pf = json(
@@ -613,6 +624,7 @@ async fn presets_and_references_through_the_real_router() {
         estimated_cost_usd: None,
         project: None,
         threads: vec![],
+        loras: vec![],
     };
     let pf = send(
         reqwest::Method::POST,
@@ -825,6 +837,7 @@ async fn real_character_run_spicyapi() {
             estimated_cost_usd: None,
             project: Some("Phase 5 character run".into()),
             threads: vec![],
+            loras: vec![],
         };
         let body = crate::jobs::router_body(&req, false);
         let pf: Value = http
@@ -998,6 +1011,7 @@ async fn nanogpt_jobs_preflight_through_the_real_router() {
             estimated_cost_usd: Some(0.02),
             project: None,
             threads: vec![],
+            loras: vec![],
         };
         assert!(!crate::jobs::skip_preflight(&req.provider, &req.model));
         let pf: Value = http
@@ -1121,6 +1135,7 @@ async fn real_nanogpt_run() {
             estimated_cost_usd: Some(quote),
             project: Some("Phase 6 NanoGPT run".into()),
             threads: vec![],
+            loras: vec![],
         };
         let started = Instant::now();
         let job: Value = http
@@ -1188,4 +1203,325 @@ async fn real_nanogpt_run() {
         before - after
     );
     router.stop().await;
+}
+
+/// A tiny valid `.safetensors` file for upload tests (header only, no tensors).
+pub fn tiny_safetensors(path: &Path) {
+    let head = br#"{"__metadata__":{"format":"pt"}}"#;
+    let mut b = (head.len() as u64).to_le_bytes().to_vec();
+    b.extend_from_slice(head);
+    std::fs::write(path, b).unwrap();
+}
+
+fn lora_entry(kind: &str) -> crate::db::Lora {
+    crate::db::Lora {
+        id: String::new(),
+        name: format!("e2e {kind}"),
+        base_family: "mock-still-lora".into(),
+        source_kind: kind.into(),
+        url: None,
+        file_name: None,
+        file_path: None,
+        file_size: None,
+        router_asset_id: None,
+        provider: None,
+        provider_ref: None,
+        trigger_words: vec![],
+        default_scale: 1.0,
+        preview_asset_id: None,
+        notes: String::new(),
+        character_id: None,
+        created_at: String::new(),
+        updated_at: String::new(),
+    }
+}
+
+/// LoRAs without cost: a local file is imported into the router (hidden from the library by its tag),
+/// uploaded through the mock's `[upload]`, cached with its expiry, uploaded again when the cache runs out
+/// and the router lost the file, and a link passes through; the job then runs with the resolved input.
+#[tokio::test(flavor = "multi_thread")]
+async fn loras_resolve_through_the_real_router() {
+    let _mock = start_mock().await;
+    let tmp = tempfile::tempdir().unwrap();
+    let (_router, base) = router_with(tmp.path(), &[("MOCK_API_KEY", "mock-key-e2e".into())]).await;
+    let http = reqwest::Client::new();
+    let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
+    let file = tmp.path().join("film.safetensors");
+    tiny_safetensors(&file);
+
+    let mut local = lora_entry("localFile");
+    local.file_path = Some(file.to_string_lossy().into_owned());
+    let mut link = lora_entry("url");
+    link.url = Some("https://huggingface.co/a/b/resolve/main/c.safetensors".into());
+    let mut elsewhere = lora_entry("providerRef");
+    elsewhere.provider = Some("spicyapi".into());
+    elsewhere.provider_ref = Some("spicy://f/fil_x".into());
+    let (lid, uid, rid) = {
+        let c = db.lock().unwrap();
+        (
+            crate::db::insert_lora(&c, &local).unwrap(),
+            crate::db::insert_lora(&c, &link).unwrap(),
+            crate::db::insert_lora(&c, &elsewhere).unwrap(),
+        )
+    };
+    let cx = crate::loras::Ctx {
+        http: &http,
+        base: base.clone(),
+        db: &db,
+        policy: Box::new(|p| Ok((p == "mock").then_some(120))),
+    };
+    let uploads = || async {
+        reqwest::get("http://127.0.0.1:8799/v1/uploads")
+            .await
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap()["uploads"]
+            .as_u64()
+            .unwrap()
+    };
+    let before = uploads().await;
+    let template = serde_json::json!({
+        "prompt": "a lantern",
+        "loras": [{ "path": format!("{{{{lora:{lid}}}}}"), "scale": 0.5 }, { "path": format!("{{{{lora:{uid}}}}}"), "scale": 1 }],
+    });
+
+    let mut input = template.clone();
+    crate::loras::resolve_with(&cx, "mock", &mut input)
+        .await
+        .unwrap();
+    let first = input["loras"][0]["path"].as_str().unwrap().to_owned();
+    assert!(first.starts_with("mock://f/"), "{input}");
+    assert_eq!(input["loras"][1]["path"], link.url.clone().unwrap());
+    assert_eq!(uploads().await, before + 1);
+
+    // Cached: no second upload.
+    let mut again = template.clone();
+    crate::loras::resolve_with(&cx, "mock", &mut again)
+        .await
+        .unwrap();
+    assert_eq!(again, input);
+    assert_eq!(uploads().await, before + 1);
+
+    // The router library does not show LoRA files.
+    let assets: Value = http
+        .get(format!("{base}/v1/assets?limit=50"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let list = assets["assets"].as_array().unwrap();
+    assert_eq!(list.len(), 1, "{assets}");
+    assert!(crate::library::merge(list, &[], None, &Default::default()).is_empty());
+
+    // The cache runs out and the router lost its copy: imported and uploaded again.
+    let asset = crate::db::lora(&db.lock().unwrap(), &lid)
+        .unwrap()
+        .unwrap()
+        .router_asset_id
+        .unwrap();
+    http.delete(format!("{base}/v1/assets/{asset}"))
+        .send()
+        .await
+        .unwrap();
+    crate::db::put_upload(
+        &db.lock().unwrap(),
+        &lid,
+        "mock",
+        &first,
+        crate::loras::now() + 10,
+    )
+    .unwrap();
+    let mut fresh = template.clone();
+    crate::loras::resolve_with(&cx, "mock", &mut fresh)
+        .await
+        .unwrap();
+    let second = fresh["loras"][0]["path"].as_str().unwrap().to_owned();
+    assert_ne!(second, first, "a new upload");
+    assert_eq!(uploads().await, before + 2);
+    let (r, exp) = crate::db::upload_of(&db.lock().unwrap(), &lid, "mock")
+        .unwrap()
+        .unwrap();
+    assert_eq!(r, second);
+    assert!(exp > crate::loras::now() + 100, "fresh expiry");
+
+    // Wrong provider or no upload support: clear errors instead of a silent failure.
+    let mut other = serde_json::json!({ "loras": [{ "path": format!("{{{{lora:{rid}}}}}") }] });
+    let e = crate::loras::resolve_with(&cx, "mock", &mut other)
+        .await
+        .unwrap_err();
+    assert!(e.contains("stored at spicyapi"), "{e}");
+    let mut no_upload = template.clone();
+    let e = crate::loras::resolve_with(&cx, "fal", &mut no_upload)
+        .await
+        .unwrap_err();
+    assert!(e.contains("only as links"), "{e}");
+
+    // The job runs with the resolved input (the mock refuses unresolved paths).
+    let req = crate::jobs::JobRequest {
+        provider: "mock".into(),
+        model: "mock/still-lora".into(),
+        input: fresh.as_object().unwrap().clone(),
+        estimated_cost_usd: Some(0.003),
+        project: None,
+        threads: vec![],
+        loras: vec![],
+    };
+    let job: Value = http
+        .post(format!("{base}/v1/jobs"))
+        .json(&crate::jobs::router_body(&req, false))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let id = job["id"].as_str().unwrap_or_else(|| panic!("{job}"));
+    let mut done = Value::Null;
+    for _ in 0..10 {
+        done = http
+            .get(format!("{base}/v1/jobs/{id}?wait_secs=5"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        if done["status"] == "done" || done["status"] == "failed" {
+            break;
+        }
+    }
+    assert_eq!(done["status"], "done", "{done}");
+}
+
+/// Training without cost: the mock trainer gets the zip through a signed upload, runs, and the result
+/// lands in the LoRA library linked to the character; a failing run ends `failed` with the reason.
+#[tokio::test(flavor = "multi_thread")]
+async fn training_runs_against_the_mock_trainer() {
+    use crate::training::{self, DatasetItem, State};
+    let _mock = start_mock().await;
+    let tmp = tempfile::tempdir().unwrap();
+    let bin = router_binary();
+    let check = router_spec_check(&bin);
+    let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
+    let pkg = reg.get("mock").unwrap().clone();
+    assert!(pkg.is_valid(), "{:?}", pkg.errors);
+    let spec = pkg.training.as_ref().unwrap()["trainers"][0].clone();
+    assert_eq!(
+        training::estimate(&spec, training::steps_for(&spec, None)),
+        Some(0.5)
+    );
+
+    let mut conn = crate::db::open(&tmp.path().join("app.db")).unwrap();
+    let character =
+        crate::db::save_character(&mut conn, None, "Mara", "Mara", "adult woman", &[]).unwrap();
+    let db = std::sync::Mutex::new(conn);
+    let http = reqwest::Client::new();
+    let no_redirect = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let seen = events.clone();
+    let cx = training::Ctx {
+        provider_http: &no_redirect,
+        http: &http,
+        db: &db,
+        loras_dir: tmp.path().join("loras"),
+        emit: Box::new(move |t| seen.lock().unwrap().push(t.state.clone())),
+    };
+    let items = vec![
+        DatasetItem {
+            ext: "png".into(),
+            bytes: b"\x89PNG a".to_vec(),
+            caption: "standing".into(),
+        },
+        DatasetItem {
+            ext: "png".into(),
+            bytes: b"\x89PNG b".to_vec(),
+            caption: "smiling".into(),
+        },
+    ];
+    let start = |trigger: &str| crate::db::Training {
+        id: uuid::Uuid::new_v4().to_string(),
+        character_id: Some(character.clone()),
+        provider: "mock".into(),
+        trainer: "mock/trainer".into(),
+        name: "Mara LoRA".into(),
+        trigger_word: trigger.into(),
+        base_family: "mock-still-lora".into(),
+        state: State::Uploading.as_str().into(),
+        request: serde_json::json!({ "steps": 500 }),
+        estimate_usd: Some(0.5),
+        error: None,
+        lora_id: None,
+        created_at: String::new(),
+        updated_at: String::new(),
+    };
+
+    let ok = start("mara_tw");
+    crate::db::save_training(&db.lock().unwrap(), &ok).unwrap();
+    let zip = training::dataset_zip(&items, "mara_tw").unwrap();
+    training::run(&cx, &pkg, &spec, "mock-key", ok.id.clone(), Some(zip))
+        .await
+        .unwrap();
+    let done = crate::db::training(&db.lock().unwrap(), &ok.id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(done.state, "succeeded", "{done:?}");
+    assert!(
+        done.request["request_id"]
+            .as_str()
+            .unwrap()
+            .starts_with("tr")
+    );
+    assert_eq!(
+        *events.lock().unwrap(),
+        ["queued", "running", "downloading", "succeeded"]
+    );
+    let lora = crate::db::lora(&db.lock().unwrap(), done.lora_id.as_deref().unwrap())
+        .unwrap()
+        .unwrap();
+    assert_eq!(lora.character_id.as_deref(), Some(character.as_str()));
+    assert_eq!(
+        (lora.source_kind.as_str(), lora.base_family.as_str()),
+        ("localFile", "mock-still-lora")
+    );
+    assert_eq!(lora.trigger_words, ["mara_tw"]);
+    assert!(
+        lora.url
+            .as_deref()
+            .unwrap()
+            .ends_with("/files/trained.safetensors")
+    );
+    assert!(std::path::Path::new(lora.file_path.as_deref().unwrap()).is_file());
+
+    // The key store registers the key for redaction, as in the app.
+    let keys = KeyStore::file(tmp.path().join("keys.json"));
+    keys.set_names(vec!["MOCK_API_KEY".into()]);
+    keys.set("MOCK_API_KEY", "mock-key-train-secret").unwrap();
+    let key = keys.get("MOCK_API_KEY").unwrap().unwrap();
+    let bad = start("fail");
+    crate::db::save_training(&db.lock().unwrap(), &bad).unwrap();
+    let zip = training::dataset_zip(&items, "fail").unwrap();
+    let e = training::run(&cx, &pkg, &spec, &key, bad.id.clone(), Some(zip))
+        .await
+        .unwrap_err();
+    assert!(e.contains("too few images"), "{e}");
+    training::finish_failed(&cx, &bad.id, &e);
+    let failed = crate::db::training(&db.lock().unwrap(), &bad.id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(failed.state, "failed");
+    let msg = failed.error.unwrap();
+    assert!(
+        msg.contains("too few images") && !msg.contains("mock-key-train-secret"),
+        "{msg}"
+    );
+    assert!(
+        training::transition(&cx, &bad.id, State::Running, |_| {}).is_err(),
+        "stays failed"
+    );
 }

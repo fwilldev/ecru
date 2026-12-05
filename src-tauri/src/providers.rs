@@ -18,9 +18,17 @@ const PROVIDER_SCHEMA: &str = include_str!("../../config/schemas/provider.schema
 const CATALOG_SCHEMA: &str = include_str!("../../config/schemas/catalog.schema.json");
 const OVERRIDE_SCHEMA: &str = include_str!("../../config/schemas/override.schema.json");
 const LLM_SCHEMA: &str = include_str!("../../config/schemas/llm.schema.json");
+const TRAINING_SCHEMA: &str = include_str!("../../config/schemas/training.schema.json");
 
-static VALIDATORS: LazyLock<[jsonschema::Validator; 4]> = LazyLock::new(|| {
-    [PROVIDER_SCHEMA, CATALOG_SCHEMA, OVERRIDE_SCHEMA, LLM_SCHEMA].map(|s| {
+static VALIDATORS: LazyLock<[jsonschema::Validator; 5]> = LazyLock::new(|| {
+    [
+        PROVIDER_SCHEMA,
+        CATALOG_SCHEMA,
+        OVERRIDE_SCHEMA,
+        LLM_SCHEMA,
+        TRAINING_SCHEMA,
+    ]
+    .map(|s| {
         jsonschema::draft202012::new(&serde_json::from_str(s).expect("schema is JSON"))
             .expect("schema compiles")
     })
@@ -45,6 +53,17 @@ pub struct Manifest {
     #[serde(default, alias = "dev_only")]
     pub dev_only: bool,
     pub balance: Option<Balance>,
+    pub lora: Option<LoraPolicy>,
+}
+
+/// provider.yaml `lora`: how the provider takes LoRA weights beyond plain links.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct LoraPolicy {
+    /// Local `.safetensors` files can go through the router's `[upload]` (spicy://f/… etc.).
+    #[serde(default)]
+    pub upload: bool,
+    /// How long an uploaded reference stays valid; Ecru uploads again before it runs out.
+    pub upload_ttl_secs: Option<u64>,
 }
 
 /// provider.yaml `balance`: a free request that returns the account balance in USD.
@@ -145,6 +164,8 @@ pub struct Package {
     pub overrides: Vec<Value>,
     /// Validated `llm.yaml` (text models for the prompt AI, Phase 5); shown only, no client yet.
     pub llm: Option<Value>,
+    /// Validated `training.yaml`: LoRA trainers (Phase 7).
+    pub training: Option<Value>,
     pub router: RouterSpec,
     /// Reasons the package is unusable or partly ignored. Empty = valid.
     pub errors: Vec<String>,
@@ -182,9 +203,13 @@ pub struct ProviderInfo {
     pub quote: Option<Value>,
     /// provider.yaml declares a balance request (`provider_balance`).
     pub balance: bool,
+    /// provider.yaml `lora`: LoRA upload policy.
+    pub lora: Option<LoraPolicy>,
     pub overrides: Vec<Value>,
     pub content: Option<String>,
     pub llm: Option<Value>,
+    /// training.yaml: LoRA trainers.
+    pub training: Option<Value>,
     pub errors: Vec<String>,
 }
 
@@ -217,9 +242,11 @@ impl Package {
             catalog: self.catalog_kind,
             quote: self.catalog.as_ref().and_then(|c| c.quote.clone()),
             balance: m.is_some_and(|m| m.balance.is_some()),
+            lora: m.and_then(|m| m.lora.clone()),
             overrides: self.overrides.clone(),
             content: m.and_then(|m| m.content.clone()),
             llm: self.llm.clone(),
+            training: self.training.clone(),
             errors: self.errors.clone(),
         }
     }
@@ -350,6 +377,7 @@ fn load(id: &str, dir: &Path, origin: Origin, check: SpecCheck) -> Package {
         catalog_kind: CatalogKind::None,
         overrides: Vec::new(),
         llm: None,
+        training: None,
         router: RouterSpec::None,
         errors: Vec::new(),
     };
@@ -451,6 +479,23 @@ fn load(id: &str, dir: &Path, origin: Origin, check: SpecCheck) -> Package {
         }
     }
 
+    let training_path = dir.join("training.yaml");
+    match read_yaml(&training_path) {
+        Ok(None) => {}
+        Err(e) => pkg.errors.push(e),
+        Ok(Some(v)) => {
+            let mut errs = validate(4, &v, &training_path);
+            if let (true, Some(m)) = (errs.is_empty(), &pkg.manifest) {
+                errs = training_errors(&v, m);
+            }
+            if errs.is_empty() {
+                pkg.training = Some(v);
+            } else {
+                pkg.errors.extend(errs);
+            }
+        }
+    }
+
     let declared = pkg.manifest.as_ref().and_then(|m| m.router_spec.as_deref());
     let toml = dir.join("router.toml");
     pkg.router = if declared == Some("builtin") {
@@ -494,6 +539,26 @@ fn llm_errors(llm: &Value, m: &Manifest) -> Vec<String> {
     {
         if let Err(e) = crate::catalog::allowed_url(m, url) {
             errs.push(format!("llm.yaml: {e}"));
+        }
+    }
+    errs
+}
+
+/// `training.yaml` sends the key only to declared hosts (status and result URLs are checked when a
+/// run returns them).
+fn training_errors(t: &Value, m: &Manifest) -> Vec<String> {
+    let mut errs = Vec::new();
+    for tr in t["trainers"].as_array().into_iter().flatten() {
+        for url in [
+            tr["dataset"]["upload"]["url"].as_str(),
+            tr["submit"]["url"].as_str(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if let Err(e) = crate::catalog::allowed_url(m, url) {
+                errs.push(format!("training.yaml: {e}"));
+            }
         }
     }
     errs

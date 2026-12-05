@@ -11,3 +11,7 @@ auth:
 hosts: ["127.0.0.1:8799"]
 router_spec: router.toml
 dev_only: true
+# Local LoRA files go through the router's [upload] (mock://f/…); references live two minutes.
+lora:
+  upload: true
+  upload_ttl_secs: 120

@@ -15,6 +15,7 @@ import type { CatalogModel, ContentLevel } from "./types";
 /** Rust's loader output per declarative package (src-tauri/src/catalog.rs snapshot test). */
 const extracted = import.meta.glob<{
   content: ContentLevel | null;
+  lora?: { upload: boolean } | null;
   entries: CatalogEntry[];
   overrides: Override[];
 }>("../../providers/*/fixtures/snapshots/entries.json", { eager: true, import: "default" });
@@ -25,9 +26,11 @@ const raw = import.meta.glob<unknown>("../../providers/*/fixtures/raw/*.json", {
 const idOf = (path: string) => path.split("/")[3] ?? path;
 
 const models: Record<string, CatalogModel[]> = Object.fromEntries(
-  Object.entries(extracted).map(([path, { content, entries, overrides }]) => [
+  Object.entries(extracted).map(([path, { content, lora, entries, overrides }]) => [
     idOf(path),
-    toCatalogModels(idOf(path), entries, overrides, content ?? undefined),
+    toCatalogModels(idOf(path), entries, overrides, content ?? undefined, {
+      loraUpload: lora?.upload,
+    }),
   ]),
 );
 
@@ -154,12 +157,46 @@ describe("SpicyAPI translation", () => {
       max: 3,
       itemShape: "custom",
       template: { path: "{{url}}", scale: "{{scale}}" },
-      source: ["url"],
-      baseFamilies: ["minimax/h3-singularity-lora"],
+      // provider.yaml `lora.upload`: local files go through the router's upload.
+      source: ["url", "provider_upload"],
+      baseFamilies: ["minimax/h3-singularity"],
+      scale: { min: 0, max: 4, default: 1 },
     });
     expect(
-      buildInput(klein, req({ prompt: "x", loras: [{ ref: "spicy://f/1", scale: 0.7 }] })).loras,
-    ).toEqual([{ path: "spicy://f/1", scale: 0.7 }]);
+      buildInput(klein, req({ prompt: "x", loras: [{ ref: "{{lora:abc}}", scale: 0.7 }] })).loras,
+    ).toEqual([{ path: "{{lora:abc}}", scale: 0.7 }]);
+  });
+
+  it("maps LoRA base families across the real -lora endpoints", () => {
+    const base = (id: string) => find(spicy, id).lora?.baseFamilies;
+    expect(base("black-forest-labs/flux-1-schnell-lora/text-to-image")).toEqual(["flux.1"]);
+    expect(base("black-forest-labs/flux-1-dev-lora/text-to-image")).toEqual(["flux.1"]);
+    expect(base("black-forest-labs/flux-2-klein-4b-lora/text-to-image")).toEqual([
+      "flux.2-klein-4b",
+    ]);
+    expect(base("alibaba/z-image-turbo-lora/text-to-image")).toEqual(["z-image"]);
+    expect(base("alibaba/qwen-image-2512-lora/edit")).toEqual(["qwen-image"]);
+    expect(base("alibaba/qwen-image-2.1-lora/text-to-image")).toEqual(["qwen-image-2"]);
+    expect(base("alibaba/wan-2.2-lora/image-to-video")).toEqual(["wan2.2"]);
+    expect(base("alibaba/wan-2.2-5b-lora/text-to-video")).toEqual(["wan2.2-5b"]);
+    expect(base("lightricks/ltx-2.3-lora/text-to-video")).toEqual(["ltx-2"]);
+    expect(base("prefect/pony-xl-lora/text-to-image")).toEqual(["sdxl"]);
+    expect(base("pruna-ai/p-image-lora/text-to-image")).toEqual(["p-image", "z-image"]);
+    expect(base("krea/2-turbo-lora/text-to-image")).toEqual(["krea/2-turbo"]);
+    // P-Image takes one LoRA with strength -1…3; Wan 2.2 keeps its expert-specific lists in Advanced.
+    expect(find(spicy, "pruna-ai/p-image-lora/text-to-image").lora).toMatchObject({
+      max: 1,
+      scale: { min: -1, max: 3, default: 1 },
+    });
+    const wan = find(spicy, "alibaba/wan-2.2-lora/image-to-video");
+    expect(wan.lora?.field).toBe("loras");
+    expect(Object.keys(wan.extra)).toEqual(
+      expect.arrayContaining(["high_noise_loras", "low_noise_loras"]),
+    );
+    // Every -lora endpoint of the fixture is detected; nothing else gets LoRA support.
+    const withLora = (spicy ?? []).filter((m) => m.lora).map((m) => m.model);
+    expect(withLora.every((id) => id.includes("-lora/"))).toBe(true);
+    expect(withLora.length).toBe((spicy ?? []).filter((m) => m.model.includes("-lora/")).length);
   });
 
   it("passes conditional keywords through", () => {

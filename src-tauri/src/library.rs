@@ -25,6 +25,8 @@ pub struct Item {
     /// Router job that made the asset, when known.
     pub job: Option<Value>,
     pub refs: Vec<db::Thread>,
+    /// LoRAs the job used, with their strength.
+    pub loras: Vec<db::JobLora>,
     /// Milliseconds, for the time axis.
     pub created_at: i64,
 }
@@ -144,6 +146,7 @@ pub fn merge(
         .collect();
     let mut items: Vec<Item> = assets
         .iter()
+        .filter(|a| !is_lora_file(a))
         .filter_map(|a| {
             let id = a["id"].as_str()?;
             let job = a["job_id"].as_str().and_then(|j| by_id.get(j)).copied();
@@ -152,6 +155,7 @@ pub fn merge(
                 asset: Some(a.clone()),
                 job: job.map(slim),
                 refs: refs_for(Some(id), job, roles),
+                loras: Vec::new(),
                 created_at: ms(a),
             })
         })
@@ -172,12 +176,34 @@ pub fn merge(
                 asset: None,
                 job: Some(slim(j)),
                 refs: refs_for(None, Some(j), roles),
+                loras: Vec::new(),
                 created_at: ms(j),
             });
         }
     }
     items.sort_by_key(|i| std::cmp::Reverse(i.created_at));
     items
+}
+
+/// LoRA weights imported for an upload (`loras::ROUTER_TAG`) are library files, not media.
+fn is_lora_file(a: &Value) -> bool {
+    a["tags"]
+        .as_str()
+        .is_some_and(|t| t.split(',').any(|x| x.trim() == crate::loras::ROUTER_TAG))
+}
+
+/// Fills each item's LoRAs from what its job used.
+pub fn attach_loras(items: &mut [Item], by_job: &HashMap<String, Vec<db::JobLora>>) {
+    for it in items {
+        if let Some(l) = it
+            .job
+            .as_ref()
+            .and_then(|j| j["id"].as_str())
+            .and_then(|id| by_job.get(id))
+        {
+            it.loras = l.clone();
+        }
+    }
 }
 
 /// The job without its outputs (they are items of their own) and without the debug trace.
@@ -209,6 +235,7 @@ pub fn items_of_job(job: &Value, threads: &[db::Thread]) -> Vec<Item> {
                 asset: Some(a.clone()),
                 job: Some(slim(job)),
                 refs,
+                loras: Vec::new(),
                 created_at: ms(a),
             })
         })
@@ -243,14 +270,22 @@ async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
         None,
     )
     .await?;
-    let roles = db::roles(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
+    let (roles, used) = {
+        let conn = core.db.lock().unwrap();
+        (
+            db::roles(&conn).map_err(|e| e.to_string())?,
+            db::job_loras(&conn).map_err(|e| e.to_string())?,
+        )
+    };
     let empty = Vec::new();
-    Ok(merge(
+    let mut items = merge(
         assets["assets"].as_array().unwrap_or(&empty),
         list["jobs"].as_array().unwrap_or(&empty),
         project,
         &roles,
-    ))
+    );
+    attach_loras(&mut items, &used);
+    Ok(items)
 }
 
 /// One page of the current project's items, newest first. `refresh` reloads from the router.
@@ -381,6 +416,7 @@ pub async fn asset_import(
         asset: Some(asset),
         job: None,
         refs: Vec::new(),
+        loras: Vec::new(),
     };
     core.library.upsert(std::slice::from_ref(&item));
     Ok(item)
@@ -389,7 +425,7 @@ pub async fn asset_import(
 const IMPORT_MAX: usize = 512 * 1024 * 1024;
 
 /// The file name header is percent-encoded so non-ASCII names survive HTTP header rules.
-fn decode(s: &str) -> String {
+pub fn decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
@@ -545,6 +581,7 @@ mod tests {
             asset: Some(json!({ "id": id })),
             job: None,
             refs: vec![],
+            loras: Vec::new(),
             created_at: t,
         };
         let items: Vec<Item> = (0..2500).map(|i| item(&format!("a{i}"), i)).collect();
@@ -563,6 +600,7 @@ mod tests {
                     asset: None,
                     job: Some(json!({ "id": "job9" })),
                     refs: vec![],
+                    loras: Vec::new(),
                     created_at: 5,
                 },
                 item("old", 1),

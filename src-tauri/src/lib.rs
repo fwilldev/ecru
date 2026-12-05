@@ -8,10 +8,12 @@ mod jobs;
 mod keys;
 mod library;
 mod llm;
+mod loras;
 mod media;
 mod providers;
 mod references;
 mod sidecar;
+mod training;
 mod tray;
 
 use std::{
@@ -42,6 +44,9 @@ struct Core {
     pending_update: tokio::sync::Mutex<Option<Update>>,
     db: std::sync::Mutex<rusqlite::Connection>,
     llm: llm::LlmState,
+    /// App data dir (`ECRU_DATA_DIR` in debug profiles); LoRA files live in `loras/` below it.
+    data: PathBuf,
+    loras: loras::Imports,
 }
 
 struct Paths {
@@ -562,6 +567,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             if !resumed && status.state == sidecar::State::Healthy {
                 resumed = true;
                 tauri::async_runtime::spawn(jobs::resume(handle.clone()));
+                training::resume(handle.clone());
             }
             let _ = handle.emit("router-status", status);
         }
@@ -603,6 +609,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         pending_update: tokio::sync::Mutex::new(None),
         db: std::sync::Mutex::new(db),
         llm: llm::LlmState::new(),
+        data: data.clone(),
+        loras: loras::Imports::default(),
     });
     Ok(())
 }
@@ -712,7 +720,23 @@ pub fn run() {
             references::reference_delete,
             references::characters_list,
             references::character_save,
-            references::character_delete
+            references::character_delete,
+            loras::loras_list,
+            loras::lora_add_url,
+            loras::lora_add_ref,
+            loras::lora_import_begin,
+            loras::lora_import_chunk,
+            loras::lora_import_finish,
+            loras::lora_import_cancel,
+            loras::lora_update,
+            loras::lora_delete,
+            loras::lora_reveal,
+            loras::lora_usage,
+            training::trainers_list,
+            training::trainings_list,
+            training::training_start,
+            training::training_cancel,
+            training::dataset_export
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

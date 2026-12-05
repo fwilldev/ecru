@@ -84,9 +84,54 @@
       }
     },
     "lora": {
-      "description": "LoraSupport (handover E); `null` removes a detected one.",
+      "description": "LoraSupport (handover E), merged field by field into the detected one (a model without detected LoRA support needs `field`, `max`, `itemShape`, `source` and `baseFamilies`); `null` removes it.",
       "type": ["object", "null"],
-      "required": ["field", "max", "itemShape", "source", "baseFamilies"]
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "itemShape": {
+          "enum": ["url_scale", "id_scale", "custom"]
+        },
+        "template": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "source": {
+          "type": "array",
+          "items": {
+            "enum": ["url", "provider_upload", "provider_id"]
+          }
+        },
+        "baseFamilies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scale": {
+          "type": "object",
+          "required": ["min", "max", "default"],
+          "properties": {
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "default": {
+              "type": "number"
+            }
+          }
+        }
+      }
     },
     "hide": {
       "description": "Fields to drop from Advanced (they keep their schema default on the server).",

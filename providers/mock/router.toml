@@ -31,3 +31,11 @@ failure = ["failed"]
 error = "/error"
 cost = "/cost"
 outputs = ["/outputs"]
+
+# Uploads (LoRA weights in the e2e test): one multipart POST, the reference comes back as `uri`.
+[upload]
+type = "multipart"
+url = "/v1/upload"
+file_field = "file"
+result = "/uri"
+ttl_secs = 120

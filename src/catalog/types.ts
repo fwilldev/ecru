@@ -63,8 +63,12 @@ export interface LoraSupport {
   itemShape: "url_scale" | "id_scale" | "custom";
   /** For "custom": e.g. { path: "{{url}}", scale: "{{scale}}" }. */
   template?: Record<string, string>;
+  /** What the provider takes: links, local files uploaded through the router, its own LoRA ids. */
   source: ("url" | "provider_upload" | "provider_id")[];
+  /** Base models whose LoRAs fit, e.g. ["flux.1"]; empty = unknown, every LoRA is offered with a hint. */
   baseFamilies: string[];
+  /** Strength range from the schema (`scale`/`weight`/`strength` of one item). */
+  scale?: { min: number; max: number; default: number };
 }
 
 export type PriceUnit = "image" | "second" | "request";

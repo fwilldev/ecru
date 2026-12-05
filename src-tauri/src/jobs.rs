@@ -58,6 +58,9 @@ pub struct JobRequest {
     pub project: Option<String>,
     #[serde(default)]
     pub threads: Vec<db::Thread>,
+    /// LoRAs the input refers to as `{{lora:<id>}}`, with their strength (Inspector, "used in").
+    #[serde(default)]
+    pub loras: Vec<db::JobLora>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -165,7 +168,12 @@ pub fn inline_assets(v: &mut Value, uris: &HashMap<String, String>) -> usize {
 /// Router v0.1.0 can only resolve `{{asset:…}}` for providers with an `[upload]` section. For the others
 /// (OpenRouter's built-in spec), local references go in as `data:` URIs, which OpenRouter accepts.
 async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
-    let input = Value::Object(req.input.clone());
+    let mut input = Value::Object(req.input.clone());
+    crate::loras::resolve(core, &req.provider, &mut input).await?;
+    let req = &JobRequest {
+        input: input.as_object().cloned().unwrap_or_default(),
+        ..req.clone()
+    };
     let ids: Vec<String> = library::placeholders(&input)
         .into_iter()
         .map(|(id, _)| id)
@@ -260,7 +268,18 @@ pub async fn router(
         .sidecar
         .base_url()
         .ok_or("router:the router is not running")?;
-    let mut req = core.http.request(method, format!("{base}{path}"));
+    router_at(&core.http, &base, method, path, body).await
+}
+
+/// One REST call to the router at `base`; errors read `router:<message> (HTTP <status>)`.
+pub async fn router_at(
+    http: &reqwest::Client,
+    base: &str,
+    method: reqwest::Method,
+    path: &str,
+    body: Option<&Value>,
+) -> Result<Value, String> {
+    let mut req = http.request(method, format!("{base}{path}"));
     if let Some(b) = body {
         req = req.json(b);
     }
@@ -371,6 +390,7 @@ pub async fn quote_input(
 ) -> Result<serde_json::Map<String, Value>, String> {
     let core = app.state::<Core>();
     let mut v = Value::Object(input);
+    crate::loras::resolve(&core, &provider, &mut v).await?;
     let mut refs = HashMap::new();
     for (id, _) in library::placeholders(&v) {
         if refs.contains_key(&id) {
@@ -407,6 +427,12 @@ pub async fn job_preflight(app: AppHandle, req: JobRequest) -> Result<PreflightR
         .await?
         .iter()
         .any(|b| b.scope == "global");
+    let mut input = Value::Object(req.input.clone());
+    crate::loras::resolve(&core, &req.provider, &mut input).await?;
+    let req = JobRequest {
+        input: input.as_object().cloned().unwrap_or_default(),
+        ..req
+    };
     let v = router(
         &core,
         reqwest::Method::POST,
@@ -458,6 +484,7 @@ async fn submit(app: &AppHandle, req: JobRequest) -> Result<Value, String> {
         db::add_project(&core.db.lock().unwrap(), p).map_err(|e| e.to_string())?;
     }
     db::add_job_threads(&core.db.lock().unwrap(), &id, &req.threads).map_err(|e| e.to_string())?;
+    db::add_job_loras(&core.db.lock().unwrap(), &id, &req.loras).map_err(|e| e.to_string())?;
     log::info!("job {id} submitted: {} {}", req.provider, req.model);
     watch(app.clone(), id);
     Ok(job)
@@ -486,6 +513,10 @@ pub async fn job_retry(app: AppHandle, id: String) -> Result<Value, String> {
         .1
         .remove(&id)
         .unwrap_or_default();
+    let loras = db::job_loras(&core.db.lock().unwrap())
+        .map_err(|e| e.to_string())?
+        .remove(&id)
+        .unwrap_or_default();
     let req = JobRequest {
         provider: job["provider"].as_str().unwrap_or_default().into(),
         model: job["model"].as_str().unwrap_or_default().into(),
@@ -493,6 +524,7 @@ pub async fn job_retry(app: AppHandle, id: String) -> Result<Value, String> {
         estimated_cost_usd: job["estimate_usd"].as_f64(),
         project: job["save_to"]["collection"].as_str().map(Into::into),
         threads,
+        loras,
     };
     submit(&app, req).await
 }
@@ -593,8 +625,10 @@ fn finished_items(core: &Core, job: &Value) -> Vec<library::Item> {
             log::warn!("thread roles for {aid}: {e}");
         }
     }
+    let used = db::job_loras(&conn).unwrap_or_default();
     drop(conn);
-    let items = library::items_of_job(job, &threads);
+    let mut items = library::items_of_job(job, &threads);
+    library::attach_loras(&mut items, &used);
     core.library.upsert(&items);
     items
 }
@@ -712,6 +746,7 @@ mod tests {
             estimated_cost_usd: Some(0.007),
             project: Some("Night Shift".into()),
             threads: vec![],
+            loras: vec![],
         };
         assert_eq!(
             router_body(&req, true),

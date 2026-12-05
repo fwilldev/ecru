@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Pruna P-Image takes LoRAs "trained for P-Image"; SpicyAPI's own example for this endpoint uses a
+# Z-Image Turbo LoRA (renderartist/Technically-Color-Z-Image-Turbo), so Z-Image LoRAs are offered too.
+match: pruna-ai/p-image-lora/*
+lora:
+  baseFamilies: [p-image, z-image]

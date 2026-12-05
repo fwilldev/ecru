@@ -4683,6 +4683,1716 @@
           }
         ],
         "updatedAt": "2026-11-13T08:59:38.218698Z"
+      },
+      {
+        "model": "black-forest-labs/flux-1-schnell-lora/text-to-image",
+        "family": "black-forest-labs/flux-1-schnell-lora",
+        "familyPageSlug": "flux-1-schnell-lora",
+        "familyDisplayName": "FLUX.1 Schnell LoRA",
+        "displayName": "FLUX.1 Schnell LoRA · Text to Image",
+        "provider": "Black Forest Labs",
+        "modality": "image",
+        "tasks": ["text-to-image"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 1800,
+        "enabled": true,
+        "available": true,
+        "quantityField": "",
+        "pricing": [
+          {
+            "variant": "",
+            "unit": "per_image",
+            "price": "0.006",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "",
+          "unit": "per_image",
+          "price": "0.006",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "aspect_ratio": {
+              "default": "1:1",
+              "description": "Output aspect ratio.",
+              "enum": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "9:21"],
+              "type": "string",
+              "x-ui": {
+                "order": 80,
+                "widget": "select"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "Up to three LoRA weight files, each with its own strength.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 50,
+                "widget": "object-list"
+              }
+            },
+            "output_format": {
+              "default": "jpeg",
+              "description": "Container of the returned image.",
+              "enum": ["jpeg", "png", "webp"],
+              "type": "string",
+              "x-ui": {
+                "order": 20,
+                "widget": "select"
+              }
+            },
+            "prompt": {
+              "description": "Describe the subject, composition and lighting. If a LoRA has a trigger word, put it first.",
+              "maxLength": 5000,
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "widget": "textarea"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            }
+          },
+          "required": ["prompt"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "per_unit",
+            "variantFields": []
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["policy_unrestricted"],
+        "relatedModels": [
+          "black-forest-labs/flux-1-dev-lora",
+          "black-forest-labs/flux-1-krea-dev-lora",
+          "alibaba/z-image-turbo-lora"
+        ],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
+      },
+      {
+        "model": "black-forest-labs/flux-1-dev-lora/text-to-image",
+        "family": "black-forest-labs/flux-1-dev-lora",
+        "familyPageSlug": "flux-1-dev-lora",
+        "familyDisplayName": "FLUX.1 Dev LoRA",
+        "displayName": "FLUX.1 Dev LoRA · Text to Image",
+        "provider": "Black Forest Labs",
+        "modality": "image",
+        "tasks": ["text-to-image"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 1800,
+        "enabled": true,
+        "available": true,
+        "quantityField": "",
+        "pricing": [
+          {
+            "variant": "",
+            "unit": "per_image",
+            "price": "0.018",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "",
+          "unit": "per_image",
+          "price": "0.018",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "aspect_ratio": {
+              "default": "1:1",
+              "description": "Output aspect ratio.",
+              "enum": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "9:21"],
+              "type": "string",
+              "x-ui": {
+                "order": 80,
+                "widget": "select"
+              }
+            },
+            "guidance_scale": {
+              "default": 3.5,
+              "description": "How closely the image follows the prompt, from 0 to 20.",
+              "maximum": 20,
+              "minimum": 0,
+              "type": "number",
+              "x-ui": {
+                "order": 40,
+                "widget": "number"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "Up to three LoRA weight files, each with its own strength.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 50,
+                "widget": "object-list"
+              }
+            },
+            "output_format": {
+              "default": "jpeg",
+              "description": "Container of the returned image.",
+              "enum": ["jpeg", "png", "webp"],
+              "type": "string",
+              "x-ui": {
+                "order": 20,
+                "widget": "select"
+              }
+            },
+            "prompt": {
+              "description": "Describe the subject, composition and lighting. If a LoRA has a trigger word, put it first.",
+              "maxLength": 5000,
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "widget": "textarea"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            },
+            "steps": {
+              "default": 28,
+              "description": "Denoising steps, from 1 to 50. Fewer steps return faster and a little softer.",
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "x-ui": {
+                "advanced": true,
+                "order": 30,
+                "step": 1,
+                "widget": "slider"
+              }
+            }
+          },
+          "required": ["prompt"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "per_unit",
+            "variantFields": []
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["policy_unrestricted"],
+        "relatedModels": [
+          "alibaba/z-image-turbo-lora",
+          "alibaba/qwen-image-2512-lora",
+          "alibaba/qwen-image-2.1-lora"
+        ],
+        "updatedAt": "2026-11-19T17:47:08.077862Z"
+      },
+      {
+        "model": "black-forest-labs/flux-2-klein-4b-lora/text-to-image",
+        "family": "black-forest-labs/flux-2-klein-4b-lora",
+        "familyPageSlug": "flux-2-klein-4b-lora",
+        "familyDisplayName": "FLUX.2 Klein 4B LoRA",
+        "displayName": "FLUX.2 Klein 4B LoRA · Text to Image",
+        "provider": "Black Forest Labs",
+        "modality": "image",
+        "tasks": ["text-to-image"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 1800,
+        "enabled": true,
+        "available": true,
+        "quantityField": "",
+        "pricing": [
+          {
+            "variant": "",
+            "unit": "per_image",
+            "price": "0.0156",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "",
+          "unit": "per_image",
+          "price": "0.0156",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "aspect_ratio": {
+              "default": "1:1",
+              "description": "Output aspect ratio.",
+              "enum": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "9:21"],
+              "type": "string",
+              "x-ui": {
+                "order": 80,
+                "widget": "select"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "Up to three LoRA weight files trained for FLUX.2 [klein] 4B or FLUX.2 [klein] Base 4B, each with its own strength.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 50,
+                "widget": "object-list"
+              }
+            },
+            "prompt": {
+              "description": "Describe the subject, setting, light and style in plain sentences. Put a LoRA trigger phrase first.",
+              "maxLength": 5000,
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "widget": "textarea"
+              }
+            },
+            "resolution": {
+              "default": "1k",
+              "description": "Output size tier: 1k is about one megapixel, 2k is 2048 pixels on the long side.",
+              "enum": ["1k", "2k"],
+              "type": "string",
+              "x-ui": {
+                "affects_price": false,
+                "order": 78,
+                "widget": "radio"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            }
+          },
+          "required": ["prompt"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "per_unit",
+            "variantFields": []
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["high_resolution", "policy_unrestricted"],
+        "relatedModels": [
+          "black-forest-labs/flux-2-klein-4b",
+          "black-forest-labs/flux-2-klein-base-4b-lora",
+          "black-forest-labs/flux-1-dev-lora"
+        ],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
+      },
+      {
+        "model": "alibaba/z-image-turbo-lora/text-to-image",
+        "family": "alibaba/z-image-turbo-lora",
+        "familyPageSlug": "z-image-turbo-lora",
+        "familyDisplayName": "Z-Image Turbo LoRA",
+        "displayName": "Z-Image Turbo LoRA · Text to Image",
+        "provider": "Alibaba",
+        "modality": "image",
+        "tasks": ["text-to-image"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 1800,
+        "enabled": true,
+        "available": true,
+        "quantityField": "",
+        "pricing": [
+          {
+            "variant": "",
+            "unit": "per_image",
+            "price": "0.012",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "",
+          "unit": "per_image",
+          "price": "0.012",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "aspect_ratio": {
+              "default": "1:1",
+              "description": "Output aspect ratio.",
+              "enum": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "9:21"],
+              "type": "string",
+              "x-ui": {
+                "order": 80,
+                "widget": "select"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "Up to three LoRA weight files, each with its own strength.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 50,
+                "widget": "object-list"
+              }
+            },
+            "output_format": {
+              "default": "jpeg",
+              "description": "Container of the returned image.",
+              "enum": ["jpeg", "png", "webp"],
+              "type": "string",
+              "x-ui": {
+                "order": 20,
+                "widget": "select"
+              }
+            },
+            "prompt": {
+              "description": "Describe the subject, composition and lighting. If a LoRA has a trigger word, put it first.",
+              "maxLength": 5000,
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "widget": "textarea"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            }
+          },
+          "required": ["prompt"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "per_unit",
+            "variantFields": []
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["policy_unrestricted"],
+        "relatedModels": [
+          "alibaba/z-image-turbo",
+          "alibaba/qwen-image-2512-lora",
+          "black-forest-labs/flux-1-dev-lora"
+        ],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
+      },
+      {
+        "model": "alibaba/qwen-image-2512-lora/edit",
+        "family": "alibaba/qwen-image-2512-lora",
+        "familyPageSlug": "qwen-image-2512-lora",
+        "familyDisplayName": "Qwen Image 2512 LoRA",
+        "displayName": "Qwen Image 2512 LoRA · Image Editing",
+        "provider": "Alibaba",
+        "modality": "image",
+        "tasks": ["image-to-image"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 1800,
+        "enabled": true,
+        "available": true,
+        "quantityField": "",
+        "pricing": [
+          {
+            "variant": "",
+            "unit": "per_image",
+            "price": "0.03",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "",
+          "unit": "per_image",
+          "price": "0.03",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "aspect_ratio": {
+              "description": "Output aspect ratio. Leave it empty to follow the first source image.",
+              "enum": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "9:21"],
+              "type": "string",
+              "x-ui": {
+                "affects_price": false,
+                "order": 80,
+                "widget": "select"
+              }
+            },
+            "image_urls": {
+              "description": "One to three source images. The result follows the first one.",
+              "items": {
+                "contentMediaType": ["image/jpeg", "image/png", "image/webp", "image/gif"],
+                "format": "uri",
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 3,
+              "minItems": 1,
+              "type": "array",
+              "x-ui": {
+                "max_size_mb": 10,
+                "order": 90,
+                "widget": "multi-upload"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "Up to three LoRA weight files, each with its own strength.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to two.",
+                    "maximum": 2,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 50,
+                "widget": "object-list"
+              }
+            },
+            "output_format": {
+              "default": "jpeg",
+              "description": "Container of the returned image.",
+              "enum": ["jpeg", "png", "webp"],
+              "type": "string",
+              "x-ui": {
+                "order": 20,
+                "widget": "select"
+              }
+            },
+            "prompt": {
+              "description": "Say what to change. Refer to the sources as Picture 1, Picture 2 and Picture 3.",
+              "maxLength": 5000,
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "reference_tokens": {
+                  "image_urls": "Picture {index}"
+                },
+                "widget": "textarea"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            }
+          },
+          "required": ["prompt", "image_urls"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "per_unit",
+            "variantFields": []
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["policy_unrestricted"],
+        "relatedModels": [
+          "alibaba/qwen-image-2.1-lora",
+          "alibaba/z-image-turbo-lora",
+          "black-forest-labs/flux-1-dev-lora"
+        ],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
+      },
+      {
+        "model": "alibaba/qwen-image-2.1-lora/text-to-image",
+        "family": "alibaba/qwen-image-2.1-lora",
+        "familyPageSlug": "qwen-image-2-1-lora",
+        "familyDisplayName": "Qwen Image 2.1 LoRA",
+        "displayName": "Qwen Image 2.1 LoRA · Text to Image",
+        "provider": "Alibaba",
+        "modality": "image",
+        "tasks": ["text-to-image"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 1800,
+        "enabled": true,
+        "available": true,
+        "quantityField": "",
+        "pricing": [
+          {
+            "variant": "1k",
+            "unit": "per_image",
+            "price": "0.03",
+            "currency": "USD"
+          },
+          {
+            "variant": "1.5k",
+            "unit": "per_image",
+            "price": "0.054",
+            "currency": "USD"
+          },
+          {
+            "variant": "2k",
+            "unit": "per_image",
+            "price": "0.102",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "1k",
+          "unit": "per_image",
+          "price": "0.03",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "aspect_ratio": {
+              "default": "1:1",
+              "description": "Output aspect ratio.",
+              "enum": [
+                "1:1",
+                "16:9",
+                "9:16",
+                "4:3",
+                "3:4",
+                "3:2",
+                "2:3",
+                "21:9",
+                "9:21",
+                "2:1",
+                "1:2",
+                "3:1",
+                "1:3",
+                "5:4",
+                "4:5"
+              ],
+              "type": "string",
+              "x-ui": {
+                "order": 80,
+                "widget": "select"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "Up to three custom LoRA weights applied on top of the base model.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 50,
+                "widget": "object-list"
+              }
+            },
+            "output_format": {
+              "default": "jpeg",
+              "description": "Container of the returned image.",
+              "enum": ["jpeg", "png", "webp"],
+              "type": "string",
+              "x-ui": {
+                "order": 20,
+                "widget": "select"
+              }
+            },
+            "prompt": {
+              "description": "Describe the subject, composition, lighting, and any wording to render.",
+              "maxLength": 5000,
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "widget": "textarea"
+              }
+            },
+            "resolution": {
+              "default": "1k",
+              "description": "Output resolution tier.",
+              "enum": ["1k", "1.5k", "2k"],
+              "type": "string",
+              "x-ui": {
+                "affects_price": true,
+                "order": 70,
+                "widget": "radio"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            }
+          },
+          "required": ["prompt"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "formula",
+            "variantFields": ["resolution"]
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["high_resolution", "policy_unrestricted"],
+        "relatedModels": [],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
+      },
+      {
+        "model": "alibaba/wan-2.2-lora/image-to-video",
+        "family": "alibaba/wan-2.2-lora",
+        "familyPageSlug": "wan-2-2-lora",
+        "familyDisplayName": "Wan 2.2 LoRA",
+        "displayName": "Wan 2.2 LoRA · Image To Video",
+        "provider": "Alibaba",
+        "modality": "video",
+        "tasks": ["image-to-video"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 10800,
+        "enabled": true,
+        "available": true,
+        "quantityField": "duration_seconds",
+        "pricing": [
+          {
+            "variant": "480p",
+            "unit": "per_second",
+            "price": "0.0204",
+            "regularPrice": "0.024",
+            "offerLabel": "LoRA price drop",
+            "offerPercent": "15",
+            "currency": "USD"
+          },
+          {
+            "variant": "720p",
+            "unit": "per_second",
+            "price": "0.0408",
+            "regularPrice": "0.048",
+            "offerLabel": "LoRA price drop",
+            "offerPercent": "15",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "480p",
+          "unit": "per_second",
+          "price": "0.0204",
+          "regularPrice": "0.024",
+          "offerLabel": "LoRA price drop",
+          "offerPercent": "15",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "duration_seconds": {
+              "default": 5,
+              "description": "Output video duration in seconds.",
+              "enum": [5, 8],
+              "type": "integer",
+              "x-ui": {
+                "affects_price": true,
+                "order": 60,
+                "widget": "radio"
+              }
+            },
+            "high_noise_loras": {
+              "default": [],
+              "description": "LoRA weights applied to the high-noise expert.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file, at most 1 GB.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 40,
+                "widget": "object-list"
+              }
+            },
+            "image_url": {
+              "contentMediaType": ["image/jpeg", "image/png", "image/webp", "image/gif"],
+              "description": "Opening-frame image.",
+              "format": "uri",
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 90,
+                "widget": "upload"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "LoRA weights applied to both noise experts.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file, at most 1 GB.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 50,
+                "widget": "object-list"
+              }
+            },
+            "low_noise_loras": {
+              "default": [],
+              "description": "LoRA weights applied to the low-noise expert.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file, at most 1 GB.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 30,
+                "widget": "object-list"
+              }
+            },
+            "prompt": {
+              "description": "Describe the motion to generate.",
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "widget": "textarea"
+              }
+            },
+            "resolution": {
+              "default": "480p",
+              "description": "Output video resolution.",
+              "enum": ["480p", "720p"],
+              "type": "string",
+              "x-ui": {
+                "affects_price": true,
+                "order": 70,
+                "widget": "radio"
+              }
+            },
+            "seed": {
+              "description": "Random seed; zero requests a random seed.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            }
+          },
+          "required": ["prompt", "image_url"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "variant_matrix",
+            "variantFields": ["resolution"]
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["policy_unrestricted"],
+        "relatedModels": [],
+        "updatedAt": "2026-11-06T12:17:48.823579Z"
+      },
+      {
+        "model": "alibaba/wan-2.2-5b-lora/text-to-video",
+        "family": "alibaba/wan-2.2-5b-lora",
+        "familyPageSlug": "wan-2-2-5b-lora",
+        "familyDisplayName": "Wan 2.2 5B LoRA",
+        "displayName": "Wan 2.2 5B LoRA · Text to Video",
+        "provider": "Alibaba",
+        "modality": "video",
+        "tasks": ["text-to-video"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 3600,
+        "enabled": true,
+        "available": true,
+        "quantityField": "",
+        "pricing": [
+          {
+            "variant": "",
+            "unit": "per_request",
+            "price": "0.12",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "",
+          "unit": "per_request",
+          "price": "0.12",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "aspect_ratio": {
+              "default": "16:9",
+              "description": "Output aspect ratio.",
+              "enum": ["16:9", "9:16"],
+              "type": "string",
+              "x-ui": {
+                "order": 70,
+                "widget": "radio"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "Up to three LoRA weight files trained for Wan 2.2 TI2V-5B, each with its own strength.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 50,
+                "widget": "object-list"
+              }
+            },
+            "prompt": {
+              "description": "Describe the scene, the action and the camera move. Put a LoRA trigger word first.",
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "primary": true,
+                "widget": "textarea"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons, not a frame-identical guarantee.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            }
+          },
+          "required": ["prompt"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "per_unit",
+            "variantFields": []
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["policy_unrestricted"],
+        "relatedModels": ["alibaba/wan-2.2-lora", "alibaba/wan-2.2", "alibaba/wan-2.2-image-lora"],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
+      },
+      {
+        "model": "lightricks/ltx-2.3-lora/text-to-video",
+        "family": "lightricks/ltx-2.3-lora",
+        "familyPageSlug": "ltx-2-3-lora",
+        "familyDisplayName": "LTX-2.3 LoRA",
+        "displayName": "LTX-2.3 LoRA · Text to Video",
+        "provider": "Lightricks",
+        "modality": "video",
+        "tasks": ["text-to-video"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 3600,
+        "maxOutputDurationSeconds": 20,
+        "enabled": true,
+        "available": true,
+        "quantityField": "duration_seconds",
+        "pricing": [
+          {
+            "variant": "480p",
+            "unit": "per_second",
+            "price": "0.024",
+            "currency": "USD"
+          },
+          {
+            "variant": "720p",
+            "unit": "per_second",
+            "price": "0.036",
+            "currency": "USD"
+          },
+          {
+            "variant": "1080p",
+            "unit": "per_second",
+            "price": "0.048",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "480p",
+          "unit": "per_second",
+          "price": "0.024",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "aspect_ratio": {
+              "default": "16:9",
+              "description": "Output aspect ratio.",
+              "enum": ["16:9", "9:16"],
+              "type": "string",
+              "x-ui": {
+                "order": 70,
+                "widget": "radio"
+              }
+            },
+            "duration_seconds": {
+              "default": 5,
+              "description": "Requested output length in whole seconds, from 5 to 20.",
+              "maximum": 20,
+              "minimum": 5,
+              "type": "integer",
+              "x-ui": {
+                "advanced": false,
+                "affects_price": true,
+                "order": 50,
+                "unit": "s",
+                "widget": "slider"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "Up to three LoRA weight files trained for LTX-2.3, each with its own strength. Files over 2 GiB are rejected.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file (a Hugging Face file link or a Civitai download link).",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 45,
+                "widget": "object-list"
+              }
+            },
+            "prompt": {
+              "description": "Describe the scene, the action, the camera and the sound. Put LoRA trigger words first and the soundtrack on its own Audio: line.",
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "primary": true,
+                "widget": "textarea"
+              }
+            },
+            "resolution": {
+              "default": "720p",
+              "description": "Output resolution.",
+              "enum": ["480p", "720p", "1080p"],
+              "type": "string",
+              "x-ui": {
+                "advanced": false,
+                "affects_price": true,
+                "order": 60,
+                "widget": "radio"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons, not a frame-identical guarantee.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            }
+          },
+          "required": ["prompt"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "formula",
+            "variantFields": ["resolution"]
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["high_resolution", "audio_output", "policy_unrestricted"],
+        "relatedModels": [
+          "lightricks/ltx-2-19b-lora",
+          "lightricks/ltx-2.3-spicy-lora",
+          "minimax/h3-lora"
+        ],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
+      },
+      {
+        "model": "prefect/pony-xl-lora/text-to-image",
+        "family": "prefect/pony-xl-lora",
+        "familyPageSlug": "prefect-pony-xl-lora",
+        "familyDisplayName": "Prefect Pony XL LoRA",
+        "displayName": "Prefect Pony XL LoRA · Text to Image",
+        "provider": "Prefect",
+        "modality": "image",
+        "tasks": ["text-to-image"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 1800,
+        "enabled": true,
+        "available": true,
+        "quantityField": "",
+        "pricing": [
+          {
+            "variant": "",
+            "unit": "per_image",
+            "price": "0.024",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "",
+          "unit": "per_image",
+          "price": "0.024",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "aspect_ratio": {
+              "default": "1:1",
+              "description": "Output aspect ratio.",
+              "enum": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "9:21"],
+              "type": "string",
+              "x-ui": {
+                "order": 80,
+                "widget": "select"
+              }
+            },
+            "guidance_scale": {
+              "default": 3.5,
+              "description": "How closely the image follows the prompt, from 1 to 20.",
+              "maximum": 20,
+              "minimum": 1,
+              "type": "number",
+              "x-ui": {
+                "order": 40,
+                "step": 0.5,
+                "widget": "slider"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "Up to three LoRA weight files trained for Pony-family SDXL checkpoints, each with its own strength.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 50,
+                "widget": "object-list"
+              }
+            },
+            "output_format": {
+              "default": "jpeg",
+              "description": "Container of the returned image.",
+              "enum": ["jpeg", "png", "webp"],
+              "type": "string",
+              "x-ui": {
+                "order": 20,
+                "widget": "select"
+              }
+            },
+            "prompt": {
+              "description": "Comma-separated tags with score tags first. Put LoRA trigger words at the start.",
+              "maxLength": 5000,
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "widget": "textarea"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            }
+          },
+          "required": ["prompt"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "per_unit",
+            "variantFields": []
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["policy_unrestricted"],
+        "relatedModels": [
+          "prefect/pony-xl",
+          "circlestone-labs/anima-turbo-lora",
+          "alibaba/z-image-base-lora"
+        ],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
+      },
+      {
+        "model": "pruna-ai/p-image-lora/text-to-image",
+        "family": "pruna-ai/p-image-lora",
+        "familyPageSlug": "p-image-lora",
+        "familyDisplayName": "P-Image LoRA",
+        "displayName": "P-Image LoRA · Text to Image",
+        "provider": "Pruna AI",
+        "modality": "image",
+        "tasks": ["text-to-image"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 1800,
+        "enabled": true,
+        "available": true,
+        "quantityField": "",
+        "pricing": [
+          {
+            "variant": "",
+            "unit": "per_image",
+            "price": "0.006",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "",
+          "unit": "per_image",
+          "price": "0.006",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "aspect_ratio": {
+              "default": "1:1",
+              "description": "Output aspect ratio. Pick custom to set width and height yourself.",
+              "enum": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "custom"],
+              "type": "string",
+              "x-ui": {
+                "enum_labels": {
+                  "custom": "Custom size"
+                },
+                "order": 80,
+                "widget": "select"
+              }
+            },
+            "height": {
+              "description": "Output height in pixels for the custom aspect ratio, 256 to 1440 in steps of 16; 1024 when left out.",
+              "maximum": 1440,
+              "minimum": 256,
+              "multipleOf": 16,
+              "type": "integer",
+              "x-ui": {
+                "order": 78,
+                "step": 16,
+                "visible_when": {
+                  "equals": "custom",
+                  "field": "aspect_ratio"
+                },
+                "widget": "slider"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "One LoRA weight file trained for P-Image text-to-image, with its strength.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from -1 to 3.",
+                    "maximum": 3,
+                    "minimum": -1,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 1,
+              "type": "array",
+              "x-ui": {
+                "order": 50,
+                "widget": "object-list"
+              }
+            },
+            "output_format": {
+              "default": "jpeg",
+              "description": "Container of the returned image.",
+              "enum": ["jpeg", "png", "webp"],
+              "type": "string",
+              "x-ui": {
+                "order": 20,
+                "widget": "select"
+              }
+            },
+            "prompt": {
+              "description": "Describe the subject, clothing, place, light and lens in sentences. Put a LoRA trigger word first.",
+              "maxLength": 5000,
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "widget": "textarea"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            },
+            "width": {
+              "description": "Output width in pixels for the custom aspect ratio, 256 to 1440 in steps of 16; 1024 when left out.",
+              "maximum": 1440,
+              "minimum": 256,
+              "multipleOf": 16,
+              "type": "integer",
+              "x-ui": {
+                "order": 79,
+                "step": 16,
+                "visible_when": {
+                  "equals": "custom",
+                  "field": "aspect_ratio"
+                },
+                "widget": "slider"
+              }
+            }
+          },
+          "required": ["prompt"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "per_unit",
+            "variantFields": []
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["policy_unrestricted"],
+        "relatedModels": [
+          "alibaba/z-image-turbo-lora",
+          "alibaba/qwen-image-2512-lora",
+          "alibaba/z-image-base-lora"
+        ],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
+      },
+      {
+        "model": "krea/2-turbo-lora/text-to-image",
+        "family": "krea/2-turbo-lora",
+        "familyPageSlug": "krea-2-turbo-lora",
+        "familyDisplayName": "Krea 2 Turbo LoRA",
+        "displayName": "Krea 2 Turbo LoRA · Text to Image",
+        "provider": "Krea",
+        "modality": "image",
+        "tasks": ["text-to-image"],
+        "async": true,
+        "mature": false,
+        "policyTier": "unrestricted",
+        "taskTimeoutSeconds": 1800,
+        "enabled": true,
+        "available": true,
+        "quantityField": "",
+        "pricing": [
+          {
+            "variant": "1k",
+            "unit": "per_image",
+            "price": "0.0216",
+            "currency": "USD"
+          },
+          {
+            "variant": "2k",
+            "unit": "per_image",
+            "price": "0.036",
+            "currency": "USD"
+          }
+        ],
+        "startingPrice": {
+          "variant": "1k",
+          "unit": "per_image",
+          "price": "0.0216",
+          "currency": "USD"
+        },
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "aspect_ratio": {
+              "default": "1:1",
+              "description": "Output aspect ratio.",
+              "enum": [
+                "1:1",
+                "16:9",
+                "9:16",
+                "4:3",
+                "3:4",
+                "3:2",
+                "2:3",
+                "21:9",
+                "9:21",
+                "2:1",
+                "1:2",
+                "3:1",
+                "1:3",
+                "5:4",
+                "4:5"
+              ],
+              "type": "string",
+              "x-ui": {
+                "order": 80,
+                "widget": "select"
+              }
+            },
+            "loras": {
+              "default": [],
+              "description": "Up to three LoRA weight files trained on Krea 2 Raw or Turbo, each with its own strength.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "path": {
+                    "contentMediaType": ["application/octet-stream"],
+                    "description": "Direct URL of a LoRA weights file.",
+                    "format": "uri",
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "scale": {
+                    "default": 1,
+                    "description": "Weight strength from zero to four.",
+                    "maximum": 4,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": ["path", "scale"],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "type": "array",
+              "x-ui": {
+                "order": 50,
+                "widget": "object-list"
+              }
+            },
+            "prompt": {
+              "description": "Describe the picture in sentences. Put a LoRA trigger phrase first.",
+              "maxLength": 5000,
+              "minLength": 1,
+              "type": "string",
+              "x-ui": {
+                "order": 100,
+                "widget": "textarea"
+              }
+            },
+            "resolution": {
+              "default": "1k",
+              "description": "Output resolution tier: 1k is about one megapixel, 2k about four, generated natively.",
+              "enum": ["1k", "2k"],
+              "type": "string",
+              "x-ui": {
+                "affects_price": true,
+                "order": 70,
+                "widget": "radio"
+              }
+            },
+            "seed": {
+              "description": "Random seed for controlled comparisons.",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "x-ui": {
+                "order": 10,
+                "widget": "number"
+              }
+            }
+          },
+          "required": ["prompt"],
+          "type": "object",
+          "x-pricing": {
+            "billingMode": "formula",
+            "variantFields": ["resolution"]
+          }
+        },
+        "version": "v1",
+        "availability": "available",
+        "badges": ["high_resolution", "policy_unrestricted"],
+        "relatedModels": ["krea/2-medium-turbo", "krea/2-large", "alibaba/z-image-turbo-lora"],
+        "updatedAt": "2026-10-28T14:40:46.506392Z"
       }
     ],
     "total": 21

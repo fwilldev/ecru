@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ecru provider package: training.yaml",
+  "description": "LoRA trainers a provider offers. Ecru zips the dataset (images + same-name .txt captions), gets an upload URL for it, submits the run, polls its status and downloads the resulting .safetensors into the LoRA library. Every URL the key goes to must be in provider.yaml `hosts`. In bodies, a string that is exactly `{{dataset_url}}`, `{{trigger_word}}`, `{{steps}}`, `{{name}}` or `{{file_name}}` is replaced by that value.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["trainers"],
+  "properties": {
+    "trainers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/trainer" }
+    }
+  },
+  "$defs": {
+    "pointer": { "type": "string", "pattern": "^(/.*)?$" },
+    "url": { "type": "string", "pattern": "^https?://" },
+    "trainer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "base_family",
+        "min_images",
+        "price",
+        "dataset",
+        "submit",
+        "status",
+        "result"
+      ],
+      "properties": {
+        "id": {
+          "description": "The provider's id of the trainer.",
+          "type": "string",
+          "minLength": 1
+        },
+        "name": { "type": "string", "minLength": 1 },
+        "base_family": {
+          "description": "LoRA base family of the result (catalog `LoraSupport.baseFamilies`), e.g. `flux.1`.",
+          "type": "string",
+          "minLength": 1
+        },
+        "docs": { "$ref": "#/$defs/url" },
+        "min_images": { "type": "integer", "minimum": 1 },
+        "max_images": { "type": "integer", "minimum": 1 },
+        "steps": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["default"],
+          "properties": {
+            "default": { "type": "integer", "minimum": 1 },
+            "min": { "type": "integer", "minimum": 1 },
+            "max": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "price": {
+          "description": "USD per run, or per step (times `steps`), with an optional minimum.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["usd", "per"],
+          "properties": {
+            "usd": { "type": "number", "minimum": 0 },
+            "per": { "enum": ["run", "step"] },
+            "min_usd": { "type": "number", "minimum": 0 }
+          }
+        },
+        "duration": {
+          "description": "Typical duration shown before the start, e.g. `5–20 min`.",
+          "type": "string"
+        },
+        "poll_secs": { "type": "integer", "minimum": 1, "default": 15 },
+        "dataset": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["upload"],
+          "properties": {
+            "upload": {
+              "description": "POST `url` (key attached) returns a signed `upload_url` for a PUT of the zip (no key) and the `file_url` the trainer reads.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["url", "upload_url", "file_url"],
+              "properties": {
+                "url": { "$ref": "#/$defs/url" },
+                "body": { "type": "object" },
+                "upload_url": { "$ref": "#/$defs/pointer" },
+                "file_url": { "$ref": "#/$defs/pointer" }
+              }
+            }
+          }
+        },
+        "submit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "body", "request_id"],
+          "properties": {
+            "url": { "$ref": "#/$defs/url" },
+            "body": { "type": "object" },
+            "request_id": { "$ref": "#/$defs/pointer" },
+            "status_url": { "$ref": "#/$defs/pointer" },
+            "response_url": { "$ref": "#/$defs/pointer" }
+          }
+        },
+        "status": {
+          "description": "GET `url` (`{{status_url}}`, `{{request_id}}`) until `state` is in `done` or `failed`.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "state", "done"],
+          "properties": {
+            "url": { "type": "string", "minLength": 1 },
+            "state": { "$ref": "#/$defs/pointer" },
+            "done": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+            "failed": { "type": "array", "items": { "type": "string" } },
+            "error": { "$ref": "#/$defs/pointer" }
+          }
+        },
+        "result": {
+          "description": "GET `url` (`{{response_url}}`, `{{request_id}}`) once done; `lora_url` points at the .safetensors link.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "lora_url"],
+          "properties": {
+            "url": { "type": "string", "minLength": 1 },
+            "lora_url": { "$ref": "#/$defs/pointer" },
+            "error": { "$ref": "#/$defs/pointer" }
+          }
+        }
+      }
+    }
+  }
+}

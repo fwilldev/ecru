@@ -50,6 +50,27 @@ function png(seed) {
 
 const jobs = new Map();
 let next = 1;
+/** Uploads (LoRA weights through the router's [upload]) and training runs (providers/mock/training.yaml). */
+let uploads = 0;
+const stored = new Map();
+const trainings = new Map();
+
+/** Smallest valid .safetensors file: header length, then a JSON header without tensors. */
+function safetensors() {
+  const head = Buffer.from(
+    JSON.stringify({ __metadata__: { format: "pt", ss_output_name: "mock" } }),
+  );
+  const len = Buffer.alloc(8);
+  len.writeBigUInt64LE(BigInt(head.length));
+  return Buffer.concat([len, head]);
+}
+
+const readBody = (req) =>
+  new Promise((resolve) => {
+    const parts = [];
+    req.on("data", (c) => parts.push(c));
+    req.on("end", () => resolve(Buffer.concat(parts)));
+  });
 
 const json = (res, status, body) => {
   res.writeHead(status, { "content-type": "application/json" });
@@ -88,6 +109,20 @@ const server = createServer((req, res) => {
     res.writeHead(200, { "content-type": "application/json" });
     return res.end(catalog);
   }
+  if (url.pathname === "/files/trained.safetensors") {
+    return res.writeHead(200, { "content-type": "application/octet-stream" }).end(safetensors());
+  }
+  if (req.method === "GET" && url.pathname === "/v1/uploads") return json(res, 200, { uploads });
+  // Signed storage PUT (no key, like fal's CDN upload URL); the zip must start with "PK".
+  const put = url.pathname.match(/^\/storage\/put\/(\w+)$/);
+  if (req.method === "PUT" && put) {
+    void readBody(req).then((b) => {
+      if (b.subarray(0, 2).toString() !== "PK") return json(res, 400, { error: "not a zip" });
+      stored.set(put[1], b);
+      json(res, 200, {});
+    });
+    return;
+  }
   if (url.pathname.startsWith("/files/")) {
     return res
       .writeHead(200, { "content-type": "image/png" })
@@ -106,11 +141,58 @@ const server = createServer((req, res) => {
       }
       if (typeof parsed?.model !== "string" || typeof parsed?.input?.prompt !== "string")
         return json(res, 400, { error: "need model and input.prompt" });
+      const bad = (parsed.input.loras ?? []).find(
+        (l) => !/^(mock:\/\/f\/\d+|https:\/\/)/.test(String(l?.path)),
+      );
+      if (bad) return json(res, 400, { error: `lora path not accepted: ${bad.path}` });
       const id = String(next++);
       jobs.set(id, { polls: 0 });
       json(res, 200, { id });
     });
     return;
+  }
+  if (req.method === "POST" && url.pathname === "/v1/upload") {
+    void readBody(req).then(() => json(res, 200, { uri: `mock://f/${++uploads}` }));
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/storage/upload/initiate") {
+    const id = String(next++);
+    return json(res, 200, {
+      upload_url: `http://127.0.0.1:${port}/storage/put/${id}`,
+      file_url: `http://127.0.0.1:${port}/storage/files/${id}.zip`,
+    });
+  }
+  if (req.method === "POST" && url.pathname === "/queue/mock/trainer") {
+    void readBody(req).then((b) => {
+      const body = JSON.parse(b.toString() || "{}");
+      const zip = String(body.images_data_url ?? "").match(/\/storage\/files\/(\w+)\.zip$/);
+      if (!zip || !stored.has(zip[1]))
+        return json(res, 422, { detail: "images_data_url is not an uploaded zip" });
+      if (!body.trigger_word) return json(res, 422, { detail: "trigger_word is required" });
+      const id = `tr${next++}`;
+      trainings.set(id, { polls: 0, fail: body.trigger_word === "fail" });
+      const base = `http://127.0.0.1:${port}/queue/mock/trainer/requests/${id}`;
+      json(res, 200, { request_id: id, status_url: `${base}/status`, response_url: base });
+    });
+    return;
+  }
+  const tr = url.pathname.match(/^\/queue\/mock\/trainer\/requests\/(\w+)(\/status)?$/);
+  if (req.method === "GET" && tr) {
+    const run = trainings.get(tr[1]);
+    if (!run) return json(res, 404, { detail: "unknown request" });
+    if (tr[2]) {
+      if (run.polls++ === 0) return json(res, 202, { status: "IN_PROGRESS" });
+      return json(res, 200, { status: "COMPLETED" });
+    }
+    // Echoes the auth header so the test can prove the key never reaches an error or event.
+    if (run.fail)
+      return json(res, 422, {
+        detail: `training failed: too few images (${req.headers.authorization})`,
+      });
+    return json(res, 200, {
+      diffusers_lora_file: { url: `http://127.0.0.1:${port}/files/trained.safetensors` },
+      config_file: { url: `http://127.0.0.1:${port}/files/config.json` },
+    });
   }
   const poll = url.pathname.match(/^\/v1\/generate\/(\w+)$/);
   if (req.method === "GET" && poll) {

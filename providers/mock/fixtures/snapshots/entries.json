@@ -162,7 +162,77 @@
         "text-to-image",
         "image-to-image"
       ]
+    },
+    {
+      "family": "mock-still-lora",
+      "id": "mock/still-lora",
+      "modality": "image",
+      "name": "Mock Still LoRA",
+      "pricing": [
+        {
+          "price": "0.003",
+          "unit": "per_image",
+          "variant": ""
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "16:9"
+            ],
+            "type": "string"
+          },
+          "loras": {
+            "default": [],
+            "description": "Up to two LoRA weight files (a link or an uploaded mock://f/… reference).",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "contentMediaType": [
+                    "application/octet-stream"
+                  ],
+                  "format": "uri",
+                  "type": "string"
+                },
+                "scale": {
+                  "default": 1,
+                  "maximum": 2,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "type": "object"
+            },
+            "maxItems": 2,
+            "type": "array"
+          },
+          "prompt": {
+            "description": "What to draw.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
     }
   ],
+  "lora": {
+    "upload": true,
+    "upload_ttl_secs": 120
+  },
   "overrides": []
 }
