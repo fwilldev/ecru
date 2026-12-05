@@ -1,0 +1,22 @@
+{
+  "face": {
+    "prompt": "Studio portrait photo of a man in his forties, medium build, short grey hair, trimmed grey beard, brown eyes, friendly calm face. Head and shoulders, facing the camera, neutral expression, plain light grey seamless studio background, soft even studio lighting, sharp focus, photorealistic. The person is a clearly adult man or woman, at least 21 years old.",
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "low"
+  },
+  "body": {
+    "prompt": "Full-body studio photo, front view, of the same person as in the reference image (identical face, hair and skin tone): a man in his forties, medium build, short grey hair, trimmed grey beard, brown eyes, friendly calm face. Standing straight, arms relaxed at the sides, wearing simple tight-fitting plain athletic clothing (fitted t-shirt and leggings) so the build is visible, whole body from head to feet in frame, plain light grey seamless studio background, soft even studio lighting, sharp focus, photorealistic. The person is a clearly adult man or woman, at least 21 years old.",
+    "aspect_ratio": "9:16",
+    "resolution": "1k",
+    "quality": "low",
+    "image_urls": ["{{asset:FACE_ASSET}}"]
+  },
+  "side": {
+    "prompt": "Full-body studio photo, side view (body turned 90 degrees, facing left), of the same person as in the reference images: identical face, hair, skin tone, build and clothing, plain light grey seamless studio background, soft even studio lighting, sharp focus, photorealistic. The person is a clearly adult man or woman, at least 21 years old.",
+    "aspect_ratio": "9:16",
+    "resolution": "1k",
+    "quality": "low",
+    "image_urls": ["{{asset:FACE_ASSET}}", "{{asset:BODY_ASSET}}"]
+  }
+}

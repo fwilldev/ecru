@@ -27,9 +27,9 @@ export function viewPrompt(view: View, description: string, o: ViewOptions = {})
   const parts: Record<View, string> = {
     face: `Studio portrait photo of ${who}. Head and shoulders, facing the camera, neutral expression, ${studio}.`,
     body: `Full-body studio photo, front view, of the same person as in the reference image (identical face, hair and skin tone): ${who}. Standing straight, arms relaxed at the sides, ${outfit}, whole body from head to feet in frame, ${studio}.`,
-    three_quarter: `Full-body studio photo, three-quarter view (body turned 45 degrees), of ${same}. ${studio}.`,
-    side: `Full-body studio photo, side view (body turned 90 degrees, facing left), of ${same}. ${studio}.`,
-    back: `Full-body studio photo, back view (seen from behind), of ${same}. ${studio}.`,
+    three_quarter: `Full-body studio photo, three-quarter view (body turned 45 degrees), of ${same}, ${studio}.`,
+    side: `Full-body studio photo, side view (body turned 90 degrees, facing left), of ${same}, ${studio}.`,
+    back: `Full-body studio photo, back view (seen from behind), of ${same}, ${studio}.`,
     profile: `Close-up studio portrait in profile (head turned 90 degrees, facing left), of ${same}. Head and shoulders, ${studio}.`,
   };
   return `${parts[view]} ${ADULT_PROMPT}`;

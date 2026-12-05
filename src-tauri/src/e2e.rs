@@ -473,3 +473,498 @@ async fn real_openrouter_i2v_local_start_frame() {
     );
     router.stop().await;
 }
+
+/// Router with the given keys and the repo's package specs, in its own temporary home.
+async fn router_with(dir: &Path, keys: &[(&str, String)]) -> (std::sync::Arc<Sidecar>, String) {
+    let bin = router_binary();
+    let check = router_spec_check(&bin);
+    let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
+    reg.sync_router_specs(&dir.join("router")).unwrap();
+    let store = std::sync::Arc::new(KeyStore::file(dir.join("keys.json")));
+    store.set_names(reg.key_names());
+    for (k, v) in keys {
+        store.set(k, v).unwrap();
+    }
+    let (env_keys, name_keys) = (store.clone(), store.clone());
+    let router = Sidecar::start(sidecar::Config {
+        binary: bin.clone(),
+        home: dir.join("router"),
+        log_file: dir.join("router.log"),
+        clear_env: Box::new(move || name_keys.names()),
+        env: Box::new(move || env_keys.env().unwrap()),
+    });
+    let mut rx = router.subscribe();
+    tokio::time::timeout(
+        Duration::from_secs(40),
+        rx.wait_for(|s| s.state == State::Healthy),
+    )
+    .await
+    .expect("router did not become healthy")
+    .unwrap();
+    let base = router.base_url().unwrap();
+    (router, base)
+}
+
+async fn import(http: &reqwest::Client, base: &str, file: &Path) -> String {
+    let v: Value = http
+        .post(format!("{base}/v1/assets"))
+        .json(&serde_json::json!({ "path": file, "prompt": "e2e import" }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    v["asset"]["id"]
+        .as_str()
+        .or(v["id"].as_str())
+        .unwrap_or_else(|| panic!("{v}"))
+        .to_owned()
+}
+
+/// Presets and references against the pinned router, no cost: snippets expand in the provider input
+/// (preflight shows it), references keep order and roles, characters land in app.db.
+#[tokio::test(flavor = "multi_thread")]
+async fn presets_and_references_through_the_real_router() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (router, base) = router_with(tmp.path(), &[("MOCK_API_KEY", "mock".into())]).await;
+    let http = reqwest::Client::new();
+    let send = |m: reqwest::Method, path: &str, body: Option<Value>| {
+        let mut r = http.request(m, format!("{base}{path}"));
+        if let Some(b) = body {
+            r = r.json(&b);
+        }
+        async move {
+            let res = r.send().await.unwrap();
+            let status = res.status();
+            let v: Value = res.json().await.unwrap_or(Value::Null);
+            assert!(status.is_success(), "{status}: {v}");
+            v
+        }
+    };
+
+    // Preset = snippet (`PUT /v1/snippets`), listed with its description as the label.
+    send(
+        reqwest::Method::PUT,
+        "/v1/snippets",
+        Some(serde_json::json!({ "name": "camera_orbit", "text": "smooth orbiting camera move", "description": "Orbit" })),
+    )
+    .await;
+    let list = send(reqwest::Method::GET, "/v1/snippets", None).await;
+    assert_eq!(list["snippets"][0]["name"], "camera_orbit");
+    assert_eq!(list["snippets"][0]["description"], "Orbit");
+
+    // Reference with two images and roles, as Character Studio saves it.
+    let sample = repo_providers().join("../public/sample/img");
+    let a = import(&http, &base, &sample.join("portrait-red-1x1.webp")).await;
+    let b = import(&http, &base, &sample.join("portrait-red-3x4.webp")).await;
+    let images = [
+        crate::references::RefImage {
+            asset_id: a.clone(),
+            role: Some("face".into()),
+        },
+        crate::references::RefImage {
+            asset_id: b.clone(),
+            role: Some("body".into()),
+        },
+    ];
+    send(
+        reqwest::Method::POST,
+        "/v1/references",
+        Some(crate::references::save_body(
+            "Mara",
+            "character",
+            "adult woman, red jacket",
+            &images,
+        )),
+    )
+    .await;
+    for img in &images {
+        send(
+            reqwest::Method::POST,
+            "/v1/references/Mara/assets",
+            Some(serde_json::json!({ "asset_ids": [img.asset_id], "role": img.role })),
+        )
+        .await;
+    }
+    let refs = send(reqwest::Method::GET, "/v1/references?limit=1000", None).await;
+    let r = &refs["references"][0];
+    assert_eq!(r["name"], "Mara");
+    assert_eq!(r["kind"], "character");
+    let held: Vec<(&str, &str)> = r["assets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| (x["id"].as_str().unwrap(), x["role"].as_str().unwrap()))
+        .collect();
+    assert_eq!(held, [(a.as_str(), "face"), (b.as_str(), "body")]);
+
+    // Text placeholders expand before the provider sees the input.
+    let req = crate::jobs::JobRequest {
+        provider: "mock".into(),
+        model: "mock/still-fast".into(),
+        input: serde_json::json!({
+            "prompt": "A portrait {{snippet:camera_orbit}}, {{ref:Mara.description}}",
+            "aspect_ratio": "1:1"
+        })
+        .as_object()
+        .unwrap()
+        .clone(),
+        estimated_cost_usd: None,
+        project: None,
+        threads: vec![],
+    };
+    let pf = send(
+        reqwest::Method::POST,
+        "/v1/jobs/preflight",
+        Some(crate::jobs::router_body(&req, false)),
+    )
+    .await;
+    assert_eq!(
+        pf["input"]["prompt"], "A portrait smooth orbiting camera move, adult woman, red jacket",
+        "{pf}"
+    );
+
+    // Unknown snippet: the preflight says so instead of sending.
+    let mut bad = req.clone();
+    bad.input.insert("prompt".into(), "{{snippet:nope}}".into());
+    let pf = send(
+        reqwest::Method::POST,
+        "/v1/jobs/preflight",
+        Some(crate::jobs::router_body(&bad, false)),
+    )
+    .await;
+    assert_eq!(pf["ready"], false, "{pf}");
+
+    // Characters: views in app.db next to the router reference.
+    let mut conn = crate::db::open(&tmp.path().join("app.db")).unwrap();
+    let id = crate::db::save_character(
+        &mut conn,
+        None,
+        "Mara",
+        "Mara",
+        "adult woman, red jacket",
+        &[
+            crate::db::CharacterImage {
+                view: "face".into(),
+                asset_id: a.clone(),
+            },
+            crate::db::CharacterImage {
+                view: "body".into(),
+                asset_id: b.clone(),
+            },
+        ],
+    )
+    .unwrap();
+    assert_eq!(crate::db::characters(&conn).unwrap()[0].id, id);
+
+    send(reqwest::Method::DELETE, "/v1/references/Mara", None).await;
+    send(reqwest::Method::DELETE, "/v1/snippets/camera_orbit", None).await;
+    let refs = send(reqwest::Method::GET, "/v1/references", None).await;
+    assert!(refs["references"].as_array().unwrap().is_empty());
+    // Deleting a reference keeps its images in the library.
+    send(reqwest::Method::GET, &format!("/v1/assets/{a}"), None).await;
+    router.stop().await;
+}
+
+fn env_key(name: &str) -> String {
+    std::env::var(name).unwrap_or_else(|_| panic!("set {name}"))
+}
+
+/// Paid prompt-AI calls through the core's client: enhance, describe (vision) and a character
+/// expansion on OpenRouter and SpicyAPI with the packages' default models.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: needs OPENROUTER_API_KEY and SPICYAPI_API_KEY, well under 0.01 USD"]
+async fn real_prompt_ai_calls() {
+    use crate::llm::{self, ChatRequest, Endpoint, LlmEvent};
+    use base64::Engine;
+    let reg = Registry::discover(&repo_providers(), Path::new("/none"), false, &|_: &Path| {
+        Ok(String::new())
+    });
+    let enhance = include_str!("../../src/prompt-ai/prompts/enhance.image.md");
+    let describe = include_str!("../../src/prompt-ai/prompts/describe.image.md");
+    let expand = format!(
+        "{}\n\n{}",
+        include_str!("../../src/prompt-ai/prompts/character.expand.md"),
+        llm::ADULT_RULE
+    );
+    let image =
+        std::fs::read(repo_providers().join("../public/sample/img/city-neon-1x1.webp")).unwrap();
+    let data_url = format!(
+        "data:image/webp;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(image)
+    );
+    let http = llm::LlmState::new().http;
+    for (pkg, env) in [
+        ("openrouter", "OPENROUTER_API_KEY"),
+        ("spicyapi", "SPICYAPI_API_KEY"),
+    ] {
+        let ep = Endpoint::from_package(reg.get(pkg).unwrap()).unwrap();
+        let key = env_key(env);
+        let model = ep.default_model.clone().unwrap();
+        let started = Instant::now();
+        let models = llm::fetch_models(&http, &ep, Some(&key)).await.unwrap();
+        let m = models
+            .iter()
+            .find(|m| m.id == model)
+            .expect("default model listed");
+        println!(
+            "{pkg}: {} models, {model} vision {:?} ({:.1}s)",
+            models.len(),
+            m.vision,
+            started.elapsed().as_secs_f64()
+        );
+        let calls = [
+            (
+                "enhance",
+                enhance.to_owned(),
+                serde_json::json!("Prompt: a lighthouse at dusk"),
+            ),
+            (
+                "describe",
+                describe.to_owned(),
+                serde_json::json!([{ "type": "text", "text": "Describe this image." }, { "type": "image", "assetId": "img" }]),
+            ),
+            (
+                "character",
+                expand.clone(),
+                serde_json::json!("Description: a retired ship captain"),
+            ),
+        ];
+        for (task, system, user) in calls {
+            let req: ChatRequest = serde_json::from_value(serde_json::json!({
+                "id": task, "providerId": pkg, "model": model, "task": task, "maxTokens": 1500,
+                "messages": [{ "role": "system", "content": system }, { "role": "user", "content": user }]
+            }))
+            .unwrap();
+            let images = std::collections::HashMap::from([("img".to_owned(), data_url.clone())]);
+            let body = req.body(&images).unwrap();
+            let started = Instant::now();
+            let mut text = String::new();
+            let mut done = None;
+            let mut first = None;
+            llm::stream_chat(
+                &http,
+                &ep,
+                Some(&key),
+                &body,
+                std::sync::Arc::new(tokio::sync::Notify::new()),
+                &mut |e| match e {
+                    LlmEvent::Delta { text: t } => {
+                        first.get_or_insert(started.elapsed());
+                        text.push_str(&t);
+                    }
+                    other => done = Some(other),
+                },
+            )
+            .await
+            .unwrap_or_else(|e| {
+                panic!(
+                    "{pkg} {task}: {}",
+                    crate::keys::redact_with(&e, &[key.clone()])
+                )
+            });
+            assert!(
+                matches!(
+                    done,
+                    Some(LlmEvent::Done {
+                        cancelled: false,
+                        ..
+                    })
+                ),
+                "{done:?}"
+            );
+            assert!(text.trim().len() > 20, "{pkg} {task}: {text}");
+            println!(
+                "{pkg} {task}: first token {:.1}s, total {:.1}s, {done:?}\n  {}",
+                first.unwrap_or_default().as_secs_f64(),
+                started.elapsed().as_secs_f64(),
+                text.trim().replace('\n', " ")
+            );
+        }
+    }
+}
+
+/// The paid Character Studio run: portrait → full body (face as reference) → side view (face and
+/// body), with the inputs the wizard builds (`providers/spicyapi/fixtures/raw/character-run-inputs.json`,
+/// pinned by src/characters/studio.test.ts), saved as a router reference with views.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: needs SPICYAPI_API_KEY, about 0.035 USD on openai/gpt-image-2"]
+async fn real_character_run_spicyapi() {
+    use crate::jobs::{JobRequest, Phase};
+    let tmp = tempfile::tempdir().unwrap();
+    let key = env_key("SPICYAPI_API_KEY");
+    let (router, base) = router_with(tmp.path(), &[("SPICYAPI_API_KEY", key)]).await;
+    let http = reqwest::Client::new();
+    let inputs: Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            repo_providers().join("spicyapi/fixtures/raw/character-run-inputs.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let out_dir = std::env::var("ECRU_RUN_OUT")
+        .ok()
+        .map(std::path::PathBuf::from);
+    let mut ids: std::collections::HashMap<&str, String> = Default::default();
+    let mut total = 0.0;
+    for (view, model, placeholder) in [
+        ("face", "openai/gpt-image-2/text-to-image", "FACE_ASSET"),
+        ("body", "openai/gpt-image-2/edit", "BODY_ASSET"),
+        ("side", "openai/gpt-image-2/edit", "SIDE_ASSET"),
+    ] {
+        let mut text = inputs[view].to_string();
+        for (k, v) in &ids {
+            text = text.replace(k, v);
+        }
+        let input: Value = serde_json::from_str(&text).unwrap();
+        let req = JobRequest {
+            provider: "spicyapi".into(),
+            model: model.into(),
+            input: input.as_object().unwrap().clone(),
+            estimated_cost_usd: None,
+            project: Some("Phase 5 character run".into()),
+            threads: vec![],
+        };
+        let body = crate::jobs::router_body(&req, false);
+        let pf: Value = http
+            .post(format!("{base}/v1/jobs/preflight"))
+            .json(&body)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(pf["ready"], true, "{view} preflight: {pf}");
+        let est = pf["estimate_usd"].as_f64().unwrap_or(0.0);
+        assert!(
+            total + est < 0.16,
+            "would pass 80 % of the phase budget: {total} + {est}"
+        );
+        let started = Instant::now();
+        let job: Value = http
+            .post(format!("{base}/v1/jobs"))
+            .json(&body)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let id = job["id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{job}"))
+            .to_owned();
+        let mut done = Value::Null;
+        while started.elapsed() < Duration::from_secs(300) {
+            done = http
+                .get(format!("{base}/v1/jobs/{id}?wait_secs=30"))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            if Phase::of(&done).finished() {
+                break;
+            }
+        }
+        assert_eq!(Phase::of(&done), Phase::Done, "{view}: {done}");
+        let asset = &done["assets"][0];
+        let cost = done["cost"].as_f64().unwrap_or(0.0);
+        total += cost;
+        println!(
+            "{view}: job {id} {model} done in {:.1}s, cost {cost} {} (preflight estimate {est}), {}x{} {}",
+            started.elapsed().as_secs_f64(),
+            done["cost_unit"],
+            asset["width"],
+            asset["height"],
+            asset["mime"],
+        );
+        if let (Some(dir), Some(path)) = (&out_dir, asset["path"].as_str()) {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::copy(
+                path,
+                dir.join(format!(
+                    "{view}.{}",
+                    path.rsplit('.').next().unwrap_or("png")
+                )),
+            )
+            .unwrap();
+        }
+        ids.insert(placeholder, asset["id"].as_str().unwrap().to_owned());
+    }
+    // Saved like Character Studio's "Save": one reference, a role per view.
+    let images: Vec<crate::references::RefImage> = [
+        ("face", "FACE_ASSET"),
+        ("body", "BODY_ASSET"),
+        ("side", "SIDE_ASSET"),
+    ]
+    .iter()
+    .map(|(v, k)| crate::references::RefImage {
+        asset_id: ids[k].clone(),
+        role: Some((*v).into()),
+    })
+    .collect();
+    let save = crate::references::save_body(
+        "Phase 5 test character",
+        "character",
+        "a man in his forties",
+        &images,
+    );
+    assert!(
+        http.post(format!("{base}/v1/references"))
+            .json(&save)
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .is_success()
+    );
+    for img in &images {
+        let r = http
+            .post(format!(
+                "{base}/v1/references/{}/assets",
+                crate::library::encode("Phase 5 test character")
+            ))
+            .json(&serde_json::json!({ "asset_ids": [img.asset_id], "role": img.role }))
+            .send()
+            .await
+            .unwrap();
+        assert!(r.status().is_success());
+    }
+    let r: Value = http
+        .get(format!(
+            "{base}/v1/references/{}",
+            crate::library::encode("Phase 5 test character")
+        ))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let roles: Vec<&str> = r["assets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a["role"].as_str().unwrap())
+        .collect();
+    assert_eq!(roles, ["face", "body", "side"]);
+    // Lineage: the side view descends from face and body.
+    let lineage: Value = http
+        .get(format!("{base}/v1/assets/{}/lineage", ids["SIDE_ASSET"]))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    println!(
+        "side lineage ancestors: {}",
+        lineage["ancestors"].as_array().map_or(0, Vec::len)
+    );
+    println!("character run total: {total} USD");
+    router.stop().await;
+}

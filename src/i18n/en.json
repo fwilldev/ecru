@@ -978,6 +978,8 @@
     "deleteConfirm": "Delete “{{name}}”? Its images stay in the library.",
     "keep": "Keep",
     "discard": "Discard",
-    "missing": "This character no longer exists"
+    "missing": "This character no longer exists",
+    "draft": "Draft quality (cheapest settings)",
+    "costFloor": "Estimate at least {{price}}"
   }
 }

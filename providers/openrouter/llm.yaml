@@ -9,3 +9,9 @@ key_env: OPENROUTER_API_KEY
 models:
   url: https://openrouter.ai/api/v1/models
 default_model: qwen/qwen3.7-flash
+# The default is a reasoning model: with reasoning on, even `effort: low` spent 300 of 300 tokens
+# thinking (2026-12-05). Prompt writing needs none. Models that require reasoning answer 400, and
+# the core then retries without these fields
+# (https://openrouter.ai/docs/guides/best-practices/reasoning-tokens).
+extra_body:
+  reasoning: { enabled: false }

@@ -121,7 +121,12 @@ export function CostLine({ step }: { step: Step | null }) {
   return (
     <span className={over ? "t-mono t-meta err-text" : "t-mono t-meta fg-2"}>
       {est
-        ? t(over ? "characters.overBudget" : "characters.cost", { price: formatUsd(est.totalUsd) })
+        ? t(
+            over ? "characters.overBudget" : est.floor ? "characters.costFloor" : "characters.cost",
+            {
+              price: formatUsd(est.totalUsd),
+            },
+          )
         : t("composer.noPrice")}
     </span>
   );

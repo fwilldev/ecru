@@ -19,15 +19,25 @@ export interface Step {
   /** Library asset ids sent as references (face, body). */
   refs: string[];
   count: number;
+  /** Cheapest price tier for the chosen aspect ratio (quality, resolution …) instead of the model defaults. */
+  draft?: boolean;
 }
 
-export function stepValues(s: Pick<Step, "view" | "model">): Values {
+export function stepValues(s: Pick<Step, "view" | "model" | "draft">): Values {
   const v = defaultValues(s.model);
   const aspect = s.model.controls.find((c) => c.kind === "aspect_ratio");
   if (aspect && aspect.kind === "aspect_ratio") {
     const want = RATIOS[s.view === "face" || s.view === "profile" ? "portrait" : "full"];
     const pick = want.find((r) => aspect.options.includes(r));
     if (pick) v[aspect.field] = pick;
+  }
+  const p = s.model.pricing;
+  if (s.draft && p?.tiers.length) {
+    const fixed = aspect?.field;
+    const best = p.tiers
+      .filter((t) => !fixed || t.variant[fixed] === undefined || t.variant[fixed] === v[fixed])
+      .sort((a, b) => a.usd - b.usd)[0];
+    for (const [k, val] of Object.entries(best?.variant ?? {})) if (k !== fixed) v[k] = val;
   }
   return v;
 }

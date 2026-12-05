@@ -484,8 +484,15 @@ button.prompt-llm:hover {
   margin: 0 auto;
   padding: var(--sp-6) var(--sp-6) var(--sp-12);
 }
-.wizard-adult {
+.wizard-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
   margin: 0 0 var(--sp-4);
+}
+.wizard-top p {
+  margin: 0;
 }
 .wizard-step {
   display: grid;

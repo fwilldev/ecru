@@ -60,6 +60,7 @@ export function CharacterStudio({
   const [editModel, setEditModel] = useState<CatalogModel | undefined>(edit[0]?.model);
   const [faceCount, setFaceCount] = useState(2);
   const [underwear, setUnderwear] = useState(false);
+  const [draft, setDraft] = useState(true);
   const [views, setViews] = useState<View[]>(EXTRA_VIEWS);
   const [candidates, setCandidates] = useState<Partial<Record<View, Asset[]>>>({});
   const [chosen, setChosen] = useState<Partial<Record<View, string>>>({});
@@ -80,6 +81,7 @@ export function CharacterStudio({
       prompt: viewPrompt(view, description, { underwear }),
       refs,
       count: view === "face" ? faceCount : view === "body" ? 2 : 1,
+      draft,
     };
   };
 
@@ -154,7 +156,12 @@ export function CharacterStudio({
       </ol>
       <ScrollArea className="page-body">
         <div className="wizard-body">
-          <p className="fg-3 t-meta wizard-adult">{t("characters.adultOnly")}</p>
+          <div className="wizard-top">
+            <p className="fg-3 t-meta">{t("characters.adultOnly")}</p>
+            {step !== "describe" && step !== "save" && (
+              <Switch label={t("characters.draft")} checked={draft} onCheckedChange={setDraft} />
+            )}
+          </div>
           {step === "describe" && <DescribeStep value={description} onChange={setDescription} />}
 
           {step === "face" && (

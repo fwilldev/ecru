@@ -108,7 +108,8 @@ export function runAi(action: AiAction, ctx: AiContext, h: RunHandlers): () => v
       model: choice.model,
       task,
       messages: buildMessages(action, ctx, state.overrides),
-      maxTokens: action === "shots" || action === "characterSuggest" ? 1200 : 600,
+      // Room for reasoning models, which spend part of the budget before the answer.
+      maxTokens: action === "shots" || action === "characterSuggest" ? 3000 : 2000,
     },
     (e) => {
       if (finished) return;

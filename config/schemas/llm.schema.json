@@ -65,6 +65,10 @@
       "description": "Suggested model id: cheap and able to read images (the prompt AI describes reference images).",
       "type": "string",
       "minLength": 1
+    },
+    "extra_body": {
+      "description": "Extra top-level fields for every chat request, e.g. OpenRouter's `reasoning: { enabled: false }` so reasoning models answer right away. Treated as hints: when the API answers 400, the request is sent once more without them. `model`, `messages`, `stream` and `max_tokens` cannot be overridden.",
+      "type": "object"
     }
   }
 }

@@ -46,6 +46,8 @@ pub struct Endpoint {
     pub models: ModelsDef,
     pub default_model: Option<String>,
     pub key_env: Option<String>,
+    /// `llm.yaml` `extra_body`: merged into every chat request.
+    pub extra_body: Option<Value>,
     /// The package, when the endpoint comes from one: its hosts and auth header apply.
     pub package: Option<Package>,
 }
@@ -81,6 +83,7 @@ impl Endpoint {
             models: serde_json::from_value(llm["models"].clone()).ok()?,
             default_model: llm["default_model"].as_str().map(Into::into),
             key_env: llm["key_env"].as_str().map(Into::into),
+            extra_body: llm.get("extra_body").filter(|v| v.is_object()).cloned(),
             package: Some(pkg.clone()),
         })
     }
@@ -97,8 +100,21 @@ impl Endpoint {
             base_url: base,
             default_model: None,
             key_env: None,
+            extra_body: None,
             package: None,
         }
+    }
+
+    /// Adds `extra_body`; the fields the client owns stay as they are.
+    pub fn with_extra(&self, mut body: Value) -> Value {
+        if let (Some(Value::Object(extra)), Some(b)) = (&self.extra_body, body.as_object_mut()) {
+            for (k, v) in extra {
+                if !matches!(k.as_str(), "model" | "messages" | "stream" | "max_tokens") {
+                    b.insert(k.clone(), v.clone());
+                }
+            }
+        }
+        body
     }
 
     /// Package endpoints may only reach their declared hosts (same rule as catalog requests);
@@ -417,22 +433,40 @@ pub async fn stream_chat(
     emit: &mut (dyn FnMut(LlmEvent) + Send),
 ) -> Result<(), String> {
     let url = ep.url(&format!("{}/chat/completions", ep.base_url))?;
-    let req = ep
-        .auth(http.post(url), key)
-        .header("Accept", "text/event-stream")
-        .json(body);
     let started = Instant::now();
-    let send = tokio::time::timeout(FIRST_BYTE_TIMEOUT, req.send());
-    let mut res = tokio::select! {
-        _ = cancel.notified() => {
-            emit(LlmEvent::Done { finish_reason: None, cancelled: true });
-            return Ok(());
+    let mut extra = ep.extra_body.is_some();
+    let (mut res, status) = loop {
+        let sent = if extra {
+            ep.with_extra(body.clone())
+        } else {
+            body.clone()
+        };
+        let req = ep
+            .auth(http.post(url.clone()), key)
+            .header("Accept", "text/event-stream")
+            .json(&sent);
+        let send = tokio::time::timeout(FIRST_BYTE_TIMEOUT, req.send());
+        let res = tokio::select! {
+            _ = cancel.notified() => {
+                emit(LlmEvent::Done { finish_reason: None, cancelled: true });
+                return Ok(());
+            }
+            r = send => r
+                .map_err(|_| format!("{}: no answer within {} s", ep.name, FIRST_BYTE_TIMEOUT.as_secs()))?
+                .map_err(|e| format!("{}: {}", ep.name, e.without_url()))?,
+        };
+        let status = res.status();
+        // `extra_body` holds hints (e.g. "no reasoning"); a model that rejects them gets the plain request.
+        if extra && status == reqwest::StatusCode::BAD_REQUEST {
+            log::info!(
+                "{}: request with extra_body rejected; retrying without",
+                ep.name
+            );
+            extra = false;
+            continue;
         }
-        r = send => r
-            .map_err(|_| format!("{}: no answer within {} s", ep.name, FIRST_BYTE_TIMEOUT.as_secs()))?
-            .map_err(|e| format!("{}: {}", ep.name, e.without_url()))?,
+        break (res, status);
     };
-    let status = res.status();
     if !status.is_success() {
         let text = res.text().await.unwrap_or_default();
         return Err(format!(
