@@ -190,6 +190,30 @@ app.db loras (+ <app data>/loras/<id>.safetensors)   │ loras::resolve: link �
 - **Commands:** `loras_list`, `lora_add_url`, `lora_add_ref`, `lora_import_begin|chunk|finish|cancel`, `lora_update`, `lora_delete`, `lora_reveal`, `lora_usage`, `trainers_list`, `trainings_list`, `training_start`, `training_cancel`, `dataset_export`.
 - **Tests:** `src/loras/loras.test.ts` (compatibility, clamping, trigger words, item templates), `src/characters/dataset.test.ts` (prompts, triggers, prices = core, model choice, pinned dataset run), catalog snapshots of the real SpicyAPI `-lora` endpoints and the fal OpenAPI, `db::tests` (migration 4), `loras::tests`, `training::tests`, `e2e::loras_resolve_through_the_real_router` and `e2e::training_runs_against_the_mock_trainer` (free), the real-window smoke (`scripts/smoke-tauri.sh`, Phase 7 steps), paid ignored tests `real_spicyapi_lora_runs`, `real_dataset_run_spicyapi`, `real_fal_lora_image`, `real_fal_training`.
 
+## Local generation (Phase 8)
+
+Provider facts, templates, Tailscale setup, trainer comparison: [`docs/providers/comfyui-local.md`](providers/comfyui-local.md). Package format: [`adding-a-provider.md`](adding-a-provider.md) › ComfyUI workflow templates, Local trainers.
+
+```
+Settings › Local ── local_set ──> app.db local.<pkg>.url / lorasDir / dir / program
+                                   └─ comfyui::apply_env: router env COMFYUI_URL changed → sidecar restart
+catalog_list ── CatalogKind::Workflows ──> comfyui::catalog: GET {url}/object_info (InfoCache, refresh)
+                                            └─ entry() per workflows/<id>.yaml: flat schema + `workflow`
+frontend schema.ts → CatalogModel.workflow ── buildInput → renderWorkflow (+ LoraLoader chain) ──> job input
+core: loras::resolve (Mode::ServerFiles) → server file name or copy into the LoRA folder
+      jobs::watch: GET {url}/queue → job.localQueue (0 running, n position)   job_cancel → comfyui::cancel
+training_start (trainer with `local`) → trainer_local::run: dataset dir, config, <python> run.py, tqdm → LoRA
+```
+
+- **Package = folder, no provider switch:** the protocol is declared in provider.yaml (`local.api: comfyui | command`), like `api: openai` in llm.yaml; any package can use it. `comfyui-local` ships a copy of the router's built-in ComfyUI spec under its own key (only `key`/`name` changed) so the package id is the router key and its fixtures replay.
+- **Optional by construction:** no URL or no answer → no entries and no catalog error (Settings › Local shows the reason); offline local packages and trainer-only packages do not count as media providers (`usableMedia`).
+- **Templates are data** (`comfyui.rs`): `workflows/<id>.yaml` is validated against `config/schemas/workflow.schema.json` and every `<node>.inputs.<name>` target against the graph; `/object_info` adds choice lists (both combo forms), defaults and ranges, the graph gets the installed defaults, and missing node classes / empty model lists travel with the entry (Composer note + blocker). Rendering lives in the frontend (`src/catalog/workflow.ts`) so the job input, Inspector (`readWorkflow`), Remix and retries see the same graph; random seed per job (ComfyUI caches identical prompts).
+- **LoRAs:** provider.yaml `lora.files: server` → `loras::Mode::ServerFiles`: same file name on the server (Windows `\` kept), else a copy `ecru-<name>-<id8>.safetensors` into the configured LoRA folder, else an error naming the file and folder; `job_loras` records them as for other providers.
+- **Import:** `workflow_save` validates and writes into `<app data>/providers/<pkg>/workflows/`; a user folder with only `workflows/` is an overlay (`Package::add_user_templates`), not a replacement.
+- **Local trainers** (`trainer_local.rs`): bundled packages only; state machine as in Phase 7 (uploading = dataset, queued = process started, running with `request.progress`, downloading = import); Stop kills the process; a restart fails the run; no price confirm needed beyond the wizard's dialog (0 USD).
+- **Commands:** `local_list`, `local_set`, `local_test` (`/system_stats` + `/object_info`), `local_check` (tool folder + `--version`), `workflow_save`.
+- **Tests:** `comfyui::tests`, `trainer_local::tests`, `e2e::comfyui_templates_run_through_the_real_router`, `e2e::local_training_runs_against_the_mock_ai_toolkit`, ignored `e2e::real_comfyui_remote`; `src/catalog/workflow.test.ts`, `workflow-import.test.ts`; 6 router fixtures; real-window smoke Phase 8 steps; a real ComfyUI 0.47.0 run (Phase 8 report).
+
 ## Studio (Phase 4)
 
 ### Job flow
@@ -250,4 +274,4 @@ The Phase 1e prototype rendered every asset as a React Flow node plus an SVG thr
 
 ## Status
 
-Phase 1a: repo scaffold, pinned sidecar binary, i18n shell, CI. Phase 1b: Rust core basics (above). Phase 1c: build and update pipeline for dev test builds (`docs/release-dev.md`, `docs/signing-setup.md`). Phase 1d: design system and app shell. Phase 1e: Studio prototype on sample data (above). Phase 2: SpicyAPI router spec (`providers/spicyapi/`, `docs/providers/spicyapi.md`). Phase 3: provider packages, catalog layer, mock provider, Settings › Providers (above; `docs/providers/openrouter.md`). Phase 3b: SpicyAPI content levels by its own policy, real OpenRouter image and video runs, `llm.yaml` for Phase 5. Phase 4: Studio on live router data (above). Phase 5: prompt AI, presets, references, Character Studio (above). Phase 6: NanoGPT media (router spec + catalog), balances, exact edit prices (above). Phase 7: LoRA library, Composer LoRAs (SpicyAPI uploads, fal links), fal package, character LoRA wizard with data-driven training (above).
+Phase 1a: repo scaffold, pinned sidecar binary, i18n shell, CI. Phase 1b: Rust core basics (above). Phase 1c: build and update pipeline for dev test builds (`docs/release-dev.md`, `docs/signing-setup.md`). Phase 1d: design system and app shell. Phase 1e: Studio prototype on sample data (above). Phase 2: SpicyAPI router spec (`providers/spicyapi/`, `docs/providers/spicyapi.md`). Phase 3: provider packages, catalog layer, mock provider, Settings › Providers (above; `docs/providers/openrouter.md`). Phase 3b: SpicyAPI content levels by its own policy, real OpenRouter image and video runs, `llm.yaml` for Phase 5. Phase 4: Studio on live router data (above). Phase 5: prompt AI, presets, references, Character Studio (above). Phase 6: NanoGPT media (router spec + catalog), balances, exact edit prices (above). Phase 7: LoRA library, Composer LoRAs (SpicyAPI uploads, fal links), fal package, character LoRA wizard with data-driven training (above). Phase 8: local generation on ComfyUI (templates, LoRA loaders, workflow import, Settings › Local), local LoRA training with ai-toolkit, local prompt AI polish (above).

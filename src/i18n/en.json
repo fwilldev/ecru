@@ -1185,10 +1185,10 @@
   },
   "import": {
     "title": "Import a ComfyUI workflow",
-    "body": "Pick a workflow saved in API format (ComfyUI: Workflow › Export (API)). Then say which node inputs the Composer fills; the template is saved to your providers folder.",
+    "body": "Pick a workflow saved in API format (ComfyUI: File › Export (API)). Then say which node inputs the Composer fills; the template is saved to your providers folder.",
     "pick": "Choose a workflow .json",
     "notJson": "This file is not JSON.",
-    "uiFormat": "This is the editor format (nodes and links). In ComfyUI open the workflow and use Workflow › Export (API), then import that file.",
+    "uiFormat": "This is the editor format (nodes and links). In ComfyUI open the workflow and use File › Export (API), then import that file.",
     "invalid": "This is not a ComfyUI workflow in API format.",
     "noOutput": "The workflow has no output node (SaveImage, SaveVideo, …); add one in ComfyUI first.",
     "unused": "Not used",

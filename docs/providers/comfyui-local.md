@@ -1,0 +1,176 @@
+# Local generation: ComfyUI, local LoRA training, local prompt AI
+
+Phase 8. Package `providers/comfyui-local/` (workflow templates on a ComfyUI server the user runs),
+`providers/local-ai-toolkit/` (LoRA training on this computer), and the existing `ollama/` and
+`lmstudio/` text packages. Facts checked on 2026-12-05.
+
+## How it fits together
+
+```
+Settings › Local ── URL ──> app.db local.comfyui-local.url ──> router env COMFYUI_URL (restart on change)
+                 ── token ─> key store COMFYUI_TOKEN (optional) ──> router env + core requests (Bearer)
+                 ── LoRA folder (same machine only) ──> copy of library LoRAs before a job
+
+catalog_list ──> comfyui.rs: GET {url}/object_info (memory cache, refresh button)
+             ──> one entry per workflows/<id>.yaml: flat JSON Schema (choices/ranges from /object_info),
+                 `workflow` = graph with installed defaults + mapping + LoRA point + missing nodes/models
+frontend: schema.ts → CatalogModel (Composer group "Local · ComfyUI", price "local · $0")
+          buildInput → renderWorkflow: controls → <node>.inputs.<name>, random seed, s → frames,
+          {{asset:…}} into LoadImage, one LoraLoader per LoRA ({{lora:<id>}} as lora_name)
+core: loras::resolve → server file name (listed by the server, or copied into the LoRA folder)
+router: POST {url}/prompt {prompt: graph} → poll /history/{id} → /view?… → library (0 USD)
+core: while running, GET {url}/queue → "Running on ComfyUI" / "Queued · position n";
+      Cancel → router cancel + POST /queue {delete} or POST /interrupt {prompt_id}
+```
+
+Without a URL, or while the server does not answer, the package contributes no models and no error
+(Settings › Local shows the reason); the Composer and the "no provider" check ignore it.
+
+## ai-media-router v0.1.0 (pinned): verified behaviour
+
+Checked with `ai-media-router spec show comfyui` and live runs of the router against
+`scripts/mock-comfyui.mjs` and a real ComfyUI 0.47.0.
+
+| Topic     | Router v0.1.0                                                                                                                                                                                                                                                                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spec      | Built in as `comfyui` (`providers/comfyui.toml`): `base_url = "{{env.COMFYUI_URL}}"`, `fixed_cost = 0`, `[auth] bearer COMFYUI_TOKEN optional = true`. Ecru ships a copy as `providers/comfyui-local/router.toml` (only `key`/`name` changed) so the package id is the router key and our fixtures replay.                                                            |
+| Env       | `COMFYUI_URL` comes from the process env, which the router reads once at start (see architecture › key precedence). Ecru passes the Settings URL and **restarts the router transparently** when it changes (`comfyui::apply_env`, covered by `e2e::comfyui_templates_run_through_the_real_router`). Without the variable a job fails at "rendering url".              |
+| Token     | Sent as `Authorization: Bearer <COMFYUI_TOKEN>` only when set (fixtures `t2i-image` with, the others without); traces show `<COMFYUI_TOKEN>`. ComfyUI itself has no auth; the token is for a reverse proxy.                                                                                                                                                           |
+| Input     | `input` is passed through as `{"prompt": input}` to `POST /prompt`, no client id. `{{asset:…}}` anywhere (Ecru: LoadImage `image`) is uploaded with multipart `POST /upload/image` field `image`; `/name` replaces the placeholder (cached 30 days).                                                                                                                  |
+| Outputs   | `/*/outputs/*/{images,gifs,videos,audio}/*[type=output]`, downloaded through `/view?filename=&subfolder=&type=`. Covers SaveImage, core SaveVideo/SaveWEBM/SaveAnimatedWEBP (all report `images` + `animated`), VideoHelperSuite `VHS_VideoCombine` (`gifs`); PreviewImage (`type: temp`) is skipped. Fixtures: `t2i-image`, `t2v-savevideo`, `video-vhs-combine`.    |
+| Progress  | None. Until ComfyUI writes its history the job's `progress` reads "provider returned an empty response; still running". Ecru hides that and shows the queue position from `GET /queue` instead (no step percent: that needs the websocket, see Questions in the Phase 8 report).                                                                                      |
+| Cancel    | `POST /v1/jobs/{id}/cancel` only stops the router's polling. Ecru reads the prompt id from the job's debug trace (`trace[step=submit].response.body.prompt_id`) and removes it from the queue or interrupts it.                                                                                                                                                       |
+| Errors    | `[errors]` pointers + hints: validation (`Value not in list: ckpt_name: …` + "put it into the matching ComfyUI/models/ folder"), missing node ("install the custom node pack …"), execution error (`KSampler; Allocation on device` + "GPU ran out of memory"), editor format ("has no class_type"). Server down: "tcp connect error: Connection refused", retryable. |
+| Preflight | Works (fixed $0, "2 step(s) rendered"); budgets admit the jobs without an estimate.                                                                                                                                                                                                                                                                                   |
+
+## ComfyUI HTTP API (current source)
+
+ComfyUI master @ `5df1b045` (version 0.47.0, 2026-12-05):
+<https://github.com/Comfy-Org/ComfyUI/blob/5df1b045e7283696b4e1072792fd84e5a5e2e16a/server.py>,
+`execution.py`, `nodes.py`, `comfy_extras/nodes_video.py`, `folder_paths.py`; docs
+<https://docs.comfy.org/development/comfyui-server/comms_routes>.
+
+- **`GET /object_info`**: `{Class: {input: {required, optional, hidden}, input_order, output, output_name, name, display_name, category, output_node, …}}` (2.7 MB with 1,107 classes on a fresh 0.47.0). Inputs are `[TYPE, {opts}]`; combos come in two forms that coexist: legacy nodes (CheckpointLoaderSimple, UNETLoader, LoraLoader, LoadImage, KSampler) send the list itself (`[["a.safetensors"], {…}]`), newer nodes send `["COMBO", {"options": […]}]`; `COMFY_DYNAMICCOMBO_V3` (e.g. SaveVideo `format`) has nested inputs. INT/FLOAT carry `default/min/max/step`. Ecru reads both combo forms (`comfyui::combo`).
+- **`POST /prompt`** `{prompt, client_id?, prompt_id?}` → `{prompt_id, number, node_errors}`; 400 → `{error: {type, message, details, extra_info}, node_errors: {id: {errors: [{type, message, details, extra_info}], dependent_outputs, class_type}}}`; `prompt_outputs_failed_validation` has the reasons newline-joined in `details`.
+- **`GET /history/{id}`**: `{}` until finished, then `{id: {prompt, outputs, status: {status_str: success|error, completed, messages: [[event, data]…]}, meta}}`; an interrupt is also `status_str: error` (event `execution_interrupted`).
+- **`GET /queue`** `{queue_running: [[number, prompt_id, prompt, extra, outputs]], queue_pending: […]}` (pending unsorted); **`POST /queue`** `{delete: [ids]}` / `{clear: true}`; **`POST /interrupt`** `{prompt_id}` interrupts only that prompt when it runs (since 0.3.57, PR #9607; older servers stop whatever runs, so Ecru sends it only while the prompt is the running one).
+- **`POST /upload/image`** multipart `image` (+ `subfolder`, `type`, `overwrite`) → `{name, subfolder, type}`; **`GET /view?filename=&subfolder=&type=`**.
+- **`GET /system_stats`** `{system: {os, ram_total, ram_free, comfyui_version, python_version, pytorch_version, embedded_python, argv}, devices: [{name, type, index, vram_total, vram_free, torch_vram_total, torch_vram_free}]}`.
+- **Websocket `/ws?clientId=`**: `progress {value, max, prompt_id, node}`, `progress_state`, `status` and `execution_interrupted` are broadcast to every socket when the prompt has no client id; `executing`, `executed`, `execution_*` are then not sent at all.
+- **Auth/network**: none built in; `--listen [IP]` (bare = all interfaces), `--port` (8188), `--tls-keyfile/--tls-certfile`, `--enable-cors-header` (native clients without `Origin` pass the origin check). Every route also exists under `/api/…`.
+- **LoRA files**: `lora_name` values are paths relative to `models/loras` with the **OS separator** (`sub\x.safetensors` on Windows); validation compares strings, so Ecru uses the server's names verbatim. The file list cache is invalidated by the folder's mtime: a file copied into `models/loras` is seen by the next `/object_info` or `/prompt` without a restart (`folder_paths.get_filename_list`).
+- **Editor vs API format**: the editor file has top-level `nodes` + `links` (+ `version`, `last_node_id`, often subgraphs); API format is an object of node ids with `class_type` and `inputs`. Export in the current frontend: **File → Export (API)** (older frontends: Workflow → Export (API)); dev mode is no longer needed (ComfyUI_frontend `src/constants/coreMenuCommands.ts`, <https://docs.comfy.org/development/api-development/workflow-api-format>).
+
+## Templates (`providers/comfyui-local/workflows/`)
+
+Core nodes only, after the official templates (<https://github.com/Comfy-Org/workflow_templates>,
+<https://comfyanonymous.github.io/ComfyUI_examples/>). All node classes exist on ComfyUI 0.47.0
+(`fixtures/raw/object_info-comfyui-0.47.json`).
+
+| Template                       | Graph                                                                                                                                                                                    | Models (ComfyUI `models/…`)                                                                                                                                          | LoRA point                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `sd15-t2i`, `sdxl-t2i`         | `checkpoint-t2i.json`: CheckpointLoaderSimple → CLIPTextEncode ×2 → EmptyLatentImage → KSampler → VAEDecode → SaveImage                                                                  | `checkpoints/v1-5-pruned-emaonly-fp16.safetensors` (<https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive>), `sd_xl_base_1.0.safetensors`                  | LoraLoader on `4` (MODEL 0, CLIP 1) |
+| `checkpoint-i2i`               | LoadImage → VAEEncode → KSampler (denoise 0.6)                                                                                                                                           | any SD 1.5 / SDXL checkpoint                                                                                                                                         | LoraLoader on `4`                   |
+| `flux-dev-t2i`                 | UNETLoader + DualCLIPLoader (flux) + VAELoader, FluxGuidance 3.5, ConditioningZeroOut, EmptySD3LatentImage, KSampler cfg 1                                                               | `diffusion_models/flux1-dev.safetensors`, `text_encoders/clip_l` + `t5xxl_fp16`, `vae/ae.safetensors`                                                                | LoraLoader on `46`/`47`             |
+| `z-image-turbo-t2i`            | UNETLoader + CLIPLoader (lumina2) + VAELoader, ModelSamplingAuraFlow (shift 3), 8 steps cfg 1 res_multistep (ComfyUI's default workflow)                                                 | `diffusion_models/z_image_turbo_bf16`, `text_encoders/qwen_3_4b`, `vae/ae` (<https://huggingface.co/Comfy-Org/z_image_turbo>)                                        | LoraLoaderModelOnly on `28`         |
+| `wan22-5b-t2v`, `wan22-5b-i2v` | UNETLoader + CLIPLoader (wan) + VAELoader, ModelSamplingSD3 (shift 8), Wan22ImageToVideoLatent, KSampler uni_pc cfg 5, CreateVideo 24 fps, SaveVideo; i2v adds LoadImage → `start_image` | `diffusion_models/wan2.2_ti2v_5B_fp16`, `vae/wan2.2_vae` (<https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged>), `text_encoders/umt5_xxl_fp8_e4m3fn_scaled` | LoraLoaderModelOnly on `37`         |
+
+- Duration (Wan): frames = 24 × seconds + 1 (1–5 s → 25…121, the 4k+1 lengths Wan needs).
+- SaveVideo gets `format`, `codec` and `format.codec` (the DynamicCombo since 0.44.0, the flat inputs before); the real 0.47.0 validation accepts the graph (only the absent model files were reported).
+- Not shipped: **inpaint** (the official template needs an SD 2.x inpainting checkpoint and a mask in the image's alpha channel; the Composer has no mask editor), **LTX-Video** (core-only template exists but is more complex than Wan 5B), **Wan 14B** (two-model high/low noise setup).
+- A server that lacks a template's node classes or model files still lists it; the Composer names what is missing ("lacks these nodes: …", "no model file for: unet_name") and blocks Generate.
+
+## LoRAs on ComfyUI
+
+provider.yaml `lora.files: server`. A library LoRA resolves (`loras::server_file`) to: the server's
+own file with the same name (case-insensitive, also in a subfolder, Windows `\` kept); else, with
+a LoRA folder set in Settings › Local (ComfyUI on this computer), a copy
+`ecru-<name>-<id8>.safetensors` there; else a clear error. A provider reference (`lora_add_ref`
+with provider `comfyui-local`) is a server file name. The Composer checks the same rules before
+the job (`loraProblem` → "Not on the ComfyUI server: put … into ComfyUI/models/loras, or set the
+LoRA folder in Settings › Local"). Base families come from the template (`family` / `lora.families`).
+
+## Workflow import
+
+Settings › Local › Import workflow: pick an API-format JSON (the editor format is refused with the
+export hint), Ecru suggests the mapping (prompt/negative through the sampler's conditioning wiring,
+also through FluxGuidance, a zeroed negative is skipped; seed/steps/cfg/denoise/sampler/scheduler
+from the sampler; width/height; `ckpt_name`/`unet_name`; LoadImage; LoRA loaders after the
+checkpoint or UNET loader; video when a video output node exists), the user corrects it, and the core
+validates (schema, API format, every target) and writes `workflows/<id>.yaml` + `<id>.json` into
+`<app data>/providers/comfyui-local/`. That folder holds only `workflows/`, so it **adds** to the
+bundled package instead of replacing it.
+
+## Settings › Local and remote servers (Tailscale)
+
+- URL (`http://127.0.0.1:8188` or `http://terra-pc:8188`), optional token, optional LoRA folder,
+  Test connection (ComfyUI version, GPU + VRAM from `/system_stats`, model counts from
+  `/object_info`, templates with missing nodes). Saving a new URL restarts the router.
+- **ComfyUI on another machine over Tailscale** (e.g. the Windows PC `terra-pc`): start ComfyUI with
+  `--listen` (all interfaces; or `--listen <tailscale IP>`) and the port (`--port 8188`). For the
+  portable Windows build edit `run_nvidia_gpu.bat`: `python_embeded\python.exe -s ComfyUI\main.py
+--windows-standalone-build --listen --port 8188`. Allow inbound TCP 8188 in Windows Defender
+  Firewall (private profile or the Tailscale interface; Tailscale itself needs no extra ACL in a
+  default tailnet). In Ecru: URL `http://terra-pc:8188` (MagicDNS) or `http://100.x.y.z:8188`. Plain
+  HTTP is fine inside the tailnet (WireGuard encrypts it); do not expose `--listen` to the internet.
+  The LoRA folder only works when ComfyUI runs on the same computer as Ecru; otherwise copy LoRAs
+  into `ComfyUI\models\loras` on terra-pc (they are matched by file name).
+- **Ollama / LM Studio** keep their packages (`ollama/`, `lmstudio/`); Settings › Local lists them with
+  the same rows as Prompt AI. A server on another machine is a custom endpoint in Prompt AI.
+
+## Local LoRA training (`providers/local-ai-toolkit/`)
+
+| Option                                                             | Interface                                                                                                                                                                                                  | OS / GPU                                                                                | Fit for the data-driven runner                                                                                 |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **ostris/ai-toolkit** (MIT) <https://github.com/ostris/ai-toolkit> | `python run.py config.yaml`; tqdm bar on stderr (`N/M [`, CR redraws); output `<training_folder>/<name>/<name>.safetensors`; Next.js UI on 8675 with an unversioned `/api/jobs` (Bearer `AI_TOOLKIT_AUTH`) | NVIDIA CUDA (configs named `*_24gb`); Apple silicon "experimental" (`run_mac.zsh`, MPS) | **Yes: shipped** (FLUX.1 dev, SDXL, Z-Image Turbo)                                                             |
+| kohya-ss/sd-scripts <https://github.com/kohya-ss/sd-scripts>       | `accelerate launch {train_network,sdxl_train_network,flux_train_network}.py --config_file`; dataset TOML; tqdm `steps: … N/M`                                                                              | Windows/Linux NVIDIA (FLUX.1 from 8 GB with block swap); macOS undocumented             | Good; FLUX needs four separate model paths. Could be a second package with the same runner.                    |
+| kohya-ss/musubi-tuner                                              | three commands per run (cache latents, cache text encoder, train)                                                                                                                                          | Windows NVIDIA, 12 GB+ VRAM, 64 GB RAM                                                  | Poor (multi-step); no FLUX.1/SDXL                                                                              |
+| Nerogar/OneTrainer                                                 | `run-cmd train --config-path config.json`, nested epoch/step bars                                                                                                                                          | CUDA/ROCm; macOS CPU only                                                               | Workable, awkward progress                                                                                     |
+| ComfyUI core training nodes (`comfy_extras/nodes_train.py`)        | `/prompt` graph: LoadImageTextDataSetFromFolder → MakeTrainingDataset → TrainLoraNode → SaveLoRA (experimental)                                                                                            | wherever ComfyUI runs                                                                   | Possible later (dataset via `/upload/image` into an input subfolder, result in `output/loras`, not in history) |
+
+The package's `training.yaml` trainers have a `local` block (config template next to it, `args`,
+`progress: tqdm`, `output`, accepted image formats). The runner (`trainer_local.rs`) writes
+`<app data>/training/<run>/dataset/0001.png` + `0001.txt` (trigger word first; WebP converted to PNG
+with ffmpeg because ai-toolkit's examples read PNG/JPEG), fills the config (`device` = `mps` on
+macOS, else `cuda:0`; quoted placeholders become YAML values, Windows paths need no escapes), runs
+`<python> run.py <config>` in the ai-toolkit folder from Settings › Local, maps the bar to
+queued → running (step n of m) → saving → done, and imports the file as a library LoRA of the
+character. Stop kills the process; an app restart fails a running local run. Only bundled packages
+may run programs. Tested against `scripts/mock-ai-toolkit/run.py` (a JavaScript stand-in started with
+`node`), never with a real training.
+
+Install on the trainer machine: `git clone https://github.com/ostris/ai-toolkit`, `python -m venv
+venv`, install PyTorch for the GPU and `pip install -r requirements.txt`; FLUX.1 dev additionally
+needs the accepted Hugging Face license and `huggingface-cli login`. In Settings › Local: folder =
+the clone, Python = `venv/bin/python` (Windows `venv\Scripts\python.exe`), Check prints the version.
+Time and VRAM are not documented officially; community numbers: FLUX.1 dev ≈ 1–2 h for 1,500 steps on
+a 24 GB card, SDXL less. A remote run over the tailnet (ai-toolkit's UI API) is not built: the API is
+internal and unversioned.
+
+## Local prompt AI (Ollama, LM Studio)
+
+- Ollama (<https://docs.ollama.com/api/openai-compatibility>, `/api/tags`, `/api/show`): base
+  `http://localhost:11434/v1` and `GET /v1/models` (OpenAI list: `id`, `owned_by`) are current; vision
+  shows only in `POST /api/show` → `capabilities: ["vision"]`, not in the list. Remote: `OLLAMA_HOST=0.0.0.0:11434`.
+- LM Studio (<https://lmstudio.ai/docs/developer>): `GET /v1/models` (OpenAI list) is current; the
+  native `/api/v1/models` (LM Studio 0.4+, `capabilities.vision`, `loaded_instances`) replaces
+  `/api/v0`. Port 1234; "Serve on Local Network" or `lms server start --bind 0.0.0.0`; optional API token since 0.4.
+- Ecru keeps `/v1/models` (works for both). Polish: with only a local server, the default model of a
+  task is an installed one when the package's suggestion is not pulled (a vision model for Describe),
+  and a server that is not running says "… is not running at http://localhost:11434/v1 (connection
+  refused): start the server, then try again".
+
+## Tests
+
+- Rust: `comfyui::tests` (format detection, both combo forms, template checks, entries from
+  `/object_info` incl. the real 0.47.0 fixture, defaults written into the graph, router env,
+  URL normalization, queue positions, LoRA name matching and copies, import round trip + overlay),
+  `trainer_local::tests` (config filling, tqdm parsing with CR, dataset layout),
+  `e2e::comfyui_templates_run_through_the_real_router` (mock server: restart on URL change, token,
+  LoRAs, upload, video, cancel, errors without the token), `e2e::local_training_runs_against_the_mock_ai_toolkit`,
+  `llm::tests::an_offline_local_server_says_it_is_not_running`; ignored: `e2e::real_comfyui_remote`
+  (`COMFYUI_URL=… cargo test real_comfyui_remote -- --ignored --nocapture`).
+- Frontend: `src/catalog/workflow.test.ts` (catalog models, rendering, 0/1/3 LoRAs, model-only chain,
+  `{{asset:…}}`, read-back, LoRA checks, the e2e inputs), `src/catalog/workflow-import.test.ts`,
+  `src/catalog/__snapshots__/comfyui-local.models.json`, prompt AI default choice.
+- `pnpm check:specs`: 6 comfyui-local fixtures. Real window: `scripts/smoke-tauri.sh` (Phase 8 steps).

@@ -85,7 +85,7 @@ pub fn check_template(def: &Value, graph: &Value) -> Vec<String> {
     match format_of(graph) {
         Format::Api => {}
         Format::Ui => errs
-            .push("graph is the editor format; export it with Workflow → Export (API)".to_owned()),
+            .push("graph is the editor format; export it with File → Export (API)".to_owned()),
         Format::Invalid(e) => errs.push(format!("graph: {e}")),
     }
     if !errs.is_empty() {
@@ -1169,7 +1169,7 @@ pub fn save_template(
         Format::Api => {}
         Format::Ui => {
             return Err(
-                "this is the editor format; in ComfyUI use Workflow → Export (API) and import that file"
+                "this is the editor format; in ComfyUI use File → Export (API) and import that file"
                     .into(),
             );
         }

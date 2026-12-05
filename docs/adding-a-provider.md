@@ -255,6 +255,67 @@ trainers:
 
 The dataset is a zip of `0001.png` + `0001.txt`, … with the trigger word in front of every caption. URLs with the key (upload ticket, submit, status, result) must be on hosts in provider.yaml `hosts`, also the status/result URLs a run returns. On success the core downloads the `.safetensors` (checked like a local file) into the LoRA library, linked to the character, with the provider link kept as its URL.
 
+### Local trainers (`local`)
+
+A **bundled** package with `local: { api: command, program: python, entry: run.py }` in provider.yaml can declare trainers that run on this computer instead of an API (`providers/local-ai-toolkit/`). The user sets the tool's folder and program in **Settings › Local** (Check runs `<program> --version` and looks for `entry`). User packages never run programs.
+
+```yaml
+trainers:
+  - id: ai-toolkit/flux-dev
+    name: FLUX.1 dev LoRA (local)
+    base_family: flux.1
+    min_images: 4
+    steps: { default: 1500, min: 250, max: 6000 }
+    price: { usd: 0, per: run } # free; the wizard still confirms the start
+    duration: "about 1–2 h on a 24 GB NVIDIA GPU"
+    local:
+      config: flux-dev.yaml # template next to training.yaml; quoted "{{placeholders}}" become YAML values
+      args: [run.py, "{{config}}"] # run with the configured program in the configured folder
+      progress: tqdm # step/total from `N/M [` in stdout/stderr (CR redraws)
+      output: "{{output_dir}}/{{name}}/{{name}}.safetensors" # imported when the program exits with 0
+      images: [png, jpg, jpeg] # other formats are converted to PNG with ffmpeg
+```
+
+Placeholders: `{{dataset_dir}}` (images + same-name `.txt` captions, trigger word first), `{{output_dir}}`, `{{config}}`, `{{name}}` (file-safe trigger word), `{{trigger_word}}`, `{{steps}}`, `{{device}}` (`mps` on macOS, else `cuda:0`). Stop kills the process. Test a new trainer against a stand-in program the way `e2e::local_training_runs_against_the_mock_ai_toolkit` uses `scripts/mock-ai-toolkit/run.py`.
+
+## ComfyUI workflow templates (`workflows/`, `local.api: comfyui`)
+
+A package with `local: { api: comfyui, url_env: COMFYUI_URL, default_url: http://127.0.0.1:8188 }` gets its models from `workflows/<id>.yaml` + an API-format graph, typed by the server's `/object_info` ([`config/schemas/workflow.schema.json`](../config/schemas/workflow.schema.json); bundled: `providers/comfyui-local/`, facts: [`docs/providers/comfyui-local.md`](providers/comfyui-local.md)). Its `router.toml` reads the URL from `{{env.COMFYUI_URL}}`, which Settings › Local sets (the router restarts on a change).
+
+To add a template:
+
+1. Build the workflow in ComfyUI, then **File → Export (API)** (older frontends: Workflow → Export (API)). Put the file next to the manifest, e.g. `workflows/my-flow.json`.
+2. Write `workflows/my-flow.yaml`; its file name is the model id:
+
+```yaml
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+name: My flow · Text to image
+modality: image # or video
+tasks: [t2i] # t2i, i2i, edit, t2v, i2v, upscale
+family: sdxl # LoRA base family (filters the LoRA picker)
+graph: my-flow.json # default: <id>.json
+inputs: # flat field → <node id>.inputs.<input name>
+  prompt: { to: "6.inputs.text" }
+  negative_prompt: { to: "7.inputs.text" }
+  aspect_ratio: # ratio → [width, height] into two targets
+    to: ["5.inputs.width", "5.inputs.height"]
+    options: { "1:1": [1024, 1024], "16:9": [1344, 768] }
+  seed: { to: "3.inputs.seed" } # Ecru picks a random seed when the user leaves it empty
+  ckpt_name: { to: "4.inputs.ckpt_name", title: Checkpoint } # choices from /object_info
+  steps: { to: "3.inputs.steps", minimum: 1, maximum: 60 } # default/range from /object_info if omitted
+  duration: { to: "55.inputs.length", scale: 24, offset: 1 } # video: seconds → frames
+media: # LoadImage inputs that get the reference file
+  image: { to: "10.inputs.image", role: reference }
+lora: # one LoraLoader per LoRA after these outputs; without clip: LoraLoaderModelOnly
+  model: ["4", 0]
+  clip: ["4", 1]
+  max: 4
+```
+
+Well-known field names become Composer controls (`prompt`, `negative_prompt`, `aspect_ratio`, `duration`, `seed`), the rest is listed under Advanced; combo inputs get the server's choices and the first installed file as default. Run `cargo test comfyui` (the bundled templates must load without errors) and add the template's node classes to the mock if you use new ones (`scripts/mock-comfyui.mjs` derives `/object_info` from the templates, so usually nothing to do), then regenerate `fixtures/raw/object_info.json` and the snapshots.
+
+Users import their own workflows in **Settings › Local › Import workflow** (API format; the editor format is refused with the export hint). Ecru suggests the mapping from the wiring, the user corrects it, and the template is saved to `<app data>/providers/<package>/workflows/` — a folder with only `workflows/` adds templates to the bundled package instead of replacing it.
+
 ## Overrides
 
 One file per model or family in `overrides/`. Later files (by name) win.
