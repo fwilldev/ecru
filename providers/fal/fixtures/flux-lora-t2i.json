@@ -1,0 +1,86 @@
+{
+  "source": "docs-derived (no fal key in Phase 7): request and response shapes from https://fal.ai/docs/api-reference/inference-api and the FluxLoraOutput schema in raw/openapi/fal-ai__flux-lora.json; ids and URLs invented",
+  "model": "fal-ai/flux-lora",
+  "input": {
+    "prompt": "3D render, a red paper lantern on a wooden table",
+    "image_size": "landscape_4_3",
+    "loras": [
+      {
+        "path": "https://huggingface.co/goofyai/3D_Render_for_Flux/resolve/main/3D_render_flux.safetensors",
+        "scale": 1
+      }
+    ]
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://queue.fal.run/fal-ai/flux-lora",
+        "headers": { "authorization": "Key <FAL_KEY>" },
+        "body": {
+          "prompt": "3D render, a red paper lantern on a wooden table",
+          "image_size": "landscape_4_3",
+          "loras": [
+            {
+              "path": "https://huggingface.co/goofyai/3D_Render_for_Flux/resolve/main/3D_render_flux.safetensors",
+              "scale": 1
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "request_id": "00000000-0000-4000-8000-000000000001",
+          "status": "IN_QUEUE",
+          "status_url": "https://queue.fal.run/fal-ai/flux-lora/requests/00000000-0000-4000-8000-000000000001/status",
+          "response_url": "https://queue.fal.run/fal-ai/flux-lora/requests/00000000-0000-4000-8000-000000000001",
+          "cancel_url": "https://queue.fal.run/fal-ai/flux-lora/requests/00000000-0000-4000-8000-000000000001/cancel"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://queue.fal.run/fal-ai/flux-lora/requests/00000000-0000-4000-8000-000000000001/status"
+      },
+      "response": { "status": 202, "headers": {}, "body": { "status": "IN_PROGRESS" } }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://queue.fal.run/fal-ai/flux-lora/requests/00000000-0000-4000-8000-000000000001/status"
+      },
+      "response": { "status": 200, "headers": {}, "body": { "status": "COMPLETED" } }
+    },
+    {
+      "step": "result",
+      "request": {
+        "method": "GET",
+        "url": "https://queue.fal.run/fal-ai/flux-lora/requests/00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "images": [
+            {
+              "url": "https://v3.fal.media/files/example/lantern.jpg",
+              "width": 1024,
+              "height": 768,
+              "content_type": "image/jpeg"
+            }
+          ],
+          "seed": 42,
+          "has_nsfw_concepts": [false],
+          "prompt": "3D render, a red paper lantern on a wooden table"
+        }
+      }
+    }
+  ],
+  "expect": { "outputs": ["https://v3.fal.media/files/example/lantern.jpg"] }
+}

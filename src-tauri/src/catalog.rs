@@ -434,19 +434,24 @@ mod tests {
         );
     }
 
-    /// Every declarative package: its raw fixture through its own catalog.yaml, snapshotted with its
+    /// Every declarative package (its raw fixture through its own catalog.yaml) and every static one,
     /// overrides as `fixtures/snapshots/entries.json` (the input of the frontend's snapshot tests).
     #[test]
     fn declarative_packages_extract_their_fixtures() {
         let reg = registry();
         let mut seen = 0;
         for pkg in &reg.packages {
-            let (Some(def), CatalogKind::Declarative) = (&pkg.catalog, pkg.catalog_kind) else {
-                continue;
+            let entries = match (&pkg.catalog, pkg.catalog_kind) {
+                (Some(def), CatalogKind::Declarative) => {
+                    let raw: Value =
+                        serde_json::from_str(&std::fs::read_to_string(fixture(&pkg.dir)).unwrap())
+                            .unwrap();
+                    extract(&def.sources[0], &raw).unwrap()
+                }
+                // Static catalogs (fal) go through the same snapshot, so the frontend tests see them.
+                (Some(def), CatalogKind::Static) => def.models.clone(),
+                _ => continue,
             };
-            let raw: Value =
-                serde_json::from_str(&std::fs::read_to_string(fixture(&pkg.dir)).unwrap()).unwrap();
-            let entries = extract(&def.sources[0], &raw).unwrap();
             assert!(!entries.is_empty(), "{}: no entries", pkg.id);
             snapshot(
                 &pkg.dir.join("fixtures/snapshots/entries.json"),
@@ -459,7 +464,7 @@ mod tests {
             );
             seen += 1;
         }
-        assert!(seen >= 2, "expected the mock and SpicyAPI packages");
+        assert!(seen >= 3, "expected the mock, SpicyAPI and fal packages");
     }
 
     #[test]

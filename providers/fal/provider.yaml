@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (providers/fal.toml there: queue API, data_uri uploads).
+# Catalog: a curated static list from fal's public OpenAPI (catalog.yaml); LoRA training: training.yaml.
+# No key was available in Phase 7: everything here is checked against public docs and OpenAPI only
+# (docs/providers/fal.md).
+id: fal
+name: fal.ai
+docs: https://fal.ai/docs
+terms: https://fal.ai/terms
+capabilities: [image, video]
+auth:
+  type: key
+  env: [FAL_KEY]
+  header: Authorization
+  prefix: "Key "
+# queue.fal.run: jobs, status and results; rest.fal.ai: CDN upload tickets (training datasets).
+hosts: [queue.fal.run, rest.fal.ai]
+signup:
+  url: https://fal.ai/login
+  affiliate: false
+router_spec: builtin
+# The built-in spec uploads local files as data URIs; LoRA weights (tens of MB and more) must be links.
+lora:
+  upload: false

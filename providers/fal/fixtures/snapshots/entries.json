@@ -1,0 +1,1235 @@
+{
+  "content": null,
+  "entries": [
+    {
+      "family": "flux-lora",
+      "id": "fal-ai/flux-lora",
+      "modality": "image",
+      "name": "FLUX.1 [dev] LoRA",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_image",
+          "variant": "image_size=square_hd"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_image",
+          "variant": "image_size=square"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_image",
+          "variant": "image_size=portrait_4_3"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_image",
+          "variant": "image_size=portrait_16_9"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_image",
+          "variant": "image_size=landscape_4_3"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_image",
+          "variant": "image_size=landscape_16_9"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "acceleration": {
+            "default": "none",
+            "description": "Acceleration level for image generation. 'regular' balances speed and quality.",
+            "enum": [
+              "none",
+              "regular"
+            ],
+            "type": "string"
+          },
+          "enable_safety_checker": {
+            "default": true,
+            "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+            "type": "boolean"
+          },
+          "guidance_scale": {
+            "default": 3.5,
+            "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+            "maximum": 35,
+            "minimum": 0,
+            "type": "number"
+          },
+          "image_size": {
+            "default": "landscape_4_3",
+            "description": "The size of the generated image.",
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ],
+            "type": "string"
+          },
+          "loras": {
+            "default": [],
+            "description": "The LoRAs to use for the image generation. You can use any number of LoRAs and they will be merged together to generate the final image.",
+            "items": {
+              "properties": {
+                "path": {
+                  "description": "URL or the path to the LoRA weights.",
+                  "type": "string"
+                },
+                "scale": {
+                  "default": 1,
+                  "description": "The scale of the LoRA weight. This is used to scale the LoRA weight before merging it with the base model.",
+                  "maximum": 4,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "num_images": {
+            "default": 1,
+            "description": "The number of images to generate. This is always set to 1 for streaming output.",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "num_inference_steps": {
+            "default": 28,
+            "description": "The number of inference steps to perform.",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "description": "The format of the generated image.",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The prompt to generate an image from.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true,
+          "variantFields": [
+            "image_size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "flux-lora",
+      "id": "fal-ai/flux-lora/image-to-image",
+      "modality": "image",
+      "name": "FLUX.1 [dev] LoRA Image-to-Image",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_image",
+          "variant": "image_size=square_hd"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_image",
+          "variant": "image_size=square"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_image",
+          "variant": "image_size=portrait_4_3"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_image",
+          "variant": "image_size=portrait_16_9"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_image",
+          "variant": "image_size=landscape_4_3"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_image",
+          "variant": "image_size=landscape_16_9"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "acceleration": {
+            "default": "none",
+            "description": "Acceleration level for image generation. 'regular' balances speed and quality.",
+            "enum": [
+              "none",
+              "regular"
+            ],
+            "type": "string"
+          },
+          "enable_safety_checker": {
+            "default": true,
+            "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+            "type": "boolean"
+          },
+          "guidance_scale": {
+            "default": 3.5,
+            "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+            "maximum": 35,
+            "minimum": 0,
+            "type": "number"
+          },
+          "image_size": {
+            "description": "The size of the generated image.",
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ],
+            "type": "string"
+          },
+          "image_url": {
+            "description": "URL of image to use for inpainting. or img2img",
+            "type": "string"
+          },
+          "loras": {
+            "default": [],
+            "description": "The LoRAs to use for the image generation. You can use any number of LoRAs and they will be merged together to generate the final image.",
+            "items": {
+              "properties": {
+                "path": {
+                  "description": "URL or the path to the LoRA weights.",
+                  "type": "string"
+                },
+                "scale": {
+                  "default": 1,
+                  "description": "The scale of the LoRA weight. This is used to scale the LoRA weight before merging it with the base model.",
+                  "maximum": 4,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "num_images": {
+            "default": 1,
+            "description": "The number of images to generate. This is always set to 1 for streaming output.",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "num_inference_steps": {
+            "default": 28,
+            "description": "The number of inference steps to perform.",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "description": "The format of the generated image.",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The prompt to generate an image from.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+            "type": "integer"
+          },
+          "strength": {
+            "default": 0.85,
+            "description": "The strength to use for inpainting/image-to-image. Only used if the image_url is provided. 1.0 is completely remakes the image while 0.0 preserves the original.",
+            "maximum": 1,
+            "minimum": 0.01,
+            "type": "number"
+          }
+        },
+        "required": [
+          "prompt",
+          "image_url"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true,
+          "variantFields": [
+            "image_size"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "flux-1",
+      "id": "fal-ai/flux/dev",
+      "modality": "image",
+      "name": "FLUX.1 [dev]",
+      "pricing": [
+        {
+          "price": 0.0262,
+          "unit": "per_image",
+          "variant": "image_size=square_hd"
+        },
+        {
+          "price": 0.0066,
+          "unit": "per_image",
+          "variant": "image_size=square"
+        },
+        {
+          "price": 0.0197,
+          "unit": "per_image",
+          "variant": "image_size=portrait_4_3"
+        },
+        {
+          "price": 0.0147,
+          "unit": "per_image",
+          "variant": "image_size=portrait_16_9"
+        },
+        {
+          "price": 0.0197,
+          "unit": "per_image",
+          "variant": "image_size=landscape_4_3"
+        },
+        {
+          "price": 0.0147,
+          "unit": "per_image",
+          "variant": "image_size=landscape_16_9"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "acceleration": {
+            "default": "none",
+            "description": "The speed of the generation. The higher the speed, the faster the generation.",
+            "enum": [
+              "none",
+              "regular",
+              "high"
+            ],
+            "type": "string"
+          },
+          "enable_safety_checker": {
+            "default": true,
+            "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+            "type": "boolean"
+          },
+          "guidance_scale": {
+            "default": 3.5,
+            "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+            "maximum": 20,
+            "minimum": 1,
+            "type": "number"
+          },
+          "image_size": {
+            "default": "landscape_4_3",
+            "description": "The size of the generated image.",
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ],
+            "type": "string"
+          },
+          "num_images": {
+            "default": 1,
+            "description": "The number of images to generate.",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "num_inference_steps": {
+            "default": 28,
+            "description": "The number of inference steps to perform.",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "description": "The format of the generated image.",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The prompt to generate an image from.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true,
+          "variantFields": [
+            "image_size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "flux-1",
+      "id": "fal-ai/flux/schnell",
+      "modality": "image",
+      "name": "FLUX.1 [schnell]",
+      "pricing": [
+        {
+          "price": 0.0031,
+          "unit": "per_image",
+          "variant": "image_size=square_hd"
+        },
+        {
+          "price": 0.0008,
+          "unit": "per_image",
+          "variant": "image_size=square"
+        },
+        {
+          "price": 0.0024,
+          "unit": "per_image",
+          "variant": "image_size=portrait_4_3"
+        },
+        {
+          "price": 0.0018,
+          "unit": "per_image",
+          "variant": "image_size=portrait_16_9"
+        },
+        {
+          "price": 0.0024,
+          "unit": "per_image",
+          "variant": "image_size=landscape_4_3"
+        },
+        {
+          "price": 0.0018,
+          "unit": "per_image",
+          "variant": "image_size=landscape_16_9"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "acceleration": {
+            "default": "none",
+            "description": "The speed of the generation. The higher the speed, the faster the generation.",
+            "enum": [
+              "none",
+              "regular",
+              "high"
+            ],
+            "type": "string"
+          },
+          "enable_safety_checker": {
+            "default": true,
+            "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+            "type": "boolean"
+          },
+          "guidance_scale": {
+            "default": 3.5,
+            "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+            "maximum": 20,
+            "minimum": 1,
+            "type": "number"
+          },
+          "image_size": {
+            "default": "landscape_4_3",
+            "description": "The size of the generated image.",
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ],
+            "type": "string"
+          },
+          "num_images": {
+            "default": 1,
+            "description": "The number of images to generate.",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "num_inference_steps": {
+            "default": 4,
+            "description": "The number of inference steps to perform.",
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "description": "The format of the generated image.",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The prompt to generate an image from.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true,
+          "variantFields": [
+            "image_size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "flux-2",
+      "id": "fal-ai/flux-2/lora",
+      "modality": "image",
+      "name": "FLUX.2 [dev] LoRA",
+      "pricing": [
+        {
+          "price": 0.022,
+          "unit": "per_image",
+          "variant": "image_size=square_hd"
+        },
+        {
+          "price": 0.0055,
+          "unit": "per_image",
+          "variant": "image_size=square"
+        },
+        {
+          "price": 0.0165,
+          "unit": "per_image",
+          "variant": "image_size=portrait_4_3"
+        },
+        {
+          "price": 0.0124,
+          "unit": "per_image",
+          "variant": "image_size=portrait_16_9"
+        },
+        {
+          "price": 0.0165,
+          "unit": "per_image",
+          "variant": "image_size=landscape_4_3"
+        },
+        {
+          "price": 0.0124,
+          "unit": "per_image",
+          "variant": "image_size=landscape_16_9"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "acceleration": {
+            "default": "regular",
+            "description": "The acceleration level to use for the image generation.",
+            "enum": [
+              "none",
+              "regular",
+              "high"
+            ],
+            "type": "string"
+          },
+          "enable_prompt_expansion": {
+            "default": false,
+            "description": "If set to true, the prompt will be expanded for better results.",
+            "type": "boolean"
+          },
+          "enable_safety_checker": {
+            "default": true,
+            "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+            "type": "boolean"
+          },
+          "guidance_scale": {
+            "default": 2.5,
+            "description": "Guidance Scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+            "maximum": 20,
+            "minimum": 0,
+            "type": "number"
+          },
+          "image_size": {
+            "default": "landscape_4_3",
+            "description": "The size of the image to generate. The width and height must be between 512 and 2048 pixels.",
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ],
+            "type": "string"
+          },
+          "loras": {
+            "default": [],
+            "description": "List of LoRA weights to apply (maximum 3). Each LoRA can be a URL or HuggingFace repo ID.",
+            "items": {
+              "description": "LoRA weight configuration.",
+              "properties": {
+                "path": {
+                  "description": "URL or HuggingFace repo ID (owner/repo) of the LoRA weights.",
+                  "type": "string"
+                },
+                "scale": {
+                  "default": 1,
+                  "description": "Scale factor for LoRA application (0.0 to 4.0).",
+                  "maximum": 4,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "num_images": {
+            "default": 1,
+            "description": "The number of images to generate.",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "num_inference_steps": {
+            "default": 28,
+            "description": "The number of inference steps to perform.",
+            "maximum": 50,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "png",
+            "description": "The format of the generated image.",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The prompt to generate an image from.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "The seed to use for the generation. If not provided, a random seed will be used.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true,
+          "variantFields": [
+            "image_size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "z-image-turbo",
+      "id": "fal-ai/z-image/turbo/lora",
+      "modality": "image",
+      "name": "Z-Image Turbo LoRA",
+      "pricing": [
+        {
+          "price": 0.0089,
+          "unit": "per_image",
+          "variant": "image_size=square_hd"
+        },
+        {
+          "price": 0.0022,
+          "unit": "per_image",
+          "variant": "image_size=square"
+        },
+        {
+          "price": 0.0067,
+          "unit": "per_image",
+          "variant": "image_size=portrait_4_3"
+        },
+        {
+          "price": 0.005,
+          "unit": "per_image",
+          "variant": "image_size=portrait_16_9"
+        },
+        {
+          "price": 0.0067,
+          "unit": "per_image",
+          "variant": "image_size=landscape_4_3"
+        },
+        {
+          "price": 0.005,
+          "unit": "per_image",
+          "variant": "image_size=landscape_16_9"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "acceleration": {
+            "default": "regular",
+            "description": "The acceleration level to use.",
+            "enum": [
+              "none",
+              "regular",
+              "high"
+            ],
+            "type": "string"
+          },
+          "enable_prompt_expansion": {
+            "default": false,
+            "description": "Whether to enable prompt expansion. Note: this will increase the price by 0.0025 credits per request.",
+            "type": "boolean"
+          },
+          "enable_safety_checker": {
+            "default": true,
+            "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+            "type": "boolean"
+          },
+          "image_size": {
+            "default": "landscape_4_3",
+            "description": "The size of the generated image.",
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ],
+            "type": "string"
+          },
+          "loras": {
+            "default": [],
+            "description": "List of LoRA weights to apply (maximum 3).",
+            "items": {
+              "description": "LoRA weight configuration.",
+              "properties": {
+                "path": {
+                  "description": "URL, HuggingFace repo ID (owner/repo) to lora weights.",
+                  "type": "string"
+                },
+                "scale": {
+                  "default": 1,
+                  "description": "Scale factor for LoRA application (0.0 to 4.0).",
+                  "maximum": 4,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "num_images": {
+            "default": 1,
+            "description": "The number of images to generate.",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "num_inference_steps": {
+            "default": 8,
+            "description": "The number of inference steps to perform.",
+            "maximum": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "png",
+            "description": "The format of the generated image.",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The prompt to generate an image from.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true,
+          "variantFields": [
+            "image_size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "qwen-image-2512",
+      "id": "fal-ai/qwen-image-2512/lora",
+      "modality": "image",
+      "name": "Qwen Image 2512 LoRA",
+      "pricing": [
+        {
+          "price": 0.0367,
+          "unit": "per_image",
+          "variant": "image_size=square_hd"
+        },
+        {
+          "price": 0.0092,
+          "unit": "per_image",
+          "variant": "image_size=square"
+        },
+        {
+          "price": 0.0275,
+          "unit": "per_image",
+          "variant": "image_size=portrait_4_3"
+        },
+        {
+          "price": 0.0206,
+          "unit": "per_image",
+          "variant": "image_size=portrait_16_9"
+        },
+        {
+          "price": 0.0275,
+          "unit": "per_image",
+          "variant": "image_size=landscape_4_3"
+        },
+        {
+          "price": 0.0206,
+          "unit": "per_image",
+          "variant": "image_size=landscape_16_9"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "acceleration": {
+            "default": "regular",
+            "description": "The acceleration level to use.",
+            "enum": [
+              "none",
+              "regular",
+              "high"
+            ],
+            "type": "string"
+          },
+          "enable_safety_checker": {
+            "default": true,
+            "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+            "type": "boolean"
+          },
+          "guidance_scale": {
+            "default": 4,
+            "description": "The guidance scale to use for the image generation.",
+            "maximum": 20,
+            "minimum": 0,
+            "type": "number"
+          },
+          "image_size": {
+            "default": "landscape_4_3",
+            "description": "The size of the generated image.",
+            "enum": [
+              "square_hd",
+              "square",
+              "portrait_4_3",
+              "portrait_16_9",
+              "landscape_4_3",
+              "landscape_16_9"
+            ],
+            "type": "string"
+          },
+          "loras": {
+            "default": [],
+            "description": "The LoRAs to use for the image generation. You can use up to 3 LoRAs and they will be merged together to generate the final image.",
+            "items": {
+              "properties": {
+                "path": {
+                  "description": "URL or the path to the LoRA weights.",
+                  "type": "string"
+                },
+                "scale": {
+                  "default": 1,
+                  "description": "The scale of the LoRA weight. This is used to scale the LoRA weight before merging it with the base model.",
+                  "maximum": 4,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "negative_prompt": {
+            "default": "",
+            "description": "The negative prompt to generate an image from.",
+            "type": "string"
+          },
+          "num_images": {
+            "default": 1,
+            "description": "The number of images to generate.",
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "num_inference_steps": {
+            "default": 28,
+            "description": "The number of inference steps to perform.",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "png",
+            "description": "The format of the generated image.",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The prompt to generate an image from.",
+            "type": "string"
+          },
+          "seed": {
+            "description": "The same seed and the same prompt given to the same version of the model will output the same image every time.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true,
+          "variantFields": [
+            "image_size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "wan-2.2",
+      "id": "fal-ai/wan/v2.2-a14b/text-to-video/lora",
+      "modality": "video",
+      "name": "Wan 2.2 A14B Text-to-Video LoRA",
+      "pricing": [
+        {
+          "price": 0.5,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "acceleration": {
+            "default": "regular",
+            "description": "Acceleration level to use. The more acceleration, the faster the generation, but with lower quality. The recommended value is 'regular'.",
+            "enum": [
+              "none",
+              "regular"
+            ],
+            "type": "string"
+          },
+          "adjust_fps_for_interpolation": {
+            "default": true,
+            "description": "If true, the number of frames per second will be multiplied by the number of interpolated frames plus one. For example, if the generated frames per second is 16 and the number of interpolated frames is 1, the final frames per second will be 32. If false, the passed frames per second will be used as-is.",
+            "type": "boolean"
+          },
+          "aspect_ratio": {
+            "default": "16:9",
+            "description": "Aspect ratio of the generated video (16:9 or 9:16).",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "enable_output_safety_checker": {
+            "default": false,
+            "description": "If set to true, output video will be checked for safety after generation.",
+            "type": "boolean"
+          },
+          "enable_prompt_expansion": {
+            "default": false,
+            "description": "Whether to enable prompt expansion. This will use a large language model to expand the prompt with additional details while maintaining the original meaning.",
+            "type": "boolean"
+          },
+          "enable_safety_checker": {
+            "default": false,
+            "description": "If set to true, input data will be checked for safety before processing. Disabling it requires account authorization; unauthorized requests are always checked.",
+            "type": "boolean"
+          },
+          "frames_per_second": {
+            "default": 16,
+            "description": "Frames per second of the generated video. Must be between 4 to 60. When using interpolation and `adjust_fps_for_interpolation` is set to true (default true,) the final FPS will be multiplied by the number of interpolated frames plus one. For example, if the generated frames per second is 16 and the number of interpolated frames is 1, the final frames per second will be 32. If `adjust_fps_for_interpolation` is set to false, this value will be used as-is.",
+            "maximum": 60,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "guidance_scale": {
+            "default": 3.5,
+            "description": "Classifier-free guidance scale. Higher values give better adherence to the prompt but may decrease quality.",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "number"
+          },
+          "guidance_scale_2": {
+            "default": 4,
+            "description": "Guidance scale for the second stage of the model. This is used to control the adherence to the prompt in the second stage of the model.",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "number"
+          },
+          "interpolator_model": {
+            "default": "film",
+            "description": "The model to use for frame interpolation. If None, no interpolation is applied.",
+            "enum": [
+              "none",
+              "film",
+              "rife"
+            ],
+            "type": "string"
+          },
+          "loras": {
+            "default": [],
+            "description": "LoRA weights to be used in the inference.",
+            "items": {
+              "properties": {
+                "path": {
+                  "description": "URL or the path to the LoRA weights.",
+                  "type": "string"
+                },
+                "scale": {
+                  "default": 1,
+                  "description": "The scale of the LoRA weight. This is used to scale the LoRA weight before merging it with the base model.",
+                  "maximum": 4,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                "transformer": {
+                  "default": "high",
+                  "description": "Specifies the transformer to load the lora weight into. 'high' loads into the high-noise transformer, 'low' loads it into the low-noise transformer, while 'both' loads the LoRA into both transformers.",
+                  "enum": [
+                    "high",
+                    "low",
+                    "both"
+                  ],
+                  "type": "string"
+                },
+                "weight_name": {
+                  "description": "Name of the LoRA weight. Used only if `path` is a Hugging Face repository, and required only if you have more than 1 safetensors file in the repo.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "negative_prompt": {
+            "default": "",
+            "description": "Negative prompt for video generation.",
+            "type": "string"
+          },
+          "num_frames": {
+            "default": 81,
+            "description": "Number of frames to generate. Must be between 17 to 161 (inclusive).",
+            "maximum": 161,
+            "minimum": 17,
+            "type": "integer"
+          },
+          "num_inference_steps": {
+            "default": 27,
+            "description": "Number of inference steps for sampling. Higher values give better quality but take longer.",
+            "maximum": 40,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "num_interpolated_frames": {
+            "default": 1,
+            "description": "Number of frames to interpolate between each pair of generated frames. Must be between 0 and 4.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "prompt": {
+            "description": "The text prompt to guide video generation.",
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Resolution of the generated video (480p, 580p, or 720p).",
+            "enum": [
+              "480p",
+              "580p",
+              "720p"
+            ],
+            "type": "string"
+          },
+          "reverse_video": {
+            "default": false,
+            "description": "If true, the video will be reversed.",
+            "type": "boolean"
+          },
+          "seed": {
+            "description": "Random seed for reproducibility. If None, a random seed is chosen.",
+            "type": "integer"
+          },
+          "shift": {
+            "default": 5,
+            "description": "Shift value for the video. Must be between 1.0 and 10.0.",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "number"
+          },
+          "video_quality": {
+            "default": "high",
+            "description": "The quality of the output video. Higher quality means better visual quality but larger file size.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "maximum"
+            ],
+            "type": "string"
+          },
+          "video_write_mode": {
+            "default": "balanced",
+            "description": "The write mode of the output video. Faster write mode means faster results but larger file size, balanced write mode is a good compromise between speed and quality, and small write mode is the slowest but produces the smallest file size.",
+            "enum": [
+              "fast",
+              "balanced",
+              "small"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true,
+          "variantFields": []
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    }
+  ],
+  "lora": {
+    "upload": false,
+    "upload_ttl_secs": null
+  },
+  "overrides": [
+    {
+      "lora": {
+        "max": 3
+      },
+      "match": [
+        "fal-ai/flux-lora",
+        "fal-ai/flux-lora/*",
+        "fal-ai/z-image/turbo/lora"
+      ]
+    },
+    {
+      "lora": {
+        "max": 3,
+        "template": {
+          "path": "{{url}}",
+          "scale": "{{scale}}",
+          "transformer": "both"
+        }
+      },
+      "match": "fal-ai/wan/v2.2-a14b/text-to-video/lora"
+    }
+  ]
+}

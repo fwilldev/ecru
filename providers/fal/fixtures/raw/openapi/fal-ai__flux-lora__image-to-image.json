@@ -1,0 +1,429 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Queue OpenAPI for fal-ai/flux-lora/image-to-image",
+    "version": "1.0.0",
+    "description": "The OpenAPI schema for the fal-ai/flux-lora/image-to-image queue.",
+    "x-fal-metadata": {
+      "endpointId": "fal-ai/flux-lora/image-to-image",
+      "category": "image-to-image",
+      "thumbnailUrl": "https://storage.googleapis.com/falserverless/gallery/h2glDvCl5RvtgjNx_-5qY.jpeg",
+      "playgroundUrl": "https://fal.ai/models/fal-ai/flux-lora/image-to-image",
+      "documentationUrl": "https://fal.ai/models/fal-ai/flux-lora/image-to-image/api",
+      "about": "FLUX.1 [dev], next generation text-to-image model."
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Fal Key"
+      }
+    },
+    "schemas": {
+      "QueueStatus": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["IN_QUEUE", "IN_PROGRESS", "COMPLETED"] },
+          "request_id": { "type": "string", "description": "The request id." },
+          "response_url": { "type": "string", "description": "The response url." },
+          "status_url": { "type": "string", "description": "The status url." },
+          "cancel_url": { "type": "string", "description": "The cancel url." },
+          "logs": { "type": "object", "description": "The logs.", "additionalProperties": true },
+          "metrics": {
+            "type": "object",
+            "description": "The metrics.",
+            "additionalProperties": true
+          },
+          "queue_position": { "type": "integer", "description": "The queue position." }
+        },
+        "required": ["status", "request_id"]
+      },
+      "FluxLoraImageToImageInput": {
+        "title": "ImageToImageInput",
+        "x-fal-order-properties": [
+          "prompt",
+          "image_size",
+          "num_inference_steps",
+          "seed",
+          "loras",
+          "guidance_scale",
+          "sync_mode",
+          "num_images",
+          "enable_safety_checker",
+          "output_format",
+          "acceleration",
+          "image_url",
+          "strength"
+        ],
+        "required": ["prompt", "image_url"],
+        "properties": {
+          "guidance_scale": {
+            "title": "Guidance scale (CFG)",
+            "description": "\n            The CFG (Classifier Free Guidance) scale is a measure of how close you want\n            the model to stick to your prompt when looking for a related image to show you.\n        ",
+            "default": 3.5,
+            "minimum": 0,
+            "type": "number",
+            "maximum": 35
+          },
+          "acceleration": {
+            "enum": ["none", "regular"],
+            "title": "Acceleration",
+            "description": "Acceleration level for image generation. 'regular' balances speed and quality.",
+            "default": "none",
+            "type": "string"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "description": "The prompt to generate an image from.",
+            "type": "string",
+            "examples": ["A photo of a lion sitting on a stone bench"]
+          },
+          "num_inference_steps": {
+            "title": "Num Inference Steps",
+            "description": "The number of inference steps to perform.",
+            "default": 28,
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 50
+          },
+          "enable_safety_checker": {
+            "title": "Enable Safety Checker",
+            "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+            "default": true,
+            "type": "boolean"
+          },
+          "strength": {
+            "title": "Strength",
+            "description": "The strength to use for inpainting/image-to-image. Only used if the image_url is provided. 1.0 is completely remakes the image while 0.0 preserves the original.",
+            "default": 0.85,
+            "minimum": 0.01,
+            "type": "number",
+            "maximum": 1
+          },
+          "sync_mode": {
+            "title": "Sync Mode",
+            "description": "If `True`, the media will be returned as a data URI and the output data won't be available in the request history.",
+            "default": false,
+            "type": "boolean"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "description": "URL of image to use for inpainting. or img2img",
+            "type": "string",
+            "examples": ["https://storage.googleapis.com/falserverless/example_inputs/dog.png"]
+          },
+          "loras": {
+            "title": "Loras",
+            "examples": [],
+            "description": "\n            The LoRAs to use for the image generation. You can use any number of LoRAs\n            and they will be merged together to generate the final image.\n        ",
+            "default": [],
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/LoraWeight" }
+          },
+          "num_images": {
+            "title": "Num Images",
+            "description": "The number of images to generate. This is always set to 1 for streaming output.",
+            "default": 1,
+            "minimum": 1,
+            "type": "integer",
+            "maximum": 4
+          },
+          "image_size": {
+            "title": "Image Size",
+            "description": "The size of the generated image.",
+            "anyOf": [
+              { "$ref": "#/components/schemas/ImageSize" },
+              {
+                "enum": [
+                  "square_hd",
+                  "square",
+                  "portrait_4_3",
+                  "portrait_16_9",
+                  "landscape_4_3",
+                  "landscape_16_9"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "seed": {
+            "title": "Seed",
+            "description": "\n            The same seed and the same prompt given to the same version of the model\n            will output the same image every time.\n        ",
+            "anyOf": [{ "type": "integer" }, { "type": "null" }]
+          },
+          "output_format": {
+            "enum": ["jpeg", "png"],
+            "title": "Output Format",
+            "description": "The format of the generated image.",
+            "default": "jpeg",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FluxLoraImageToImageOutput": {
+        "title": "Output",
+        "x-fal-order-properties": ["images", "timings", "seed", "has_nsfw_concepts", "prompt"],
+        "required": ["images", "timings", "seed", "has_nsfw_concepts", "prompt"],
+        "properties": {
+          "prompt": {
+            "title": "Prompt",
+            "description": "The prompt used for generating the image.",
+            "type": "string"
+          },
+          "has_nsfw_concepts": {
+            "title": "Has Nsfw Concepts",
+            "description": "Whether the generated images contain NSFW concepts.",
+            "type": "array",
+            "items": { "type": "boolean" }
+          },
+          "seed": {
+            "title": "Seed",
+            "description": "\n            Seed of the generated Image. It will be the same value of the one passed in the\n            input or the randomly generated that was used in case none was passed.\n        ",
+            "type": "integer"
+          },
+          "images": {
+            "title": "Images",
+            "description": "The generated image files info.",
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Image" }
+          },
+          "timings": {
+            "title": "Timings",
+            "type": "object",
+            "additionalProperties": { "type": "number" }
+          }
+        },
+        "type": "object"
+      },
+      "LoraWeight": {
+        "title": "LoraWeight",
+        "x-fal-order-properties": ["path", "scale"],
+        "required": ["path"],
+        "properties": {
+          "path": {
+            "title": "Path",
+            "description": "URL or the path to the LoRA weights.",
+            "type": "string"
+          },
+          "scale": {
+            "title": "Scale",
+            "description": "\n            The scale of the LoRA weight. This is used to scale the LoRA weight\n            before merging it with the base model.\n        ",
+            "default": 1,
+            "minimum": 0,
+            "type": "number",
+            "maximum": 4
+          }
+        },
+        "type": "object"
+      },
+      "ImageSize": {
+        "title": "ImageSize",
+        "x-fal-order-properties": ["width", "height"],
+        "properties": {
+          "height": {
+            "title": "Height",
+            "description": "The height of the generated image.",
+            "default": 512,
+            "maximum": 14142,
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "width": {
+            "title": "Width",
+            "description": "The width of the generated image.",
+            "default": 512,
+            "maximum": 14142,
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        },
+        "type": "object"
+      },
+      "Image": {
+        "title": "Image",
+        "x-fal-order-properties": ["url", "width", "height", "content_type"],
+        "required": ["url", "width", "height"],
+        "properties": {
+          "height": { "title": "Height", "type": "integer" },
+          "content_type": {
+            "title": "Content Type",
+            "default": "image/jpeg",
+            "anyOf": [{ "type": "string" }, { "type": "null" }]
+          },
+          "url": { "title": "Url", "type": "string" },
+          "width": { "title": "Width", "type": "integer" }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "paths": {
+    "/fal-ai/flux-lora/image-to-image/requests/{request_id}/status": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          },
+          {
+            "name": "logs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "description": "Whether to include logs (`1`) in the response or not (`0`)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/flux-lora/image-to-image/requests/{request_id}/cancel": {
+      "put": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request was in the queue. fal removed it from the queue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["OK"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "OK" }
+              }
+            }
+          },
+          "202": {
+            "description": "The request is in progress. fal sent a cancellation signal to the runner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["CANCELLATION_REQUESTED"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "CANCELLATION_REQUESTED" }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is already complete.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["ALREADY_COMPLETED"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "ALREADY_COMPLETED" }
+              }
+            }
+          },
+          "404": {
+            "description": "The request was not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["NOT_FOUND"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "NOT_FOUND" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/flux-lora/image-to-image": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FluxLoraImageToImageInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/flux-lora/image-to-image/requests/{request_id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result of the request.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FluxLoraImageToImageOutput" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [{ "url": "https://queue.fal.run" }],
+  "security": [{ "apiKeyAuth": [] }]
+}

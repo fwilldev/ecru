@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=../../config/schemas/training.schema.json
+# fal LoRA trainers (docs/providers/fal.md › Training). Dataset: a zip of images with same-name .txt
+# captions, uploaded to fal's CDN (initiate → signed PUT, as fal's own JS client does; one PUT up to
+# 90 MB), then the queue: submit → status → result with `diffusers_lora_file.url`. Prices from the model
+# pages on 2026-12-05; durations are fal's "minutes, not hours" (no exact numbers published).
+trainers:
+  - id: fal-ai/flux-lora-fast-training
+    name: FLUX.1 LoRA (fast training)
+    base_family: flux.1
+    docs: https://fal.ai/models/fal-ai/flux-lora-fast-training
+    min_images: 4
+    steps: { default: 1000, min: 1, max: 10000 }
+    # "$2 per training run (scales linearly with steps)": $2 at the default 1000 steps.
+    price: { usd: 0.002, per: step }
+    duration: "about 5–15 min"
+    poll_secs: 15
+    dataset:
+      upload:
+        url: https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3
+        body: { content_type: application/zip, file_name: "{{file_name}}" }
+        upload_url: /upload_url
+        file_url: /file_url
+    submit:
+      url: https://queue.fal.run/fal-ai/flux-lora-fast-training
+      body:
+        { images_data_url: "{{dataset_url}}", trigger_word: "{{trigger_word}}", steps: "{{steps}}" }
+      request_id: /request_id
+      status_url: /status_url
+      response_url: /response_url
+    status:
+      url: "{{status_url}}"
+      state: /status
+      done: [COMPLETED]
+      error: /error
+    result:
+      url: "{{response_url}}"
+      lora_url: /diffusers_lora_file/url
+      error: /detail
+  - id: fal-ai/z-image-trainer
+    name: Z-Image LoRA
+    base_family: z-image
+    docs: https://fal.ai/models/fal-ai/z-image-trainer
+    min_images: 4
+    steps: { default: 1000, min: 100, max: 10000 }
+    price: { usd: 0.00226, per: step, min_usd: 0.226 }
+    duration: "about 5–20 min"
+    poll_secs: 15
+    dataset:
+      upload:
+        url: https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3
+        body: { content_type: application/zip, file_name: "{{file_name}}" }
+        upload_url: /upload_url
+        file_url: /file_url
+    submit:
+      url: https://queue.fal.run/fal-ai/z-image-trainer
+      # Captions carry the trigger word (Ecru writes it into every .txt); `default_caption` is the fallback.
+      body:
+        {
+          image_data_url: "{{dataset_url}}",
+          steps: "{{steps}}",
+          training_type: content,
+          default_caption: "{{trigger_word}}",
+        }
+      request_id: /request_id
+      status_url: /status_url
+      response_url: /response_url
+    status:
+      url: "{{status_url}}"
+      state: /status
+      done: [COMPLETED]
+      error: /error
+    result:
+      url: "{{response_url}}"
+      lora_url: /diffusers_lora_file/url
+      error: /detail
+  - id: fal-ai/flux-2-trainer
+    name: FLUX.2 [dev] LoRA
+    base_family: flux.2
+    docs: https://fal.ai/models/fal-ai/flux-2-trainer
+    min_images: 10
+    steps: { default: 1000, min: 100, max: 10000 }
+    price: { usd: 0.0064, per: step }
+    duration: "about 10–30 min"
+    poll_secs: 20
+    dataset:
+      upload:
+        url: https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3
+        body: { content_type: application/zip, file_name: "{{file_name}}" }
+        upload_url: /upload_url
+        file_url: /file_url
+    submit:
+      url: https://queue.fal.run/fal-ai/flux-2-trainer
+      body:
+        {
+          image_data_url: "{{dataset_url}}",
+          steps: "{{steps}}",
+          default_caption: "{{trigger_word}}",
+        }
+      request_id: /request_id
+      status_url: /status_url
+      response_url: /response_url
+    status:
+      url: "{{status_url}}"
+      state: /status
+      done: [COMPLETED]
+      error: /error
+    result:
+      url: "{{response_url}}"
+      lora_url: /diffusers_lora_file/url
+      error: /detail

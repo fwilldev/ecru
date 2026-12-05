@@ -62,7 +62,7 @@ const find = (list: CatalogModel[] | undefined, id: string) => {
 
 describe("schema → CatalogModel snapshots (real fixtures per package)", () => {
   it("covers every declarative package", () => {
-    expect(Object.keys(models).sort()).toEqual(["mock", "spicyapi"]);
+    expect(Object.keys(models).sort()).toEqual(["fal", "mock", "spicyapi"]);
   });
 
   for (const id of Object.keys(models)) {
@@ -202,6 +202,74 @@ describe("SpicyAPI translation", () => {
   it("passes conditional keywords through", () => {
     const withRules = (spicy ?? []).filter((m) => m.conditions);
     expect(withRules.length).toBeGreaterThan(0);
+  });
+});
+
+describe("fal static catalog (public OpenAPI)", () => {
+  const fal = models.fal ?? [];
+  const openapi = import.meta.glob<{
+    components: { schemas: Record<string, { properties?: Record<string, unknown> }> };
+  }>("../../providers/fal/fixtures/raw/openapi/*.json", { eager: true, import: "default" });
+  const inputOf = (id: string) => {
+    const doc = openapi[`../../providers/fal/fixtures/raw/openapi/${id.replace(/\//g, "__")}.json`];
+    const schemas = doc?.components.schemas ?? {};
+    const name = Object.keys(schemas).find((k) => k.endsWith("Input") && k !== "LoRAInput");
+    return Object.keys((name && schemas[name]?.properties) ?? {});
+  };
+  const entries = (extracted["../../providers/fal/fixtures/snapshots/entries.json"]?.entries ??
+    []) as CatalogEntry[];
+
+  it("uses only fields of the endpoint's OpenAPI input", () => {
+    expect(entries.length).toBe(8);
+    for (const e of entries) {
+      const fields = inputOf(e.id);
+      expect(fields.length, e.id).toBeGreaterThan(0);
+      expect(
+        Object.keys(e.schema?.properties ?? {}).every((k) => fields.includes(k)),
+        e.id,
+      ).toBe(true);
+      const dropped = fields.filter((k) => !(k in (e.schema?.properties ?? {})));
+      expect(
+        dropped.every((k) => k === "sync_mode"),
+        e.id,
+      ).toBe(true);
+    }
+  });
+
+  it("detects the LoRA endpoints with base families, limits and link-only source", () => {
+    const lora = (id: string) => find(fal, id).lora;
+    expect(lora("fal-ai/flux-lora")).toMatchObject({
+      field: "loras",
+      max: 3,
+      baseFamilies: ["flux.1"],
+      source: ["url"],
+      scale: { min: 0, max: 4, default: 1 },
+    });
+    expect(lora("fal-ai/flux-2/lora")?.baseFamilies).toEqual(["flux.2"]);
+    expect(lora("fal-ai/z-image/turbo/lora")?.baseFamilies).toEqual(["z-image"]);
+    expect(lora("fal-ai/qwen-image-2512/lora")?.baseFamilies).toEqual(["qwen-image"]);
+    const wan = find(fal, "fal-ai/wan/v2.2-a14b/text-to-video/lora");
+    expect(wan.lora).toMatchObject({ baseFamilies: ["wan2.2"], max: 3 });
+    expect(
+      buildInput(wan, req({ prompt: "x", loras: [{ ref: "https://h/x.safetensors", scale: 0.6 }] }))
+        .loras,
+    ).toEqual([{ path: "https://h/x.safetensors", scale: 0.6, transformer: "both" }]);
+    expect(find(fal, "fal-ai/flux/schnell").lora).toBeUndefined();
+  });
+
+  it("prices per image size from the per-megapixel price", () => {
+    const flux = find(fal, "fal-ai/flux-lora");
+    expect(estimateCost(flux, buildInput(flux, req({ prompt: "x" })))).toMatchObject({
+      totalUsd: 0.035,
+      floor: true,
+    });
+    const big = { ...defaultValues(flux), image_size: "square_hd" };
+    expect(estimateCost(flux, buildInput(flux, req({ prompt: "x", values: big })))?.totalUsd).toBe(
+      0.07,
+    );
+    const schnell = find(fal, "fal-ai/flux/schnell");
+    expect(estimateCost(schnell, buildInput(schnell, req({ prompt: "x" })))?.totalUsd).toBe(0.0024);
+    expect(find(fal, "fal-ai/flux-lora").content).toBe("filtered");
   });
 });
 

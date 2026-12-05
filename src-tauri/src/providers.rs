@@ -649,6 +649,7 @@ pub(crate) mod tests {
         assert_eq!(
             ids,
             [
+                "fal",
                 "lmstudio",
                 "mock",
                 "nanogpt",
@@ -662,6 +663,20 @@ pub(crate) mod tests {
             assert!(p.is_valid(), "{}: {:?}", p.id, p.errors);
         }
         assert_eq!(reg.get("openrouter").unwrap().router, RouterSpec::Builtin);
+        let fal = reg.get("fal").unwrap();
+        assert_eq!(
+            (fal.router.clone(), fal.catalog_kind),
+            (RouterSpec::Builtin, CatalogKind::Static)
+        );
+        let trainers = fal.training.as_ref().unwrap()["trainers"]
+            .as_array()
+            .unwrap();
+        assert_eq!(trainers.len(), 3);
+        assert!(!fal.manifest.as_ref().unwrap().lora.as_ref().unwrap().upload);
+        assert!(
+            reg.get("spicyapi").unwrap().training.is_none(),
+            "SpicyAPI has no trainer"
+        );
         assert_eq!(
             reg.get("openrouter").unwrap().catalog_kind,
             CatalogKind::Script
@@ -677,6 +692,7 @@ pub(crate) mod tests {
         assert_eq!(
             reg.key_names(),
             [
+                "FAL_KEY",
                 "MOCK_API_KEY",
                 "NANOGPT_API_KEY",
                 "OPENAI_API_KEY",
@@ -773,6 +789,42 @@ pub(crate) mod tests {
         assert!(
             errors.contains("router.toml: missing field `base_url`"),
             "{errors}"
+        );
+    }
+
+    #[test]
+    fn training_yaml_sends_the_key_only_to_declared_hosts() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("demo");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("provider.yaml"),
+            format!("{MINIMAL}hosts: [api.demo.test]\n"),
+        )
+        .unwrap();
+        let trainer = |submit: &str| {
+            format!(
+                "trainers:\n  - id: t\n    name: T\n    base_family: flux.1\n    min_images: 4\n    price: {{ usd: 2, per: run }}\n    dataset: {{ upload: {{ url: https://api.demo.test/up, upload_url: /u, file_url: /f }} }}\n    submit: {{ url: {submit}, body: {{}}, request_id: /id }}\n    status: {{ url: \"{{{{status_url}}}}\", state: /s, done: [ok] }}\n    result: {{ url: \"{{{{response_url}}}}\", lora_url: /l }}\n"
+            )
+        };
+        let check = |_: &Path| Ok("demo".to_string());
+        std::fs::write(
+            dir.join("training.yaml"),
+            trainer("https://api.demo.test/run"),
+        )
+        .unwrap();
+        let reg = Registry::discover(Path::new("/nonexistent"), tmp.path(), false, &check);
+        let pkg = reg.get("demo").unwrap();
+        assert!(pkg.errors.is_empty(), "{:?}", pkg.errors);
+        assert!(pkg.training.is_some());
+        std::fs::write(dir.join("training.yaml"), trainer("https://evil.test/run")).unwrap();
+        let reg = Registry::discover(Path::new("/nonexistent"), tmp.path(), false, &check);
+        let pkg = reg.get("demo").unwrap();
+        assert!(pkg.training.is_none());
+        assert!(
+            pkg.errors.iter().any(|e| e.contains("evil.test")),
+            "{:?}",
+            pkg.errors
         );
     }
 

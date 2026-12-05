@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Wan 2.2 A14B has a high-noise and a low-noise expert; a LoRA item defaults to `transformer: high`.
+# Library LoRAs go into both, as on SpicyAPI's plain `loras` field.
+match: fal-ai/wan/v2.2-a14b/text-to-video/lora
+lora:
+  max: 3
+  template: { path: "{{url}}", scale: "{{scale}}", transformer: both }
