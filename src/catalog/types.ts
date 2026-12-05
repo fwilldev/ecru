@@ -1,6 +1,7 @@
 /** Unified catalog model (handover sections B and E). The UI builds controls from it and derives the job `input`. */
 
-export type Task = "t2i" | "i2i" | "edit" | "t2v" | "i2v" | "v2v" | "lipsync" | "upscale";
+export type Task =
+  "t2i" | "i2i" | "edit" | "t2v" | "i2v" | "r2v" | "v2v" | "extend" | "lipsync" | "upscale";
 
 export type Modality = "image" | "video" | "audio";
 
@@ -9,10 +10,25 @@ export type ContentLevel = "filtered" | "permissive" | "explicit";
 
 export type ImageRole = "first" | "last" | "reference" | "style";
 
+/** One input field that takes media. Models often have several (start frame, end frame, references). */
+export interface MediaSlot {
+  field: string;
+  max: number;
+  /** Role per position (images only); missing positions are references. */
+  roles?: ImageRole[];
+  /** The field is an array even when `max` is 1. */
+  list?: boolean;
+  required?: boolean;
+  /** Shape of one item when the provider wraps the URL, with `{{url}}` and `{{role}}` placeholders. */
+  item?: unknown;
+  /** Provider value for `{{role}}`, e.g. `{ first: "first_frame" }`. */
+  roleValues?: Partial<Record<ImageRole, string>>;
+}
+
 export interface MediaSlots {
-  images?: { field: string; max: number; roles?: ImageRole[] };
-  videos?: { field: string; max: number };
-  audio?: { field: string; max: number };
+  images?: MediaSlot[];
+  videos?: MediaSlot[];
+  audio?: MediaSlot[];
   mask?: { field: string };
 }
 
@@ -31,7 +47,8 @@ export type ControlKind = Control["kind"];
 
 /** Any schema field the heuristics could not map; rendered under "Advanced". */
 export interface InputSpec {
-  type: "string" | "number" | "integer" | "boolean";
+  /** `json`: arrays and objects, edited as JSON text. */
+  type: "string" | "number" | "integer" | "boolean" | "json";
   title?: string;
   description?: string;
   default?: string | number | boolean;
@@ -50,10 +67,25 @@ export interface LoraSupport {
   baseFamilies: string[];
 }
 
+export type PriceUnit = "image" | "second" | "request";
+
 export interface PriceHint {
-  unit: "image" | "second" | "request";
+  unit: PriceUnit;
   usd: number;
   offerId?: string;
+}
+
+/** Price table from the provider's catalog; `estimateCost` picks the tier matching the input. */
+export interface Pricing {
+  tiers: { variant: Record<string, string>; unit: PriceUnit; usd: number }[];
+  /** Input fields that select the tier. */
+  variantFields: string[];
+  /** Input field the unit price is multiplied by (e.g. `duration_seconds`). */
+  quantityField?: string;
+  /** Schema defaults of the variant and quantity fields, for inputs that omit them. */
+  defaults: Record<string, string | number | boolean>;
+  /** A price-affecting field is not covered by the table: estimates are lower bounds; quote for the exact price. */
+  floor: boolean;
 }
 
 export interface CatalogModel {
@@ -72,4 +104,14 @@ export interface CatalogModel {
   lora?: LoraSupport;
   content: ContentLevel;
   priceHint?: PriceHint;
+  pricing?: Pricing;
+  /** Input field of the prompt; `null` when the model takes none (e.g. upscalers). Missing = `prompt`. */
+  promptField?: string | null;
+  /** Boolean schema switch of the provider's safety filter; turned off, a request counts as permissive. */
+  safetyField?: string;
+  description?: string;
+  /** Required input fields from the schema. */
+  required?: string[];
+  /** Conditional schema keywords (`if`/`then`/`else`/`allOf`/`oneOf`/`anyOf`), passed through unchanged. */
+  conditions?: Record<string, unknown>;
 }

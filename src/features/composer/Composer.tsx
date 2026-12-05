@@ -107,13 +107,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
     });
   })();
 
-  const duration = model?.controls.find((x) => x.kind === "duration");
-  const estimate = model
-    ? estimateCost(model, {
-        count: c.count,
-        duration: duration ? Number(c.values[duration.field]) : undefined,
-      })
-    : null;
+  const estimate = model ? estimateCost(model, c.values, c.count) : null;
   const filled = slots.filter((_, i) => c.slots[i]).length;
 
   const runAi = (kind: "enhance" | "describe" | "shots") => {

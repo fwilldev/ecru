@@ -103,17 +103,17 @@ describe("controls to input", () => {
 
 describe("cost estimate", () => {
   it("multiplies per-second prices by duration and count", () => {
-    const e = estimateCost(offer("spicyapi:wan-2.5"), { count: 2, duration: 5 });
-    expect(e).toEqual({ units: 10, unitUsd: 0.05, totalUsd: 0.5, unit: "second" });
+    const e = estimateCost(offer("spicyapi:wan-2.5"), { duration: 5 }, 2);
+    expect(e).toEqual({ units: 10, unitUsd: 0.05, totalUsd: 0.5, unit: "second", floor: false });
   });
 
   it("prices images per image and avoids float noise", () => {
-    expect(estimateCost(offer("spicyapi:seedream-4"), { count: 3 })?.totalUsd).toBe(0.09);
-    expect(estimateCost(offer("nanogpt:flux-kontext/pro"), { count: 3 })?.totalUsd).toBe(0.135);
+    expect(estimateCost(offer("spicyapi:seedream-4"), {}, 3)?.totalUsd).toBe(0.09);
+    expect(estimateCost(offer("nanogpt:flux-kontext/pro"), {}, 3)?.totalUsd).toBe(0.135);
   });
 
   it("returns null without a price hint", () => {
     const rest = { ...offer("spicyapi:seedream-4"), priceHint: undefined };
-    expect(estimateCost(rest, { count: 1 })).toBeNull();
+    expect(estimateCost(rest, {})).toBeNull();
   });
 });

@@ -360,7 +360,9 @@
     "edit": "Edit",
     "t2v": "T2V",
     "i2v": "I2V",
+    "r2v": "R2V",
     "v2v": "V2V",
+    "extend": "Extend",
     "lipsync": "Lipsync",
     "upscale": "Upscale"
   },

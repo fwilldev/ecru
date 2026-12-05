@@ -57,14 +57,15 @@ interface State {
 export function slotsOf(m: CatalogModel | undefined, task: Task): Slot[] {
   if (!m || task === "t2i" || task === "t2v") return [];
   const out: Slot[] = [];
-  const img = m.media.images;
-  if (img && task !== "v2v") {
-    const roles = img.roles ?? ["reference"];
-    for (let i = 0; i < img.max; i++) out.push({ role: roles[i] ?? "reference", field: img.field });
-  }
-  const vid = m.media.videos;
-  if (vid && task === "v2v")
-    for (let i = 0; i < vid.max; i++) out.push({ role: "video", field: vid.field });
+  if (task !== "v2v")
+    for (const img of m.media.images ?? []) {
+      const roles = img.roles ?? ["reference"];
+      for (let i = 0; i < img.max; i++)
+        out.push({ role: roles[i] ?? "reference", field: img.field });
+    }
+  if (task === "v2v")
+    for (const vid of m.media.videos ?? [])
+      for (let i = 0; i < vid.max; i++) out.push({ role: "video", field: vid.field });
   return out;
 }
 
@@ -338,7 +339,7 @@ export const actions = {
       if (id && findAsset(id))
         refs.push({ assetId: id, role: s.role === "video" ? "reference" : s.role, field: s.field });
     });
-    const videoField = model.media.videos?.field;
+    const videoFields = (model.media.videos ?? []).map((v) => v.field);
     const first = findAsset(refs[0]?.assetId ?? null);
     const rnd = rng(Date.now());
     const created: Asset[] = [];
@@ -351,8 +352,8 @@ export const actions = {
           values: c.values,
           camera: c.camera,
           snippets: [c.filter, c.style].filter((x): x is string => !!x),
-          images: refs.filter((r) => r.field !== videoField),
-          videos: refs.filter((r) => r.field === videoField).map((r) => r.assetId),
+          images: refs.filter((r) => !videoFields.includes(r.field)),
+          videos: refs.filter((r) => videoFields.includes(r.field)).map((r) => r.assetId),
           loras: c.loras.map((l) => ({ ref: l.ref, scale: l.scale })),
         },
         refs,
@@ -476,7 +477,9 @@ export const actions = {
         videos: [],
         loras: [],
       },
-      refs: [{ assetId: a.id, role: "reference", field: model.media.images?.field ?? "image_url" }],
+      refs: [
+        { assetId: a.id, role: "reference", field: model.media.images?.[0]?.field ?? "image_url" },
+      ],
       theme: a.theme,
       ratio: a.ratio,
       createdAt: Date.now(),

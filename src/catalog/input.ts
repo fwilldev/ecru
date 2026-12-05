@@ -1,4 +1,4 @@
-import type { CatalogModel, Control, ImageRole } from "./types";
+import type { CatalogModel, Control, ImageRole, MediaSlot } from "./types";
 
 export type Values = Record<string, string | number | boolean | undefined>;
 
@@ -10,7 +10,8 @@ export interface ComposeRequest {
   camera?: string;
   /** Filter and style preset ids, appended as router snippets. */
   snippets: string[];
-  images: { assetId: string; role: ImageRole }[];
+  /** `field` picks the slot; without it the first slot offering the role (or the first slot) is used. */
+  images: { assetId: string; role: ImageRole; field?: string }[];
   videos: string[];
   loras: { ref: string; scale: number }[];
 }
@@ -38,7 +39,41 @@ export function defaultValues(model: CatalogModel): Values {
   return v;
 }
 
-const many = (list: string[], max: number) => (max === 1 ? list[0] : list);
+/** Fills the slot's item template (`{{url}}`, `{{role}}`) or returns the bare reference. */
+function itemOf(slot: MediaSlot, ref: string, role?: ImageRole): unknown {
+  if (slot.item === undefined) return ref;
+  const roleValue = role ? (slot.roleValues?.[role] ?? role) : "";
+  const fill = (v: unknown): unknown =>
+    typeof v === "string"
+      ? v.replace("{{url}}", ref).replace("{{role}}", roleValue)
+      : Array.isArray(v)
+        ? v.map(fill)
+        : v && typeof v === "object"
+          ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)]))
+          : v;
+  return fill(slot.item);
+}
+
+function putMedia(
+  input: Record<string, unknown>,
+  slots: MediaSlot[] | undefined,
+  refs: { ref: string; role?: ImageRole; field?: string }[],
+) {
+  const grouped = new Map<MediaSlot, unknown[]>();
+  for (const r of refs) {
+    const slot =
+      slots?.find((s) => s.field === r.field) ??
+      (r.field
+        ? undefined
+        : (slots?.find((s) => r.role && s.roles?.includes(r.role)) ?? slots?.[0]));
+    if (!slot) continue;
+    const list = grouped.get(slot) ?? [];
+    if (list.length < slot.max) list.push(itemOf(slot, r.ref, r.role));
+    grouped.set(slot, list);
+  }
+  for (const [slot, list] of grouped)
+    input[slot.field] = slot.list || slot.max > 1 ? list : list[0];
+}
 
 /** Builds the `input` object for `POST /v1/jobs` from the generic composer state. */
 export function buildInput(model: CatalogModel, req: ComposeRequest): Record<string, unknown> {
@@ -47,7 +82,8 @@ export function buildInput(model: CatalogModel, req: ComposeRequest): Record<str
   const parts = [req.prompt.trim()];
   if (req.camera && camera && !camera.field) parts.push(snippetRef(req.camera));
   parts.push(...req.snippets.map(snippetRef));
-  input.prompt = parts.filter(Boolean).join(" ");
+  const promptField = model.promptField === undefined ? "prompt" : model.promptField;
+  if (promptField) input[promptField] = parts.filter(Boolean).join(" ");
 
   for (const c of model.controls) {
     if (!c.field) continue;
@@ -59,19 +95,24 @@ export function buildInput(model: CatalogModel, req: ComposeRequest): Record<str
   for (const [field, spec] of Object.entries(model.extra)) {
     const v = req.values[field];
     if (v === undefined || v === "") continue;
-    input[field] = spec.type === "number" || spec.type === "integer" ? Number(v) : v;
+    input[field] =
+      spec.type === "number" || spec.type === "integer"
+        ? Number(v)
+        : spec.type === "json" && typeof v === "string"
+          ? JSON.parse(v)
+          : v;
   }
 
-  const { images, videos } = model.media;
-  if (images && req.images.length) {
-    input[images.field] = many(
-      req.images.slice(0, images.max).map((i) => assetRef(i.assetId)),
-      images.max,
-    );
-  }
-  if (videos && req.videos.length) {
-    input[videos.field] = many(req.videos.slice(0, videos.max).map(assetRef), videos.max);
-  }
+  putMedia(
+    input,
+    model.media.images,
+    req.images.map((i) => ({ ref: assetRef(i.assetId), role: i.role, field: i.field })),
+  );
+  putMedia(
+    input,
+    model.media.videos,
+    req.videos.map((id) => ({ ref: assetRef(id) })),
+  );
 
   const lora = model.lora;
   if (lora && req.loras.length) {

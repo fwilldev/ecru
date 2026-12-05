@@ -58,7 +58,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
         sequential_image_generation: { type: "string", enum: ["disabled", "auto"] },
         watermark: { type: "boolean", default: false },
       },
-      media: { images: { field: "image_urls", max: 4, roles: ["reference", "style"] } },
+      media: { images: [{ field: "image_urls", max: 4, roles: ["reference", "style"] }] },
     },
     [
       ["spicyapi", "seedream-4", "permissive", img(0.03)],
@@ -93,7 +93,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
       tasks: ["edit", "i2i"],
       controls: [aspect(["1:1", "16:9", "9:16", "3:4"]), seed],
       extra: { guidance_scale: { type: "number", minimum: 1, maximum: 10, default: 3.5 } },
-      media: { images: { field: "image_url", max: 1, roles: ["reference"] } },
+      media: { images: [{ field: "image_url", max: 1, roles: ["reference"] }] },
     },
     [
       ["spicyapi", "flux-kontext-pro", "permissive", img(0.04)],
@@ -111,7 +111,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
         num_inference_steps: { type: "integer", minimum: 4, maximum: 12, default: 8 },
         enable_safety_checker: { type: "boolean", default: false },
       },
-      media: { images: { field: "image_url", max: 1, roles: ["reference"] } },
+      media: { images: [{ field: "image_url", max: 1, roles: ["reference"] }] },
       lora: {
         field: "loras",
         max: 3,
@@ -130,7 +130,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
       tasks: ["upscale"],
       controls: [{ kind: "resolution", field: "scale", options: ["2x", "4x"], default: "2x" }],
       extra: { creativity: { type: "number", minimum: 0, maximum: 1, default: 0.35 } },
-      media: { images: { field: "image_url", max: 1, roles: ["reference"] } },
+      media: { images: [{ field: "image_url", max: 1, roles: ["reference"] }] },
     },
     [["spicyapi", "clarity-upscaler", "filtered", img(0.02)]],
   ),
@@ -147,7 +147,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
         { kind: "camera", field: "camera_control", presets: CAMERA_PRESETS },
       ],
       extra: { cfg_scale: { type: "number", minimum: 0, maximum: 1, default: 0.5 } },
-      media: { images: { field: "start_image", max: 1, roles: ["first"] } },
+      media: { images: [{ field: "start_image", max: 1, roles: ["first"] }] },
     },
     [
       ["spicyapi", "kling-2.5-turbo-pro", "permissive", sec(0.07)],
@@ -180,8 +180,8 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
         sample_steps: { type: "integer", minimum: 10, maximum: 50, default: 30 },
       },
       media: {
-        images: { field: "images", max: 4, roles: ["first", "last", "reference", "style"] },
-        videos: { field: "video_url", max: 1 },
+        images: [{ field: "images", max: 4, roles: ["first", "last", "reference", "style"] }],
+        videos: [{ field: "video_url", max: 1 }],
       },
     },
     [
@@ -221,7 +221,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
         { kind: "camera", presets: CAMERA_PRESETS },
       ],
       extra: { camera_fixed: { type: "boolean", default: false } },
-      media: { images: { field: "image", max: 2, roles: ["first", "last"] } },
+      media: { images: [{ field: "image", max: 2, roles: ["first", "last"] }] },
     },
     [
       ["spicyapi", "seedance-1-pro-spicy", "explicit", sec(0.045)],
@@ -239,7 +239,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
         { kind: "duration", field: "duration", min: 6, max: 10, options: [6, 10] },
       ],
       extra: { prompt_optimizer: { type: "boolean", default: true } },
-      media: { images: { field: "first_frame_image", max: 1, roles: ["first"] } },
+      media: { images: [{ field: "first_frame_image", max: 1, roles: ["first"] }] },
     },
     [["openrouter", "minimax/hailuo-02", "filtered", sec(0.045)]],
   ),

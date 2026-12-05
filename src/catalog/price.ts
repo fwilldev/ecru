@@ -1,25 +1,58 @@
-import type { CatalogModel } from "./types";
+import type { CatalogModel, PriceUnit } from "./types";
 
 export interface Estimate {
   /** Billed units: images, seconds or requests. */
   units: number;
   unitUsd: number;
   totalUsd: number;
-  unit: "image" | "second" | "request";
+  unit: PriceUnit;
+  /** Extra charges the price table does not show may apply: the real price can be higher. */
+  floor: boolean;
 }
 
-/** Cost before starting, from the model's price hint. Null when the provider publishes no price. */
+/** Round to a tenth of a cent so 3 × $0.035 shows as $0.105, not 0.10500000000000001. */
+const round = (v: number) => Math.round(v * 1000) / 1000;
+
+/**
+ * Cost before starting, for `estimated_cost_usd` on `POST /v1/jobs` (the router does not know
+ * provider quotes). Picks the price tier matching `input` (variant fields, schema defaults for the
+ * ones it omits) and multiplies by the quantity field; without a price table the price hint is
+ * used, per second with the duration control. Null when nothing is published or no tier matches.
+ */
 export function estimateCost(
   model: CatalogModel,
-  { count, duration }: { count: number; duration?: number },
+  input: Record<string, unknown>,
+  count = 1,
 ): Estimate | null {
+  const p = model.pricing;
+  if (p) {
+    const value = (k: string) => String(input[k] ?? p.defaults[k] ?? "");
+    const tier = p.tiers.find((t) => Object.entries(t.variant).every(([k, v]) => value(k) === v));
+    if (!tier) return null;
+    const qty = p.quantityField
+      ? Number(input[p.quantityField] ?? p.defaults[p.quantityField] ?? 1)
+      : 1;
+    const units = count * (Number.isFinite(qty) ? qty : 1);
+    return {
+      units,
+      unitUsd: tier.usd,
+      totalUsd: round(units * tier.usd),
+      unit: tier.unit,
+      floor: p.floor,
+    };
+  }
   const hint = model.priceHint;
   if (!hint) return null;
-  const per = hint.unit === "second" ? (duration ?? 0) : 1;
+  const duration = model.controls.find((c) => c.kind === "duration");
+  const per = hint.unit === "second" ? Number(duration ? (input[duration.field] ?? 0) : 0) : 1;
   const units = count * per;
-  // Round to a tenth of a cent so 3 × $0.035 shows as $0.105, not 0.10500000000000001.
-  const totalUsd = Math.round(units * hint.usd * 1000) / 1000;
-  return { units, unitUsd: hint.usd, totalUsd, unit: hint.unit };
+  return {
+    units,
+    unitUsd: hint.usd,
+    totalUsd: round(units * hint.usd),
+    unit: hint.unit,
+    floor: false,
+  };
 }
 
 const usd2 = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" });

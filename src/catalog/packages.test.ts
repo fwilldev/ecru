@@ -1,0 +1,251 @@
+import { describe, expect, it } from "vitest";
+import openrouter, { videoEntry } from "../../providers/openrouter/catalog";
+import { buildInput, defaultValues, type ComposeRequest } from "./input";
+import { estimateCost } from "./price";
+import {
+  contentLevel,
+  toCatalogModel,
+  toCatalogModels,
+  type CatalogEntry,
+  type Override,
+} from "./schema";
+import { scriptSources, type AuthFetch } from "./source";
+import type { CatalogModel } from "./types";
+
+/** Rust's loader output per declarative package (src-tauri/src/catalog.rs snapshot test). */
+const extracted = import.meta.glob<{ entries: CatalogEntry[]; overrides: Override[] }>(
+  "../../providers/*/fixtures/catalog.entries.json",
+  { eager: true, import: "default" },
+);
+const raw = import.meta.glob<unknown>("../../providers/*/fixtures/raw/*.json", {
+  eager: true,
+  import: "default",
+});
+const idOf = (path: string) => path.split("/")[3] ?? path;
+
+const models: Record<string, CatalogModel[]> = Object.fromEntries(
+  Object.entries(extracted).map(([path, { entries, overrides }]) => [
+    idOf(path),
+    toCatalogModels(idOf(path), entries, overrides),
+  ]),
+);
+
+/** Serves the package's raw fixtures by the last URL path segments (`images/models` → images-models.json). */
+const fixtureFetch =
+  (id: string): AuthFetch =>
+  async (url) => {
+    const name = new URL(url).pathname.split("/").slice(-2).join("-");
+    const body = raw[`../../providers/${id}/fixtures/raw/${name}.json`];
+    return body ? { status: 200, body: JSON.stringify(body) } : { status: 404, body: "" };
+  };
+
+const req = (r: Partial<ComposeRequest>): ComposeRequest => ({
+  prompt: "",
+  values: {},
+  snippets: [],
+  images: [],
+  videos: [],
+  loras: [],
+  ...r,
+});
+
+const find = (list: CatalogModel[] | undefined, id: string) => {
+  const m = list?.find((x) => x.model === id);
+  if (!m) throw new Error(`${id} missing`);
+  return m;
+};
+
+describe("schema → CatalogModel snapshots (real fixtures per package)", () => {
+  it("covers every declarative package", () => {
+    expect(Object.keys(models).sort()).toEqual(["mock", "spicyapi"]);
+  });
+
+  for (const id of Object.keys(models)) {
+    it(id, async () => {
+      await expect(JSON.stringify(models[id], null, 2) + "\n").toMatchFileSnapshot(
+        `./__snapshots__/${id}.models.json`,
+      );
+    });
+  }
+
+  it("openrouter (catalog.ts)", async () => {
+    const entries = await openrouter.load({
+      authFetch: fixtureFetch("openrouter"),
+      keyAvailable: false,
+    });
+    models.openrouter = toCatalogModels("openrouter", entries);
+    expect(models.openrouter.length).toBe(97);
+    await expect(JSON.stringify(models.openrouter, null, 2) + "\n").toMatchFileSnapshot(
+      "./__snapshots__/openrouter.models.json",
+    );
+  });
+});
+
+describe("SpicyAPI translation", () => {
+  const spicy = models.spicyapi;
+
+  it("drops text models and keeps the schema's order, prompt and media slots", () => {
+    expect(spicy?.some((m) => m.model.includes("decision"))).toBe(false);
+    const pix = find(spicy, "pixverse/v6/image-to-video");
+    expect(pix.tasks).toEqual(["i2v"]);
+    expect(pix.promptField).toBe("prompt");
+    expect(pix.media.images).toEqual([
+      { field: "image_url", max: 1, required: true, roles: ["first"] },
+      { field: "last_image_url", max: 1, roles: ["last"] },
+    ]);
+    expect(pix.controls.map((c) => c.kind)).toEqual(["resolution", "duration", "audio", "seed"]);
+    expect(pix.controls.find((c) => c.kind === "duration")).toEqual({
+      kind: "duration",
+      field: "duration_seconds",
+      min: 1,
+      max: 15,
+      step: 1,
+    });
+    expect(Object.keys(pix.extra)).toEqual(["shot_type"]);
+  });
+
+  it("prices from the variant table and the quantity field", () => {
+    const pix = find(spicy, "pixverse/v6/image-to-video");
+    expect(pix.priceHint).toEqual({ unit: "second", usd: 0.0222 });
+    expect(estimateCost(pix, {})).toMatchObject({ units: 5, unitUsd: 0.04, totalUsd: 0.2 });
+    expect(
+      estimateCost(pix, { resolution: "1080p", generate_audio: true, duration_seconds: 10 }, 2),
+    ).toEqual({ units: 20, unitUsd: 0.1022, totalUsd: 2.044, unit: "second", floor: false });
+    const gpt = find(spicy, "openai/gpt-image-2/text-to-image");
+    expect(
+      estimateCost(gpt, { quality: "low", resolution: "1k", aspect_ratio: "16:9" })?.unitUsd,
+    ).toBe(0.00304);
+  });
+
+  it("marks estimates as floor when a price-affecting field is outside the table", () => {
+    const floors = (spicy ?? []).filter((m) => m.pricing?.floor).map((m) => m.model);
+    expect(floors.length).toBeGreaterThan(0);
+    for (const id of floors) expect(estimateCost(find(spicy, id), {})?.floor ?? true).toBe(true);
+  });
+
+  it("rates content per provider label and spicy markers", () => {
+    const level = (id: string) => find(spicy, id).content;
+    expect(level("alibaba/wan-3.0-spicy/image-to-video")).toBe("explicit");
+    expect(level("alibaba/qwen-image-spicy-edit/edit")).toBe("explicit");
+    expect(level("spicyapi/face-swap-pro-v1/edit")).toBe("permissive"); // publisher name is not a marker
+    expect(level("openai/gpt-image-2/text-to-image")).toBe("filtered");
+    expect(level("meshy/relief/image-to-3d")).toBe("filtered"); // unspecified → default
+  });
+
+  it("detects LoRA fields and applies the package override", () => {
+    const klein = find(spicy, "black-forest-labs/flux-3-klein-base-lora/edit");
+    expect(klein.lora).toMatchObject({ field: "loras", max: 3, baseFamilies: ["flux.3-klein"] });
+    const h3 = find(spicy, "minimax/h3-singularity-lora/image-to-video");
+    expect(h3.lora).toEqual({
+      field: "loras",
+      max: 3,
+      itemShape: "custom",
+      template: { path: "{{url}}", scale: "{{scale}}" },
+      source: ["url"],
+      baseFamilies: ["minimax/h3-singularity-lora"],
+    });
+    expect(
+      buildInput(klein, req({ prompt: "x", loras: [{ ref: "spicy://f/1", scale: 0.7 }] })).loras,
+    ).toEqual([{ path: "spicy://f/1", scale: 0.7 }]);
+  });
+
+  it("passes conditional keywords through", () => {
+    const withRules = (spicy ?? []).filter((m) => m.conditions);
+    expect(withRules.length).toBeGreaterThan(0);
+  });
+});
+
+describe("OpenRouter catalog.ts", () => {
+  it("is discovered by folder, not by a list", () => {
+    expect(Object.keys(scriptSources)).toEqual(["openrouter"]);
+  });
+
+  it("prefixes ids so the router's built-in routes pick the endpoint", () => {
+    const or = models.openrouter ?? [];
+    expect(or.every((m) => m.model.startsWith(`${m.modality}:`))).toBe(true);
+  });
+
+  it("wraps references and frames the way the API expects", () => {
+    const veo = find(models.openrouter, "video:google/veo-3.1");
+    const input = buildInput(
+      veo,
+      req({
+        prompt: "fox",
+        images: [
+          { assetId: "a1", role: "first" },
+          { assetId: "a2", role: "last" },
+        ],
+      }),
+    );
+    expect(input.frame_images).toEqual([
+      { type: "image_url", image_url: { url: "{{asset:a1}}" }, frame_type: "first_frame" },
+      { type: "image_url", image_url: { url: "{{asset:a2}}" }, frame_type: "last_frame" },
+    ]);
+    const gpt = find(models.openrouter, "image:openai/gpt-image-2");
+    expect(gpt.tasks).toEqual(["t2i", "edit"]);
+    expect(
+      buildInput(gpt, req({ prompt: "x", images: [{ assetId: "a1", role: "reference" }] }))
+        .input_references,
+    ).toEqual([{ type: "image_url", image_url: { url: "{{asset:a1}}" } }]);
+  });
+
+  it("prices per-second SKUs, specific ones first, as a floor", () => {
+    const entry = videoEntry({
+      id: "google/veo-3.1",
+      name: "Veo",
+      supported_resolutions: ["720p", "4K"],
+      supported_durations: [4, 8],
+      generate_audio: true,
+      pricing_skus: {
+        duration_seconds_with_audio: "0.40",
+        duration_seconds_with_audio_4k: "0.60",
+        duration_seconds_without_audio: "0.20",
+      },
+    });
+    const veo = toCatalogModel("openrouter", entry);
+    if (!veo) throw new Error("no model");
+    const cost = (input: Record<string, unknown>) => estimateCost(veo, input)?.totalUsd;
+    expect(cost({ resolution: "4K", generate_audio: true, duration: 8 })).toBe(4.8);
+    expect(cost({ resolution: "720p", generate_audio: true, duration: 8 })).toBe(3.2);
+    expect(cost({ resolution: "720p", generate_audio: false, duration: 4 })).toBe(0.8);
+    expect(estimateCost(veo, { duration: 4 })).toBeNull(); // generate_audio unknown and no default
+    expect(veo.pricing?.floor).toBe(true);
+  });
+});
+
+describe("mock provider", () => {
+  it("builds exactly the input the Rust end-to-end test submits", () => {
+    const still = find(models.mock, "mock/still-fast");
+    const input = buildInput(
+      still,
+      req({ prompt: "a red paper lantern", values: defaultValues(still) }),
+    );
+    expect(input).toEqual(raw["../../providers/mock/fixtures/raw/e2e-input.json"]);
+  });
+
+  it("rates the uncensored mock model explicit by its id", () => {
+    expect(find(models.mock, "mock/still-uncensored").content).toBe("explicit");
+  });
+});
+
+describe("content level priority", () => {
+  const entry: CatalogEntry = { id: "a/b", name: "B", modality: "image", tasks: [] };
+  it("override > provider marking > provider label > filtered", () => {
+    expect(contentLevel(entry)).toBe("filtered");
+    expect(contentLevel({ ...entry, content: "permissive" })).toBe("permissive");
+    expect(contentLevel({ ...entry, content: "permissive", tags: ["NSFW"] })).toBe("explicit");
+    expect(contentLevel({ ...entry, name: "B Uncensored" })).toBe("explicit");
+    expect(contentLevel({ ...entry, explicit: true }, "filtered")).toBe("filtered");
+  });
+
+  it("records a safety switch for request-level ratings", () => {
+    const m = toCatalogModel("x", {
+      ...entry,
+      schema: {
+        properties: { prompt: { type: "string" }, enable_safety_checker: { type: "boolean" } },
+      },
+    });
+    expect(m?.safetyField).toBe("enable_safety_checker");
+    expect(m?.content).toBe("filtered");
+  });
+});

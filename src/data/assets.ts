@@ -372,7 +372,7 @@ export function sampleAssets(
     }
 
     const refs: AssetRef[] = [];
-    const slots = model.media;
+    const slots = { images: model.media.images?.[0], videos: model.media.videos?.[0] };
     if (parent && task === "v2v" && slots.videos) {
       refs.push({ assetId: parent.id, role: "reference", field: slots.videos.field });
     } else if (parent && slots.images) {
