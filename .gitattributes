@@ -1,3 +1,4 @@
 # Fixtures and snapshots are compared byte for byte on every OS (Windows checkouts included).
 providers/*/fixtures/** text eol=lf
 src/catalog/__snapshots__/** text eol=lf
+scripts/lib/fixtures/** -text
