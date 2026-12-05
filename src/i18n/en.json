@@ -752,7 +752,8 @@
       "family": "Needs a {{families}} base model; this LoRA is {{family}}",
       "upload": "This provider takes LoRAs only as links; add a download link to the LoRA",
       "provider": "Stored at {{provider}}; pick a model there",
-      "noRef": "This model takes only LoRAs stored at its provider"
+      "noRef": "This model takes only LoRAs stored at its provider",
+      "server": "Not on the ComfyUI server: put {{file}} into ComfyUI/models/loras, or set the LoRA folder in Settings › Local"
     }
   },
   "jobs": {

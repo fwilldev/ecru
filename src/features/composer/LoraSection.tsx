@@ -4,7 +4,13 @@ import type { CatalogModel } from "../../catalog/types";
 import { IconButton, Popover, Section, Slider, Switch, Tooltip, cx } from "../../components";
 import type { Lora } from "../../core";
 import { actions, lorasOf, useStudio } from "../../data/store";
-import { loraProblem, pickable, scaleRange, type LoraProblem } from "../../loras/loras";
+import {
+  loraFileName,
+  loraProblem,
+  pickable,
+  scaleRange,
+  type LoraProblem,
+} from "../../loras/loras";
 import { navigate } from "../../shell/routes";
 import { thumbOf } from "../references/common";
 
@@ -27,6 +33,7 @@ export function useProblemText() {
       family: lora.baseFamily,
       families: model.lora?.baseFamilies.join(", ") ?? "",
       provider: lora.provider ?? "",
+      file: loraFileName(lora),
     });
 }
 

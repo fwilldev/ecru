@@ -1,5 +1,6 @@
 import { cameraValue } from "../presets/presets";
 import type { CatalogModel, Control, ImageRole, MediaSlot } from "./types";
+import { renderWorkflow } from "./workflow";
 
 export type Values = Record<string, string | number | boolean | undefined>;
 
@@ -128,5 +129,5 @@ export function buildInput(model: CatalogModel, req: ComposeRequest): Record<str
       );
     });
   }
-  return input;
+  return model.workflow ? renderWorkflow(model.workflow, input) : input;
 }

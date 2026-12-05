@@ -1181,15 +1181,15 @@
           "4": {
             "class_type": "CheckpointLoaderSimple",
             "inputs": {
-              "ckpt_name": "v1-5-pruned-emaonly-fp16.safetensors"
+              "ckpt_name": "sd_xl_base_1.0.safetensors"
             }
           },
           "5": {
             "class_type": "EmptyLatentImage",
             "inputs": {
               "batch_size": 1,
-              "height": 512,
-              "width": 512
+              "height": 1024,
+              "width": 1024
             }
           },
           "6": {

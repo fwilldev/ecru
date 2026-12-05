@@ -1,11 +1,19 @@
 import type { CatalogModel, LoraSupport } from "../catalog/types";
 import type { Lora } from "../core";
+import { matchLoraFile } from "../catalog/workflow";
 
 /** What the Composer puts into the LoRA item; the core replaces it with what the provider takes. */
 export const loraRef = (id: string) => `{{lora:${id}}}`;
 
 /** Why a LoRA cannot be used with a model, or null when it fits. */
-export type LoraProblem = "family" | "upload" | "provider" | "noRef";
+export type LoraProblem = "family" | "upload" | "provider" | "noRef" | "server";
+
+/** The file name a library LoRA has (or would have) on a ComfyUI server. */
+export function loraFileName(lora: Lora): string {
+  if (lora.fileName) return lora.fileName;
+  const last = lora.url?.split(/[?#]/)[0]?.split("/").pop();
+  return last ? decodeURIComponent(last) : `${lora.name}.safetensors`;
+}
 
 /**
  * Compatibility of a library LoRA with a model's `LoraSupport`, checked before the job (handover E:
@@ -18,6 +26,12 @@ export function loraProblem(lora: Lora, model: CatalogModel): LoraProblem | null
   const fam = lora.baseFamily.trim().toLowerCase();
   if (fam && s.baseFamilies.length && !s.baseFamilies.some((f) => f.toLowerCase() === fam))
     return "family";
+  if (s.source.includes("server_file")) {
+    if (lora.sourceKind === "providerRef")
+      return lora.provider === model.provider ? null : "provider";
+    if (matchLoraFile(model.workflow?.loraFiles ?? [], loraFileName(lora))) return null;
+    return lora.sourceKind === "localFile" && model.workflow?.loraCopy ? null : "server";
+  }
   if (s.itemShape === "id_scale" || (s.source.length === 1 && s.source[0] === "provider_id"))
     return lora.sourceKind === "providerRef" && lora.provider === model.provider ? null : "noRef";
   if (lora.sourceKind === "providerRef")

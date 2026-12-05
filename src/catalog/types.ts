@@ -1,4 +1,5 @@
 /** Unified catalog model (handover sections B and E). The UI builds controls from it and derives the job `input`. */
+import type { Workflow } from "./workflow";
 
 export type Task =
   "t2i" | "i2i" | "edit" | "t2v" | "i2v" | "r2v" | "v2v" | "extend" | "lipsync" | "upscale";
@@ -63,8 +64,9 @@ export interface LoraSupport {
   itemShape: "url_scale" | "id_scale" | "custom";
   /** For "custom": e.g. { path: "{{url}}", scale: "{{scale}}" }. */
   template?: Record<string, string>;
-  /** What the provider takes: links, local files uploaded through the router, its own LoRA ids. */
-  source: ("url" | "provider_upload" | "provider_id")[];
+  /** What the provider takes: links, local files uploaded through the router, its own LoRA ids,
+   * file names on its own server (ComfyUI `models/loras`). */
+  source: ("url" | "provider_upload" | "provider_id" | "server_file")[];
   /** Base models whose LoRAs fit, e.g. ["flux.1"]; empty = unknown, every LoRA is offered with a hint. */
   baseFamilies: string[];
   /** Strength range from the schema (`scale`/`weight`/`strength` of one item). */
@@ -126,4 +128,6 @@ export interface CatalogModel {
   required?: string[];
   /** Conditional schema keywords (`if`/`then`/`else`/`allOf`/`oneOf`/`anyOf`), passed through unchanged. */
   conditions?: Record<string, unknown>;
+  /** ComfyUI template: the job input is this graph with the Composer's values (`renderWorkflow`). */
+  workflow?: Workflow;
 }

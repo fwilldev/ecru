@@ -340,14 +340,52 @@ fn property(name: &str, spec: &Value, graph: &Value, info: &Value) -> (Value, Op
     (Value::Object(p), missing)
 }
 
+/// Writes a field's default into its targets the way the frontend renders a value
+/// (`src/catalog/workflow.ts`): ratio → width and height, `scale`/`offset` for numbers.
+fn put_default(graph: &mut Value, spec: &Value, d: &Value) {
+    let tg: Vec<String> = targets(&spec["to"])
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    let values: Vec<Value> = match (spec["options"].as_object(), d.as_str()) {
+        (Some(opts), Some(k)) => match opts.get(k).and_then(Value::as_array) {
+            Some(wh) => wh.clone(),
+            None => return,
+        },
+        (Some(_), None) => return,
+        _ => {
+            let v = match (spec["scale"].as_f64(), d.as_f64()) {
+                (Some(scale), Some(n)) => {
+                    json!((n * scale + spec["offset"].as_f64().unwrap_or(0.0)).round() as i64)
+                }
+                _ => d.clone(),
+            };
+            vec![v; tg.len()]
+        }
+    };
+    for (t, v) in tg.iter().zip(values) {
+        if let Some((node, input)) = split_target(t)
+            && let Some(slot) = graph.get_mut(node).and_then(|n| n["inputs"].get_mut(input))
+        {
+            *slot = v;
+        }
+    }
+}
+
 /// One template as a catalog entry for the server described by `info`.
 pub fn entry(t: &Template, info: &Value) -> Entry {
     let def = &t.def;
     let mut props = serde_json::Map::new();
     let mut required = Vec::new();
     let mut missing_models = Vec::new();
+    // The graph carries the defaults the Composer shows, so a value the user leaves alone is one the
+    // server has (e.g. the first installed checkpoint instead of the template's example file).
+    let mut graph = t.graph.clone();
     for (name, spec) in def["inputs"].as_object().into_iter().flatten() {
         let (p, missing) = property(name, spec, &t.graph, info);
+        if let Some(d) = p.get("default") {
+            put_default(&mut graph, spec, d);
+        }
         props.insert(name.clone(), p);
         missing_models.extend(missing);
         if name == "prompt" {
@@ -430,7 +468,7 @@ pub fn entry(t: &Template, info: &Value) -> Entry {
         schema: Some(json!({ "type": "object", "properties": props, "required": required })),
         pricing: Some(json!([{ "unit": "per_request", "price": 0 }])),
         workflow: Some(json!({
-            "graph": t.graph,
+            "graph": graph,
             "inputs": def["inputs"],
             "media": def.get("media").cloned().unwrap_or(json!({})),
             "lora": lora,
@@ -1085,6 +1123,19 @@ mod tests {
                 .contains(&json!("characters/mock-face.safetensors"))
         );
         assert_eq!(e.pricing.as_ref().unwrap()[0]["price"], 0);
+        let g = &wf["graph"];
+        assert_eq!(g["5"]["inputs"]["width"], 512, "aspect default 1:1");
+        assert_eq!(
+            g["4"]["inputs"]["ckpt_name"],
+            "v1-5-pruned-emaonly-fp16.safetensors"
+        );
+        let flux = list.iter().find(|t| t.id == "flux-dev-t2i").unwrap();
+        let fg = entry(flux, &info).workflow.unwrap()["graph"].clone();
+        assert_eq!(fg["48"]["inputs"]["width"], 1024);
+        let wan = list.iter().find(|t| t.id == "wan22-5b-t2v").unwrap();
+        let wg = entry(wan, &info).workflow.unwrap()["graph"].clone();
+        assert_eq!(wg["55"]["inputs"]["length"], 73, "3 s × 24 fps + 1");
+        assert_eq!(wg["55"]["inputs"]["width"], 1280);
 
         // A server without the video nodes: the template names them, a missing model list too.
         let mut bare = info.clone();

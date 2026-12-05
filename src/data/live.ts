@@ -5,6 +5,7 @@
 import type { CatalogModel, ContentLevel, ImageRole, Task } from "../catalog/types";
 import { mediaUrl, type LibraryItem, type RouterJob } from "../core";
 import type { Asset, AssetRef, Ratio } from "./assets";
+import { readWorkflow } from "../catalog/workflow";
 
 const ROLES: ImageRole[] = ["first", "last", "reference", "style"];
 const SNIPPET = /\{\{snippet:([^}]+)\}\}/g;
@@ -52,7 +53,9 @@ export function toAsset(item: LibraryItem, catalog: CatalogModel[], project: str
     role: (ROLES as string[]).includes(r.role) ? (r.role as ImageRole) : "reference",
     field: r.slotField ?? "",
   }));
-  const input = job?.input ?? {};
+  // A ComfyUI job's input is the whole graph; the flat fields read back from it stand in for it.
+  const raw = job?.input ?? {};
+  const input = model?.workflow ? readWorkflow(model.workflow, raw) : raw;
   const promptField = model?.promptField === undefined ? "prompt" : model.promptField;
   const rawPrompt =
     (promptField && typeof input[promptField] === "string" ? input[promptField] : null) ??

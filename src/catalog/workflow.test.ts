@@ -1,0 +1,247 @@
+import { describe, expect, it } from "vitest";
+import snapshot from "../../providers/comfyui-local/fixtures/snapshots/entries.json";
+import type { Lora } from "../core";
+import { loraProblem } from "../loras/loras";
+import { buildInput, defaultValues, type ComposeRequest } from "./input";
+import { estimateCost } from "./price";
+import { toCatalogModels, type CatalogEntry } from "./schema";
+import type { CatalogModel } from "./types";
+import {
+  chainLoras,
+  readWorkflow,
+  renderWorkflow,
+  workflowFormat,
+  type Graph,
+  type Workflow,
+} from "./workflow";
+
+const models = toCatalogModels(
+  "comfyui-local",
+  snapshot.entries as unknown as CatalogEntry[],
+  [],
+  "permissive",
+);
+const model = (id: string): CatalogModel & { workflow: Workflow } => {
+  const m = models.find((x) => x.model === id);
+  if (!m?.workflow) throw new Error(`${id} missing`);
+  return m as CatalogModel & { workflow: Workflow };
+};
+const req = (r: Partial<ComposeRequest>): ComposeRequest => ({
+  prompt: "",
+  values: {},
+  snippets: [],
+  images: [],
+  videos: [],
+  loras: [],
+  ...r,
+});
+const fixed = () => 0.5;
+
+describe("ComfyUI templates in the catalog", () => {
+  it("become models with common controls, Advanced choices, a LoRA section and a 0 USD price", () => {
+    const sd = model("sd15-t2i");
+    expect(sd.controls.map((c) => c.kind)).toEqual(["negative", "aspect_ratio", "seed"]);
+    expect(sd.extra.ckpt_name?.enum).toContain("v1-5-pruned-emaonly-fp16.safetensors");
+    expect(sd.lora).toMatchObject({ source: ["server_file"], baseFamilies: ["sd1.5"], max: 4 });
+    expect(sd.content).toBe("permissive");
+    expect(estimateCost(sd, buildInput(sd, req({ prompt: "x" })), 2)?.totalUsd).toBe(0);
+    const wan = model("wan22-5b-i2v");
+    expect(wan.modality).toBe("video");
+    expect(wan.controls.find((c) => c.kind === "duration")).toMatchObject({ min: 1, max: 5 });
+    expect(wan.media.images?.[0]).toMatchObject({ field: "start_image", roles: ["first"] });
+    expect(wan.lora?.baseFamilies).toEqual(["wan2.2-5b"]);
+    expect(models.map((m) => m.model).sort()).toEqual([
+      "checkpoint-i2i",
+      "flux-dev-t2i",
+      "sd15-t2i",
+      "sdxl-t2i",
+      "wan22-5b-i2v",
+      "wan22-5b-t2v",
+      "z-image-turbo-t2i",
+    ]);
+  });
+});
+
+describe("renderWorkflow", () => {
+  it("maps controls onto node inputs: prompt, negative, ratio → width/height, seed, choices", () => {
+    const sd = model("sd15-t2i");
+    const g = buildInput(
+      sd,
+      req({
+        prompt: "a paper boat",
+        values: {
+          ...defaultValues(sd),
+          negative_prompt: "blurry",
+          aspect_ratio: "16:9",
+          seed: 7,
+          steps: 12,
+          ckpt_name: "sd_xl_base_1.0.safetensors",
+        },
+      }),
+    ) as Graph;
+    expect(g["6"]?.inputs.text).toBe("a paper boat");
+    expect(g["7"]?.inputs.text).toBe("blurry");
+    expect([g["5"]?.inputs.width, g["5"]?.inputs.height]).toEqual([768, 432]);
+    expect(g["3"]?.inputs.seed).toBe(7);
+    expect(g["3"]?.inputs.steps).toBe(12);
+    expect(g["4"]?.inputs.ckpt_name).toBe("sd_xl_base_1.0.safetensors");
+    // Untouched inputs keep the template (sampler) and links stay links.
+    expect(g["3"]?.inputs.sampler_name).toBe("euler");
+    expect(g["3"]?.inputs.model).toEqual(["4", 0]);
+  });
+
+  it("gives every job a seed and scales seconds to frames", () => {
+    const wan = model("wan22-5b-t2v");
+    const flat = { prompt: "p", duration: 2 };
+    const g = renderWorkflow(wan.workflow, flat, fixed);
+    expect(g["3"]?.inputs.seed).toBe(2 ** 31);
+    expect(g["55"]?.inputs.length).toBe(49);
+    const other = renderWorkflow(wan.workflow, flat, () => 0.25);
+    expect(other["3"]?.inputs.seed).not.toBe(g["3"]?.inputs.seed);
+  });
+
+  it("puts {{asset:…}} into the LoadImage node of the media slot", () => {
+    const wan = model("wan22-5b-i2v");
+    const g = buildInput(
+      wan,
+      req({ prompt: "p", images: [{ assetId: "a1", role: "first" }] }),
+    ) as Graph;
+    expect(g["56"]).toMatchObject({ class_type: "LoadImage", inputs: { image: "{{asset:a1}}" } });
+    const i2i = model("checkpoint-i2i");
+    const g2 = buildInput(
+      i2i,
+      req({ prompt: "p", images: [{ assetId: "b2", role: "reference" }] }),
+    ) as Graph;
+    expect(g2["10"]?.inputs.image).toBe("{{asset:b2}}");
+  });
+
+  it("reads the flat fields back for the Inspector and Remix", () => {
+    const sd = model("sd15-t2i");
+    const g = renderWorkflow(sd.workflow, {
+      prompt: "boat",
+      negative_prompt: "fog",
+      aspect_ratio: "3:4",
+      seed: 3,
+      ckpt_name: "v1-5-pruned-emaonly-fp16.safetensors",
+    });
+    expect(readWorkflow(sd.workflow, g)).toMatchObject({
+      prompt: "boat",
+      negative_prompt: "fog",
+      aspect_ratio: "3:4",
+      seed: 3,
+      ckpt_name: "v1-5-pruned-emaonly-fp16.safetensors",
+    });
+    const wan = model("wan22-5b-i2v");
+    const v = renderWorkflow(wan.workflow, { duration: 4, start_image: "x.png" });
+    expect(readWorkflow(wan.workflow, v)).toMatchObject({ duration: 4, start_image: "x.png" });
+  });
+});
+
+describe("LoRA loader chain", () => {
+  const sd = model("sd15-t2i");
+  const lora = sd.workflow.lora!;
+  const items = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ path: `l${i}.safetensors`, strength: 0.5 + i / 10 }));
+
+  it("0 LoRAs: the graph is unchanged", () => {
+    expect(chainLoras(sd.workflow.graph, lora, [])).toEqual(sd.workflow.graph);
+  });
+
+  it("1 LoRA: model and clip go through one LoraLoader, every user is rewired", () => {
+    const g = chainLoras(sd.workflow.graph, lora, items(1));
+    expect(g["10"]).toEqual({
+      class_type: "LoraLoader",
+      inputs: {
+        model: ["4", 0],
+        clip: ["4", 1],
+        lora_name: "l0.safetensors",
+        strength_model: 0.5,
+        strength_clip: 0.5,
+      },
+    });
+    expect(g["3"]?.inputs.model).toEqual(["10", 0]);
+    expect(g["6"]?.inputs.clip).toEqual(["10", 1]);
+    expect(g["7"]?.inputs.clip).toEqual(["10", 1]);
+    // The VAE output of the checkpoint is not a LoRA concern.
+    expect(g["8"]?.inputs.vae).toEqual(["4", 2]);
+  });
+
+  it("3 LoRAs: a chain in order, consumers on the last loader", () => {
+    const g = chainLoras(sd.workflow.graph, lora, items(3));
+    expect(g["11"]?.inputs).toMatchObject({ model: ["10", 0], clip: ["10", 1] });
+    expect(g["12"]?.inputs).toMatchObject({
+      model: ["11", 0],
+      clip: ["11", 1],
+      lora_name: "l2.safetensors",
+      strength_model: 0.7,
+    });
+    expect(g["3"]?.inputs.model).toEqual(["12", 0]);
+    expect(g["6"]?.inputs.clip).toEqual(["12", 1]);
+    expect(Object.values(g).filter((n) => n.class_type === "LoraLoader")).toHaveLength(3);
+  });
+
+  it("model-only templates (Wan, Z-Image) use LoraLoaderModelOnly before the sampling patch", () => {
+    const wan = model("wan22-5b-t2v");
+    const g = chainLoras(wan.workflow.graph, wan.workflow.lora!, items(2));
+    const ids = Object.keys(g).filter((k) => g[k]?.class_type === "LoraLoaderModelOnly");
+    expect(ids).toHaveLength(2);
+    expect(g["48"]?.inputs.model).toEqual([ids[1], 0]);
+    expect(g[ids[0]!]?.inputs).toEqual({
+      model: ["37", 0],
+      lora_name: "l0.safetensors",
+      strength_model: 0.5,
+    });
+  });
+
+  it("the Composer's LoRAs reach the graph as {{lora:id}} placeholders with their strength", () => {
+    const g = buildInput(
+      sd,
+      req({ prompt: "p", loras: [{ ref: "{{lora:abc}}", scale: 0.8 }] }),
+    ) as Graph;
+    const loader = Object.values(g).find((n) => n.class_type === "LoraLoader");
+    expect(loader?.inputs).toMatchObject({ lora_name: "{{lora:abc}}", strength_model: 0.8 });
+    expect("loras" in g).toBe(false);
+  });
+
+  it("LoRAs fit when the server lists the file or a LoRA folder is set", () => {
+    const base: Lora = {
+      id: "l1",
+      name: "Mock face",
+      baseFamily: "sd1.5",
+      sourceKind: "localFile",
+      url: null,
+      fileName: "Mock-Face.safetensors",
+      filePath: "/data/loras/l1.safetensors",
+      fileSize: 1,
+      routerAssetId: null,
+      provider: null,
+      providerRef: null,
+      triggerWords: [],
+      defaultScale: 1,
+      previewAssetId: null,
+      notes: "",
+      characterId: null,
+      createdAt: "",
+      updatedAt: "",
+    };
+    expect(loraProblem(base, sd)).toBeNull();
+    const other = { ...base, fileName: "other.safetensors" };
+    expect(loraProblem(other, sd)).toBe("server");
+    const copy = { ...sd, workflow: { ...sd.workflow, loraCopy: true } };
+    expect(loraProblem(other, copy)).toBeNull();
+    expect(loraProblem({ ...other, sourceKind: "url", filePath: null }, copy)).toBe("server");
+    expect(
+      loraProblem({ ...base, sourceKind: "providerRef", provider: "comfyui-local" }, sd),
+    ).toBeNull();
+    expect(loraProblem({ ...base, baseFamily: "flux.1" }, sd)).toBe("family");
+  });
+});
+
+describe("workflowFormat", () => {
+  it("tells API format from the editor format", () => {
+    expect(workflowFormat({ "3": { class_type: "KSampler", inputs: {} } })).toBe("api");
+    expect(workflowFormat({ nodes: [], links: [], version: 0.4 })).toBe("ui");
+    expect(workflowFormat([])).toBe("invalid");
+    expect(workflowFormat({ "3": { inputs: {} } })).toBe("invalid");
+  });
+});

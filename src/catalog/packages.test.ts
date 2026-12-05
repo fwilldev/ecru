@@ -62,7 +62,7 @@ const find = (list: CatalogModel[] | undefined, id: string) => {
 
 describe("schema → CatalogModel snapshots (real fixtures per package)", () => {
   it("covers every declarative package", () => {
-    expect(Object.keys(models).sort()).toEqual(["fal", "mock", "spicyapi"]);
+    expect(Object.keys(models).sort()).toEqual(["comfyui-local", "fal", "mock", "spicyapi"]);
   });
 
   for (const id of Object.keys(models)) {

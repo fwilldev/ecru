@@ -19,6 +19,7 @@ import type {
   ReferencePrice,
   Task,
 } from "./types";
+import type { Workflow } from "./workflow";
 
 export interface JsonSchema {
   type?: string | string[];
@@ -72,6 +73,8 @@ export interface CatalogEntry {
   /** Provider flag "made for explicit content". */
   explicit?: boolean;
   tags?: string[];
+  /** ComfyUI template (Rust `comfyui::entry`). */
+  workflow?: Workflow;
 }
 
 /** `overrides/*.yaml` of a provider package (config/schemas/override.schema.json). */
@@ -476,6 +479,17 @@ export function toCatalogModel(
     ...(required.length ? { required } : {}),
     ...(Object.keys(conditions).length ? { conditions } : {}),
   };
+  if (entry.workflow) {
+    model.workflow = entry.workflow;
+    // Template LoRAs are file names on the server, loaded by LoraLoader nodes.
+    if (model.lora && entry.workflow.lora)
+      model.lora = {
+        ...model.lora,
+        source: ["server_file"],
+        baseFamilies: entry.workflow.lora.families,
+        max: entry.workflow.lora.max,
+      };
+  }
   return applyOverrides(model, overrides);
 }
 
