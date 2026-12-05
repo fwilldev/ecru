@@ -1,0 +1,596 @@
+//! Library and timeline data: router jobs and assets merged into one list of items with their lineage
+//! threads, kept in the core and handed to the frontend in pages. Router v0.1.0 has no offset for
+//! `/v1/assets` or `/v1/jobs` (only `limit`, newest first), so the core loads each list once per refresh
+//! and pages from memory; metadata only, the media stay behind `media://`.
+
+use std::{collections::HashMap, sync::Mutex};
+
+use serde::Serialize;
+use serde_json::{Value, json};
+use tauri::{AppHandle, Manager};
+
+use crate::{Core, db, jobs};
+
+/// ponytail: one request per list; a project with more items than this needs the router to page.
+const LIST_LIMIT: usize = 100_000;
+pub const PAGE_MAX: usize = 1_000;
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Item {
+    /// The asset id, or the job id while a job has no output (running, failed).
+    pub id: String,
+    /// Router asset (`GET /v1/assets`), absent for jobs without output.
+    pub asset: Option<Value>,
+    /// Router job that made the asset, when known.
+    pub job: Option<Value>,
+    pub refs: Vec<db::Thread>,
+    /// Milliseconds, for the time axis.
+    pub created_at: i64,
+}
+
+#[derive(Default)]
+pub struct Library(Mutex<Option<Cached>>);
+
+struct Cached {
+    project: Option<String>,
+    /// Newest first.
+    items: Vec<Item>,
+}
+
+impl Library {
+    /// Adds or replaces items (finished jobs) without a reload.
+    pub fn upsert(&self, items: &[Item]) {
+        let mut guard = self.0.lock().unwrap();
+        let Some(c) = guard.as_mut() else { return };
+        for it in items {
+            c.items
+                .retain(|x| x.id != it.id && !is_placeholder_of(x, it));
+            c.items.insert(0, it.clone());
+        }
+    }
+
+    pub fn remove(&self, ids: &[String]) {
+        if let Some(c) = self.0.lock().unwrap().as_mut() {
+            c.items.retain(|x| !ids.contains(&x.id));
+        }
+    }
+}
+
+/// The running placeholder of the job that produced `out`.
+fn is_placeholder_of(x: &Item, out: &Item) -> bool {
+    x.asset.is_none() && out.job.as_ref().is_some_and(|j| j["id"] == x.id.as_str())
+}
+
+pub fn encode(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// Asset ids referenced as `{{asset:<id>}}` anywhere in `input`, with the top-level field they sit in.
+pub fn placeholders(input: &Value) -> Vec<(String, String)> {
+    fn walk(v: &Value, field: &str, out: &mut Vec<(String, String)>) {
+        match v {
+            Value::String(s) => {
+                let mut rest = s.as_str();
+                while let Some(i) = rest.find("{{asset:") {
+                    let tail = &rest[i + 8..];
+                    let Some(end) = tail.find("}}") else { break };
+                    out.push((tail[..end].to_owned(), field.to_owned()));
+                    rest = &tail[end..];
+                }
+            }
+            Value::Array(l) => l.iter().for_each(|x| walk(x, field, out)),
+            Value::Object(m) => m.values().for_each(|x| walk(x, field, out)),
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    if let Some(m) = input.as_object() {
+        for (k, v) in m {
+            walk(v, k, &mut out);
+        }
+    }
+    out
+}
+
+/// Threads of one output: stored roles first, then the job's roles, then plain references from `input`.
+fn refs_for(asset_id: Option<&str>, job: Option<&Value>, roles: &db::Roles) -> Vec<db::Thread> {
+    if let Some(r) = asset_id.and_then(|id| roles.0.get(id)) {
+        return r.clone();
+    }
+    let Some(job) = job else { return Vec::new() };
+    if let Some(r) = job["id"].as_str().and_then(|id| roles.1.get(id)) {
+        return r.clone();
+    }
+    let mut seen = Vec::new();
+    placeholders(&job["input"])
+        .into_iter()
+        .filter(|(id, _)| Some(id.as_str()) != asset_id)
+        .filter_map(|(id, field)| {
+            (!seen.contains(&id)).then(|| {
+                seen.push(id.clone());
+                db::Thread {
+                    source_asset_id: id,
+                    role: "reference".into(),
+                    slot_field: Some(field),
+                }
+            })
+        })
+        .collect()
+}
+
+fn ms(v: &Value) -> i64 {
+    v["created_at"].as_i64().unwrap_or(0) * 1000
+}
+
+/// Merges router assets and jobs (both newest first) into timeline items, newest first.
+pub fn merge(
+    assets: &[Value],
+    jobs: &[Value],
+    project: Option<&str>,
+    roles: &db::Roles,
+) -> Vec<Item> {
+    let by_id: HashMap<&str, &Value> = jobs
+        .iter()
+        .filter_map(|j| j["id"].as_str().map(|id| (id, j)))
+        .collect();
+    let mut items: Vec<Item> = assets
+        .iter()
+        .filter_map(|a| {
+            let id = a["id"].as_str()?;
+            let job = a["job_id"].as_str().and_then(|j| by_id.get(j)).copied();
+            Some(Item {
+                id: id.to_owned(),
+                asset: Some(a.clone()),
+                job: job.map(slim),
+                refs: refs_for(Some(id), job, roles),
+                created_at: ms(a),
+            })
+        })
+        .collect();
+    for j in jobs {
+        let empty = j["assets"].as_array().is_none_or(Vec::is_empty);
+        let ours = project.is_none_or(|p| {
+            j["save_to"]["collection"]
+                .as_str()
+                .is_some_and(|c| c.eq_ignore_ascii_case(p))
+        });
+        if empty
+            && ours
+            && let Some(id) = j["id"].as_str()
+        {
+            items.push(Item {
+                id: id.to_owned(),
+                asset: None,
+                job: Some(slim(j)),
+                refs: refs_for(None, Some(j), roles),
+                created_at: ms(j),
+            });
+        }
+    }
+    items.sort_by_key(|i| std::cmp::Reverse(i.created_at));
+    items
+}
+
+/// The job without its outputs (they are items of their own) and without the debug trace.
+fn slim(j: &Value) -> Value {
+    let mut j = j.clone();
+    if let Some(m) = j.as_object_mut() {
+        m.remove("assets");
+        m.remove("trace");
+        m.remove("hint");
+    }
+    j
+}
+
+/// Items of a finished job, from the job's own asset list.
+pub fn items_of_job(job: &Value, threads: &[db::Thread]) -> Vec<Item> {
+    job["assets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| {
+            let id = a["id"].as_str()?;
+            let refs = if threads.is_empty() {
+                refs_for(Some(id), Some(job), &Default::default())
+            } else {
+                threads.to_vec()
+            };
+            Some(Item {
+                id: id.to_owned(),
+                asset: Some(a.clone()),
+                job: Some(slim(job)),
+                refs,
+                created_at: ms(a),
+            })
+        })
+        .collect()
+}
+
+pub fn page(items: &[Item], offset: usize, limit: usize) -> &[Item] {
+    let start = offset.min(items.len());
+    &items[start..(start + limit.min(PAGE_MAX)).min(items.len())]
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Page {
+    pub items: Vec<Item>,
+    pub total: usize,
+}
+
+async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
+    let filter = project.map_or(String::new(), |p| format!("&collection={}", encode(p)));
+    let assets = jobs::router(
+        core,
+        reqwest::Method::GET,
+        &format!("/v1/assets?limit={LIST_LIMIT}{filter}"),
+        None,
+    )
+    .await?;
+    let list = jobs::router(
+        core,
+        reqwest::Method::GET,
+        &format!("/v1/jobs?limit={LIST_LIMIT}{filter}"),
+        None,
+    )
+    .await?;
+    let roles = db::roles(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
+    let empty = Vec::new();
+    Ok(merge(
+        assets["assets"].as_array().unwrap_or(&empty),
+        list["jobs"].as_array().unwrap_or(&empty),
+        project,
+        &roles,
+    ))
+}
+
+/// One page of the current project's items, newest first. `refresh` reloads from the router.
+#[tauri::command]
+pub async fn library_page(
+    app: AppHandle,
+    project: Option<String>,
+    offset: usize,
+    limit: usize,
+    refresh: bool,
+) -> Result<Page, String> {
+    let core = app.state::<Core>();
+    let fresh = {
+        let c = core.library.0.lock().unwrap();
+        !refresh && c.as_ref().is_some_and(|c| c.project == project)
+    };
+    if !fresh {
+        let items = load(&core, project.as_deref()).await?;
+        *core.library.0.lock().unwrap() = Some(Cached {
+            project: project.clone(),
+            items,
+        });
+    }
+    let c = core.library.0.lock().unwrap();
+    let items = &c.as_ref().ok_or("library not loaded")?.items;
+    Ok(Page {
+        items: page(items, offset, limit).to_vec(),
+        total: items.len(),
+    })
+}
+
+#[tauri::command]
+pub async fn assets_delete(app: AppHandle, ids: Vec<String>) -> Result<(), String> {
+    let core = app.state::<Core>();
+    for id in &ids {
+        jobs::router(
+            &core,
+            reqwest::Method::DELETE,
+            &format!("/v1/assets/{}", encode(id)),
+            None,
+        )
+        .await?;
+        core.media.forget(id);
+    }
+    core.library.remove(&ids);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn assets_rate(app: AppHandle, ids: Vec<String>, rating: u8) -> Result<(), String> {
+    let core = app.state::<Core>();
+    jobs::router(
+        &core,
+        reqwest::Method::POST,
+        "/v1/review",
+        Some(&json!({ "asset_ids": ids, "rating": rating })),
+    )
+    .await
+    .map(|_| ())
+}
+
+/// "Show in folder": the router's file path, revealed by the OS file manager.
+#[tauri::command]
+pub async fn asset_reveal(app: AppHandle, id: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let core = app.state::<Core>();
+    let a = jobs::router(
+        &core,
+        reqwest::Method::GET,
+        &format!("/v1/assets/{}", encode(&id)),
+        None,
+    )
+    .await?;
+    let path = a["path"].as_str().ok_or("asset has no file")?;
+    app.opener()
+        .reveal_item_in_dir(path)
+        .map_err(|e| e.to_string())
+}
+
+/// A file dropped from Finder/Explorer (or picked) arrives as bytes plus its name in the
+/// `x-file-name` header; it is written to a temp file and imported into the router library.
+#[tauri::command]
+pub async fn asset_import(
+    app: AppHandle,
+    request: tauri::ipc::Request<'_>,
+) -> Result<Item, String> {
+    let core = app.state::<Core>();
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the file bytes".into());
+    };
+    if bytes.len() > IMPORT_MAX {
+        return Err(format!("file is larger than {} MB", IMPORT_MAX >> 20));
+    }
+    let name = request
+        .headers()
+        .get("x-file-name")
+        .and_then(|v| v.to_str().ok())
+        .map(decode)
+        .unwrap_or_default();
+    let ext = std::path::Path::new(&name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .filter(|e| e.len() <= 5 && e.chars().all(|c| c.is_ascii_alphanumeric()))
+        .unwrap_or("bin")
+        .to_ascii_lowercase();
+    let path = std::env::temp_dir().join(format!("ecru-import-{}.{ext}", uuid::Uuid::new_v4()));
+    tokio::fs::write(&path, bytes)
+        .await
+        .map_err(|e| e.to_string())?;
+    // The router copies the file into its library, so the temp file can go either way.
+    let v = jobs::router(
+        &core,
+        reqwest::Method::POST,
+        "/v1/assets",
+        Some(&json!({ "path": path, "prompt": name })),
+    )
+    .await;
+    let _ = tokio::fs::remove_file(&path).await;
+    let v = v?;
+    let asset = if v["asset"].is_object() {
+        v["asset"].clone()
+    } else {
+        v
+    };
+    let item = Item {
+        id: asset["id"].as_str().ok_or("router:no asset id")?.to_owned(),
+        created_at: ms(&asset),
+        asset: Some(asset),
+        job: None,
+        refs: Vec::new(),
+    };
+    core.library.upsert(std::slice::from_ref(&item));
+    Ok(item)
+}
+
+const IMPORT_MAX: usize = 512 * 1024 * 1024;
+
+/// The file name header is percent-encoded so non-ASCII names survive HTTP header rules.
+fn decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%'
+            && let Some(v) = s
+                .get(i + 1..i + 3)
+                .and_then(|h| u8::from_str_radix(h, 16).ok())
+        {
+            out.push(v);
+            i += 3;
+            continue;
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectInfo {
+    pub name: String,
+    pub assets: i64,
+    pub budget_usd: Option<f64>,
+}
+
+/// Router collections plus projects created in Ecru that have no assets yet.
+#[tauri::command]
+pub async fn projects_list(app: AppHandle) -> Result<Vec<ProjectInfo>, String> {
+    let core = app.state::<Core>();
+    let v = jobs::router(&core, reqwest::Method::GET, "/v1/collections", None).await?;
+    let ours = db::projects(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
+    let mut out: Vec<ProjectInfo> = v["collections"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|c| {
+            let name = c["name"].as_str()?.to_owned();
+            let budget_usd = ours
+                .iter()
+                .find(|p| p.name.eq_ignore_ascii_case(&name))
+                .and_then(|p| p.budget_usd);
+            Some(ProjectInfo {
+                assets: c["assets"].as_i64().unwrap_or(0),
+                name,
+                budget_usd,
+            })
+        })
+        .collect();
+    for p in ours {
+        if !out.iter().any(|o| o.name.eq_ignore_ascii_case(&p.name)) {
+            out.push(ProjectInfo {
+                name: p.name,
+                assets: 0,
+                budget_usd: p.budget_usd,
+            });
+        }
+    }
+    out.sort_by_key(|p| p.name.to_lowercase());
+    Ok(out)
+}
+
+/// The router creates a collection with its first asset; until then the project lives in app.db.
+#[tauri::command]
+pub fn project_create(app: AppHandle, name: String) -> Result<(), String> {
+    let name = name.trim();
+    if name.is_empty() || name.len() > 80 {
+        return Err("a project name needs 1 to 80 characters".into());
+    }
+    db::add_project(&app.state::<Core>().db.lock().unwrap(), name).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn roles() -> db::Roles {
+        Default::default()
+    }
+
+    #[test]
+    fn finds_asset_placeholders_with_their_field() {
+        let input = json!({
+            "prompt": "a {{snippet:x}}",
+            "frame_images": [
+                { "type": "image_url", "image_url": { "url": "{{asset:aa11}}" }, "frame_type": "first_frame" },
+                { "type": "image_url", "image_url": { "url": "{{asset:bb22}}" } }
+            ],
+            "image_url": "{{asset:cc33}}"
+        });
+        let mut got = placeholders(&input);
+        got.sort();
+        assert_eq!(
+            got,
+            vec![
+                ("aa11".into(), "frame_images".into()),
+                ("bb22".into(), "frame_images".into()),
+                ("cc33".into(), "image_url".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn merges_assets_jobs_and_roles() {
+        let assets = vec![
+            json!({ "id": "out1", "job_id": "j2", "created_at": 200 }),
+            json!({ "id": "src1", "job_id": "j1", "created_at": 100 }),
+            json!({ "id": "imp1", "job_id": null, "created_at": 50 }),
+        ];
+        let jobs = vec![
+            json!({ "id": "j3", "status": "running", "created_at": 300, "input": { "image": "{{asset:out1}}" },
+                    "save_to": { "collection": "P" }, "assets": [] }),
+            json!({ "id": "jx", "status": "failed", "created_at": 250, "save_to": { "collection": "Other" }, "assets": [] }),
+            json!({ "id": "j2", "status": "done", "created_at": 190, "input": { "frame_images": ["{{asset:src1}}"] },
+                    "assets": [{ "id": "out1" }], "trace": { "big": true } }),
+            json!({ "id": "j1", "status": "done", "created_at": 90, "input": {}, "assets": [{ "id": "src1" }] }),
+        ];
+        let all = merge(&assets, &jobs, None, &roles());
+        let ids: Vec<&str> = all.iter().map(|i| i.id.as_str()).collect();
+        assert_eq!(ids, ["j3", "jx", "out1", "src1", "imp1"]);
+        let out1 = &all[2];
+        assert_eq!(out1.created_at, 200_000);
+        assert_eq!(
+            out1.refs,
+            vec![db::Thread {
+                source_asset_id: "src1".into(),
+                role: "reference".into(),
+                slot_field: Some("frame_images".into())
+            }]
+        );
+        let job = out1.job.as_ref().unwrap();
+        assert!(job.get("assets").is_none() && job.get("trace").is_none());
+        assert_eq!(all[0].refs[0].source_asset_id, "out1");
+
+        // A project shows its own running/failed jobs only; stored roles win over the input scan.
+        let mut r = roles();
+        let first = db::Thread {
+            source_asset_id: "src1".into(),
+            role: "first".into(),
+            slot_field: Some("frame_images".into()),
+        };
+        r.1.insert("j2".into(), vec![first.clone()]);
+        let p = merge(&assets, &jobs, Some("p"), &r);
+        assert!(p.iter().any(|i| i.id == "j3") && !p.iter().any(|i| i.id == "jx"));
+        assert_eq!(p.iter().find(|i| i.id == "out1").unwrap().refs, vec![first]);
+    }
+
+    #[test]
+    fn pages_and_upserts() {
+        let item = |id: &str, t: i64| Item {
+            id: id.into(),
+            asset: Some(json!({ "id": id })),
+            job: None,
+            refs: vec![],
+            created_at: t,
+        };
+        let items: Vec<Item> = (0..2500).map(|i| item(&format!("a{i}"), i)).collect();
+        assert_eq!(page(&items, 0, 500).len(), 500);
+        assert_eq!(page(&items, 0, 5000).len(), PAGE_MAX);
+        assert_eq!(page(&items, 2400, 500).len(), 100);
+        assert_eq!(page(&items, 9999, 500).len(), 0);
+        assert_eq!(page(&items, 500, 1)[0].id, "a500");
+
+        let lib = Library::default();
+        *lib.0.lock().unwrap() = Some(Cached {
+            project: None,
+            items: vec![
+                Item {
+                    id: "job9".into(),
+                    asset: None,
+                    job: Some(json!({ "id": "job9" })),
+                    refs: vec![],
+                    created_at: 5,
+                },
+                item("old", 1),
+            ],
+        });
+        let done = Item {
+            job: Some(json!({ "id": "job9" })),
+            ..item("new", 6)
+        };
+        lib.upsert(&[done]);
+        lib.remove(&["old".into()]);
+        let ids: Vec<String> = lib
+            .0
+            .lock()
+            .unwrap()
+            .as_ref()
+            .unwrap()
+            .items
+            .iter()
+            .map(|i| i.id.clone())
+            .collect();
+        assert_eq!(ids, ["new"]);
+    }
+
+    #[test]
+    fn header_and_path_encoding() {
+        assert_eq!(decode("Bild%20%C3%BC.png"), "Bild ü.png");
+        assert_eq!(decode("100%"), "100%");
+        assert_eq!(encode("Night Shift/ü"), "Night%20Shift%2F%C3%BC");
+    }
+}

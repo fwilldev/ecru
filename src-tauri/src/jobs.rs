@@ -1,0 +1,604 @@
+//! Jobs: preflight, budgets, `POST /v1/jobs`, one long-poll watcher per job, events to the UI, tray count
+//! and system notifications. The frontend sends what the Composer built; keys never pass through here.
+
+use std::{collections::HashMap, sync::Mutex, time::Duration};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::{Core, db, library};
+
+/// Router budget every job counts against when the global budget is set; the router enforces it too.
+pub const GLOBAL_BUDGET: &str = "ecru-global";
+const LIST_LIMIT: usize = 100_000;
+
+/// Router v0.1.0 renders the video poll step in `preflight` for OpenRouter's synchronous image route and
+/// fails ("template variable `id` is not available"), while `POST /v1/jobs` works. Those jobs skip the
+/// preflight and rely on the catalog estimate (docs/providers/openrouter.md).
+pub fn skip_preflight(provider: &str, model: &str) -> bool {
+    provider == "openrouter" && model.starts_with("image:")
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Phase {
+    /// Waiting for parent jobs (`{{job:…}}`).
+    Waiting,
+    Running,
+    Done,
+    Failed,
+    Cancelled,
+}
+
+impl Phase {
+    pub fn of(job: &Value) -> Phase {
+        match job["status"].as_str() {
+            Some("waiting") => Phase::Waiting,
+            Some("done") => Phase::Done,
+            Some("failed") if job["error"].as_str() == Some("cancelled") => Phase::Cancelled,
+            Some("failed") => Phase::Failed,
+            _ => Phase::Running,
+        }
+    }
+
+    pub fn finished(self) -> bool {
+        matches!(self, Phase::Done | Phase::Failed | Phase::Cancelled)
+    }
+}
+
+/// What the Composer sends. `input` holds `{{asset:<id>}}` placeholders for references.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JobRequest {
+    pub provider: String,
+    pub model: String,
+    pub input: serde_json::Map<String, Value>,
+    pub estimated_cost_usd: Option<f64>,
+    pub project: Option<String>,
+    #[serde(default)]
+    pub threads: Vec<db::Thread>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BudgetView {
+    /// `global` or the project name.
+    pub scope: String,
+    pub limit_usd: f64,
+    pub spent_usd: f64,
+}
+
+impl BudgetView {
+    pub fn remaining(&self) -> f64 {
+        self.limit_usd - self.spent_usd
+    }
+}
+
+/// Refuses a job whose estimate does not fit a budget. Without an estimate a job passes while money is
+/// left (the router then estimates from its history for the global budget).
+pub fn check_budgets(estimate: Option<f64>, budgets: &[BudgetView]) -> Result<(), String> {
+    for b in budgets {
+        let left = b.remaining();
+        let blocked = match estimate {
+            Some(e) => e > left + 1e-9,
+            None => left <= 0.0,
+        };
+        if blocked {
+            return Err(format!(
+                "budget:{}: {:.3} USD left of {:.2} USD, this job needs {}",
+                b.scope,
+                left.max(0.0),
+                b.limit_usd,
+                estimate.map_or("an unknown amount".into(), |e| format!("{e:.3} USD"))
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Spend of a project as the router counts budgets: reported USD cost of finished jobs, the estimate while
+/// running or when no USD cost was reported, nothing for failed jobs.
+pub fn project_spend(jobs: &[Value], project: &str) -> f64 {
+    jobs.iter()
+        .filter(|j| {
+            j["save_to"]["collection"]
+                .as_str()
+                .is_some_and(|c| c.eq_ignore_ascii_case(project))
+        })
+        .map(|j| match j["status"].as_str() {
+            Some("failed") => 0.0,
+            _ if j["cost_unit"].as_str() == Some("USD") && j["cost"].is_number() => {
+                j["cost"].as_f64().unwrap_or(0.0)
+            }
+            _ => j["estimate_usd"].as_f64().unwrap_or(0.0),
+        })
+        .sum()
+}
+
+/// The request the router gets: our estimate always travels along (the router never sees provider quotes).
+pub fn router_body(req: &JobRequest, global_budget: bool) -> Value {
+    let mut body = json!({
+        "provider": req.provider,
+        "model": req.model,
+        "input": req.input,
+    });
+    if let Some(e) = req.estimated_cost_usd {
+        body["estimated_cost_usd"] = json!(e);
+    }
+    if let Some(p) = &req.project {
+        body["save_to"] = json!({ "collection": p });
+    }
+    if global_budget {
+        body["budget"] = json!(GLOBAL_BUDGET);
+    }
+    body
+}
+
+/// Running jobs, for the tray count and the job list after a reload.
+#[derive(Default)]
+pub struct Tracker(Mutex<HashMap<String, Phase>>);
+
+impl Tracker {
+    /// `true` when the job was not tracked yet.
+    fn start(&self, id: &str) -> bool {
+        self.0
+            .lock()
+            .unwrap()
+            .insert(id.to_owned(), Phase::Running)
+            .is_none()
+    }
+    fn set(&self, id: &str, phase: Phase) {
+        let mut m = self.0.lock().unwrap();
+        if phase.finished() {
+            m.remove(id);
+        } else {
+            m.insert(id.to_owned(), phase);
+        }
+    }
+    pub fn running(&self) -> usize {
+        self.0.lock().unwrap().len()
+    }
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JobEvent {
+    pub id: String,
+    pub phase: Phase,
+    pub job: Value,
+    /// Library items of the outputs once the job is done.
+    pub items: Vec<library::Item>,
+}
+
+pub async fn router(
+    core: &Core,
+    method: reqwest::Method,
+    path: &str,
+    body: Option<&Value>,
+) -> Result<Value, String> {
+    let base = core
+        .sidecar
+        .base_url()
+        .ok_or("router:the router is not running")?;
+    let mut req = core.http.request(method, format!("{base}{path}"));
+    if let Some(b) = body {
+        req = req.json(b);
+    }
+    let res = req.send().await.map_err(|e| format!("router:{e}"))?;
+    let status = res.status();
+    let v: Value = res.json().await.unwrap_or(Value::Null);
+    if !status.is_success() {
+        let msg = v["error"].as_str().unwrap_or("request failed");
+        return Err(format!("router:{msg} (HTTP {})", status.as_u16()));
+    }
+    Ok(v)
+}
+
+pub async fn budgets(core: &Core, project: Option<&str>) -> Result<Vec<BudgetView>, String> {
+    let mut out = Vec::new();
+    let listed = router(core, reqwest::Method::GET, "/v1/budgets", None).await?;
+    if let Some(b) = listed["budgets"]
+        .as_array()
+        .and_then(|l| l.iter().find(|b| b["name"] == GLOBAL_BUDGET))
+    {
+        out.push(BudgetView {
+            scope: "global".into(),
+            limit_usd: b["limit_usd"].as_f64().unwrap_or(0.0),
+            spent_usd: b["spent_usd"].as_f64().unwrap_or(0.0),
+        });
+    }
+    let Some(project) = project else {
+        return Ok(out);
+    };
+    let limit = db::projects(&core.db.lock().unwrap())
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .find(|p| p.name.eq_ignore_ascii_case(project))
+        .and_then(|p| p.budget_usd);
+    if let Some(limit_usd) = limit {
+        let path = format!(
+            "/v1/jobs?limit={LIST_LIMIT}&collection={}",
+            library::encode(project)
+        );
+        let jobs = router(core, reqwest::Method::GET, &path, None).await?;
+        let list = jobs["jobs"].as_array().cloned().unwrap_or_default();
+        out.push(BudgetView {
+            scope: project.to_owned(),
+            limit_usd,
+            spent_usd: project_spend(&list, project),
+        });
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+pub async fn budgets_get(
+    app: AppHandle,
+    project: Option<String>,
+) -> Result<Vec<BudgetView>, String> {
+    budgets(&app.state::<Core>(), project.as_deref()).await
+}
+
+/// `scope`: `global` or a project name; `usd: None` removes the budget.
+#[tauri::command]
+pub async fn budget_set(app: AppHandle, scope: String, usd: Option<f64>) -> Result<(), String> {
+    let core = app.state::<Core>();
+    if usd.is_some_and(|u| !(u.is_finite() && u >= 0.0)) {
+        return Err("a budget must be a positive amount".into());
+    }
+    if scope != "global" {
+        return db::set_project_budget(&core.db.lock().unwrap(), &scope, usd)
+            .map_err(|e| e.to_string());
+    }
+    match usd {
+        Some(limit) => router(
+            &core,
+            reqwest::Method::PUT,
+            "/v1/budgets",
+            Some(&json!({ "name": GLOBAL_BUDGET, "limit_usd": limit })),
+        )
+        .await
+        .map(|_| ()),
+        None => {
+            let path = format!("/v1/budgets/{GLOBAL_BUDGET}");
+            match router(&core, reqwest::Method::DELETE, &path, None).await {
+                Err(e) if e.contains("HTTP 404") => Ok(()),
+                r => r.map(|_| ()),
+            }
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreflightResult {
+    pub skipped: bool,
+    pub ready: bool,
+    pub estimate_usd: Option<f64>,
+    /// Failed checks as `name: detail`.
+    pub problems: Vec<String>,
+}
+
+#[tauri::command]
+pub async fn job_preflight(app: AppHandle, req: JobRequest) -> Result<PreflightResult, String> {
+    let core = app.state::<Core>();
+    if skip_preflight(&req.provider, &req.model) {
+        return Ok(PreflightResult {
+            skipped: true,
+            ready: true,
+            estimate_usd: req.estimated_cost_usd,
+            problems: Vec::new(),
+        });
+    }
+    let global = budgets(&core, None)
+        .await?
+        .iter()
+        .any(|b| b.scope == "global");
+    let v = router(
+        &core,
+        reqwest::Method::POST,
+        "/v1/jobs/preflight",
+        Some(&router_body(&req, global)),
+    )
+    .await?;
+    let problems = v["checks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["level"] == "fail")
+        .map(|c| {
+            format!(
+                "{}: {}",
+                c["name"].as_str().unwrap_or("check"),
+                c["detail"].as_str().unwrap_or("")
+            )
+        })
+        .collect();
+    Ok(PreflightResult {
+        skipped: false,
+        ready: v["ready"].as_bool().unwrap_or(false),
+        estimate_usd: v["estimate_usd"].as_f64(),
+        problems,
+    })
+}
+
+#[tauri::command]
+pub async fn job_submit(app: AppHandle, req: JobRequest) -> Result<Value, String> {
+    submit(&app, req).await
+}
+
+async fn submit(app: &AppHandle, req: JobRequest) -> Result<Value, String> {
+    let core = app.state::<Core>();
+    let budgets = budgets(&core, req.project.as_deref()).await?;
+    check_budgets(req.estimated_cost_usd, &budgets)?;
+    let global = budgets.iter().any(|b| b.scope == "global");
+    let job = router(
+        &core,
+        reqwest::Method::POST,
+        "/v1/jobs",
+        Some(&router_body(&req, global)),
+    )
+    .await?;
+    let id = job["id"].as_str().ok_or("router:no job id")?.to_owned();
+    if let Some(p) = &req.project {
+        db::add_project(&core.db.lock().unwrap(), p).map_err(|e| e.to_string())?;
+    }
+    db::add_job_threads(&core.db.lock().unwrap(), &id, &req.threads).map_err(|e| e.to_string())?;
+    log::info!("job {id} submitted: {} {}", req.provider, req.model);
+    watch(app.clone(), id);
+    Ok(job)
+}
+
+#[tauri::command]
+pub async fn job_cancel(app: AppHandle, id: String) -> Result<Value, String> {
+    let core = app.state::<Core>();
+    let path = format!("/v1/jobs/{}/cancel", library::encode(&id));
+    router(&core, reqwest::Method::POST, &path, None).await
+}
+
+/// Starts the same request again: provider, model, input (placeholders kept), project, estimate, roles.
+#[tauri::command]
+pub async fn job_retry(app: AppHandle, id: String) -> Result<Value, String> {
+    let core = app.state::<Core>();
+    let job = router(
+        &core,
+        reqwest::Method::GET,
+        &format!("/v1/jobs/{}", library::encode(&id)),
+        None,
+    )
+    .await?;
+    let threads = db::roles(&core.db.lock().unwrap())
+        .map_err(|e| e.to_string())?
+        .1
+        .remove(&id)
+        .unwrap_or_default();
+    let req = JobRequest {
+        provider: job["provider"].as_str().unwrap_or_default().into(),
+        model: job["model"].as_str().unwrap_or_default().into(),
+        input: job["input"].as_object().cloned().unwrap_or_default(),
+        estimated_cost_usd: job["estimate_usd"].as_f64(),
+        project: job["save_to"]["collection"].as_str().map(Into::into),
+        threads,
+    };
+    submit(&app, req).await
+}
+
+/// Router jobs still running (after a restart of Ecru) get a watcher again.
+pub async fn resume(app: AppHandle) {
+    let core = app.state::<Core>();
+    let Ok(v) = router(&core, reqwest::Method::GET, "/v1/jobs?limit=200", None).await else {
+        return;
+    };
+    for job in v["jobs"].as_array().into_iter().flatten() {
+        if !Phase::of(job).finished()
+            && let Some(id) = job["id"].as_str()
+        {
+            watch(app.clone(), id.to_owned());
+        }
+    }
+}
+
+#[tauri::command]
+pub fn jobs_running(app: AppHandle) -> usize {
+    app.state::<Core>().jobs.running()
+}
+
+/// Long-polls one job until it finishes; emits `job-event` on every change. Survives router restarts.
+pub fn watch(app: AppHandle, id: String) {
+    let core = app.state::<Core>();
+    if !core.jobs.start(&id) {
+        return;
+    }
+    crate::tray::update(&app);
+    tauri::async_runtime::spawn(async move {
+        let core = app.state::<Core>();
+        let path = format!("/v1/jobs/{}?wait_secs=50", library::encode(&id));
+        let mut last: Option<(Phase, Value)> = None;
+        let mut errors = 0u32;
+        loop {
+            let job = match router(&core, reqwest::Method::GET, &path, None).await {
+                Ok(j) => {
+                    errors = 0;
+                    j
+                }
+                Err(e) if e.contains("HTTP 404") => {
+                    json!({ "id": id, "status": "failed", "error": "job not found" })
+                }
+                Err(e) => {
+                    errors += 1;
+                    log::warn!("job {id}: {e}");
+                    tokio::time::sleep(Duration::from_secs(u64::from(errors.min(15)))).await;
+                    continue;
+                }
+            };
+            let phase = Phase::of(&job);
+            let changed = last
+                .as_ref()
+                .is_none_or(|(p, j)| *p != phase || j["progress"] != job["progress"]);
+            if changed {
+                let items = if phase == Phase::Done {
+                    finished_items(&core, &job)
+                } else {
+                    Vec::new()
+                };
+                core.jobs.set(&id, phase);
+                let _ = app.emit(
+                    "job-event",
+                    JobEvent {
+                        id: id.clone(),
+                        phase,
+                        job: job.clone(),
+                        items,
+                    },
+                );
+            }
+            if phase.finished() {
+                log::info!("job {id} {phase:?}");
+                crate::tray::update(&app);
+                crate::tray::notify_finished(&app, phase, &job);
+                return;
+            }
+            if phase == Phase::Waiting {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+            }
+            last = Some((phase, job));
+        }
+    });
+}
+
+fn finished_items(core: &Core, job: &Value) -> Vec<library::Item> {
+    let id = job["id"].as_str().unwrap_or_default();
+    let conn = core.db.lock().unwrap();
+    let threads = db::roles(&conn)
+        .map(|(_, mut by_job)| by_job.remove(id).unwrap_or_default())
+        .unwrap_or_default();
+    for a in job["assets"].as_array().into_iter().flatten() {
+        if let Some(aid) = a["id"].as_str()
+            && let Err(e) = db::add_thread_roles(&conn, aid, &threads)
+        {
+            log::warn!("thread roles for {aid}: {e}");
+        }
+    }
+    drop(conn);
+    let items = library::items_of_job(job, &threads);
+    core.library.upsert(&items);
+    items
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preflight_skip_rule() {
+        assert!(skip_preflight(
+            "openrouter",
+            "image:recraft/recraft-v4.1-flash"
+        ));
+        assert!(!skip_preflight("openrouter", "video:tbc/mischief-1"));
+        assert!(!skip_preflight("spicyapi", "image:anything"));
+        assert!(!skip_preflight("mock", "mock/still-fast"));
+    }
+
+    #[test]
+    fn job_phases() {
+        let p = |v: Value| Phase::of(&v);
+        assert_eq!(p(json!({ "status": "waiting" })), Phase::Waiting);
+        assert_eq!(p(json!({ "status": "running" })), Phase::Running);
+        assert_eq!(p(json!({ "status": "done" })), Phase::Done);
+        assert_eq!(
+            p(json!({ "status": "failed", "error": "provider_error" })),
+            Phase::Failed
+        );
+        assert_eq!(
+            p(json!({ "status": "failed", "error": "cancelled" })),
+            Phase::Cancelled
+        );
+        assert_eq!(p(json!({})), Phase::Running);
+        assert!(Phase::Done.finished() && Phase::Cancelled.finished());
+        assert!(!Phase::Waiting.finished() && !Phase::Running.finished());
+
+        let t = Tracker::default();
+        assert!(t.start("a"));
+        assert!(
+            !t.start("a"),
+            "a second watcher for the same job is refused"
+        );
+        t.start("b");
+        t.set("a", Phase::Waiting);
+        assert_eq!(t.running(), 2);
+        t.set("a", Phase::Done);
+        t.set("b", Phase::Cancelled);
+        assert_eq!(t.running(), 0);
+    }
+
+    #[test]
+    fn budgets_are_enforced_before_submit() {
+        let global = BudgetView {
+            scope: "global".into(),
+            limit_usd: 1.0,
+            spent_usd: 0.95,
+        };
+        let project = BudgetView {
+            scope: "Night Shift".into(),
+            limit_usd: 0.5,
+            spent_usd: 0.0,
+        };
+        let both = [global.clone(), project.clone()];
+        assert!(check_budgets(Some(0.05), &both).is_ok());
+        let e = check_budgets(Some(0.06), &both).unwrap_err();
+        assert!(e.starts_with("budget:global:"), "{e}");
+        assert!(check_budgets(Some(0.6), std::slice::from_ref(&project)).is_err());
+        assert!(check_budgets(None, &both).is_ok());
+        let spent = BudgetView {
+            spent_usd: 1.0,
+            ..global
+        };
+        assert!(check_budgets(None, &[spent]).is_err());
+        assert!(check_budgets(Some(100.0), &[]).is_ok());
+    }
+
+    #[test]
+    fn project_spend_counts_like_the_router() {
+        let jobs = [
+            json!({ "status": "done", "cost": 0.007, "cost_unit": "USD", "save_to": { "collection": "night shift" } }),
+            json!({ "status": "running", "estimate_usd": 0.05, "save_to": { "collection": "Night Shift" } }),
+            json!({ "status": "done", "cost": 3, "cost_unit": "credits", "estimate_usd": 0.02, "save_to": { "collection": "Night Shift" } }),
+            json!({ "status": "failed", "estimate_usd": 0.5, "save_to": { "collection": "Night Shift" } }),
+            json!({ "status": "done", "cost": 9.0, "cost_unit": "USD", "save_to": { "collection": "Other" } }),
+            json!({ "status": "done", "cost": 9.0, "cost_unit": "USD" }),
+        ];
+        let s = project_spend(&jobs, "Night Shift");
+        assert!((s - 0.077).abs() < 1e-9, "{s}");
+    }
+
+    #[test]
+    fn router_body_carries_estimate_project_and_budget() {
+        let req = JobRequest {
+            provider: "openrouter".into(),
+            model: "image:recraft/recraft-v4.1-flash".into(),
+            input: json!({ "prompt": "x" }).as_object().unwrap().clone(),
+            estimated_cost_usd: Some(0.007),
+            project: Some("Night Shift".into()),
+            threads: vec![],
+        };
+        assert_eq!(
+            router_body(&req, true),
+            json!({
+                "provider": "openrouter",
+                "model": "image:recraft/recraft-v4.1-flash",
+                "input": { "prompt": "x" },
+                "estimated_cost_usd": 0.007,
+                "save_to": { "collection": "Night Shift" },
+                "budget": GLOBAL_BUDGET,
+            })
+        );
+        let bare = JobRequest {
+            estimated_cost_usd: None,
+            project: None,
+            ..req
+        };
+        assert_eq!(router_body(&bare, false).as_object().unwrap().len(), 3);
+    }
+}

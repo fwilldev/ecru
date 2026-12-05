@@ -24,11 +24,12 @@ rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1"
 serde_yaml_ng = "0.10"
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-log = "2"
+tauri-plugin-notification = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
-tokio = { version = "1.54.1", features = ["rt", "process", "time", "sync", "macros", "signal", "net", "io-util"] }
+tokio = { version = "1.54.1", features = ["rt", "process", "time", "sync", "macros", "signal", "net", "io-util", "fs"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 

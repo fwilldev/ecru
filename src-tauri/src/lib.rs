@@ -4,10 +4,13 @@ mod diagnostics;
 #[cfg(test)]
 mod e2e;
 mod ffmpeg;
+mod jobs;
 mod keys;
+mod library;
 mod media;
 mod providers;
 mod sidecar;
+mod tray;
 
 use std::{
     collections::BTreeMap,
@@ -30,7 +33,9 @@ struct Core {
     sidecar: Arc<sidecar::Sidecar>,
     ffmpeg: ffmpeg::FfmpegStatus,
     http: reqwest::Client,
-    media: media::MediaCache,
+    media: media::Media,
+    jobs: jobs::Tracker,
+    library: library::Library,
     log_dir: PathBuf,
     pending_update: tokio::sync::Mutex<Option<Update>>,
     db: std::sync::Mutex<rusqlite::Connection>,
@@ -243,6 +248,18 @@ fn provider_open(app: AppHandle, provider: String, link: String) -> Result<(), S
         .map_err(|e| e.to_string())
 }
 
+/// "Open providers folder": the user packages folder in the OS file manager, created when missing.
+#[tauri::command]
+fn providers_folder_open(app: AppHandle) -> Result<String, String> {
+    use tauri_plugin_opener::OpenerExt;
+    let dir = app.state::<Core>().paths.user.clone();
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())?;
+    Ok(dir.to_string_lossy().into_owned())
+}
+
 #[tauri::command]
 fn settings_get(core: State<Core>) -> Result<BTreeMap<String, String>, String> {
     db::settings(&core.db.lock().unwrap()).map_err(|e| e.to_string())
@@ -429,9 +446,25 @@ fn sidecar_binary() -> std::io::Result<PathBuf> {
     Ok(bundled)
 }
 
+/// Debug builds only: `ECRU_DATA_DIR` gives a separate profile (app.db, router home, file key store), so
+/// a development or stress run never touches the installed app's data or the OS keychain.
+fn data_dirs(app: &tauri::App) -> tauri::Result<(PathBuf, PathBuf)> {
+    if cfg!(debug_assertions)
+        && let Some(dir) = std::env::var_os("ECRU_DATA_DIR")
+    {
+        let dir = PathBuf::from(dir);
+        std::fs::create_dir_all(&dir)?;
+        let keys = dir.join("keys.json");
+        if !keys.exists() {
+            std::fs::write(&keys, "{}")?;
+        }
+        return Ok((dir.clone(), dir.join("logs")));
+    }
+    Ok((app.path().app_data_dir()?, app.path().app_log_dir()?))
+}
+
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let data = app.path().app_data_dir()?;
-    let log_dir = app.path().app_log_dir()?;
+    let (data, log_dir) = data_dirs(app)?;
     std::fs::create_dir_all(&data)?;
 
     let db = db::open(&data.join("app.db"))?;
@@ -477,8 +510,13 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     let mut rx = sidecar.subscribe();
     tauri::async_runtime::spawn(async move {
+        let mut resumed = false;
         while rx.changed().await.is_ok() {
             let status = rx.borrow_and_update().clone();
+            if !resumed && status.state == sidecar::State::Healthy {
+                resumed = true;
+                tauri::async_runtime::spawn(jobs::resume(handle.clone()));
+            }
             let _ = handle.emit("router-status", status);
         }
     });
@@ -512,7 +550,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         sidecar,
         ffmpeg,
         http: reqwest::Client::new(),
-        media: media::MediaCache::default(),
+        media: media::Media::new(&data.join("router")),
+        jobs: jobs::Tracker::default(),
+        library: library::Library::default(),
         log_dir,
         pending_update: tokio::sync::Mutex::new(None),
         db: std::sync::Mutex::new(db),
@@ -546,7 +586,10 @@ pub fn run() {
         .plugin(log)
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
+        .manage(tray::TrayState::default())
         .setup(setup)
+        .on_window_event(tray::on_window_event)
         .register_asynchronous_uri_scheme_protocol("media", |ctx, req, responder| {
             let app = ctx.app_handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -573,16 +616,35 @@ pub fn run() {
             provider_fetch,
             provider_open,
             settings_get,
-            setting_set
+            setting_set,
+            providers_folder_open,
+            jobs::job_preflight,
+            jobs::job_submit,
+            jobs::job_cancel,
+            jobs::job_retry,
+            jobs::jobs_running,
+            jobs::budgets_get,
+            jobs::budget_set,
+            library::library_page,
+            library::assets_delete,
+            library::assets_rate,
+            library::asset_reveal,
+            library::asset_import,
+            library::projects_list,
+            library::project_create,
+            tray::tray_labels
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
-        .run(|app, event| {
-            if let RunEvent::Exit = event
-                && let Some(core) = app.try_state::<Core>()
-            {
-                tauri::async_runtime::block_on(core.sidecar.stop());
+        .run(|app, event| match event {
+            RunEvent::Exit => {
+                if let Some(core) = app.try_state::<Core>() {
+                    tauri::async_runtime::block_on(core.sidecar.stop());
+                }
             }
+            #[cfg(target_os = "macos")]
+            RunEvent::Reopen { .. } => tray::show_main(app),
+            _ => {}
         });
 }
 

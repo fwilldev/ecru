@@ -130,13 +130,16 @@ function initialComposer(catalog: CatalogModel[], assets: Asset[]): ComposerStat
 
 function loadAssets(s: Scenario): Asset[] {
   if (s === "sample" || s === "catalogError") return sampleAssets();
-  if (s === "stress") return sampleAssets(2000, 11, Date.now(), SAMPLE_CATALOG, 0.6);
+  if (s === "stress") return sampleAssets(stressCount, 11, Date.now(), SAMPLE_CATALOG, 0.6);
   return [];
 }
 
-const initialAssets = loadAssets("sample");
+const stressParam = Number(new URLSearchParams(globalThis.location?.search).get("stress"));
+const stressCount = stressParam > 0 ? stressParam : 2000;
+const initialScenario: Scenario = stressParam > 0 ? "stress" : "sample";
+const initialAssets = loadAssets(initialScenario);
 let state: State = {
-  scenario: "sample",
+  scenario: initialScenario,
   assets: initialAssets,
   selected: null,
   inspector: false,
