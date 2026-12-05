@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Local mock provider for tests and the "adding a provider" guide: no code, only YAML and TOML.
+# Start the server with `node scripts/mock-provider.mjs` (http://127.0.0.1:8799).
+id: mock
+name: Mock provider
+docs: https://github.com/fwilldev/ecru/blob/main/docs/adding-a-provider.md
+capabilities: [image, video]
+auth:
+  type: key
+  env: [MOCK_API_KEY]
+hosts: ["127.0.0.1:8799"]
+router_spec: router.toml
+dev_only: true

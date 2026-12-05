@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# LoRAs trained on FLUX.3 klein base fit every endpoint of this family; the heuristic only knows
+# the family id. `path` takes a URL or an uploaded spicy://f/… reference.
+match: black-forest-labs/flux-3-klein-base-lora/*
+lora:
+  field: loras
+  max: 3
+  itemShape: custom
+  template: { path: "{{url}}", scale: "{{scale}}" }
+  source: [url, provider_upload]
+  baseFamilies: [flux.3-klein]

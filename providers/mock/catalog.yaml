@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+sources:
+  - url: http://127.0.0.1:8799/v1/models
+    auth: false
+    items: /models
+    fields:
+      id: /id
+      name: /name
+      family: /family
+      modality: /modality
+      tasks: /tasks
+      schema: /input_schema
+      pricing: /pricing
+      quantity_field: /quantity_field

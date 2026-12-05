@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (providers/openrouter.toml there).
+# Catalog: catalog.ts (bundled), because the models APIs describe parameters as
+# capability descriptors, not JSON Schema (docs/providers/openrouter.md).
+id: openrouter
+name: OpenRouter
+docs: https://openrouter.ai/docs/guides/overview/multimodal/image-generation
+terms: https://openrouter.ai/terms
+capabilities: [image, video, text]
+auth:
+  type: key
+  env: [OPENROUTER_API_KEY]
+hosts: [openrouter.ai]
+signup:
+  url: https://openrouter.ai/sign-up
+  affiliate: false
+router_spec: builtin

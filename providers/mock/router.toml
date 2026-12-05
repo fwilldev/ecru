@@ -1,0 +1,33 @@
+key = "mock"
+name = "Mock provider"
+catalog = []
+docs = "https://github.com/fwilldev/ecru/blob/main/docs/adding-a-provider.md"
+model_hint = "Model id from GET http://127.0.0.1:8799/v1/models (e.g. `mock/still-fast`). `input` is the model's input object. Every model returns a small PNG."
+base_url = "http://127.0.0.1:8799"
+cost_unit = "USD"
+notes = "Local mock (scripts/mock-provider.mjs) for tests without cost. Flow: POST /v1/generate {model, input} -> {id}; GET /v1/generate/{id} is `running` once, then `succeeded` with `outputs` URLs and `cost`."
+
+[example]
+model = "mock/still-fast"
+input = { prompt = "a red paper lantern", aspect_ratio = "1:1" }
+
+[auth]
+type = "bearer"
+env = ["MOCK_API_KEY"]
+
+[auth_check]
+url = "/v1/models"
+
+[submit]
+url = "/v1/generate"
+body = { model = "{{model}}", input = "{{input}}" }
+capture = { id = "/id" }
+
+[poll]
+url = "/v1/generate/{{id}}"
+status = "/status"
+success = ["succeeded"]
+failure = ["failed"]
+error = "/error"
+cost = "/cost"
+outputs = ["/outputs"]

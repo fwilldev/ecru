@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Live catalog with JSON Schema per endpoint (docs/providers/spicyapi.md › Notes for Phase 3).
+# Prices are per account, so the key is attached. Text models are dropped by the loader.
+sources:
+  - url: https://api.spicyapi.ai/api/v1/models?includeSchema=1
+    items: /data/items
+    fields:
+      id: /model
+      name: /displayName
+      family: /family
+      modality: /modality
+      tasks: /tasks
+      schema: /inputSchema
+      pricing: /pricing
+      quantity_field: /quantityField
+      explicit: /mature
+      tags: /badges
+      policy: /policyTier
+      available: /available
+    # policyTier is informational on SpicyAPI's side (no gate). `unspecified` is left to the next rule.
+    policy_map:
+      unrestricted: permissive
+      borderline: filtered
+      softened: filtered
+      filtered: filtered
+# Free, no task, valid 5 min; the exact price for this input (docs/providers/spicyapi.md).
+quote:
+  url: https://api.spicyapi.ai/api/v1/jobs/quote
+  body: { model: "{{model}}", input: "{{input}}" }
+  price: /data/estimatedCost

@@ -1,6 +1,14 @@
-# Minimal stub; the full package format (catalog, llm.yaml, signup link) comes in Phase 3.
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
 id: spicyapi
 name: SpicyAPI
 docs: https://docs.spicyapi.ai
-keys: [SPICYAPI_API_KEY]
+terms: https://spicyapi.ai/legal/terms
+capabilities: [image, video, audio]
+auth:
+  type: key
+  env: [SPICYAPI_API_KEY]
+hosts: [api.spicyapi.ai]
+signup:
+  url: https://spicyapi.ai/register
+  affiliate: false
 router_spec: router.toml

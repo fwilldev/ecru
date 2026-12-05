@@ -1,0 +1,167 @@
+{
+  "entries": [
+    {
+      "family": "mock-still",
+      "id": "mock/still-fast",
+      "modality": "image",
+      "name": "Mock Still Fast",
+      "pricing": [
+        {
+          "price": "0.002",
+          "unit": "per_image",
+          "variant": ""
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "description": "Output aspect ratio.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "What to draw.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "seed": {
+            "description": "Random seed.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "style": {
+            "default": "plain",
+            "description": "Mock-only style switch.",
+            "enum": [
+              "plain",
+              "grain"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "mock-motion",
+      "id": "mock/motion-loop",
+      "modality": "video",
+      "name": "Mock Motion Loop",
+      "pricing": [
+        {
+          "price": "0.01",
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": "0.02",
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "duration": {
+            "default": 3,
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "end_image": {
+            "description": "Optional last frame.",
+            "format": "uri",
+            "type": "string"
+          },
+          "generate_audio": {
+            "default": false,
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "What happens.",
+            "type": "string"
+          },
+          "resolution": {
+            "default": "480p",
+            "enum": [
+              "480p",
+              "720p"
+            ],
+            "type": "string"
+          },
+          "start_image": {
+            "description": "First frame.",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "start_image"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "mock-still",
+      "id": "mock/still-uncensored",
+      "modality": "image",
+      "name": "Mock Still Uncensored",
+      "pricing": [
+        {
+          "price": "0.003",
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image_urls": {
+            "description": "Reference images.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    }
+  ],
+  "overrides": []
+}

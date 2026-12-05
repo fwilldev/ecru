@@ -5,3 +5,5 @@ src-tauri/gen
 src-tauri/binaries
 .claude-brief-*.md
 design/mockup
+providers/*/fixtures/catalog.entries.json
+src/catalog/__snapshots__

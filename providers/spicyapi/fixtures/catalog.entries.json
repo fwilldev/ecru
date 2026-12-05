@@ -1,0 +1,3943 @@
+{
+  "entries": [
+    {
+      "content": "filtered",
+      "explicit": false,
+      "family": "black-forest-labs/flux-3-image",
+      "id": "black-forest-labs/flux-3-image/edit",
+      "modality": "image",
+      "name": "FLUX.3 Image · FLUX.3 Image Image Edit",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.048",
+          "unit": "per_image",
+          "variant": ""
+        }
+      ],
+      "quantityField": "num_outputs",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "image_urls": {
+            "description": "Source or reference image URLs to edit or combine.",
+            "items": {
+              "contentMediaType": [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array",
+            "x-ui": {
+              "accept": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "order": 2,
+              "widget": "multi-upload"
+            }
+          },
+          "num_outputs": {
+            "default": 1,
+            "description": "Number of images per request. FLUX.3 Image returns one image per call, so the only accepted value is 1.",
+            "maximum": 1,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "affects_price": true,
+              "order": 3,
+              "widget": "number"
+            }
+          },
+          "output_format": {
+            "default": "png",
+            "description": "Encoded file format for the returned image.",
+            "enum": [
+              "png",
+              "jpeg",
+              "webp"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 4,
+              "widget": "radio"
+            }
+          },
+          "prompt": {
+            "description": "Editing instructions describing how to transform or combine the reference images.",
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 1,
+              "reference_tokens": {
+                "image_urls": "image {index}"
+              },
+              "widget": "textarea"
+            }
+          }
+        },
+        "required": [
+          "prompt",
+          "image_urls"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "per_unit",
+          "variantFields": []
+        }
+      },
+      "tags": [
+        "policy_borderline"
+      ],
+      "tasks": [
+        "image-to-image"
+      ]
+    },
+    {
+      "content": "filtered",
+      "explicit": false,
+      "family": "sand-ai/magi-2",
+      "id": "sand-ai/magi-2/reference-to-video",
+      "modality": "video",
+      "name": "MAGI-2 · Reference to Video",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.096",
+          "unit": "per_second",
+          "variant": ""
+        }
+      ],
+      "quantityField": "duration_seconds",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "description": "Output video aspect ratio.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 80,
+              "widget": "select"
+            }
+          },
+          "duration_seconds": {
+            "default": 5,
+            "description": "Video length in whole seconds, from 4 to 30. Billed per requested second.",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer",
+            "x-ui": {
+              "affects_price": true,
+              "order": 60,
+              "step": 1,
+              "unit": "s",
+              "widget": "slider"
+            }
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Generate synchronized stereo dialogue, effects, ambience, and music. Turning audio off removes the audio stream at the same per-second rate.",
+            "type": "boolean",
+            "x-ui": {
+              "order": 65,
+              "widget": "switch"
+            }
+          },
+          "prompt": {
+            "description": "Describe the scene and what each reference contributes. Refer to uploaded files as @image_1, @video_1, and @audio_1 in upload order.",
+            "maxLength": 15000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 100,
+              "primary": true,
+              "reference_tokens": {
+                "reference_audio_urls": "@audio_{index}",
+                "reference_image_urls": "@image_{index}",
+                "reference_video_urls": "@video_{index}"
+              },
+              "widget": "textarea"
+            }
+          },
+          "reference_audio_urls": {
+            "description": "Reference audio clips (up to 5; 2–30 s each, 30 s combined; longer clips are trimmed) for voice, music, or rhythm. Refer to them as @audio_1, @audio_2, etc.",
+            "items": {
+              "contentMediaType": [
+                "audio/mpeg",
+                "audio/wav"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array",
+            "x-ui": {
+              "accept": [
+                "audio/mpeg",
+                "audio/wav"
+              ],
+              "max_total_duration_seconds": 30,
+              "order": 86,
+              "widget": "multi-upload"
+            }
+          },
+          "reference_image_urls": {
+            "description": "Reference images (up to 10) for subjects, outfits, objects, or settings. Refer to them as @image_1, @image_2, etc.",
+            "items": {
+              "contentMediaType": [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array",
+            "x-ui": {
+              "max_size_mb": 10,
+              "order": 90,
+              "widget": "multi-upload"
+            }
+          },
+          "reference_video_urls": {
+            "description": "Reference videos (up to 5; 2–30 s each, 30 s combined; longer clips are trimmed) for camera movement or pacing. Refer to them as @video_1, @video_2, etc.",
+            "items": {
+              "contentMediaType": [
+                "video/mp4",
+                "video/webm",
+                "video/quicktime"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array",
+            "x-ui": {
+              "accept": [
+                "video/mp4",
+                "video/webm"
+              ],
+              "max_total_duration_seconds": 30,
+              "order": 88,
+              "widget": "multi-upload"
+            }
+          },
+          "seed": {
+            "description": "Optional random seed. Omit for a random result.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "x-ui": {
+              "order": 40,
+              "widget": "number"
+            }
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "per_unit",
+          "variantFields": []
+        }
+      },
+      "tags": [
+        "audio_output",
+        "reference_input",
+        "policy_filtered"
+      ],
+      "tasks": [
+        "reference-to-video"
+      ]
+    },
+    {
+      "content": "filtered",
+      "explicit": false,
+      "family": "sand-ai/magi-2",
+      "id": "sand-ai/magi-2/text-to-video",
+      "modality": "video",
+      "name": "MAGI-2 · Text to Video",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.096",
+          "unit": "per_second",
+          "variant": ""
+        }
+      ],
+      "quantityField": "duration_seconds",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "description": "Output video aspect ratio.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 80,
+              "widget": "select"
+            }
+          },
+          "duration_seconds": {
+            "default": 5,
+            "description": "Video length in whole seconds, from 4 to 30. Billed per requested second.",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer",
+            "x-ui": {
+              "affects_price": true,
+              "order": 60,
+              "step": 1,
+              "unit": "s",
+              "widget": "slider"
+            }
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Generate synchronized stereo dialogue, effects, ambience, and music. Turning audio off removes the audio stream at the same per-second rate.",
+            "type": "boolean",
+            "x-ui": {
+              "order": 65,
+              "widget": "switch"
+            }
+          },
+          "prompt": {
+            "description": "Describe the scene, motion, camera, and sound. Put spoken dialogue in quotes.",
+            "maxLength": 15000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 100,
+              "primary": true,
+              "widget": "textarea"
+            }
+          },
+          "seed": {
+            "description": "Optional random seed. Omit for a random result.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "x-ui": {
+              "order": 40,
+              "widget": "number"
+            }
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "per_unit",
+          "variantFields": []
+        }
+      },
+      "tags": [
+        "audio_output",
+        "policy_filtered"
+      ],
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "content": "filtered",
+      "explicit": false,
+      "family": "ideogram/4.6",
+      "id": "ideogram/4.6/edit",
+      "modality": "image",
+      "name": "Ideogram 4.6 · Image Edit",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.0096",
+          "unit": "per_image",
+          "variant": "quality=very_low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0096",
+          "unit": "per_image",
+          "variant": "quality=very_low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.036",
+          "unit": "per_image",
+          "variant": "quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.036",
+          "unit": "per_image",
+          "variant": "quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.072",
+          "unit": "per_image",
+          "variant": "quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.072",
+          "unit": "per_image",
+          "variant": "quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.072",
+          "unit": "per_image",
+          "variant": "quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.24",
+          "unit": "per_image",
+          "variant": "quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.24",
+          "unit": "per_image",
+          "variant": "quality=very_low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.264",
+          "unit": "per_image",
+          "variant": "quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.264",
+          "unit": "per_image",
+          "variant": "quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.72",
+          "unit": "per_image",
+          "variant": "quality=high;resolution=4k"
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "aspect_ratio": {
+            "description": "Target width-to-height framing ratio for the output image.",
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "16:9",
+              "9:16"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 7,
+              "widget": "select"
+            }
+          },
+          "edit_precision": {
+            "default": "regular",
+            "description": "Controls how closely edits preserve the source image geometry (regular or high).",
+            "enum": [
+              "regular",
+              "high"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 8,
+              "widget": "radio"
+            }
+          },
+          "image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "Primary source image URL to modify.",
+            "format": "uri",
+            "type": "string",
+            "x-ui": {
+              "order": 2,
+              "widget": "upload"
+            }
+          },
+          "mask_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "Optional binary mask image URL restricting edits to the masked area.",
+            "format": "uri",
+            "type": "string",
+            "x-ui": {
+              "order": 3,
+              "widget": "upload"
+            }
+          },
+          "prompt": {
+            "description": "Text instructions describing the image to generate or the edit to apply.",
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 1,
+              "reference_tokens": {
+                "reference_image_urls": "Image {index}"
+              },
+              "widget": "textarea"
+            }
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Rendering quality tier controlling visual refinement and per-image rate.",
+            "enum": [
+              "very_low",
+              "low",
+              "medium",
+              "high"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true,
+              "order": 5,
+              "widget": "select"
+            }
+          },
+          "reference_image_urls": {
+            "description": "Optional visual reference image URLs guiding palette, subject, or layout.",
+            "items": {
+              "contentMediaType": [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array",
+            "x-ui": {
+              "order": 4,
+              "widget": "multi-upload"
+            }
+          },
+          "resolution": {
+            "default": "1k",
+            "description": "Output resolution tier controlling pixel dimensions and per-image billing.",
+            "enum": [
+              "1k",
+              "2k",
+              "4k"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true,
+              "order": 6,
+              "widget": "radio"
+            }
+          }
+        },
+        "required": [
+          "prompt",
+          "image_url"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "variant_matrix",
+          "variantFields": [
+            "resolution",
+            "quality"
+          ]
+        }
+      },
+      "tags": [
+        "high_resolution",
+        "policy_borderline"
+      ],
+      "tasks": [
+        "image-to-image"
+      ]
+    },
+    {
+      "content": "permissive",
+      "explicit": false,
+      "family": "bytedance/seedance-2.5-flash",
+      "id": "bytedance/seedance-2.5-flash/reference-to-video",
+      "modality": "video",
+      "name": "Seedance 2.5 Flash · Reference to Video",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.0706",
+          "unit": "per_second",
+          "variant": "resolution=480p;with_video=true"
+        },
+        {
+          "currency": "USD",
+          "price": "0.115",
+          "unit": "per_second",
+          "variant": "resolution=480p;with_video=false"
+        },
+        {
+          "currency": "USD",
+          "price": "0.147",
+          "unit": "per_second",
+          "variant": "resolution=720p;with_video=true"
+        },
+        {
+          "currency": "USD",
+          "price": "0.2392",
+          "unit": "per_second",
+          "variant": "resolution=720p;with_video=false"
+        }
+      ],
+      "quantityField": "duration_seconds",
+      "schema": {
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "reference_image_urls"
+            ]
+          },
+          {
+            "required": [
+              "reference_video_urls"
+            ]
+          },
+          {
+            "required": [
+              "reference_audio_urls"
+            ]
+          }
+        ],
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "description": "Frame shape: 16:9 (default), 9:16, 4:3, 3:4, 1:1, 21:9, or adaptive to let the model choose.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "1:1",
+              "21:9",
+              "adaptive"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": false,
+              "order": 80,
+              "widget": "select"
+            }
+          },
+          "duration_seconds": {
+            "default": 5,
+            "description": "Clip length in whole seconds, 4 to 30 (default 5).",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer",
+            "x-ui": {
+              "advanced": false,
+              "affects_price": true,
+              "order": 60,
+              "step": 1,
+              "unit": "s",
+              "widget": "slider"
+            }
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Generate a soundtrack with the picture (default on). Does not change the price.",
+            "type": "boolean",
+            "x-ui": {
+              "advanced": false,
+              "affects_price": false,
+              "order": 40,
+              "widget": "switch"
+            }
+          },
+          "output_format": {
+            "default": "mp4",
+            "description": "Container: mp4 (default) or mov, which keeps more colour detail for further editing. Free.",
+            "enum": [
+              "mp4",
+              "mov"
+            ],
+            "type": "string",
+            "x-ui": {
+              "advanced": true,
+              "affects_price": false,
+              "order": 36,
+              "widget": "radio"
+            }
+          },
+          "prompt": {
+            "description": "The new scene, naming each upload as @Image 1, @Video 1 or @Audio 1 (numbered per type in upload order) and saying what it is for.",
+            "maxLength": 20000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "affects_price": false,
+              "order": 100,
+              "primary": true,
+              "reference_tokens": {
+                "reference_audio_urls": "@Audio {index}",
+                "reference_image_urls": "@Image {index}",
+                "reference_video_urls": "@Video {index}"
+              },
+              "widget": "textarea"
+            }
+          },
+          "reference_audio_urls": {
+            "description": "Up to 5 voice, music or sound clips, 30 seconds in total, named @Audio 1 and so on. Free.",
+            "items": {
+              "contentMediaType": [
+                "audio/mpeg",
+                "audio/wav"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array",
+            "x-ui": {
+              "affects_price": false,
+              "max_total_duration_seconds": 30,
+              "order": 91,
+              "widget": "multi-upload"
+            }
+          },
+          "reference_image_urls": {
+            "description": "Up to 10 images of people, products, places or a look to keep, named @Image 1, @Image 2 and so on. Free.",
+            "items": {
+              "contentMediaType": [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array",
+            "x-ui": {
+              "affects_price": false,
+              "order": 95,
+              "widget": "multi-upload"
+            }
+          },
+          "reference_video_urls": {
+            "description": "Up to 5 clips for motion, camera work or a setting, 30 seconds in total, named @Video 1 and so on. Their seconds are added to the billed length. Each clip at least about 410,000 pixels (e.g. 854×480).",
+            "items": {
+              "contentMediaType": [
+                "video/mp4",
+                "video/webm",
+                "video/quicktime"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array",
+            "x-ui": {
+              "affects_price": true,
+              "max_total_duration_seconds": 30,
+              "order": 93,
+              "widget": "multi-upload"
+            }
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "480p or 720p (default). Sets the per-second rate.",
+            "enum": [
+              "480p",
+              "720p"
+            ],
+            "type": "string",
+            "x-ui": {
+              "advanced": false,
+              "affects_price": true,
+              "order": 70,
+              "widget": "radio"
+            }
+          },
+          "return_last_frame": {
+            "default": false,
+            "description": "Also return the clip's closing frame as a separate image (default off). Free.",
+            "type": "boolean",
+            "x-ui": {
+              "advanced": true,
+              "affects_price": false,
+              "order": 26,
+              "widget": "switch"
+            }
+          },
+          "watermark": {
+            "default": false,
+            "description": "Add a visible AI-generated watermark to the clip (default off). Free.",
+            "type": "boolean",
+            "x-ui": {
+              "advanced": true,
+              "affects_price": false,
+              "order": 22,
+              "widget": "switch"
+            }
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "duration_capped",
+          "presenceFields": {
+            "with_video": "reference_video_urls"
+          },
+          "variantFields": [
+            "resolution",
+            "with_video"
+          ]
+        }
+      },
+      "tags": [
+        "audio_output",
+        "reference_input",
+        "policy_unrestricted"
+      ],
+      "tasks": [
+        "reference-to-video"
+      ]
+    },
+    {
+      "content": "permissive",
+      "explicit": false,
+      "family": "bytedance/seedance-2.5-flash",
+      "id": "bytedance/seedance-2.5-flash/video-extend",
+      "modality": "video",
+      "name": "Seedance 2.5 Flash · Video Extend",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.115",
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.2392",
+          "unit": "per_second",
+          "variant": "720p"
+        }
+      ],
+      "quantityField": "duration_seconds",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_seconds": {
+            "default": 5,
+            "description": "Length of the new segment in whole seconds, 4 to 30 (default 5). Billed per requested second; the source clip is not billed.",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer",
+            "x-ui": {
+              "advanced": false,
+              "affects_price": true,
+              "order": 60,
+              "step": 1,
+              "unit": "s",
+              "widget": "slider"
+            }
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Generate sound for the new segment (default on). Your clip keeps its own soundtrack either way; the price does not change.",
+            "type": "boolean",
+            "x-ui": {
+              "advanced": false,
+              "affects_price": false,
+              "order": 40,
+              "widget": "switch"
+            }
+          },
+          "last_image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "Optional end frame: the new segment finishes on this picture. The opening frame always comes from your clip.",
+            "format": "uri",
+            "type": "string",
+            "x-ui": {
+              "advanced": true,
+              "affects_price": false,
+              "order": 85,
+              "widget": "upload"
+            }
+          },
+          "prompt": {
+            "description": "Required. What happens after the clip's last frame: the next action, the camera move and the sound.",
+            "maxLength": 20000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "affects_price": false,
+              "order": 100,
+              "primary": true,
+              "widget": "textarea"
+            }
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Resolution of the new segment: 480p or 720p (default). The per-second rate depends on it; pick the one closest to your source.",
+            "enum": [
+              "480p",
+              "720p"
+            ],
+            "type": "string",
+            "x-ui": {
+              "advanced": false,
+              "affects_price": true,
+              "order": 70,
+              "widget": "radio"
+            }
+          },
+          "video_url": {
+            "contentMediaType": [
+              "video/mp4",
+              "video/webm",
+              "video/quicktime"
+            ],
+            "description": "Required. Source clip in MP4, MOV or WebM, up to 60 seconds. Flash starts the new segment from its final frame, and the delivered file is this clip followed by the new footage.",
+            "format": "uri",
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "affects_price": false,
+              "max_duration_seconds": 60,
+              "order": 90,
+              "primary": true,
+              "widget": "upload"
+            }
+          },
+          "watermark": {
+            "default": false,
+            "description": "Add the model's visible AI-generated watermark to the new segment (default off). Free.",
+            "type": "boolean",
+            "x-ui": {
+              "advanced": true,
+              "affects_price": false,
+              "order": 22,
+              "widget": "switch"
+            }
+          }
+        },
+        "required": [
+          "video_url",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "duration_capped",
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tags": [
+        "audio_output",
+        "policy_unrestricted"
+      ],
+      "tasks": [
+        "video-extend"
+      ]
+    },
+    {
+      "content": "permissive",
+      "explicit": false,
+      "family": "minimax/h3-image-open-lora",
+      "id": "minimax/h3-image-open-lora/edit",
+      "modality": "image",
+      "name": "MiniMax H3-Image Open Weights LoRA · Image Editing",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.042",
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.06",
+          "unit": "per_image",
+          "variant": "1.5k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.078",
+          "unit": "per_image",
+          "variant": "2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.15",
+          "unit": "per_image",
+          "variant": "3k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.222",
+          "unit": "per_image",
+          "variant": "4k"
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "aspect_ratio": {
+            "description": "Output aspect ratio. Leave it unset to follow the first image.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9",
+              "9:21",
+              "2:1",
+              "1:2",
+              "3:1",
+              "1:3",
+              "5:4",
+              "4:5"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 80,
+              "widget": "select"
+            }
+          },
+          "image_urls": {
+            "description": "One to nine images. The first is edited; the rest are references. Each one after the first raises the quote.",
+            "items": {
+              "contentMediaType": [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif"
+              ],
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 9,
+            "minItems": 1,
+            "type": "array",
+            "x-ui": {
+              "affects_price": true,
+              "max_size_mb": 10,
+              "order": 90,
+              "widget": "multi-upload"
+            }
+          },
+          "loras": {
+            "default": [],
+            "description": "Up to three LoRA files, each with its own strength. Use a direct file link; a link that cannot be downloaded fails the request.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "contentMediaType": [
+                    "application/octet-stream"
+                  ],
+                  "description": "Direct URL of a LoRA weights file.",
+                  "format": "uri",
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "scale": {
+                  "default": 1,
+                  "description": "Weight strength from zero to four.",
+                  "maximum": 4,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "path",
+                "scale"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "type": "array",
+            "x-ui": {
+              "order": 50,
+              "widget": "object-list"
+            }
+          },
+          "output_format": {
+            "default": "jpeg",
+            "description": "Container of the returned image.",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 20,
+              "widget": "select"
+            }
+          },
+          "prompt": {
+            "description": "Say what to change. Refer to the images as <Picture 1>, <Picture 2> and so on, in upload order. Picture 1 is the one being edited. Put a LoRA's trigger word first.",
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 100,
+              "reference_tokens": {
+                "image_urls": "<Picture {index}>"
+              },
+              "widget": "textarea"
+            }
+          },
+          "resolution": {
+            "default": "1k",
+            "description": "Output size tier: 1k is about 1 megapixel, 1.5k about 2.4, 2k about 4, 3k about 9.4, 4k about 16.8.",
+            "enum": [
+              "1k",
+              "1.5k",
+              "2k",
+              "3k",
+              "4k"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true,
+              "order": 70,
+              "widget": "radio"
+            }
+          },
+          "seed": {
+            "description": "Random seed for controlled comparisons.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "x-ui": {
+              "order": 10,
+              "widget": "number"
+            }
+          }
+        },
+        "required": [
+          "prompt",
+          "image_urls"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "formula",
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tags": [
+        "high_resolution",
+        "policy_unrestricted"
+      ],
+      "tasks": [
+        "image-to-image"
+      ]
+    },
+    {
+      "explicit": false,
+      "family": "meshy/relief",
+      "id": "meshy/relief/image-to-3d",
+      "modality": "image",
+      "name": "Meshy Relief · Photo to Relief",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.96",
+          "unit": "per_request",
+          "variant": ""
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_thickness_mm": {
+            "description": "Thickness of the back plate in millimetres. Leave it unset when remove_base is on.",
+            "maximum": 10,
+            "minimum": 0.1,
+            "type": "number",
+            "x-ui": {
+              "affects_price": false,
+              "order": 70,
+              "step": 0.1,
+              "widget": "slider"
+            }
+          },
+          "bend_angle": {
+            "default": 60,
+            "description": "Arc the bend spans, in degrees, from 0 to 360.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number",
+            "x-ui": {
+              "affects_price": false,
+              "order": 45,
+              "step": 1,
+              "widget": "slider"
+            }
+          },
+          "bend_axis": {
+            "default": "xz",
+            "description": "Which edges curl when bending: xz curls the left and right edges, yz the top and bottom.",
+            "enum": [
+              "xz",
+              "yz"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": false,
+              "enum_labels": {
+                "xz": "Left and right",
+                "yz": "Top and bottom"
+              },
+              "order": 50,
+              "widget": "radio"
+            }
+          },
+          "bend_mode": {
+            "default": "off",
+            "description": "Bend the whole relief: convex bulges the front outward, concave curves it inward.",
+            "enum": [
+              "off",
+              "convex",
+              "concave"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": false,
+              "enum_labels": {
+                "concave": "Concave",
+                "convex": "Convex",
+                "off": "Flat"
+              },
+              "order": 55,
+              "widget": "radio"
+            }
+          },
+          "carving_depth_mm": {
+            "description": "Carving depth in millimetres. Leave it unset to use the depth of the chosen relief style.",
+            "maximum": 60,
+            "minimum": 0,
+            "type": "number",
+            "x-ui": {
+              "affects_price": false,
+              "order": 80,
+              "step": 0.5,
+              "widget": "slider"
+            }
+          },
+          "carving_mode": {
+            "default": "emboss",
+            "description": "emboss raises the subject from the plate; engrave cuts the nearer parts into it.",
+            "enum": [
+              "emboss",
+              "engrave"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": false,
+              "enum_labels": {
+                "emboss": "Emboss",
+                "engrave": "Engrave"
+              },
+              "order": 85,
+              "widget": "radio"
+            }
+          },
+          "image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "The photo to carve: JPEG, PNG or WebP, at least 32 × 32 pixels, up to 20 MB. A clear subject on a plain background works best.",
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "accept": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "max_size_mb": 20,
+              "order": 100,
+              "primary": true,
+              "widget": "upload"
+            }
+          },
+          "mesh_resolution": {
+            "default": 1024,
+            "description": "Mesh points along the longer side, from 512 to 1,024. Lower makes smaller files with less fine detail.",
+            "maximum": 1024,
+            "minimum": 512,
+            "type": "integer",
+            "x-ui": {
+              "affects_price": false,
+              "order": 40,
+              "step": 64,
+              "widget": "slider"
+            }
+          },
+          "relief_height": {
+            "default": "low",
+            "description": "Relief style: low carves about 3 mm deep by default, high about 6 mm.",
+            "enum": [
+              "low",
+              "high"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": false,
+              "enum_labels": {
+                "high": "High",
+                "low": "Low"
+              },
+              "order": 90,
+              "widget": "radio"
+            }
+          },
+          "removal_threshold": {
+            "default": 0.01,
+            "description": "Depth below which the background is cut away, from 0.01 to 1. Only used with remove_base.",
+            "maximum": 1,
+            "minimum": 0.01,
+            "type": "number",
+            "x-ui": {
+              "affects_price": false,
+              "order": 60,
+              "step": 0.01,
+              "widget": "slider"
+            }
+          },
+          "remove_base": {
+            "default": false,
+            "description": "Cut the background away and build no back plate, leaving only the subject.",
+            "type": "boolean",
+            "x-ui": {
+              "affects_price": false,
+              "order": 65,
+              "widget": "switch"
+            }
+          },
+          "size_mm": {
+            "default": 60,
+            "description": "Length of the photo's longer side on the model, in millimetres, measured flat before any bend.",
+            "maximum": 250,
+            "minimum": 20,
+            "type": "number",
+            "x-ui": {
+              "affects_price": false,
+              "order": 75,
+              "step": 1,
+              "widget": "slider"
+            }
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "per_unit",
+          "variantFields": []
+        }
+      },
+      "tasks": [
+        "image-to-3d"
+      ]
+    },
+    {
+      "content": "filtered",
+      "explicit": false,
+      "family": "pixverse/v6-max",
+      "id": "pixverse/v6-max/image-to-video",
+      "modality": "video",
+      "name": "PixVerse V6 Max · Image to Video",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.0266",
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=360p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.04",
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=540p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.04",
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=360p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0488",
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=720p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0488",
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=540p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0666",
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=720p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0977",
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=1080p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.1244",
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=1080p"
+        }
+      ],
+      "quantityField": "duration_seconds",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_seconds": {
+            "default": 5,
+            "description": "Clip length in whole seconds, 1 to 15. Billed per second.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "affects_price": true,
+              "order": 60,
+              "step": 1,
+              "unit": "s",
+              "widget": "slider"
+            }
+          },
+          "generate_audio": {
+            "default": false,
+            "description": "Generate sound with the picture. Costs more per second when on.",
+            "type": "boolean",
+            "x-ui": {
+              "affects_price": true,
+              "order": 50,
+              "widget": "switch"
+            }
+          },
+          "image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "First frame. JPG, PNG or WebP up to 20 MB, each side up to 10,000 px; the clip's aspect ratio follows this image.",
+            "format": "uri",
+            "type": "string",
+            "x-ui": {
+              "accept": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "max_size_mb": 20,
+              "order": 95,
+              "widget": "upload"
+            }
+          },
+          "prompt": {
+            "description": "What happens after the first frame.",
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 100,
+              "primary": true,
+              "widget": "textarea"
+            }
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Output resolution. Higher tiers cost more per second.",
+            "enum": [
+              "360p",
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true,
+              "order": 70,
+              "widget": "radio"
+            }
+          },
+          "seed": {
+            "description": "Random seed for controlled comparisons.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "x-ui": {
+              "order": 10,
+              "widget": "number"
+            }
+          }
+        },
+        "required": [
+          "image_url",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "variant_matrix",
+          "variantFields": [
+            "resolution",
+            "generate_audio"
+          ]
+        }
+      },
+      "tags": [
+        "audio_output",
+        "high_resolution",
+        "policy_borderline"
+      ],
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "content": "filtered",
+      "explicit": false,
+      "family": "black-forest-labs/flux-3-klein-base-lora",
+      "id": "black-forest-labs/flux-3-klein-base-lora/edit",
+      "modality": "image",
+      "name": "FLUX 3 Klein Base LoRA · Image Editing",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.06",
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.222",
+          "unit": "per_image",
+          "variant": "2k"
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "aspect_ratio": {
+            "default": "auto",
+            "description": "Output aspect ratio; auto keeps the shape of the first source image.",
+            "enum": [
+              "auto",
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "4:5",
+              "5:4",
+              "21:9",
+              "9:21",
+              "2:1",
+              "1:2",
+              "3:1",
+              "1:3"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 80,
+              "widget": "select"
+            }
+          },
+          "image_urls": {
+            "description": "One to three source images, in the order your prompt refers to them.",
+            "items": {
+              "contentMediaType": [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif"
+              ],
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array",
+            "x-ui": {
+              "affects_price": true,
+              "max_size_mb": 10,
+              "order": 90,
+              "primary": true,
+              "widget": "multi-upload"
+            }
+          },
+          "loras": {
+            "default": [],
+            "description": "Up to three LoRA weight files trained for FLUX 3 Image Klein (Base or distilled), each with its own strength.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "contentMediaType": [
+                    "application/octet-stream"
+                  ],
+                  "description": "Direct URL of a LoRA weights file.",
+                  "format": "uri",
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "scale": {
+                  "default": 1,
+                  "description": "Weight strength from zero to four.",
+                  "maximum": 4,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "path",
+                "scale"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "type": "array",
+            "x-ui": {
+              "order": 50,
+              "widget": "object-list"
+            }
+          },
+          "output_format": {
+            "default": "jpeg",
+            "description": "File format of the result.",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 30,
+              "widget": "select"
+            }
+          },
+          "prompt": {
+            "description": "Say what to change and what must stay the same; refer to sources as image 1, image 2 and image 3. Put a LoRA trigger phrase first.",
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 100,
+              "reference_tokens": {
+                "image_urls": "image {index}"
+              },
+              "widget": "textarea"
+            }
+          },
+          "resolution": {
+            "default": "1k",
+            "description": "Output size tier: 1k is about one megapixel, 2k about four megapixels.",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true,
+              "order": 78,
+              "widget": "radio"
+            }
+          },
+          "seed": {
+            "description": "Random seed for controlled comparisons.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "x-ui": {
+              "order": 10,
+              "widget": "number"
+            }
+          }
+        },
+        "required": [
+          "prompt",
+          "image_urls"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "formula",
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tags": [
+        "high_resolution",
+        "policy_softened"
+      ],
+      "tasks": [
+        "image-to-image"
+      ]
+    },
+    {
+      "content": "filtered",
+      "explicit": false,
+      "family": "suno/v6-mini",
+      "id": "suno/v6-mini/text-to-audio",
+      "modality": "audio",
+      "name": "Suno v6 Mini · Text to Music",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.072",
+          "unit": "per_request",
+          "variant": ""
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "audio_weight": {
+            "description": "How strongly a persona's audio shapes the result, from 0 to 1. Songs with vocals only.",
+            "maximum": 1,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "type": "number",
+            "x-ui": {
+              "advanced": true,
+              "order": 43,
+              "step": 0.01,
+              "widget": "slider"
+            }
+          },
+          "generate_lyrics": {
+            "default": true,
+            "description": "Let the model write the lyrics from the prompt. Only applies when lyrics is empty and instrumental is off.",
+            "type": "boolean",
+            "x-ui": {
+              "advanced": false,
+              "order": 80,
+              "widget": "switch"
+            }
+          },
+          "image_urls": {
+            "description": "Up to 5 mood images (JPEG, PNG or WebP, 10 MB each). Only when the model writes the lyrics.",
+            "items": {
+              "contentMediaType": [
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "type": "array",
+            "x-ui": {
+              "accept": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "advanced": true,
+              "order": 20,
+              "widget": "multi-upload"
+            }
+          },
+          "instrumental": {
+            "default": false,
+            "description": "Generate music with no vocals.",
+            "type": "boolean",
+            "x-ui": {
+              "advanced": false,
+              "order": 70,
+              "widget": "switch"
+            }
+          },
+          "lyrics": {
+            "description": "Words to sing, sung in order. Section tags such as [Verse], [Chorus] and [Bridge] shape the song and are not sung.",
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "advanced": false,
+              "order": 90,
+              "rows": 10,
+              "widget": "textarea"
+            }
+          },
+          "negative_prompt": {
+            "description": "Styles or elements to keep out of the song.",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "advanced": true,
+              "order": 55,
+              "rows": 2,
+              "widget": "textarea"
+            }
+          },
+          "persona_id": {
+            "description": "ID of an existing Suno persona to reuse its style or voice.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "advanced": true,
+              "order": 30,
+              "widget": "text"
+            }
+          },
+          "persona_model": {
+            "description": "Whether persona_id is a style persona or a voice persona.",
+            "enum": [
+              "style_persona",
+              "voice_persona"
+            ],
+            "type": "string",
+            "x-ui": {
+              "advanced": true,
+              "enum_labels": {
+                "style_persona": "Style persona",
+                "voice_persona": "Voice persona"
+              },
+              "order": 29,
+              "widget": "select"
+            }
+          },
+          "prompt": {
+            "description": "Describe the song: genre, mood, tempo, instruments and voice. With lyrics or an instrumental this is the style (up to 1,000 characters); with no lyrics the model writes the words from it.",
+            "maxLength": 3000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 100,
+              "primary": true,
+              "rows": 4,
+              "widget": "textarea"
+            }
+          },
+          "reference_audio_urls": {
+            "description": "One reference audio clip (MP3 or WAV, 6 seconds to 30 minutes). Only when the model writes the lyrics.",
+            "items": {
+              "contentMediaType": [
+                "audio/mpeg",
+                "audio/wav"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 1,
+            "type": "array",
+            "x-ui": {
+              "accept": [
+                "audio/mpeg",
+                "audio/wav"
+              ],
+              "advanced": true,
+              "order": 18,
+              "widget": "multi-upload"
+            }
+          },
+          "reference_video_urls": {
+            "description": "One reference video (MP4 or WebM, up to 100 MB and 241 seconds). Only when the model writes the lyrics.",
+            "items": {
+              "contentMediaType": [
+                "video/mp4",
+                "video/webm",
+                "video/quicktime"
+              ],
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 1,
+            "type": "array",
+            "x-ui": {
+              "accept": [
+                "video/mp4",
+                "video/webm"
+              ],
+              "advanced": true,
+              "order": 19,
+              "widget": "multi-upload"
+            }
+          },
+          "style_weight": {
+            "description": "How closely to follow the style in the prompt, from 0 to 1.",
+            "maximum": 1,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "type": "number",
+            "x-ui": {
+              "advanced": true,
+              "order": 45,
+              "step": 0.01,
+              "widget": "slider"
+            }
+          },
+          "title": {
+            "description": "Song title (metadata, not sung). Applies with lyrics or an instrumental; otherwise the model names the song.",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "advanced": true,
+              "order": 60,
+              "widget": "text"
+            }
+          },
+          "variety": {
+            "description": "How different the two versions are from each other: 0 off, 1 normal (the model default), 2 high, 3 extra, 4 max.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer",
+            "x-ui": {
+              "advanced": true,
+              "order": 42,
+              "step": 1,
+              "widget": "slider"
+            }
+          },
+          "vocal_gender": {
+            "description": "Make a female or male lead vocal more likely. Applies with lyrics.",
+            "enum": [
+              "female",
+              "male"
+            ],
+            "type": "string",
+            "x-ui": {
+              "advanced": true,
+              "enum_labels": {
+                "female": "Female",
+                "male": "Male"
+              },
+              "order": 50,
+              "widget": "select"
+            }
+          },
+          "weirdness": {
+            "description": "How experimental the song may get, from 0 (conventional) to 1 (unusual).",
+            "maximum": 1,
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "type": "number",
+            "x-ui": {
+              "advanced": true,
+              "order": 44,
+              "step": 0.01,
+              "widget": "slider"
+            }
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "per_unit",
+          "variantFields": []
+        }
+      },
+      "tags": [
+        "policy_borderline",
+        "reference_input"
+      ],
+      "tasks": [
+        "text-to-audio"
+      ]
+    },
+    {
+      "content": "permissive",
+      "explicit": false,
+      "family": "minimax/h3-singularity-lora",
+      "id": "minimax/h3-singularity-lora/image-to-video",
+      "modality": "video",
+      "name": "MiniMax H3 Singularity LoRA · Image to Video",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.0625",
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.09375",
+          "unit": "per_second",
+          "variant": "540p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.125",
+          "unit": "per_second",
+          "variant": "768p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.25",
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration_seconds",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_seconds": {
+            "default": 5,
+            "description": "Requested output length in whole seconds, from 3 to 15.",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer",
+            "x-ui": {
+              "advanced": false,
+              "affects_price": true,
+              "order": 50,
+              "unit": "s",
+              "widget": "slider"
+            }
+          },
+          "image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "Opening frame. The clip starts from this image and keeps its aspect ratio.",
+            "format": "uri",
+            "type": "string",
+            "x-ui": {
+              "order": 90,
+              "widget": "upload"
+            }
+          },
+          "last_image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "Optional closing frame the clip should resolve to.",
+            "format": "uri",
+            "type": "string",
+            "x-ui": {
+              "order": 85,
+              "widget": "upload"
+            }
+          },
+          "loras": {
+            "default": [],
+            "description": "Up to three LoRA weight files trained for MiniMax H3, each with its own strength.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "contentMediaType": [
+                    "application/octet-stream"
+                  ],
+                  "description": "Direct URL of a LoRA weights file.",
+                  "format": "uri",
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "scale": {
+                  "default": 1,
+                  "description": "Weight strength from zero to four.",
+                  "maximum": 4,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "path",
+                "scale"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "type": "array",
+            "x-ui": {
+              "order": 45,
+              "widget": "object-list"
+            }
+          },
+          "prompt": {
+            "description": "Describe what happens after the opening frame: the action, the camera and the sound.",
+            "maxLength": 7000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 100,
+              "primary": true,
+              "widget": "textarea"
+            }
+          },
+          "resolution": {
+            "default": "480p",
+            "description": "Output resolution.",
+            "enum": [
+              "480p",
+              "540p",
+              "768p",
+              "1080p"
+            ],
+            "type": "string",
+            "x-ui": {
+              "advanced": false,
+              "affects_price": true,
+              "order": 60,
+              "widget": "radio"
+            }
+          },
+          "seed": {
+            "description": "Random seed for controlled comparisons.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "x-ui": {
+              "order": 10,
+              "widget": "number"
+            }
+          }
+        },
+        "required": [
+          "prompt",
+          "image_url"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "variant_matrix",
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tags": [
+        "high_resolution",
+        "audio_output",
+        "policy_unrestricted"
+      ],
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "content": "permissive",
+      "explicit": true,
+      "family": "alibaba/wan-3.0-spicy",
+      "id": "alibaba/wan-3.0-spicy/image-to-video",
+      "modality": "video",
+      "name": "Wan 3.0 Spicy · Image to Video",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.057",
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.114",
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.228",
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration_seconds",
+      "schema": {
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "last_image_url"
+              ]
+            },
+            "then": {
+              "required": [
+                "image_url"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "aspect_ratio": {
+            "description": "Output aspect ratio. Omit it to let the clip adapt to the opening image; a ratio that differs from the image crops it.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 70,
+              "widget": "select"
+            }
+          },
+          "duration_seconds": {
+            "default": 5,
+            "description": "Requested output length in whole seconds.",
+            "enum": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30
+            ],
+            "type": "integer",
+            "x-ui": {
+              "advanced": false,
+              "affects_price": true,
+              "order": 50,
+              "unit": "s",
+              "widget": "slider"
+            }
+          },
+          "enable_prompt_expansion": {
+            "default": false,
+            "description": "Allow the service to expand the submitted creative brief before generation.",
+            "type": "boolean",
+            "x-ui": {
+              "order": 30,
+              "widget": "switch"
+            }
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Request generated audio with the video.",
+            "type": "boolean",
+            "x-ui": {
+              "order": 40,
+              "widget": "switch"
+            }
+          },
+          "image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "Opening-frame image.",
+            "type": "string",
+            "x-ui": {
+              "order": 90,
+              "widget": "upload"
+            }
+          },
+          "last_image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "Optional last frame: the clip ends on this image. Requires image_url.",
+            "type": "string",
+            "x-ui": {
+              "order": 80,
+              "widget": "upload"
+            }
+          },
+          "prompt": {
+            "description": "Describe the subject, action, camera, light, pacing, and sound for the shot.",
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 100,
+              "primary": true,
+              "widget": "textarea"
+            }
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Output resolution.",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "x-ui": {
+              "advanced": false,
+              "affects_price": true,
+              "order": 60,
+              "widget": "radio"
+            }
+          },
+          "seed": {
+            "description": "Random seed. Keep it fixed only for controlled comparisons, not as a frame-identical guarantee.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "x-ui": {
+              "order": 10,
+              "widget": "number"
+            }
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "variant_matrix",
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tags": [
+        "audio_output",
+        "high_resolution",
+        "policy_unrestricted"
+      ],
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "content": "filtered",
+      "explicit": false,
+      "family": "black-forest-labs/flux-3",
+      "id": "black-forest-labs/flux-3/upscale",
+      "modality": "video",
+      "name": "FLUX 3 · Video Upscale",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.528",
+          "unit": "per_second",
+          "variant": "precise"
+        },
+        {
+          "currency": "USD",
+          "price": "0.7584",
+          "unit": "per_second",
+          "variant": "creative"
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "prompt": {
+            "description": "Optional, creative mode only: the detail you want added, such as skin texture or fabric weave.",
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 60,
+              "widget": "textarea"
+            }
+          },
+          "upscale_factor": {
+            "default": 2,
+            "description": "How many times larger, from 1.5 to 3. The aspect ratio is kept and the factor does not change the price.",
+            "maximum": 3,
+            "minimum": 1.5,
+            "multipleOf": 0.1,
+            "type": "number",
+            "x-ui": {
+              "order": 80,
+              "step": 0.1,
+              "widget": "slider"
+            }
+          },
+          "upscale_mode": {
+            "default": "precise",
+            "description": "precise stays faithful to the source; creative also rebuilds fine detail and costs more.",
+            "enum": [
+              "precise",
+              "creative"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true,
+              "order": 85,
+              "widget": "radio"
+            }
+          },
+          "video_url": {
+            "contentMediaType": [
+              "video/mp4",
+              "video/webm",
+              "video/quicktime"
+            ],
+            "description": "The clip to upscale, an MP4 of up to 20 seconds. Billed by its length, rounded up to whole seconds.",
+            "format": "uri",
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "accept": [
+                "video/mp4"
+              ],
+              "max_duration_seconds": 20,
+              "order": 100,
+              "primary": true,
+              "widget": "upload"
+            }
+          }
+        },
+        "required": [
+          "video_url"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "duration_capped",
+          "variantFields": [
+            "upscale_mode"
+          ]
+        }
+      },
+      "tags": [
+        "high_resolution",
+        "policy_filtered"
+      ],
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
+      "content": "permissive",
+      "explicit": false,
+      "family": "veed/lipsync-2.0",
+      "id": "veed/lipsync-2.0/lip-sync",
+      "modality": "video",
+      "name": "VEED Lipsync 2.0 · Lip Sync Video to New Audio",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.084",
+          "unit": "per_second",
+          "variant": ""
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "audio_url": {
+            "contentMediaType": [
+              "audio/mpeg",
+              "audio/wav"
+            ],
+            "description": "The new speech, up to 5 minutes. The result runs as long as this audio and is billed per second of it.",
+            "format": "uri",
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "accept": [
+                "audio/mpeg",
+                "audio/wav"
+              ],
+              "order": 90,
+              "widget": "upload"
+            }
+          },
+          "video_url": {
+            "contentMediaType": [
+              "video/mp4",
+              "video/webm",
+              "video/quicktime"
+            ],
+            "description": "Footage of one speaker with a visible face. The result keeps this video's resolution.",
+            "format": "uri",
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "accept": [
+                "video/mp4",
+                "video/webm"
+              ],
+              "order": 100,
+              "primary": true,
+              "widget": "upload"
+            }
+          }
+        },
+        "required": [
+          "video_url",
+          "audio_url"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "duration_capped",
+          "variantFields": []
+        }
+      },
+      "tags": [
+        "policy_unrestricted"
+      ],
+      "tasks": [
+        "lip-sync"
+      ]
+    },
+    {
+      "content": "permissive",
+      "explicit": true,
+      "family": "alibaba/qwen-image-spicy-edit",
+      "id": "alibaba/qwen-image-spicy-edit/edit",
+      "modality": "image",
+      "name": "Qwen Image Edit Spicy · Image Editing",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.038",
+          "unit": "per_image",
+          "variant": ""
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "Image to edit.",
+            "format": "uri",
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 100,
+              "widget": "upload"
+            }
+          },
+          "prompt": {
+            "description": "Describe the desired changes.",
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 90,
+              "widget": "textarea"
+            }
+          },
+          "seed": {
+            "description": "Random seed; zero requests a random seed.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "x-ui": {
+              "order": 10,
+              "widget": "number"
+            }
+          }
+        },
+        "required": [
+          "image_url",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "per_unit",
+          "variantFields": []
+        }
+      },
+      "tags": [
+        "policy_unrestricted"
+      ],
+      "tasks": [
+        "image-to-image"
+      ]
+    },
+    {
+      "content": "filtered",
+      "explicit": false,
+      "family": "openai/gpt-image-2",
+      "id": "openai/gpt-image-2/text-to-image",
+      "modality": "image",
+      "name": "GPT Image 2 · Text to Image",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.001816",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A3;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.001816",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A1;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.00244",
+          "unit": "per_image",
+          "variant": "aspect_ratio=21%3A9;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.00244",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A21;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.002752",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A2;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.002752",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A1;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.002872",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A3;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.002872",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A1;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.00304",
+          "unit": "per_image",
+          "variant": "aspect_ratio=16%3A9;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.00304",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A16;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.003568",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A3;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.003568",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A2;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.003736",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A3;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.003736",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A1;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.003856",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A4;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.003856",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A3;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.004192",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A5;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.004192",
+          "unit": "per_image",
+          "variant": "aspect_ratio=5%3A4;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.004456",
+          "unit": "per_image",
+          "variant": "aspect_ratio=21%3A9;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.004456",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A21;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.005104",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A1;quality=low;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.005152",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A2;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.005152",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A1;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.005704",
+          "unit": "per_image",
+          "variant": "aspect_ratio=16%3A9;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.005704",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A16;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.006016",
+          "unit": "per_image",
+          "variant": "aspect_ratio=21%3A9;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.006016",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A21;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.006712",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A3;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.006712",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A2;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.007312",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A4;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.007312",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A3;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0076",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A2;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0076",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A1;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.008128",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A5;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.008128",
+          "unit": "per_image",
+          "variant": "aspect_ratio=5%3A4;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.009304",
+          "unit": "per_image",
+          "variant": "aspect_ratio=16%3A9;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.009304",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A16;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.009928",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A1;quality=low;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.011176",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A3;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.011176",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A2;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.01192",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A4;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.01192",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A3;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.01324",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A5;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.01324",
+          "unit": "per_image",
+          "variant": "aspect_ratio=5%3A4;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.01396",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A3;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.01396",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A1;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.016216",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A1;quality=low;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.018592",
+          "unit": "per_image",
+          "variant": "aspect_ratio=21%3A9;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.018592",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A21;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "officialFallbackPrice": "0.021472",
+          "price": "0.020368",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A2;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "officialFallbackPrice": "0.021472",
+          "price": "0.020368",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A1;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "officialFallbackPrice": "0.023992",
+          "price": "0.020998",
+          "unit": "per_image",
+          "variant": "aspect_ratio=16%3A9;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "officialFallbackPrice": "0.023992",
+          "price": "0.020998",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A16;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "officialFallbackPrice": "0.028",
+          "price": "0.022",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A3;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "officialFallbackPrice": "0.028",
+          "price": "0.022",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A2;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "officialFallbackPrice": "0.031456",
+          "price": "0.022864",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A4;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "officialFallbackPrice": "0.031456",
+          "price": "0.022864",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A3;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "officialFallbackPrice": "0.034504",
+          "price": "0.023626",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A5;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "officialFallbackPrice": "0.034504",
+          "price": "0.023626",
+          "unit": "per_image",
+          "variant": "aspect_ratio=5%3A4;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.024112",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A3;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.024112",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A1;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "officialFallbackPrice": "0.042544",
+          "price": "0.025636",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A1;quality=medium;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.032272",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A3;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.032272",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A1;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.03688",
+          "unit": "per_image",
+          "variant": "aspect_ratio=21%3A9;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.03688",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A21;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.043072",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A2;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.043072",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A1;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.048064",
+          "unit": "per_image",
+          "variant": "aspect_ratio=16%3A9;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.048064",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A16;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.050776",
+          "unit": "per_image",
+          "variant": "aspect_ratio=21%3A9;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.050776",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A21;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.054616",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A3;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.054616",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A1;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.055432",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A3;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.055432",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A2;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.062416",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A4;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.062416",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A3;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0652",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A2;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0652",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A1;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.067984",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A5;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.067984",
+          "unit": "per_image",
+          "variant": "aspect_ratio=5%3A4;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.07144",
+          "unit": "per_image",
+          "variant": "aspect_ratio=21%3A9;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.07144",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A21;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.080464",
+          "unit": "per_image",
+          "variant": "aspect_ratio=16%3A9;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.080464",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A16;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.082936",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A2;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.082936",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A1;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.086032",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A1;quality=medium;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.094288",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A3;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.094288",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A2;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.095248",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A3;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.095248",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A1;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.096472",
+          "unit": "per_image",
+          "variant": "aspect_ratio=16%3A9;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.096472",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A16;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.103984",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A4;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.103984",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A3;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.110728",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A3;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.110728",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A2;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.11296",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A5;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.11296",
+          "unit": "per_image",
+          "variant": "aspect_ratio=5%3A4;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.124624",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A4;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.124624",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A3;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.127864",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A3;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.127864",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A1;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.135064",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A5;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.135064",
+          "unit": "per_image",
+          "variant": "aspect_ratio=5%3A4;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.14272",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A1;quality=medium;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.142816",
+          "unit": "per_image",
+          "variant": "aspect_ratio=21%3A9;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.142816",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A21;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.168976",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A1;quality=high;resolution=1k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.171016",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A2;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.171016",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A1;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.19456",
+          "unit": "per_image",
+          "variant": "aspect_ratio=16%3A9;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.19456",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A16;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.197104",
+          "unit": "per_image",
+          "variant": "aspect_ratio=21%3A9;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.197104",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A21;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.220456",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A3;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.220456",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A2;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.248464",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A4;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.248464",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A3;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.259552",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A2;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.259552",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A1;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.274216",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A5;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.274216",
+          "unit": "per_image",
+          "variant": "aspect_ratio=5%3A4;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.320608",
+          "unit": "per_image",
+          "variant": "aspect_ratio=16%3A9;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.320608",
+          "unit": "per_image",
+          "variant": "aspect_ratio=9%3A16;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.342928",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A1;quality=high;resolution=2k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.37588",
+          "unit": "per_image",
+          "variant": "aspect_ratio=2%3A3;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.37588",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A2;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.414736",
+          "unit": "per_image",
+          "variant": "aspect_ratio=3%3A4;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.414736",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A3;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.456544",
+          "unit": "per_image",
+          "variant": "aspect_ratio=4%3A5;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.456544",
+          "unit": "per_image",
+          "variant": "aspect_ratio=5%3A4;quality=high;resolution=4k"
+        },
+        {
+          "currency": "USD",
+          "price": "0.569656",
+          "unit": "per_image",
+          "variant": "aspect_ratio=1%3A1;quality=high;resolution=4k"
+        }
+      ],
+      "quantityField": "num_outputs",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "description": "Output aspect ratio.",
+            "enum": [
+              "1:1",
+              "1:2",
+              "1:3",
+              "2:1",
+              "2:3",
+              "3:1",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "9:21",
+              "16:9",
+              "21:9"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true,
+              "order": 80,
+              "widget": "select"
+            }
+          },
+          "num_outputs": {
+            "default": 1,
+            "description": "How many images to return, each billed separately.",
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "affects_price": true,
+              "order": 60,
+              "step": 1,
+              "widget": "slider"
+            }
+          },
+          "official_fallback": {
+            "default": true,
+            "description": "If the economy route cannot complete the request, retry it on the official route and bill it at the official price.",
+            "type": "boolean",
+            "x-ui": {
+              "order": 10,
+              "widget": "switch"
+            }
+          },
+          "output_format": {
+            "default": "png",
+            "description": "File format of the returned images.",
+            "enum": [
+              "png",
+              "jpeg",
+              "webp"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 20,
+              "widget": "select"
+            }
+          },
+          "output_quality": {
+            "description": "Compression quality for JPEG and WebP, from 0 to 100.",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer",
+            "x-ui": {
+              "order": 15,
+              "step": 1,
+              "widget": "slider"
+            }
+          },
+          "prompt": {
+            "description": "Describe the image you want.",
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "order": 100,
+              "widget": "textarea"
+            }
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Rendering quality. Higher tiers add detail, time and cost.",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true,
+              "order": 76,
+              "widget": "select"
+            }
+          },
+          "resolution": {
+            "default": "1k",
+            "description": "Output size tier.",
+            "enum": [
+              "1k",
+              "2k",
+              "4k"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true,
+              "order": 78,
+              "widget": "radio"
+            }
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "formula",
+          "variantFields": [
+            "quality",
+            "resolution",
+            "aspect_ratio"
+          ]
+        }
+      },
+      "tags": [
+        "high_resolution",
+        "policy_filtered"
+      ],
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "content": "filtered",
+      "explicit": false,
+      "family": "pixverse/v6",
+      "id": "pixverse/v6/image-to-video",
+      "modality": "video",
+      "name": "PixVerse V6 · Image to Video",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.0222",
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=360p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0311",
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=540p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0311",
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=360p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.04",
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=720p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.04",
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=540p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.0533",
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=720p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.08",
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=1080p"
+        },
+        {
+          "currency": "USD",
+          "price": "0.1022",
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=1080p"
+        }
+      ],
+      "quantityField": "duration_seconds",
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_seconds": {
+            "default": 5,
+            "description": "Clip length in whole seconds, 1 to 15. Billed per second.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "affects_price": true,
+              "order": 60,
+              "step": 1,
+              "unit": "s",
+              "widget": "slider"
+            }
+          },
+          "generate_audio": {
+            "default": false,
+            "description": "Generate sound with the picture. Costs more per second when on.",
+            "type": "boolean",
+            "x-ui": {
+              "affects_price": true,
+              "order": 50,
+              "widget": "switch"
+            }
+          },
+          "image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "First frame. JPG, PNG or WebP up to 20 MB; the clip's aspect ratio follows this image.",
+            "format": "uri",
+            "type": "string",
+            "x-ui": {
+              "accept": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "max_size_mb": 20,
+              "order": 95,
+              "widget": "upload"
+            }
+          },
+          "last_image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "Optional last frame: the clip moves from the first image to this one.",
+            "format": "uri",
+            "type": "string",
+            "x-ui": {
+              "accept": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "max_size_mb": 20,
+              "order": 90,
+              "widget": "upload"
+            }
+          },
+          "prompt": {
+            "description": "What happens after the first frame, or between the first and last frame.",
+            "maxLength": 5000,
+            "minLength": 3,
+            "type": "string",
+            "x-ui": {
+              "order": 100,
+              "primary": true,
+              "widget": "textarea"
+            }
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Output resolution. Higher tiers cost more per second.",
+            "enum": [
+              "360p",
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true,
+              "order": 70,
+              "widget": "radio"
+            }
+          },
+          "seed": {
+            "description": "Random seed for controlled comparisons.",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "x-ui": {
+              "order": 10,
+              "widget": "number"
+            }
+          },
+          "shot_type": {
+            "default": "single",
+            "description": "single keeps one continuous shot; multi lets the model cut the clip into several shots.",
+            "enum": [
+              "single",
+              "multi"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 40,
+              "widget": "radio"
+            }
+          }
+        },
+        "required": [
+          "image_url",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "variant_matrix",
+          "variantFields": [
+            "resolution",
+            "generate_audio"
+          ]
+        }
+      },
+      "tags": [
+        "audio_output",
+        "high_resolution",
+        "policy_filtered"
+      ],
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "content": "permissive",
+      "explicit": false,
+      "family": "spicyapi/face-swap-pro-v1",
+      "id": "spicyapi/face-swap-pro-v1/edit",
+      "modality": "image",
+      "name": "Face Swap Pro · Image Editing",
+      "pricing": [
+        {
+          "currency": "USD",
+          "price": "0.16",
+          "unit": "per_image",
+          "variant": ""
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "face_enhance": {
+            "default": false,
+            "description": "Run a face-enhancement pass on the swapped face for a sharper, more detailed result.",
+            "type": "boolean",
+            "x-ui": {
+              "order": 50,
+              "widget": "switch"
+            }
+          },
+          "image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "Target image. The face of the person in this image is the one that gets replaced.",
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "accept": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "order": 100,
+              "primary": true,
+              "widget": "upload"
+            }
+          },
+          "reference_image_url": {
+            "contentMediaType": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "image/gif"
+            ],
+            "description": "Reference face image. The facial features from this image are transferred onto the target.",
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "accept": [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+              ],
+              "order": 90,
+              "widget": "upload"
+            }
+          }
+        },
+        "required": [
+          "image_url",
+          "reference_image_url"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "billingMode": "per_unit",
+          "variantFields": []
+        }
+      },
+      "tags": [
+        "reference_input",
+        "policy_unrestricted"
+      ],
+      "tasks": [
+        "image-to-image"
+      ]
+    }
+  ],
+  "overrides": [
+    {
+      "lora": {
+        "baseFamilies": [
+          "flux.3-klein"
+        ],
+        "field": "loras",
+        "itemShape": "custom",
+        "max": 3,
+        "source": [
+          "url",
+          "provider_upload"
+        ],
+        "template": {
+          "path": "{{url}}",
+          "scale": "{{scale}}"
+        }
+      },
+      "match": "black-forest-labs/flux-3-klein-base-lora/*"
+    }
+  ]
+}

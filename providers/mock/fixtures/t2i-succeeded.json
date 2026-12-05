@@ -1,0 +1,39 @@
+{
+  "source": "scripts/mock-provider.mjs responses",
+  "model": "mock/still-fast",
+  "input": { "prompt": "a red paper lantern", "aspect_ratio": "1:1" },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8799/v1/generate",
+        "headers": { "authorization": "Bearer <MOCK_API_KEY>" },
+        "body": {
+          "model": "mock/still-fast",
+          "input": { "prompt": "a red paper lantern", "aspect_ratio": "1:1" }
+        }
+      },
+      "response": { "status": 200, "headers": {}, "body": { "id": "1" } }
+    },
+    {
+      "step": "poll",
+      "request": { "method": "GET", "url": "http://127.0.0.1:8799/v1/generate/1" },
+      "response": { "status": 200, "headers": {}, "body": { "status": "running" } }
+    },
+    {
+      "step": "poll",
+      "request": { "method": "GET", "url": "http://127.0.0.1:8799/v1/generate/1" },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "status": "succeeded",
+          "cost": 0.002,
+          "outputs": ["http://127.0.0.1:8799/files/1.png"]
+        }
+      }
+    }
+  ],
+  "expect": { "outputs": ["http://127.0.0.1:8799/files/1.png"], "cost": 0.002 }
+}
