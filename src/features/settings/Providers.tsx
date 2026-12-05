@@ -151,6 +151,12 @@ function ProviderCard({
         <dd>
           <CatalogStatus p={p} state={state} count={models.length} />
         </dd>
+        {p.llm && (
+          <>
+            <dt className="t-label">{t("providers.promptAi")}</dt>
+            <dd>{t("providers.promptAiModel", { model: p.llm.default_model })}</dd>
+          </>
+        )}
       </dl>
 
       <div className="pv-actions">

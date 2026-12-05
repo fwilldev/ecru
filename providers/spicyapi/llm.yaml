@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# Prompt AI (Phase 5): SpicyAPI's OpenAI-compatible text API with the same key.
+# /v1/models lists every endpoint (636 on 2026-12-05), so only `task: chat` is kept.
+# Default: cheapest chat model whose schema takes image_url (USD 0.00028 per 1k tokens).
+api: openai
+base_url: https://api.spicyapi.ai/v1
+key_env: SPICYAPI_API_KEY
+models:
+  url: https://api.spicyapi.ai/v1/models
+  where: { /task: chat }
+default_model: xiaomi/mimo-v2.6-flash/chat

@@ -153,7 +153,7 @@ Only if neither form fits (e.g. OpenRouter's capability lists are not JSON Schem
 - **LoRA:** an array field named `*lora*` with `{url|path|id, scale|weight|strength}` items.
 - **Everything else** goes unchanged to Advanced. `if`/`then`/`else`/`allOf`/`oneOf`/`anyOf` are passed through for validation.
 - **Pricing:** `pricing[].variant` is `field=value;…` (URL-encoded) or a bare value when one field selects the tier; variant fields come from `x-pricing.variantFields` or `x-ui.affects_price`. A price-affecting field outside the table marks the estimate as a lower bound.
-- **Content level** (per provider and model): 1. override `content`; 2. the provider's own marking: an explicit flag, `spicy`/`uncensored`/`nsfw`/`explicit` as a word in id, name or tags, then its mapped `policy` label; 3. a safety switch in the schema (`enable_safety_checker`, …) means filtered; 4. filtered. Labels never gate anything.
+- **Content level** (per provider and model): 1. override `content`; 2. the provider's own marking: an explicit flag, `spicy`/`uncensored`/`nsfw`/`explicit` as a word in id, name or tags, then its mapped `policy` label; 3. a safety switch in the schema (`enable_safety_checker`, …) means filtered; 4. `content` in `provider.yaml` (the package default, e.g. `permissive` for a provider that does not filter itself, like SpicyAPI), else filtered. Labels never gate anything.
 
 ## Overrides
 
@@ -172,6 +172,43 @@ lora: # LoraSupport, or null to remove a detected one
   source: [url]
   baseFamilies: [acme-sketch]
 ```
+
+## Text models for the prompt AI (`llm.yaml`, optional)
+
+The prompt AI (Phase 5) will use any OpenAI-compatible chat API. A package declares one in `llm.yaml` ([`config/schemas/llm.schema.json`](../config/schemas/llm.schema.json)). Today Ecru only validates the file and shows the suggested model in Settings › Providers; nothing is sent.
+
+```yaml
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+api: openai # chat completions at <base_url>/chat/completions
+base_url: https://api.acme.example/v1
+key_env: ACME_API_KEY # must be in provider.yaml auth.env; omit for keyless local servers
+models:
+  url: https://api.acme.example/v1/models
+  items: /data # default
+  id: /id # default
+  where: { /task: chat } # optional: keep only items with this value, for mixed lists
+default_model: acme/vision-mini # cheap and able to read images
+```
+
+Both URL hosts must be listed in `provider.yaml` `hosts`, and must be `https` (plain `http` only for `localhost`/`127.0.0.1`), the same rule as catalog requests. A local Ollama is a user package of its own:
+
+```yaml
+# provider.yaml
+id: ollama
+name: Ollama (local)
+docs: https://ollama.com
+capabilities: [text]
+auth: { type: none }
+hosts: [localhost:11434]
+---
+# llm.yaml
+api: openai
+base_url: http://localhost:11434/v1
+models: { url: "http://localhost:11434/v1/models" }
+default_model: llava
+```
+
+Examples: `providers/openrouter/llm.yaml`, `providers/spicyapi/llm.yaml`.
 
 ## Before you open a pull request (built-in packages)
 

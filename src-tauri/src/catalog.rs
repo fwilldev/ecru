@@ -12,7 +12,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::providers::{CatalogKind, Package};
+use crate::providers::{CatalogKind, Manifest, Package};
 
 pub const MAX_AGE: Duration = Duration::from_secs(24 * 60 * 60);
 const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
@@ -130,6 +130,27 @@ pub fn extract(src: &Source, body: &Value) -> Result<Vec<Entry>, String> {
     Ok(out)
 }
 
+/// `url` if the key may go there: host in provider.yaml `hosts`, https (plain http only to loopback).
+pub fn allowed_url(manifest: &Manifest, url: &str) -> Result<reqwest::Url, String> {
+    let u = reqwest::Url::parse(url).map_err(|e| format!("bad URL {url}: {e}"))?;
+    let host = u.host_str().unwrap_or_default();
+    let host_port = match u.port() {
+        Some(p) => format!("{host}:{p}"),
+        None => host.to_owned(),
+    };
+    if !manifest.hosts.contains(&host_port) {
+        return Err(format!(
+            "{host_port} is not in the hosts of provider {}",
+            manifest.id
+        ));
+    }
+    let loopback = host == "127.0.0.1" || host == "localhost" || host == "[::1]";
+    if u.scheme() != "https" && !(u.scheme() == "http" && loopback) {
+        return Err(format!("{url}: only https is allowed"));
+    }
+    Ok(u)
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogState {
@@ -219,22 +240,7 @@ pub async fn fetch(
     body: Option<&Value>,
 ) -> Result<(u16, String), String> {
     let manifest = pkg.manifest.as_ref().ok_or("invalid package")?;
-    let u = reqwest::Url::parse(url).map_err(|e| format!("bad URL {url}: {e}"))?;
-    let host = u.host_str().unwrap_or_default();
-    let host_port = match u.port() {
-        Some(p) => format!("{host}:{p}"),
-        None => host.to_owned(),
-    };
-    if !manifest.hosts.contains(&host_port) {
-        return Err(format!(
-            "{host_port} is not in the hosts of provider {}",
-            pkg.id
-        ));
-    }
-    let loopback = host == "127.0.0.1" || host == "localhost" || host == "[::1]";
-    if u.scheme() != "https" && !(u.scheme() == "http" && loopback) {
-        return Err(format!("{url}: only https is allowed"));
-    }
+    let u = allowed_url(manifest, url)?;
     let mut req = match method {
         "GET" => http.get(u),
         "POST" => http.post(u),

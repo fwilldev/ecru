@@ -638,6 +638,8 @@
     },
     "catalog": "Catalog",
     "noCatalog": "No model list",
+    "promptAi": "Prompt AI",
+    "promptAiModel": "{{model}} suggested (from a later update)",
     "fromPackage": "package file",
     "catalogNeedsKey": "Loads once a key is saved",
     "catalogLoaded_one": "{{count}} model · {{when}}",

@@ -73,7 +73,17 @@ export interface ProviderInfo {
   overrides: Override[];
   /** provider.yaml `content`: level for models no other rule rates. */
   content: ContentLevel | null;
+  /** llm.yaml (config/schemas/llm.schema.json): text models for the prompt AI, Phase 5. */
+  llm: LlmSpec | null;
   errors: string[];
+}
+
+export interface LlmSpec {
+  api: "openai";
+  base_url: string;
+  key_env?: string;
+  models: { url: string; items?: string; id?: string; where?: Record<string, string> };
+  default_model: string;
 }
 
 export interface QuoteSpec {

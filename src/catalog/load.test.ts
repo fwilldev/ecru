@@ -19,6 +19,7 @@ const provider = (id: string, extra: Partial<ProviderInfo> = {}): ProviderInfo =
   quote: null,
   overrides: [],
   content: null,
+  llm: null,
   errors: [],
   ...extra,
 });

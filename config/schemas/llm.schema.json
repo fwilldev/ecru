@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ecru provider package: llm.yaml",
+  "description": "Text models of a provider for the prompt AI (Phase 5). Phase 3b only loads, validates and shows this file; there is no client yet. Every URL host must be listed in provider.yaml `hosts`, and `key_env` in `auth.env`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["api", "base_url", "models", "default_model"],
+  "properties": {
+    "api": {
+      "description": "Wire format. `openai`: OpenAI-compatible chat completions (`POST <base_url>/chat/completions`), as served by OpenRouter, SpicyAPI, Ollama, LM Studio and most others.",
+      "enum": ["openai"]
+    },
+    "base_url": {
+      "description": "Base URL of the API, without `/chat/completions`.",
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "key_env": {
+      "description": "Key from the key store, sent as provider.yaml `auth` describes. Omit for keyless local servers.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*_(KEY|TOKEN|SECRET)$"
+    },
+    "models": {
+      "description": "Model list (GET, key attached when `key_env` is set).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "items": {
+          "description": "JSON Pointer to the array of models. Default `/data` (OpenAI format).",
+          "type": "string",
+          "pattern": "^(/.*)?$",
+          "default": "/data"
+        },
+        "id": {
+          "description": "JSON Pointer to the model id inside one item. Default `/id`.",
+          "type": "string",
+          "pattern": "^(/.*)?$",
+          "default": "/id"
+        },
+        "where": {
+          "description": "Keep only items whose value at each pointer equals the given string, e.g. `{\"/task\": \"chat\"}` for a list that mixes text and media models.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "default_model": {
+      "description": "Suggested model id: cheap and able to read images (the prompt AI describes reference images).",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

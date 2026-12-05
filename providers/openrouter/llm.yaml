@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# Prompt AI (Phase 5): OpenRouter's OpenAI-compatible chat API with the same key.
+# The model list is public (472 models on 2026-12-05); text+image input is in
+# /architecture/input_modalities. Default: cheapest well-known vision model that day
+# (USD 0.03 / 0.13 per million input/output tokens).
+api: openai
+base_url: https://openrouter.ai/api/v1
+key_env: OPENROUTER_API_KEY
+models:
+  url: https://openrouter.ai/api/v1/models
+default_model: qwen/qwen3.7-flash

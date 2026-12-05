@@ -17,9 +17,10 @@ use crate::catalog::CatalogDef;
 const PROVIDER_SCHEMA: &str = include_str!("../../config/schemas/provider.schema.json");
 const CATALOG_SCHEMA: &str = include_str!("../../config/schemas/catalog.schema.json");
 const OVERRIDE_SCHEMA: &str = include_str!("../../config/schemas/override.schema.json");
+const LLM_SCHEMA: &str = include_str!("../../config/schemas/llm.schema.json");
 
-static VALIDATORS: LazyLock<[jsonschema::Validator; 3]> = LazyLock::new(|| {
-    [PROVIDER_SCHEMA, CATALOG_SCHEMA, OVERRIDE_SCHEMA].map(|s| {
+static VALIDATORS: LazyLock<[jsonschema::Validator; 4]> = LazyLock::new(|| {
+    [PROVIDER_SCHEMA, CATALOG_SCHEMA, OVERRIDE_SCHEMA, LLM_SCHEMA].map(|s| {
         jsonschema::draft202012::new(&serde_json::from_str(s).expect("schema is JSON"))
             .expect("schema compiles")
     })
@@ -125,6 +126,8 @@ pub struct Package {
     pub catalog_kind: CatalogKind,
     /// Validated `overrides/*.yaml`, sorted by file name; applied by the frontend translation.
     pub overrides: Vec<Value>,
+    /// Validated `llm.yaml` (text models for the prompt AI, Phase 5); shown only, no client yet.
+    pub llm: Option<Value>,
     pub router: RouterSpec,
     /// Reasons the package is unusable or partly ignored. Empty = valid.
     pub errors: Vec<String>,
@@ -162,6 +165,7 @@ pub struct ProviderInfo {
     pub quote: Option<Value>,
     pub overrides: Vec<Value>,
     pub content: Option<String>,
+    pub llm: Option<Value>,
     pub errors: Vec<String>,
 }
 
@@ -195,6 +199,7 @@ impl Package {
             quote: self.catalog.as_ref().and_then(|c| c.quote.clone()),
             overrides: self.overrides.clone(),
             content: m.and_then(|m| m.content.clone()),
+            llm: self.llm.clone(),
             errors: self.errors.clone(),
         }
     }
@@ -324,6 +329,7 @@ fn load(id: &str, dir: &Path, origin: Origin, check: SpecCheck) -> Package {
         catalog: None,
         catalog_kind: CatalogKind::None,
         overrides: Vec::new(),
+        llm: None,
         router: RouterSpec::None,
         errors: Vec::new(),
     };
@@ -405,6 +411,23 @@ fn load(id: &str, dir: &Path, origin: Origin, check: SpecCheck) -> Package {
         }
     }
 
+    let llm_path = dir.join("llm.yaml");
+    match read_yaml(&llm_path) {
+        Ok(None) => {}
+        Err(e) => pkg.errors.push(e),
+        Ok(Some(v)) => {
+            let mut errs = validate(3, &v, &llm_path);
+            if let (true, Some(m)) = (errs.is_empty(), &pkg.manifest) {
+                errs = llm_errors(&v, m);
+            }
+            if errs.is_empty() {
+                pkg.llm = Some(v);
+            } else {
+                pkg.errors.extend(errs);
+            }
+        }
+    }
+
     let declared = pkg.manifest.as_ref().and_then(|m| m.router_spec.as_deref());
     let toml = dir.join("router.toml");
     pkg.router = if declared == Some("builtin") {
@@ -430,6 +453,27 @@ fn load(id: &str, dir: &Path, origin: Origin, check: SpecCheck) -> Package {
         pkg.errors.push(error.clone());
     }
     pkg
+}
+
+/// `llm.yaml` may only send the key to declared hosts and only use a declared key name.
+fn llm_errors(llm: &Value, m: &Manifest) -> Vec<String> {
+    let mut errs = Vec::new();
+    if let Some(env) = llm["key_env"].as_str()
+        && !m.auth.env.iter().any(|e| e == env)
+    {
+        errs.push(format!(
+            "llm.yaml: key_env `{env}` is not listed in provider.yaml auth.env"
+        ));
+    }
+    for url in [llm["base_url"].as_str(), llm["models"]["url"].as_str()]
+        .into_iter()
+        .flatten()
+    {
+        if let Err(e) = crate::catalog::allowed_url(m, url) {
+            errs.push(format!("llm.yaml: {e}"));
+        }
+    }
+    errs
 }
 
 /// The pinned router's offline `spec check` in a throwaway home (no network, no keys).
@@ -535,6 +579,10 @@ pub(crate) mod tests {
             reg.key_names(),
             ["MOCK_API_KEY", "OPENROUTER_API_KEY", "SPICYAPI_API_KEY"]
         );
+        for id in ["openrouter", "spicyapi"] {
+            let llm = reg.get(id).unwrap().llm.as_ref().expect("llm.yaml");
+            assert!(llm["default_model"].is_string(), "{id}");
+        }
 
         let release =
             Registry::discover(&repo_providers(), Path::new("/nonexistent"), false, &check);
@@ -612,6 +660,47 @@ pub(crate) mod tests {
             errors.contains("router.toml: missing field `base_url`"),
             "{errors}"
         );
+    }
+
+    #[test]
+    fn llm_yaml_is_validated_against_hosts_and_key_names() {
+        let tmp = tempfile::tempdir().unwrap();
+        let manifest = format!("{MINIMAL}hosts: [api.demo.test, localhost:11434]\n");
+        let llm = "api: openai\nbase_url: https://api.demo.test/v1\nkey_env: DEMO_API_KEY\nmodels: { url: https://api.demo.test/v1/models }\ndefault_model: a/b\n";
+        let cases = [
+            ("ok", llm.to_owned()),
+            ("local", "api: openai\nbase_url: http://localhost:11434/v1\nmodels: { url: http://localhost:11434/v1/models }\ndefault_model: llava\n".into()),
+            ("schema", llm.replace("api: openai", "api: soap")),
+            ("host", llm.replace("https://api.demo.test/v1/models", "https://evil.test/models")),
+            ("plain", llm.replace("https://api.demo.test/v1\n", "http://api.demo.test/v1\n")),
+            ("key", llm.replace("key_env: DEMO_API_KEY", "key_env: OTHER_API_KEY")),
+        ];
+        for (id, text) in &cases {
+            let dir = tmp.path().join(id);
+            write(
+                &dir,
+                "provider.yaml",
+                &manifest.replace("id: demo", &format!("id: {id}")),
+            );
+            write(&dir, "llm.yaml", text);
+        }
+        let reg = Registry::discover(tmp.path(), Path::new("/none"), false, &|_| Ok("x".into()));
+        let err = |id: &str| reg.get(id).unwrap().errors.join("\n");
+        assert!(reg.get("ok").unwrap().llm.is_some(), "{}", err("ok"));
+        assert!(reg.get("local").unwrap().llm.is_some(), "{}", err("local"));
+        assert!(
+            err("schema").contains("llm.yaml: /api"),
+            "{}",
+            err("schema")
+        );
+        assert!(
+            err("host").contains("evil.test is not in the hosts"),
+            "{}",
+            err("host")
+        );
+        assert!(err("plain").contains("only https"), "{}", err("plain"));
+        assert!(err("key").contains("OTHER_API_KEY"), "{}", err("key"));
+        assert!(reg.get("host").unwrap().llm.is_none());
     }
 
     #[test]
