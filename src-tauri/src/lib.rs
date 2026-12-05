@@ -1,11 +1,19 @@
+mod catalog;
 mod db;
 mod diagnostics;
+#[cfg(test)]
+mod e2e;
 mod ffmpeg;
 mod keys;
 mod media;
+mod providers;
 mod sidecar;
 
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    collections::BTreeMap,
+    path::PathBuf,
+    sync::{Arc, RwLock},
+};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
@@ -14,14 +22,216 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 
 struct Core {
     keys: Arc<keys::KeyStore>,
+    registry: RwLock<Arc<providers::Registry>>,
+    paths: Paths,
+    catalog: catalog::Cache,
+    /// No redirects: a redirect could carry a provider key to a host outside the allowlist.
+    provider_http: reqwest::Client,
     sidecar: Arc<sidecar::Sidecar>,
     ffmpeg: ffmpeg::FfmpegStatus,
     http: reqwest::Client,
     media: media::MediaCache,
     log_dir: PathBuf,
     pending_update: tokio::sync::Mutex<Option<Update>>,
-    // Held for the app's lifetime; later phases query it.
-    _db: std::sync::Mutex<rusqlite::Connection>,
+    db: std::sync::Mutex<rusqlite::Connection>,
+}
+
+struct Paths {
+    builtin: PathBuf,
+    user: PathBuf,
+    router_home: PathBuf,
+    binary: PathBuf,
+}
+
+impl Core {
+    fn registry(&self) -> Arc<providers::Registry> {
+        self.registry.read().unwrap().clone()
+    }
+
+    fn package(&self, id: &str) -> Result<providers::Package, String> {
+        self.registry()
+            .get(id)
+            .cloned()
+            .ok_or_else(|| format!("unknown provider `{id}`"))
+    }
+
+    /// The first stored key of a package, for catalog requests.
+    fn key_for(&self, pkg: &providers::Package) -> Result<Option<String>, String> {
+        for name in pkg.key_names() {
+            if let Some(v) = self.keys.get(name)? {
+                return Ok(Some(v));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Prices can be per account, so a key change drops the catalogs that used the key.
+    fn forget_catalogs_using(&self, key: &str) {
+        for p in &self.registry().packages {
+            if p.key_names().iter().any(|n| n == key) {
+                self.catalog.forget(&p.id);
+            }
+        }
+    }
+}
+
+/// Built-in packages: the repo's `providers/` in debug builds (live edits), app resources otherwise.
+fn builtin_providers(app: &tauri::App) -> tauri::Result<PathBuf> {
+    if cfg!(debug_assertions) {
+        return Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../providers"));
+    }
+    Ok(app.path().resource_dir()?.join("providers"))
+}
+
+fn discover(paths: &Paths) -> providers::Registry {
+    let check = providers::router_spec_check(&paths.binary);
+    let reg =
+        providers::Registry::discover(&paths.builtin, &paths.user, cfg!(debug_assertions), &check);
+    for p in &reg.packages {
+        if !p.errors.is_empty() {
+            log::warn!("provider package {}: {}", p.id, p.errors.join("; "));
+        }
+    }
+    log::info!(
+        "provider packages: {}",
+        reg.packages
+            .iter()
+            .map(|p| p.id.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    reg
+}
+
+#[tauri::command]
+fn providers_list(core: State<Core>) -> Result<Vec<providers::ProviderInfo>, String> {
+    let stored: Vec<String> = core.keys.env()?.into_iter().map(|(k, _)| k).collect();
+    Ok(core
+        .registry()
+        .packages
+        .iter()
+        .map(|p| p.info(&stored))
+        .collect())
+}
+
+/// Re-reads all packages (the Refresh button); restarts the router when its specs or key names changed.
+#[tauri::command]
+async fn providers_rescan(app: AppHandle) -> Result<Vec<providers::ProviderInfo>, String> {
+    let core = app.state::<Core>();
+    let paths = Paths {
+        builtin: core.paths.builtin.clone(),
+        user: core.paths.user.clone(),
+        router_home: core.paths.router_home.clone(),
+        binary: core.paths.binary.clone(),
+    };
+    let reg = tauri::async_runtime::spawn_blocking(move || discover(&paths))
+        .await
+        .map_err(|e| e.to_string())?;
+    let synced = reg
+        .sync_router_specs(&core.paths.router_home)
+        .map_err(|e| format!("cannot write router specs: {e}"))?;
+    let names = reg.key_names();
+    let renamed = names != core.keys.names();
+    core.keys.set_names(names);
+    *core.registry.write().unwrap() = Arc::new(reg);
+    if synced || renamed {
+        log::info!("provider packages changed; restarting router");
+        core.sidecar.restart();
+    }
+    providers_list(core)
+}
+
+/// Catalogs of all packages (or one), from the 24 h cache unless `force`.
+#[tauri::command]
+async fn catalog_list(
+    app: AppHandle,
+    provider: Option<String>,
+    force: bool,
+) -> Result<Vec<catalog::CatalogState>, String> {
+    let core = app.state::<Core>();
+    let reg = core.registry();
+    let mut jobs = Vec::new();
+    for pkg in reg
+        .packages
+        .iter()
+        .filter(|p| provider.as_ref().is_none_or(|id| *id == p.id))
+    {
+        let key = core.key_for(pkg)?;
+        let core = &core;
+        jobs.push(async move {
+            catalog::load(
+                &core.provider_http,
+                &core.catalog,
+                pkg,
+                key.as_deref(),
+                force,
+            )
+            .await
+        });
+    }
+    let mut out = Vec::new();
+    for job in jobs {
+        let state = job.await;
+        if let Some(e) = &state.error {
+            log::warn!("catalog {}: {e}", state.provider);
+        }
+        out.push(state);
+    }
+    Ok(out)
+}
+
+/// Stores what a bundled `catalog.ts` loaded, so script catalogs share the cache.
+#[tauri::command]
+fn catalog_store(
+    core: State<Core>,
+    provider: String,
+    entries: Vec<catalog::Entry>,
+) -> Result<(), String> {
+    let pkg = core.package(&provider)?;
+    if pkg.catalog_kind != providers::CatalogKind::Script {
+        return Err(format!("{provider} has no catalog.ts"));
+    }
+    core.catalog.write(&provider, &entries).map(|_| ())
+}
+
+#[derive(Serialize)]
+struct FetchResponse {
+    status: u16,
+    body: String,
+}
+
+/// HTTP for bundled catalog loaders and quotes: allowlisted hosts only, key attached here.
+#[tauri::command]
+async fn provider_fetch(
+    app: AppHandle,
+    provider: String,
+    url: String,
+    method: Option<String>,
+    body: Option<serde_json::Value>,
+) -> Result<FetchResponse, String> {
+    let core = app.state::<Core>();
+    let pkg = core.package(&provider)?;
+    let key = core.key_for(&pkg)?;
+    let (status, body) = catalog::fetch(
+        &core.provider_http,
+        &pkg,
+        key.as_deref(),
+        method.as_deref().unwrap_or("GET"),
+        &url,
+        body.as_ref(),
+    )
+    .await?;
+    Ok(FetchResponse { status, body })
+}
+
+#[tauri::command]
+fn settings_get(core: State<Core>) -> Result<BTreeMap<String, String>, String> {
+    db::settings(&core.db.lock().unwrap()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn setting_set(core: State<Core>, key: String, value: String) -> Result<(), String> {
+    db::set_setting(&core.db.lock().unwrap(), &key, &value).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -37,6 +247,7 @@ fn keys_status(core: State<Core>) -> Result<keys::KeysStatus, String> {
 #[tauri::command]
 fn key_set(core: State<Core>, name: String, value: String) -> Result<(), String> {
     core.keys.set(&name, &value)?;
+    core.forget_catalogs_using(&name);
     log::info!("key {name} set; restarting router");
     core.sidecar.restart();
     Ok(())
@@ -45,6 +256,7 @@ fn key_set(core: State<Core>, name: String, value: String) -> Result<(), String>
 #[tauri::command]
 fn key_delete(core: State<Core>, name: String) -> Result<(), String> {
     core.keys.delete(&name)?;
+    core.forget_catalogs_using(&name);
     log::info!("key {name} deleted; restarting router");
     core.sidecar.restart();
     Ok(())
@@ -205,6 +417,18 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let db = db::open(&data.join("app.db"))?;
     let keys = Arc::new(keys::KeyStore::open(data.join("keys.json")));
+    let paths = Paths {
+        builtin: builtin_providers(app)?,
+        user: data.join("providers"),
+        router_home: data.join("router"),
+        binary: sidecar_binary()?,
+    };
+    std::fs::create_dir_all(&paths.user)?;
+    let registry = discover(&paths);
+    keys.set_names(registry.key_names());
+    if let Err(e) = registry.sync_router_specs(&paths.router_home) {
+        log::error!("cannot write router specs: {e}");
+    }
     let ffmpeg = ffmpeg::detect();
     log::info!(
         "ffmpeg: {:?}, ffprobe: {:?}",
@@ -213,12 +437,13 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     );
 
     let env_keys = keys.clone();
+    let names_keys = keys.clone();
     let ffmpeg_env = ffmpeg.router_env();
     let cfg = sidecar::Config {
-        binary: sidecar_binary()?,
-        home: data.join("router"),
+        binary: paths.binary.clone(),
+        home: paths.router_home.clone(),
         log_file: log_dir.join("router.log"),
-        clear_env: keys::KNOWN_KEYS.iter().map(|k| (*k).to_owned()).collect(),
+        clear_env: Box::new(move || names_keys.names()),
         env: Box::new(move || {
             let mut env = env_keys.env().unwrap_or_else(|e| {
                 log::error!("{e}");
@@ -259,13 +484,19 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     app.manage(Core {
         keys,
+        registry: RwLock::new(Arc::new(registry)),
+        paths,
+        catalog: catalog::Cache::new(data.join("catalog")),
+        provider_http: reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()?,
         sidecar,
         ffmpeg,
         http: reqwest::Client::new(),
         media: media::MediaCache::default(),
         log_dir,
         pending_update: tokio::sync::Mutex::new(None),
-        _db: std::sync::Mutex::new(db),
+        db: std::sync::Mutex::new(db),
     });
     Ok(())
 }
@@ -314,7 +545,14 @@ pub fn run() {
             export_diagnostics,
             app_info,
             update_check,
-            update_install
+            update_install,
+            providers_list,
+            providers_rescan,
+            catalog_list,
+            catalog_store,
+            provider_fetch,
+            settings_get,
+            setting_set
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

@@ -1,6 +1,6 @@
 //! `app.db`: Ecru's own SQLite database. The router's database is never touched directly.
 
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path};
 
 use rusqlite::Connection;
 
@@ -45,6 +45,22 @@ fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
+pub fn settings(conn: &Connection) -> rusqlite::Result<BTreeMap<String, String>> {
+    let mut stmt = conn.prepare("SELECT key, value FROM settings")?;
+    stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect()
+}
+
+pub fn set_setting(conn: &Connection, key: &str, value: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO settings (id, key, value) VALUES (?1, ?2, ?3)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value,
+           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
+        (uuid::Uuid::new_v4().to_string(), key, value),
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -82,5 +98,17 @@ mod tests {
             )
             .unwrap();
         assert!(updated.ends_with('Z'), "{updated}");
+    }
+
+    #[test]
+    fn settings_upsert() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("app.db")).unwrap();
+        set_setting(&conn, "hideExplicit", "true").unwrap();
+        set_setting(&conn, "hideExplicit", "false").unwrap();
+        assert_eq!(
+            settings(&conn).unwrap(),
+            BTreeMap::from([("hideExplicit".into(), "false".into())])
+        );
     }
 }

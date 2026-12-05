@@ -54,7 +54,8 @@ pub struct Config {
     pub home: PathBuf,
     pub log_file: PathBuf,
     /// Env vars stripped before spawn, so a shell-profile key cannot override the key store.
-    pub clear_env: Vec<String>,
+    /// Evaluated on every (re)start: the names come from the provider packages.
+    pub clear_env: Box<dyn Fn() -> Vec<String> + Send + Sync>,
     /// Evaluated on every (re)start, so key changes apply after `restart()`.
     pub env: EnvFn,
 }
@@ -339,7 +340,7 @@ fn spawn(cfg: &Config, port: u16) -> std::io::Result<Child> {
         .stdout(log.try_clone()?)
         .stderr(log)
         .kill_on_drop(true);
-    for name in &cfg.clear_env {
+    for name in (cfg.clear_env)() {
         cmd.env_remove(name);
     }
     cmd.envs((cfg.env)());
@@ -560,7 +561,7 @@ mod tests {
             binary: binary(),
             home: home.clone(),
             log_file: dir.path().join("logs/router.log"),
-            clear_env: vec!["OPENROUTER_API_KEY".into()],
+            clear_env: Box::new(|| vec!["OPENROUTER_API_KEY".into()]),
             env: Box::new(|| vec![("OPENROUTER_API_KEY".into(), "sk-or-fake-test".into())]),
         });
         let mut rx = sidecar.subscribe();
@@ -617,7 +618,7 @@ mod tests {
             binary: dir.path().join("nope"),
             home: dir.path().join("router"),
             log_file: dir.path().join("router.log"),
-            clear_env: vec![],
+            clear_env: Box::new(Vec::new),
             env: Box::new(Vec::new),
         });
         let status = wait_for(&mut sidecar.subscribe(), State::Failed).await;

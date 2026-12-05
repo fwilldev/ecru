@@ -1,0 +1,701 @@
+//! Provider packages: one folder per provider, discovered at startup (built-in ones from the app
+//! resources, the user's own from `<app-data>/providers/`, a user folder replacing a built-in one of
+//! the same name). Every YAML file is validated against `config/schemas/`; a broken package is
+//! listed as invalid with its reasons and never blocks the start. No provider id appears in code.
+
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    sync::LazyLock,
+};
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::catalog::CatalogDef;
+
+const PROVIDER_SCHEMA: &str = include_str!("../../config/schemas/provider.schema.json");
+const CATALOG_SCHEMA: &str = include_str!("../../config/schemas/catalog.schema.json");
+const OVERRIDE_SCHEMA: &str = include_str!("../../config/schemas/override.schema.json");
+
+static VALIDATORS: LazyLock<[jsonschema::Validator; 3]> = LazyLock::new(|| {
+    [PROVIDER_SCHEMA, CATALOG_SCHEMA, OVERRIDE_SCHEMA].map(|s| {
+        jsonschema::draft202012::new(&serde_json::from_str(s).expect("schema is JSON"))
+            .expect("schema compiles")
+    })
+});
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Manifest {
+    pub id: String,
+    pub name: String,
+    pub logo: Option<String>,
+    pub docs: String,
+    pub terms: Option<String>,
+    pub capabilities: Vec<String>,
+    pub auth: Auth,
+    #[serde(default)]
+    pub hosts: Vec<String>,
+    pub signup: Option<Signup>,
+    #[serde(default, alias = "router_spec")]
+    pub router_spec: Option<String>,
+    #[serde(default, alias = "dev_only")]
+    pub dev_only: bool,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Auth {
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub env: Vec<String>,
+    pub header: Option<String>,
+    pub prefix: Option<String>,
+}
+
+impl Auth {
+    /// `(header, value)` carrying `key`, as declared in provider.yaml.
+    pub fn header_for(&self, key: &str) -> (String, String) {
+        let header = self
+            .header
+            .clone()
+            .unwrap_or_else(|| "Authorization".into());
+        let prefix = self.prefix.clone().unwrap_or_else(|| {
+            if header.eq_ignore_ascii_case("authorization") {
+                "Bearer ".into()
+            } else {
+                String::new()
+            }
+        });
+        (header, format!("{prefix}{key}"))
+    }
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Signup {
+    pub url: String,
+    #[serde(default)]
+    pub affiliate: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Origin {
+    Builtin,
+    User,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", tag = "state")]
+pub enum RouterSpec {
+    /// Own `router.toml`, checked offline by the pinned router and copied to its home.
+    Package {
+        #[serde(skip)]
+        file: PathBuf,
+    },
+    /// The pinned router ships a spec with this key.
+    Builtin,
+    None,
+    Invalid {
+        error: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CatalogKind {
+    /// `catalog.yaml` with `models`.
+    Static,
+    /// `catalog.yaml` with `sources`, run by the Rust core.
+    Declarative,
+    /// Bundled `catalog.ts`, run in the frontend through `provider_fetch`.
+    Script,
+    None,
+}
+
+#[derive(Debug, Clone)]
+pub struct Package {
+    pub id: String,
+    pub dir: PathBuf,
+    pub origin: Origin,
+    pub manifest: Option<Manifest>,
+    pub catalog: Option<CatalogDef>,
+    pub catalog_kind: CatalogKind,
+    /// Validated `overrides/*.yaml`, sorted by file name; applied by the frontend translation.
+    pub overrides: Vec<Value>,
+    pub router: RouterSpec,
+    /// Reasons the package is unusable or partly ignored. Empty = valid.
+    pub errors: Vec<String>,
+}
+
+impl Package {
+    pub fn is_valid(&self) -> bool {
+        self.errors.is_empty() && self.manifest.is_some()
+    }
+
+    pub fn key_names(&self) -> &[String] {
+        match &self.manifest {
+            Some(m) if self.is_valid() => &m.auth.env,
+            _ => &[],
+        }
+    }
+}
+
+/// What Settings › Providers shows for one package.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderInfo {
+    pub id: String,
+    pub name: String,
+    pub origin: Origin,
+    pub path: String,
+    pub docs: Option<String>,
+    pub terms: Option<String>,
+    pub capabilities: Vec<String>,
+    pub auth: Option<String>,
+    pub keys: Vec<crate::keys::KeyStatus>,
+    pub signup: Option<Signup>,
+    pub router_spec: RouterSpec,
+    pub catalog: CatalogKind,
+    pub quote: Option<Value>,
+    pub overrides: Vec<Value>,
+    pub errors: Vec<String>,
+}
+
+impl Package {
+    pub fn info(&self, stored: &[String]) -> ProviderInfo {
+        let m = self.manifest.as_ref();
+        ProviderInfo {
+            id: self.id.clone(),
+            name: m.map_or_else(|| self.id.clone(), |m| m.name.clone()),
+            origin: self.origin,
+            path: self.dir.to_string_lossy().into_owned(),
+            docs: m.map(|m| m.docs.clone()),
+            terms: m.and_then(|m| m.terms.clone()),
+            capabilities: m.map(|m| m.capabilities.clone()).unwrap_or_default(),
+            auth: m.map(|m| m.auth.kind.clone()),
+            keys: self
+                .key_names()
+                .iter()
+                .map(|n| crate::keys::KeyStatus {
+                    name: n.clone(),
+                    set: stored.contains(n),
+                })
+                .collect(),
+            // No affiliate ids yet (Phase 10): every link is a plain one, never labelled as partner link.
+            signup: m.and_then(|m| m.signup.as_ref()).map(|s| Signup {
+                url: signup_url(&s.url),
+                affiliate: false,
+            }),
+            router_spec: self.router.clone(),
+            catalog: self.catalog_kind,
+            quote: self.catalog.as_ref().and_then(|c| c.quote.clone()),
+            overrides: self.overrides.clone(),
+            errors: self.errors.clone(),
+        }
+    }
+}
+
+/// Runs `ai-media-router spec check` on a `router.toml`; returns the spec's `key` or the error.
+pub type SpecCheck<'a> = &'a dyn Fn(&Path) -> Result<String, String>;
+
+#[derive(Debug, Default)]
+pub struct Registry {
+    pub packages: Vec<Package>,
+}
+
+impl Registry {
+    /// `include_dev` admits `dev_only` packages (debug builds, tests).
+    pub fn discover(builtin: &Path, user: &Path, include_dev: bool, check: SpecCheck) -> Self {
+        let mut found: BTreeMap<String, (PathBuf, Origin)> = BTreeMap::new();
+        for (root, origin) in [(builtin, Origin::Builtin), (user, Origin::User)] {
+            let Ok(dirs) = std::fs::read_dir(root) else {
+                continue;
+            };
+            for entry in dirs.flatten() {
+                if entry.file_type().is_ok_and(|t| t.is_dir())
+                    && let Some(name) = entry.file_name().to_str()
+                    && !name.starts_with('.')
+                {
+                    found.insert(name.to_owned(), (entry.path(), origin));
+                }
+            }
+        }
+        let packages = found
+            .into_iter()
+            .filter_map(|(id, (dir, origin))| {
+                let pkg = load(&id, &dir, origin, check);
+                let dev = pkg.manifest.as_ref().is_some_and(|m| m.dev_only);
+                (include_dev || !dev).then_some(pkg)
+            })
+            .collect();
+        Self { packages }
+    }
+
+    pub fn get(&self, id: &str) -> Option<&Package> {
+        self.packages.iter().find(|p| p.id == id)
+    }
+
+    /// Env var names of every valid package's keys: the only names the key store accepts.
+    pub fn key_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self
+            .packages
+            .iter()
+            .flat_map(|p| p.key_names().iter().cloned())
+            .collect();
+        names.sort();
+        names.dedup();
+        names
+    }
+
+    /// Mirrors the valid packages' `router.toml` into `<router home>/providers/<id>.toml` and
+    /// removes every other spec there (Ecru owns that home). Returns whether anything changed.
+    pub fn sync_router_specs(&self, router_home: &Path) -> std::io::Result<bool> {
+        let dir = router_home.join("providers");
+        std::fs::create_dir_all(&dir)?;
+        let mut changed = false;
+        let mut keep = Vec::new();
+        for p in &self.packages {
+            let RouterSpec::Package { file } = &p.router else {
+                continue;
+            };
+            let text = std::fs::read(file)?;
+            let dest = dir.join(format!("{}.toml", p.id));
+            if std::fs::read(&dest).ok().as_deref() != Some(&text[..]) {
+                std::fs::write(&dest, &text)?;
+                changed = true;
+            }
+            keep.push(dest);
+        }
+        for entry in std::fs::read_dir(&dir)?.flatten() {
+            let path = entry.path();
+            if path.extension().is_some_and(|e| e == "toml") && !keep.contains(&path) {
+                std::fs::remove_file(&path)?;
+                changed = true;
+            }
+        }
+        Ok(changed)
+    }
+}
+
+fn read_yaml(path: &Path) -> Result<Option<Value>, String> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => serde_yaml_ng::from_str::<Value>(&text)
+            .map(Some)
+            .map_err(|e| format!("{}: {e}", file_name(path))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("{}: {e}", file_name(path))),
+    }
+}
+
+fn file_name(path: &Path) -> String {
+    let parent = path
+        .parent()
+        .and_then(|p| p.file_name())
+        .and_then(|n| n.to_str())
+        .filter(|n| *n == "overrides");
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("?");
+    parent.map_or_else(|| name.to_owned(), |p| format!("{p}/{name}"))
+}
+
+/// Schema errors as `file: /pointer: message`, at most five.
+fn validate(which: usize, value: &Value, path: &Path) -> Vec<String> {
+    VALIDATORS[which]
+        .iter_errors(value)
+        .take(5)
+        .map(|e| {
+            let at = e.instance_path().to_string();
+            let at = if at.is_empty() { "/".into() } else { at };
+            format!("{}: {at}: {e}", file_name(path))
+        })
+        .collect()
+}
+
+fn load(id: &str, dir: &Path, origin: Origin, check: SpecCheck) -> Package {
+    let mut pkg = Package {
+        id: id.to_owned(),
+        dir: dir.to_owned(),
+        origin,
+        manifest: None,
+        catalog: None,
+        catalog_kind: CatalogKind::None,
+        overrides: Vec::new(),
+        router: RouterSpec::None,
+        errors: Vec::new(),
+    };
+
+    let manifest_path = dir.join("provider.yaml");
+    match read_yaml(&manifest_path) {
+        Ok(None) => pkg.errors.push("provider.yaml is missing".into()),
+        Err(e) => pkg.errors.push(e),
+        Ok(Some(v)) => {
+            let errs = validate(0, &v, &manifest_path);
+            if errs.is_empty() {
+                match serde_json::from_value::<Manifest>(v) {
+                    Ok(m) if m.id != id => pkg.errors.push(format!(
+                        "provider.yaml: id `{}` must equal the folder name `{id}`",
+                        m.id
+                    )),
+                    Ok(m) => pkg.manifest = Some(m),
+                    Err(e) => pkg.errors.push(format!("provider.yaml: {e}")),
+                }
+            } else {
+                pkg.errors.extend(errs);
+            }
+        }
+    }
+
+    let catalog_path = dir.join("catalog.yaml");
+    match read_yaml(&catalog_path) {
+        Ok(None) => {}
+        Err(e) => pkg.errors.push(e),
+        Ok(Some(v)) => {
+            let errs = validate(1, &v, &catalog_path);
+            if errs.is_empty() {
+                match serde_json::from_value::<CatalogDef>(v) {
+                    Ok(def) => {
+                        pkg.catalog_kind = if def.sources.is_empty() {
+                            CatalogKind::Static
+                        } else {
+                            CatalogKind::Declarative
+                        };
+                        pkg.catalog = Some(def);
+                    }
+                    Err(e) => pkg.errors.push(format!("catalog.yaml: {e}")),
+                }
+            } else {
+                pkg.errors.extend(errs);
+            }
+        }
+    }
+    if dir.join("catalog.ts").is_file() {
+        if origin == Origin::User {
+            // User packages are data only: Ecru never runs code it did not ship.
+            pkg.errors
+                .push("catalog.ts is ignored in user packages; use catalog.yaml".into());
+        } else if pkg.catalog.is_none() {
+            pkg.catalog_kind = CatalogKind::Script;
+        }
+    }
+
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir.join("overrides"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "yaml" || e == "yml"))
+        .collect();
+    files.sort();
+    for path in files {
+        match read_yaml(&path) {
+            Ok(Some(v)) => {
+                let errs = validate(2, &v, &path);
+                if errs.is_empty() {
+                    pkg.overrides.push(v);
+                } else {
+                    pkg.errors.extend(errs);
+                }
+            }
+            Ok(None) => {}
+            Err(e) => pkg.errors.push(e),
+        }
+    }
+
+    let declared = pkg.manifest.as_ref().and_then(|m| m.router_spec.as_deref());
+    let toml = dir.join("router.toml");
+    pkg.router = if declared == Some("builtin") {
+        RouterSpec::Builtin
+    } else if toml.is_file() {
+        match check(&toml) {
+            Ok(key) if key == id => RouterSpec::Package { file: toml },
+            Ok(key) => RouterSpec::Invalid {
+                error: format!("router.toml: key `{key}` must equal the folder name `{id}`"),
+            },
+            Err(e) => RouterSpec::Invalid {
+                error: format!("router.toml: {e}"),
+            },
+        }
+    } else if declared.is_some() {
+        RouterSpec::Invalid {
+            error: "router.toml is missing".into(),
+        }
+    } else {
+        RouterSpec::None
+    };
+    if let RouterSpec::Invalid { error } = &pkg.router {
+        pkg.errors.push(error.clone());
+    }
+    pkg
+}
+
+/// The pinned router's offline `spec check` in a throwaway home (no network, no keys).
+pub fn router_spec_check(binary: &Path) -> impl Fn(&Path) -> Result<String, String> + '_ {
+    move |file: &Path| {
+        let home = std::env::temp_dir().join(format!("ecru-spec-{}", uuid::Uuid::new_v4()));
+        let mut cmd = std::process::Command::new(binary);
+        cmd.args(["spec", "check", "_", "--file"])
+            .arg(file)
+            .env("AI_MEDIA_ROUTER_HOME", &home)
+            .stdin(std::process::Stdio::null());
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(
+            &mut cmd,
+            crate::sidecar::CREATE_NO_WINDOW,
+        );
+        let out = cmd.output();
+        let _ = std::fs::remove_dir_all(&home);
+        let out = out.map_err(|e| format!("cannot run the router's spec check: {e}"))?;
+        let v: Value = serde_json::from_slice(&out.stdout).map_err(|_| {
+            format!(
+                "spec check failed: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            )
+        })?;
+        if v["valid"] == true {
+            Ok(v["key"].as_str().unwrap_or_default().to_owned())
+        } else {
+            Err(v["error"].as_str().unwrap_or("invalid").trim().to_owned())
+        }
+    }
+}
+
+/// Drops query parameters that still hold `{{affiliate_id}}`: without an id (config/affiliates.yaml,
+/// Phase 10) the plain link is used.
+pub fn signup_url(url: &str) -> String {
+    let Ok(mut u) = reqwest::Url::parse(url) else {
+        return url.to_owned();
+    };
+    let kept: Vec<(String, String)> = u
+        .query_pairs()
+        .filter(|(_, v)| !v.contains("{{affiliate_id}}"))
+        .map(|(k, v)| (k.into_owned(), v.into_owned()))
+        .collect();
+    if kept.is_empty() {
+        u.set_query(None);
+    } else {
+        u.query_pairs_mut().clear().extend_pairs(kept);
+    }
+    u.to_string()
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    pub fn repo_providers() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../providers")
+    }
+
+    pub fn router_binary() -> PathBuf {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "binaries/ai-media-router-{}{}",
+            env!("TARGET_TRIPLE"),
+            std::env::consts::EXE_SUFFIX
+        ));
+        assert!(path.is_file(), "run `pnpm fetch-router` first");
+        path
+    }
+
+    fn write(dir: &Path, file: &str, text: &str) {
+        let path = dir.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+
+    const MINIMAL: &str = "id: demo\nname: Demo\ndocs: https://demo.test\ncapabilities: [image]\nauth: { type: key, env: [DEMO_API_KEY] }\n";
+
+    #[test]
+    fn repo_packages_are_valid() {
+        let bin = router_binary();
+        let check = router_spec_check(&bin);
+        let reg = Registry::discover(&repo_providers(), Path::new("/nonexistent"), true, &check);
+        let ids: Vec<&str> = reg.packages.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids, ["mock", "openrouter", "spicyapi"]);
+        for p in &reg.packages {
+            assert!(p.is_valid(), "{}: {:?}", p.id, p.errors);
+        }
+        assert_eq!(reg.get("openrouter").unwrap().router, RouterSpec::Builtin);
+        assert_eq!(
+            reg.get("openrouter").unwrap().catalog_kind,
+            CatalogKind::Script
+        );
+        assert_eq!(
+            reg.get("spicyapi").unwrap().catalog_kind,
+            CatalogKind::Declarative
+        );
+        assert!(matches!(
+            reg.get("spicyapi").unwrap().router,
+            RouterSpec::Package { .. }
+        ));
+        assert_eq!(
+            reg.key_names(),
+            ["MOCK_API_KEY", "OPENROUTER_API_KEY", "SPICYAPI_API_KEY"]
+        );
+
+        let release =
+            Registry::discover(&repo_providers(), Path::new("/nonexistent"), false, &check);
+        assert!(
+            release.get("mock").is_none(),
+            "dev_only package in a release build"
+        );
+    }
+
+    #[test]
+    fn user_package_replaces_builtin_and_broken_ones_are_listed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (builtin, user) = (tmp.path().join("builtin"), tmp.path().join("user"));
+        write(&builtin.join("demo"), "provider.yaml", MINIMAL);
+        write(
+            &user.join("demo"),
+            "provider.yaml",
+            &MINIMAL.replace("name: Demo", "name: Mine"),
+        );
+        write(&user.join("broken"), "provider.yaml", "id: broken\nname: [");
+        write(
+            &user.join("wrongid"),
+            "provider.yaml",
+            &MINIMAL.replace("id: demo", "id: other"),
+        );
+        write(
+            &user.join("evil"),
+            "provider.yaml",
+            &MINIMAL
+                .replace("id: demo", "id: evil")
+                .replace("DEMO_API_KEY", "DYLD_INSERT_LIBRARIES"),
+        );
+        write(
+            &user.join("script"),
+            "provider.yaml",
+            &MINIMAL.replace("id: demo", "id: script"),
+        );
+        write(&user.join("script"), "catalog.ts", "export {}");
+        std::fs::create_dir_all(user.join("empty")).unwrap();
+
+        let reg = Registry::discover(&builtin, &user, false, &|_| Ok("x".into()));
+        let demo = reg.get("demo").unwrap();
+        assert_eq!(demo.origin, Origin::User);
+        assert_eq!(demo.manifest.as_ref().unwrap().name, "Mine");
+        assert!(demo.is_valid());
+
+        let err = |id: &str| reg.get(id).unwrap().errors.join("\n");
+        assert!(err("broken").contains("provider.yaml"), "{}", err("broken"));
+        assert!(err("wrongid").contains("must equal the folder name"));
+        assert!(err("evil").contains("/auth/env/0"), "{}", err("evil"));
+        assert!(err("script").contains("catalog.ts is ignored"));
+        assert!(err("empty").contains("provider.yaml is missing"));
+        // Only valid packages contribute key names.
+        assert_eq!(reg.key_names(), ["DEMO_API_KEY"]);
+    }
+
+    #[test]
+    fn invalid_catalog_override_and_router_spec_are_reported() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("demo");
+        write(&dir, "provider.yaml", MINIMAL);
+        write(&dir, "catalog.yaml", "sources: [{ url: x }]\n");
+        write(&dir, "overrides/a.yaml", "content: explicit\n");
+        write(&dir, "router.toml", "key = 'demo'\n");
+        let reg = Registry::discover(tmp.path(), Path::new("/none"), false, &|_| {
+            Err("missing field `base_url`".into())
+        });
+        let errors = reg.get("demo").unwrap().errors.join("\n");
+        assert!(errors.contains("catalog.yaml: /sources/0"), "{errors}");
+        assert!(
+            errors.contains("overrides/a.yaml: /: \"match\" is a required property"),
+            "{errors}"
+        );
+        assert!(
+            errors.contains("router.toml: missing field `base_url`"),
+            "{errors}"
+        );
+    }
+
+    #[test]
+    fn real_spec_check_rejects_broken_toml_and_foreign_keys() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bin = router_binary();
+        let check = router_spec_check(&bin);
+        write(tmp.path(), "bad.toml", "key = [");
+        assert!(
+            check(&tmp.path().join("bad.toml"))
+                .unwrap_err()
+                .contains("TOML parse error")
+        );
+        let spicy = repo_providers().join("spicyapi/router.toml");
+        assert_eq!(check(&spicy).unwrap(), "spicyapi");
+
+        let dir = tmp.path().join("pkgs/other");
+        write(
+            &dir,
+            "provider.yaml",
+            &MINIMAL.replace("id: demo", "id: other"),
+        );
+        std::fs::copy(&spicy, dir.join("router.toml")).unwrap();
+        let reg = Registry::discover(&tmp.path().join("pkgs"), Path::new("/none"), false, &check);
+        assert!(matches!(
+            &reg.get("other").unwrap().router,
+            RouterSpec::Invalid { error } if error.contains("key `spicyapi`")
+        ));
+    }
+
+    #[test]
+    fn syncs_router_specs_into_the_router_home() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().join("router");
+        write(&home, "providers/stale.toml", "key = 'stale'");
+        let pkgs = tmp.path().join("pkgs");
+        write(&pkgs.join("demo"), "provider.yaml", MINIMAL);
+        write(&pkgs.join("demo"), "router.toml", "key = 'demo'\n");
+        let reg = Registry::discover(&pkgs, Path::new("/none"), false, &|_| Ok("demo".into()));
+
+        assert!(reg.sync_router_specs(&home).unwrap());
+        assert_eq!(
+            std::fs::read_to_string(home.join("providers/demo.toml")).unwrap(),
+            "key = 'demo'\n"
+        );
+        assert!(!home.join("providers/stale.toml").exists());
+        assert!(
+            !reg.sync_router_specs(&home).unwrap(),
+            "unchanged sync reports a change"
+        );
+    }
+
+    #[test]
+    fn signup_url_drops_an_unfilled_affiliate_parameter() {
+        assert_eq!(
+            signup_url("https://x.test/join?ref={{affiliate_id}}&lang=en"),
+            "https://x.test/join?lang=en"
+        );
+        assert_eq!(
+            signup_url("https://x.test/join?ref={{affiliate_id}}"),
+            "https://x.test/join"
+        );
+        assert_eq!(
+            signup_url("https://x.test/register"),
+            "https://x.test/register"
+        );
+    }
+
+    #[test]
+    fn auth_header_defaults_to_bearer() {
+        let auth = |header: Option<&str>, prefix: Option<&str>| Auth {
+            kind: "key".into(),
+            env: vec![],
+            header: header.map(Into::into),
+            prefix: prefix.map(Into::into),
+        };
+        assert_eq!(
+            auth(None, None).header_for("k"),
+            ("Authorization".into(), "Bearer k".into())
+        );
+        assert_eq!(
+            auth(Some("X-Key"), None).header_for("k"),
+            ("X-Key".into(), "k".into())
+        );
+        assert_eq!(
+            auth(Some("Authorization"), Some("Key ")).header_for("k"),
+            ("Authorization".into(), "Key k".into())
+        );
+    }
+}

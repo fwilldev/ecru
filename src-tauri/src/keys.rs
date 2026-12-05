@@ -9,10 +9,6 @@ use std::{
 
 use serde::Serialize;
 
-/// Env var names the core accepts. Provider packages (Phase 3) will supply these; until then a fixed list.
-/// Restricting names also keeps the frontend from injecting arbitrary env vars (e.g. `DYLD_*`) into the sidecar.
-pub const KNOWN_KEYS: &[&str] = &["SPICYAPI_API_KEY", "OPENROUTER_API_KEY", "NANOGPT_API_KEY"];
-
 const SERVICE: &str = "de.wss.ecru";
 
 /// Every key value seen in this process, for log redaction.
@@ -26,6 +22,9 @@ enum Backend {
 pub struct KeyStore {
     backend: Backend,
     file_lock: Mutex<()>,
+    /// Env var names the store accepts: the valid provider packages' `auth.env`. Restricting names
+    /// keeps the frontend from injecting arbitrary env vars (e.g. `DYLD_*`) into the sidecar.
+    names: RwLock<Vec<String>>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -57,6 +56,7 @@ impl KeyStore {
         Self {
             backend,
             file_lock: Mutex::new(()),
+            names: RwLock::new(Vec::new()),
         }
     }
 
@@ -65,7 +65,25 @@ impl KeyStore {
         Self {
             backend: Backend::File(path),
             file_lock: Mutex::new(()),
+            names: RwLock::new(Vec::new()),
         }
+    }
+
+    pub fn set_names(&self, names: Vec<String>) {
+        *self.names.write().unwrap() = names;
+    }
+
+    pub fn names(&self) -> Vec<String> {
+        self.names.read().unwrap().clone()
+    }
+
+    /// The stored value of one key.
+    pub fn get(&self, name: &str) -> Result<Option<String>, String> {
+        Ok(self
+            .env()?
+            .into_iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v))
     }
 
     pub fn status(&self) -> Result<KeysStatus, String> {
@@ -75,24 +93,26 @@ impl KeyStore {
                 Backend::Keyring => "keychain",
                 Backend::File(_) => "file",
             },
-            keys: KNOWN_KEYS
-                .iter()
+            keys: self
+                .names()
+                .into_iter()
                 .map(|n| KeyStatus {
-                    name: (*n).to_owned(),
-                    set: present.iter().any(|(k, _)| k == n),
+                    set: present.iter().any(|(k, _)| *k == n),
+                    name: n,
                 })
                 .collect(),
         })
     }
 
-    /// All stored keys as `(ENV_NAME, value)`.
+    /// Stored keys of the accepted names as `(ENV_NAME, value)`.
     pub fn env(&self) -> Result<Vec<(String, String)>, String> {
+        let names = self.names();
         let mut out = Vec::new();
         match &self.backend {
             Backend::Keyring => {
-                for name in KNOWN_KEYS {
+                for name in &names {
                     match entry(name)?.get_password() {
-                        Ok(v) => out.push(((*name).to_owned(), v)),
+                        Ok(v) => out.push((name.clone(), v)),
                         Err(keyring::Error::NoEntry) => {}
                         Err(e) => return Err(format!("keychain read failed for {name}: {e}")),
                     }
@@ -100,7 +120,11 @@ impl KeyStore {
             }
             Backend::File(path) => {
                 let _g = self.file_lock.lock().unwrap();
-                out.extend(read_file(path)?);
+                out.extend(
+                    read_file(path)?
+                        .into_iter()
+                        .filter(|(k, _)| names.contains(k)),
+                );
             }
         }
         remember(out.iter().map(|(_, v)| v.clone()));
@@ -108,7 +132,7 @@ impl KeyStore {
     }
 
     pub fn set(&self, name: &str, value: &str) -> Result<(), String> {
-        validate_name(name)?;
+        self.validate_name(name)?;
         if value.is_empty() || value.chars().any(|c| c.is_whitespace() || c.is_control()) {
             return Err("a key is one line without spaces".into());
         }
@@ -127,7 +151,7 @@ impl KeyStore {
     }
 
     pub fn delete(&self, name: &str) -> Result<(), String> {
-        validate_name(name)?;
+        self.validate_name(name)?;
         match &self.backend {
             Backend::Keyring => match entry(name)?.delete_credential() {
                 Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
@@ -141,13 +165,13 @@ impl KeyStore {
             }
         }
     }
-}
 
-fn validate_name(name: &str) -> Result<(), String> {
-    if KNOWN_KEYS.contains(&name) {
-        Ok(())
-    } else {
-        Err(format!("unknown key name `{name}`"))
+    fn validate_name(&self, name: &str) -> Result<(), String> {
+        if self.names.read().unwrap().iter().any(|n| n == name) {
+            Ok(())
+        } else {
+            Err(format!("unknown key name `{name}`"))
+        }
     }
 }
 
@@ -213,6 +237,7 @@ mod tests {
     fn file_backend_set_list_delete() {
         let dir = tempfile::tempdir().unwrap();
         let store = KeyStore::file(dir.path().join("keys.json"));
+        store.set_names(vec!["OPENROUTER_API_KEY".into()]);
         assert!(store.status().unwrap().keys.iter().all(|k| !k.set));
 
         store.set("OPENROUTER_API_KEY", "sk-or-test-1234").unwrap();
@@ -245,9 +270,9 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("keys.json");
-        KeyStore::file(path.clone())
-            .set("NANOGPT_API_KEY", "abc")
-            .unwrap();
+        let store = KeyStore::file(path.clone());
+        store.set_names(vec!["NANOGPT_API_KEY".into()]);
+        store.set("NANOGPT_API_KEY", "abc").unwrap();
         let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o600);
     }
@@ -256,6 +281,7 @@ mod tests {
     fn rejects_unknown_names_and_bad_values() {
         let dir = tempfile::tempdir().unwrap();
         let store = KeyStore::file(dir.path().join("keys.json"));
+        store.set_names(vec!["NANOGPT_API_KEY".into()]);
         assert!(store.set("DYLD_INSERT_LIBRARIES", "x").is_err());
         assert!(store.set("NANOGPT_API_KEY", "").is_err());
         assert!(store.set("NANOGPT_API_KEY", "a b").is_err());

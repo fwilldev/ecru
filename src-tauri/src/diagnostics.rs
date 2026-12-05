@@ -86,6 +86,7 @@ mod tests {
         const KEY: &str = "sk-or-v1-THIS-MUST-NOT-LEAK-0123456789";
         let dir = tempfile::tempdir().unwrap();
         let store = KeyStore::file(dir.path().join("keys.json"));
+        store.set_names(vec!["OPENROUTER_API_KEY".into()]);
         store.set("OPENROUTER_API_KEY", KEY).unwrap();
 
         let logs = dir.path().join("logs");
