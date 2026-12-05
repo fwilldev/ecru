@@ -34,6 +34,7 @@ jobs:
       - name: Fetch pinned router sidecar
         run: node scripts/fetch-router x86_64-unknown-linux-gnu
 
+      # Every providers/*/router.toml (spicyapi, mock, …): offline spec check plus fixture replay.
       - name: Check provider specs offline
         run: pnpm check:specs
 
@@ -50,6 +51,8 @@ jobs:
       - name: cargo clippy
         working-directory: src-tauri
         run: cargo clippy --all-targets -- -D warnings
+      # Includes the provider registry and schema validation, the catalog loader snapshots and the
+      # mock provider end-to-end run (node scripts/mock-provider.mjs on 127.0.0.1:8799 + real router).
       - name: cargo test
         working-directory: src-tauri
         run: cargo test
