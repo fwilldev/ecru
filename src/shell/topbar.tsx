@@ -16,6 +16,7 @@ import {
   toast,
   type Tone,
 } from "../components";
+import { spendToday, useStudio } from "../data/store";
 import { UpdateNotice } from "../features/about/About";
 import { platform } from "../shortcuts/registry";
 import { TABS, navigate, type Route } from "./routes";
@@ -58,6 +59,7 @@ const usd = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD
 export function TopBar({ route, onPalette }: { route: Route; onPalette: () => void }) {
   const { t } = useTranslation();
   const router = useRouterStatus();
+  const spend = useStudio(spendToday);
   const routerText = router
     ? t("router.label", {
         state: t(`router.state.${router.state}`),
@@ -109,7 +111,7 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
       <Tooltip content={t("spend.hint")}>
         <div className="tb-stat" tabIndex={0}>
           <span className="t-label">{t("spend.today")}</span>
-          <span className="t-mono">{usd.format(0)}</span>
+          <span className="t-mono">{usd.format(spend)}</span>
         </div>
       </Tooltip>
 

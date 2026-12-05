@@ -171,6 +171,15 @@ export function blockerOf(s: State): Blocker | null {
   return null;
 }
 
+/** Spend of finished jobs since local midnight, for the top bar. */
+export function spendToday(s: State): number {
+  const midnight = new Date().setHours(0, 0, 0, 0);
+  return s.assets.reduce(
+    (sum, a) => (a.status === "done" && a.createdAt >= midnight ? sum + a.cost : sum),
+    0,
+  );
+}
+
 export const findAsset = (id: string | null) => state.assets.find((a) => a.id === id);
 const catalog = () => catalogOf(state.scenario);
 const t = (key: TKey, opts?: Record<string, unknown>) => i18n.t(key, opts ?? {});
