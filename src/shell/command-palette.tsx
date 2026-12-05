@@ -84,8 +84,10 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
   };
   const selected = () => getState().selected;
   const SCENARIOS: Scenario[] = [
+    ...(inTauri ? (["live"] as const) : []),
     "sample",
     "stress",
+    "stress5000",
     "empty",
     "noProvider",
     "catalogError",
