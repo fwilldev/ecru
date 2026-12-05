@@ -160,9 +160,9 @@ function mediaKind(name: string, p: JsonSchema): "image" | "video" | "audio" | "
     ...strings([p.contentMediaType].flat()),
   ].join(" ");
   if (/mask/.test(name)) return "mask";
-  if (/^image\//.test(mimes) || /image|frame|photo|face/.test(name)) return "image";
-  if (/^video\//.test(mimes) || /video/.test(name)) return "video";
-  if (/^audio\//.test(mimes) || /audio|voice|speech/.test(name)) return "audio";
+  if (mimes.startsWith("image/") || /image|frame|photo|face/.test(name)) return "image";
+  if (mimes.startsWith("video/") || /video/.test(name)) return "video";
+  if (mimes.startsWith("audio/") || /audio|voice|speech/.test(name)) return "audio";
   return null;
 }
 
