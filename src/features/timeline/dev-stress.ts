@@ -120,6 +120,7 @@ export async function runDevSmoke() {
       log,
       until,
     );
+    if (getState().catalog.some((m) => m.provider === "nanogpt")) await smokePhase6(log, until);
     void log("smoke ok");
   } catch (e) {
     void log(`smoke failed ${String(e)}`);
@@ -187,4 +188,53 @@ async function smokePhase5(
       filled: c.slots.filter(Boolean),
     })}`,
   );
+}
+
+/**
+ * Phase 6 in the real window, only when the profile holds a NanoGPT key (a placeholder is enough):
+ * NanoGPT models from the public lists in the Composer's picker with provider, price and content
+ * label, the free quote for the chosen input, and a video offer. Nothing is generated.
+ */
+async function smokePhase6(
+  log: (line: string) => Promise<unknown>,
+  until: (what: string, ok: () => boolean, ms?: number) => Promise<void>,
+) {
+  const { actions, getState, live, jobEstimate } = await import("../../data/store");
+  const { offerKey } = await import("../../data/catalog");
+  const nano = getState().catalog.filter((m) => m.provider === "nanogpt");
+  const count = (modality: string) => nano.filter((m) => m.modality === modality).length;
+  void log(
+    `smoke nanogpt models ${JSON.stringify({ image: count("image"), video: count("video") })}`,
+  );
+  for (const [modality, task, id] of [
+    ["image", "edit", "minimax-h3/image-edit"],
+    ["video", "t2v", "video:wan-25"],
+  ] as const) {
+    const m = nano.find((x) => x.model === id);
+    if (!m) throw new Error(`${id} missing`);
+    actions.setModality(modality);
+    actions.setTask(task);
+    actions.setModel(m.name);
+    actions.setOffer(offerKey(m));
+    actions.composer({ prompt: "a red paper lantern, smoke test" });
+    await live.refreshPrice();
+    await until("quote", () => getState().quote !== null, 15_000).catch(() => undefined);
+    document.querySelector<HTMLElement>('[aria-label="Choose a model"]')?.click();
+    await new Promise((r) => setTimeout(r, 800));
+    const items = document.querySelectorAll(".cmd-list .menu-item").length;
+    const provs = [...document.querySelectorAll(".prov")].map((e) => e.textContent);
+    void log(
+      `smoke nanogpt ${modality} ${JSON.stringify({
+        offer: getState().composer.offer,
+        estimate: jobEstimate(getState()),
+        quote: getState().quote?.usd ?? null,
+        content: m.content,
+        pickerItems: items,
+        providers: provs,
+      })}`,
+    );
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    (document.activeElement as HTMLElement | null)?.blur();
+    await new Promise((r) => setTimeout(r, 300));
+  }
 }

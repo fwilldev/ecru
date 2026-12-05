@@ -3,6 +3,7 @@
     "provider": "nanogpt",
     "model": "hidream",
     "name": "Hidream",
+    "family": "hidream",
     "modality": "image",
     "tasks": [
       "t2i"
@@ -52,6 +53,7 @@
     "provider": "nanogpt",
     "model": "krea-2/turbo",
     "name": "Krea 2 Turbo",
+    "family": "krea",
     "modality": "image",
     "tasks": [
       "t2i"
@@ -141,6 +143,7 @@
     "provider": "nanogpt",
     "model": "gpt-image-2",
     "name": "GPT Image 2",
+    "family": "openai",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -250,6 +253,7 @@
     "provider": "nanogpt",
     "model": "gpt-image-2.6-flare",
     "name": "GPT Image 2.6 Flare",
+    "family": "openai",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -390,6 +394,7 @@
     "provider": "nanogpt",
     "model": "minimax-h3/image-edit",
     "name": "MiniMax H3 Image Edit",
+    "family": "minimax",
     "modality": "image",
     "tasks": [
       "edit"
@@ -487,6 +492,7 @@
     "provider": "nanogpt",
     "model": "minimax-h3-image",
     "name": "MiniMax H3 Image",
+    "family": "minimax",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -573,6 +579,7 @@
     "provider": "nanogpt",
     "model": "flux-2-turbo",
     "name": "FLUX.2 [turbo]",
+    "family": "flux",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -640,6 +647,7 @@
     "provider": "nanogpt",
     "model": "flux-2-flash-image-to-image",
     "name": "FLUX.2 [flash] Edit",
+    "family": "flux",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -695,6 +703,7 @@
     "provider": "nanogpt",
     "model": "qwen-image-2.1/edit",
     "name": "Qwen Image 2.1 Edit",
+    "family": "qwen",
     "modality": "image",
     "tasks": [
       "edit"
@@ -793,6 +802,7 @@
     "provider": "nanogpt",
     "model": "qwen-edit-uncensored",
     "name": "Qwen Edit Uncensored",
+    "family": "qwen",
     "modality": "image",
     "tasks": [
       "edit"
@@ -862,6 +872,7 @@
     "provider": "nanogpt",
     "model": "qwen-image-3-uncensored",
     "name": "Qwen Image 3 Uncensored",
+    "family": "qwen",
     "modality": "image",
     "tasks": [
       "t2i"
@@ -920,6 +931,7 @@
     "provider": "nanogpt",
     "model": "seedream-v4.5",
     "name": "Seedream 4.5",
+    "family": "doubao",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -985,6 +997,7 @@
     "provider": "nanogpt",
     "model": "nano-banana-2",
     "name": "Nano Banana 2",
+    "family": "gemini",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -1079,6 +1092,7 @@
     "provider": "nanogpt",
     "model": "ideogram/v4/fast",
     "name": "Ideogram V4 Fast",
+    "family": "ideogram",
     "modality": "image",
     "tasks": [
       "t2i"
@@ -1305,6 +1319,7 @@
     "provider": "nanogpt",
     "model": "ideogram-v3-generate-transparent",
     "name": "Ideogram V3 Generate Transparent",
+    "family": "ideogram",
     "modality": "image",
     "tasks": [
       "t2i"
@@ -1389,6 +1404,7 @@
     "provider": "nanogpt",
     "model": "topaz-image-upscale",
     "name": "Topaz Image Upscale",
+    "family": "topaz",
     "modality": "image",
     "tasks": [
       "upscale"
@@ -1485,6 +1501,7 @@
     "provider": "nanogpt",
     "model": "bria/upscale-exact",
     "name": "Bria Upscale Exact",
+    "family": "bria",
     "modality": "image",
     "tasks": [
       "upscale"
@@ -1539,6 +1556,7 @@
     "provider": "nanogpt",
     "model": "flux-lora/inpainting",
     "name": "Flux LoRA Inpainting",
+    "family": "flux",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -1666,6 +1684,7 @@
     "provider": "nanogpt",
     "model": "hassaku-hentai",
     "name": "Moxie Diffusion XL",
+    "family": "moxie1776",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -1790,6 +1809,7 @@
     "provider": "nanogpt",
     "model": "nsfw-gen-illustrious",
     "name": "Animagine XL 4.0",
+    "family": "cagliostrolab",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -1914,6 +1934,7 @@
     "provider": "nanogpt",
     "model": "aniflatmix-anime-sfwnsfw",
     "name": "RealVisXL V4.0 Lightning",
+    "family": "sg_161222",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -2038,6 +2059,7 @@
     "provider": "nanogpt",
     "model": "cyberrealistic-pony-v9",
     "name": "CyberRealistic Pony v9.0",
+    "family": "cyberdelia",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -2162,6 +2184,7 @@
     "provider": "nanogpt",
     "model": "recraft-ai/recraft-v4.1/text-to-image",
     "name": "Recraft V4.1",
+    "family": "recraft",
     "modality": "image",
     "tasks": [
       "t2i"
@@ -2209,6 +2232,7 @@
     "provider": "nanogpt",
     "model": "z-image-turbo-image-to-image",
     "name": "Z Image Turbo Image-to-Image",
+    "family": "alibaba",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -2271,6 +2295,7 @@
     "provider": "nanogpt",
     "model": "flux-kontext",
     "name": "Flux Kontext",
+    "family": "flux",
     "modality": "image",
     "tasks": [
       "edit"
@@ -2333,6 +2358,7 @@
     "provider": "nanogpt",
     "model": "moss-image",
     "name": "MOSS Image",
+    "family": "openmoss",
     "modality": "image",
     "tasks": [
       "t2i"
@@ -2455,6 +2481,7 @@
     "provider": "nanogpt",
     "model": "kitani/morgana-v1.2",
     "name": "Morgana v1.2",
+    "family": "kitani",
     "modality": "image",
     "tasks": [
       "t2i"
@@ -2518,6 +2545,7 @@
     "provider": "nanogpt",
     "model": "minimax-h3/text-to-image",
     "name": "MiniMax H3 Image",
+    "family": "minimax",
     "modality": "image",
     "tasks": [
       "t2i"
@@ -2596,6 +2624,7 @@
     "provider": "nanogpt",
     "model": "bytedance/seedream-v5.0-pro/edit",
     "name": "Seedream 5.0 Pro Edit",
+    "family": "doubao",
     "modality": "image",
     "tasks": [
       "edit"
@@ -2720,6 +2749,7 @@
     "provider": "nanogpt",
     "model": "bria/rmbg-3",
     "name": "BRIA RMBG-3.0",
+    "family": "bria",
     "modality": "image",
     "tasks": [
       "i2i"
@@ -2774,6 +2804,7 @@
     "provider": "nanogpt",
     "model": "minimax-image-01",
     "name": "MiniMax Image-01",
+    "family": "minimax",
     "modality": "image",
     "tasks": [
       "t2i",
@@ -2836,6 +2867,7 @@
     "provider": "nanogpt",
     "model": "video:wan-25",
     "name": "Wan 2.5",
+    "family": "wan",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -2954,6 +2986,7 @@
     "provider": "nanogpt",
     "model": "video:wan-25-extend",
     "name": "Wan 2.5 Extend",
+    "family": "wan",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -3066,6 +3099,7 @@
     "provider": "nanogpt",
     "model": "video:tbc/mischief-1",
     "name": "TBC Mischief 1",
+    "family": "tbc",
     "modality": "video",
     "tasks": [
       "i2v"
@@ -3151,6 +3185,7 @@
     "provider": "nanogpt",
     "model": "video:bytedance/seedance-2.5-spicy",
     "name": "Seedance 2.5 Spicy",
+    "family": "bytedance",
     "modality": "video",
     "tasks": [
       "i2v"
@@ -3263,6 +3298,7 @@
     "provider": "nanogpt",
     "model": "video:kling-v26-pro",
     "name": "Kling 2.6 Pro",
+    "family": "kling",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -3348,6 +3384,7 @@
     "provider": "nanogpt",
     "model": "video:pixverse-v6",
     "name": "Pixverse v6",
+    "family": "pixverse",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -3535,6 +3572,7 @@
     "provider": "nanogpt",
     "model": "video:minimax/h3-lite",
     "name": "MiniMax H3 Lite",
+    "family": "minimax",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -3666,6 +3704,7 @@
     "provider": "nanogpt",
     "model": "video:bytedance-seedance-2-0",
     "name": "Seedance 2.0 Turbo",
+    "family": "bytedance",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -3762,6 +3801,7 @@
     "provider": "nanogpt",
     "model": "video:veo2-video",
     "name": "Veo 2",
+    "family": "gemini",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -3813,6 +3853,7 @@
     "provider": "nanogpt",
     "model": "video:pruna-ai/p-video-2/image-to-video",
     "name": "P-Video 2 Image-to-Video",
+    "family": "prunaai",
     "modality": "video",
     "tasks": [
       "i2v"
@@ -3897,6 +3938,7 @@
     "provider": "nanogpt",
     "model": "video:pruna-ai/p-video-2-pro/text-to-video",
     "name": "P-Video 2 Pro",
+    "family": "prunaai",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -4062,6 +4104,7 @@
     "provider": "nanogpt",
     "model": "video:veo3-1-extend",
     "name": "Veo 3.1 Extend",
+    "family": "gemini",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -4118,6 +4161,7 @@
     "provider": "nanogpt",
     "model": "video:lightricks/ltx-2.5/alpha-gen",
     "name": "LTX-2.5 AlphaGen",
+    "family": "lightricks",
     "modality": "video",
     "tasks": [
       "v2v"
@@ -4140,6 +4184,7 @@
     "provider": "nanogpt",
     "model": "video:topaz/video/upscale",
     "name": "Topaz Video Upscale",
+    "family": "topaz",
     "modality": "video",
     "tasks": [
       "upscale"
@@ -4206,6 +4251,7 @@
     "provider": "nanogpt",
     "model": "video:heygen/avatar-iv",
     "name": "HeyGen Avatar IV",
+    "family": "heygen",
     "modality": "video",
     "tasks": [
       "i2v",
@@ -4350,6 +4396,7 @@
     "provider": "nanogpt",
     "model": "video:kling-4.0",
     "name": "Kling 4.0",
+    "family": "kling",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -4529,6 +4576,7 @@
     "provider": "nanogpt",
     "model": "video:wan-video-22-5b",
     "name": "Wan 2.2 5b",
+    "family": "wan",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -4679,6 +4727,7 @@
     "provider": "nanogpt",
     "model": "video:grok-imagine-video-1.5-lite",
     "name": "Grok Imagine Video 1.5 Lite",
+    "family": "xai",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -4784,6 +4833,7 @@
     "provider": "nanogpt",
     "model": "video:ltx-2.3-spicy/image-to-video",
     "name": "LTX-2.3 Spicy Image-to-Video",
+    "family": "lightricks",
     "modality": "video",
     "tasks": [
       "i2v"
@@ -4889,6 +4939,7 @@
     "provider": "nanogpt",
     "model": "video:sand-ai/magi-2",
     "name": "MAGI-2",
+    "family": "sand-ai",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -5008,6 +5059,7 @@
     "provider": "nanogpt",
     "model": "video:veo3-1-fast-video",
     "name": "Veo 3.1 Fast",
+    "family": "gemini",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -5077,6 +5129,7 @@
     "provider": "nanogpt",
     "model": "video:minimax/h3-max",
     "name": "MiniMax H3 Max",
+    "family": "minimax",
     "modality": "video",
     "tasks": [
       "t2v",
@@ -5246,6 +5299,7 @@
     "provider": "nanogpt",
     "model": "video:pruna-ai/p-video/image-to-video",
     "name": "P-Video Image-to-Video",
+    "family": "prunaai",
     "modality": "video",
     "tasks": [
       "i2v"

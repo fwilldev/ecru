@@ -43,13 +43,22 @@ const broken: ProviderInfo = {
   errors: ["router.toml: bad"],
 };
 
+const nano: ProviderInfo = {
+  ...spicy,
+  id: "nanogpt",
+  name: "NanoGPT",
+  keys: [{ name: "NANOGPT_API_KEY", set: true }],
+  balance: true,
+  llm: null,
+};
+
 vi.mock("../../shell/window-controls", () => ({ inTauri: true }));
 // The real store starts the live data layer on import when inTauri is true.
 vi.mock("../../data/store", () => ({
   actions: { reload: vi.fn(), setContentSetting: vi.fn(async () => undefined) },
 }));
 vi.mock("../../core", () => ({
-  providersList: vi.fn(async () => [spicy, broken]),
+  providersList: vi.fn(async () => [spicy, broken, nano]),
   providersRescan: vi.fn(async () => []),
   catalogList: vi.fn(async () => [
     {
@@ -63,6 +72,7 @@ vi.mock("../../core", () => ({
   ]),
   catalogStore: vi.fn(),
   providerFetch: vi.fn(),
+  providerBalance: vi.fn(async (id: string) => (id === "nanogpt" ? 4.2 : null)),
   providerOpen: vi.fn(async () => null),
   keySet: vi.fn(async () => null),
   keyDelete: vi.fn(async () => null),
@@ -98,6 +108,11 @@ describe("Settings › Providers", () => {
     expect(mine.getAllByText("router.toml: bad").length).toBe(1);
     expect(mine.queryByRole("button", { name: "Create account" })).toBeNull();
     expect(mine.getByRole("button", { name: "Remove" })).toBeTruthy();
+
+    // Balance only for packages that declare one and have a key; never for SpicyAPI without key.
+    const nanoCard = within(screen.getByRole("article", { name: "NanoGPT" }));
+    expect(await nanoCard.findByText("$4.20")).toBeTruthy();
+    expect(card.queryByText("Balance")).toBeNull();
 
     const hide = await screen.findByRole("switch", { name: "On" });
     expect(hide.getAttribute("aria-checked")).toBe("true");

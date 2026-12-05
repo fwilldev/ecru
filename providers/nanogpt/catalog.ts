@@ -16,6 +16,8 @@ type Price = Record<string, unknown>;
 interface ImageModel {
   id: string;
   name: string;
+  /** Maker or model line (`flux`, `kling`, `wan`, `openai`): groups the Composer's model picker. */
+  owned_by?: string;
   description?: string;
   architecture?: { input_modalities?: string[] };
   pricing?: Price;
@@ -253,6 +255,7 @@ export function imageEntry(m: ImageModel): CatalogEntry {
   return {
     id: m.id,
     name: m.name,
+    ...(m.owned_by ? { family: m.owned_by } : {}),
     ...(m.description ? { description: m.description } : {}),
     modality: "image",
     tasks,
@@ -472,6 +475,7 @@ export function videoEntry(m: VideoModel): CatalogEntry {
   return {
     id: `video:${m.id}`,
     name: m.name,
+    ...(m.owned_by ? { family: m.owned_by } : {}),
     ...(m.description ? { description: m.description } : {}),
     modality: "video",
     tasks,
