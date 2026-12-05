@@ -1159,8 +1159,10 @@ export const live = {
       set({
         hasProvider: fullCatalog.providers.some(usableMedia),
         catalogState: "ready",
+        // A local server that is off is not an error: its templates just are not offered.
         catalogError:
-          fullCatalog.states.find((st) => st.error && !st.entries.length)?.error ?? null,
+          fullCatalog.states.find((st) => st.error && !st.entries.length && st.kind !== "workflows")
+            ?.error ?? null,
       });
       live.applyCatalog();
       void live.loadBalances();

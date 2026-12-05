@@ -139,7 +139,7 @@ describe("renderWorkflow", () => {
 
 describe("LoRA loader chain", () => {
   const sd = model("sd15-t2i");
-  const lora = sd.workflow.lora!;
+  const lora = sd.workflow.lora ?? { model: ["4", 0] as [string, number], max: 4, families: [] };
   const items = (n: number) =>
     Array.from({ length: n }, (_, i) => ({ path: `l${i}.safetensors`, strength: 0.5 + i / 10 }));
 
@@ -182,11 +182,13 @@ describe("LoRA loader chain", () => {
 
   it("model-only templates (Wan, Z-Image) use LoraLoaderModelOnly before the sampling patch", () => {
     const wan = model("wan22-5b-t2v");
-    const g = chainLoras(wan.workflow.graph, wan.workflow.lora!, items(2));
+    const wanLora = wan.workflow.lora;
+    if (!wanLora) throw new Error("wan has no LoRA point");
+    const g = chainLoras(wan.workflow.graph, wanLora, items(2));
     const ids = Object.keys(g).filter((k) => g[k]?.class_type === "LoraLoaderModelOnly");
     expect(ids).toHaveLength(2);
     expect(g["48"]?.inputs.model).toEqual([ids[1], 0]);
-    expect(g[ids[0]!]?.inputs).toEqual({
+    expect(g[ids[0] ?? ""]?.inputs).toEqual({
       model: ["37", 0],
       lora_name: "l0.safetensors",
       strength_model: 0.5,

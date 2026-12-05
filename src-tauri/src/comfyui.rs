@@ -1020,6 +1020,103 @@ pub async fn local_test(
     run.await.map_err(|e| crate::keys::redact(&e))
 }
 
+/* Workflow import */
+
+/// A file-system safe template id from a name: `my-portrait-flow`, unique among `taken`.
+pub fn template_id(name: &str, taken: &[String]) -> String {
+    let mut base = String::new();
+    for c in name.trim().to_lowercase().chars() {
+        if c.is_ascii_alphanumeric() {
+            base.push(c);
+        } else if !base.ends_with('-') && !base.is_empty() {
+            base.push('-');
+        }
+    }
+    let base = base
+        .trim_end_matches('-')
+        .chars()
+        .take(48)
+        .collect::<String>();
+    let base = if base.is_empty() {
+        "workflow".to_owned()
+    } else {
+        base
+    };
+    let mut id = base.clone();
+    let mut n = 2;
+    while taken.contains(&id) {
+        id = format!("{base}-{n}");
+        n += 1;
+    }
+    id
+}
+
+/// Validates an imported template (schema, API format, every target) and writes `<id>.yaml` plus
+/// `<id>.json` into `dir` (the package's user `workflows/` folder). Returns the id.
+pub fn save_template(
+    dir: &Path,
+    taken: &[String],
+    mut def: Value,
+    graph: &Value,
+) -> Result<String, String> {
+    match format_of(graph) {
+        Format::Api => {}
+        Format::Ui => {
+            return Err(
+                "this is the editor format; in ComfyUI use Workflow → Export (API) and import that file"
+                    .into(),
+            );
+        }
+        Format::Invalid(e) => return Err(format!("not a ComfyUI workflow: {e}")),
+    }
+    let name = def["name"].as_str().unwrap_or_default().trim().to_owned();
+    if name.is_empty() {
+        return Err("give the template a name".into());
+    }
+    let id = template_id(&name, taken);
+    def["graph"] = json!(format!("{id}.json"));
+    let errs: Vec<String> = VALIDATOR
+        .iter_errors(&def)
+        .take(3)
+        .map(|e| format!("{}: {e}", e.instance_path()))
+        .chain(check_template(&def, graph))
+        .collect();
+    if !errs.is_empty() {
+        return Err(errs.join("; "));
+    }
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let yaml = serde_yaml_ng::to_string(&def).map_err(|e| e.to_string())?;
+    let json = serde_json::to_string_pretty(graph).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join(format!("{id}.json")), json + "\n")
+        .and_then(|()| {
+            std::fs::write(
+                dir.join(format!("{id}.yaml")),
+                format!("# Imported in Ecru (Settings › Local › Import workflow).\n{yaml}"),
+            )
+        })
+        .map_err(|e| format!("cannot write the template: {e}"))?;
+    Ok(id)
+}
+
+/// Saves an imported workflow as a template of `provider` (user packages folder) and rescans.
+#[tauri::command]
+pub async fn workflow_save(
+    app: AppHandle,
+    provider: String,
+    manifest: Value,
+    graph: Value,
+) -> Result<String, String> {
+    let core = app.state::<Core>();
+    let pkg = core.package(&provider)?;
+    local_of(&pkg).ok_or_else(|| format!("{provider} is not a ComfyUI package"))?;
+    let taken: Vec<String> = pkg.workflows.iter().map(|t| t.id.clone()).collect();
+    let dir = core.paths.user.join(&provider).join("workflows");
+    let id = save_template(&dir, &taken, manifest, &graph)?;
+    log::info!("workflow template {id} imported into {provider}");
+    crate::rescan(&app).await?;
+    Ok(id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1237,6 +1334,68 @@ mod tests {
         assert_eq!(
             copy_lora(&loras, &src, "x.safetensors").unwrap(),
             "x.safetensors"
+        );
+    }
+    #[test]
+    fn imported_templates_round_trip_through_the_user_folder() {
+        let graph: Value = serde_json::from_str(
+            &std::fs::read_to_string(repo().join("workflows/checkpoint-t2i.json")).unwrap(),
+        )
+        .unwrap();
+        let def = json!({
+            "name": "My portrait flow",
+            "modality": "image",
+            "tasks": ["t2i"],
+            "family": "sd1.5",
+            "inputs": {
+                "prompt": { "to": "6.inputs.text" },
+                "seed": { "to": "3.inputs.seed" },
+                "width": { "to": "5.inputs.width" },
+                "ckpt_name": { "to": "4.inputs.ckpt_name" }
+            },
+            "lora": { "model": ["4", 0], "clip": ["4", 1] }
+        });
+        let tmp = tempfile::tempdir().unwrap();
+        let wf = tmp.path().join("comfyui-local/workflows");
+        let id = save_template(&wf, &["my-portrait-flow".into()], def.clone(), &graph).unwrap();
+        assert_eq!(id, "my-portrait-flow-2");
+        let (list, errs) = load_templates(&tmp.path().join("comfyui-local"));
+        assert!(errs.is_empty(), "{errs:?}");
+        assert_eq!(list[0].id, id);
+        assert_eq!(list[0].graph, graph);
+        let e = entry(&list[0], &mock_info());
+        let props = &e.schema.unwrap()["properties"];
+        assert_eq!(props["width"]["type"], "integer");
+        assert_eq!(props["ckpt_name"]["enum"][1], "sd_xl_base_1.0.safetensors");
+
+        // Overlay: the user folder adds the template to the bundled package, it does not replace it.
+        let reg = crate::providers::Registry::discover(
+            &crate::providers::tests::repo_providers(),
+            tmp.path(),
+            true,
+            &|p: &Path| {
+                Ok(p.parent()
+                    .unwrap()
+                    .file_name()
+                    .unwrap()
+                    .to_str()
+                    .unwrap()
+                    .into())
+            },
+        );
+        let pkg = reg.get("comfyui-local").unwrap();
+        assert!(pkg.is_valid(), "{:?}", pkg.errors);
+        assert_eq!(pkg.workflows.len(), 8);
+        assert!(pkg.workflows.iter().any(|t| t.id == id));
+
+        let ui = save_template(&wf, &[], def.clone(), &json!({ "nodes": [], "links": [] }));
+        assert!(ui.unwrap_err().contains("Export (API)"));
+        let mut bad = def;
+        bad["inputs"]["prompt"]["to"] = json!("99.inputs.text");
+        assert!(
+            save_template(&wf, &[], bad, &graph)
+                .unwrap_err()
+                .contains("node 99")
         );
     }
 }

@@ -69,7 +69,7 @@ export function PromptAiSection() {
   );
 }
 
-function ProviderRow({ p }: { p: LlmProvider }) {
+export function ProviderRow({ p }: { p: LlmProvider }) {
   const { t } = useTranslation();
   const models = useAi((s) => s.models[p.id]);
   const [busy, setBusy] = useState(false);

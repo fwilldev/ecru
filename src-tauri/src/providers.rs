@@ -193,6 +193,30 @@ pub struct Package {
 }
 
 impl Package {
+    /// Imported templates from `<app data>/providers/<id>/workflows/`; same id replaces a bundled one.
+    pub fn add_user_templates(&mut self, dir: &Path) {
+        if self.catalog_kind != CatalogKind::Workflows && self.workflows.is_empty() {
+            let is_comfy = self
+                .manifest
+                .as_ref()
+                .and_then(|m| m.local.as_ref())
+                .is_some_and(|l| l.api == "comfyui");
+            if !is_comfy {
+                return;
+            }
+        }
+        let (list, errs) = crate::comfyui::load_templates(dir);
+        self.template_errors
+            .extend(errs.into_iter().map(|e| format!("{}: {e}", dir.display())));
+        for t in list {
+            self.workflows.retain(|x| x.id != t.id);
+            self.workflows.push(t);
+        }
+        if !self.workflows.is_empty() && self.catalog_kind == CatalogKind::None {
+            self.catalog_kind = CatalogKind::Workflows;
+        }
+    }
+
     pub fn is_valid(&self) -> bool {
         self.errors.is_empty() && self.manifest.is_some()
     }
@@ -292,6 +316,9 @@ impl Registry {
     /// `include_dev` admits `dev_only` packages (debug builds, tests).
     pub fn discover(builtin: &Path, user: &Path, include_dev: bool, check: SpecCheck) -> Self {
         let mut found: BTreeMap<String, (PathBuf, Origin)> = BTreeMap::new();
+        // A user folder with only `workflows/` (imported ComfyUI templates) adds to the package of the
+        // same name instead of replacing it.
+        let mut overlays: BTreeMap<String, PathBuf> = BTreeMap::new();
         for (root, origin) in [(builtin, Origin::Builtin), (user, Origin::User)] {
             let Ok(dirs) = std::fs::read_dir(root) else {
                 continue;
@@ -301,14 +328,25 @@ impl Registry {
                     && let Some(name) = entry.file_name().to_str()
                     && !name.starts_with('.')
                 {
-                    found.insert(name.to_owned(), (entry.path(), origin));
+                    let path = entry.path();
+                    if origin == Origin::User
+                        && !path.join("provider.yaml").exists()
+                        && found.contains_key(name)
+                    {
+                        overlays.insert(name.to_owned(), path);
+                        continue;
+                    }
+                    found.insert(name.to_owned(), (path, origin));
                 }
             }
         }
         let packages = found
             .into_iter()
             .filter_map(|(id, (dir, origin))| {
-                let pkg = load(&id, &dir, origin, check);
+                let mut pkg = load(&id, &dir, origin, check);
+                if let Some(extra) = overlays.get(&id) {
+                    pkg.add_user_templates(extra);
+                }
                 let dev = pkg.manifest.as_ref().is_some_and(|m| m.dev_only);
                 (include_dev || !dev).then_some(pkg)
             })

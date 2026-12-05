@@ -104,8 +104,7 @@ function objectInfo() {
     name: "LoraLoaderModelOnly",
     category: "loaders",
   };
-  for (const m of missing) delete nodes[m];
-  return nodes;
+  return Object.fromEntries(Object.entries(nodes).filter(([k]) => !missing.has(k)));
 }
 
 const prompts = new Map();

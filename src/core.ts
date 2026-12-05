@@ -53,7 +53,7 @@ export type RouterSpecState =
   | { state: "none" }
   | { state: "invalid"; error: string };
 
-export type CatalogKind = "static" | "declarative" | "script" | "none";
+export type CatalogKind = "static" | "declarative" | "script" | "workflows" | "none";
 
 export interface ProviderInfo {
   id: string;
@@ -82,7 +82,13 @@ export interface ProviderInfo {
   content: ContentLevel | null;
   /** llm.yaml (config/schemas/llm.schema.json): text models for the prompt AI, Phase 5. */
   llm: LlmSpec | null;
+  /** provider.yaml `local`: a server the user runs (Settings › Local). */
+  local?: { api: string; urlEnv: string; defaultUrl?: string | null } | null;
+  /** Workflow templates (ComfyUI packages). */
+  workflows?: number;
   errors: string[];
+  /** Skipped templates (the package stays usable). */
+  warnings?: string[];
 }
 
 export interface LlmSpec {
@@ -113,6 +119,41 @@ export interface CatalogState {
 }
 
 export const providersList = () => invoke<ProviderInfo[]>("providers_list");
+
+/** Settings › Local: one row per package with `local` (ComfyUI). */
+export interface LocalInfo {
+  provider: string;
+  name: string;
+  api: string;
+  url: string;
+  defaultUrl: string | null;
+  lorasDir: string;
+  /** Env name of the optional token in the key store. */
+  token: string | null;
+  tokenSet: boolean;
+  templates: number;
+  warnings: string[];
+}
+
+export interface LocalTest {
+  version: string | null;
+  os: string | null;
+  devices: { name: string; kind: string; vramTotal: number; vramFree: number }[];
+  models: Record<"checkpoints" | "diffusionModels" | "vae" | "textEncoders" | "loras", number>;
+  templates: number;
+  /** Template id → node classes the server lacks. */
+  missing: Record<string, string[]>;
+}
+
+export const localList = () => invoke<LocalInfo[]>("local_list");
+/** Saves URL and LoRA folder; true when the router restarted for a new URL. */
+export const localSet = (provider: string, url: string, lorasDir: string) =>
+  invoke<boolean>("local_set", { provider, url, lorasDir });
+export const localTest = (provider: string, url?: string) =>
+  invoke<LocalTest>("local_test", { provider, url });
+/** Saves an imported API-format workflow as a template of `provider`; returns its id. */
+export const workflowSave = (provider: string, manifest: Record<string, unknown>, graph: unknown) =>
+  invoke<string>("workflow_save", { provider, manifest, graph });
 export const providersRescan = () => invoke<ProviderInfo[]>("providers_rescan");
 export const catalogList = (force = false, provider?: string) =>
   invoke<CatalogState[]>("catalog_list", { force, provider });
@@ -181,6 +222,8 @@ export interface RouterJob {
   estimate_usd?: number | null;
   retryable?: boolean;
   assets?: RouterAsset[];
+  /** ComfyUI jobs while running: 0 = running on the server, n = prompts ahead in its queue. */
+  localQueue?: number | null;
 }
 
 export interface LibraryItem {

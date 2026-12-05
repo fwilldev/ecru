@@ -1,0 +1,275 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Cpu, PlugZap, Save, Trash2, Upload } from "lucide-react";
+import { Badge, Button, EmptyState, Field, Input, Section, toast } from "../../components";
+import {
+  keyDelete,
+  keySet,
+  localList,
+  localSet,
+  localTest,
+  type LocalInfo,
+  type LocalTest,
+} from "../../core";
+import { live } from "../../data/store";
+import { loadAi, useAi } from "../../prompt-ai/state";
+import { inTauri } from "../../shell/window-controls";
+import { ProviderRow } from "./PromptAi";
+import { WorkflowImport } from "./WorkflowImport";
+
+const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
+
+/**
+ * Settings › Local: ComfyUI servers (URL, optional token, LoRA folder, connection test) from the
+ * packages that declare `local`, plus the local prompt AI servers of the existing text packages.
+ */
+export function LocalSection() {
+  const { t } = useTranslation();
+  const [rows, setRows] = useState<LocalInfo[] | null>(null);
+  const llm = useAi((s) => s.providers).filter((p) => p.local);
+
+  const reload = () =>
+    localList().then(setRows, (e: unknown) =>
+      toast({ tone: "err", title: t("local.loadFailed"), description: String(e) }),
+    );
+  useEffect(() => {
+    if (!inTauri) return;
+    void reload();
+    void loadAi().catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <Section label={t("settings.local")}>
+      <p className="fg-2 settings-intro">{t("local.intro")}</p>
+      {!inTauri || (rows && !rows.length) ? (
+        <EmptyState
+          compact
+          icon={<Cpu />}
+          title={t("local.noServersTitle")}
+          body={t(inTauri ? "local.noServersBody" : "settings.desktopOnly")}
+        />
+      ) : (
+        rows?.map((r) => <ServerForm key={r.provider} row={r} onSaved={reload} />)
+      )}
+      {llm.length > 0 && (
+        <>
+          <div className="t-label ai-sub">{t("local.promptAi")}</div>
+          <p className="fg-3 t-meta">{t("local.promptAiHint")}</p>
+          <div className="ai-providers">
+            {llm.map((p) => (
+              <ProviderRow key={p.id} p={p} />
+            ))}
+          </div>
+        </>
+      )}
+    </Section>
+  );
+}
+
+function ServerForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<void> }) {
+  const { t } = useTranslation();
+  const [url, setUrl] = useState(row.url);
+  const [dir, setDir] = useState(row.lorasDir);
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState<"save" | "test" | null>(null);
+  const [result, setResult] = useState<LocalTest | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const dirty = url !== row.url || dir !== row.lorasDir || token !== "";
+
+  const test = (u = url) => {
+    setBusy("test");
+    return localTest(row.provider, u || undefined)
+      .then(
+        (r) => {
+          setResult(r);
+          setError(null);
+        },
+        (e: unknown) => {
+          setResult(null);
+          setError(String(e));
+        },
+      )
+      .finally(() => setBusy(null));
+  };
+
+  const save = async () => {
+    setBusy("save");
+    try {
+      if (token && row.token) await keySet(row.token, token);
+      const restarted = await localSet(row.provider, url, dir);
+      setToken("");
+      await onSaved();
+      toast({
+        tone: "ok",
+        title: t("local.saved"),
+        description: restarted ? t("local.restarted") : undefined,
+      });
+      setBusy(null);
+      if (url) await test(url);
+      await live.loadCatalog(false);
+    } catch (e) {
+      toast({ tone: "err", title: t("local.saveFailed"), description: String(e) });
+      setBusy(null);
+    }
+  };
+
+  const status = !row.url ? (
+    <Badge>{t("local.notSet")}</Badge>
+  ) : error ? (
+    <Badge tone="err">{t("local.unreachable")}</Badge>
+  ) : result ? (
+    <Badge tone="ok">{t("local.connected", { version: result.version ?? "?" })}</Badge>
+  ) : (
+    <Badge>{t("local.notTested")}</Badge>
+  );
+  const missing = Object.entries(result?.missing ?? {});
+
+  return (
+    <div className="local-server">
+      <div className="settings-row">
+        <div>
+          <p className="t-strong">{row.name}</p>
+          <p className="fg-3 t-meta">{t("local.templates", { count: row.templates })}</p>
+        </div>
+        {status}
+      </div>
+      <div className="local-fields">
+        <Field label={t("local.url")} hint={t("local.urlHint")}>
+          {(id) => (
+            <Input
+              id={id}
+              mono
+              value={url}
+              placeholder={row.defaultUrl ?? ""}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          )}
+        </Field>
+        {row.token && (
+          <Field
+            label={t("local.token")}
+            aux={row.tokenSet ? t("local.tokenStored") : undefined}
+            hint={t("local.tokenHint")}
+          >
+            {(id) => (
+              <Input
+                id={id}
+                type="password"
+                autoComplete="off"
+                value={token}
+                placeholder={row.tokenSet ? "••••••••" : t("local.tokenNone")}
+                onChange={(e) => setToken(e.target.value)}
+              />
+            )}
+          </Field>
+        )}
+        <Field label={t("local.lorasDir")} hint={t("local.lorasDirHint")}>
+          {(id) => (
+            <Input
+              id={id}
+              mono
+              value={dir}
+              placeholder={t("local.lorasDirPlaceholder")}
+              onChange={(e) => setDir(e.target.value)}
+            />
+          )}
+        </Field>
+      </div>
+      {error && <p className="t-meta err-text">{error}</p>}
+      {result && (
+        <dl className="local-result t-meta">
+          <div>
+            <dt className="fg-3">{t("local.gpu")}</dt>
+            <dd>
+              {result.devices.length
+                ? result.devices
+                    .map((d) =>
+                      d.vramTotal
+                        ? t("local.vram", {
+                            name: d.name,
+                            free: gb(d.vramFree),
+                            total: gb(d.vramTotal),
+                          })
+                        : d.name,
+                    )
+                    .join(" · ")
+                : t("local.noGpu")}
+            </dd>
+          </div>
+          <div>
+            <dt className="fg-3">{t("local.models")}</dt>
+            <dd>{t("local.modelCounts", result.models)}</dd>
+          </div>
+          {missing.length > 0 && (
+            <div>
+              <dt className="fg-3">{t("local.missingNodes")}</dt>
+              <dd>
+                {missing
+                  .map(([id, nodes]) => t("local.missingFor", { id, nodes: nodes.join(", ") }))
+                  .join(" · ")}
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {row.warnings.map((w) => (
+        <p key={w} className="t-meta warn-text">
+          {w}
+        </p>
+      ))}
+      <div className="local-actions">
+        <Button
+          size="sm"
+          icon={<PlugZap />}
+          loading={busy === "test"}
+          disabled={!url || !!busy}
+          onClick={() => void test()}
+        >
+          {t("local.test")}
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          icon={<Save />}
+          loading={busy === "save"}
+          disabled={!dirty || !!busy}
+          onClick={() => void save()}
+        >
+          {t("local.save")}
+        </Button>
+        <Button size="sm" variant="ghost" icon={<Upload />} onClick={() => setImporting(true)}>
+          {t("local.import")}
+        </Button>
+        {row.tokenSet && (
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<Trash2 />}
+            onClick={() =>
+              keyDelete(row.token ?? "")
+                .then(onSaved)
+                .catch((e: unknown) =>
+                  toast({ tone: "err", title: t("local.saveFailed"), description: String(e) }),
+                )
+            }
+          >
+            {t("local.tokenRemove")}
+          </Button>
+        )}
+      </div>
+      {importing && (
+        <WorkflowImport
+          provider={row.provider}
+          onClose={() => setImporting(false)}
+          onSaved={() => {
+            setImporting(false);
+            void onSaved();
+            void live.loadCatalog(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}

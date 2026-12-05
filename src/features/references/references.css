@@ -598,3 +598,68 @@ button.prompt-llm:hover {
   padding: var(--sp-3) var(--sp-6);
   border-top: 1px solid var(--line);
 }
+
+/* Settings › Local */
+.local-server {
+  padding: var(--sp-3) 0 var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+.local-server p {
+  margin: 0;
+}
+.local-fields {
+  display: grid;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0;
+}
+.local-result {
+  display: grid;
+  gap: var(--sp-1);
+  margin: var(--sp-2) 0;
+}
+.local-result div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.local-result dd {
+  margin: 0;
+}
+.local-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.import-form {
+  display: grid;
+  gap: var(--sp-4);
+}
+.import-file {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px dashed var(--line-strong);
+  cursor: pointer;
+}
+.import-file svg {
+  width: 16px;
+  height: 16px;
+}
+.import-file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.import-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.import-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-3);
+}

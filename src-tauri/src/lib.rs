@@ -135,6 +135,12 @@ fn providers_list(core: State<Core>) -> Result<Vec<providers::ProviderInfo>, Str
 /// Re-reads all packages (the Refresh button); restarts the router when its specs or key names changed.
 #[tauri::command]
 async fn providers_rescan(app: AppHandle) -> Result<Vec<providers::ProviderInfo>, String> {
+    rescan(&app).await?;
+    providers_list(app.state::<Core>())
+}
+
+/// Rereads the packages; restarts the router when specs, key names or local URLs changed.
+pub(crate) async fn rescan(app: &AppHandle) -> Result<(), String> {
     let core = app.state::<Core>();
     let paths = Paths {
         builtin: core.paths.builtin.clone(),
@@ -157,7 +163,7 @@ async fn providers_rescan(app: AppHandle) -> Result<Vec<providers::ProviderInfo>
         core.sidecar.restart();
     }
     comfyui::apply_env(&core)?;
-    providers_list(core)
+    Ok(())
 }
 
 /// Catalogs of all packages (or one), from the 24 h cache unless `force`.
@@ -766,7 +772,8 @@ pub fn run() {
             training::dataset_export,
             comfyui::local_list,
             comfyui::local_set,
-            comfyui::local_test
+            comfyui::local_test,
+            comfyui::workflow_save
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

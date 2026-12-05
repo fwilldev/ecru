@@ -6,6 +6,15 @@ import type { CatalogModel, ContentLevel, ImageRole, Task } from "../catalog/typ
 import { mediaUrl, type LibraryItem, type RouterJob } from "../core";
 import type { Asset, AssetRef, Ratio } from "./assets";
 import { readWorkflow } from "../catalog/workflow";
+import i18n from "../i18n";
+
+/** Progress line of a running job: the ComfyUI queue position when the core reads one. */
+function progressOf(job: RouterJob | null): string | undefined {
+  const q = job?.localQueue;
+  if (typeof q === "number")
+    return q === 0 ? i18n.t("jobs.localRunning") : i18n.t("jobs.localQueued", { count: q });
+  return job?.progress ?? undefined;
+}
 
 const ROLES: ImageRole[] = ["first", "last", "reference", "style"];
 const SNIPPET = /\{\{snippet:([^}]+)\}\}/g;
@@ -107,7 +116,7 @@ export function toAsset(item: LibraryItem, catalog: CatalogModel[], project: str
       path: a?.path ?? "",
     },
     error: job?.status === "failed" ? (job.error ?? undefined) : undefined,
-    progressText: status === "running" ? (job?.progress ?? undefined) : undefined,
+    progressText: status === "running" ? progressOf(job) : undefined,
     retryable: job?.retryable,
     rating: a?.rating ?? 0,
     tags: a?.tags ? a.tags.split(/\s+/).filter(Boolean) : [],
