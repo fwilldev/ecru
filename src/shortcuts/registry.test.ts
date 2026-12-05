@@ -53,6 +53,11 @@ describe("shortcut registry", () => {
     expect(matches(ev("?", { metaKey: true }), "?", "macos")).toBe(false);
   });
 
+  it("matches digits on the physical key so Shift+1 works on every layout", () => {
+    expect(matches(ev("!", { shiftKey: true, code: "Digit1" }), "shift+1", "macos")).toBe(true);
+    expect(matches(ev("1", { code: "Digit1" }), "shift+1", "macos")).toBe(false);
+  });
+
   it("has a translated label for every shortcut", () => {
     const labels = en.shortcuts.actions as Record<string, unknown>;
     for (const id of shortcutIds) {

@@ -20,7 +20,7 @@ function currentPlatform(): Platform {
 
 export const platform: Platform = currentPlatform();
 
-export type ShortcutGroup = "general" | "navigation";
+export type ShortcutGroup = "general" | "navigation" | "studio" | "timeline";
 
 /** Every shortcut lives here so the palette, tooltips, menus and the `?` overview agree. */
 export const SHORTCUTS = {
@@ -32,7 +32,22 @@ export const SHORTCUTS = {
   "nav.tools": { keys: "mod+3", group: "navigation" },
   "nav.references": { keys: "mod+4", group: "navigation" },
   "nav.loras": { keys: "mod+5", group: "navigation" },
-} as const satisfies Record<string, { keys: string; group: ShortcutGroup }>;
+  generate: { keys: "mod+enter", group: "studio" },
+  "composer.toggle": { keys: "[", group: "studio" },
+  "asset.inspect": { keys: "i", group: "studio" },
+  "asset.useAsRef": { keys: "r", group: "studio" },
+  "asset.close": { keys: "escape", group: "studio" },
+  "timeline.prev": { keys: "arrowleft", group: "timeline" },
+  "timeline.next": { keys: "arrowright", group: "timeline" },
+  "timeline.up": { keys: "arrowup", group: "timeline" },
+  "timeline.down": { keys: "arrowdown", group: "timeline" },
+  // "+" is its own key on many layouts, "=" is the unshifted one on US layouts.
+  "timeline.zoomIn": { keys: "=", alt: "+", group: "timeline" },
+  "timeline.zoomOut": { keys: "-", group: "timeline" },
+  "timeline.fit": { keys: "shift+1", group: "timeline" },
+  "timeline.zoomSelection": { keys: "shift+2", group: "timeline" },
+  "timeline.legend": { keys: "l", group: "timeline" },
+} as const satisfies Record<string, { keys: string; alt?: string; group: ShortcutGroup }>;
 
 export type ShortcutId = keyof typeof SHORTCUTS;
 
@@ -46,6 +61,10 @@ const MAC_SYMBOLS: Record<string, string> = {
   enter: "↵",
   escape: "Esc",
   backspace: "⌫",
+  arrowleft: "←",
+  arrowright: "→",
+  arrowup: "↑",
+  arrowdown: "↓",
 };
 
 const PC_NAMES: Record<string, string> = {
@@ -56,6 +75,10 @@ const PC_NAMES: Record<string, string> = {
   enter: "Enter",
   escape: "Esc",
   backspace: "Backspace",
+  arrowleft: "←",
+  arrowright: "→",
+  arrowup: "↑",
+  arrowdown: "↓",
 };
 
 /** Splits a key combo into display parts, e.g. "mod+k" → ["⌘", "K"] on macOS, ["Ctrl", "K"] elsewhere. */
@@ -70,6 +93,8 @@ export interface KeyLike {
   ctrlKey: boolean;
   altKey: boolean;
   shiftKey: boolean;
+  /** Physical key; digits match on it because Shift turns "1" into "!" on most layouts. */
+  code?: string;
 }
 
 export function matches(e: KeyLike, keys: string, os: Platform = platform): boolean {
@@ -83,6 +108,7 @@ export function matches(e: KeyLike, keys: string, os: Platform = platform): bool
   // Symbols like "?" already imply Shift on most layouts, so Shift only counts for letters, digits and named keys.
   const symbol = key.length === 1 && !/[a-z0-9]/i.test(key);
   if (!symbol && e.shiftKey !== want.has("shift")) return false;
+  if (/^[0-9]$/.test(key) && e.code) return e.code === `Digit${key}`;
   return e.key.toLowerCase() === key.toLowerCase();
 }
 
@@ -99,10 +125,11 @@ export function useShortcut(id: ShortcutId, handler: () => void, enabled = true)
   });
   useEffect(() => {
     if (!enabled) return;
-    const { keys } = SHORTCUTS[id];
+    const entry: { keys: string; alt?: string } = SHORTCUTS[id];
+    const { keys, alt } = entry;
     const bare = !keys.includes("+");
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || !matches(e, keys)) return;
+      if (e.defaultPrevented || !(matches(e, keys) || (alt && matches(e, alt)))) return;
       if (bare && isEditable(e.target)) return;
       e.preventDefault();
       ref.current();
