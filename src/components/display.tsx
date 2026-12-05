@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import { Collapsible, ScrollArea as RScroll } from "radix-ui";
 import { cx } from "./button";
+import type { ContentLevel } from "../catalog/types";
 import { TONE_ICON, type Tone } from "./toast";
 
 /** Status badge: tone color always paired with an icon and text. */
@@ -25,7 +26,7 @@ export const Tag = ({ children }: { children: ReactNode }) => (
   <span className="tag">{children}</span>
 );
 
-export type ContentLevel = "filtered" | "permissive" | "explicit";
+export type { ContentLevel };
 
 /** Orientation only, never a gate. Levels differ by outline style, not color. */
 export function ContentLabel({ level }: { level: ContentLevel }) {
