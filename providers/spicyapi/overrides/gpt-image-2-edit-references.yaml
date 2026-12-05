@@ -3,7 +3,8 @@
 # tokens. Free quotes after a free upload on 2026-12-05 (9:16, low, 1k; 1024 px references):
 # 0 refs 0.00304 (t2i), 1 ref 0.0128704, 2 refs 0.0227008, the same as the Phase 5 real runs, so
 # about 0.0098 per reference. 0.0092 keeps the estimate a lower bound for smaller references;
-# the Composer replaces it with the exact quote.
-match: openai/gpt-image-2/edit
+# the Composer replaces it with the exact quote. GPT Image 2.5 edits bill references the same way
+# (2026-12-05, Phase 7: 2.5 Flare, two 64 px references 0.0232288 vs 0.001816 without).
+match: [openai/gpt-image-2/edit, openai/gpt-image-2.5-*/edit]
 reference_price:
   each: 0.0092

@@ -22,6 +22,7 @@ import { datasetExport, trainingStart, type Character } from "../../core";
 import { characterModels } from "../../characters/characters";
 import {
   GROUPS,
+  datasetModel,
   datasetPrompts,
   defaultTrigger,
   stepsFor,
@@ -58,13 +59,7 @@ export function LoraWizard({ character, onBack }: { character: Character; onBack
   const { t } = useTranslation();
   const catalog = useStudio(catalogOf);
   const models = characterModels(catalog);
-  const [model, setModel] = useState<CatalogModel | undefined>(
-    () =>
-      [...models]
-        .filter((m) => m.suitable)
-        .sort((a, b) => (a.model.priceHint?.usd ?? 9) - (b.model.priceHint?.usd ?? 9))[0]?.model ??
-      models[0]?.model,
-  );
+  const [model, setModel] = useState<CatalogModel | undefined>(() => datasetModel(models));
   const [groups, setGroups] = useState<VariationGroup[]>([...GROUPS]);
   const [count, setCount] = useState(4);
   const [items, setItems] = useState<Item[]>(() =>

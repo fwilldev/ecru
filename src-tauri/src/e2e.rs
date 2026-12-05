@@ -1686,3 +1686,195 @@ async fn real_spicyapi_lora_runs() {
     println!("balance {before} -> {after}, jobs {total}");
     assert!(before - after < 0.02, "spent {}", before - after);
 }
+
+/// The paid dataset-builder run (Phase 7, about 0.04 USD): one portrait as the character's face, then
+/// four dataset images with the wizard's pinned inputs (`fixtures/raw/dataset-run-inputs.json`, Muse
+/// Image 1.0 edit, flat 0.0085), zipped with captions as the trainer gets them.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: needs SPICYAPI_API_KEY, about 0.04 USD (portrait + 4 × 0.0085)"]
+async fn real_dataset_run_spicyapi() {
+    use crate::jobs::JobRequest;
+    let tmp = tempfile::tempdir().unwrap();
+    let key = env_key("SPICYAPI_API_KEY");
+    let spent: f64 = std::env::var("ECRU_SPENT_USD")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0.0);
+    let http = reqwest::Client::new();
+    let before = spicy_balance(&http, &key).await;
+    let (_router, base) = router_with(tmp.path(), &[("SPICYAPI_API_KEY", key.clone())]).await;
+    let read = |name: &str| -> Value {
+        serde_json::from_str(
+            &std::fs::read_to_string(
+                repo_providers().join(format!("spicyapi/fixtures/raw/{name}")),
+            )
+            .unwrap(),
+        )
+        .unwrap()
+    };
+    let face_input = read("character-run-inputs.json")["face"].clone();
+    let inputs = read("dataset-run-inputs.json");
+    let mut total = 0.0;
+    let mut run = |model: &str, input: Value, est: f64| {
+        assert!(
+            spent + total + est < 0.16,
+            "would pass 80 % of the phase budget: {spent} + {total} + {est}"
+        );
+        total += est;
+        JobRequest {
+            provider: "spicyapi".into(),
+            model: model.into(),
+            input: input.as_object().unwrap().clone(),
+            estimated_cost_usd: Some(est),
+            project: Some("Phase 7 dataset run".into()),
+            threads: vec![],
+            loras: vec![],
+        }
+    };
+    let face_req = run("openai/gpt-image-2/text-to-image", face_input, 0.0051);
+    let face = run_job(&http, &base, &face_req).await;
+    assert_eq!(face["status"], "done", "{face}");
+    let face_id = face["assets"][0]["id"].as_str().unwrap().to_owned();
+    println!("face: cost {} USD", face["cost"]);
+    let mut items = Vec::new();
+    let mut cost = face["cost"].as_f64().unwrap_or(0.0);
+    let reqs: Vec<JobRequest> = inputs
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| {
+            let text = i.to_string().replace("FACE_ASSET", &face_id);
+            run(
+                "meta/muse-image-1.0/edit",
+                serde_json::from_str(&text).unwrap(),
+                0.0085,
+            )
+        })
+        .collect();
+    let started = Instant::now();
+    let mut done = Vec::new();
+    for r in &reqs {
+        done.push(run_job(&http, &base, r).await);
+    }
+    for (k, d) in done.iter().enumerate() {
+        assert_eq!(d["status"], "done", "image {k}: {d}");
+        cost += d["cost"].as_f64().unwrap_or(0.0);
+        let a = &d["assets"][0];
+        println!(
+            "image {k}: cost {} USD, {} {}x{}",
+            d["cost"], a["mime"], a["width"], a["height"]
+        );
+        items.push(crate::training::DatasetItem {
+            ext: match a["mime"].as_str() {
+                Some("image/jpeg") => "jpg".into(),
+                Some("image/webp") => "webp".into(),
+                _ => "png".into(),
+            },
+            bytes: std::fs::read(a["path"].as_str().unwrap()).unwrap(),
+            caption: format!("dataset image {}", k + 1),
+        });
+    }
+    println!("4 images in {:.1}s", started.elapsed().as_secs_f64());
+    let zip = crate::training::dataset_zip(&items, "testchar_ecru").unwrap();
+    if let Ok(dir) = std::env::var("ECRU_RUN_OUT") {
+        std::fs::write(std::path::Path::new(&dir).join("dataset.zip"), &zip).unwrap();
+    }
+    let after = spicy_balance(&http, &key).await;
+    println!("balance {before} -> {after}, jobs {cost}");
+    assert!(before - after < 0.06, "spent {}", before - after);
+}
+
+/// The paid fal LoRA image (about 0.035 USD): FLUX.1 [dev] LoRA through the router's built-in spec with
+/// the same public LoRA link. Not run in Phase 7 (no fal key).
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: needs FAL_KEY, about 0.035 USD on fal-ai/flux-lora (1 MP)"]
+async fn real_fal_lora_image() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (_router, base) = router_with(tmp.path(), &[("FAL_KEY", env_key("FAL_KEY"))]).await;
+    let http = reqwest::Client::new();
+    let req = crate::jobs::JobRequest {
+        provider: "fal".into(),
+        model: "fal-ai/flux-lora".into(),
+        input: serde_json::json!({
+            "prompt": "3D render, a red paper lantern on a wooden table",
+            "image_size": "landscape_4_3",
+            "loras": [{ "path": "https://huggingface.co/goofyai/3D_Render_for_Flux/resolve/main/3D_render_flux.safetensors", "scale": 1 }],
+        })
+        .as_object()
+        .unwrap()
+        .clone(),
+        estimated_cost_usd: Some(0.035),
+        project: None,
+        threads: vec![],
+        loras: vec![],
+    };
+    let done = run_job(&http, &base, &req).await;
+    assert_eq!(done["status"], "done", "{done}");
+    println!("fal flux-lora: {}", done["assets"][0]);
+}
+
+/// The paid fal LoRA training (about 2 USD at 1000 steps, minutes): FLUX.1 fast training on a dataset
+/// zip (`ECRU_DATASET_ZIP`, e.g. the one `real_dataset_run_spicyapi` writes to `ECRU_RUN_OUT`), through
+/// the same runner as the app; the LoRA lands as a local file. Not run in Phase 7 (no key, no OK).
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: needs FAL_KEY and ECRU_DATASET_ZIP, about 2 USD on fal-ai/flux-lora-fast-training"]
+async fn real_fal_training() {
+    use crate::training::{self, State};
+    let tmp = tempfile::tempdir().unwrap();
+    let zip = std::fs::read(env_key("ECRU_DATASET_ZIP")).unwrap();
+    let bin = router_binary();
+    let check = router_spec_check(&bin);
+    let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
+    let pkg = reg.get("fal").unwrap().clone();
+    let spec = pkg.training.as_ref().unwrap()["trainers"][0].clone();
+    assert_eq!(spec["id"], "fal-ai/flux-lora-fast-training");
+    assert_eq!(training::estimate(&spec, Some(1000)), Some(2.0));
+    let keys = KeyStore::file(tmp.path().join("keys.json"));
+    keys.set_names(vec!["FAL_KEY".into()]);
+    keys.set("FAL_KEY", &env_key("FAL_KEY")).unwrap();
+    let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
+    let http = reqwest::Client::new();
+    let no_redirect = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let cx = training::Ctx {
+        provider_http: &no_redirect,
+        http: &http,
+        db: &db,
+        loras_dir: tmp.path().join("loras"),
+        emit: Box::new(|t| println!("training: {}", t.state)),
+    };
+    let row = crate::db::Training {
+        id: uuid::Uuid::new_v4().to_string(),
+        character_id: None,
+        provider: "fal".into(),
+        trainer: "fal-ai/flux-lora-fast-training".into(),
+        name: "Phase 7 test LoRA".into(),
+        trigger_word: "testchar_ecru".into(),
+        base_family: "flux.1".into(),
+        state: State::Uploading.as_str().into(),
+        request: serde_json::json!({ "steps": 1000 }),
+        estimate_usd: Some(2.0),
+        error: None,
+        lora_id: None,
+        created_at: String::new(),
+        updated_at: String::new(),
+    };
+    crate::db::save_training(&db.lock().unwrap(), &row).unwrap();
+    let started = Instant::now();
+    let key = keys.get("FAL_KEY").unwrap().unwrap();
+    training::run(&cx, &pkg, &spec, &key, row.id.clone(), Some(zip))
+        .await
+        .unwrap();
+    let t = crate::db::training(&db.lock().unwrap(), &row.id)
+        .unwrap()
+        .unwrap();
+    println!(
+        "training {} in {:.0}s, lora {:?}",
+        t.state,
+        started.elapsed().as_secs_f64(),
+        t.lora_id
+    );
+    assert_eq!(t.state, "succeeded");
+}

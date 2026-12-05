@@ -1,0 +1,22 @@
+[
+  {
+    "prompt": "Photo of the same person as in the reference images (identical face, hair, skin tone and build): a man in his forties, medium build, short grey hair, trimmed grey beard, brown eyes, friendly calm face. Standing, full body, arms relaxed, wearing a casual outfit: jeans and a plain t-shirt, neutral expression, soft daylight from a window. Fully clothed, photorealistic, sharp focus, natural colors. The person is a clearly adult man or woman, at least 21 years old.",
+    "size": "1024x1024",
+    "image_urls": ["{{asset:FACE_ASSET}}"]
+  },
+  {
+    "prompt": "Photo of the same person as in the reference images (identical face, hair, skin tone and build): a man in his forties, medium build, short grey hair, trimmed grey beard, brown eyes, friendly calm face. Sitting on a wooden chair, half body, wearing business attire: blazer and trousers, confident, looking into the camera, evening city lights, soft bokeh. Fully clothed, photorealistic, sharp focus, natural colors. The person is a clearly adult man or woman, at least 21 years old.",
+    "size": "1024x1024",
+    "image_urls": ["{{asset:FACE_ASSET}}"]
+  },
+  {
+    "prompt": "Photo of the same person as in the reference images (identical face, hair, skin tone and build): a man in his forties, medium build, short grey hair, trimmed grey beard, brown eyes, friendly calm face. Walking towards the camera, full body, wearing sportswear: hoodie and track pants, thoughtful, looking away, golden hour sunlight outdoors. Fully clothed, photorealistic, sharp focus, natural colors. The person is a clearly adult man or woman, at least 21 years old.",
+    "size": "1024x1024",
+    "image_urls": ["{{asset:FACE_ASSET}}"]
+  },
+  {
+    "prompt": "Photo of the same person as in the reference images (identical face, hair, skin tone and build): a man in his forties, medium build, short grey hair, trimmed grey beard, brown eyes, friendly calm face. Leaning against a wall, three-quarter view, wearing a long wool coat and a scarf, laughing, overcast outdoor light in a park. Fully clothed, photorealistic, sharp focus, natural colors. The person is a clearly adult man or woman, at least 21 years old.",
+    "size": "1024x1024",
+    "image_urls": ["{{asset:FACE_ASSET}}"]
+  }
+]

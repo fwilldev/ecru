@@ -1,5 +1,7 @@
+import type { CatalogModel } from "../catalog/types";
 import type { TrainerSpec } from "../core";
-import { ADULT_PROMPT } from "./characters";
+import { ADULT_PROMPT, type characterModels } from "./characters";
+import { stepEstimate } from "./studio";
 
 /**
  * Variations for a character LoRA dataset (Fabian's wish: more poses, outfits, light and expressions
@@ -57,9 +59,10 @@ export function datasetPrompts(description: string, groups: VariationGroup[], n:
       groups.includes(g)
         ? VARIATIONS[g][(i * (GROUPS.indexOf(g) + 1)) % VARIATIONS[g].length]
         : neutral[g];
+    const look = `${pick("pose")}, ${pick("outfit")}, ${pick("expression")}, ${pick("lighting")}.`;
     return [
       `Photo of the same person as in the reference images (identical face, hair, skin tone and build): ${who}.`,
-      `${pick("pose")}, ${pick("outfit")}, ${pick("expression")}, ${pick("lighting")}.`,
+      look.charAt(0).toUpperCase() + look.slice(1),
       "Fully clothed, photorealistic, sharp focus, natural colors.",
       ADULT_PROMPT,
     ].join(" ");
@@ -104,4 +107,17 @@ export function stepsFor(spec: TrainerSpec, steps?: number | null): number | nul
   const want = steps ?? s?.default;
   if (want === undefined) return null;
   return Math.min(s?.max ?? Infinity, Math.max(s?.min ?? 1, Math.round(want)));
+}
+
+/**
+ * Default edit model for the dataset: the suitable (multi-reference) model with the lowest estimate for
+ * a step with two references, so per-reference charges count (GPT Image bills them as tokens; its
+ * price hint alone looks cheapest). Falls back to the first model.
+ */
+export function datasetModel(models: ReturnType<typeof characterModels>): CatalogModel | undefined {
+  const cost = (m: CatalogModel) =>
+    stepEstimate({ view: "body", model: m, prompt: "x", refs: ["a", "b"], count: 1, draft: true })
+      ?.totalUsd ?? Infinity;
+  const suitable = models.filter((m) => m.suitable).map((m) => m.model);
+  return [...suitable].sort((a, b) => cost(a) - cost(b))[0] ?? models[0]?.model;
 }
