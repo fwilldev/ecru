@@ -1510,4 +1510,28 @@ mod tests {
                 .contains("node 99")
         );
     }
+    #[test]
+    fn a_real_comfyui_0_47_object_info_types_every_template() {
+        // Trimmed /object_info of a real ComfyUI 0.47.0 (one SD 1.5 checkpoint installed).
+        let text =
+            std::fs::read_to_string(repo().join("fixtures/raw/object_info-comfyui-0.47.json")).unwrap();
+        let info: Value = serde_json::from_str(&text).unwrap();
+        let (list, _) = load_templates(&repo());
+        for t in &list {
+            let wf = entry(t, &info).workflow.unwrap();
+            assert_eq!(wf["missingNodes"], json!([]), "{}", t.id);
+        }
+        let sd = entry(list.iter().find(|t| t.id == "sd15-t2i").unwrap(), &info);
+        let props = &sd.schema.unwrap()["properties"];
+        assert_eq!(props["ckpt_name"]["enum"], json!(["v1-5-pruned-emaonly-fp16.safetensors"]));
+        assert!(props["sampler_name"]["enum"].as_array().unwrap().len() > 10);
+        assert_eq!(props["steps"]["maximum"], 100);
+        let wan = entry(list.iter().find(|t| t.id == "wan22-5b-t2v").unwrap(), &info);
+        assert_eq!(
+            wan.workflow.unwrap()["missingModels"],
+            json!(["clip_name", "unet_name"]),
+            "no Wan files on that server"
+        );
+    }
+
 }
