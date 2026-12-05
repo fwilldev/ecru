@@ -394,7 +394,11 @@ mod tests {
             assert!(!entries.is_empty(), "{}: no entries", pkg.id);
             snapshot(
                 &pkg.dir.join("fixtures/snapshots/entries.json"),
-                &serde_json::json!({ "overrides": pkg.overrides, "entries": entries }),
+                &serde_json::json!({
+                    "content": pkg.manifest.as_ref().and_then(|m| m.content.clone()),
+                    "overrides": pkg.overrides,
+                    "entries": entries
+                }),
             );
             seen += 1;
         }
@@ -420,12 +424,16 @@ mod tests {
         let wan = by("alibaba/wan-3.0-spicy/image-to-video").unwrap();
         assert_eq!(
             (wan.explicit, wan.content.as_deref()),
-            (Some(true), Some("permissive"))
+            (Some(true), Some("explicit"))
         );
         let gpt = by("openai/gpt-image-2/text-to-image").unwrap();
         assert_eq!(gpt.content.as_deref(), Some("filtered"));
         let meshy = by("meshy/relief/image-to-3d").unwrap();
         assert_eq!(meshy.content, None, "`unspecified` must fall through");
+        assert_eq!(
+            pkg.manifest.as_ref().unwrap().content.as_deref(),
+            Some("permissive")
+        );
         let pix = by("pixverse/v6/image-to-video").unwrap();
         assert_eq!(pix.quantity_field.as_deref(), Some("duration_seconds"));
         assert!(pix.schema.as_ref().unwrap()["x-pricing"]["variantFields"].is_array());

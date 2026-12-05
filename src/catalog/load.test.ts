@@ -18,6 +18,7 @@ const provider = (id: string, extra: Partial<ProviderInfo> = {}): ProviderInfo =
   catalog: "declarative",
   quote: null,
   overrides: [],
+  content: null,
   errors: [],
   ...extra,
 });
@@ -62,6 +63,15 @@ describe("loadCatalog", () => {
     expect(models.map((m) => [m.model, m.name, m.content])).toEqual([
       ["demo/one", "One", "explicit"],
     ]);
+  });
+
+  it("rates unlabelled models with the package's content default", async () => {
+    const a = api(
+      [state("demo", { entries: [entry("demo/one"), entry("demo/two", { content: "filtered" })] })],
+      [provider("demo", { content: "permissive" })],
+    );
+    const { models } = await loadCatalog(false, a);
+    expect(models.map((m) => m.content)).toEqual(["permissive", "filtered"]);
   });
 
   it("runs a stale script catalog and keeps the last state on failure", async () => {

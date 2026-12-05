@@ -34,6 +34,7 @@ pub struct Manifest {
     pub docs: String,
     pub terms: Option<String>,
     pub capabilities: Vec<String>,
+    pub content: Option<String>,
     pub auth: Auth,
     #[serde(default)]
     pub hosts: Vec<String>,
@@ -160,6 +161,7 @@ pub struct ProviderInfo {
     pub catalog: CatalogKind,
     pub quote: Option<Value>,
     pub overrides: Vec<Value>,
+    pub content: Option<String>,
     pub errors: Vec<String>,
 }
 
@@ -192,6 +194,7 @@ impl Package {
             catalog: self.catalog_kind,
             quote: self.catalog.as_ref().and_then(|c| c.quote.clone()),
             overrides: self.overrides.clone(),
+            content: m.and_then(|m| m.content.clone()),
             errors: self.errors.clone(),
         }
     }

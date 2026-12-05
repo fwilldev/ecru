@@ -4,6 +4,9 @@ name: SpicyAPI
 docs: https://docs.spicyapi.ai
 terms: https://spicyapi.ai/legal/terms
 capabilities: [image, video, audio]
+# SpicyAPI does not filter; a model is as restricted as it is itself. Unlabelled models are therefore
+# permissive, not filtered (docs/providers/spicyapi.md › Catalog in Ecru).
+content: permissive
 auth:
   type: key
   env: [SPICYAPI_API_KEY]

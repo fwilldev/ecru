@@ -37,6 +37,10 @@
         "enum": ["image", "video", "audio", "text"]
       }
     },
+    "content": {
+      "description": "Content level for this provider's models when no override, provider marking, provider label or safety switch rates them. Default `filtered`.",
+      "enum": ["filtered", "permissive", "explicit"]
+    },
     "auth": {
       "type": "object",
       "additionalProperties": false,

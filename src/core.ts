@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { CatalogEntry, Override } from "./catalog/schema";
 import type { FetchResult } from "./catalog/source";
+import type { ContentLevel } from "./catalog/types";
 
 export type RouterState = "starting" | "healthy" | "restarting" | "failed" | "stopped";
 
@@ -70,6 +71,8 @@ export interface ProviderInfo {
   catalog: CatalogKind;
   quote: QuoteSpec | null;
   overrides: Override[];
+  /** provider.yaml `content`: level for models no other rule rates. */
+  content: ContentLevel | null;
   errors: string[];
 }
 

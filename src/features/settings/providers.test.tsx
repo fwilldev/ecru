@@ -21,6 +21,7 @@ const spicy: ProviderInfo = {
   catalog: "declarative",
   quote: null,
   overrides: [],
+  content: null,
   errors: [],
 };
 const broken: ProviderInfo = {

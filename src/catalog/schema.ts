@@ -129,9 +129,14 @@ const strings = (list: unknown[] | undefined) => (list ?? []).filter(scalar).map
 /**
  * Content level per provider and model, in this order (handover B): 1 override, 2 provider
  * marking (explicit flag, "spicy"/"uncensored" in id or name, tags; then the provider's own
- * label), 3 a safety switch in the schema means filtered, 4 filtered.
+ * label), 3 a safety switch in the schema means filtered, 4 the package default (provider.yaml
+ * `content`), else filtered.
  */
-export function contentLevel(entry: CatalogEntry, override?: ContentLevel): ContentLevel {
+export function contentLevel(
+  entry: CatalogEntry,
+  override?: ContentLevel,
+  fallback: ContentLevel = "filtered",
+): ContentLevel {
   if (override) return override;
   const tags = (entry.tags ?? []).map((t) => t.toLowerCase());
   if (
@@ -141,7 +146,7 @@ export function contentLevel(entry: CatalogEntry, override?: ContentLevel): Cont
     tags.some((t) => EXPLICIT_WORD.test(t))
   )
     return "explicit";
-  return entry.content ?? "filtered";
+  return entry.content ?? fallback;
 }
 
 function mediaKind(name: string, p: JsonSchema): "image" | "video" | "audio" | "mask" | null {
@@ -316,6 +321,7 @@ export function toCatalogModel(
   provider: string,
   entry: CatalogEntry,
   overrides: Override[] = [],
+  fallback?: ContentLevel,
 ): CatalogModel | null {
   if (!MODALITIES.includes(entry.modality as Modality)) return null;
   const schema = entry.schema ?? {};
@@ -390,7 +396,7 @@ export function toCatalogModel(
     extra,
     media,
     ...(lora ? { lora } : {}),
-    content: contentLevel(entry),
+    content: contentLevel(entry, undefined, safetyField ? "filtered" : fallback),
     ...(cheapest ? { priceHint: { unit: cheapest.unit, usd: cheapest.usd } } : {}),
     ...(pricing ? { pricing } : {}),
     promptField,
@@ -407,4 +413,5 @@ export const toCatalogModels = (
   provider: string,
   entries: CatalogEntry[],
   overrides: Override[] = [],
-) => entries.flatMap((e) => toCatalogModel(provider, e, overrides) ?? []);
+  fallback?: ContentLevel,
+) => entries.flatMap((e) => toCatalogModel(provider, e, overrides, fallback) ?? []);

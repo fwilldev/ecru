@@ -10,13 +10,14 @@ import {
   type Override,
 } from "./schema";
 import { scriptSources, type AuthFetch } from "./source";
-import type { CatalogModel } from "./types";
+import type { CatalogModel, ContentLevel } from "./types";
 
 /** Rust's loader output per declarative package (src-tauri/src/catalog.rs snapshot test). */
-const extracted = import.meta.glob<{ entries: CatalogEntry[]; overrides: Override[] }>(
-  "../../providers/*/fixtures/snapshots/entries.json",
-  { eager: true, import: "default" },
-);
+const extracted = import.meta.glob<{
+  content: ContentLevel | null;
+  entries: CatalogEntry[];
+  overrides: Override[];
+}>("../../providers/*/fixtures/snapshots/entries.json", { eager: true, import: "default" });
 const raw = import.meta.glob<unknown>("../../providers/*/fixtures/raw/*.json", {
   eager: true,
   import: "default",
@@ -24,9 +25,9 @@ const raw = import.meta.glob<unknown>("../../providers/*/fixtures/raw/*.json", {
 const idOf = (path: string) => path.split("/")[3] ?? path;
 
 const models: Record<string, CatalogModel[]> = Object.fromEntries(
-  Object.entries(extracted).map(([path, { entries, overrides }]) => [
+  Object.entries(extracted).map(([path, { content, entries, overrides }]) => [
     idOf(path),
-    toCatalogModels(idOf(path), entries, overrides),
+    toCatalogModels(idOf(path), entries, overrides, content ?? undefined),
   ]),
 );
 
@@ -123,13 +124,24 @@ describe("SpicyAPI translation", () => {
     for (const id of floors) expect(estimateCost(find(spicy, id), {})?.floor ?? true).toBe(true);
   });
 
-  it("rates content per provider label and spicy markers", () => {
+  it("rates content per provider label and spicy markers, unlabelled models permissive", () => {
     const level = (id: string) => find(spicy, id).content;
     expect(level("alibaba/wan-3.0-spicy/image-to-video")).toBe("explicit");
     expect(level("alibaba/qwen-image-spicy-edit/edit")).toBe("explicit");
-    expect(level("spicyapi/face-swap-pro-v1/edit")).toBe("permissive"); // publisher name is not a marker
+    expect(level("spicyapi/face-swap-pro-v1/edit")).toBe("explicit"); // unrestricted
     expect(level("openai/gpt-image-2/text-to-image")).toBe("filtered");
-    expect(level("meshy/relief/image-to-3d")).toBe("filtered"); // unspecified → default
+    expect(level("meshy/relief/image-to-3d")).toBe("permissive"); // unspecified → package default
+    const tierOf = (tier: string) =>
+      (
+        raw["../../providers/spicyapi/fixtures/raw/catalog.json"] as {
+          data: { items: { model: string; policyTier?: string; available?: boolean }[] };
+        }
+      ).data.items.filter((i) => i.policyTier === tier && spicy?.some((m) => m.model === i.model));
+    for (const tier of ["borderline", "unspecified"])
+      for (const i of tierOf(tier))
+        if (!/spicy/.test(i.model)) expect(level(i.model)).toBe("permissive");
+    for (const i of tierOf("softened")) expect(level(i.model)).toBe("filtered");
+    expect(tierOf("borderline").length + tierOf("softened").length).toBeGreaterThan(0);
   });
 
   it("detects LoRA fields and applies the package override", () => {
@@ -236,6 +248,20 @@ describe("content level priority", () => {
     expect(contentLevel({ ...entry, content: "permissive", tags: ["NSFW"] })).toBe("explicit");
     expect(contentLevel({ ...entry, name: "B Uncensored" })).toBe("explicit");
     expect(contentLevel({ ...entry, explicit: true }, "filtered")).toBe("filtered");
+    expect(contentLevel(entry, undefined, "permissive")).toBe("permissive");
+    expect(contentLevel({ ...entry, content: "filtered" }, undefined, "permissive")).toBe(
+      "filtered",
+    );
+  });
+
+  it("a safety switch beats the package default but not a provider marking", () => {
+    const schema = {
+      properties: { prompt: { type: "string" }, safe_mode: { type: "boolean" } },
+    };
+    expect(toCatalogModel("x", { ...entry, schema }, [], "permissive")?.content).toBe("filtered");
+    expect(
+      toCatalogModel("x", { ...entry, schema, explicit: true }, [], "permissive")?.content,
+    ).toBe("explicit");
   });
 
   it("records a safety switch for request-level ratings", () => {

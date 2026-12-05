@@ -41,7 +41,7 @@
         }
       ]
     },
-    "content": "filtered",
+    "content": "permissive",
     "priceHint": {
       "unit": "image",
       "usd": 0.048
@@ -305,7 +305,7 @@
         "field": "mask_url"
       }
     },
-    "content": "filtered",
+    "content": "permissive",
     "priceHint": {
       "unit": "image",
       "usd": 0.0096
@@ -518,7 +518,7 @@
         }
       ]
     },
-    "content": "permissive",
+    "content": "explicit",
     "priceHint": {
       "unit": "second",
       "usd": 0.0706
@@ -650,7 +650,7 @@
         }
       ]
     },
-    "content": "permissive",
+    "content": "explicit",
     "priceHint": {
       "unit": "second",
       "usd": 0.115
@@ -776,7 +776,7 @@
         "url"
       ]
     },
-    "content": "permissive",
+    "content": "explicit",
     "priceHint": {
       "unit": "image",
       "usd": 0.042
@@ -937,7 +937,7 @@
         }
       ]
     },
-    "content": "filtered",
+    "content": "permissive",
     "priceHint": {
       "unit": "request",
       "usd": 0.96
@@ -1010,7 +1010,7 @@
         }
       ]
     },
-    "content": "filtered",
+    "content": "permissive",
     "priceHint": {
       "unit": "second",
       "usd": 0.0266
@@ -1327,7 +1327,7 @@
         }
       ]
     },
-    "content": "filtered",
+    "content": "permissive",
     "priceHint": {
       "unit": "request",
       "usd": 0.072
@@ -1417,7 +1417,7 @@
         "url"
       ]
     },
-    "content": "permissive",
+    "content": "explicit",
     "priceHint": {
       "unit": "second",
       "usd": 0.0625
@@ -1733,7 +1733,7 @@
         }
       ]
     },
-    "content": "permissive",
+    "content": "explicit",
     "priceHint": {
       "unit": "second",
       "usd": 0.084
@@ -3328,7 +3328,7 @@
         }
       ]
     },
-    "content": "permissive",
+    "content": "explicit",
     "priceHint": {
       "unit": "image",
       "usd": 0.16

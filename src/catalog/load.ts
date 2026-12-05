@@ -53,10 +53,11 @@ export async function loadCatalog(force = false, api: CoreApi = core): Promise<C
       }
     }),
   );
-  const overrides = Object.fromEntries(providers.map((p) => [p.id, p.overrides]));
-  const models = states.flatMap((s) =>
-    toCatalogModels(s.provider, s.entries, overrides[s.provider] ?? []),
-  );
+  const byId = new Map(providers.map((p) => [p.id, p]));
+  const models = states.flatMap((s) => {
+    const p = byId.get(s.provider);
+    return toCatalogModels(s.provider, s.entries, p?.overrides ?? [], p?.content ?? undefined);
+  });
   return { providers, states, models };
 }
 
