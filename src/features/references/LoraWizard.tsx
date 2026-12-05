@@ -61,7 +61,7 @@ export function LoraWizard({ character, onBack }: { character: Character; onBack
   const models = characterModels(catalog);
   const [model, setModel] = useState<CatalogModel | undefined>(() => datasetModel(models));
   const [groups, setGroups] = useState<VariationGroup[]>([...GROUPS]);
-  const [count, setCount] = useState(4);
+  const [count, setCount] = useState(12);
   const [items, setItems] = useState<Item[]>(() =>
     character.images.map((i) => ({ assetId: i.assetId, on: true, caption: "" })),
   );
