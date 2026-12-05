@@ -43,6 +43,10 @@ const broken: ProviderInfo = {
 };
 
 vi.mock("../../shell/window-controls", () => ({ inTauri: true }));
+// The real store starts the live data layer on import when inTauri is true.
+vi.mock("../../data/store", () => ({
+  actions: { reload: vi.fn(), setContentSetting: vi.fn(async () => undefined) },
+}));
 vi.mock("../../core", () => ({
   providersList: vi.fn(async () => [spicy, broken]),
   providersRescan: vi.fn(async () => []),
