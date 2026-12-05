@@ -9,7 +9,9 @@ import { choiceFor, loadModels, setChoice, useAi } from "../../prompt-ai/state";
 export function TaskChoice({ task, compact }: { task: PromptTask; compact?: boolean }) {
   const { t } = useTranslation();
   const providers = useAi((s) => s.providers);
-  const choice = useAi((s) => choiceFor(task, s));
+  const choices = useAi((s) => s.choices);
+  // Computed outside the selector: a fresh object per call would make the store re-render forever.
+  const choice = choiceFor(task, { choices, providers });
   const models = useAi((s) => (choice ? s.models[choice.providerId] : undefined));
   const [error, setError] = useState<string | null>(null);
   const providerId = choice?.providerId;

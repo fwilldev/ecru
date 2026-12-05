@@ -44,11 +44,16 @@ export async function loadAi() {
     llmTasksGet(),
     promptOverridesGet(),
   ]);
-  set({ providers, choices, overrides, loaded: true });
+  set({
+    providers: providers ?? [],
+    choices: choices ?? [],
+    overrides: overrides ?? {},
+    loaded: true,
+  });
 }
 
 export async function loadModels(providerId: string, force = false): Promise<LlmModel[]> {
-  const models = await llmModels(providerId, force);
+  const models = (await llmModels(providerId, force)) ?? [];
   set({ models: { ...state.models, [providerId]: models } });
   return models;
 }

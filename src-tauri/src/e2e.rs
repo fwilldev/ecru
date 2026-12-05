@@ -761,7 +761,7 @@ async fn real_prompt_ai_calls() {
             .unwrap_or_else(|e| {
                 panic!(
                     "{pkg} {task}: {}",
-                    crate::keys::redact_with(&e, &[key.clone()])
+                    crate::keys::redact_with(&e, std::slice::from_ref(&key))
                 )
             });
             assert!(

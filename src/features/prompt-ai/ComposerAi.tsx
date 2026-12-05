@@ -226,7 +226,9 @@ export function useComposerAi({ prompt, modality, model, slotIds, onPrompt }: Pr
 /** Chip next to the prompt label: current model per task, with a quick switcher. */
 export function AiSwitcher({ task }: { task: PromptTask }) {
   const { t } = useTranslation();
-  const choice = useAi((s) => choiceFor(task, s));
+  const choices = useAi((s) => s.choices);
+  const providers = useAi((s) => s.providers);
+  const choice = choiceFor(task, { choices, providers });
   return (
     <Popover
       align="end"

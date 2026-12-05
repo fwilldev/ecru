@@ -59,6 +59,31 @@ const json = (res, status, body) => {
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
   const authed = /^Bearer \S+$/.test(req.headers.authorization ?? "");
+  // OpenAI-compatible text API for the prompt AI smoke test (a stand-in for Ollama / LM Studio).
+  if (req.method === "GET" && url.pathname === "/llm/v1/models") {
+    res
+      .writeHead(200, { "content-type": "application/json" })
+      .end(JSON.stringify({ object: "list", data: [{ id: "mock-llm", object: "model" }] }));
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/llm/v1/chat/completions") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      const msgs = JSON.parse(body).messages ?? [];
+      const images = msgs
+        .flatMap((m) => (Array.isArray(m.content) ? m.content : []))
+        .filter(
+          (p) => p.type === "image_url" && String(p.image_url?.url).startsWith("data:image/"),
+        );
+      const text = `mock prompt, ${msgs.length} messages, ${images.length} images`;
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      for (const word of text.split(/(?= )/))
+        res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: word } }] })}\n\n`);
+      res.end("data: [DONE]\n\n");
+    });
+    return;
+  }
   if (req.method === "GET" && url.pathname === "/v1/models") {
     res.writeHead(200, { "content-type": "application/json" });
     return res.end(catalog);

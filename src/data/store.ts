@@ -995,14 +995,14 @@ export const live = {
   async loadPresets() {
     if (!inTauri || state.scenario !== "live") return;
     try {
-      let list = await snippetsList();
+      let list = (await snippetsList()) ?? [];
       const settings = (await settingsGet().catch(() => null)) ?? {};
       if (settings["presets.seeded"] !== "1") {
         const have = new Set(list.map((x) => x.name));
         for (const p of samplePresets())
           if (!have.has(p.name)) await snippetSave(p.name, p.text, p.label);
         await settingSet("presets.seeded", "1");
-        list = await snippetsList();
+        list = (await snippetsList()) ?? [];
       }
       set({
         presets: list
@@ -1018,7 +1018,7 @@ export const live = {
     if (!inTauri || state.scenario !== "live") return;
     try {
       const [references, characters] = await Promise.all([referencesList(), charactersList()]);
-      set({ references, characters });
+      set({ references: references ?? [], characters: characters ?? [] });
     } catch {
       // Same as above: retried when the router turns healthy.
     }

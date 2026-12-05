@@ -115,8 +115,76 @@ export async function runDevSmoke() {
     );
     await live.loadLibrary(true);
     void log(`smoke reload ${JSON.stringify({ assets: getState().assets.length })}`);
+    await smokePhase5(
+      done.map((a) => a.id),
+      log,
+      until,
+    );
     void log("smoke ok");
   } catch (e) {
     void log(`smoke failed ${String(e)}`);
   }
+}
+
+/**
+ * Phase 5 in the real window: presets seeded into the router, prompt AI streamed over a Tauri channel
+ * from a keyless OpenAI-compatible server (the mock's /llm/v1), Describe with a library image, and a
+ * character saved as a router reference that fills the Composer's slots.
+ */
+async function smokePhase5(
+  ids: string[],
+  log: (line: string) => Promise<unknown>,
+  until: (what: string, ok: () => boolean, ms?: number) => Promise<void>,
+) {
+  const { actions, getState, live, slotsOf, currentModel } = await import("../../data/store");
+  const core = await import("../../core");
+  const ai = await import("../../prompt-ai/state");
+  await live.loadPresets();
+  await until("presets", () => getState().presets.length >= 20, 10_000);
+  void log(`smoke presets ${getState().presets.length}`);
+  await core.llmEndpointAdd("Smoke LLM", "http://127.0.0.1:8799/llm/v1");
+  await ai.loadAi();
+  const ep = ai.aiState().providers.find((p) => p.name === "Smoke LLM");
+  if (!ep) throw new Error("custom endpoint missing");
+  const models = await ai.loadModels(ep.id);
+  for (const task of ["enhance", "describe"] as const) await ai.setChoice(task, ep.id, "mock-llm");
+  const run = (action: "enhance" | "describe", imageAssetId?: string) =>
+    new Promise<string>((resolve, reject) => {
+      let parts = 0;
+      ai.runAi(
+        action,
+        { prompt: "a lantern", modality: "image", imageAssetId },
+        {
+          onText: () => parts++,
+          onDone: (t) => resolve(`${t} (${parts} deltas)`),
+          onError: (e) => reject(new Error(e)),
+        },
+      );
+    });
+  void log(`smoke llm models ${models.map((m) => m.id).join(",")}`);
+  void log(`smoke enhance ${await run("enhance")}`);
+  void log(`smoke describe ${await run("describe", ids[0])}`);
+  const saved = await core.characterSave({
+    id: null,
+    name: "Smoke Character",
+    description: "an adult test character",
+    images: [
+      { view: "face", assetId: ids[0] ?? "" },
+      { view: "body", assetId: ids[1] ?? "" },
+    ],
+  });
+  await live.loadReferences();
+  const ref = getState().references.find((r) => r.name === "Smoke Character");
+  actions.setModality("image");
+  actions.setTask("t2i");
+  actions.useCharacter(saved.id);
+  const c = getState().composer;
+  void log(
+    `smoke character ${JSON.stringify({
+      roles: ref?.assets.map((a) => a.role),
+      task: c.task,
+      slots: slotsOf(currentModel(getState()), c.task).length,
+      filled: c.slots.filter(Boolean),
+    })}`,
+  );
 }
