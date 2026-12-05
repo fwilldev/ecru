@@ -1,8 +1,6 @@
-// Timeline stress run in a real WebKit engine (Playwright's WebKit build, the engine behind
-// WKWebView): loads the stress fixture, zooms fully out, then pans and zooms for a while and
-// samples rendered nodes and the RSS of all WebKit processes.
+// Timeline stress run in Playwright's WebKit (the engine behind WKWebView): node count at min zoom
+// and RSS trend over a pan/zoom loop. Fails on a crash, too many nodes or growing memory.
 // Usage: pnpm dev & node scripts/stress-timeline.mjs [assets=2000] [seconds=300] [out.json]
-// Exits non-zero when the node cap at minimum zoom is exceeded or memory keeps growing.
 /* global window, document */
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
