@@ -112,6 +112,18 @@ pub fn normalize_url(raw: &str) -> Result<String, String> {
     Ok(url.to_owned())
 }
 
+/// File size from a HEAD answer: `content-length` of a direct answer, Hugging Face's `x-linked-size` on
+/// its redirect.
+pub fn link_size(redirect: bool, h: &reqwest::header::HeaderMap) -> Option<u64> {
+    let num = |k: &str| {
+        h.get(k)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.parse::<u64>().ok())
+            .filter(|n| *n > 0)
+    };
+    num("x-linked-size").or_else(|| (!redirect).then(|| num("content-length")).flatten())
+}
+
 /// A name for a LoRA added from a link: the file name without extension.
 pub fn name_from_url(url: &str) -> String {
     let path = url.split(['?', '#']).next().unwrap_or(url);
@@ -380,8 +392,10 @@ fn saved(core: &Core, l: &db::Lora) -> Result<db::Lora, String> {
 pub async fn lora_add_url(app: AppHandle, url: String, meta: NewLora) -> Result<db::Lora, String> {
     let core = app.state::<Core>();
     let url = normalize_url(&url)?;
+    // First hop only (no redirects, no key): Hugging Face answers 302 with the size in `x-linked-size`,
+    // private files 401 right here; Civitai redirects to a short-lived signed URL.
     let head = core
-        .http
+        .provider_http
         .head(&url)
         .timeout(Duration::from_secs(15))
         .send()
@@ -398,7 +412,7 @@ pub async fn lora_add_url(app: AppHandle, url: String, meta: NewLora) -> Result<
             404 | 410 => return Err("nothing found at this link".into()),
             _ => {}
         }
-        size = r.content_length().filter(|n| *n > 0);
+        size = link_size(r.status().is_redirection(), r.headers());
         if size.is_some_and(|n| n > MAX_BYTES) {
             return Err(format!("the file is larger than {} GB", MAX_BYTES >> 30));
         }
@@ -737,6 +751,23 @@ mod tests {
         assert_eq!(
             next_expiry(Some(("spicy://f/a", 5_000)), "spicy://f/b", 6_000, 86_400),
             92_400
+        );
+    }
+
+    #[test]
+    fn link_size_from_head_answers() {
+        use reqwest::header::{HeaderMap, HeaderValue};
+        let mut hf = HeaderMap::new();
+        hf.insert("x-linked-size", HeaderValue::from_static("19260704"));
+        hf.insert("content-length", HeaderValue::from_static("1234"));
+        assert_eq!(link_size(true, &hf), Some(19_260_704));
+        let mut direct = HeaderMap::new();
+        direct.insert("content-length", HeaderValue::from_static("5000"));
+        assert_eq!(link_size(false, &direct), Some(5000));
+        assert_eq!(
+            link_size(true, &direct),
+            None,
+            "a redirect's body length is not the file"
         );
     }
 

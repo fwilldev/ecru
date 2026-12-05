@@ -4,7 +4,7 @@
 trainers:
   - id: mock/trainer
     name: Mock LoRA trainer
-    base_family: mock-still-lora
+    base_family: mock-still
     min_images: 2
     max_images: 50
     steps: { default: 500, min: 100, max: 2000 }

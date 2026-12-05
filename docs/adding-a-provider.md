@@ -17,6 +17,7 @@ The folder name is the provider id. It must equal `id` in `provider.yaml` and `k
   router.toml      how the router talks to the API (omit with `router_spec: builtin`)
   catalog.yaml     which models exist and what their inputs are
   overrides/*.yaml optional corrections per model or family
+  training.yaml    optional LoRA trainers
   fixtures/        router replay fixtures (*.json) and raw catalog samples (raw/)
 ```
 
@@ -183,10 +184,76 @@ Only if neither form fits (e.g. OpenRouter's capability lists and NanoGPT's UI p
 - **Prompt:** the field `prompt` (or an `x-ui.primary` text field). Models without one get no prompt.
 - **Media slots:** string or array fields with `format: uri`, `contentMediaType`, `x-ui.widget: upload|multi-upload` or a URL-like name. Kind from the MIME type or name (`image`, `video`, `audio`, `mask`); image role from the name (`last`/`end` → last frame, `reference`, `style`, `first`/`start`, else first frame for video and reference for images).
 - **Common controls:** `aspect*` enum → aspect ratio; `resolution`/`size` enum → resolution; numeric `*duration*` → duration (min, max, step, enum options); boolean `generate_audio`/`audio` → audio; `seed`; `negative_prompt`; `camera*` enum → camera.
-- **LoRA:** an array field named `*lora*` with `{url|path|id, scale|weight|strength}` items.
+- **LoRA:** an array field named `*lora*` with `{url|path|id, scale|weight|strength}` items becomes `LoraSupport` (next section).
 - **Everything else** goes unchanged to Advanced. `if`/`then`/`else`/`allOf`/`oneOf`/`anyOf` are passed through for validation.
 - **Pricing:** `pricing[].variant` is `field=value;…` (URL-encoded) or a bare value when one field selects the tier; variant fields come from `x-pricing.variantFields` or `x-ui.affects_price`. A price-affecting field outside the table marks the estimate as a lower bound. `x-pricing.references` (`{base, each, included}`) prices reference images per output image: `base` replaces the tier price once a reference is given, `each` is added per reference beyond `included`.
 - **Content level** (per provider and model): 1. override `content`; 2. the provider's own marking: an explicit flag, `spicy`/`uncensored`/`nsfw`/`explicit` as a word in id, name or tags, then its mapped `policy` label; 3. a safety switch in the schema (`enable_safety_checker`, …) means filtered; 4. `content` in `provider.yaml` (the package default, e.g. `permissive` for a provider that does not filter itself, like SpicyAPI), else filtered. Labels never gate anything.
+
+## LoRAs
+
+A model takes LoRAs when its schema has an array field named `*lora*` whose items have a reference (`path`, `url`, `lora_url` or `id`) and a strength (`scale`, `weight` or `strength`). The translation turns it into `LoraSupport`:
+
+| Field          | From                                                                                                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `field`, `max` | the field name and its `maxItems` (1 without it; set more with an override)                                                                                                                                                                                                           |
+| `itemShape`    | `url_scale` for `{url, scale}`, `id_scale` for `{id, scale}`, else `custom` with a `template` such as `{ path: "{{url}}", scale: "{{scale}}" }`                                                                                                                                       |
+| `scale`        | `minimum`/`maximum`/`default` of the strength property (the Composer's slider range)                                                                                                                                                                                                  |
+| `source`       | `url` for links, plus `provider_upload` when provider.yaml says `lora: { upload: true }`; `provider_id` for `id` items                                                                                                                                                                |
+| `baseFamilies` | the model's family (or id) mapped by `loraBaseFamily` in `src/catalog/schema.ts`: `flux.1`, `flux.2`, `flux.2-klein-4b/9b`, `flux.3-klein`, `z-image`, `qwen-image`, `qwen-image-2`, `wan2.1`, `wan2.2`, `wan2.2-5b`, `ltx-2`, `sdxl`; other families keep their name without `-lora` |
+
+Wan-style models with several LoRA lists keep the plain `loras` one; the others stay in Advanced. A library LoRA is offered only when its base family is in `baseFamilies` (untagged LoRAs pass with no hint) and its source fits: a local file needs `provider_upload` or a link of its own.
+
+provider.yaml declares how the provider takes files:
+
+```yaml
+lora:
+  upload: true # local .safetensors go through the router's [upload]; the returned reference goes into the field
+  upload_ttl_secs: 86400 # how long that reference stays valid; Ecru caches it and uploads again before it runs out
+```
+
+Without `lora` (or with `upload: false`, e.g. a router spec whose upload is `data_uri`) only links are sent. Correct the rest with an override; its `lora` fields merge into the detected support:
+
+```yaml
+match: [acme/sketch-lora, acme/sketch-lora/*]
+lora:
+  max: 3
+  baseFamilies: [acme-sketch, flux.1]
+  template: { path: "{{url}}", scale: "{{scale}}", transformer: both } # extra fixed values are kept as text
+```
+
+At job time the Composer writes `{{lora:<library id>}}` where the template says `{{url}}`/`{{id}}`; the core replaces it before preflight, quote and submit with the link, the provider reference, or the upload (cached per LoRA and provider in app.db).
+
+## LoRA training (`training.yaml`, optional)
+
+A package that offers LoRA training declares its trainers; the character LoRA wizard lists them with price and duration and starts one only after an explicit confirm of the exact price ([`config/schemas/training.schema.json`](../config/schemas/training.schema.json); bundled example: `providers/fal/training.yaml`, tested one: `providers/mock/training.yaml`).
+
+```yaml
+trainers:
+  - id: acme/lora-trainer # the provider's id, shown and stored with the run
+    name: Acme LoRA trainer
+    base_family: acme-sketch # the result's base family in the LoRA library
+    min_images: 4
+    steps: { default: 1000, min: 100, max: 5000 } # optional; sent as {{steps}}
+    price: { usd: 0.002, per: step, min_usd: 0.2 } # or { usd: 2, per: run }
+    duration: "about 10 min"
+    poll_secs: 15
+    dataset:
+      upload: # POST with the key → signed PUT of the zip without the key
+        url: https://api.acme.example/v1/uploads
+        body: { content_type: application/zip, file_name: "{{file_name}}" }
+        upload_url: /upload_url
+        file_url: /file_url
+    submit:
+      url: https://api.acme.example/v1/train
+      body: { images_url: "{{dataset_url}}", trigger: "{{trigger_word}}", steps: "{{steps}}" }
+      request_id: /id
+      status_url: /status_url # optional: URLs the provider hands back
+      response_url: /result_url
+    status: { url: "{{status_url}}", state: /state, done: [done], failed: [failed], error: /error }
+    result: { url: "{{response_url}}", lora_url: /lora/url, error: /error }
+```
+
+The dataset is a zip of `0001.png` + `0001.txt`, … with the trigger word in front of every caption. URLs with the key (upload ticket, submit, status, result) must be on hosts in provider.yaml `hosts`, also the status/result URLs a run returns. On success the core downloads the `.safetensors` (checked like a local file) into the LoRA library, linked to the character, with the provider link kept as its URL.
 
 ## Overrides
 
@@ -200,7 +267,7 @@ controls: # replaces the generic control of the same kind; the field leaves Adva
 hide: [line_weight] # drop from Advanced
 reference_price: # charge for reference images the price table misses, per output image
   each: 0.009 # per reference beyond `included` (default 0); `base` replaces the tier price
-lora: # LoraSupport, or null to remove a detected one
+lora: # merged into the detected LoraSupport (a model without one needs all fields); null removes it
   field: loras
   max: 2
   itemShape: url_scale

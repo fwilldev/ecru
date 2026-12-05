@@ -61,7 +61,15 @@ import {
 import { SAMPLE_CATALOG, offerKey } from "./catalog";
 import { toAsset } from "./live";
 import { SAMPLE_LORA_LIBRARY } from "./prompt-ai";
-import { keepFor, loraRef, withTriggerWords, clampScale, type ComposerLora } from "../loras/loras";
+import {
+  clampScale,
+  keepFor,
+  loraProblem,
+  loraRef,
+  withTriggerWords,
+  type ComposerLora,
+  type LoraProblem,
+} from "../loras/loras";
 
 /**
  * The single data source of the UI. `live` (the default inside Ecru) reads the router library, the
@@ -618,7 +626,21 @@ export const actions = {
     const c = state.composer;
     const l = lorasOf(state).find((x) => x.id === id);
     const m = currentModel(state);
-    if (!l || !m?.lora || c.loras.some((x) => x.id === id) || c.loras.length >= m.lora.max) return;
+    if (!l || !m?.lora || c.loras.some((x) => x.id === id)) return;
+    const problem = loraProblem(l, m);
+    if (problem || c.loras.length >= m.lora.max) {
+      toast({
+        tone: "warn",
+        title: problem
+          ? t(`composer.loraProblem.${problem as LoraProblem}`, {
+              family: l.baseFamily,
+              families: m.lora.baseFamilies.join(", "),
+              provider: l.provider ?? "",
+            })
+          : t("composer.loraFull", { max: m.lora.max }),
+      });
+      return;
+    }
     set({
       composer: {
         ...c,

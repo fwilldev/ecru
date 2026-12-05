@@ -150,3 +150,31 @@ Why these models: cheapest per job in the catalog on that day. `gpt-image-2` low
 - The catalog prices `openai/gpt-image-2/edit` without the reference images (OpenAI bills them as input tokens). Free quotes after free uploads on 2026-12-05 (9:16, low, 1k, 1024 px references): no reference 0.00304 (`text-to-image`), one 0.0128704, two 0.0227008, the same as the Phase 5 real runs (0.0130544 with a different first reference, 0.0227008). No paid call was needed.
 - Ecru now quotes such inputs exactly: `{{asset:…}}` is first uploaded through the router (`POST /v1/assets/{id}/upload`, free, reused by the job) and the quote gets the `spicy://f/…` URI. Without a quote, `overrides/gpt-image-2-edit-references.yaml` adds 0.0092 per reference, so the estimate stays an "at least" price close to the real one.
 - Balance: `GET /api/v1/chat/credit` → `data.available` (USD decimal string), declared as provider.yaml `balance`.
+
+## LoRAs (Phase 7)
+
+Checked 2026-12-05 against the live catalog (643 endpoints, 74 `-lora` models) and the docs.
+
+- **Field:** `loras: [{path, scale}]` on every `-lora` endpoint (`x-ui.widget: object-list`), up to 3 items, `scale` 0…4 (default 1). Exceptions: `pruna-ai/p-image-lora/*` takes 1 LoRA at −1…3; Wan 2.2 (`alibaba/wan-2.2-lora/*`, `-spicy-lora`, `-image-lora`) also has `high_noise_loras` and `low_noise_loras` (3 each). One out-of-range value is a free `400` at quote time (`loras.0.scale: must be at most 4`). https://docs.spicyapi.ai/docs/guide-image-generation#adapter-weights
+- **`path`:** a public `.safetensors` link (Hugging Face `resolve`, Civitai download), a Hugging Face repo id `owner/repo` where the endpoint allows it, an uploaded `spicy://f/…`, or an imported file. At task creation every link is probed: login walls, 404s and HTML pages are refused with `400`, nothing charged. Weights for the wrong base model may load with almost no effect. https://docs.spicyapi.ai/docs/guide-image-generation#weights-are-yours
+- **Upload:** `POST /api/v1/common/upload-url {contentType: "application/octet-stream", bytes}` → PUT with the signed headers → `POST /api/v1/files/{fileId}/commit` (checks the file is a complete safetensors file). Up to 2 GiB (the web uploader: 90 MiB); a LoRA ticket is valid 2 h, the `spicy://f/…` reference **one day**. https://docs.spicyapi.ai/docs/media#upload-limits — verified: the router's existing `[upload]` (type `put`) works for `.safetensors` unchanged (a library asset without MIME type goes up as octet-stream; a 48-byte dummy is refused at commit with "not a complete .safetensors LoRA file").
+- **Import (not used yet):** `POST /api/v1/files/import {url, token?}` fetches from Hugging Face (repo id when the repo holds exactly one `.safetensors`, repo or file page, private/gated with a token) or Civitai (API key as token), used once, never stored; answer like a commit (`data.uri`). https://docs.spicyapi.ai/openapi.yaml (`importLoraFile`). A later phase could use it for private links.
+- **Price:** LoRAs do not change the price; each `-lora` endpoint has its own flat or tiered price (paramNotes: "without a separate LoRA charge"). Verified with free quotes: `black-forest-labs/flux-1-schnell-lora/text-to-image` 0.006 with 0, 1 or 3 LoRAs. Cheapest: `flux-1-schnell-lora` and `pruna-ai/p-image-lora` t2i at 0.006 per image.
+- **Training: not offered.** No training task among the 643 catalog models, no training endpoint in the OpenAPI, `/explore/training` does not exist; only an unused "Custom training" label in the site's JS bundle hints at a future feature. Ecru trains at fal (`docs/providers/fal.md`).
+
+### In Ecru
+
+- provider.yaml `lora: { upload: true, upload_ttl_secs: 86400 }`: local LoRA files go through the router's `[upload]`; Ecru caches the `spicy://f/…` reference per LoRA in app.db and uploads again when less than an hour (or a quarter of the lifetime) is left.
+- Base families from the heuristic (`src/catalog/schema.ts` `loraBaseFamily`): `flux-1-*` → `flux.1`, `flux-2-dev` → `flux.2`, `flux-2-klein-(base-)4b|9b` → `flux.2-klein-4b|9b`, `flux-3-klein(-base)` → `flux.3-klein`, `z-image-*` → `z-image`, `qwen-image-1.0|2512|edit-2509`, `jib-mix-qwen-image` → `qwen-image`, `qwen-image-2.1` → `qwen-image-2`, `wan-2.1(-image)` → `wan2.1`, `wan-2.2(-spicy|-image)` → `wan2.2`, `wan-2.2-5b` → `wan2.2-5b`, `ltx-2-19b|2.3(-spicy)` → `ltx-2`, `pony-xl` → `sdxl`; others keep their family without `-lora` (e.g. `minimax/h3-image`). Override `p-image-lora.yaml` adds `z-image` to P-Image (SpicyAPI's own example for it uses a Z-Image Turbo LoRA).
+
+### Real runs (2026-12-05, `e2e::real_spicyapi_lora_runs`, `e2e::real_dataset_run_spicyapi`)
+
+| Run                                     | Model                                                 | Result                                        | Cost (USD)   |
+| --------------------------------------- | ----------------------------------------------------- | --------------------------------------------- | ------------ |
+| LoRA from a link                        | `black-forest-labs/flux-1-schnell-lora/text-to-image` | done in 20.5 s, JPEG 1024×1024                | 0.006        |
+| Same LoRA uploaded (`spicy://f/…`)      | same                                                  | done in 22.4 s; second resolve used the cache | 0.006        |
+| Dataset builder: portrait               | `openai/gpt-image-2/text-to-image` (low, 1k, 1:1)     | done                                          | 0.005104     |
+| Dataset builder: 4 images from the face | `meta/muse-image-1.0/edit` (flat, references free)    | 4 × WebP 1600×1600 in 85 s                    | 4 × 0.0085   |
+| **Total**                               |                                                       | balance 10.34438979 → 10.29328579             | **0.051104** |
+
+LoRA: `goofyai/3D_Render_for_Flux` (Apache-2.0, 19.3 MB, trigger "3D render"), downloaded to a temp dir for the upload run and deleted with it.

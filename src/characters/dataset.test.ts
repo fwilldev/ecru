@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../providers/spicyapi/fixtures/raw/dataset-catalog.json";
+import pinned from "../../providers/spicyapi/fixtures/raw/dataset-run-inputs.json";
 import refOverride from "../../providers/spicyapi/overrides/gpt-image-2-edit-references.yaml?raw";
 import { toCatalogModels, type CatalogEntry } from "../catalog/schema";
 import type { TrainerSpec } from "../core";
@@ -76,7 +77,7 @@ describe("dataset builder run (pinned for real_dataset_run_spicyapi in src-tauri
     family: m.family,
     modality: m.modality,
     tasks: m.tasks,
-    schema: m.inputSchema as CatalogEntry["schema"],
+    schema: m.inputSchema as unknown as CatalogEntry["schema"],
     pricing: m.pricing as CatalogEntry["pricing"],
     quantityField: m.quantityField,
   }));
@@ -100,7 +101,7 @@ describe("dataset builder run (pinned for real_dataset_run_spicyapi in src-tauri
     expect(characterModels(models)[0]?.model.model).toBe("openai/gpt-image-2.5-flare/edit");
   });
 
-  it("four images from the face, adult and clothed, as the wizard sends them", async () => {
+  it("four images from the face, adult and clothed, as the wizard sends them", () => {
     const m = datasetModel(characterModels(models));
     if (!m) throw new Error("no model");
     const steps: Step[] = datasetPrompts(
@@ -121,8 +122,7 @@ describe("dataset builder run (pinned for real_dataset_run_spicyapi in src-tauri
       expect(String(i.prompt)).toContain(ADULT_PROMPT);
     }
     expect(steps.reduce((s, x) => s + (stepEstimate(x)?.totalUsd ?? 0), 0)).toBeCloseTo(0.034, 6);
-    await expect(JSON.stringify(inputs, null, 2) + "\n").toMatchFileSnapshot(
-      "../../providers/spicyapi/fixtures/raw/dataset-run-inputs.json",
-    );
+    // Exactly what the paid run sent (src-tauri/src/e2e.rs real_dataset_run_spicyapi).
+    expect(inputs).toEqual(pinned);
   });
 });

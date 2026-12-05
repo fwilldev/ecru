@@ -115,12 +115,18 @@ export async function runDevSmoke() {
     );
     await live.loadLibrary(true);
     void log(`smoke reload ${JSON.stringify({ assets: getState().assets.length })}`);
-    await smokePhase5(
+    const character = await smokePhase5(
       done.map((a) => a.id),
       log,
       until,
     );
     if (getState().catalog.some((m) => m.provider === "nanogpt")) await smokePhase6(log, until);
+    await smokePhase7(
+      done.map((a) => a.id),
+      character,
+      log,
+      until,
+    );
     void log("smoke ok");
   } catch (e) {
     void log(`smoke failed ${String(e)}`);
@@ -136,7 +142,7 @@ async function smokePhase5(
   ids: string[],
   log: (line: string) => Promise<unknown>,
   until: (what: string, ok: () => boolean, ms?: number) => Promise<void>,
-) {
+): Promise<string> {
   const { actions, getState, live, slotsOf, currentModel } = await import("../../data/store");
   const core = await import("../../core");
   const ai = await import("../../prompt-ai/state");
@@ -188,6 +194,7 @@ async function smokePhase5(
       filled: c.slots.filter(Boolean),
     })}`,
   );
+  return saved.id;
 }
 
 /**
@@ -237,4 +244,229 @@ async function smokePhase6(
     (document.activeElement as HTMLElement | null)?.blur();
     await new Promise((r) => setTimeout(r, 300));
   }
+}
+
+/**
+ * Phase 7 in the real window: the LORAS page, a local .safetensors added in chunks and a link added
+ * (HEAD check), a mock job whose LoRA the core uploads through the router (the mock refuses unresolved
+ * paths), the Inspector's LoRA record, a mock training that lands in the library for the character,
+ * and, when the profile holds a SpicyAPI key, the Composer's LoRA section on a SpicyAPI `-lora` model
+ * with the free quote. Nothing is paid.
+ */
+async function smokePhase7(
+  ids: string[],
+  character: string,
+  log: (line: string) => Promise<unknown>,
+  until: (what: string, ok: () => boolean, ms?: number) => Promise<void>,
+) {
+  const store = await import("../../data/store");
+  const { actions, getState, live, catalogOf } = store;
+  const core = await import("../../core");
+  const { navigate } = await import("../../shell/routes");
+  const { offerKey } = await import("../../data/catalog");
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  navigate("loras");
+  await wait(800);
+  void log(
+    `smoke loras page ${JSON.stringify({
+      empty: !!document.querySelector(".loras-page .empty"),
+      add: [...document.querySelectorAll(".loras-page button")]
+        .map((b) => b.textContent)
+        .filter(Boolean)
+        .slice(0, 3),
+    })}`,
+  );
+  const head = new TextEncoder().encode('{"__metadata__":{"format":"pt"}}');
+  const bytes = new Uint8Array(8 + head.length + 4096);
+  new DataView(bytes.buffer).setBigUint64(0, BigInt(head.length), true);
+  bytes.set(head, 8);
+  const file = new File([bytes], "smoke-grain.safetensors", { type: "application/octet-stream" });
+  let chunks = 0;
+  const local = await core.loraImport(
+    file,
+    { baseFamily: "mock-still", triggerWords: ["smokegrain"], defaultScale: 0.7 },
+    () => chunks++,
+  );
+  const link = await core.loraAddUrl(
+    "https://huggingface.co/goofyai/3D_Render_for_Flux/blob/main/3D_render_flux.safetensors",
+    { baseFamily: "flux.1", triggerWords: ["3D render"], defaultScale: 1 },
+  );
+  const bad = await core
+    .loraImport(new File([new Uint8Array(16)], "x.ckpt"), {
+      baseFamily: "",
+      triggerWords: [],
+      defaultScale: 1,
+    })
+    .then(
+      () => "accepted",
+      (e: unknown) => String(e),
+    );
+  await live.loadLoras();
+  await wait(600);
+  void log(
+    `smoke loras added ${JSON.stringify({
+      rows: document.querySelectorAll(".lora-row").length,
+      detail: document.querySelector(".lora-detail .t-panel")?.textContent,
+      chunks,
+      local: {
+        kind: local.sourceKind,
+        size: local.fileSize,
+        file: local.filePath?.endsWith(".safetensors"),
+      },
+      link: { url: link.url, size: link.fileSize, name: link.name },
+      ckpt: bad,
+    })}`,
+  );
+
+  navigate("studio");
+  actions.setModality("image");
+  actions.setTask("t2i");
+  const mock = catalogOf(getState()).find((m) => m.model === "mock/still-lora");
+  if (!mock) throw new Error("mock/still-lora missing");
+  actions.setModel(mock.name);
+  actions.composer({ prompt: "a red paper lantern, smoke test", count: 1 });
+  actions.addLora(local.id);
+  actions.addLora(link.id);
+  const c = getState().composer;
+  void log(
+    `smoke composer lora ${JSON.stringify({
+      loras: c.loras.map((l) => l.name),
+      prompt: c.prompt,
+      refusedFlux: !c.loras.some((l) => l.id === link.id),
+    })}`,
+  );
+  const before = getState().assets.filter((a) => a.status === "done").length;
+  actions.generate();
+  await until(
+    "lora job",
+    () => getState().assets.filter((a) => a.status === "done").length > before,
+    60_000,
+  );
+  const made = getState()
+    .assets.filter((a) => a.status === "done")
+    .at(-1);
+  await live.loadLoras();
+  void log(
+    `smoke lora job ${JSON.stringify({
+      model: made?.model,
+      loras: made?.loras,
+      input: made?.input.loras,
+      usage: getState().loraUsage[local.id]?.length ?? 0,
+    })}`,
+  );
+
+  await live.loadTrainings();
+  const trainer = getState().trainers.find((t) => t.provider === "mock");
+  if (!trainer) throw new Error("mock trainer missing");
+  const t = await core.trainingStart({
+    characterId: character,
+    provider: "mock",
+    trainer: trainer.spec.id,
+    name: "Smoke Character LoRA",
+    triggerWord: "smokechar_ecru",
+    steps: null,
+    images: ids.map((assetId) => ({ assetId, caption: "standing, studio light" })),
+    confirmedUsd: 0.5,
+  });
+  await until(
+    "training",
+    () =>
+      ["succeeded", "failed"].includes(
+        getState().trainings.find((x) => x.id === t.id)?.state ?? "",
+      ),
+    60_000,
+  );
+  const done = getState().trainings.find((x) => x.id === t.id);
+  const trained = getState().loras.find((l) => l.id === done?.loraId);
+  const wrongPrice = await core
+    .trainingStart({
+      ...t,
+      characterId: character,
+      trainer: trainer.spec.id,
+      steps: null,
+      images: ids.map((assetId) => ({ assetId, caption: "" })),
+      confirmedUsd: 0.4,
+    })
+    .then(
+      () => "started",
+      (e: unknown) => String(e),
+    );
+  void log(
+    `smoke training ${JSON.stringify({
+      state: done?.state,
+      error: done?.error,
+      lora: trained && {
+        character: trained.characterId === character,
+        family: trained.baseFamily,
+        words: trained.triggerWords,
+      },
+      wrongPrice,
+    })}`,
+  );
+
+  // The trained LoRA is usable right away: uploaded through the router like any local file.
+  if (trained) {
+    actions.composer({ loras: [], prompt: "a portrait, smoke test" });
+    actions.addLora(trained.id);
+    const n = getState().assets.filter((a) => a.status === "done").length;
+    actions.generate();
+    await until(
+      "trained lora job",
+      () => getState().assets.filter((a) => a.status === "done").length > n,
+      60_000,
+    );
+    const out = getState()
+      .assets.filter((a) => a.status === "done")
+      .at(-1);
+    void log(
+      `smoke trained lora job ${JSON.stringify({ loras: out?.loras.map((l) => l.name), input: out?.input.loras, prompt: out?.prompt })}`,
+    );
+  }
+
+  const spicy = catalogOf(getState()).find(
+    (m) =>
+      m.provider === "spicyapi" &&
+      m.model === "black-forest-labs/flux-1-schnell-lora/text-to-image",
+  );
+  if (!spicy) {
+    void log("smoke spicyapi lora skipped (no key in the profile)");
+    return;
+  }
+  actions.resetComposer();
+  actions.setModality("image");
+  actions.setTask("t2i");
+  actions.setModel(spicy.name);
+  actions.setOffer(offerKey(spicy));
+  actions.composer({ prompt: "a red paper lantern on a wooden table" });
+  actions.addLora(local.id);
+  actions.addLora(link.id);
+  actions.setLoraScale(link.id, 9);
+  await wait(500);
+  await live.refreshPrice();
+  await until("quote", () => getState().quote !== null, 15_000).catch(() => undefined);
+  const slider = document.querySelector<HTMLElement>(".lora [role=slider]");
+  document.querySelector<HTMLElement>('.section button[aria-label="Add LoRA"]')?.click();
+  await wait(500);
+  const options = [...document.querySelectorAll(".lora-pick [role=option]")].map((o) => ({
+    text: o.querySelector(".menu-text")?.textContent,
+    disabled: (o as HTMLButtonElement).disabled,
+  }));
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  void log(
+    `smoke spicyapi lora ${JSON.stringify({
+      offer: getState().composer.offer,
+      section: !!document.querySelector(".lora"),
+      loras: getState().composer.loras.map((l) => l.name),
+      prompt: getState().composer.prompt,
+      sliderMax: slider?.getAttribute("aria-valuemax"),
+      scale: getState().composer.loras[0]?.scale,
+      input: store.composedInput(getState(), spicy).loras,
+      family: spicy.lora?.baseFamilies,
+      max: spicy.lora?.max,
+      estimate: store.jobEstimate(getState()),
+      quote: getState().quote?.usd ?? null,
+      options,
+    })}`,
+  );
 }

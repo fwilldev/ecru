@@ -1217,7 +1217,7 @@ fn lora_entry(kind: &str) -> crate::db::Lora {
     crate::db::Lora {
         id: String::new(),
         name: format!("e2e {kind}"),
-        base_family: "mock-still-lora".into(),
+        base_family: "mock-still".into(),
         source_kind: kind.into(),
         url: None,
         file_name: None,
@@ -1451,7 +1451,7 @@ async fn training_runs_against_the_mock_trainer() {
         trainer: "mock/trainer".into(),
         name: "Mara LoRA".into(),
         trigger_word: trigger.into(),
-        base_family: "mock-still-lora".into(),
+        base_family: "mock-still".into(),
         state: State::Uploading.as_str().into(),
         request: serde_json::json!({ "steps": 500 }),
         estimate_usd: Some(0.5),
@@ -1487,7 +1487,7 @@ async fn training_runs_against_the_mock_trainer() {
     assert_eq!(lora.character_id.as_deref(), Some(character.as_str()));
     assert_eq!(
         (lora.source_kind.as_str(), lora.base_family.as_str()),
-        ("localFile", "mock-still-lora")
+        ("localFile", "mock-still")
     );
     assert_eq!(lora.trigger_words, ["mara_tw"]);
     assert!(
