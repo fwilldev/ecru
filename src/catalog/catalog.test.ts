@@ -113,7 +113,7 @@ describe("cost estimate", () => {
   });
 
   it("returns null without a price hint", () => {
-    const { priceHint: _, ...rest } = offer("spicyapi:seedream-4");
+    const rest = { ...offer("spicyapi:seedream-4"), priceHint: undefined };
     expect(estimateCost(rest, { count: 1 })).toBeNull();
   });
 });

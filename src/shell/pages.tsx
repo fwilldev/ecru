@@ -1,51 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Images,
-  Layers,
-  PanelLeftClose,
-  PlugZap,
-  Sparkles,
-  UserSquare,
-  Wrench,
-} from "lucide-react";
-import { Button, EmptyState, IconButton, PanelHeader } from "../components";
+import { Layers, UserSquare, Wrench } from "lucide-react";
+import { Button, EmptyState, PanelHeader } from "../components";
 import { navigate } from "./routes";
-
-export function StudioPage() {
-  const { t } = useTranslation();
-  return (
-    <div className="studio">
-      <aside className="composer">
-        <PanelHeader
-          title={t("studio.composer")}
-          actions={<IconButton label={t("studio.collapse")} icon={<PanelLeftClose />} disabled />}
-        />
-        <EmptyState
-          compact
-          icon={<PlugZap />}
-          title={t("studio.noProviderTitle")}
-          body={t("studio.noProviderBody")}
-          actions={
-            <Button variant="primary" onClick={() => navigate("settings")}>
-              {t("studio.setUpProvider")}
-            </Button>
-          }
-        />
-      </aside>
-      <section className="timeline">
-        <PanelHeader title={t("studio.timeline")} meta={t("studio.assetCount", { count: 0 })} />
-        <div className="timeline-canvas">
-          <EmptyState
-            icon={<Sparkles />}
-            title={t("studio.emptyTitle")}
-            body={t("studio.emptyBody")}
-          />
-        </div>
-      </section>
-    </div>
-  );
-}
 
 function Placeholder({
   title,
@@ -74,20 +31,6 @@ function Placeholder({
         />
       </div>
     </div>
-  );
-}
-
-export function LibraryPage() {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t("nav.library")}
-      icon={<Images />}
-      empty={t("library.emptyTitle")}
-      body={t("library.emptyBody")}
-      action={t("common.openStudio")}
-      onAction={() => navigate("studio")}
-    />
   );
 }
 

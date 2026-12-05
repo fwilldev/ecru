@@ -3,19 +3,29 @@ import { useTranslation } from "react-i18next";
 import {
   Boxes,
   Component,
+  Database,
   FileArchive,
+  ImagePlus,
   Images,
   Keyboard,
   Layers,
   LayoutPanelLeft,
+  Maximize,
+  PanelLeft,
+  Play,
+  Scan,
+  ScanSearch,
   Search,
   Settings2,
+  Spline,
   Wrench,
   UserSquare,
 } from "lucide-react";
 import { Command } from "cmdk";
 import { Kbd, toast } from "../components";
 import { exportDiagnostics } from "../core";
+import { actions, getState, type Scenario } from "../data/store";
+import { studioView } from "../features/studio/view";
 import type { ShortcutId } from "../shortcuts/registry";
 import { TABS, navigate, type Route, type Tab } from "./routes";
 import { inTauri } from "./window-controls";
@@ -67,6 +77,20 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
   );
 
   const go = (r: Route) => () => navigate(r);
+  // Timeline commands need the Studio mounted; switch first, run after it renders.
+  const inStudio = (fn: () => void) => () => {
+    navigate("studio");
+    setTimeout(fn, 50);
+  };
+  const selected = () => getState().selected;
+  const SCENARIOS: Scenario[] = [
+    "sample",
+    "stress",
+    "empty",
+    "noProvider",
+    "catalogError",
+    "loadError",
+  ];
 
   const diagnostics = () =>
     exportDiagnostics().then(
@@ -107,6 +131,70 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
             t("palette.goTo", { page: t("nav.settings") }),
             go("settings"),
             "settings",
+          )}
+        </Command.Group>
+        <Command.Group heading={t("palette.studio")}>
+          {item(
+            "generate",
+            <Play />,
+            t("shortcuts.actions.generate"),
+            inStudio(actions.generate),
+            "generate",
+          )}
+          {item(
+            "composer-toggle",
+            <PanelLeft />,
+            t("shortcuts.actions.composer.toggle"),
+            inStudio(() => studioView.toggleComposer()),
+            "composer.toggle",
+          )}
+          {item(
+            "fit",
+            <Maximize />,
+            t("timeline.fit"),
+            inStudio(() => studioView.fit()),
+            "timeline.fit",
+          )}
+          {item(
+            "zoom-selection",
+            <Scan />,
+            t("timeline.zoomSelection"),
+            inStudio(() => studioView.zoomSelection()),
+            "timeline.zoomSelection",
+          )}
+          {item(
+            "legend",
+            <Spline />,
+            t("timeline.legend"),
+            inStudio(() => studioView.toggleLegend()),
+            "timeline.legend",
+          )}
+          {item(
+            "inspect",
+            <ScanSearch />,
+            t("shortcuts.actions.asset.inspect"),
+            () => {
+              const id = selected();
+              if (id) actions.select(id, true);
+            },
+            "asset.inspect",
+          )}
+          {item(
+            "use-as-ref",
+            <ImagePlus />,
+            t("actions.useAsRef"),
+            inStudio(() => {
+              const id = selected();
+              if (id) actions.useAsReference(id);
+            }),
+            "asset.useAsRef",
+          )}
+        </Command.Group>
+        <Command.Group heading={t("palette.prototype")}>
+          {SCENARIOS.map((s) =>
+            item(`scenario-${s}`, <Database />, t(`prototype.scenario.${s}`), () =>
+              actions.setScenario(s),
+            ),
           )}
         </Command.Group>
         <Command.Group heading={t("palette.general")}>

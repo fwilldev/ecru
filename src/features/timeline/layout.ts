@@ -7,7 +7,8 @@ export const CARD_H = THUMB_H + META_H;
 export const LANE_H = 160;
 export const MIN_CARD_W = 136;
 export const PX_PER_MIN = 56;
-/** Longer pauses collapse to this width so a weekend does not become a kilometre of empty grid. */
+/** Pauses longer than this collapse into a break of BREAK_W, so a weekend is not a kilometre of grid. */
+export const BREAK_AFTER_MIN = 10;
 export const BREAK_W = 120;
 const GAP = 24;
 
@@ -34,6 +35,8 @@ export interface Thread {
 }
 
 export interface Layout {
+  /** Asset ids in time order. */
+  order: string[];
   placed: Map<string, Placed>;
   lanes: number;
   segments: Segment[];
@@ -61,7 +64,7 @@ export function layoutTimeline(assets: Asset[]): Layout {
       segments.push({ x0: 0, t0: a.createdAt, t1: a.createdAt });
     } else {
       const dx = ((a.createdAt - prevT) / 60_000) * PX_PER_MIN;
-      if (dx > BREAK_W * 2) {
+      if (a.createdAt - prevT > BREAK_AFTER_MIN * 60_000) {
         x += BREAK_W;
         segments.push({ x0: x, t0: a.createdAt, t1: a.createdAt });
       } else {
@@ -108,7 +111,14 @@ export function layoutTimeline(assets: Asset[]): Layout {
   }
 
   const width = Math.max(0, ...[...placed.values()].map((p) => p.x + p.w));
-  return { placed, lanes: Math.max(1, laneEnd.length), segments, threads, width };
+  return {
+    order: sorted.map((a) => a.id),
+    placed,
+    lanes: Math.max(1, laneEnd.length),
+    segments,
+    threads,
+    width,
+  };
 }
 
 /** Flow x of a timestamp, or undefined inside a collapsed break. */

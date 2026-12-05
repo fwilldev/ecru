@@ -27,6 +27,14 @@
   --fg-a88: rgb(252 241 208 / 0.88);
   /* Navy scrim behind dialogs. */
   --scrim: rgb(1 7 54 / 0.72);
+  /* Navy steps: inspector overlay, controls on media, played part of the scrub bar. */
+  --bg-0-a97: rgb(1 7 54 / 0.97);
+  --bg-0-a70: rgb(1 7 54 / 0.7);
+  --bg-0-a40: rgb(1 7 54 / 0.4);
+  /* Line color steps for the timeline grid and running-job stripes. */
+  --line-a55: rgb(34 57 111 / 0.55);
+  --line-a35: rgb(34 57 111 / 0.35);
+  --line-a22: rgb(34 57 111 / 0.22);
 
   /* Status: only for status, always paired with an icon or text. */
   --ok: #7fd1a8;

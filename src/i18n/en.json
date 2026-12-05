@@ -10,7 +10,9 @@
     "cancel": "Cancel",
     "openStudio": "Open Studio",
     "openLibrary": "Open Library",
-    "openSettings": "Open Settings"
+    "openSettings": "Open Settings",
+    "on": "On",
+    "off": "Off"
   },
   "nav": {
     "label": "Main",
@@ -57,13 +59,17 @@
     "empty": "No matching commands",
     "navigation": "Navigation",
     "general": "General",
-    "goTo": "Go to {{page}}"
+    "goTo": "Go to {{page}}",
+    "studio": "Studio",
+    "prototype": "Prototype data"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",
     "groups": {
       "general": "General",
-      "navigation": "Navigation"
+      "navigation": "Navigation",
+      "studio": "Studio",
+      "timeline": "Timeline"
     },
     "actions": {
       "palette": "Open command palette",
@@ -75,6 +81,26 @@
         "tools": "Go to Tools",
         "references": "Go to References",
         "loras": "Go to LoRAs"
+      },
+      "generate": "Generate",
+      "composer": {
+        "toggle": "Show or hide the Composer"
+      },
+      "asset": {
+        "inspect": "Open Inspector for the selection",
+        "useAsRef": "Use selection as reference",
+        "close": "Close Inspector"
+      },
+      "timeline": {
+        "prev": "Previous asset",
+        "next": "Next asset",
+        "up": "Asset in the lane above",
+        "down": "Asset in the lane below",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "fit": "Fit all",
+        "zoomSelection": "Zoom to selection",
+        "legend": "Show or hide the thread legend"
       }
     }
   },
@@ -107,11 +133,41 @@
     "noProviderBody": "Add an API key for SpicyAPI, OpenRouter or NanoGPT to start generating.",
     "setUpProvider": "Set up provider",
     "emptyTitle": "Nothing generated yet",
-    "emptyBody": "Results appear here over time. Threads connect each asset to the references it was made from."
+    "emptyBody": "Results appear here over time. Threads connect each asset to the references it was made from.",
+    "expand": "Show Composer",
+    "resize": "Resize Composer"
   },
   "library": {
     "emptyTitle": "Your library is empty",
-    "emptyBody": "Every image and video you generate is stored here, searchable and grouped into collections."
+    "emptyBody": "Every image and video you generate is stored here, searchable and grouped into collections.",
+    "collections": "Collections",
+    "allAssets": "All assets",
+    "kind": {
+      "image": "Images",
+      "video": "Videos"
+    },
+    "count": "{{n}} of {{total}}",
+    "search": "Search prompts, models, tags",
+    "clearSearch": "Clear search",
+    "sort": "Sort",
+    "sortBy": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "cost": "Most expensive"
+    },
+    "blurExplicit": "Blur explicit results",
+    "noMatchTitle": "Nothing found",
+    "noMatchBody": "Try another search or clear the filters.",
+    "reveal": "Explicit · click to reveal",
+    "select": "Select {{id}}",
+    "bulk": "Selection actions",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "addTags": "Add tags",
+    "addToCollection": "Add to collection",
+    "exportZip": "Export ZIP",
+    "clear": "Clear",
+    "size": "{{mb}} MB"
   },
   "tools": {
     "emptyTitle": "No tools yet",
@@ -286,5 +342,259 @@
     "unreachable": "Update server not reachable. Ecru works normally; try again later.",
     "failed": "Update failed: {{error}}",
     "updates": "Updates"
+  },
+  "prototype": {
+    "notWired": "Prototype: this action is wired up in a later phase.",
+    "scenario": {
+      "sample": "Load sample project",
+      "stress": "Load 2,000-asset stress data",
+      "empty": "Show empty project",
+      "noProvider": "Show without provider",
+      "catalogError": "Show catalog error",
+      "loadError": "Show timeline load error"
+    }
+  },
+  "tasks": {
+    "t2i": "T2I",
+    "i2i": "I2I",
+    "edit": "Edit",
+    "t2v": "T2V",
+    "i2v": "I2V",
+    "v2v": "V2V",
+    "lipsync": "Lipsync",
+    "upscale": "Upscale"
+  },
+  "price": {
+    "image": "{{price}}/img",
+    "second": "{{price}}/s",
+    "request": "{{price}}/req"
+  },
+  "units": {
+    "seconds": "{{n}} s"
+  },
+  "roles": {
+    "first": "Start frame",
+    "last": "End frame",
+    "reference": "Reference",
+    "style": "Style",
+    "video": "Video"
+  },
+  "controls": {
+    "aspect_ratio": "Aspect ratio",
+    "resolution": "Resolution",
+    "duration": "Duration",
+    "audio": "Audio",
+    "seed": "Seed",
+    "negative": "Negative prompt",
+    "camera": "Camera",
+    "generateAudio": "Generate audio",
+    "random": "Random",
+    "randomize": "Pick a random seed",
+    "negativePlaceholder": "What to avoid"
+  },
+  "presets": {
+    "camera": "Camera",
+    "filter": "Filter",
+    "style": "Style",
+    "cameraField": "model field",
+    "cameras": {
+      "dolly_in": "Dolly in",
+      "orbit": "Orbit",
+      "crane_up": "Crane up",
+      "handheld": "Handheld",
+      "static": "Static"
+    },
+    "filters": {
+      "kodak_2383": "Kodak 2383",
+      "bleach_bypass": "Bleach bypass",
+      "cross_process": "Cross-process"
+    },
+    "styles": {
+      "editorial": "Editorial",
+      "neo_noir": "Neo-noir",
+      "documentary": "Documentary"
+    }
+  },
+  "promptAi": {
+    "model": "gpt-4.1-mini",
+    "modelHint": "Prompt AI model. Configurable per task in Settings.",
+    "enhance": "Enhance",
+    "describe": "Describe image",
+    "shots": "Shot list",
+    "needImage": "Add an image reference to describe it"
+  },
+  "composer": {
+    "reset": "Reset Composer",
+    "mode": "Mode",
+    "image": "Image",
+    "video": "Video",
+    "task": "Task",
+    "model": "Model",
+    "modelSub": "{{family}} · {{tasks}}",
+    "modelCount_one": "{{count}} model",
+    "modelCount_other": "{{count}} models",
+    "prompt": "Prompt",
+    "promptPlaceholder": "Describe what to generate",
+    "charCount": "{{n}} / {{max}}",
+    "references": "References",
+    "ofTotal": "{{n}} / {{total}}",
+    "slotHint": "Drag an asset here from the timeline, drop a file, or click to choose one",
+    "removeRef": "Remove reference",
+    "needsVideo": "This slot takes a video",
+    "needsImage": "This slot takes an image",
+    "loras": "LoRAs",
+    "loraAux": "{{family}} · {{n}} / {{max}}",
+    "addLora": "Add LoRA",
+    "noLoras": "No LoRAs. Add one that matches the base model.",
+    "loraIncompatible": "Needs a {{family}} base model",
+    "incompatible": "incompatible",
+    "removeLora": "Remove LoRA",
+    "loraScale": "Strength of {{name}}",
+    "controls": "Controls",
+    "advanced": "Advanced",
+    "fieldCount_one": "{{count}} field",
+    "fieldCount_other": "{{count}} fields",
+    "presets": "Presets",
+    "count": "Count",
+    "fewer": "Fewer",
+    "more": "More",
+    "formulaSeconds": "{{count}} × {{seconds}} s × {{price}}",
+    "formulaUnits": "{{count}} × {{price}}",
+    "noPrice": "No price published",
+    "generate": "Generate",
+    "preflightOk": "Preflight ok · {{provider}} balance {{balance}}",
+    "blocker": {
+      "noModel": "Choose a model first",
+      "needsInput": "Add a reference for this task",
+      "needsPrompt": "Write a prompt first"
+    }
+  },
+  "jobs": {
+    "finished": "Generation finished",
+    "finishedBody": "{{model}} · added to the timeline",
+    "noSlot": "This model takes no references",
+    "slotReplaced": "All slots were full; replaced the last one",
+    "noRemix": "Only generated assets can be remixed",
+    "remixed": "Settings loaded into the Composer",
+    "extractModel": "Extract frame",
+    "deleted_one": "Asset deleted",
+    "deleted_other": "{{count}} assets deleted"
+  },
+  "actions": {
+    "useAsRef": "Use as reference",
+    "remix": "Remix",
+    "extractLastFrame": "Extract last frame",
+    "upscale": "Upscale",
+    "download": "Download",
+    "showInFolder": "Show in folder",
+    "delete": "Delete"
+  },
+  "timeline": {
+    "meta_one": "{{count}} asset · {{cost}}",
+    "meta_other": "{{count}} assets · {{cost}}",
+    "filter": {
+      "kind": "Type",
+      "allTypes": "All types",
+      "model": "Model",
+      "provider": "Provider",
+      "content": "Content",
+      "many": "{{label}} · {{count}}"
+    },
+    "clearFilters": "Clear filters",
+    "lineageOnly": "Lineage of selection only",
+    "legend": "Thread legend",
+    "errorTitle": "Timeline unavailable",
+    "errorBody": "The router did not answer. Your files are safe; try again.",
+    "noMatchTitle": "No assets match",
+    "noMatchBody": "Change or clear the filters to see more.",
+    "overview": "Overview",
+    "fit": "Fit all",
+    "zoomSelection": "Zoom to selection",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "breakHint": "Pause in between, collapsed",
+    "gapHours": "+{{n}} h",
+    "gapShort": "pause",
+    "now": "Now",
+    "lane": "L{{n}}",
+    "threads": "Threads",
+    "legendRole": {
+      "reference": "Reference / edit",
+      "first": "Start / end frame",
+      "style": "Style reference"
+    },
+    "local": "local",
+    "running": "Running",
+    "failed": "Failed",
+    "percent": "{{n}}%",
+    "seconds": "{{n}}s",
+    "ratio": "{{ratio}}"
+  },
+  "inspector": {
+    "title": "Inspector: {{model}}",
+    "prev": "Previous asset",
+    "next": "Next asset",
+    "position": "asset {{n}} / {{total}} · {{id}}",
+    "copied": "Copied to clipboard",
+    "dimensions": "{{w}} × {{h}}",
+    "fit": "Fit",
+    "actual": "1:1",
+    "scrub": "Playback position",
+    "prevFrame": "Previous frame",
+    "nextFrame": "Next frame",
+    "play": "Play",
+    "pause": "Pause",
+    "of": "/ {{total}}",
+    "frame": "F {{n}} / {{total}} · {{fps}} fps",
+    "loop": "Loop",
+    "speed": "{{n}}×",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "prompt": "Prompt",
+    "copyPrompt": "Copy prompt",
+    "negative": "Negative",
+    "presets": "Presets",
+    "none": "none",
+    "model": "Model",
+    "provider": "Provider",
+    "content": "Content",
+    "loras": "LoRAs",
+    "parameters": "Parameters",
+    "copyJson": "Copy input JSON",
+    "references": "References",
+    "deleted": "deleted",
+    "noRefs": "Generated from the prompt only",
+    "derived_zero": "Derived assets · none yet",
+    "derived_one": "Derived assets · {{count}}",
+    "derived_other": "Derived assets · {{count}}",
+    "job": "Job",
+    "status": {
+      "done": "Succeeded",
+      "running": "Running",
+      "failed": "Failed"
+    },
+    "jobId": "Job ID",
+    "jobTime": "Duration",
+    "seconds": "{{n}} s",
+    "cost": "Cost",
+    "created": "Created",
+    "seed": "Seed",
+    "file": "File",
+    "resolution": "Resolution",
+    "duration": "Duration",
+    "durationFrames": "{{s}} s · {{frames}} frames",
+    "size": "Size",
+    "format": "Format",
+    "hash": "Hash",
+    "path": "Path",
+    "organisation": "Organisation",
+    "rating": "Rating",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "tags": "Tags",
+    "collections": "Collections",
+    "notes": "Notes",
+    "notePlaceholder": "Add a note",
+    "hashShort": "{{head}}…{{tail}}"
   }
 }

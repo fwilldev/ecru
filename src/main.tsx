@@ -7,6 +7,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./components/components.css";
 import "./shell/shell.css";
+import "./features/studio/studio.css";
 import App from "./App";
 import { checkForUpdate } from "./features/about/update";
 import { inTauri } from "./shell/window-controls";

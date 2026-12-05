@@ -321,6 +321,7 @@
   border-top: 1px solid var(--line);
 }
 .textarea-foot .count {
+  white-space: nowrap;
   margin-left: auto;
   padding-right: 6px;
   color: var(--fg-3);

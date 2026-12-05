@@ -2,7 +2,7 @@
 // Renders the bundled placeholder media for the Studio prototype into public/sample/.
 // Abstract, deterministic art (same generator as design/mockup) rasterized with Playwright,
 // plus short MP4 clips panned over a still with ffmpeg. Usage: node scripts/gen-sample-media.mjs
-/* global document */
+/* global document, Image */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

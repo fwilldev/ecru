@@ -91,12 +91,12 @@ export function ratioOf(aspect: unknown): Ratio {
   return "16x9";
 }
 
-/** Video placeholders exist only for some themes; keep the source theme when possible. */
-export function videoTheme(preferred: string, rnd: () => number): { theme: string; ratio: Ratio } {
-  if (VIDEO_THEMES[preferred]) return { theme: preferred, ratio: VIDEO_THEMES[preferred] };
-  const keys = Object.keys(VIDEO_THEMES);
-  const theme = keys[Math.floor(rnd() * keys.length)] ?? "city-dusk";
-  return { theme, ratio: VIDEO_THEMES[theme] ?? "16x9" };
+/** Video placeholders exist only for some themes and two ratios; keep the source theme when it fits. */
+export function videoTheme(preferred: string, ratio: Ratio, rnd: () => number) {
+  const want: Ratio = ratio === "9x16" ? "9x16" : "16x9";
+  if (VIDEO_THEMES[preferred] === want) return { theme: preferred, ratio: want };
+  const keys = Object.keys(VIDEO_THEMES).filter((k) => VIDEO_THEMES[k] === want);
+  return { theme: keys[Math.floor(rnd() * keys.length)] ?? "city-dusk", ratio: want };
 }
 
 export function pixelSize(ratio: Ratio, long: number) {
@@ -201,7 +201,11 @@ export function makeAsset({
   const aspect = model.controls.find((c) => c.kind === "aspect_ratio");
   let ratio = aspect ? ratioOf(values[aspect.field]) : (sourceRatio ?? "16x9");
   let th = theme;
-  if (kind === "video") ({ theme: th, ratio } = videoTheme(theme, rnd));
+  if (kind === "video") {
+    // Clips exist in 16:9 and 9:16 only; record the ratio the placeholder actually has.
+    ({ theme: th, ratio } = videoTheme(theme, ratio, rnd));
+    if (aspect) input[aspect.field] = ratio.replace("x", ":");
+  }
   const res = model.controls.find((c) => c.kind === "resolution");
   const resValue = res ? String(values[res.field]) : "";
   const upscale = resValue === "2x" || resValue === "4x";
@@ -304,6 +308,8 @@ export function sampleAssets(
   seed = 7,
   now = Date.now(),
   catalog = SAMPLE_CATALOG,
+  /** Share of assets generated in parallel batches; higher fills more lanes. */
+  batch = 0.12,
 ): Asset[] {
   const rnd = rng(seed);
   const list: Asset[] = [];
@@ -312,7 +318,11 @@ export function sampleAssets(
     // Mostly a few minutes apart, sometimes a batch, sometimes a new session hours later.
     const roll = rnd();
     t +=
-      roll < 0.08 ? (2 + rnd() * 16) * 3_600_000 : roll < 0.2 ? 15_000 : (1.5 + rnd() * 4) * 60_000;
+      roll < 0.08
+        ? (2 + rnd() * 16) * 3_600_000
+        : roll < 0.08 + batch
+          ? 15_000
+          : (1.5 + rnd() * 4) * 60_000;
     const done = list.filter((a) => a.status === "done");
     const recent = done.slice(-8);
     const parent = recent.length && rnd() < 0.62 ? pick(rnd, recent) : undefined;
@@ -423,18 +433,16 @@ export function sampleAssets(
     failed.error = "provider_error · 422: the input image was rejected. Nothing was charged.";
     failed.cost = 0;
   }
-  for (const [k, progress] of [
-    [2, 0.42],
-    [1, 0.78],
-  ] as const) {
-    const a = list[count - k];
-    if (a && a.provider !== "local") {
-      a.status = "running";
-      a.progress = progress;
-    }
-  }
+  const tail = list.filter((a) => a.provider !== "local").slice(-2);
+  tail.forEach((a, i) => {
+    a.status = "running";
+    a.progress = i === 0 ? 0.42 : 0.78;
+  });
 
   const shift = now - 60_000 - (list.at(-1)?.createdAt ?? 0);
   for (const a of list) a.createdAt += shift;
   return list;
 }
+
+/** Drag payload type for assets dragged from the timeline or library into reference slots. */
+export const ASSET_MIME = "application/x-ecru-asset";

@@ -207,51 +207,6 @@
   display: block;
 }
 
-.studio {
-  display: grid;
-  grid-template-columns: 400px minmax(0, 1fr);
-  flex: 1;
-  min-height: 0;
-}
-.composer {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--bg-1);
-  border-right: 1px solid var(--line);
-}
-.composer .empty {
-  flex: 1;
-}
-.timeline {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-}
-/* Fine grid behind the timeline: 1 px lines every 24 px, stronger every 120 px. */
-.timeline-canvas {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  place-items: center;
-  background-color: var(--bg-0);
-  background-image:
-    linear-gradient(var(--fg-a04) 1px, transparent 1px),
-    linear-gradient(90deg, var(--fg-a04) 1px, transparent 1px),
-    linear-gradient(var(--fg-a08) 1px, transparent 1px),
-    linear-gradient(90deg, var(--fg-a08) 1px, transparent 1px);
-  background-size:
-    24px 24px,
-    24px 24px,
-    120px 120px,
-    120px 120px;
-  background-position: -1px -1px;
-}
-.timeline-canvas .empty-mark {
-  background: var(--bg-0);
-}
-
 .settings-col {
   max-width: 720px;
   margin: 0 auto;
