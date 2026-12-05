@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../providers/spicyapi/fixtures/raw/character-catalog.json";
+import pinned from "../../providers/spicyapi/fixtures/raw/character-run-inputs.json";
 import { toCatalogModels, type CatalogEntry } from "../catalog/schema";
 import { VIEWS, characterModels, portraitModels, viewPrompt, ADULT_PROMPT } from "./characters";
 import { stepEstimate, stepInput, type Step } from "./studio";
@@ -35,7 +36,7 @@ describe("Character Studio inputs (pinned for the paid run in src-tauri/src/e2e.
     expect(edit?.refs).toBe(10);
   });
 
-  it("face, body and side view: draft tier, references as asset placeholders", async () => {
+  it("face, body and side view: draft tier, references as asset placeholders", () => {
     if (!t2i || !edit) throw new Error("models missing");
     const face = step({
       view: "face",
@@ -65,9 +66,8 @@ describe("Character Studio inputs (pinned for the paid run in src-tauri/src/e2e.
     expect(stepEstimate(face)?.totalUsd).toBe(0.0051);
     expect(stepEstimate(body)?.totalUsd).toBeGreaterThan(0);
     expect(stepEstimate(body)?.floor).toBe(true);
-    await expect(JSON.stringify(inputs, null, 2) + "\n").toMatchFileSnapshot(
-      "../../providers/spicyapi/fixtures/raw/character-run-inputs.json",
-    );
+    // Exactly what the paid run sent (src-tauri/src/e2e.rs real_character_run_spicyapi).
+    expect(inputs).toEqual(pinned);
   });
 
   it("without draft the model defaults stay", () => {

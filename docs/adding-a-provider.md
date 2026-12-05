@@ -175,40 +175,49 @@ lora: # LoraSupport, or null to remove a detected one
 
 ## Text models for the prompt AI (`llm.yaml`, optional)
 
-The prompt AI (Phase 5) will use any OpenAI-compatible chat API. A package declares one in `llm.yaml` ([`config/schemas/llm.schema.json`](../config/schemas/llm.schema.json)). Today Ecru only validates the file and shows the suggested model in Settings › Providers; nothing is sent.
+The prompt AI (Enhance, Describe image, Shot list, Character Studio) talks to any OpenAI-compatible chat API. A package declares one in `llm.yaml` ([`config/schemas/llm.schema.json`](../config/schemas/llm.schema.json)); it then appears in **Settings › Prompt AI** with Test connection, its model list and the per-task choice. The core attaches the key; the frontend never sees it.
 
 ```yaml
 # yaml-language-server: $schema=../../config/schemas/llm.schema.json
-api: openai # chat completions at <base_url>/chat/completions
+api: openai # chat completions at <base_url>/chat/completions, streamed (SSE)
 base_url: https://api.acme.example/v1
 key_env: ACME_API_KEY # must be in provider.yaml auth.env; omit for keyless local servers
 models:
   url: https://api.acme.example/v1/models
   items: /data # default
   id: /id # default
+  name: /name # default; falls back to the id
+  vision: /capabilities/vision # optional; default: /architecture/input_modalities, /input_modalities, /capabilities/vision, /vision
   where: { /task: chat } # optional: keep only items with this value, for mixed lists
-default_model: acme/vision-mini # cheap and able to read images
+default_model: acme/vision-mini # cheap and able to read images; counts as vision-capable when the list has no flag
+extra_body: # optional hints merged into every request; sent once more without them on HTTP 400
+  reasoning: { enabled: false }
 ```
 
-Both URL hosts must be listed in `provider.yaml` `hosts`, and must be `https` (plain `http` only for `localhost`/`127.0.0.1`), the same rule as catalog requests. A local Ollama is a user package of its own:
+Both URL hosts must be listed in `provider.yaml` `hosts`, and must be `https` (plain `http` only for `localhost`/`127.0.0.1`), the same rule as catalog requests. Images go to the model as `image_url` parts with `data:` URLs (the router's 512 px JPEG preview), which also works for Ollama (it does not fetch image URLs).
+
+**A text-only provider is one folder with two small files**, e.g. the bundled `providers/openai/`:
 
 ```yaml
 # provider.yaml
-id: ollama
-name: Ollama (local)
-docs: https://ollama.com
-capabilities: [text]
-auth: { type: none }
-hosts: [localhost:11434]
+id: openai
+name: OpenAI
+docs: https://developers.openai.com/api/docs
+capabilities: [text] # no media: not offered in the Composer's model picker
+auth: { type: key, env: [OPENAI_API_KEY] }
+hosts: [api.openai.com]
 ---
 # llm.yaml
 api: openai
-base_url: http://localhost:11434/v1
-models: { url: "http://localhost:11434/v1/models" }
-default_model: llava
+base_url: https://api.openai.com/v1
+key_env: OPENAI_API_KEY
+models: { url: "https://api.openai.com/v1/models" }
+default_model: gpt-6-luna
 ```
 
-Examples: `providers/openrouter/llm.yaml`, `providers/spicyapi/llm.yaml`.
+Local servers need no key: `providers/ollama/` (`http://localhost:11434/v1`) and `providers/lmstudio/` (`http://localhost:1234/v1`) are bundled. Any other keyless OpenAI-compatible server can be added in **Settings › Prompt AI › Custom endpoint** (name + base URL, stored in `app.db`); a server that needs a key gets a package like the one above in `<app data>/providers/`.
+
+Bundled: `providers/{openrouter,spicyapi,nanogpt,openai,ollama,lmstudio}/llm.yaml`. Real model list samples for the tests are in `fixtures/raw/llm-models.json`.
 
 ## Before you open a pull request (built-in packages)
 
