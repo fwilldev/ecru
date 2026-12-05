@@ -127,6 +127,7 @@ export async function runDevSmoke() {
       log,
       until,
     );
+    await smokePhase8(log, until);
     void log("smoke ok");
   } catch (e) {
     void log(`smoke failed ${String(e)}`);
@@ -495,4 +496,110 @@ async function smokePhase7(
       options,
     })}`,
   );
+}
+
+/**
+ * Phase 8 in the real window against the mock ComfyUI (scripts/mock-comfyui.mjs on 8796): Settings ›
+ * Local connects (the router restarts with COMFYUI_URL), the templates appear as "Local · ComfyUI"
+ * models, a T2I job with a LoRA the server lists runs and lands in the timeline, and with the server
+ * unreachable the local models disappear without a catalog error.
+ */
+async function smokePhase8(
+  log: (line: string) => Promise<unknown>,
+  until: (what: string, ok: () => boolean, ms?: number) => Promise<void>,
+) {
+  const { actions, getState, live, catalogOf } = await import("../../data/store");
+  const core = await import("../../core");
+  const { navigate } = await import("../../shell/routes");
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const healthy = async () => {
+    await wait(500);
+    for (let i = 0; i < 100 && (await core.routerStatus()).state !== "healthy"; i++) await wait(200);
+  };
+  const local = () => catalogOf(getState()).filter((m) => m.provider === "comfyui-local");
+
+  navigate("settings");
+  await wait(800);
+  const rows = document.querySelectorAll(".local-server").length;
+  const restarted = await core.localSet("comfyui-local", "http://127.0.0.1:8796", "");
+  const test = await core.localTest("comfyui-local");
+  await live.loadCatalog(false);
+  await until("local templates", () => local().length > 0);
+  await healthy();
+  void log(
+    `smoke local connect ${JSON.stringify({
+      rows,
+      restarted,
+      version: test.version,
+      gpu: test.devices[0]?.name,
+      models: test.models,
+      templates: local().map((m) => m.model),
+    })}`,
+  );
+
+  const head = new TextEncoder().encode('{"__metadata__":{"format":"pt"}}');
+  const bytes = new Uint8Array(8 + head.length);
+  new DataView(bytes.buffer).setBigUint64(0, BigInt(head.length), true);
+  bytes.set(head, 8);
+  const lora = await core.loraImport(
+    new File([bytes], "mock-style.safetensors"),
+    { baseFamily: "sd1.5", triggerWords: ["mockstyle"], defaultScale: 0.8 },
+    () => undefined,
+  );
+  await live.loadLoras();
+  navigate("studio");
+  actions.setModality("image");
+  actions.setTask("t2i");
+  const sd = local().find((m) => m.model === "sd15-t2i");
+  if (!sd) throw new Error("sd15-t2i missing");
+  actions.setModel(sd.name);
+  actions.composer({ prompt: "a paper boat, local smoke test", count: 1 });
+  actions.addLora(lora.id);
+  await wait(800);
+  const card = document.querySelector(".model-card");
+  void log(
+    `smoke local composer ${JSON.stringify({
+      model: getState().composer.offer,
+      loras: getState().composer.loras.map((l) => l.name),
+      price: card?.querySelector(".prov .t-mono")?.textContent,
+      blocker: document.querySelector(".preflight.is-blocked")?.textContent ?? null,
+    })}`,
+  );
+  const before = getState().assets.filter((a) => a.status === "done").length;
+  actions.generate();
+  await until(
+    "local job",
+    () => getState().assets.filter((a) => a.status === "done").length > before,
+    90_000,
+  );
+  await wait(1500);
+  const made = getState()
+    .assets.filter((a) => a.status === "done")
+    .at(-1);
+  void log(
+    `smoke local job ${JSON.stringify({
+      provider: made?.provider,
+      model: made?.model,
+      prompt: made?.prompt,
+      ckpt: made?.input.ckpt_name,
+      seed: typeof made?.seed === "number",
+      loras: made?.loras,
+      cost: made?.cost,
+      card: !!document.querySelector(`.react-flow__node[data-id="${made?.id ?? ""}"]`),
+    })}`,
+  );
+
+  await core.localSet("comfyui-local", "http://127.0.0.1:9", "");
+  await live.loadCatalog(false);
+  await healthy();
+  void log(
+    `smoke local offline ${JSON.stringify({
+      models: local().length,
+      catalogError: getState().catalogError,
+      hasProvider: getState().hasProvider,
+      composer: getState().composer.offer,
+    })}`,
+  );
+  if (local().length || getState().catalogError?.includes("ComfyUI"))
+    throw new Error("local models still offered");
 }

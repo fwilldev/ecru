@@ -26,6 +26,9 @@ if [ -n "${SMOKE_SPICYAPI_KEY_FILE:-}" ]; then
 fi
 node scripts/mock-provider.mjs >/dev/null 2>&1 &
 MOCK=$!
+# Phase 8: mock ComfyUI on 8796 (Settings › Local points the profile at it during the smoke).
+node scripts/mock-comfyui.mjs --port 8796 >/dev/null 2>&1 &
+COMFY=$!
 ECRU_DATA_DIR=$PROFILE ECRU_SMOKE=1 "$APP" >/dev/null 2>&1 &
 APP_PID=$!
 i=0
@@ -35,7 +38,7 @@ until grep -qE 'smoke (ok|failed)' "$PROFILE"/logs/*.log 2>/dev/null || [ $i -ge
 done
 sleep 1
 kill -TERM "$APP_PID" 2>/dev/null || true
-kill "$MOCK" 2>/dev/null || true
+kill "$MOCK" "$COMFY" 2>/dev/null || true
 sleep 3
 rm -f "$PROFILE/keys.json"
 echo "profile: $PROFILE"
