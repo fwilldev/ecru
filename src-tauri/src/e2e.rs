@@ -968,3 +968,219 @@ async fn real_character_run_spicyapi() {
     println!("character run total: {total} USD");
     router.stop().await;
 }
+
+/// NanoGPT through the real router without cost: preflight sends nothing. Image jobs (synchronous,
+/// no poll step) and `video:` jobs both pass preflight, `{{asset:…}}` references become `data:`
+/// URIs through the spec's `data_uri` upload, and `quote_input`'s router upload returns the same.
+#[tokio::test(flavor = "multi_thread")]
+async fn nanogpt_jobs_preflight_through_the_real_router() {
+    let tmp = tempfile::tempdir().unwrap();
+    // A placeholder key: preflight and uploads of type data_uri never reach NanoGPT.
+    let (router, base) =
+        router_with(tmp.path(), &[("NANOGPT_API_KEY", "nanogpt-test".into())]).await;
+    let http = reqwest::Client::new();
+    let sample = repo_providers().join("../public/sample/img");
+    let asset = import(&http, &base, &sample.join("abstract-amber-1x1.webp")).await;
+    let fixture = |name: &str| -> Value {
+        let text = std::fs::read_to_string(
+            repo_providers().join(format!("nanogpt/fixtures/raw/{name}.json")),
+        )
+        .unwrap()
+        .replace("START_ASSET", &asset);
+        serde_json::from_str(&text).unwrap()
+    };
+    for name in ["e2e-t2i-input", "e2e-edit-input", "e2e-i2v-input"] {
+        let f = fixture(name);
+        let req = crate::jobs::JobRequest {
+            provider: "nanogpt".into(),
+            model: f["model"].as_str().unwrap().into(),
+            input: f["input"].as_object().unwrap().clone(),
+            estimated_cost_usd: Some(0.02),
+            project: None,
+            threads: vec![],
+        };
+        assert!(!crate::jobs::skip_preflight(&req.provider, &req.model));
+        let pf: Value = http
+            .post(format!("{base}/v1/jobs/preflight"))
+            .json(&crate::jobs::router_body(&req, false))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(pf["ready"], true, "{name}: {pf}");
+        let text = pf.to_string();
+        assert!(!text.contains("nanogpt-test"), "{name}: key in preflight");
+        if name != "e2e-t2i-input" {
+            assert!(
+                text.contains("1 file(s) to upload") || text.contains("upload"),
+                "{name}: {pf}"
+            );
+        }
+    }
+    let up: Value = http
+        .post(format!("{base}/v1/assets/{asset}/upload"))
+        .json(&serde_json::json!({ "provider": "nanogpt" }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(up["kind"], "data_uri", "{up}");
+    assert!(
+        up["reference"]
+            .as_str()
+            .unwrap()
+            .starts_with("data:image/webp;base64,")
+    );
+    router.stop().await;
+}
+
+/// POST /check-balance with the key (x-api-key), in USD.
+async fn nanogpt_balance(http: &reqwest::Client, key: &str) -> f64 {
+    let v: Value = http
+        .post("https://api.nano-gpt.com/api/check-balance")
+        .header("x-api-key", key)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    crate::catalog::parse_usd(&v, "/usd_balance").unwrap_or_else(|| panic!("balance: {v}"))
+}
+
+/// Free quote from the endpoints in providers/nanogpt/catalog.yaml.
+async fn nanogpt_quote(http: &reqwest::Client, model: &str, input: &Value) -> f64 {
+    let (url, body) = match model.strip_prefix("video:") {
+        Some(id) => (
+            "estimate-video-cost",
+            serde_json::json!({ "model": id, "settings": input }),
+        ),
+        None => {
+            let mut b = input.clone();
+            b["model"] = model.into();
+            b["nImages"] = 1.into();
+            ("estimate-image-cost", b)
+        }
+    };
+    let v: Value = http
+        .post(format!("https://api.nano-gpt.com/api/{url}"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    v["cost"].as_f64().unwrap_or_else(|| panic!("quote: {v}"))
+}
+
+/// The cheapest NanoGPT T2I, edit with one reference and image-to-video (inputs = what the
+/// Composer builds, pinned by src/catalog/nanogpt.test.ts). Stops before 80 % of 0.10 USD.
+/// `ECRU_RUN_OUT` keeps the outputs, `ECRU_TRACE_OUT` the job traces for fixtures (sanitize first).
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: needs NANOGPT_API_KEY, about 0.027 USD (0.002 + 0.005 + 0.02)"]
+async fn real_nanogpt_run() {
+    use crate::jobs::{JobRequest, Phase};
+    let tmp = tempfile::tempdir().unwrap();
+    let key = env_key("NANOGPT_API_KEY");
+    let (router, base) = router_with(tmp.path(), &[("NANOGPT_API_KEY", key.clone())]).await;
+    let http = reqwest::Client::new();
+    let before = nanogpt_balance(&http, &key).await;
+    println!("balance before: {before} USD");
+    let out = |var: &str| std::env::var(var).ok().map(PathBuf::from);
+    let mut start: Option<String> = None;
+    let mut total = 0.0;
+    for name in ["e2e-t2i-input", "e2e-edit-input", "e2e-i2v-input"] {
+        let mut text = std::fs::read_to_string(
+            repo_providers().join(format!("nanogpt/fixtures/raw/{name}.json")),
+        )
+        .unwrap();
+        if let Some(id) = &start {
+            text = text.replace("START_ASSET", id);
+        }
+        let f: Value = serde_json::from_str(&text).unwrap();
+        let model = f["model"].as_str().unwrap();
+        let quote = nanogpt_quote(&http, model, &f["input"]).await;
+        assert!(
+            total + quote < 0.08,
+            "would pass 80 % of the 0.10 USD budget: {total} + {quote}"
+        );
+        let req = JobRequest {
+            provider: "nanogpt".into(),
+            model: model.into(),
+            input: f["input"].as_object().unwrap().clone(),
+            estimated_cost_usd: Some(quote),
+            project: Some("Phase 6 NanoGPT run".into()),
+            threads: vec![],
+        };
+        let started = Instant::now();
+        let job: Value = http
+            .post(format!("{base}/v1/jobs"))
+            .json(&crate::jobs::router_body(&req, false))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let id = job["id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{job}"))
+            .to_owned();
+        let mut done = Value::Null;
+        while started.elapsed() < Duration::from_secs(600) {
+            done = http
+                .get(format!("{base}/v1/jobs/{id}?wait_secs=30"))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            if Phase::of(&done).finished() {
+                break;
+            }
+        }
+        if let Some(dir) = out("ECRU_TRACE_OUT") {
+            let trace: Value = http
+                .get(format!("{base}/v1/jobs/{id}?debug=true"))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join(format!("{name}.json")), trace.to_string()).unwrap();
+        }
+        assert_eq!(Phase::of(&done), Phase::Done, "{name}: {done}");
+        let cost = done["cost"].as_f64().unwrap_or(0.0);
+        total += cost;
+        let asset = &done["assets"][0];
+        println!(
+            "{name}: job {id} {model} done in {:.1}s, cost {cost} (quote {quote}), {}x{} {}",
+            started.elapsed().as_secs_f64(),
+            asset["width"],
+            asset["height"],
+            asset["mime"]
+        );
+        if let (Some(dir), Some(path)) = (out("ECRU_RUN_OUT"), asset["path"].as_str()) {
+            std::fs::create_dir_all(&dir).unwrap();
+            let ext = path.rsplit('.').next().unwrap_or("bin");
+            std::fs::copy(path, dir.join(format!("{name}.{ext}"))).unwrap();
+        }
+        if start.is_none() {
+            start = asset["id"].as_str().map(str::to_owned);
+        }
+    }
+    let after = nanogpt_balance(&http, &key).await;
+    println!(
+        "balance after: {after} USD (difference {:.6}, router costs {total:.6})",
+        before - after
+    );
+    router.stop().await;
+}

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../providers/spicyapi/fixtures/raw/character-catalog.json";
 import pinned from "../../providers/spicyapi/fixtures/raw/character-run-inputs.json";
-import { toCatalogModels, type CatalogEntry } from "../catalog/schema";
+import refOverride from "../../providers/spicyapi/overrides/gpt-image-2-edit-references.yaml?raw";
+import { toCatalogModels, type CatalogEntry, type Override } from "../catalog/schema";
 import { VIEWS, characterModels, portraitModels, viewPrompt, ADULT_PROMPT } from "./characters";
 import { stepEstimate, stepInput, type Step } from "./studio";
 
@@ -68,6 +69,33 @@ describe("Character Studio inputs (pinned for the paid run in src-tauri/src/e2e.
     expect(stepEstimate(body)?.floor).toBe(true);
     // Exactly what the paid run sent (src-tauri/src/e2e.rs real_character_run_spicyapi).
     expect(inputs).toEqual(pinned);
+  });
+
+  it("the package's per-reference charge brings edit estimates close to the real price", () => {
+    if (!edit) throw new Error("model missing");
+    const each = Number(refOverride.match(/each:\s*([\d.]+)/)?.[1]);
+    const ov: Override = { match: "openai/gpt-image-2/edit", reference_price: { each } };
+    const priced = toCatalogModels("spicyapi", entries, [ov], "permissive").find(
+      (m) => m.model === "openai/gpt-image-2/edit",
+    );
+    if (!priced) throw new Error("model missing");
+    const at = (refs: string[]) =>
+      stepEstimate({
+        ...step({ view: "body", model: edit.model, prompt: "x", refs }),
+        model: priced,
+      });
+    const none = at([])?.totalUsd ?? 0;
+    // Real Phase 5 runs and free quotes: 0.0130544 (one reference), 0.0227008 (two).
+    for (const [refs, real] of [
+      [["FACE_ASSET"], 0.0130544],
+      [["FACE_ASSET", "BODY_ASSET"], 0.0227008],
+    ] as const) {
+      const est = at([...refs]);
+      expect(est?.totalUsd).toBeCloseTo(none + each * refs.length, 6);
+      expect(est?.totalUsd).toBeLessThanOrEqual(real);
+      expect(est?.totalUsd).toBeGreaterThan(real * 0.9);
+      expect(est?.floor).toBe(true);
+    }
   });
 
   it("without draft the model defaults stay", () => {

@@ -35,8 +35,9 @@ const models: Record<string, CatalogModel[]> = Object.fromEntries(
 const fixtureFetch =
   (id: string): AuthFetch =>
   async (url) => {
-    const name = new URL(url).pathname.split("/").slice(-2).join("-");
-    const body = raw[`../../providers/${id}/fixtures/raw/${name}.json`];
+    const path = new URL(url).pathname.split("/");
+    const at = (name: string) => raw[`../../providers/${id}/fixtures/raw/${name}.json`];
+    const body = at(path.slice(-2).join("-")) ?? at(path.at(-1) ?? "");
     return body ? { status: 200, body: JSON.stringify(body) } : { status: 404, body: "" };
   };
 
@@ -169,7 +170,7 @@ describe("SpicyAPI translation", () => {
 
 describe("OpenRouter catalog.ts", () => {
   it("is discovered by folder, not by a list", () => {
-    expect(Object.keys(scriptSources)).toEqual(["openrouter"]);
+    expect(Object.keys(scriptSources)).toEqual(["nanogpt", "openrouter"]);
   });
 
   it("prefixes ids so the router's built-in routes pick the endpoint", () => {

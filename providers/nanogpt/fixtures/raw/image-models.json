@@ -1,0 +1,2425 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "hidream",
+      "object": "model",
+      "created": 1704067200,
+      "owned_by": "hidream",
+      "name": "Hidream",
+      "description": "HiDream I1 Full is a text-to-image model from HiDream.",
+      "architecture": {
+        "modality": "text->image",
+        "input_modalities": ["text"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.0153,
+          "768x1360": 0.0153,
+          "1360x768": 0.0153,
+          "880x1168": 0.0153,
+          "1168x880": 0.0153,
+          "1248x832": 0.0153,
+          "832x1248": 0.0153,
+          "1024x768": 0.0153,
+          "768x1024": 0.0153,
+          "1024x576": 0.0153,
+          "576x1024": 0.0153,
+          "1408x1024": 0.0153,
+          "1024x1408": 0.0153,
+          "512x512": 0.0153,
+          "2048x2048": 0.0153,
+          "1920x1088": 0.0153,
+          "1088x1920": 0.0153
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": false,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 3000,
+        "prompt_length": {
+          "status": "known",
+          "unit": "utf16_code_units",
+          "trim_whitespace": true
+        },
+        "resolutions": [
+          "1024x1024",
+          "768x1360",
+          "1360x768",
+          "880x1168",
+          "1168x880",
+          "1248x832",
+          "832x1248"
+        ],
+        "max_images": 20,
+        "max_output_images": 20
+      },
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/hidream/endpoints"
+    },
+    {
+      "id": "krea-2/turbo",
+      "object": "model",
+      "created": 1783382400,
+      "owned_by": "krea",
+      "name": "Krea 2 Turbo",
+      "description": "Krea 2 Turbo is a fast open-weights Krea image model for high-quality text-to-image generation.",
+      "architecture": {
+        "modality": "text->image",
+        "input_modalities": ["text"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "square_hd": 0.008,
+          "square": 0.002,
+          "landscape_4_3": 0.006,
+          "landscape_16_9": 0.0045,
+          "portrait_4_3": 0.006,
+          "portrait_16_9": 0.0045,
+          "auto": 0.008
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": false,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": [
+          "square_hd",
+          "square",
+          "landscape_4_3",
+          "landscape_16_9",
+          "portrait_4_3",
+          "portrait_16_9"
+        ],
+        "max_images": 4,
+        "max_output_images": 4
+      },
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/krea-2/turbo/endpoints"
+    },
+    {
+      "id": "gpt-image-2",
+      "object": "model",
+      "created": 1776729600,
+      "owned_by": "openai",
+      "name": "GPT Image 2",
+      "description": "OpenAI GPT Image 2 for high-fidelity text-to-image generation and reference-based image editing from natural language instructions.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.06551,
+          "1024x768": 0.05225,
+          "1024x1536": 0.05351,
+          "1536x1024": 0.05351,
+          "1152x2048": 0.06551,
+          "2048x1152": 0.07133,
+          "2560x1440": 0.07289,
+          "auto": 0.06551
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": [
+          "1024x1024",
+          "1024x768",
+          "1024x1536",
+          "1536x1024",
+          "1152x2048",
+          "2048x1152",
+          "2560x1440"
+        ],
+        "max_images": 4,
+        "max_output_images": 4,
+        "max_input_images": 4,
+        "input_image_constraints": {
+          "max_items": 4,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        }
+      },
+      "tags": ["openai", "image-edit", "text-to-image"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/gpt-image-2/endpoints"
+    },
+    {
+      "id": "gpt-image-2.6-flare",
+      "object": "model",
+      "created": 1793836800,
+      "owned_by": "openai",
+      "name": "GPT Image 2.6 Flare",
+      "description": "GPT Image 2.6 Flare generates images from text and edits images with up to 16 references. Designed for fast iteration. Choose low, medium, or high complexity independently of five quality levels, with 1K, 2K, or 4K output and 15 aspect r...",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1k": 0.089556,
+          "2k": 0.181968,
+          "4k": 0.30243
+        },
+        "billing": "actual_usage",
+        "token_rates_per_million": {
+          "text_input": 8.5,
+          "cached_text_input": 2.125,
+          "image_input": 13.6,
+          "cached_image_input": 3.4,
+          "image_output": 51
+        },
+        "estimate_note": "Per-image tier estimates cover square image output at high quality (the most expensive aspect ratio). Request quotes add conservative prompt and reference al...",
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 32000,
+        "prompt_length": {
+          "status": "known",
+          "unit": "unicode_code_points",
+          "trim_whitespace": true
+        },
+        "min_prompt_characters": 1,
+        "quality": ["low", "medium", "high", "xhigh", "max"],
+        "complexity": {
+          "values": ["low", "medium", "high"],
+          "default": "high"
+        },
+        "output_format": ["png", "jpeg", "webp", "gif"],
+        "gif": {
+          "generation_only": false,
+          "frame_count": {
+            "min": 2,
+            "max": 16,
+            "default": 9
+          },
+          "frame_duration_ms": {
+            "min": 20,
+            "max": 2000,
+            "default": 200,
+            "step": 10
+          },
+          "size_default": "auto",
+          "frame_sheet": {
+            "layouts": {
+              "9": ["3x3"],
+              "2-8": ["4x2", "2x4"],
+              "10-12": ["4x3", "3x4", "4x4"],
+              "13-16": ["4x4"]
+            },
+            "max_edge": 3840,
+            "min_pixels": 655360,
+            "max_pixels": 8294400,
+            "max_aspect_ratio": 3,
+            "per_output": true,
+            "billed_as_one_image": true
+          }
+        },
+        "output_compression": {
+          "min": 0,
+          "max": 100,
+          "formats": ["jpeg", "webp"]
+        },
+        "background": ["auto", "opaque", "transparent"],
+        "markup": {
+          "type": "transparent_png",
+          "applies_to": "first_input_image",
+          "max_pixels": 16777216
+        },
+        "resolutions": ["1k", "2k", "4k"],
+        "aspect_ratio": [
+          "1:1",
+          "1:2",
+          "2:1",
+          "1:3",
+          "3:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ],
+        "max_images": 4,
+        "max_output_images": 4,
+        "max_input_images": 16,
+        "input_image_constraints": {
+          "max_items": 16,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          },
+          "provider": {
+            "max_total_pixels": 16777216,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight"
+          }
+        }
+      },
+      "tags": ["text-to-image", "image-edit"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/gpt-image-2.6-flare/endpoints"
+    },
+    {
+      "id": "minimax-h3/image-edit",
+      "object": "model",
+      "created": 1788652800,
+      "owned_by": "minimax",
+      "name": "MiniMax H3 Image Edit",
+      "description": "Edit images from up to nine references, preserving identity while changing scenes, outfits, or styles. Supports 1K and 2K output.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1k": 0.03,
+          "2k": 0.09,
+          "auto": 0.03
+        },
+        "included_reference_images": 1,
+        "extra_reference_image_per_output": 0.005,
+        "lora": {
+          "per_image": {
+            "1k": 0.045,
+            "2k": 0.105
+          },
+          "per_additional_reference_per_output": 0.005,
+          "included_references": 1
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["1k", "2k"],
+        "aspect_ratio": [
+          "auto",
+          "1:1",
+          "1:2",
+          "2:1",
+          "1:3",
+          "3:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ],
+        "loras": {
+          "max_items": 3,
+          "item": {
+            "path": "HTTPS URL",
+            "scale": "number"
+          },
+          "url_fields": ["lora_url_1", "lora_url_2", "lora_url_3"]
+        },
+        "max_images": 4,
+        "max_output_images": 4,
+        "max_input_images": 9,
+        "input_image_constraints": {
+          "max_items": 9,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        }
+      },
+      "tags": ["image-edit", "minimax"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/minimax-h3/image-edit/endpoints"
+    },
+    {
+      "id": "minimax-h3-image",
+      "object": "model",
+      "created": 1794355200,
+      "owned_by": "minimax",
+      "name": "MiniMax H3 Image",
+      "description": "MiniMax H3 Image generates images from text and combines and edits up to 16 reference images with text instructions. Create scenes, characters, product concepts and illustrations at 1K or 2K, choose from fifteen aspect ratios, and save o...",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "auto": 0.03,
+          "1k": 0.03,
+          "2k": 0.03
+        },
+        "per_image_with_references": 0.04,
+        "included_reference_images": 1,
+        "extra_reference_image_per_output": 0.008,
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["1k", "2k"],
+        "aspect_ratio": [
+          "auto",
+          "1:1",
+          "1:2",
+          "2:1",
+          "1:3",
+          "3:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ],
+        "max_images": 1,
+        "max_output_images": 1,
+        "max_input_images": 16,
+        "input_image_constraints": {
+          "max_items": 16,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          },
+          "provider": {
+            "min_width": 128,
+            "min_height": 128,
+            "max_width": 8192,
+            "max_height": 8192,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "provider-docs",
+            "note": "Up to 16 references; long side at most four times the short side."
+          }
+        }
+      },
+      "tags": ["text-to-image", "image-edit"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/minimax-h3-image/endpoints"
+    },
+    {
+      "id": "flux-2-turbo",
+      "object": "model",
+      "created": 1766361600,
+      "owned_by": "flux",
+      "name": "FLUX.2 [turbo]",
+      "description": "FLUX.2 [turbo] is a speed-optimized image model for real-time workflows with strong prompt adherence and clean typography. Generate from text or upload up to four reference images for fast edits and variations.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024*1024": 0.04,
+          "1280*720": 0.04,
+          "720*1280": 0.04,
+          "1536*1024": 0.04,
+          "1024*1536": 0.04
+        },
+        "per_image_with_references": 0.048,
+        "included_reference_images": 1,
+        "extra_reference_image_per_output": 0.008,
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["1024*1024", "1280*720", "720*1280", "1536*1024", "1024*1536"],
+        "max_images": 4,
+        "max_output_images": 4,
+        "max_input_images": 4,
+        "input_image_constraints": {
+          "max_items": 4,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        }
+      },
+      "tags": ["text-to-image", "image-edit"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/flux-2-turbo/endpoints"
+    },
+    {
+      "id": "flux-2-flash-image-to-image",
+      "object": "model",
+      "created": 1766361600,
+      "owned_by": "flux",
+      "name": "FLUX.2 [flash] Edit",
+      "description": "FLUX.2 [flash] Edit delivers prompt-based image editing for fast style shifts, background changes, and targeted retouching while keeping composition stable.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "auto": 0.0221
+        },
+        "per_processed_megapixel_with_references": 0.005,
+        "megapixel_pixels": 1048576,
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["auto"],
+        "max_images": 4,
+        "max_output_images": 4,
+        "max_input_images": 4,
+        "input_image_constraints": {
+          "max_items": 4,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        }
+      },
+      "tags": ["image-edit"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/flux-2-flash-image-to-image/endpoints"
+    },
+    {
+      "id": "qwen-image-2.1/edit",
+      "object": "model",
+      "created": 1789948800,
+      "owned_by": "qwen",
+      "name": "Qwen Image 2.1 Edit",
+      "description": "Edit from up to ten reference images with natural-language instructions, strong subject preservation, flexible framing, and native output up to 2K.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1k": 0.03,
+          "1.5k": 0.06,
+          "2k": 0.09,
+          "auto": 0.03
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["1k", "1.5k", "2k"],
+        "aspect_ratio": [
+          "auto",
+          "1:1",
+          "1:2",
+          "2:1",
+          "1:3",
+          "3:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ],
+        "max_images": 4,
+        "max_output_images": 4,
+        "max_input_images": 10,
+        "input_image_constraints": {
+          "max_items": 10,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        }
+      },
+      "tags": ["image-edit", "qwen"],
+      "category": "Featured",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/qwen-image-2.1/edit/endpoints"
+    },
+    {
+      "id": "qwen-edit-uncensored",
+      "object": "model",
+      "created": 1792800000,
+      "owned_by": "qwen",
+      "name": "Qwen Edit Uncensored",
+      "description": "Uncensored Qwen image editing. Edit an image or combine up to three references with a text instruction. Supports native 1K output, flexible aspect ratios, and PNG, JPEG or WebP format. Requires an input image; edit prompts can contain up...",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1k": 0.04,
+          "auto": 0.04
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": true
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 1500,
+        "prompt_length": {
+          "status": "known",
+          "unit": "unicode_code_points",
+          "trim_whitespace": true
+        },
+        "resolutions": ["1k"],
+        "aspect_ratio": ["auto", "1:1", "3:2", "16:9", "21:9", "9:16", "2:3", "3:4", "4:5"],
+        "max_images": 4,
+        "max_output_images": 4,
+        "max_input_images": 3,
+        "input_image_constraints": {
+          "max_items": 3,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          },
+          "provider": {
+            "min_width": 256,
+            "min_height": 256,
+            "max_total_pixels": 33177600,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "provider-docs"
+          }
+        }
+      },
+      "tags": ["image-edit", "qwen", "nsfw"],
+      "category": "Featured",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/qwen-edit-uncensored/endpoints"
+    },
+    {
+      "id": "qwen-image-3-uncensored",
+      "object": "model",
+      "created": 1792800000,
+      "owned_by": "qwen",
+      "name": "Qwen Image 3 Uncensored",
+      "description": "Uncensored Qwen Image 3 text-to-image. Create images from prompts up to 10,000 characters, with native 1K or 2K output, eight aspect ratios, and PNG, JPEG or WebP format. $0.04 per image at either resolution.",
+      "architecture": {
+        "modality": "text->image",
+        "input_modalities": ["text"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1k": 0.04,
+          "2k": 0.04,
+          "auto": 0.04
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": false,
+        "inpainting": false,
+        "nsfw": true
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 10000,
+        "prompt_length": {
+          "status": "known",
+          "unit": "unicode_code_points",
+          "trim_whitespace": true
+        },
+        "resolutions": ["1k", "2k"],
+        "aspect_ratio": ["1:1", "3:2", "16:9", "21:9", "9:16", "2:3", "3:4", "4:5"],
+        "max_images": 4,
+        "max_output_images": 4
+      },
+      "tags": ["text-to-image", "qwen", "nsfw"],
+      "category": "Featured",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/qwen-image-3-uncensored/endpoints"
+    },
+    {
+      "id": "seedream-v4.5",
+      "object": "model",
+      "created": 1764720000,
+      "owned_by": "doubao",
+      "name": "Seedream 4.5",
+      "description": "Seedream 4.5 produces high-quality images with sizes up to 4096x4096. Minimum total pixels: 3,686,400 (e.g., 1920x1920 or 1664x2496). Max input image size: 10MB.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1920x1920": 0.04,
+          "2048x2048": 0.04,
+          "2496x1664": 0.04,
+          "1664x2496": 0.04,
+          "3072x2048": 0.04,
+          "2048x3072": 0.04,
+          "3072x2304": 0.04,
+          "2304x3072": 0.04,
+          "4096x2304": 0.04,
+          "2304x4096": 0.04,
+          "4096x4096": 0.04,
+          "auto": 0.04
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": true
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": [
+          "1920x1920",
+          "2048x2048",
+          "2496x1664",
+          "1664x2496",
+          "3072x2048",
+          "2048x3072",
+          "3072x2304",
+          "2304x3072",
+          "4096x2304",
+          "2304x4096",
+          "4096x4096"
+        ],
+        "max_images": 4,
+        "max_output_images": 4,
+        "max_input_images": 10,
+        "input_image_constraints": {
+          "max_items": 10,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          },
+          "provider": {
+            "max_bytes": 10485760,
+            "source": "provider-docs",
+            "note": "Provider model metadata states max input image size: 10MB."
+          }
+        }
+      },
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/seedream-v4.5/endpoints"
+    },
+    {
+      "id": "nano-banana-2",
+      "object": "model",
+      "created": 1772064000,
+      "owned_by": "gemini",
+      "name": "Nano Banana 2",
+      "description": "Google Nano Banana 2 (Gemini 3.1 Flash Image) for fast text-to-image and image edits in one model, with up to 4K output and flexible aspect ratios.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1k": 0.08,
+          "2k": 0.12,
+          "4k": 0.16
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["1k", "2k", "4k"],
+        "aspect_ratio": [
+          "auto",
+          "1:1",
+          "3:2",
+          "2:3",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "21:9"
+        ],
+        "max_images": 4,
+        "max_output_images": 4,
+        "max_input_images": 14,
+        "input_image_constraints": {
+          "max_items": 14,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        }
+      },
+      "tags": ["text-to-image", "image-edit", "4k"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/nano-banana-2/endpoints"
+    },
+    {
+      "id": "ideogram/v4/fast",
+      "object": "model",
+      "created": 1783296000,
+      "owned_by": "ideogram",
+      "name": "Ideogram V4 Fast",
+      "description": "Ideogram V4 Fast is an accelerated Ideogram V4 endpoint for high-quality text-to-image generation with selectable Turbo, Balanced, and Quality rendering speeds.",
+      "architecture": {
+        "modality": "text->image",
+        "input_modalities": ["text"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.010499,
+          "1536x1536": 0.023625,
+          "2048x2048": 0.042,
+          "2048x1152": 0.023625,
+          "1152x2048": 0.023625,
+          "1536x1024": 0.015751,
+          "1024x1536": 0.015751,
+          "auto": 0.010499
+        },
+        "by_rendering_speed": {
+          "TURBO": {
+            "1024x1024": 0.00525,
+            "1536x1536": 0.011813,
+            "2048x2048": 0.021,
+            "2048x1152": 0.011813,
+            "1152x2048": 0.011813,
+            "1536x1024": 0.007874,
+            "1024x1536": 0.007874,
+            "auto": 0.00525
+          },
+          "BALANCED": {
+            "1024x1024": 0.010499,
+            "1536x1536": 0.023625,
+            "2048x2048": 0.042,
+            "2048x1152": 0.023625,
+            "1152x2048": 0.023625,
+            "1536x1024": 0.015751,
+            "1024x1536": 0.015751,
+            "auto": 0.010499
+          },
+          "QUALITY": {
+            "1024x1024": 0.0175,
+            "1536x1536": 0.039375,
+            "2048x2048": 0.069999,
+            "2048x1152": 0.039375,
+            "1152x2048": 0.039375,
+            "1536x1024": 0.02625,
+            "1024x1536": 0.02625,
+            "auto": 0.0175
+          }
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": false,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": [
+          "1024x1024",
+          "1536x1536",
+          "2048x2048",
+          "2048x1152",
+          "1152x2048",
+          "1536x1024",
+          "1024x1536"
+        ],
+        "max_images": 4,
+        "max_output_images": 4,
+        "rendering_speed": ["TURBO", "BALANCED", "QUALITY"]
+      },
+      "tags": ["text-to-image", "typography", "design", "ideogram", "fal"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/ideogram/v4/fast/endpoints"
+    },
+    {
+      "id": "ideogram-v3-generate-transparent",
+      "object": "model",
+      "created": 1775606400,
+      "owned_by": "ideogram",
+      "name": "Ideogram V3 Generate Transparent",
+      "description": "Ideogram V3 transparent-background generation. Best for logos, stickers, overlays, product cutouts, and other assets that need a clean alpha channel directly from the prompt.",
+      "architecture": {
+        "modality": "text->image",
+        "input_modalities": ["text"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1:1": 0.06,
+          "16:9": 0.06,
+          "9:16": 0.06,
+          "4:3": 0.06,
+          "3:4": 0.06,
+          "3:2": 0.06,
+          "2:3": 0.06,
+          "auto": 0.06
+        },
+        "by_rendering_speed": {
+          "flash": {
+            "1:1": 0.03,
+            "16:9": 0.03,
+            "9:16": 0.03,
+            "4:3": 0.03,
+            "3:4": 0.03,
+            "3:2": 0.03,
+            "2:3": 0.03,
+            "auto": 0.03
+          },
+          "turbo": {
+            "1:1": 0.03,
+            "16:9": 0.03,
+            "9:16": 0.03,
+            "4:3": 0.03,
+            "3:4": 0.03,
+            "3:2": 0.03,
+            "2:3": 0.03,
+            "auto": 0.03
+          },
+          "balanced": {
+            "1:1": 0.06,
+            "16:9": 0.06,
+            "9:16": 0.06,
+            "4:3": 0.06,
+            "3:4": 0.06,
+            "3:2": 0.06,
+            "2:3": 0.06,
+            "auto": 0.06
+          },
+          "quality": {
+            "1:1": 0.09,
+            "16:9": 0.09,
+            "9:16": 0.09,
+            "4:3": 0.09,
+            "3:4": 0.09,
+            "3:2": 0.09,
+            "2:3": 0.09,
+            "auto": 0.09
+          }
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": false,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"],
+        "max_images": 1,
+        "max_output_images": 1,
+        "rendering_speed": ["flash", "turbo", "balanced", "quality"]
+      },
+      "tags": ["text-to-image", "transparent-background", "ideogram"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/ideogram-v3-generate-transparent/endpoints"
+    },
+    {
+      "id": "topaz-image-upscale",
+      "object": "model",
+      "created": 1793577600,
+      "owned_by": "topaz",
+      "name": "Topaz Image Upscale",
+      "description": "Topaz Image Upscale enlarges one image with precision, generative, or creative algorithms. Choose Standard, High Fidelity, Low Resolution, CGI, Text Refine, Wonder, Recover, Standard MAX, Redefine, Detail, or Bloom variants. Use 1–4× sca...",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {},
+        "starting_at": 0.08,
+        "billing": "started_megapixel_blocks",
+        "megapixel_pixels": 1000000,
+        "area_basis": "output",
+        "tariffs": [
+          {
+            "algorithm": "Standard V2",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 24
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 24
+            }
+          },
+          {
+            "algorithm": "High Fidelity V2",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 24
+            }
+          },
+          {
+            "algorithm": "High Fidelity V3",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 24
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 24
+            }
+          },
+          {
+            "algorithm": "Low Resolution V2",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 24
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 24
+            }
+          },
+          {
+            "algorithm": "CGI",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 24
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 24
+            }
+          },
+          {
+            "algorithm": "Text Refine",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 24
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 24
+            }
+          },
+          {
+            "algorithm": "Bloom 2",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 2
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 2
+            }
+          },
+          {
+            "algorithm": "Bloom",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 2
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 2
+            }
+          },
+          {
+            "algorithm": "Bloom Realism",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 2
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 2
+            }
+          },
+          {
+            "algorithm": "Wonder 4",
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 8
+            }
+          },
+          {
+            "algorithm": "Wonder 3.5",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 8
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 8
+            }
+          },
+          {
+            "algorithm": "Wonder 3",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 8
+            }
+          },
+          {
+            "algorithm": "Wonder 2",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 4
+            }
+          },
+          {
+            "algorithm": "Wonder",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 4
+            }
+          },
+          {
+            "algorithm": "Recover 3",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 4
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 4
+            }
+          },
+          {
+            "algorithm": "Standard MAX",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 4
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 4
+            }
+          },
+          {
+            "algorithm": "Redefine",
+            "scale": {
+              "usd_per_started_block": 0.08,
+              "megapixels_per_block": 4
+            },
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 4
+            }
+          },
+          {
+            "algorithm": "Detail",
+            "target": {
+              "usd_per_started_block": 0.1,
+              "megapixels_per_block": 24
+            }
+          }
+        ],
+        "target_megapixels": {
+          "2k": 4.194304,
+          "4k": 16.777216,
+          "8k": 67.108864
+        },
+        "target_integer_scale_tariff": "Targets exactly matching an integer 1–4× scale use the scale tariff where that algorithm supports scale mode.",
+        "quote_endpoint": "/api/estimate-image-cost",
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 1024,
+        "prompt_length": {
+          "status": "known",
+          "unit": "utf16_code_units",
+          "trim_whitespace": true,
+          "notes": "Optional; supported only by Bloom algorithms in target mode."
+        },
+        "topaz_model": [
+          "Standard V2",
+          "High Fidelity V2",
+          "High Fidelity V3",
+          "Low Resolution V2",
+          "CGI",
+          "Text Refine",
+          "Bloom 2",
+          "Bloom",
+          "Bloom Realism",
+          "Wonder 4",
+          "Wonder 3.5",
+          "Wonder 3",
+          "Wonder 2",
+          "Wonder",
+          "Recover 3",
+          "Standard MAX",
+          "Redefine",
+          "Detail"
+        ],
+        "output_format": ["jpeg", "png"],
+        "upscale_factor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "default": 2,
+          "applies_to": "scale"
+        },
+        "target_enlargement_per_edge": {
+          "minimum": 1,
+          "maximum": 6
+        },
+        "target_only_algorithms": ["Wonder 4", "Detail"],
+        "exact_factor_target_algorithms": ["High Fidelity V2", "Wonder 3", "Wonder 2", "Wonder"],
+        "bloom_creativity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9,
+          "default": 3,
+          "applies_to": ["Bloom 2", "Bloom", "Bloom Realism"]
+        },
+        "optional_prompt": {
+          "max_characters": 1024,
+          "applies_to": "Bloom algorithms in target mode"
+        },
+        "max_output_pixels": 100000000,
+        "quote_source_dimensions": ["topaz_input_width", "topaz_input_height"],
+        "resolutions": ["scale", "2k", "4k", "8k"],
+        "max_images": 1,
+        "max_output_images": 1,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          },
+          "provider": {
+            "min_width": 64,
+            "min_height": 64,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_total_pixels": 40000000,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "One still image, up to 40 MP input and 100 MP output."
+          }
+        },
+        "fixed_image_count": 1
+      },
+      "tags": ["image-to-image", "upscale", "topaz"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/topaz-image-upscale/endpoints"
+    },
+    {
+      "id": "bria/upscale-exact",
+      "object": "model",
+      "created": 1796342400,
+      "owned_by": "bria",
+      "name": "Bria Upscale Exact",
+      "description": "Bria Upscale Exact enlarges one image by any factor from 1× to 4×, rebuilding fine detail while staying faithful to the original rather than inventing new content. It suits low-resolution and compressed photos, product shots and thumbnai...",
+      "architecture": {
+        "modality": "image->image",
+        "input_modalities": ["image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {},
+        "starting_at": 0.08,
+        "billing": "output_megapixel_bands",
+        "area_basis": "output",
+        "megapixel_pixels": 1000000,
+        "bands": [
+          {
+            "max_output_megapixels": 24,
+            "usd_per_image": 0.08
+          },
+          {
+            "max_output_megapixels": 48,
+            "usd_per_image": 0.16
+          },
+          {
+            "max_output_megapixels": 72,
+            "usd_per_image": 0.24
+          }
+        ],
+        "max_output_megapixels": 72,
+        "min_input_side": 256,
+        "max_input_megapixels": 16.8,
+        "upscale_factor": {
+          "minimum": 1,
+          "maximum": 4,
+          "max_decimals": 2
+        },
+        "quote_endpoint": "/api/estimate-image-cost",
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "not_applicable",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["scale"],
+        "max_images": 1,
+        "max_output_images": 1,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          },
+          "provider": {
+            "min_width": 256,
+            "min_height": 256,
+            "max_total_pixels": 16777216,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "provider-docs",
+            "note": "One still image, each side at least 256 px and up to 16.8 MP; the upscaled output is at most 72 MP."
+          }
+        },
+        "fixed_image_count": 1
+      },
+      "tags": ["image-to-image", "upscale"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/bria/upscale-exact/endpoints"
+    },
+    {
+      "id": "flux-lora/inpainting",
+      "object": "model",
+      "created": 1704067200,
+      "owned_by": "flux",
+      "name": "Flux LoRA Inpainting",
+      "description": "FLUX.1 [dev] inpainting model with LoRA support. Requires an image and mask for selective editing and improvements. Warning: results are often not great.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.0595,
+          "1024x768": 0.0459,
+          "1024x576": 0.034,
+          "768x1024": 0.0459,
+          "576x1024": 0.034,
+          "1344x640": 0.0527,
+          "640x1344": 0.0527,
+          "1536x512": 0.0476,
+          "512x1536": 0.0476
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": true,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": [
+          "1024x1024",
+          "1024x768",
+          "1024x576",
+          "768x1024",
+          "576x1024",
+          "1344x640",
+          "640x1344",
+          "1536x512",
+          "512x1536"
+        ],
+        "max_images": 1,
+        "max_output_images": 1
+      },
+      "tags": ["inpaint", "inpainting", "image-edit"],
+      "category": "More",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/flux-lora/inpainting/endpoints"
+    },
+    {
+      "id": "hassaku-hentai",
+      "object": "model",
+      "created": 1704067200,
+      "owned_by": "moxie1776",
+      "name": "Moxie Diffusion XL",
+      "description": "Moxie Diffusion XL - NSFW model specialized in adult content. CivitAI model 260460@443743.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.0051,
+          "1920x1088": 0.0051,
+          "1088x1920": 0.0051,
+          "768x1024": 0.0051,
+          "1024x768": 0.0051,
+          "1408x1024": 0.0051,
+          "1024x1408": 0.0051,
+          "512x512": 0.0034,
+          "2048x2048": 0.0068,
+          "768x768": 0.00425,
+          "896x896": 0.0051,
+          "1152x1152": 0.0051,
+          "1280x1280": 0.0051,
+          "1536x1536": 0.00595
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": true
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 3000,
+        "prompt_length": {
+          "status": "known",
+          "unit": "utf16_code_units",
+          "trim_whitespace": true
+        },
+        "resolutions": [
+          "1024x1024",
+          "1920x1088",
+          "1088x1920",
+          "768x1024",
+          "1024x768",
+          "1408x1024",
+          "1024x1408",
+          "512x512",
+          "2048x2048"
+        ],
+        "max_images": 20,
+        "max_output_images": 20,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        }
+      },
+      "category": "More",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/hassaku-hentai/endpoints"
+    },
+    {
+      "id": "nsfw-gen-illustrious",
+      "object": "model",
+      "created": 1704067200,
+      "owned_by": "cagliostrolab",
+      "name": "Animagine XL 4.0",
+      "description": "Animagine XL 4.0 - High-quality anime generation model with NSFW capabilities. CivitAI model 1188071@1408658.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.0051,
+          "1920x1088": 0.0051,
+          "1088x1920": 0.0051,
+          "768x1024": 0.0051,
+          "1024x768": 0.0051,
+          "1408x1024": 0.0051,
+          "1024x1408": 0.0051,
+          "512x512": 0.0034,
+          "2048x2048": 0.0068,
+          "768x768": 0.00425,
+          "896x896": 0.0051,
+          "1152x1152": 0.0051,
+          "1280x1280": 0.0051,
+          "1536x1536": 0.00595
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": true
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 3000,
+        "prompt_length": {
+          "status": "known",
+          "unit": "utf16_code_units",
+          "trim_whitespace": true
+        },
+        "resolutions": [
+          "1024x1024",
+          "1920x1088",
+          "1088x1920",
+          "768x1024",
+          "1024x768",
+          "1408x1024",
+          "1024x1408",
+          "512x512",
+          "2048x2048"
+        ],
+        "max_images": 20,
+        "max_output_images": 20,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        }
+      },
+      "category": "More",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/nsfw-gen-illustrious/endpoints"
+    },
+    {
+      "id": "aniflatmix-anime-sfwnsfw",
+      "object": "model",
+      "created": 1704067200,
+      "owned_by": "sg_161222",
+      "name": "RealVisXL V4.0 Lightning",
+      "description": "RealVisXL V4.0 Lightning - Fast high-quality realistic model. CivitAI model 139562@361593.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.0051,
+          "1920x1088": 0.0051,
+          "1088x1920": 0.0051,
+          "768x1024": 0.0051,
+          "1024x768": 0.0051,
+          "1408x1024": 0.0051,
+          "1024x1408": 0.0051,
+          "512x512": 0.0034,
+          "2048x2048": 0.0068,
+          "768x768": 0.00425,
+          "896x896": 0.0051,
+          "1152x1152": 0.0051,
+          "1280x1280": 0.0051,
+          "1536x1536": 0.00595
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": true
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 3000,
+        "prompt_length": {
+          "status": "known",
+          "unit": "utf16_code_units",
+          "trim_whitespace": true
+        },
+        "resolutions": [
+          "1024x1024",
+          "1920x1088",
+          "1088x1920",
+          "768x1024",
+          "1024x768",
+          "1408x1024",
+          "1024x1408",
+          "512x512",
+          "2048x2048"
+        ],
+        "max_images": 20,
+        "max_output_images": 20,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        }
+      },
+      "category": "More",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/aniflatmix-anime-sfwnsfw/endpoints"
+    },
+    {
+      "id": "cyberrealistic-pony-v9",
+      "object": "model",
+      "created": 1704067200,
+      "owned_by": "cyberdelia",
+      "name": "CyberRealistic Pony v9.0",
+      "description": "Cyberpunk-themed realistic model with Pony aesthetics. CivitAI model 443821@1691220.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.0051,
+          "1920x1088": 0.0051,
+          "1088x1920": 0.0051,
+          "768x1024": 0.0051,
+          "1024x768": 0.0051,
+          "1408x1024": 0.0051,
+          "1024x1408": 0.0051,
+          "512x512": 0.0034,
+          "2048x2048": 0.0068,
+          "768x768": 0.00425,
+          "896x896": 0.0051,
+          "1152x1152": 0.0051,
+          "1280x1280": 0.0051,
+          "1536x1536": 0.00595
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": true
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 3000,
+        "prompt_length": {
+          "status": "known",
+          "unit": "utf16_code_units",
+          "trim_whitespace": true
+        },
+        "resolutions": [
+          "1024x1024",
+          "1920x1088",
+          "1088x1920",
+          "768x1024",
+          "1024x768",
+          "1408x1024",
+          "1024x1408",
+          "512x512",
+          "2048x2048"
+        ],
+        "max_images": 20,
+        "max_output_images": 20,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        }
+      },
+      "category": "More",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/cyberrealistic-pony-v9/endpoints"
+    },
+    {
+      "id": "recraft-ai/recraft-v4.1/text-to-image",
+      "object": "model",
+      "created": 1778716800,
+      "owned_by": "recraft",
+      "name": "Recraft V4.1",
+      "description": "Recraft V4.1 creates polished raster images with strong prompt control, composition, and typography for design workflows.",
+      "architecture": {
+        "modality": "text->image",
+        "input_modalities": ["text"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.04,
+          "1024x768": 0.04,
+          "1024x576": 0.04,
+          "768x1024": 0.04,
+          "576x1024": 0.04
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": false,
+        "inpainting": false,
+        "nsfw": true
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 10000,
+        "prompt_length": {
+          "status": "known",
+          "unit": "unicode_code_points",
+          "trim_whitespace": true
+        },
+        "resolutions": ["1024x1024", "1024x768", "1024x576", "768x1024", "576x1024"],
+        "max_images": 8,
+        "max_output_images": 8
+      },
+      "tags": ["text-to-image", "recraft", "typography", "design", "nsfw"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/recraft-ai/recraft-v4.1/text-to-image/endpoints"
+    },
+    {
+      "id": "z-image-turbo-image-to-image",
+      "object": "model",
+      "created": 1766448000,
+      "owned_by": "alibaba",
+      "name": "Z Image Turbo Image-to-Image",
+      "description": "Z Image Turbo Image-to-Image transforms a reference image with a controllable strength slider, from subtle enhancements to full reimagination.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "256*256": 0.0085,
+          "512*512": 0.0085,
+          "768*768": 0.0085,
+          "1024*1024": 0.0085,
+          "1280*720": 0.0085,
+          "720*1280": 0.0085,
+          "1536*1024": 0.0085,
+          "1024*1536": 0.0085,
+          "1536*1536": 0.0085
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 1200,
+        "prompt_length": {
+          "status": "known",
+          "unit": "unicode_code_points",
+          "trim_whitespace": true
+        },
+        "resolutions": [
+          "256*256",
+          "512*512",
+          "768*768",
+          "1024*1024",
+          "1280*720",
+          "720*1280",
+          "1536*1024",
+          "1024*1536",
+          "1536*1536"
+        ],
+        "max_images": 1,
+        "max_output_images": 1
+      },
+      "tags": ["image-edit"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/z-image-turbo-image-to-image/endpoints"
+    },
+    {
+      "id": "flux-kontext",
+      "object": "model",
+      "created": 1748476800,
+      "owned_by": "flux",
+      "name": "Flux Kontext",
+      "description": "Frontier image generation model with both text-to-image and image-to-image capabilities. Understands context and makes editing easy.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1344x640": 0.04,
+          "1024x576": 0.04,
+          "1024x768": 0.04,
+          "1536x1024": 0.04,
+          "1024x1024": 0.04,
+          "1024x1536": 0.04,
+          "768x1024": 0.04,
+          "576x1024": 0.04,
+          "640x1344": 0.04,
+          "auto": 0.04
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": [
+          "auto",
+          "1344x640",
+          "1024x576",
+          "1024x768",
+          "1536x1024",
+          "1024x1024",
+          "1024x1536",
+          "768x1024",
+          "576x1024",
+          "640x1344"
+        ],
+        "max_images": 4,
+        "max_output_images": 4
+      },
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/flux-kontext/endpoints"
+    },
+    {
+      "id": "moss-image",
+      "object": "model",
+      "created": 1792368000,
+      "owned_by": "openmoss",
+      "name": "MOSS Image",
+      "description": "MOSS Image by OpenMOSS generates images from natural-language prompts, tag sequences, or serialized JSON layouts, with Chinese and English text rendering and control over text placement and object arrangement. Create 1–4 images per reque...",
+      "architecture": {
+        "modality": "text->image",
+        "input_modalities": ["text"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.052429,
+          "512x512": 0.013107,
+          "1536x1024": 0.078643,
+          "1024x1536": 0.078643,
+          "1920x1072": 0.102912,
+          "2048x2048": 0.209715
+        },
+        "per_megapixel": 0.05,
+        "megapixel_pixels": 1000000,
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": false,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 16384,
+        "prompt_length": {
+          "status": "known",
+          "unit": "unicode_code_points",
+          "trim_whitespace": true
+        },
+        "min_prompt_characters": 1,
+        "output_format": ["jpeg", "png", "webp"],
+        "image_size": {
+          "min_width": 512,
+          "max_width": 2048,
+          "min_height": 512,
+          "max_height": 2048,
+          "multiple_of": 16,
+          "rounding": "floor",
+          "default": "square_hd"
+        },
+        "num_inference_steps": {
+          "min": 1,
+          "max": 100,
+          "default": 50
+        },
+        "guidance_scale": {
+          "min": 0,
+          "max": 10,
+          "default": 3
+        },
+        "enable_prompt_expansion": {
+          "default": true
+        },
+        "negative_prompt": true,
+        "seed": true,
+        "resolutions": ["1024x1024", "512x512", "1536x1024", "1024x1536", "1920x1072", "2048x2048"],
+        "max_images": 4,
+        "max_output_images": 4
+      },
+      "tags": ["text-to-image"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/moss-image/endpoints"
+    },
+    {
+      "id": "kitani/morgana-v1.2",
+      "object": "model",
+      "created": 1793404800,
+      "owned_by": "kitani",
+      "name": "Morgana v1.2",
+      "description": "Generate one 1024×1024 PNG from a text prompt. Choose low (10 steps), medium (20 steps, default), or high (32 steps) quality, and optionally set a seed. Text-to-image only.",
+      "architecture": {
+        "modality": "text->image",
+        "input_modalities": ["text"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024x1024": 0.01
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": false,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": 4000,
+        "prompt_length": {
+          "status": "known",
+          "unit": "unicode_code_points",
+          "trim_whitespace": true
+        },
+        "min_prompt_characters": 1,
+        "quality": {
+          "values": ["low", "medium", "high"],
+          "default": "medium",
+          "steps": {
+            "low": 10,
+            "medium": 20,
+            "high": 32
+          }
+        },
+        "seed": {
+          "type": "integer",
+          "min": 0,
+          "max": 2147483647,
+          "default": -1
+        },
+        "output_format": ["png"],
+        "negative_prompt": false,
+        "resolutions": ["1024x1024"],
+        "max_images": 1,
+        "max_output_images": 1
+      },
+      "tags": ["text-to-image", "photorealistic"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/kitani/morgana-v1.2/endpoints"
+    },
+    {
+      "id": "minimax-h3/text-to-image",
+      "object": "model",
+      "created": 1788652800,
+      "owned_by": "minimax",
+      "name": "MiniMax H3 Image",
+      "description": "Generate photorealistic and cinematic images from text at 1K or 2K resolution, with fifteen aspect ratios.",
+      "architecture": {
+        "modality": "text->image",
+        "input_modalities": ["text"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1k": 0.02,
+          "2k": 0.06,
+          "auto": 0.02
+        },
+        "lora": {
+          "per_image": {
+            "1k": 0.035,
+            "2k": 0.075
+          }
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": false,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["1k", "2k"],
+        "aspect_ratio": [
+          "1:1",
+          "1:2",
+          "2:1",
+          "1:3",
+          "3:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ],
+        "loras": {
+          "max_items": 3,
+          "item": {
+            "path": "HTTPS URL",
+            "scale": "number"
+          },
+          "url_fields": ["lora_url_1", "lora_url_2", "lora_url_3"]
+        },
+        "max_images": 4,
+        "max_output_images": 4
+      },
+      "tags": ["text-to-image", "minimax"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/minimax-h3/text-to-image/endpoints"
+    },
+    {
+      "id": "bytedance/seedream-v5.0-pro/edit",
+      "object": "model",
+      "created": 1783468800,
+      "owned_by": "doubao",
+      "name": "Seedream 5.0 Pro Edit",
+      "description": "ByteDance Seedream 5.0 Pro image editing with reference images.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1:1": 0.09,
+          "16:9": 0.09,
+          "9:16": 0.09,
+          "3:2": 0.09,
+          "2:3": 0.09,
+          "4:3": 0.09,
+          "3:4": 0.09,
+          "1k": 0.045,
+          "2k": 0.09,
+          "auto": 0.09
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": true
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["1:1", "16:9", "9:16", "3:2", "2:3", "4:3", "3:4", "1k", "2k"],
+        "max_images": 4,
+        "max_output_images": 4,
+        "max_input_images": 10,
+        "input_image_constraints": {
+          "max_items": 10,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          },
+          "provider": {
+            "max_bytes": 10485760,
+            "source": "provider-docs",
+            "note": "Provider model metadata states max input image size: 10MB."
+          }
+        }
+      },
+      "tags": ["image-edit", "nsfw"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/bytedance/seedream-v5.0-pro/edit/endpoints"
+    },
+    {
+      "id": "bria/rmbg-3",
+      "object": "model",
+      "created": 1794873600,
+      "owned_by": "bria",
+      "name": "BRIA RMBG-3.0",
+      "description": "Remove the background from one image and return a transparent PNG at the original dimensions. Built on Fibo 2.0 and trained on licensed data, BRIA RMBG-3.0 is designed to preserve product text, logos, fine hair and openwork details. Tran...",
+      "architecture": {
+        "modality": "image->image",
+        "input_modalities": ["image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "auto": 0.018
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "not_applicable",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": ["auto"],
+        "max_images": 1,
+        "max_output_images": 1,
+        "max_input_images": 1,
+        "input_image_constraints": {
+          "max_items": 1,
+          "route": {
+            "min_width": 8,
+            "min_height": 8,
+            "max_width": 16384,
+            "max_height": 16384,
+            "max_bytes": 31457280,
+            "formats": ["png", "jpeg", "webp"],
+            "source": "route-preflight",
+            "note": "NanoGPT route-level validation before provider submission."
+          }
+        },
+        "fixed_image_count": 1
+      },
+      "tags": ["background-removal", "image-to-image", "utility"],
+      "category": "image",
+      "supports_streaming": false,
+      "endpoints": "/api/v1/images/models/bria/rmbg-3/endpoints"
+    },
+    {
+      "id": "minimax-image-01",
+      "object": "model",
+      "created": 1768953600,
+      "owned_by": "minimax",
+      "name": "MiniMax Image-01",
+      "description": "MiniMax Image-01 generates high-quality images from text or edits an uploaded image with a prompt. Supports flexible sizes, prompt optimization, seeded reproducibility, and batch generation.",
+      "architecture": {
+        "modality": "text+image->image",
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["image"]
+      },
+      "pricing": {
+        "per_image": {
+          "1024*1024": 0.005,
+          "1280*720": 0.005,
+          "1152*864": 0.005,
+          "1248*832": 0.005,
+          "832*1248": 0.005,
+          "864*1152": 0.005,
+          "720*1280": 0.005,
+          "1344*576": 0.005,
+          "auto": 0.005
+        },
+        "currency": "USD"
+      },
+      "capabilities": {
+        "image_generation": true,
+        "image_to_image": true,
+        "inpainting": false,
+        "nsfw": false
+      },
+      "supported_parameters": {
+        "max_prompt_characters": null,
+        "prompt_length": {
+          "status": "unknown",
+          "unit": null,
+          "trim_whitespace": null
+        },
+        "resolutions": [
+          "1024*1024",
+          "1280*720",
+          "1152*864",
+          "1248*832",
+          "832*1248",
+          "864*1152",
+          "720*1280",
+          "1344*576",
+          "auto"
+        ],
+        "max_images": 9,
+        "max_output_images": 9
+      },
+      "tags": ["text-to-image", "image-edit", "minimax"],
+      "category": "image"
+    }
+  ],
+  "meta": {
+    "count": 273,
+    "generated_at": "2026-12-05T17:36:17.255Z"
+  }
+}

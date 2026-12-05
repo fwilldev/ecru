@@ -1,0 +1,8 @@
+{
+  "model": "video:pruna-ai/p-video/image-to-video",
+  "input": {
+    "duration": 1,
+    "resolution": "720p",
+    "imageDataUrl": "{{asset:START_ASSET}}"
+  }
+}

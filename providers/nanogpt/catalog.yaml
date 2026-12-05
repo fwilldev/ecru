@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# The models come from catalog.ts (bundled); this file only declares the free price quotes.
+# Both answer without a key and count reference images (docs/providers/nanogpt.md › Prices).
+quote:
+  - match: "video:*"
+    strip_prefix: "video:"
+    url: https://api.nano-gpt.com/api/estimate-video-cost
+    # The video quote reads the parameters from `settings` (flat fields are ignored: tested 2026-12-05).
+    body: { model: "{{model}}", settings: "{{input}}" }
+    price: /cost
+  - url: https://api.nano-gpt.com/api/estimate-image-cost
+    body: { $merge: "{{input}}", model: "{{model}}", nImages: 1 }
+    price: /cost

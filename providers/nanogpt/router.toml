@@ -1,0 +1,74 @@
+key = "nanogpt"
+name = "NanoGPT"
+catalog = []
+docs = "https://docs.nano-gpt.com/api-reference/image-generation"
+model_hint = "Image models: the id from GET https://api.nano-gpt.com/api/v1/image-models (e.g. `hidream`, `qwen-image`); `input` = `prompt`, optional `size` (one of the model's `supported_parameters.resolutions`), model-specific fields such as `aspect_ratio`, `quality`, `seed`, and references as `imageDataUrl` (one) or `imageDataUrls` (several). Video models: `video:` + the id from GET /api/v1/video-models (e.g. `video:wan-25`); `input` = `prompt` plus the model's `supported_parameters.parameters` (e.g. `duration`, `resolution`, `aspect_ratio`), start frame `imageDataUrl`, end frame `lastImageDataUrl`, source video `videoDataUrl`."
+base_url = "https://api.nano-gpt.com"
+cost_unit = "USD"
+notes = """
+Ecru spec for router v0.1.0 (docs/providers/nanogpt.md). Images are synchronous:
+POST /api/v1/images/generations (OpenAI-compatible) returns `data[]` with
+`b64_json` (default) or a signed `url` (24 h), plus `cost` and
+`remainingBalance` in USD. Videos (`video:` prefix) are asynchronous:
+POST /api/generate-video -> 202 {runId, status: pending, cost (pre-charge)}
+-> GET /api/video/status?requestId=<runId>. The docs show two status shapes
+(`data.status` COMPLETED/FAILED with `data.output.video.url`, and a flat
+`status`/`videoUrl`), so [poll] has no status pointer: the job finishes when a
+video URL appears in either place and fails when an error appears. Video URLs
+are signed for 24 h and need no key; NanoGPT deletes stored files after about
+a day. References: NanoGPT takes base64 data URLs in the request itself, so
+[upload] is `data_uri` (routes check 30 MB per image; the OpenAI-compatible
+image route asks for <= 4 MB). Free price quotes: POST /api/estimate-image-cost
+and /api/estimate-video-cost (Ecru's catalog.yaml).
+"""
+
+[example]
+model = "hidream"
+input = { prompt = "a red paper lantern on a wooden table, soft window light", size = "1024x1024" }
+
+[auth]
+type = "header"
+name = "x-api-key"
+env = ["NANOGPT_API_KEY"]
+
+[auth_check]
+url = "/api/v1/usage?group_by=day"
+
+[errors]
+message = ["/error/message", "/message", "/error"]
+
+[errors.kinds]
+moderation = ["content policy", "isnsfwerror", "flagged as inappropriate", "safety filter"]
+quota = ["insufficient balance", "payment required"]
+invalid_input = ["invalid_input_references", "conflicting_image_inputs", "missing_image_input", "image_input_too_large", "attachment_id_not_supported"]
+
+[errors.hints]
+"image_input_too_large" = "the reference is too large for this route; use a smaller image (the OpenAI-compatible image route asks for 4 MB or less)"
+
+[submit]
+url = "/api/v1/images/generations"
+body = { "$merge" = "{{input}}", model = "{{model}}" }
+cost = "/cost"
+outputs = ["/data"]
+outputs_base64 = ["/data/*"]
+output_mime = "image/png"
+
+[upload]
+type = "data_uri"
+usage = "The data: URI goes unchanged into `imageDataUrl`/`imageDataUrls` (images) or `imageDataUrl`, `lastImageDataUrl`, `videoDataUrl`, `audioDataUrl` (videos)."
+
+[[route]]
+strip_prefix = "video:"
+models = ["video:*"]
+
+[route.submit]
+url = "/api/generate-video"
+body = { "$merge" = "{{input}}", model = "{{model}}" }
+capture = { id = "/runId" }
+cost = "/cost"
+
+[route.poll]
+url = "/api/video/status?requestId={{id}}"
+error = ["/data/userFriendlyError", "/data/error", "/error"]
+cost = "/data/cost"
+outputs = ["/data/output/video/url", "/videoUrl"]

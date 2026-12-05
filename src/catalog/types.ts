@@ -86,6 +86,14 @@ export interface Pricing {
   defaults: Record<string, string | number | boolean>;
   /** A price-affecting field is not covered by the table: estimates are lower bounds; quote for the exact price. */
   floor: boolean;
+  /** Reference images change the per-image price: `base` replaces the tier price once one is given, `each` is added per reference beyond `included`. */
+  references?: ReferencePrice & { fields: string[] };
+}
+
+export interface ReferencePrice {
+  base?: number;
+  each?: number;
+  included?: number;
 }
 
 export interface CatalogModel {

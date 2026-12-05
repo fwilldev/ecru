@@ -18,6 +18,8 @@ import {
   onJobEvent,
   onRouterStatus,
   projectCreate,
+  providerBalance,
+  quoteInput,
   projectsList,
   referencesList,
   settingSet,
@@ -122,6 +124,8 @@ interface State {
   budgets: BudgetView[];
   /** Exact price of the current input from the provider's free quote, keyed by the input. */
   quote: { key: string; usd: number } | null;
+  /** Account balance in USD per provider (provider.yaml `balance`), when known. */
+  balances: Record<string, number>;
   preflight: PreflightState;
   submitting: boolean;
   /** Camera, filter and style presets: router snippets (live) or the starter set (samples). */
@@ -254,6 +258,7 @@ let state: State = {
   projects: [],
   budgets: [],
   quote: null,
+  balances: {},
   preflight: { state: "idle" },
   submitting: false,
   presets: [],
@@ -279,7 +284,7 @@ export function useStudio<T>(selector: (s: State) => T): T {
 }
 
 const NEEDS_INPUT: Task[] = ["i2i", "edit", "i2v", "v2v", "upscale", "lipsync"];
-export type Blocker = "noModel" | "needsInput" | "needsPrompt" | "budget";
+export type Blocker = "noModel" | "needsInput" | "needsPrompt" | "budget" | "balance";
 
 export const currentModel = (s: State) =>
   catalogOf(s).find((m) => offerKey(m) === s.composer.offer);
@@ -337,6 +342,8 @@ export function blockerOf(s: State): Blocker | null {
   const est = s.scenario === "live" ? jobEstimate(s) : null;
   if (left !== null && (left <= 0 || (est !== null && est * c.count > left + 1e-9)))
     return "budget";
+  const balance = m ? s.balances[m.provider] : undefined;
+  if (balance !== undefined && est !== null && est * c.count > balance + 1e-9) return "balance";
   return null;
 }
 
@@ -1035,6 +1042,7 @@ export const live = {
           fullCatalog.states.find((st) => st.error && !st.entries.length)?.error ?? null,
       });
       live.applyCatalog();
+      void live.loadBalances();
     } catch (e) {
       set({ catalogState: "error", catalogError: String(e), hasProvider: false });
     }
@@ -1084,6 +1092,18 @@ export const live = {
     }
   },
 
+  /** Balances of providers with a balance request and a key; a failed request just leaves it out. */
+  async loadBalances() {
+    if (!fullCatalog || state.scenario !== "live") return;
+    const withBalance = fullCatalog.providers.filter((p) => p.balance && p.keys.some((k) => k.set));
+    const found = await Promise.all(
+      withBalance.map(async (p) => [p.id, await providerBalance(p.id).catch(() => null)] as const),
+    );
+    const balances: Record<string, number> = {};
+    for (const [id, usd] of found) if (typeof usd === "number") balances[id] = usd;
+    set({ balances });
+  },
+
   async loadBudgets() {
     if (!inTauri || state.scenario !== "live") return;
     try {
@@ -1091,6 +1111,12 @@ export const live = {
     } catch {
       set({ budgets: [] });
     }
+  },
+
+  /** The provider's free quote for any model and input (Character Studio steps); null without one. */
+  async quote(model: CatalogModel, input: Record<string, unknown>): Promise<number | null> {
+    const spec = fullCatalog?.providers.find((p) => p.id === model.provider)?.quote;
+    return spec && state.scenario === "live" ? quoteOf(model, spec, input) : null;
   },
 
   /** Lazy model price (OpenRouter images) and the provider's free quote for the exact price. */
@@ -1115,7 +1141,7 @@ export const live = {
     const input = composedInput(state, model);
     const key = quoteKey(model, input);
     if (state.quote?.key === key) return;
-    const usd = await quotePrice(model.provider, spec, model.model, input);
+    const usd = await quoteOf(model, spec, input);
     if (usd !== null && currentModel(state) === model) set({ quote: { key, usd } });
   },
 
@@ -1218,6 +1244,7 @@ export const live = {
         description: t("jobs.finishedBody", { model: made[0]?.modelName ?? e.job.model }),
       });
       void live.loadBudgets();
+      void live.loadBalances();
       return;
     }
     const next = toAsset(
@@ -1239,6 +1266,27 @@ export const live = {
 };
 
 if (initialScenario === "live") void live.start();
+
+/**
+ * The provider's free quote for an input. Local references are first replaced by what the router's
+ * upload returns for this provider (spicy:// URI, data: URI), so edit prices that grow with the
+ * references are exact; the router reuses that upload for the job. Null when it cannot be quoted.
+ */
+export async function quoteOf(
+  model: CatalogModel,
+  spec: NonNullable<Catalog["providers"][number]["quote"]>,
+  input: Record<string, unknown>,
+): Promise<number | null> {
+  let resolved = input;
+  if (JSON.stringify(input).includes("{{asset:")) {
+    try {
+      resolved = await quoteInput(model.provider, input);
+    } catch {
+      return null;
+    }
+  }
+  return quotePrice(model.provider, spec, model.model, resolved);
+}
 
 /** Lets the Composer refresh the price after edits without each component wiring it up. */
 let priceTimer: ReturnType<typeof setTimeout> | undefined;

@@ -13,6 +13,28 @@ export interface Estimate {
 /** Round to 0.0001 USD so 3 × $0.035 is 0.105 (not 0.10500000000000001) and 0.0075 stays 0.0075. */
 export const round = (v: number) => Math.round(v * 10_000) / 10_000;
 
+/** References in the input's image slots (array items or one value per field). */
+export function referenceCount(fields: string[], input: Record<string, unknown>): number {
+  return fields.reduce((n, f) => {
+    const v = input[f];
+    if (Array.isArray(v)) return n + v.filter((x) => x !== "" && x != null).length;
+    return n + (v !== undefined && v !== null && v !== "" ? 1 : 0);
+  }, 0);
+}
+
+/** Per-image price with the package's reference surcharge (`Pricing.references`). */
+function withReferences(
+  usd: number,
+  p: NonNullable<CatalogModel["pricing"]>,
+  input: Record<string, unknown>,
+) {
+  const r = p.references;
+  if (!r) return usd;
+  const refs = referenceCount(r.fields, input);
+  if (!refs) return usd;
+  return (r.base ?? usd) + (r.each ?? 0) * Math.max(0, refs - (r.included ?? 0));
+}
+
 /**
  * Cost before starting, for `estimated_cost_usd` on `POST /v1/jobs` (the router does not know
  * provider quotes). Picks the price tier matching `input` (variant fields, schema defaults for the
@@ -29,14 +51,15 @@ export function estimateCost(
     const value = (k: string) => String(input[k] ?? p.defaults[k] ?? "");
     const tier = p.tiers.find((t) => Object.entries(t.variant).every(([k, v]) => value(k) === v));
     if (!tier) return null;
+    const unitUsd = tier.unit === "image" ? withReferences(tier.usd, p, input) : tier.usd;
     const qty = p.quantityField
       ? Number(input[p.quantityField] ?? p.defaults[p.quantityField] ?? 1)
       : 1;
     const units = count * (Number.isFinite(qty) ? qty : 1);
     return {
       units,
-      unitUsd: tier.usd,
-      totalUsd: round(units * tier.usd),
+      unitUsd,
+      totalUsd: round(units * unitUsd),
       unit: tier.unit,
       floor: p.floor,
     };

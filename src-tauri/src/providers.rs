@@ -44,6 +44,23 @@ pub struct Manifest {
     pub router_spec: Option<String>,
     #[serde(default, alias = "dev_only")]
     pub dev_only: bool,
+    pub balance: Option<Balance>,
+}
+
+/// provider.yaml `balance`: a free request that returns the account balance in USD.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Balance {
+    pub url: String,
+    #[serde(default = "get")]
+    pub method: String,
+    /// JSON Pointer to the USD balance (number or decimal string).
+    pub value: String,
+    /// Header for the key when this route wants another one than `auth.header`; no prefix.
+    pub header: Option<String>,
+}
+
+fn get() -> String {
+    "GET".into()
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -163,6 +180,8 @@ pub struct ProviderInfo {
     pub router_spec: RouterSpec,
     pub catalog: CatalogKind,
     pub quote: Option<Value>,
+    /// provider.yaml declares a balance request (`provider_balance`).
+    pub balance: bool,
     pub overrides: Vec<Value>,
     pub content: Option<String>,
     pub llm: Option<Value>,
@@ -197,6 +216,7 @@ impl Package {
             router_spec: self.router.clone(),
             catalog: self.catalog_kind,
             quote: self.catalog.as_ref().and_then(|c| c.quote.clone()),
+            balance: m.is_some_and(|m| m.balance.is_some()),
             overrides: self.overrides.clone(),
             content: m.and_then(|m| m.content.clone()),
             llm: self.llm.clone(),
@@ -364,10 +384,13 @@ fn load(id: &str, dir: &Path, origin: Origin, check: SpecCheck) -> Package {
             if errs.is_empty() {
                 match serde_json::from_value::<CatalogDef>(v) {
                     Ok(def) => {
-                        pkg.catalog_kind = if def.sources.is_empty() {
+                        pkg.catalog_kind = if !def.sources.is_empty() {
+                            CatalogKind::Declarative
+                        } else if !def.models.is_empty() {
                             CatalogKind::Static
                         } else {
-                            CatalogKind::Declarative
+                            // Only a `quote`: the models come from a bundled catalog.ts.
+                            CatalogKind::None
                         };
                         pkg.catalog = Some(def);
                     }
@@ -383,7 +406,7 @@ fn load(id: &str, dir: &Path, origin: Origin, check: SpecCheck) -> Package {
             // User packages are data only: Ecru never runs code it did not ship.
             pkg.errors
                 .push("catalog.ts is ignored in user packages; use catalog.yaml".into());
-        } else if pkg.catalog.is_none() {
+        } else if pkg.catalog_kind == CatalogKind::None {
             pkg.catalog_kind = CatalogKind::Script;
         }
     }

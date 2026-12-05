@@ -232,6 +232,17 @@ async fn provider_fetch(
     Ok(FetchResponse { status, body })
 }
 
+/// The account balance in USD (provider.yaml `balance`); `None` without a balance request or key.
+#[tauri::command]
+async fn provider_balance(app: AppHandle, provider: String) -> Result<Option<f64>, String> {
+    let core = app.state::<Core>();
+    let pkg = core.package(&provider)?;
+    let key = core.key_for(&pkg)?;
+    catalog::balance(&core.provider_http, &pkg, key.as_deref())
+        .await
+        .map_err(|e| keys::redact(&e))
+}
+
 /// Opens a package's sign-up, docs or terms link; the URL comes from provider.yaml, never the frontend.
 #[tauri::command]
 fn provider_open(app: AppHandle, provider: String, link: String) -> Result<(), String> {
@@ -658,6 +669,7 @@ pub fn run() {
             catalog_list,
             catalog_store,
             provider_fetch,
+            provider_balance,
             provider_open,
             settings_get,
             setting_set,
@@ -666,6 +678,7 @@ pub fn run() {
             dev_smoke,
             dev_log,
             jobs::job_preflight,
+            jobs::quote_input,
             jobs::job_submit,
             jobs::job_cancel,
             jobs::job_retry,

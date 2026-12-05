@@ -1,0 +1,43 @@
+{
+  "source": "Error shape of the Image API docs (https://docs.nano-gpt.com/api-reference/image-generation, Error Reference): HTTP 400 with error.code/message",
+  "model": "hidream",
+  "input": {
+    "prompt": "x",
+    "imageDataUrl": "data:image/png;base64,iVBORw0KGgo=",
+    "input_references": ["data:image/png;base64,iVBORw0KGgo="]
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.nano-gpt.com/api/v1/images/generations",
+        "headers": {
+          "x-api-key": "<NANOGPT_API_KEY>"
+        },
+        "body": {
+          "prompt": "x",
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgo=",
+          "input_references": ["data:image/png;base64,iVBORw0KGgo="],
+          "model": "hidream"
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {},
+        "body": {
+          "error": {
+            "message": "Use input_references or image input aliases, not both.",
+            "type": "invalid_request_error",
+            "code": "conflicting_image_inputs",
+            "parameter": "input_references"
+          },
+          "code": "conflicting_image_inputs"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": "not both"
+  }
+}

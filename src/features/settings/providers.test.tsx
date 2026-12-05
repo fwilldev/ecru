@@ -20,6 +20,7 @@ const spicy: ProviderInfo = {
   routerSpec: { state: "package" },
   catalog: "declarative",
   quote: null,
+  balance: false,
   overrides: [],
   content: null,
   llm: {

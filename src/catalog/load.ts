@@ -7,7 +7,7 @@ import {
   type ProviderInfo,
   type QuoteSpec,
 } from "../core";
-import { toCatalogModels } from "./schema";
+import { overrideMatches, toCatalogModels, type Override } from "./schema";
 import { scriptSources } from "./source";
 import type { CatalogModel } from "./types";
 
@@ -65,31 +65,48 @@ export async function loadCatalog(force = false, api: CoreApi = core): Promise<C
 export const visibleModels = (models: CatalogModel[], hideExplicit: boolean) =>
   hideExplicit ? models.filter((m) => m.content !== "explicit") : models;
 
+/** The quote of `spec` that prices `model` (first `match` wins; no `match` = every model). */
+export function quoteFor(
+  spec: QuoteSpec | QuoteSpec[] | null | undefined,
+  model: string,
+): QuoteSpec | null {
+  if (!spec) return null;
+  const list = Array.isArray(spec) ? spec : [spec];
+  return (
+    list.find((q) => !q.match || overrideMatches({ match: q.match } as Override, model)) ?? null
+  );
+}
+
 /**
  * Exact price of one input from the provider's free quote (catalog.yaml `quote`), through
- * `provider_fetch`. Null when the provider has no quote or it fails; the catalog estimate then
- * stands. UI wiring (debounced, before Generate) is Phase 4.
+ * `provider_fetch`. `{{model}}`/`{{input}}` fill whole values, `"$merge": "{{input}}"` merges the
+ * input's fields into the body. Null when the provider has no quote for the model or it fails;
+ * the catalog estimate then stands. Local references must already be resolved (`quoteInput`).
  */
 export async function quotePrice(
   provider: string,
-  spec: QuoteSpec,
+  spec: QuoteSpec | QuoteSpec[],
   model: string,
   input: Record<string, unknown>,
   fetch: CoreApi["providerFetch"] = providerFetch,
 ): Promise<number | null> {
-  const fill = (v: unknown): unknown =>
-    v === "{{model}}"
-      ? model
-      : v === "{{input}}"
-        ? input
-        : v && typeof v === "object" && !Array.isArray(v)
-          ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)]))
-          : v;
+  const q = quoteFor(spec, model);
+  if (!q) return null;
+  const id =
+    q.strip_prefix && model.startsWith(q.strip_prefix) ? model.slice(q.strip_prefix.length) : model;
+  const fill = (v: unknown): unknown => {
+    if (v === "{{model}}") return id;
+    if (v === "{{input}}") return input;
+    if (!v || typeof v !== "object" || Array.isArray(v)) return v;
+    const { $merge, ...rest } = v as Record<string, unknown>;
+    const out = Object.fromEntries(Object.entries(rest).map(([k, x]) => [k, fill(x)]));
+    return $merge === "{{input}}" ? { ...out, ...input } : out;
+  };
   try {
-    const res = await fetch(provider, spec.url, { method: "POST", body: fill(spec.body) });
+    const res = await fetch(provider, q.url, { method: "POST", body: fill(q.body) });
     if (res.status !== 200) return null;
     let v: unknown = JSON.parse(res.body);
-    for (const part of spec.price.split("/").slice(1))
+    for (const part of q.price.split("/").slice(1))
       v = (v as Record<string, unknown> | null)?.[part.replace(/~1/g, "/").replace(/~0/g, "~")];
     const usd = Number(v);
     return v === undefined || v === null || !Number.isFinite(usd) ? null : usd;

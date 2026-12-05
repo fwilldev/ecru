@@ -14,6 +14,7 @@ import {
 import {
   keyDelete,
   keySet,
+  providerBalance,
   providerOpen,
   providersFolderOpen,
   providersRescan,
@@ -168,6 +169,14 @@ function ProviderCard({
         <dd>
           <CatalogStatus p={p} state={state} count={models.length} />
         </dd>
+        {p.balance && hasKey && (
+          <>
+            <dt className="t-label">{t("providers.balance")}</dt>
+            <dd>
+              <Balance id={p.id} />
+            </dd>
+          </>
+        )}
         {p.llm && (
           <>
             <dt className="t-label">{t("providers.promptAi")}</dt>
@@ -217,6 +226,19 @@ function ProviderCard({
       )}
     </article>
   );
+}
+
+/** provider.yaml `balance`, fetched by the core with the key; the Composer warns against it. */
+function Balance({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const [usd, setUsd] = useState<number | null | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    providerBalance(id).then(setUsd, (e: unknown) => setError(String(e)));
+  }, [id]);
+  if (error) return <span className="fg-3">{t("providers.balanceFailed", { error })}</span>;
+  if (usd === undefined) return <span className="fg-3">{t("providers.balanceLoading")}</span>;
+  return <span className="t-mono">{usd === null ? "—" : formatUsd(usd)}</span>;
 }
 
 function CatalogStatus({

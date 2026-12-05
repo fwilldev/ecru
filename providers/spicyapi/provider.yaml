@@ -11,6 +11,9 @@ auth:
   type: key
   env: [SPICYAPI_API_KEY]
 hosts: [api.spicyapi.ai]
+balance:
+  url: https://api.spicyapi.ai/api/v1/chat/credit
+  value: /data/available
 signup:
   url: https://spicyapi.ai/register
   affiliate: false

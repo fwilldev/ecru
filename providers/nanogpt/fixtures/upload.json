@@ -1,0 +1,11 @@
+{
+  "source": "[upload] type data_uri: the reference is the file itself as a data URI, nothing is sent",
+  "upload": {
+    "file_name": "frame.png",
+    "mime": "image/png"
+  },
+  "exchanges": [],
+  "expect": {
+    "reference": "data:image/png;base64,Zml4dHVyZQ=="
+  }
+}

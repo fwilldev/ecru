@@ -1,15 +1,22 @@
 # yaml-language-server: $schema=../../config/schemas/provider.schema.json
-# Text models for the prompt AI only, for now. Phase 6 adds the media side
-# (router.toml + catalog) to this same folder.
+# Media (router.toml, catalog.ts) and text models for the prompt AI (llm.yaml).
+# Facts and sources: docs/providers/nanogpt.md.
 id: nanogpt
 name: NanoGPT
 docs: https://docs.nano-gpt.com
 terms: https://nano-gpt.com/terms
-capabilities: [text]
+capabilities: [image, video, text]
 auth:
   type: key
   env: [NANOGPT_API_KEY]
-hosts: [nano-gpt.com]
+# api.nano-gpt.com is the direct API host; nano-gpt.com serves the same routes (llm.yaml uses it).
+hosts: [nano-gpt.com, api.nano-gpt.com]
+balance:
+  url: https://api.nano-gpt.com/api/check-balance
+  method: POST
+  value: /usd_balance
+  header: x-api-key # the documented auth of this route
 signup:
   url: https://nano-gpt.com
   affiliate: false
+router_spec: router.toml

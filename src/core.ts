@@ -69,7 +69,10 @@ export interface ProviderInfo {
   signup: { url: string; affiliate: boolean } | null;
   routerSpec: RouterSpecState;
   catalog: CatalogKind;
-  quote: QuoteSpec | null;
+  /** catalog.yaml `quote`: one, or one per group of models (`match`). */
+  quote: QuoteSpec | QuoteSpec[] | null;
+  /** provider.yaml declares a balance request (`providerBalance`). */
+  balance: boolean;
   overrides: Override[];
   /** provider.yaml `content`: level for models no other rule rates. */
   content: ContentLevel | null;
@@ -90,6 +93,10 @@ export interface QuoteSpec {
   url: string;
   body: Record<string, unknown>;
   price: string;
+  /** Model ids (globs) this quote prices; default every model. */
+  match?: string | string[];
+  /** Removed from the model id before it is sent (e.g. `video:`). */
+  strip_prefix?: string;
 }
 
 export interface CatalogState {
@@ -112,6 +119,12 @@ export const providerFetch = (
   url: string,
   init: { method?: "GET" | "POST"; body?: unknown } = {},
 ) => invoke<FetchResult>("provider_fetch", { provider, url, ...init });
+/** Account balance in USD (provider.yaml `balance`); null without a balance request or key. */
+export const providerBalance = (provider: string) =>
+  invoke<number | null>("provider_balance", { provider });
+/** The input with `{{asset:…}}` replaced by the router's upload for this provider, for a quote. */
+export const quoteInput = (provider: string, input: Record<string, unknown>) =>
+  invoke<Record<string, unknown>>("quote_input", { provider, input });
 export const providerOpen = (provider: string, link: "signup" | "docs" | "terms") =>
   invoke<null>("provider_open", { provider, link });
 export const keySet = (name: string, value: string) => invoke<null>("key_set", { name, value });

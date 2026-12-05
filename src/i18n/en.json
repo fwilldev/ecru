@@ -665,7 +665,8 @@
       "noModel": "Choose a model first",
       "needsInput": "Add a reference for this task",
       "needsPrompt": "Write a prompt first",
-      "budget": "This job does not fit the budget"
+      "budget": "This job does not fit the budget",
+      "balance": "This job costs more than the provider balance"
     },
     "preflightFailed": "Preflight failed",
     "preflightChecking": "Preflight…",
@@ -873,6 +874,9 @@
     "catalog": "Catalog",
     "noCatalog": "No model list",
     "promptAi": "Prompt AI",
+    "balance": "Balance",
+    "balanceLoading": "Checking…",
+    "balanceFailed": "Not available ({{error}})",
     "promptAiModel": "{{model}} suggested (from a later update)",
     "fromPackage": "package file",
     "catalogNeedsKey": "Loads once a key is saved",

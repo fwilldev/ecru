@@ -1,0 +1,5350 @@
+[
+  {
+    "provider": "nanogpt",
+    "model": "hidream",
+    "name": "Hidream",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024x1024",
+          "768x1360",
+          "1360x768",
+          "880x1168",
+          "1168x880",
+          "1248x832",
+          "832x1248"
+        ],
+        "default": "1024x1024"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0153
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0153
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "HiDream I1 Full is a text-to-image model from HiDream.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "krea-2/turbo",
+    "name": "Krea 2 Turbo",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "square_hd",
+          "square",
+          "landscape_4_3",
+          "landscape_16_9",
+          "portrait_4_3",
+          "portrait_16_9"
+        ],
+        "default": "square_hd"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.002
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "square_hd"
+          },
+          "unit": "image",
+          "usd": 0.008
+        },
+        {
+          "variant": {
+            "size": "square"
+          },
+          "unit": "image",
+          "usd": 0.002
+        },
+        {
+          "variant": {
+            "size": "landscape_4_3"
+          },
+          "unit": "image",
+          "usd": 0.006
+        },
+        {
+          "variant": {
+            "size": "landscape_16_9"
+          },
+          "unit": "image",
+          "usd": 0.0045
+        },
+        {
+          "variant": {
+            "size": "portrait_4_3"
+          },
+          "unit": "image",
+          "usd": 0.006
+        },
+        {
+          "variant": {
+            "size": "portrait_16_9"
+          },
+          "unit": "image",
+          "usd": 0.0045
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "square_hd"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Krea 2 Turbo is a fast open-weights Krea image model for high-quality text-to-image generation.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "gpt-image-2",
+    "name": "GPT Image 2",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024x1024",
+          "1024x768",
+          "1024x1536",
+          "1536x1024",
+          "1152x2048",
+          "2048x1152",
+          "2560x1440"
+        ],
+        "default": "1024x1024"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrls",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05225
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1024x1024"
+          },
+          "unit": "image",
+          "usd": 0.06551
+        },
+        {
+          "variant": {
+            "size": "1024x768"
+          },
+          "unit": "image",
+          "usd": 0.05225
+        },
+        {
+          "variant": {
+            "size": "1024x1536"
+          },
+          "unit": "image",
+          "usd": 0.05351
+        },
+        {
+          "variant": {
+            "size": "1536x1024"
+          },
+          "unit": "image",
+          "usd": 0.05351
+        },
+        {
+          "variant": {
+            "size": "1152x2048"
+          },
+          "unit": "image",
+          "usd": 0.06551
+        },
+        {
+          "variant": {
+            "size": "2048x1152"
+          },
+          "unit": "image",
+          "usd": 0.07133
+        },
+        {
+          "variant": {
+            "size": "2560x1440"
+          },
+          "unit": "image",
+          "usd": 0.07289
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1024x1024"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "OpenAI GPT Image 2 for high-fidelity text-to-image generation and reference-based image editing from natural language instructions.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "gpt-image-2.6-flare",
+    "name": "GPT Image 2.6 Flare",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ],
+        "default": "1k"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "1:2",
+          "2:1",
+          "1:3",
+          "3:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ]
+      }
+    ],
+    "extra": {
+      "quality": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "complexity": {
+        "type": "string",
+        "default": "high",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "output_format": {
+        "type": "string",
+        "enum": [
+          "png",
+          "jpeg",
+          "webp",
+          "gif"
+        ]
+      },
+      "output_compression": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "background": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "opaque",
+          "transparent"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrls",
+          "max": 16,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.089556
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1k"
+          },
+          "unit": "image",
+          "usd": 0.089556
+        },
+        {
+          "variant": {
+            "size": "2k"
+          },
+          "unit": "image",
+          "usd": 0.181968
+        },
+        {
+          "variant": {
+            "size": "4k"
+          },
+          "unit": "image",
+          "usd": 0.30243
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1k"
+      },
+      "floor": true
+    },
+    "promptField": "prompt",
+    "description": "GPT Image 2.6 Flare generates images from text and edits images with up to 16 references. Designed for fast iteration. Choose low, medium, or high complexity independently of five quality levels, with 1K, 2K, or 4K output and 15 aspect r...",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "minimax-h3/image-edit",
+    "name": "MiniMax H3 Image Edit",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "1:2",
+          "2:1",
+          "1:3",
+          "3:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ]
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrls",
+          "max": 9,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1k"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "size": "2k"
+          },
+          "unit": "image",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1k"
+      },
+      "floor": false,
+      "references": {
+        "each": 0.005,
+        "included": 1,
+        "fields": [
+          "imageDataUrls"
+        ]
+      }
+    },
+    "promptField": "prompt",
+    "description": "Edit images from up to nine references, preserving identity while changing scenes, outfits, or styles. Supports 1K and 2K output.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "minimax-h3-image",
+    "name": "MiniMax H3 Image",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "1:2",
+          "2:1",
+          "1:3",
+          "3:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ]
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrls",
+          "max": 16,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false,
+      "references": {
+        "base": 0.04,
+        "each": 0.008,
+        "included": 1,
+        "fields": [
+          "imageDataUrls"
+        ]
+      }
+    },
+    "promptField": "prompt",
+    "description": "MiniMax H3 Image generates images from text and combines and edits up to 16 reference images with text instructions. Create scenes, characters, product concepts and illustrations at 1K or 2K, choose from fifteen aspect ratios, and save o...",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "flux-2-turbo",
+    "name": "FLUX.2 [turbo]",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024*1024",
+          "1280*720",
+          "720*1280",
+          "1536*1024",
+          "1024*1536"
+        ],
+        "default": "1024*1024"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrls",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false,
+      "references": {
+        "base": 0.048,
+        "each": 0.008,
+        "included": 1,
+        "fields": [
+          "imageDataUrls"
+        ]
+      }
+    },
+    "promptField": "prompt",
+    "description": "FLUX.2 [turbo] is a speed-optimized image model for real-time workflows with strong prompt adherence and clean typography. Generate from text or upload up to four reference images for fast edits and variations.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "flux-2-flash-image-to-image",
+    "name": "FLUX.2 [flash] Edit",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "auto"
+        ],
+        "default": "auto"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrls",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0221
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0221
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "description": "FLUX.2 [flash] Edit delivers prompt-based image editing for fast style shifts, background changes, and targeted retouching while keeping composition stable.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "qwen-image-2.1/edit",
+    "name": "Qwen Image 2.1 Edit",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1k",
+          "1.5k",
+          "2k"
+        ],
+        "default": "1k"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "1:2",
+          "2:1",
+          "1:3",
+          "3:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ]
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrls",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1k"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "size": "1.5k"
+          },
+          "unit": "image",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "size": "2k"
+          },
+          "unit": "image",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Edit from up to ten reference images with natural-language instructions, strong subject preservation, flexible framing, and native output up to 2K.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "qwen-edit-uncensored",
+    "name": "Qwen Edit Uncensored",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1k"
+        ],
+        "default": "1k"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "3:2",
+          "16:9",
+          "21:9",
+          "9:16",
+          "2:3",
+          "3:4",
+          "4:5"
+        ]
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrls",
+          "max": 3,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "explicit",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Uncensored Qwen image editing. Edit an image or combine up to three references with a text instruction. Supports native 1K output, flexible aspect ratios, and PNG, JPEG or WebP format. Requires an input image; edit prompts can contain up...",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "qwen-image-3-uncensored",
+    "name": "Qwen Image 3 Uncensored",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "3:2",
+          "16:9",
+          "21:9",
+          "9:16",
+          "2:3",
+          "3:4",
+          "4:5"
+        ]
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "explicit",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Uncensored Qwen Image 3 text-to-image. Create images from prompts up to 10,000 characters, with native 1K or 2K output, eight aspect ratios, and PNG, JPEG or WebP format. $0.04 per image at either resolution.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "seedream-v4.5",
+    "name": "Seedream 4.5",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1920x1920",
+          "2048x2048",
+          "2496x1664",
+          "1664x2496",
+          "3072x2048",
+          "2048x3072",
+          "3072x2304",
+          "2304x3072",
+          "4096x2304",
+          "2304x4096",
+          "4096x4096"
+        ],
+        "default": "1920x1920"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrls",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Seedream 4.5 produces high-quality images with sizes up to 4096x4096. Minimum total pixels: 3,686,400 (e.g., 1920x1920 or 1664x2496). Max input image size: 10MB.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "nano-banana-2",
+    "name": "Nano Banana 2",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ],
+        "default": "1k"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "3:2",
+          "2:3",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "21:9"
+        ]
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrls",
+          "max": 14,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1k"
+          },
+          "unit": "image",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "2k"
+          },
+          "unit": "image",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "size": "4k"
+          },
+          "unit": "image",
+          "usd": 0.16
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Google Nano Banana 2 (Gemini 3.1 Flash Image) for fast text-to-image and image edits in one model, with up to 4K output and flexible aspect ratios.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "ideogram/v4/fast",
+    "name": "Ideogram V4 Fast",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024x1024",
+          "1536x1536",
+          "2048x2048",
+          "2048x1152",
+          "1152x2048",
+          "1536x1024",
+          "1024x1536"
+        ],
+        "default": "1024x1024"
+      }
+    ],
+    "extra": {
+      "rendering_speed": {
+        "type": "string",
+        "enum": [
+          "TURBO",
+          "BALANCED",
+          "QUALITY"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.00525
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "rendering_speed": "TURBO",
+            "size": "1024x1024"
+          },
+          "unit": "image",
+          "usd": 0.00525
+        },
+        {
+          "variant": {
+            "rendering_speed": "TURBO",
+            "size": "1536x1536"
+          },
+          "unit": "image",
+          "usd": 0.011813
+        },
+        {
+          "variant": {
+            "rendering_speed": "TURBO",
+            "size": "2048x2048"
+          },
+          "unit": "image",
+          "usd": 0.021
+        },
+        {
+          "variant": {
+            "rendering_speed": "TURBO",
+            "size": "2048x1152"
+          },
+          "unit": "image",
+          "usd": 0.011813
+        },
+        {
+          "variant": {
+            "rendering_speed": "TURBO",
+            "size": "1152x2048"
+          },
+          "unit": "image",
+          "usd": 0.011813
+        },
+        {
+          "variant": {
+            "rendering_speed": "TURBO",
+            "size": "1536x1024"
+          },
+          "unit": "image",
+          "usd": 0.007874
+        },
+        {
+          "variant": {
+            "rendering_speed": "TURBO",
+            "size": "1024x1536"
+          },
+          "unit": "image",
+          "usd": 0.007874
+        },
+        {
+          "variant": {
+            "rendering_speed": "BALANCED",
+            "size": "1024x1024"
+          },
+          "unit": "image",
+          "usd": 0.010499
+        },
+        {
+          "variant": {
+            "rendering_speed": "BALANCED",
+            "size": "1536x1536"
+          },
+          "unit": "image",
+          "usd": 0.023625
+        },
+        {
+          "variant": {
+            "rendering_speed": "BALANCED",
+            "size": "2048x2048"
+          },
+          "unit": "image",
+          "usd": 0.042
+        },
+        {
+          "variant": {
+            "rendering_speed": "BALANCED",
+            "size": "2048x1152"
+          },
+          "unit": "image",
+          "usd": 0.023625
+        },
+        {
+          "variant": {
+            "rendering_speed": "BALANCED",
+            "size": "1152x2048"
+          },
+          "unit": "image",
+          "usd": 0.023625
+        },
+        {
+          "variant": {
+            "rendering_speed": "BALANCED",
+            "size": "1536x1024"
+          },
+          "unit": "image",
+          "usd": 0.015751
+        },
+        {
+          "variant": {
+            "rendering_speed": "BALANCED",
+            "size": "1024x1536"
+          },
+          "unit": "image",
+          "usd": 0.015751
+        },
+        {
+          "variant": {
+            "rendering_speed": "QUALITY",
+            "size": "1024x1024"
+          },
+          "unit": "image",
+          "usd": 0.0175
+        },
+        {
+          "variant": {
+            "rendering_speed": "QUALITY",
+            "size": "1536x1536"
+          },
+          "unit": "image",
+          "usd": 0.039375
+        },
+        {
+          "variant": {
+            "rendering_speed": "QUALITY",
+            "size": "2048x2048"
+          },
+          "unit": "image",
+          "usd": 0.069999
+        },
+        {
+          "variant": {
+            "rendering_speed": "QUALITY",
+            "size": "2048x1152"
+          },
+          "unit": "image",
+          "usd": 0.039375
+        },
+        {
+          "variant": {
+            "rendering_speed": "QUALITY",
+            "size": "1152x2048"
+          },
+          "unit": "image",
+          "usd": 0.039375
+        },
+        {
+          "variant": {
+            "rendering_speed": "QUALITY",
+            "size": "1536x1024"
+          },
+          "unit": "image",
+          "usd": 0.02625
+        },
+        {
+          "variant": {
+            "rendering_speed": "QUALITY",
+            "size": "1024x1536"
+          },
+          "unit": "image",
+          "usd": 0.02625
+        }
+      ],
+      "variantFields": [
+        "rendering_speed",
+        "size"
+      ],
+      "defaults": {
+        "size": "1024x1024"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Ideogram V4 Fast is an accelerated Ideogram V4 endpoint for high-quality text-to-image generation with selectable Turbo, Balanced, and Quality rendering speeds.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "ideogram-v3-generate-transparent",
+    "name": "Ideogram V3 Generate Transparent",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {
+      "rendering_speed": {
+        "type": "string",
+        "enum": [
+          "flash",
+          "turbo",
+          "balanced",
+          "quality"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "rendering_speed": "flash"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "rendering_speed": "turbo"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "rendering_speed": "balanced"
+          },
+          "unit": "image",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "rendering_speed": "quality"
+          },
+          "unit": "image",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [
+        "rendering_speed"
+      ],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Ideogram V3 transparent-background generation. Best for logos, stickers, overlays, product cutouts, and other assets that need a clean alpha channel directly from the prompt.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "topaz-image-upscale",
+    "name": "Topaz Image Upscale",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "scale",
+          "2k",
+          "4k",
+          "8k"
+        ],
+        "default": "scale"
+      }
+    ],
+    "extra": {
+      "topaz_model": {
+        "type": "string",
+        "enum": [
+          "Standard V2",
+          "High Fidelity V2",
+          "High Fidelity V3",
+          "Low Resolution V2",
+          "CGI",
+          "Text Refine",
+          "Bloom 2",
+          "Bloom",
+          "Bloom Realism",
+          "Wonder 4",
+          "Wonder 3.5",
+          "Wonder 3",
+          "Wonder 2",
+          "Wonder",
+          "Recover 3",
+          "Standard MAX",
+          "Redefine",
+          "Detail"
+        ]
+      },
+      "output_format": {
+        "type": "string",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "upscale_factor": {
+        "type": "integer",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "bloom_creativity": {
+        "type": "integer",
+        "default": 3,
+        "minimum": 1,
+        "maximum": 9
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "description": "Topaz Image Upscale enlarges one image with precision, generative, or creative algorithms. Choose Standard, High Fidelity, Low Resolution, CGI, Text Refine, Wonder, Recover, Standard MAX, Redefine, Detail, or Bloom variants. Use 1–4× sca..."
+  },
+  {
+    "provider": "nanogpt",
+    "model": "bria/upscale-exact",
+    "name": "Bria Upscale Exact",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "scale"
+        ],
+        "default": "scale"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": null,
+    "description": "Bria Upscale Exact enlarges one image by any factor from 1× to 4×, rebuilding fine detail while staying faithful to the original rather than inventing new content. It suits low-resolution and compressed photos, product shots and thumbnai...",
+    "required": [
+      "imageDataUrl"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "flux-lora/inpainting",
+    "name": "Flux LoRA Inpainting",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024x1024",
+          "1024x768",
+          "1024x576",
+          "768x1024",
+          "576x1024",
+          "1344x640",
+          "640x1344",
+          "1536x512",
+          "512x1536"
+        ],
+        "default": "1024x1024"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "maskDataUrl"
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.034
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1024x1024"
+          },
+          "unit": "image",
+          "usd": 0.0595
+        },
+        {
+          "variant": {
+            "size": "1024x768"
+          },
+          "unit": "image",
+          "usd": 0.0459
+        },
+        {
+          "variant": {
+            "size": "1024x576"
+          },
+          "unit": "image",
+          "usd": 0.034
+        },
+        {
+          "variant": {
+            "size": "768x1024"
+          },
+          "unit": "image",
+          "usd": 0.0459
+        },
+        {
+          "variant": {
+            "size": "576x1024"
+          },
+          "unit": "image",
+          "usd": 0.034
+        },
+        {
+          "variant": {
+            "size": "1344x640"
+          },
+          "unit": "image",
+          "usd": 0.0527
+        },
+        {
+          "variant": {
+            "size": "640x1344"
+          },
+          "unit": "image",
+          "usd": 0.0527
+        },
+        {
+          "variant": {
+            "size": "1536x512"
+          },
+          "unit": "image",
+          "usd": 0.0476
+        },
+        {
+          "variant": {
+            "size": "512x1536"
+          },
+          "unit": "image",
+          "usd": 0.0476
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1024x1024"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "FLUX.1 [dev] inpainting model with LoRA support. Requires an image and mask for selective editing and improvements. Warning: results are often not great.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "hassaku-hentai",
+    "name": "Moxie Diffusion XL",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024x1024",
+          "1920x1088",
+          "1088x1920",
+          "768x1024",
+          "1024x768",
+          "1408x1024",
+          "1024x1408",
+          "512x512",
+          "2048x2048"
+        ],
+        "default": "1024x1024"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "explicit",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0034
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1024x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1920x1088"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1088x1920"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "768x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1024x768"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1408x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1024x1408"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "512x512"
+          },
+          "unit": "image",
+          "usd": 0.0034
+        },
+        {
+          "variant": {
+            "size": "2048x2048"
+          },
+          "unit": "image",
+          "usd": 0.0068
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1024x1024"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Moxie Diffusion XL - NSFW model specialized in adult content. CivitAI model 260460@443743.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "nsfw-gen-illustrious",
+    "name": "Animagine XL 4.0",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024x1024",
+          "1920x1088",
+          "1088x1920",
+          "768x1024",
+          "1024x768",
+          "1408x1024",
+          "1024x1408",
+          "512x512",
+          "2048x2048"
+        ],
+        "default": "1024x1024"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "explicit",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0034
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1024x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1920x1088"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1088x1920"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "768x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1024x768"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1408x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1024x1408"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "512x512"
+          },
+          "unit": "image",
+          "usd": 0.0034
+        },
+        {
+          "variant": {
+            "size": "2048x2048"
+          },
+          "unit": "image",
+          "usd": 0.0068
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1024x1024"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Animagine XL 4.0 - High-quality anime generation model with NSFW capabilities. CivitAI model 1188071@1408658.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "aniflatmix-anime-sfwnsfw",
+    "name": "RealVisXL V4.0 Lightning",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024x1024",
+          "1920x1088",
+          "1088x1920",
+          "768x1024",
+          "1024x768",
+          "1408x1024",
+          "1024x1408",
+          "512x512",
+          "2048x2048"
+        ],
+        "default": "1024x1024"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "explicit",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0034
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1024x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1920x1088"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1088x1920"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "768x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1024x768"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1408x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1024x1408"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "512x512"
+          },
+          "unit": "image",
+          "usd": 0.0034
+        },
+        {
+          "variant": {
+            "size": "2048x2048"
+          },
+          "unit": "image",
+          "usd": 0.0068
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1024x1024"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "RealVisXL V4.0 Lightning - Fast high-quality realistic model. CivitAI model 139562@361593.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "cyberrealistic-pony-v9",
+    "name": "CyberRealistic Pony v9.0",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024x1024",
+          "1920x1088",
+          "1088x1920",
+          "768x1024",
+          "1024x768",
+          "1408x1024",
+          "1024x1408",
+          "512x512",
+          "2048x2048"
+        ],
+        "default": "1024x1024"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0034
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1024x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1920x1088"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1088x1920"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "768x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1024x768"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1408x1024"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "1024x1408"
+          },
+          "unit": "image",
+          "usd": 0.0051
+        },
+        {
+          "variant": {
+            "size": "512x512"
+          },
+          "unit": "image",
+          "usd": 0.0034
+        },
+        {
+          "variant": {
+            "size": "2048x2048"
+          },
+          "unit": "image",
+          "usd": 0.0068
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1024x1024"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Cyberpunk-themed realistic model with Pony aesthetics. CivitAI model 443821@1691220.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "recraft-ai/recraft-v4.1/text-to-image",
+    "name": "Recraft V4.1",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024x1024",
+          "1024x768",
+          "1024x576",
+          "768x1024",
+          "576x1024"
+        ],
+        "default": "1024x1024"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Recraft V4.1 creates polished raster images with strong prompt control, composition, and typography for design workflows.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "z-image-turbo-image-to-image",
+    "name": "Z Image Turbo Image-to-Image",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "256*256",
+          "512*512",
+          "768*768",
+          "1024*1024",
+          "1280*720",
+          "720*1280",
+          "1536*1024",
+          "1024*1536",
+          "1536*1536"
+        ],
+        "default": "256*256"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0085
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0085
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Z Image Turbo Image-to-Image transforms a reference image with a controllable strength slider, from subtle enhancements to full reimagination.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "flux-kontext",
+    "name": "Flux Kontext",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "auto",
+          "1344x640",
+          "1024x576",
+          "1024x768",
+          "1536x1024",
+          "1024x1024",
+          "1024x1536",
+          "768x1024",
+          "576x1024",
+          "640x1344"
+        ],
+        "default": "auto"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Frontier image generation model with both text-to-image and image-to-image capabilities. Understands context and makes editing easy.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "moss-image",
+    "name": "MOSS Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024x1024",
+          "512x512",
+          "1536x1024",
+          "1024x1536",
+          "1920x1072",
+          "2048x2048"
+        ],
+        "default": "1024x1024"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "default": 50,
+        "minimum": 1,
+        "maximum": 100
+      },
+      "guidance_scale": {
+        "type": "number",
+        "default": 3,
+        "minimum": 0,
+        "maximum": 10
+      },
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.013107
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1024x1024"
+          },
+          "unit": "image",
+          "usd": 0.052429
+        },
+        {
+          "variant": {
+            "size": "512x512"
+          },
+          "unit": "image",
+          "usd": 0.013107
+        },
+        {
+          "variant": {
+            "size": "1536x1024"
+          },
+          "unit": "image",
+          "usd": 0.078643
+        },
+        {
+          "variant": {
+            "size": "1024x1536"
+          },
+          "unit": "image",
+          "usd": 0.078643
+        },
+        {
+          "variant": {
+            "size": "1920x1072"
+          },
+          "unit": "image",
+          "usd": 0.102912
+        },
+        {
+          "variant": {
+            "size": "2048x2048"
+          },
+          "unit": "image",
+          "usd": 0.209715
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1024x1024"
+      },
+      "floor": true
+    },
+    "promptField": "prompt",
+    "description": "MOSS Image by OpenMOSS generates images from natural-language prompts, tag sequences, or serialized JSON layouts, with Chinese and English text rendering and control over text placement and object arrangement. Create 1–4 images per reque...",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "kitani/morgana-v1.2",
+    "name": "Morgana v1.2",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024x1024"
+        ],
+        "default": "1024x1024"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "quality": {
+        "type": "string",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "output_format": {
+        "type": "string",
+        "enum": [
+          "png"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Generate one 1024×1024 PNG from a text prompt. Choose low (10 steps), medium (20 steps, default), or high (32 steps) quality, and optionally set a seed. Text-to-image only.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "minimax-h3/text-to-image",
+    "name": "MiniMax H3 Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "1:2",
+          "2:1",
+          "1:3",
+          "3:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ]
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1k"
+          },
+          "unit": "image",
+          "usd": 0.02
+        },
+        {
+          "variant": {
+            "size": "2k"
+          },
+          "unit": "image",
+          "usd": 0.06
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Generate photorealistic and cinematic images from text at 1K or 2K resolution, with fifteen aspect ratios.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "bytedance/seedream-v5.0-pro/edit",
+    "name": "Seedream 5.0 Pro Edit",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "3:2",
+          "2:3",
+          "4:3",
+          "3:4",
+          "1k",
+          "2k"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrls",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.045
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1:1"
+          },
+          "unit": "image",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "size": "16:9"
+          },
+          "unit": "image",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "size": "9:16"
+          },
+          "unit": "image",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "size": "3:2"
+          },
+          "unit": "image",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "size": "2:3"
+          },
+          "unit": "image",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "size": "4:3"
+          },
+          "unit": "image",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "size": "3:4"
+          },
+          "unit": "image",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "size": "1k"
+          },
+          "unit": "image",
+          "usd": 0.045
+        },
+        {
+          "variant": {
+            "size": "2k"
+          },
+          "unit": "image",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "defaults": {
+        "size": "1:1"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "ByteDance Seedream 5.0 Pro image editing with reference images.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "bria/rmbg-3",
+    "name": "BRIA RMBG-3.0",
+    "modality": "image",
+    "tasks": [
+      "i2i"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "auto"
+        ],
+        "default": "auto"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.018
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.018
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": null,
+    "description": "Remove the background from one image and return a transparent PNG at the original dimensions. Built on Fibo 2.0 and trained on licensed data, BRIA RMBG-3.0 is designed to preserve product text, logos, fine hair and openwork details. Tran...",
+    "required": [
+      "imageDataUrl"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "minimax-image-01",
+    "name": "MiniMax Image-01",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1024*1024",
+          "1280*720",
+          "1152*864",
+          "1248*832",
+          "832*1248",
+          "864*1152",
+          "720*1280",
+          "1344*576",
+          "auto"
+        ],
+        "default": "1024*1024"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.005
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.005
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "MiniMax Image-01 generates high-quality images from text or edits an uploaded image with a prompt. Supports flexible sizes, prompt optimization, seeded reproducibility, and batch generation.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:wan-25",
+    "name": "Wan 2.5",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "orientation": {
+        "type": "string",
+        "description": "Used for text-to-video only",
+        "default": "landscape",
+        "enum": [
+          "landscape",
+          "portrait"
+        ]
+      },
+      "enable_prompt_expansion": {
+        "type": "string",
+        "description": "Use AI to expand your prompt",
+        "default": "true",
+        "enum": [
+          "true",
+          "false"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ],
+      "audio": [
+        {
+          "field": "audioDataUrl",
+          "max": 1
+        }
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.06
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.18
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "resolution": "720p",
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Text or image to video with one‑pass audio/voiceover sync. Supports optional custom audio input. 480p/720p/1080p, 5s or 8s.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:wan-25-extend",
+    "name": "Wan 2.5 Extend",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "extend"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 10,
+        "step": 1,
+        "options": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "enable_prompt_expansion": {
+        "type": "string",
+        "description": "Use AI to expand your prompt",
+        "default": "false",
+        "enum": [
+          "true",
+          "false"
+        ]
+      }
+    },
+    "media": {
+      "videos": [
+        {
+          "field": "videoDataUrl",
+          "max": 1
+        }
+      ],
+      "audio": [
+        {
+          "field": "audioDataUrl",
+          "max": 1
+        }
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.15
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "resolution": "720p",
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Extend short clips to 3–10 seconds while preserving motion, lighting, and audio sync. Upload a base video, optional custom audio, and a prompt. Supports 480p/720p/1080p output.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:tbc/mischief-1",
+    "name": "TBC Mischief 1",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 5,
+        "step": 1,
+        "options": [
+          3,
+          5
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "image_transform": {
+        "type": "string",
+        "description": "Image fit",
+        "default": "center_crop",
+        "enum": [
+          "center_crop",
+          "resize"
+        ]
+      },
+      "prompt_processing": {
+        "type": "string",
+        "description": "Choose original with a fixed seed for reproducible renders. Enhanced rewriting is not controlled by the seed.",
+        "default": "enhanced",
+        "enum": [
+          "enhanced",
+          "original"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.015
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.015
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "description": "Animate one image with a prompt of up to 2000 characters. Images may be up to 25 MiB and 100 megapixels; large images are re-encoded to fit the render budget."
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:bytedance/seedance-2.5-spicy",
+    "name": "Seedance 2.5 Spicy",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 15,
+        "step": 1,
+        "options": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "explicit",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.18
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.18
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.36
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.9
+        },
+        {
+          "variant": {
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 1.8
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "resolution": "720p",
+        "duration": 5
+      },
+      "floor": true
+    },
+    "promptField": null,
+    "description": "Uncensored image-to-video generation with an optional prompt and end frame."
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:kling-v26-pro",
+    "name": "Kling 2.6 Pro",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "audio",
+        "field": "sound",
+        "default": true
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.35
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "duration": "5"
+          },
+          "unit": "request",
+          "usd": 0.35
+        },
+        {
+          "variant": {
+            "duration": "10"
+          },
+          "unit": "request",
+          "usd": 0.7
+        }
+      ],
+      "variantFields": [
+        "duration"
+      ],
+      "defaults": {
+        "duration": 5
+      },
+      "floor": true
+    },
+    "promptField": "prompt",
+    "description": "Latest Kling model with text-to-video and image-to-video capabilities. Supports native audio/voiceover generation. 5s and 10s durations with multiple aspect ratios.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:pixverse-v6",
+    "name": "Pixverse v6",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v",
+      "v2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "360p",
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16",
+          "2:3",
+          "3:2",
+          "21:9"
+        ],
+        "default": "auto"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1,
+        "options": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio",
+        "default": false
+      }
+    ],
+    "extra": {
+      "thinking_type": {
+        "type": "string",
+        "description": "System-level prompt optimization",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "enabled",
+          "disabled"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "field": "videoDataUrl",
+          "max": 1
+        }
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.025
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "generateAudio": "true",
+            "resolution": "360p"
+          },
+          "unit": "second",
+          "usd": 0.035
+        },
+        {
+          "variant": {
+            "generateAudio": "true",
+            "resolution": "540p"
+          },
+          "unit": "second",
+          "usd": 0.045
+        },
+        {
+          "variant": {
+            "generateAudio": "true",
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "generateAudio": "true",
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.115
+        },
+        {
+          "variant": {
+            "generateAudio": "false",
+            "resolution": "360p"
+          },
+          "unit": "second",
+          "usd": 0.025
+        },
+        {
+          "variant": {
+            "generateAudio": "false",
+            "resolution": "540p"
+          },
+          "unit": "second",
+          "usd": 0.035
+        },
+        {
+          "variant": {
+            "generateAudio": "false",
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.045
+        },
+        {
+          "variant": {
+            "generateAudio": "false",
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [
+        "generateAudio",
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "resolution": "720p",
+        "duration": 5,
+        "generateAudio": false
+      },
+      "floor": true
+    },
+    "promptField": "prompt",
+    "description": "Text-to-video and image-to-video. Prompt is always required; upload an image to switch to image-to-video.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:minimax/h3-lite",
+    "name": "MiniMax H3 Lite",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v",
+      "v2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 15,
+        "step": 1,
+        "options": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "768p"
+        ],
+        "default": "768p"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "21:9",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ],
+        "default": "16:9"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Mode",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "text-to-video",
+          "image-to-video",
+          "reference-to-video"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "reference_images",
+          "max": 9,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        },
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "lastImageDataUrl",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "field": "reference_videos",
+          "max": 3,
+          "list": true
+        }
+      ],
+      "audio": [
+        {
+          "field": "reference_audios",
+          "max": 3,
+          "list": true
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.17
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.17
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "description": "MiniMax H3 Lite creates 4–15 second videos at 480p or 768p with native audio. Generate from text, animate a starting image with an optional end frame, or combine up to nine image, three video, and three audio references. Reference clips...",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:bytedance-seedance-2-0",
+    "name": "Seedance 2.0 Turbo",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "options": [
+          5,
+          10,
+          15
+        ]
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "1:1",
+          "21:9"
+        ],
+        "default": "16:9"
+      }
+    ],
+    "extra": {
+      "enable_web_search": {
+        "type": "boolean",
+        "description": "Enable real-time web context",
+        "default": false
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "last_image",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        },
+        {
+          "field": "reference_images",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        },
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "field": "reference_videos",
+          "max": 1
+        }
+      ],
+      "audio": [
+        {
+          "field": "reference_audios",
+          "max": 1
+        }
+      ]
+    },
+    "content": "permissive",
+    "promptField": "prompt",
+    "description": "Supports both text-to-video and image-to-video turbo runs.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:veo2-video",
+    "name": "Veo 2",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      }
+    ],
+    "extra": {
+      "duration": {
+        "type": "string",
+        "description": "Length of the generated video in seconds",
+        "default": "5s",
+        "enum": [
+          "5s",
+          "6s",
+          "7s",
+          "8s"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Google's Veo 2 text-to-video model. Highly censored, we get >50% prompt refusals. We issue refunds for content policy rejections. Creates 720p resolution videos (5-8 seconds) from detailed text descriptions. Image to video also supported...",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:pruna-ai/p-video-2/image-to-video",
+    "name": "P-Video 2 Image-to-Video",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 20,
+        "step": 1,
+        "options": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "draft": {
+        "type": "boolean",
+        "description": "Faster, lower-cost preview",
+        "default": false
+      },
+      "prompt_upsampling": {
+        "type": "boolean",
+        "description": "Enhance the prompt before generation",
+        "default": true
+      },
+      "save_audio": {
+        "type": "boolean",
+        "description": "Save the generated video with audio",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "permissive",
+    "promptField": null,
+    "description": "Fast image-to-video generation with 1-20 second durations, 720p and 1080p output, and optional audio."
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:pruna-ai/p-video-2-pro/text-to-video",
+    "name": "P-Video 2 Pro",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v",
+      "v2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "options": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "768p"
+        ],
+        "default": "768p"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "generation_mode": {
+        "type": "string",
+        "description": "Input Mode",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "text-to-video",
+          "image-to-video",
+          "reference-to-video",
+          "talking-avatar"
+        ]
+      },
+      "mode": {
+        "type": "string",
+        "description": "Quality is for text/image generation. Cost is for reference generation.",
+        "default": "speed",
+        "enum": [
+          "speed",
+          "quality",
+          "cost"
+        ]
+      },
+      "prompt_upsampler": {
+        "type": "string",
+        "description": "Prompt Enhancement",
+        "default": "turbo",
+        "enum": [
+          "off",
+          "turbo",
+          "max"
+        ]
+      },
+      "keep_audio": {
+        "type": "boolean",
+        "description": "Requires exactly one audio clip. Short audio is followed by generated audio; long audio is trimmed. Within one second of requested duration, video length fol...",
+        "default": false
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "reference_images",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        },
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "lastImageDataUrl",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        },
+        {
+          "field": "images",
+          "max": 9,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "field": "reference_videos",
+          "max": 1
+        },
+        {
+          "field": "videos",
+          "max": 3,
+          "list": true
+        }
+      ],
+      "audio": [
+        {
+          "field": "reference_audios",
+          "max": 1
+        },
+        {
+          "field": "audio",
+          "max": 1
+        },
+        {
+          "field": "audios",
+          "max": 3,
+          "list": true
+        }
+      ]
+    },
+    "content": "permissive",
+    "promptField": "prompt",
+    "description": "Generate from text, a starting image, or visual references with optional video and audio guidance. Reference images and opening/ending keyframes share a 9-image limit; up to 3 video clips and 3 audio clips, at most 15 seconds combined pe...",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:veo3-1-extend",
+    "name": "Veo 3.1 Extend",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "extend"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "1080p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "videos": [
+        {
+          "field": "videoDataUrl",
+          "max": 1
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 3.2
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 3.2
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Extend Veo 3.1 videos by 7 seconds per call with smooth motion, preserved style, and strong scene coherence. Input must be Veo 3.1 generated. Supports up to 20 extensions for max 148 seconds total. 16:9 or 9:16 aspect ratio, 720p or 1080p.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:lightricks/ltx-2.5/alpha-gen",
+    "name": "LTX-2.5 AlphaGen",
+    "modality": "video",
+    "tasks": [
+      "v2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "videos": [
+        {
+          "field": "videoDataUrl",
+          "max": 1
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": null,
+    "description": "Extract a frame-matched foreground matte and a ProRes 4444 cutout with straight alpha from existing footage. Preserves soft edges, hair and partial transparency. Both outputs are silent. Accepts MP4 or MOV up to 200 MB and 3072 frames, w..."
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:topaz/video/upscale",
+    "name": "Topaz Video Upscale",
+    "modality": "video",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [],
+    "extra": {
+      "algorithm": {
+        "type": "string",
+        "description": "Input frame limits vary by algorithm: 450 unless a 9000-frame variant is selected.",
+        "default": "Proteus",
+        "enum": [
+          "Proteus",
+          "Proteus Natural",
+          "Rhea",
+          "Artemis High Quality",
+          "Artemis Medium Quality",
+          "Artemis Low Quality",
+          "Artemis Medium Halo",
+          "Artemis Strong Halo",
+          "Artemis Aliasing & Moire",
+          "Gaia High Quality",
+          "Gaia CG",
+          "Gaia 2 Animation",
+          "Theia Fine Tune Detail",
+          "Theia Fine Tune Fidelity",
+          "Iris Medium Quality",
+          "Iris Low Quality",
+          "Dione DV",
+          "Dione TV",
+          "Dione Robust",
+          "Dione Dehalo",
+          "Dione Robust Dehalo"
+        ]
+      },
+      "target_resolution": {
+        "type": "string",
+        "description": "Preserves aspect ratio. Proteus Natural and Gaia 2 Animation always produce 2x dimensions.",
+        "default": "1080p",
+        "enum": [
+          "720p",
+          "1080p",
+          "2k",
+          "4k"
+        ]
+      },
+      "quote_token": {
+        "type": "string",
+        "description": "The quote_token for the live price you confirmed, from POST /api/estimate-video-cost or a 409 response. Without it, or when the live price for this exact vid..."
+      }
+    },
+    "media": {
+      "videos": [
+        {
+          "field": "videoDataUrl",
+          "max": 1
+        }
+      ]
+    },
+    "content": "permissive",
+    "promptField": null,
+    "description": "Enlarge and restore existing footage with Proteus, Artemis, Gaia, Iris, Dione, Rhea or Theia. Choose 720p, 1080p, 2K or 4K while preserving aspect ratio. Proteus Natural and Gaia 2 Animation always use 2x sizing. Accepts readable MP4 or..."
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:heygen/avatar-iv",
+    "name": "HeyGen Avatar IV",
+    "modality": "video",
+    "tasks": [
+      "i2v",
+      "lipsync"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "360p",
+          "480p",
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "5:4",
+          "4:5",
+          "auto"
+        ],
+        "default": "16:9"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Avatar source",
+        "default": "image",
+        "enum": [
+          "image",
+          "preset"
+        ]
+      },
+      "avatar": {
+        "type": "string",
+        "description": "Preset mode only. Clear this selection when using a portrait image.",
+        "enum": [
+          "",
+          "Abigail (Upper Body)",
+          "Abigail Office Front",
+          "Abigail Office Side",
+          "Abigail Sofa Front",
+          "Abigail Sofa Side",
+          "Aditya in Brown blazer",
+          "Aditya in Blue blazer",
+          "Aditya in Blue shirt",
+          "Aditya in Blue t-shirt",
+          "Aditya in Beige blazer",
+          "Adrian in Blue Shirt",
+          "Adrian in Blue Suit",
+          "Adrian in Blue Sweater",
+          "Adriana BizTalk Front",
+          "Adriana BizTalk Side",
+          "Adriana Business Front 2",
+          "Adriana Business Front ",
+          "Adriana Business Side",
+          "Adriana Nurse Front 2",
+          "Adriana Nurse Front",
+          "Adriana Nurse Side 2",
+          "Adriana Nurse Side",
+          "Adriana Nurse Sitting Side",
+          "Adriana SuitSofa Front",
+          "Aiko",
+          "Albert in Blue Polo shirt",
+          "Albert in Blue blazer",
+          "Albert in Blue shirt",
+          "Albert in Blue suit",
+          "Albert in Khaki blazer",
+          "Albert in White shirt",
+          "Amanda in Blue Shirt (Front)",
+          "Amanda in Blue Shirt (Left)",
+          "Amanda in Blue Shirt (Right)",
+          "Amanda in Grey Shirt (Front)",
+          "Amanda in Grey Shirt (Left)",
+          "Amanda in Grey Shirt (Right)",
+          "Amanda in Maintenance (Front)",
+          "Amanda in Maintenance (Left)"
+        ]
+      },
+      "expressiveness": {
+        "type": "string",
+        "description": "Portrait expression",
+        "default": "low",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "background": {
+        "type": "string",
+        "description": "Optional; unavailable for Avatar IV preset mode."
+      }
+    },
+    "media": {
+      "audio": [
+        {
+          "field": "audioDataUrl",
+          "max": 1
+        }
+      ],
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": null,
+    "description": "Upload WAV or MP3 audio, up to 600 seconds and 25 MB. Billing uses input audio duration. Speech generation from text is not available."
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:kling-4.0",
+    "name": "Kling 4.0",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v",
+      "v2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "1080p"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "16:9",
+          "9:16",
+          "1:1",
+          "21:9"
+        ],
+        "default": "auto"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode",
+        "default": "image-to-video",
+        "enum": [
+          "text-to-video",
+          "image-to-video",
+          "reference-to-video",
+          "video-edit",
+          "video-extend"
+        ]
+      },
+      "duration": {
+        "type": "string",
+        "description": "Output duration / new extension seconds",
+        "default": "5",
+        "enum": [
+          "auto",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30"
+        ]
+      },
+      "keyframes": {
+        "type": "json",
+        "description": "Ordered middle JPEG/PNG frame URLs in image mode; start, end and middle frames share a 10-image limit."
+      },
+      "keep_original_sound": {
+        "type": "string",
+        "description": "Original video sound",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "true",
+          "false"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "reference_images",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        },
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "lastImageDataUrl",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "field": "reference_videos",
+          "max": 5,
+          "list": true
+        },
+        {
+          "field": "videoUrl",
+          "max": 1
+        }
+      ],
+      "audio": [
+        {
+          "field": "reference_audios",
+          "max": 3,
+          "list": true
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1727
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.1727
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.2585
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": "5",
+        "resolution": "1080p"
+      },
+      "floor": true
+    },
+    "promptField": "prompt",
+    "description": "Kling 4.0 by Kuaishou creates 3–30 second videos at 720p or 1080p with synchronized stereo audio. Generate from text or images, guide motion with ordered keyframes and image, video or audio references, edit existing footage, or append a...",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:wan-video-22-5b",
+    "name": "Wan 2.2 5b",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "580p",
+          "720p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "auto"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {
+      "num_frames": {
+        "type": "string",
+        "description": "Number of frames to generate (81-121)",
+        "default": "81",
+        "enum": [
+          "81",
+          "97",
+          "113",
+          "121"
+        ]
+      },
+      "frames_per_second": {
+        "type": "string",
+        "description": "Frames per second (4-60)",
+        "default": "24",
+        "enum": [
+          "4",
+          "8",
+          "16",
+          "24",
+          "30",
+          "48",
+          "60"
+        ]
+      },
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "description": "Use LLM to expand prompt with additional details",
+        "default": false
+      },
+      "interpolator_model": {
+        "type": "string",
+        "description": "Frame interpolation model",
+        "default": "film",
+        "enum": [
+          "none",
+          "film",
+          "rife"
+        ]
+      },
+      "num_inference_steps": {
+        "type": "number",
+        "description": "Number of inference steps (2-50). Higher values give better quality but take longer.",
+        "default": 40,
+        "minimum": 2,
+        "maximum": 50
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "Enable content safety filtering",
+        "default": false
+      },
+      "guidance_scale": {
+        "type": "number",
+        "description": "Classifier-free guidance scale (1-10). Higher values give better adherence to prompt.",
+        "default": 3.5,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "shift": {
+        "type": "number",
+        "description": "Shift value for the video (1-10)",
+        "default": 5,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "num_interpolated_frames": {
+        "type": "number",
+        "description": "Number of frames to interpolate between each pair (0-4)",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 4
+      },
+      "adjust_fps_for_interpolation": {
+        "type": "boolean",
+        "description": "Multiply FPS by interpolated frames + 1",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.15
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.15
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "enable_safety_checker",
+    "description": "Wan 2.2 5b model produces up to 5 seconds of 720p video at 24FPS with fluid motion and powerful prompt understanding.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:grok-imagine-video-1.5-lite",
+    "name": "Grok Imagine Video 1.5 Lite",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1,
+        "options": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "4:3",
+          "3:2",
+          "1:1",
+          "2:3",
+          "3:4",
+          "9:16"
+        ],
+        "default": "16:9"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "text-to-video",
+          "image-to-video"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.02
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "description": "Create short videos from a prompt or animate a starting image with the lighter Grok Imagine 1.5 variant. Supports 1–15 seconds at 480p, 720p, or 1080p.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:ltx-2.3-spicy/image-to-video",
+    "name": "LTX-2.3 Spicy Image-to-Video",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "480p"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 20,
+        "step": 1,
+        "options": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ]
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "explicit",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.02
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.06
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "resolution": "480p",
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": null,
+    "description": "LTX-2.3 Spicy image-to-video turns a reference image and prompt into expressive clips with native audio, style-tuned motion, 480p/720p/1080p output, and 3-20 second durations."
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:sand-ai/magi-2",
+    "name": "MAGI-2",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v",
+      "v2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "",
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4"
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "auto (default) picks image-to-video for a first frame, reference-to-video when reference images, videos or audio are supplied, and text-to-video otherwise.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "text-to-video",
+          "image-to-video",
+          "reference-to-video"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "lastImageDataUrl",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        },
+        {
+          "field": "reference_images",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "field": "reference_videos",
+          "max": 5,
+          "list": true
+        }
+      ],
+      "audio": [
+        {
+          "field": "reference_audios",
+          "max": 5,
+          "list": true
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": true
+    },
+    "promptField": "prompt",
+    "description": "Describe the scene, motion, camera and sound; put dialogue in quotation marks. Add a first frame (and optional last frame) for image-to-video, or up to 10 reference images, 5 videos and 5 audio clips and name them in the prompt as @Image...",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:veo3-1-fast-video",
+    "name": "Veo 3.1 Fast",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "audio",
+        "field": "generateAudio",
+        "default": true
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 8,
+        "step": 1,
+        "options": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Fast Veo 3.1 generation for text-to-video, image-to-video, and reference-to-video with up to 3 total images. Supports optional end frame control for image-to-video, native audio, and 4/6/8 seconds at 720p or 1080p.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:minimax/h3-max",
+    "name": "MiniMax H3 Max",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v",
+      "v2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "options": [
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "768p",
+          "1080p"
+        ],
+        "default": "768p"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "adaptive",
+          "21:9",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Mode",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "reference-to-video"
+        ]
+      },
+      "prompt_expansion_mode": {
+        "type": "string",
+        "description": "Disabled skips prompt rewriting. Quality takes up to about 30 seconds longer.",
+        "default": "balanced",
+        "enum": [
+          "disabled",
+          "balanced",
+          "quality"
+        ]
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "Safety Checker",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "reference_images",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        },
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "lastImageDataUrl",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "field": "reference_videos",
+          "max": 1
+        }
+      ],
+      "audio": [
+        {
+          "field": "reference_audios",
+          "max": 1
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "resolution": "768p"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.16
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "768p"
+      },
+      "floor": true
+    },
+    "promptField": "prompt",
+    "safetyField": "enable_safety_checker",
+    "description": "Generate from text, first/last frames, or image/video/audio references.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "nanogpt",
+    "model": "video:pruna-ai/p-video/image-to-video",
+    "name": "P-Video Image-to-Video",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 20,
+        "step": 1,
+        "options": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "save_audio": {
+        "type": "boolean",
+        "description": "Save the generated video with audio",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "imageDataUrl",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.02
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": null,
+    "description": "Fast image-to-video generation with 1-20 second durations, 720p and 1080p output, and optional audio."
+  }
+]

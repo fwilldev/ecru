@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Adult markers in NanoGPT model ids that the generic spicy/uncensored/nsfw word rule misses
+# ("sfwnsfw" is one word). Everything else follows NanoGPT's own `capabilities.nsfw` flag
+# (docs/providers/nanogpt.md › Catalog in Ecru).
+match: ["*hentai*", "*sfwnsfw*"]
+content: explicit

@@ -102,7 +102,9 @@ export async function runStep(s: Step): Promise<Asset[]> {
     provider: s.model.provider,
     model: s.model.model,
     input,
-    estimatedCostUsd: estimateCost(s.model, input, 1)?.totalUsd ?? null,
+    // The quote sees the references (after the router's upload); the catalog is the fallback.
+    estimatedCostUsd:
+      (await live.quote(s.model, input)) ?? estimateCost(s.model, input, 1)?.totalUsd ?? null,
     project: getState().project,
     threads: threads(s, input),
   };

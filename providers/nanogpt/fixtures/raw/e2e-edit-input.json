@@ -1,0 +1,8 @@
+{
+  "model": "minimax-image-01",
+  "input": {
+    "prompt": "the same lantern on a stone windowsill at dusk",
+    "size": "1024*1024",
+    "imageDataUrl": "{{asset:START_ASSET}}"
+  }
+}

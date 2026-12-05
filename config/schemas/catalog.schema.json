@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Ecru provider package: catalog.yaml",
-  "description": "Either a static model list (`models`) or declarative sources (`sources`): a model list URL plus JSON Pointers into each item. Both yield the same catalog entries, which the generic JSON Schema translation turns into controls.",
+  "description": "Either a static model list (`models`) or declarative sources (`sources`): a model list URL plus JSON Pointers into each item. Both yield the same catalog entries, which the generic JSON Schema translation turns into controls. A built-in package with `catalog.ts` may ship a catalog.yaml with only `quote`.",
   "type": "object",
   "additionalProperties": false,
   "oneOf": [
@@ -10,6 +10,19 @@
     },
     {
       "required": ["sources"]
+    },
+    {
+      "required": ["quote"],
+      "not": {
+        "anyOf": [
+          {
+            "required": ["models"]
+          },
+          {
+            "required": ["sources"]
+          }
+        ]
+      }
     }
   ],
   "properties": {
@@ -27,24 +40,90 @@
       }
     },
     "quote": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["url", "body", "price"],
-      "description": "Free price quote for an exact input, sent by the frontend through provider_fetch (POST, key attached) before Generate (UI in Phase 4).",
-      "properties": {
-        "url": {
-          "type": "string",
-          "description": "Host must be listed in provider.yaml `hosts`."
-        },
-        "body": {
+      "oneOf": [
+        {
           "type": "object",
-          "description": "Request body; the string values `{{model}}` and `{{input}}` are replaced by the model id and the input object."
+          "additionalProperties": false,
+          "required": ["url", "body", "price"],
+          "description": "Free price quote for an exact input, sent by the frontend through provider_fetch (POST, key attached) before Generate. Local references (`{{asset:…}}`) are first replaced by what the router's upload returns for this provider, so the quote sees them. A list holds one quote per group of models (`match`).",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "Host must be listed in provider.yaml `hosts`."
+            },
+            "body": {
+              "type": "object",
+              "description": "Request body; the string values `{{model}}` and `{{input}}` are replaced by the model id and the input object, and a key `\"$merge\": \"{{input}}\"` merges the input's fields into the body (after the other keys)."
+            },
+            "price": {
+              "$ref": "#/$defs/pointer",
+              "description": "Pointer to the USD price (number or decimal string) in the response."
+            },
+            "match": {
+              "description": "Model ids (globs with `*`) this quote prices; the first matching quote is used. Default: every model.",
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1
+                }
+              ]
+            },
+            "strip_prefix": {
+              "description": "Removed from the model id before it is sent, like a router route's `strip_prefix` (e.g. `video:`).",
+              "type": "string"
+            }
+          }
         },
-        "price": {
-          "$ref": "#/$defs/pointer",
-          "description": "Pointer to the USD price (number or decimal string) in the response."
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "body", "price"],
+            "description": "Free price quote for an exact input, sent by the frontend through provider_fetch (POST, key attached) before Generate. Local references (`{{asset:…}}`) are first replaced by what the router's upload returns for this provider, so the quote sees them. A list holds one quote per group of models (`match`).",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "Host must be listed in provider.yaml `hosts`."
+              },
+              "body": {
+                "type": "object",
+                "description": "Request body; the string values `{{model}}` and `{{input}}` are replaced by the model id and the input object, and a key `\"$merge\": \"{{input}}\"` merges the input's fields into the body (after the other keys)."
+              },
+              "price": {
+                "$ref": "#/$defs/pointer",
+                "description": "Pointer to the USD price (number or decimal string) in the response."
+              },
+              "match": {
+                "description": "Model ids (globs with `*`) this quote prices; the first matching quote is used. Default: every model.",
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "strip_prefix": {
+                "description": "Removed from the model id before it is sent, like a router route's `strip_prefix` (e.g. `video:`).",
+                "type": "string"
+              }
+            }
+          }
         }
-      }
+      ]
     }
   },
   "$defs": {
@@ -68,7 +147,7 @@
           "type": "string"
         },
         "unit": {
-          "description": "per_image, per_second, per_request, \u2026 (unknown units are ignored by the estimate).",
+          "description": "per_image, per_second, per_request, … (unknown units are ignored by the estimate).",
           "type": "string"
         },
         "price": {
@@ -214,7 +293,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/level"
           },
-          "description": "Provider label \u2192 content level; unmapped labels leave the level to the next rule."
+          "description": "Provider label → content level; unmapped labels leave the level to the next rule."
         }
       }
     }

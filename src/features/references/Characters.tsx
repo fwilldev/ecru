@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Check, RefreshCw, UserRoundPlus, Wand2, X } from "lucide-react";
 import {
@@ -24,7 +24,7 @@ import {
   viewPrompt,
   type View,
 } from "../../characters/characters";
-import { runStep, stepEstimate, type Step } from "../../characters/studio";
+import { runStep, stepEstimate, stepInput, type Step } from "../../characters/studio";
 import { DeleteButton } from "./ReferencesPage";
 import { Thumb, thumbOf } from "./common";
 
@@ -116,7 +116,13 @@ export function ModelChoice({
 export function CostLine({ step }: { step: Step | null }) {
   const { t } = useTranslation();
   const left = useStudio(budgetLeft);
-  const est = step ? stepEstimate(step) : null;
+  const quoted = useQuote(step);
+  const catalogEst = step ? stepEstimate(step) : null;
+  // The provider's quote (references included) is exact; per job, times the count.
+  const est =
+    quoted !== null && catalogEst && step
+      ? { ...catalogEst, totalUsd: quoted * step.count, floor: false }
+      : catalogEst;
   const over = est && left !== null && est.totalUsd > left + 1e-9;
   return (
     <span className={over ? "t-mono t-meta err-text" : "t-mono t-meta fg-2"}>
@@ -130,6 +136,26 @@ export function CostLine({ step }: { step: Step | null }) {
         : t("composer.noPrice")}
     </span>
   );
+}
+
+/** Free quote for a wizard step, refreshed when its input changes. */
+function useQuote(step: Step | null): number | null {
+  const [quote, setQuote] = useState<{ key: string; usd: number } | null>(null);
+  const input = step ? stepInput(step) : null;
+  const key = step && input ? `${offerKey(step.model)}|${JSON.stringify(input)}` : "";
+  useEffect(() => {
+    if (!step || !input) return;
+    let alive = true;
+    void live.quote(step.model, input).then((usd) => {
+      if (alive && usd !== null) setQuote({ key, usd });
+    });
+    return () => {
+      alive = false;
+    };
+    // `key` covers model and input.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return quote?.key === key ? quote.usd : null;
 }
 
 export const overBudget = (step: Step) => {

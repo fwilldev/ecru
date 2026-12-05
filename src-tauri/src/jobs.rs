@@ -359,6 +359,39 @@ pub struct PreflightResult {
     pub problems: Vec<String>,
 }
 
+/// The input as the provider will see it, for a free price quote: `{{asset:…}}` placeholders become
+/// what the router's upload returns for this provider (a URL, a provider id or a `data:` URI). The
+/// router reuses that upload for the job, so nothing is uploaded twice. Fails for providers without
+/// `[upload]`; the caller then keeps the catalog estimate.
+#[tauri::command]
+pub async fn quote_input(
+    app: AppHandle,
+    provider: String,
+    input: serde_json::Map<String, Value>,
+) -> Result<serde_json::Map<String, Value>, String> {
+    let core = app.state::<Core>();
+    let mut v = Value::Object(input);
+    let mut refs = HashMap::new();
+    for (id, _) in library::placeholders(&v) {
+        if refs.contains_key(&id) {
+            continue;
+        }
+        let up = router(
+            &core,
+            reqwest::Method::POST,
+            &format!("/v1/assets/{}/upload", library::encode(&id)),
+            Some(&json!({ "provider": provider })),
+        )
+        .await?;
+        let r = up["reference"]
+            .as_str()
+            .ok_or("upload returned no reference")?;
+        refs.insert(id, r.to_owned());
+    }
+    inline_assets(&mut v, &refs);
+    Ok(v.as_object().cloned().unwrap_or_default())
+}
+
 #[tauri::command]
 pub async fn job_preflight(app: AppHandle, req: JobRequest) -> Result<PreflightResult, String> {
     let core = app.state::<Core>();

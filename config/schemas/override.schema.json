@@ -94,6 +94,25 @@
       "items": {
         "type": "string"
       }
+    },
+    "reference_price": {
+      "description": "Charge for reference images that the price table does not show (e.g. image input tokens of an edit model), added to the estimate per output image. `base` replaces the tier price when at least one reference is given; `each` is added per reference beyond `included`.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "type": "number",
+          "minimum": 0
+        },
+        "each": {
+          "type": "number",
+          "minimum": 0
+        },
+        "included": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     }
   }
 }

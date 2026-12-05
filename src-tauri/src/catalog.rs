@@ -266,14 +266,64 @@ pub async fn fetch(
     Ok((status, String::from_utf8_lossy(&bytes).into_owned()))
 }
 
-/// POST through `provider_fetch` is limited to the catalog's free quote, so the frontend cannot
+/// POST through `provider_fetch` is limited to the catalog's free quotes, so the frontend cannot
 /// start paid work with the attached key.
 pub fn is_quote_url(pkg: &Package, url: &str) -> bool {
-    pkg.catalog
-        .as_ref()
-        .and_then(|c| c.quote.as_ref())
-        .and_then(|q| q["url"].as_str())
-        == Some(url)
+    let Some(quote) = pkg.catalog.as_ref().and_then(|c| c.quote.as_ref()) else {
+        return false;
+    };
+    let list = quote
+        .as_array()
+        .map_or_else(|| vec![quote], |a| a.iter().collect());
+    list.iter().any(|q| q["url"].as_str() == Some(url))
+}
+
+/// The account balance in USD from provider.yaml `balance`, with the key attached; `None` without
+/// a balance request or a key.
+pub async fn balance(
+    http: &reqwest::Client,
+    pkg: &Package,
+    key: Option<&str>,
+) -> Result<Option<f64>, String> {
+    let manifest = pkg.manifest.as_ref().ok_or("invalid package")?;
+    let (Some(spec), Some(key)) = (&manifest.balance, key) else {
+        return Ok(None);
+    };
+    let u = allowed_url(manifest, &spec.url)?;
+    let req = if spec.method == "POST" {
+        http.post(u)
+    } else {
+        http.get(u)
+    };
+    let (name, value) = match &spec.header {
+        Some(h) => (h.clone(), key.to_owned()),
+        None => manifest.auth.header_for(key),
+    };
+    let res = req
+        .header(name, value)
+        .timeout(FETCH_TIMEOUT)
+        .send()
+        .await
+        .map_err(|e| e.without_url().to_string())?;
+    let status = res.status().as_u16();
+    let body: Value = res
+        .json()
+        .await
+        .map_err(|e| format!("balance: response is not JSON: {}", e.without_url()))?;
+    if status != 200 {
+        return Err(format!("balance: HTTP {status}"));
+    }
+    parse_usd(&body, &spec.value)
+        .map(Some)
+        .ok_or_else(|| format!("balance: no number at {}", spec.value))
+}
+
+/// A USD amount at `pointer`, as a JSON number or a decimal string.
+pub fn parse_usd(body: &Value, pointer: &str) -> Option<f64> {
+    let v = body.pointer(pointer)?;
+    v.as_f64()
+        .or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
+        .filter(|n: &f64| n.is_finite())
 }
 
 /// Loads one package's catalog: static entries directly, declarative ones from the cache when it
@@ -484,6 +534,42 @@ mod tests {
             reg.get("openrouter").unwrap(),
             "https://openrouter.ai/api/v1/images"
         ));
+        let nano = reg.get("nanogpt").unwrap();
+        for url in ["estimate-image-cost", "estimate-video-cost"] {
+            assert!(is_quote_url(
+                nano,
+                &format!("https://api.nano-gpt.com/api/{url}")
+            ));
+        }
+        assert!(!is_quote_url(
+            nano,
+            "https://api.nano-gpt.com/api/v1/images/generations"
+        ));
+    }
+
+    #[test]
+    fn nanogpt_is_a_script_catalog_with_quotes_and_a_balance() {
+        let reg = registry();
+        let nano = reg.get("nanogpt").unwrap();
+        assert!(nano.errors.is_empty(), "{:?}", nano.errors);
+        assert_eq!(nano.catalog_kind, CatalogKind::Script);
+        let info = nano.info(&[]);
+        assert!(info.balance);
+        assert_eq!(info.quote.unwrap().as_array().unwrap().len(), 2);
+        assert!(reg.get("spicyapi").unwrap().info(&[]).balance);
+        assert!(!reg.get("openrouter").unwrap().info(&[]).balance);
+    }
+
+    #[test]
+    fn balance_values_parse_from_numbers_and_decimal_strings() {
+        // Shapes of NanoGPT POST /check-balance and SpicyAPI GET /api/v1/chat/credit.
+        let nano = serde_json::json!({"usd_balance": "129.46956147", "nano_balance": "26.7"});
+        assert_eq!(parse_usd(&nano, "/usd_balance"), Some(129.469_561_47));
+        let spicy = serde_json::json!({"code": 200, "data": {"available": "10.34438979"}});
+        assert_eq!(parse_usd(&spicy, "/data/available"), Some(10.344_389_79));
+        assert_eq!(parse_usd(&serde_json::json!({"b": 2.5}), "/b"), Some(2.5));
+        assert_eq!(parse_usd(&serde_json::json!({"b": "n/a"}), "/b"), None);
+        assert_eq!(parse_usd(&serde_json::json!({}), "/b"), None);
     }
 
     #[tokio::test]

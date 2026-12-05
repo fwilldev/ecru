@@ -16,6 +16,7 @@ import type {
   Modality,
   PriceUnit,
   Pricing,
+  ReferencePrice,
   Task,
 } from "./types";
 
@@ -34,7 +35,7 @@ export interface JsonSchema {
   format?: string;
   contentMediaType?: string | string[];
   "x-ui"?: XUi;
-  "x-pricing"?: { variantFields?: string[]; floor?: boolean };
+  "x-pricing"?: { variantFields?: string[]; floor?: boolean; references?: ReferencePrice };
   /** Ecru extension for loaders: wrapping and roles of a media field (see `MediaSlot`). */
   "x-ecru"?: Pick<MediaSlot, "item" | "roleValues" | "roles">;
   [k: string]: unknown;
@@ -84,6 +85,7 @@ export interface Override {
   media?: Partial<MediaSlots>;
   lora?: LoraSupport | null;
   hide?: string[];
+  reference_price?: ReferencePrice;
 }
 
 const TASKS: Record<string, Task> = {
@@ -221,7 +223,7 @@ function controlOf(name: string, p: JsonSchema): Control | null {
   }
   if (
     typeOf(p) === "boolean" &&
-    /^(generate_audio|audio|with_audio|enable_audio|sound)$/.test(name)
+    /^(generate_audio|generateAudio|audio|with_audio|enable_audio|sound)$/.test(name)
   )
     return { kind: "audio", field: name, default: typeof def === "boolean" ? def : undefined };
   if (name === "seed" && isNum(p)) return { kind: "seed", field: name };
@@ -312,9 +314,17 @@ export function applyOverrides(model: CatalogModel, overrides: Override[]): Cata
     if (o.content) m.content = o.content;
     if (o.lora === null) delete m.lora;
     else if (o.lora) m.lora = o.lora;
+    if (o.reference_price && m.pricing)
+      m.pricing = { ...m.pricing, references: withFields(o.reference_price, m.media) };
   }
   return m;
 }
+
+/** The reference surcharge applies to every image slot of the model. */
+const withFields = (r: ReferencePrice, media: MediaSlots) => ({
+  ...r,
+  fields: (media.images ?? []).map((s) => s.field),
+});
 
 /** One catalog entry → `CatalogModel`; null for entries the app cannot use (e.g. text models). */
 export function toCatalogModel(
@@ -382,6 +392,8 @@ export function toCatalogModel(
     CONDITIONAL.filter((k) => schema[k] !== undefined).map((k) => [k, schema[k]]),
   );
   const pricing = pricingOf(entry, props);
+  const refPrice = schema["x-pricing"]?.references;
+  if (pricing && refPrice) pricing.references = withFields(refPrice, media);
   const cheapest = pricing?.tiers.reduce((a, b) => (b.usd < a.usd ? b : a));
   const tasks = [...new Set(entry.tasks.flatMap((t) => TASKS[t] ?? []))];
 

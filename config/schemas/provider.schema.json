@@ -94,6 +94,32 @@
         "pattern": "^[a-z0-9.-]+(:[0-9]+)?$"
       }
     },
+    "balance": {
+      "description": "Free request that returns the account balance in USD, shown in Settings › Providers and used to warn before a job the balance cannot pay. Sent by the Rust core with the key attached; the host must be in `hosts`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "value"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "method": {
+          "enum": ["GET", "POST"],
+          "default": "GET"
+        },
+        "value": {
+          "description": "JSON Pointer to the balance (USD number or decimal string) in the response.",
+          "type": "string",
+          "pattern": "^(/.*)?$"
+        },
+        "header": {
+          "description": "Header that carries the key for this request when it differs from `auth.header` (sent without prefix), e.g. `x-api-key`.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+$"
+        }
+      }
+    },
     "signup": {
       "type": "object",
       "additionalProperties": false,

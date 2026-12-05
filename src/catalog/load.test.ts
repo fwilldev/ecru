@@ -17,6 +17,7 @@ const provider = (id: string, extra: Partial<ProviderInfo> = {}): ProviderInfo =
   routerSpec: { state: "package" },
   catalog: "declarative",
   quote: null,
+  balance: false,
   overrides: [],
   content: null,
   llm: null,
@@ -107,6 +108,49 @@ describe("hide explicit models", () => {
     const { models } = await loadCatalog(false, a);
     expect(visibleModels(models, false)).toHaveLength(2);
     expect(visibleModels(models, true).map((m) => m.model)).toEqual(["d/plain"]);
+  });
+});
+
+describe("quotePrice with a list of quotes (NanoGPT catalog.yaml)", () => {
+  const specs = [
+    {
+      match: "video:*",
+      strip_prefix: "video:",
+      url: "https://api.nano-gpt.com/api/estimate-video-cost",
+      body: { model: "{{model}}", settings: "{{input}}" },
+      price: "/cost",
+    },
+    {
+      url: "https://api.nano-gpt.com/api/estimate-image-cost",
+      body: { $merge: "{{input}}", model: "{{model}}", nImages: 1 },
+      price: "/cost",
+    },
+  ];
+  const ok = (cost: number) => vi.fn(async () => ({ status: 200, body: JSON.stringify({ cost }) }));
+
+  it("strips the prefix and nests the input for videos", async () => {
+    const fetch = ok(0.3);
+    expect(await quotePrice("nanogpt", specs, "video:wan-25", { duration: 5 }, fetch)).toBe(0.3);
+    expect(fetch).toHaveBeenCalledWith("nanogpt", specs[0]?.url, {
+      method: "POST",
+      body: { model: "wan-25", settings: { duration: 5 } },
+    });
+  });
+
+  it("merges the input into the body for images (input fields win)", async () => {
+    const fetch = ok(0.035);
+    const input = { prompt: "p", size: "1k", imageDataUrls: ["data:image/png;base64,AA"] };
+    expect(await quotePrice("nanogpt", specs, "minimax-h3/image-edit", input, fetch)).toBe(0.035);
+    expect(fetch).toHaveBeenCalledWith("nanogpt", specs[1]?.url, {
+      method: "POST",
+      body: { model: "minimax-h3/image-edit", nImages: 1, ...input },
+    });
+  });
+
+  it("returns null when no quote matches", async () => {
+    const fetch = ok(1);
+    expect(await quotePrice("x", specs.slice(0, 1), "hidream", {}, fetch)).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

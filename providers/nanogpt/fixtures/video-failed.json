@@ -1,0 +1,68 @@
+{
+  "source": "Response shapes of POST /api/generate-video (https://docs.nano-gpt.com/api-reference/endpoint/video-generation) and GET /api/video/status (https://docs.nano-gpt.com/api-reference/endpoint/video-status-unified); price from GET /api/v1/video-models on 2026-12-05 (per_second_by_resolution 480p 0.06 x 5 s, also POST /api/estimate-video-cost); documented FAILED example (content policy)",
+  "model": "video:wan-25",
+  "input": {
+    "prompt": "the lantern flame flickers, slow push-in",
+    "duration": 5,
+    "resolution": "480p"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.nano-gpt.com/api/generate-video",
+        "headers": {
+          "x-api-key": "<NANOGPT_API_KEY>"
+        },
+        "body": {
+          "prompt": "the lantern flame flickers, slow push-in",
+          "duration": 5,
+          "resolution": "480p",
+          "model": "wan-25"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {},
+        "body": {
+          "runId": "vid_fixture0001",
+          "id": "vid_fixture0001",
+          "status": "pending",
+          "model": "wan-25",
+          "cost": 0.3,
+          "paymentSource": "USD",
+          "remainingBalance": 4.7
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.nano-gpt.com/api/video/status?requestId=vid_fixture0001",
+        "headers": {
+          "x-api-key": "<NANOGPT_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "requestId": "vid_fixture0001",
+          "model": "wan-25",
+          "data": {
+            "status": "FAILED",
+            "requestId": "vid_fixture0001",
+            "error": "Content policy violation",
+            "isNSFWError": true,
+            "userFriendlyError": "Content flagged as inappropriate. Please modify your prompt and try again."
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": "Content policy violation"
+  }
+}
