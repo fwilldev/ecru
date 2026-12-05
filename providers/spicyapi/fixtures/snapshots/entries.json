@@ -5680,7 +5680,10 @@
       "match": "black-forest-labs/flux-3-klein-base-lora/*"
     },
     {
-      "match": "openai/gpt-image-2/edit",
+      "match": [
+        "openai/gpt-image-2/edit",
+        "openai/gpt-image-2.5-*/edit"
+      ],
       "reference_price": {
         "each": 0.0092
       }
