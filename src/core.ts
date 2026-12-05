@@ -222,7 +222,7 @@ export interface RouterJob {
   estimate_usd?: number | null;
   retryable?: boolean;
   assets?: RouterAsset[];
-  /** ComfyUI jobs while running: 0 = running on the server, n = prompts ahead in its queue. */
+  /** ComfyUI jobs while running: 0 = running on the server, n = waiting at position n of its queue. */
   localQueue?: number | null;
 }
 

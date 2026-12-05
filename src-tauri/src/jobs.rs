@@ -580,7 +580,7 @@ pub fn watch(app: AppHandle, id: String) {
         let mut last: Option<(Phase, Value)> = None;
         let mut errors = 0u32;
         // ComfyUI jobs: the router has no progress for them, so the queue position is read from the
-        // server between short polls (`localQueue`: 0 = running, n = prompts ahead).
+        // server between short polls (`localQueue`: 0 = running, n = position in its queue).
         let mut local: Option<Option<(crate::comfyui::Conn, String)>> = None;
         loop {
             let job = match router(&core, reqwest::Method::GET, &path, None).await {

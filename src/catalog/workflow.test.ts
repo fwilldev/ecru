@@ -247,3 +247,37 @@ describe("workflowFormat", () => {
     expect(workflowFormat({ "3": { inputs: {} } })).toBe("invalid");
   });
 });
+
+describe("e2e inputs", () => {
+  it("are what the Composer builds; the Rust e2e sends them through the real router", async () => {
+    const sd = model("sd15-t2i");
+    const t2i = buildInput(
+      sd,
+      req({
+        prompt: "a paper boat",
+        values: { ...defaultValues(sd), seed: 42, steps: 4 },
+        loras: [
+          { ref: "{{lora:E2E_LORA_A}}", scale: 0.7 },
+          { ref: "{{lora:E2E_LORA_B}}", scale: 1 },
+        ],
+      }),
+    );
+    const i2i = model("checkpoint-i2i");
+    const img = buildInput(
+      i2i,
+      req({
+        prompt: "the same boat at night",
+        values: { seed: 43 },
+        images: [{ assetId: "E2E_ASSET", role: "reference" }],
+      }),
+    );
+    const wan = model("wan22-5b-t2v");
+    const t2v = buildInput(
+      wan,
+      req({ prompt: "waves", values: { ...defaultValues(wan), seed: 44, duration: 1 } }),
+    );
+    await expect(JSON.stringify({ t2i, i2i: img, t2v }, null, 2) + "\n").toMatchFileSnapshot(
+      "../../providers/comfyui-local/fixtures/raw/e2e-inputs.json",
+    );
+  });
+});

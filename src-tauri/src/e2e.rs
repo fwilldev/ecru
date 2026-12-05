@@ -1890,3 +1890,403 @@ async fn real_fal_training() {
     );
     assert_eq!(t.state, "succeeded");
 }
+
+/// Mock ComfyUI (`scripts/mock-comfyui.mjs`) on a fixed test port with a token and a LoRA folder.
+async fn start_mock_comfyui(port: u16, token: &str, loras: &Path) -> MockServer {
+    let guard = MOCK_PORT.lock().await;
+    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../scripts/mock-comfyui.mjs");
+    let child = Command::new("node")
+        .arg(script)
+        .args(["--port", &port.to_string(), "--token", token, "--loras"])
+        .arg(loras)
+        .stdout(Stdio::null())
+        .spawn()
+        .expect("node is needed for the mock ComfyUI");
+    let server = MockServer(child, guard);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < deadline {
+        if reqwest::get(format!("http://127.0.0.1:{port}/system_stats"))
+            .await
+            .is_ok()
+        {
+            return server;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("mock ComfyUI did not start on 127.0.0.1:{port}");
+}
+
+async fn finished(http: &reqwest::Client, base: &str, id: &str) -> Value {
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        let job: Value = http
+            .get(format!("{base}/v1/jobs/{id}?wait_secs=5"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        if job["status"] == "done" || job["status"] == "failed" || Instant::now() > deadline {
+            return job;
+        }
+    }
+}
+
+/// Local generation without a GPU: the comfyui-local package's router spec against the mock server
+/// through the real router. The URL reaches the router as COMFYUI_URL (a change restarts it), the
+/// optional token as Bearer; templates are typed by /object_info; the Composer's graphs
+/// (`fixtures/raw/e2e-inputs.json`, written by src/catalog/workflow.test.ts) run with LoRAs resolved to
+/// server files (one listed by the server, one copied into the LoRA folder), a reference image goes
+/// through /upload/image, a video template returns an MP4, a cancel stops the prompt at the server,
+/// and the token never shows up in an error.
+#[tokio::test(flavor = "multi_thread")]
+async fn comfyui_templates_run_through_the_real_router() {
+    const PORT: u16 = 8794;
+    const TOKEN: &str = "comfy-secret-e2e-7f3a";
+    let tmp = tempfile::tempdir().unwrap();
+    let lora_dir = tmp.path().join("models-loras");
+    std::fs::create_dir(&lora_dir).unwrap();
+    let _mock = start_mock_comfyui(PORT, TOKEN, &lora_dir).await;
+    let url = format!("http://127.0.0.1:{PORT}");
+    let http = reqwest::Client::new();
+
+    let bin = router_binary();
+    let check = router_spec_check(&bin);
+    let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
+    let pkg = reg.get("comfyui-local").unwrap();
+    assert!(pkg.is_valid(), "{:?}", pkg.errors);
+    reg.sync_router_specs(&tmp.path().join("router")).unwrap();
+
+    // Templates typed by the live /object_info; the token is required by the mock.
+    let conn = crate::comfyui::Conn {
+        url: url.clone(),
+        token: Some(TOKEN.into()),
+    };
+    let cache = crate::comfyui::InfoCache::default();
+    let client = crate::comfyui::client();
+    let info = crate::comfyui::object_info(&client, &cache, "comfyui-local", &conn, true)
+        .await
+        .unwrap();
+    let entries: Vec<_> = pkg
+        .workflows
+        .iter()
+        .map(|t| crate::comfyui::entry(t, &info))
+        .collect();
+    assert_eq!(entries.len(), 7);
+    assert!(
+        entries
+            .iter()
+            .all(|e| e.workflow.as_ref().unwrap()["missingNodes"] == serde_json::json!([]))
+    );
+    let wrong = crate::comfyui::Conn {
+        url: url.clone(),
+        token: Some("wrong".into()),
+    };
+    let e = wrong.get(&client, "/object_info").await.unwrap_err();
+    assert!(e.contains("check the token") && !e.contains("wrong"), "{e}");
+    let off = crate::comfyui::Conn {
+        url: "http://127.0.0.1:9".into(),
+        token: Some(TOKEN.into()),
+    };
+    let e = off.get(&client, "/object_info").await.unwrap_err();
+    assert!(e.contains("not reachable") && !e.contains(TOKEN), "{e}");
+
+    // Router: first with a URL where nothing runs, then the real one: the env closure reads the
+    // current URL, so a restart is all a change needs.
+    let store = std::sync::Arc::new(KeyStore::file(tmp.path().join("keys.json")));
+    store.set_names(reg.key_names());
+    store.set("COMFYUI_TOKEN", TOKEN).unwrap();
+    let local = std::sync::Arc::new(std::sync::Mutex::new(crate::comfyui::LocalEnv {
+        names: vec!["COMFYUI_URL".into()],
+        vars: vec![("COMFYUI_URL".into(), "http://127.0.0.1:9".into())],
+    }));
+    let (env_keys, name_keys, env_local) = (store.clone(), store.clone(), local.clone());
+    let router = Sidecar::start(sidecar::Config {
+        binary: bin.clone(),
+        home: tmp.path().join("router"),
+        log_file: tmp.path().join("router.log"),
+        clear_env: Box::new(move || {
+            let mut n = name_keys.names();
+            n.push("COMFYUI_URL".into());
+            n
+        }),
+        env: Box::new(move || {
+            let mut env = env_keys.env().unwrap();
+            env.extend(env_local.lock().unwrap().vars.clone());
+            env
+        }),
+    });
+    let mut rx = router.subscribe();
+    let healthy = |rx: &mut tokio::sync::watch::Receiver<sidecar::RouterStatus>| {
+        let mut rx = rx.clone();
+        async move {
+            tokio::time::timeout(
+                Duration::from_secs(40),
+                rx.wait_for(|s| s.state == State::Healthy),
+            )
+            .await
+            .expect("router did not become healthy")
+            .unwrap();
+        }
+    };
+    healthy(&mut rx).await;
+    let inputs: Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            repo_providers().join("comfyui-local/fixtures/raw/e2e-inputs.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let submit = |model: &str, input: &Value| {
+        let (http, base) = (http.clone(), router.base_url().unwrap());
+        let body =
+            serde_json::json!({ "provider": "comfyui-local", "model": model, "input": input });
+        async move {
+            http.post(format!("{base}/v1/jobs"))
+                .json(&body)
+                .send()
+                .await
+                .unwrap()
+                .json::<Value>()
+                .await
+                .unwrap()
+        }
+    };
+    let refused = submit(
+        "sd15-t2i",
+        &serde_json::json!({ "9": { "class_type": "SaveImage", "inputs": {} } }),
+    )
+    .await;
+    let msg = refused.to_string();
+    assert!(
+        msg.contains("not reachable") || msg.contains("Connection refused"),
+        "{msg}"
+    );
+    assert!(!msg.contains(TOKEN));
+
+    *local.lock().unwrap() = crate::comfyui::LocalEnv {
+        names: vec!["COMFYUI_URL".into()],
+        vars: vec![("COMFYUI_URL".into(), url.clone())],
+    };
+    router.restart();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    healthy(&mut rx).await;
+    let base = router.base_url().unwrap();
+
+    // LoRAs: A is listed by the server under its file name, B is copied into the LoRA folder.
+    let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
+    let src = tmp.path().join("b.safetensors");
+    std::fs::write(&src, b"\x08\0\0\0\0\0\0\0{\"a\":1}  ").unwrap();
+    let mut a = lora_entry("localFile");
+    a.file_name = Some("MOCK-STYLE.safetensors".into());
+    a.file_path = Some("/nonexistent/a.safetensors".into());
+    let mut b = lora_entry("localFile");
+    b.name = "Boat".into();
+    b.file_name = Some("boat.safetensors".into());
+    b.file_path = Some(src.to_string_lossy().into_owned());
+    let (aid, bid) = {
+        let c = db.lock().unwrap();
+        (
+            crate::db::insert_lora(&c, &a).unwrap(),
+            crate::db::insert_lora(&c, &b).unwrap(),
+        )
+    };
+    let files = crate::comfyui::lora_files(&info);
+    let dir = lora_dir.clone();
+    let cx = crate::loras::Ctx {
+        http: &http,
+        base: base.clone(),
+        db: &db,
+        policy: Box::new(move |_| {
+            Ok(crate::loras::Mode::ServerFiles {
+                dir: Some(dir.clone()),
+                files: files.clone(),
+            })
+        }),
+    };
+    let mut t2i = inputs["t2i"].clone();
+    let text = t2i
+        .to_string()
+        .replace("E2E_LORA_A", &aid)
+        .replace("E2E_LORA_B", &bid);
+    t2i = serde_json::from_str(&text).unwrap();
+    crate::loras::resolve_with(&cx, "comfyui-local", &mut t2i)
+        .await
+        .unwrap();
+    assert_eq!(t2i["10"]["inputs"]["lora_name"], "mock-style.safetensors");
+    let copied = t2i["11"]["inputs"]["lora_name"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(
+        copied.starts_with("ecru-boat-") && lora_dir.join(&copied).is_file(),
+        "{copied}"
+    );
+
+    let job = submit("sd15-t2i", &t2i).await;
+    let done = finished(&http, &base, job["id"].as_str().unwrap()).await;
+    assert_eq!(done["status"], "done", "{done}");
+    assert_eq!(done["cost"].as_f64(), Some(0.0));
+    assert_eq!(done["assets"][0]["mime"], "image/png");
+
+    // A reference image through /upload/image into LoadImage.
+    let ref_asset = import(
+        &http,
+        &base,
+        &repo_providers().join("../public/sample/img/abstract-amber-1x1.webp"),
+    )
+    .await;
+    let i2i: Value =
+        serde_json::from_str(&inputs["i2i"].to_string().replace("E2E_ASSET", &ref_asset)).unwrap();
+    let job = submit("checkpoint-i2i", &i2i).await;
+    let done = finished(&http, &base, job["id"].as_str().unwrap()).await;
+    assert_eq!(done["status"], "done", "{done}");
+
+    // Video: core SaveVideo output (`images` + `animated`) arrives as an MP4.
+    let job = submit("wan22-5b-t2v", &inputs["t2v"]).await;
+    let done = finished(&http, &base, job["id"].as_str().unwrap()).await;
+    assert_eq!(done["status"], "done", "{done}");
+    assert_eq!(done["assets"][0]["mime"], "video/mp4", "{done}");
+
+    // Cancel: the router stops watching, the core removes the prompt from the server's queue.
+    let job = submit("sd15-t2i", &inputs["t2v"].clone()).await;
+    let id = job["id"].as_str().unwrap().to_owned();
+    let traced: Value = http
+        .get(format!("{base}/v1/jobs/{id}?debug=true"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let pid = crate::comfyui::prompt_id(&traced).expect("prompt id in the trace");
+    let queue = conn.get(&client, "/queue").await.unwrap();
+    assert!(
+        crate::comfyui::queue_position(&queue, &pid).is_some(),
+        "{queue}"
+    );
+    http.post(format!("{base}/v1/jobs/{id}/cancel"))
+        .send()
+        .await
+        .unwrap();
+    crate::comfyui::cancel(&client, &conn, &pid).await.unwrap();
+    let queue = conn.get(&client, "/queue").await.unwrap();
+    assert_eq!(
+        crate::comfyui::queue_position(&queue, &pid),
+        None,
+        "{queue}"
+    );
+
+    // An execution error names the node and the fix, never the token.
+    let mut failing = inputs["t2i"].clone();
+    failing["6"]["inputs"]["text"] = serde_json::json!("please fail");
+    for n in ["10", "11"] {
+        failing.as_object_mut().unwrap().remove(n);
+    }
+    failing["3"]["inputs"]["model"] = serde_json::json!(["4", 0]);
+    failing["6"]["inputs"]["clip"] = serde_json::json!(["4", 1]);
+    failing["7"]["inputs"]["clip"] = serde_json::json!(["4", 1]);
+    let job = submit("sd15-t2i", &failing).await;
+    let done = finished(&http, &base, job["id"].as_str().unwrap()).await;
+    let err = done["error"].as_str().unwrap_or_default();
+    assert!(
+        err.contains("KSampler") && err.contains("GPU ran out of memory"),
+        "{done}"
+    );
+    assert!(!done.to_string().contains(TOKEN));
+    let log = std::fs::read_to_string(tmp.path().join("router.log")).unwrap_or_default();
+    assert!(!log.contains(TOKEN), "token in the router log");
+    router.stop().await;
+}
+
+/// A real ComfyUI server (e.g. Fabian's terra-pc over Tailscale): connection test, templates typed by
+/// its /object_info, then the SD 1.5 template once at 256 px and 4 steps with the first installed
+/// checkpoint, through the real router. Free (your GPU), takes seconds to a minute.
+/// `COMFYUI_URL=http://terra-pc:8188 [COMFYUI_TOKEN=…] cargo test real_comfyui_remote -- --ignored --nocapture`
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a ComfyUI server in COMFYUI_URL with an SD 1.5 checkpoint"]
+async fn real_comfyui_remote() {
+    let url = std::env::var("COMFYUI_URL").expect("COMFYUI_URL");
+    let token = std::env::var("COMFYUI_TOKEN")
+        .ok()
+        .filter(|t| !t.is_empty());
+    let tmp = tempfile::tempdir().unwrap();
+    let conn = crate::comfyui::Conn {
+        url: crate::comfyui::normalize_url(&url).unwrap(),
+        token: token.clone(),
+    };
+    let client = crate::comfyui::client();
+    let stats = conn.get(&client, "/system_stats").await.unwrap();
+    let info =
+        crate::comfyui::object_info(&client, &Default::default(), "comfyui-local", &conn, true)
+            .await
+            .unwrap();
+    let bin = router_binary();
+    let reg = Registry::discover(
+        &repo_providers(),
+        Path::new("/none"),
+        true,
+        &router_spec_check(&bin),
+    );
+    let pkg = reg.get("comfyui-local").unwrap();
+    let summary = crate::comfyui::summarize(&stats, &info, &pkg.workflows);
+    println!("{}", serde_json::to_string_pretty(&summary).unwrap());
+    let t = pkg.workflows.iter().find(|t| t.id == "sd15-t2i").unwrap();
+    let mut g = crate::comfyui::entry(t, &info).workflow.unwrap()["graph"].clone();
+    g["6"]["inputs"]["text"] = "a red paper lantern on a wooden table, photo".into();
+    g["5"]["inputs"]["width"] = 256.into();
+    g["5"]["inputs"]["height"] = 256.into();
+    g["3"]["inputs"]["steps"] = 4.into();
+    g["3"]["inputs"]["seed"] = 1234.into();
+
+    reg.sync_router_specs(&tmp.path().join("router")).unwrap();
+    let store = std::sync::Arc::new(KeyStore::file(tmp.path().join("keys.json")));
+    store.set_names(reg.key_names());
+    if let Some(t) = &token {
+        store.set("COMFYUI_TOKEN", t).unwrap();
+    }
+    let (env_keys, name_keys) = (store.clone(), store.clone());
+    let base_url = conn.url.clone();
+    let router = Sidecar::start(sidecar::Config {
+        binary: bin,
+        home: tmp.path().join("router"),
+        log_file: tmp.path().join("router.log"),
+        clear_env: Box::new(move || name_keys.names()),
+        env: Box::new(move || {
+            let mut e = env_keys.env().unwrap();
+            e.push(("COMFYUI_URL".into(), base_url.clone()));
+            e
+        }),
+    });
+    let mut rx = router.subscribe();
+    tokio::time::timeout(
+        Duration::from_secs(40),
+        rx.wait_for(|s| s.state == State::Healthy),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    let base = router.base_url().unwrap();
+    let http = reqwest::Client::new();
+    let job: Value = http
+        .post(format!("{base}/v1/jobs"))
+        .json(&serde_json::json!({ "provider": "comfyui-local", "model": "sd15-t2i", "input": g }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let id = job["id"].as_str().unwrap_or_else(|| panic!("{job}"));
+    let deadline = Instant::now() + Duration::from_secs(600);
+    let done = loop {
+        let j = finished(&http, &base, id).await;
+        if j["status"] != "running" || Instant::now() > deadline {
+            break j;
+        }
+    };
+    println!("{}", serde_json::to_string_pretty(&done["assets"]).unwrap());
+    assert_eq!(done["status"], "done", "{done}");
+    router.stop().await;
+}

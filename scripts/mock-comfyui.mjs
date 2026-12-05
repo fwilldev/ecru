@@ -6,7 +6,8 @@
 // combos in the old list form, half in the newer COMBO form), so the bundled templates validate.
 // A prompt whose text contains "fail" fails at execution (out of memory); a workflow with a video
 // output node returns an MP4.
-// Usage: node scripts/mock-comfyui.mjs [--port 8796] [--token T] [--missing ClassA,ClassB]
+// `--loras <dir>` adds the .safetensors files of a folder to the LoRA list (Ecru's LoRA-folder copy).
+// Usage: node scripts/mock-comfyui.mjs [--port 8796] [--token T] [--missing ClassA,ClassB] [--loras dir]
 import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
@@ -21,6 +22,11 @@ const arg = (name) => {
 const port = Number(arg("--port") ?? 8796);
 const token = arg("--token");
 const missing = new Set((arg("--missing") ?? "").split(",").filter(Boolean));
+const lorasDir = arg("--loras");
+const loraNames = () => [
+  ...FILES.lora_name,
+  ...(lorasDir ? readdirSync(lorasDir).filter((f) => f.endsWith(".safetensors")) : []),
+];
 const root = join(import.meta.dirname, "..");
 const video = readFileSync(join(root, "public", "sample", "video", "city-dusk-16x9.mp4"));
 
@@ -83,7 +89,7 @@ function objectInfo() {
       required: {
         model: ["MODEL"],
         clip: ["CLIP"],
-        lora_name: [FILES.lora_name, {}],
+        lora_name: [loraNames(), {}],
         strength_model: ["FLOAT", { default: 1, min: -100, max: 100, step: 0.01 }],
         strength_clip: ["FLOAT", { default: 1, min: -100, max: 100, step: 0.01 }],
       },
@@ -96,7 +102,7 @@ function objectInfo() {
     input: {
       required: {
         model: ["MODEL"],
-        lora_name: ["COMBO", { options: FILES.lora_name }],
+        lora_name: ["COMBO", { options: loraNames() }],
         strength_model: ["FLOAT", { default: 1, min: -100, max: 100, step: 0.01 }],
       },
     },

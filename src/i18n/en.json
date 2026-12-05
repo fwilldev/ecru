@@ -765,8 +765,7 @@
   },
   "jobs": {
     "localRunning": "Running on ComfyUI",
-    "localQueued_one": "Queued on ComfyUI · {{count}} ahead",
-    "localQueued_other": "Queued on ComfyUI · {{count}} ahead",
+    "localQueued": "Queued on ComfyUI · position {{count}}",
     "finished": "Generation finished",
     "finishedBody": "{{model}} · added to the timeline",
     "noSlot": "This model takes no references",

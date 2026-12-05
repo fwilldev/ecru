@@ -731,7 +731,8 @@ pub fn prompt_id(job: &Value) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Where a prompt is in `/queue`: `Some(0)` running, `Some(n)` n prompts ahead, `None` not queued.
+/// Where a prompt is in `/queue`: `Some(0)` running, `Some(n)` waiting at position n of the line
+/// (the running prompt counts as position 1), `None` not queued.
 pub fn queue_position(queue: &Value, prompt_id: &str) -> Option<usize> {
     let id_of = |item: &Value| item[1].as_str().map(str::to_owned);
     if queue["queue_running"]
@@ -747,7 +748,7 @@ pub fn queue_position(queue: &Value, prompt_id: &str) -> Option<usize> {
     pending
         .iter()
         .position(|i| id_of(i).as_deref() == Some(prompt_id))
-        .map(|p| p + running)
+        .map(|p| p + running + 1)
 }
 
 /// Stops a prompt at the server: removes it from the queue, interrupts it when it runs. ComfyUI ≥
@@ -1292,8 +1293,14 @@ mod tests {
             "queue_pending": [[6, "b", {}, {}, []], [5, "a", {}, {}, []]]
         });
         assert_eq!(queue_position(&q, "run"), Some(0));
-        assert_eq!(queue_position(&q, "a"), Some(1));
-        assert_eq!(queue_position(&q, "b"), Some(2));
+        assert_eq!(queue_position(&q, "a"), Some(2));
+        assert_eq!(queue_position(&q, "b"), Some(3));
+        let idle = json!({ "queue_running": [], "queue_pending": [[1, "next", {}, {}, []]] });
+        assert_eq!(
+            queue_position(&idle, "next"),
+            Some(1),
+            "waiting, not running"
+        );
         assert_eq!(queue_position(&q, "gone"), None);
         let job = json!({ "trace": [{ "step": "submit", "response": { "body": { "prompt_id": "p1" } } }] });
         assert_eq!(prompt_id(&job).as_deref(), Some("p1"));
