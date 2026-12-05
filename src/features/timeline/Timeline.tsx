@@ -351,7 +351,8 @@ function TimelineInner({
     studioView.fit = fit;
     studioView.zoomSelection = zoomSelection;
     studioView.toggleLegend = () => setLegend((l) => !l);
-  }, [fit, zoomSelection]);
+    studioView.setViewport = (v) => void rf.setViewport(v);
+  }, [fit, zoomSelection, rf]);
 
   const navEnabled = visible.length > 0;
   useShortcut("timeline.prev", () => step(-1), navEnabled);

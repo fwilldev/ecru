@@ -248,6 +248,32 @@ fn provider_open(app: AppHandle, provider: String, link: String) -> Result<(), S
         .map_err(|e| e.to_string())
 }
 
+#[derive(Serialize)]
+struct DevStress {
+    assets: u32,
+    secs: u32,
+}
+
+/// Debug builds: `ECRU_STRESS=<assets>` (and `ECRU_STRESS_SECS`) start the timeline stress run.
+#[tauri::command]
+fn dev_stress() -> Option<DevStress> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
+    let num = |k: &str| std::env::var(k).ok().and_then(|v| v.parse().ok());
+    Some(DevStress {
+        assets: num("ECRU_STRESS")?,
+        secs: num("ECRU_STRESS_SECS").unwrap_or(300),
+    })
+}
+
+#[tauri::command]
+fn dev_log(line: String) {
+    if cfg!(debug_assertions) {
+        log::info!("{line}");
+    }
+}
+
 /// "Open providers folder": the user packages folder in the OS file manager, created when missing.
 #[tauri::command]
 fn providers_folder_open(app: AppHandle) -> Result<String, String> {
@@ -562,11 +588,19 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // An isolated debug profile (ECRU_DATA_DIR) also keeps its own log.
+    let log_target = match std::env::var_os("ECRU_DATA_DIR").filter(|_| cfg!(debug_assertions)) {
+        Some(dir) => TargetKind::Folder {
+            path: PathBuf::from(dir).join("logs"),
+            file_name: Some("app".into()),
+        },
+        None => TargetKind::LogDir {
+            file_name: Some("app".into()),
+        },
+    };
     let log = tauri_plugin_log::Builder::new()
         .clear_targets()
-        .target(Target::new(TargetKind::LogDir {
-            file_name: Some("app".into()),
-        }))
+        .target(Target::new(log_target))
         .target(Target::new(TargetKind::Stderr))
         .level(log::LevelFilter::Info)
         .max_file_size(5 * 1024 * 1024)
@@ -618,6 +652,8 @@ pub fn run() {
             settings_get,
             setting_set,
             providers_folder_open,
+            dev_stress,
+            dev_log,
             jobs::job_preflight,
             jobs::job_submit,
             jobs::job_cancel,

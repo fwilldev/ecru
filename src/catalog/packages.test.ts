@@ -330,3 +330,87 @@ describe("overrides", () => {
     expect(toCatalogModel("x", withLora, [{ match: "*", lora: null }])?.lora).toBeUndefined();
   });
 });
+
+describe("lazy model prices (catalog.ts price hook)", () => {
+  const endpoints = (name: string) =>
+    raw[`../../providers/openrouter/fixtures/raw/image-endpoints-${name}.json`];
+  const fetchFor =
+    (name: string): AuthFetch =>
+    async (url) => {
+      expect(url).toMatch(/\/images\/models\/.+\/endpoints$/);
+      return { status: 200, body: JSON.stringify(endpoints(name)) };
+    };
+
+  it("maps OpenRouter variants like low_1k onto the model's enum values", async () => {
+    const entries = await openrouter.load({
+      authFetch: fixtureFetch("openrouter"),
+      keyAvailable: false,
+    });
+    const entry = entries.find((e) => e.id === "image:black-forest-labs/flux-3-1-image");
+    if (!entry) throw new Error("flux-3-1-image missing");
+    const priced = await openrouter.price?.(entry, { authFetch: fetchFor("flux-3-1-image") });
+    const m = priced && toCatalogModel("openrouter", priced);
+    if (!m) throw new Error("no price");
+    expect(m.pricing?.variantFields.sort()).toEqual(["quality", "resolution"]);
+    expect(estimateCost(m, { quality: "low", resolution: "1K" })?.totalUsd).toBe(0.008);
+    expect(estimateCost(m, { quality: "high", resolution: "2K" })?.totalUsd).toBe(0.03);
+    expect(m.priceHint).toEqual({ unit: "image", usd: 0.0075 });
+  });
+
+  it("takes a flat price without variants", async () => {
+    const entries = await openrouter.load({
+      authFetch: fixtureFetch("openrouter"),
+      keyAvailable: false,
+    });
+    const entry = entries.find((e) => e.id === "image:recraft/recraft-v4.1-flash");
+    if (!entry) throw new Error("recraft missing");
+    const priced = await openrouter.price?.(entry, { authFetch: fetchFor("recraft-v4.1-flash") });
+    const m = priced && toCatalogModel("openrouter", priced);
+    expect(m && estimateCost(m, { prompt: "x" }, 3)?.totalUsd).toBe(0.021);
+  });
+
+  it("skips models that already have prices and video models", async () => {
+    const video = videoEntry({ id: "x/v", name: "V", pricing_skus: { duration_seconds: "0.1" } });
+    expect(
+      await openrouter.price?.(video, { authFetch: fetchFor("recraft-v4.1-flash") }),
+    ).toBeNull();
+  });
+});
+
+describe("real-run input (src-tauri/src/e2e.rs, ignored test)", () => {
+  it("is what the Composer builds for the cheapest OpenRouter image model", async () => {
+    const entries = await openrouter.load({
+      authFetch: fixtureFetch("openrouter"),
+      keyAvailable: false,
+    });
+    const m = find(toCatalogModels("openrouter", entries), "image:recraft/recraft-v4.1-flash");
+    const input = buildInput(
+      m,
+      req({
+        prompt: "a red paper lantern on a dark wooden table, soft window light",
+        values: { aspect_ratio: "1:1" },
+      }),
+    );
+    expect(input).toEqual(raw["../../providers/openrouter/fixtures/raw/e2e-composer-input.json"]);
+  });
+
+  it("is what the Composer builds for image-to-video with a start frame", async () => {
+    const entries = await openrouter.load({
+      authFetch: fixtureFetch("openrouter"),
+      keyAvailable: false,
+    });
+    const m = find(toCatalogModels("openrouter", entries), "video:tbc/mischief-1");
+    const input = buildInput(
+      m,
+      req({
+        prompt: "slow push-in, neon signs flicker, light rain",
+        values: { duration: 3, resolution: "480p", aspect_ratio: "16:9" },
+        images: [{ assetId: "START", role: "first", field: "frame_images" }],
+      }),
+    );
+    expect(input).toEqual(
+      raw["../../providers/openrouter/fixtures/raw/e2e-composer-i2v-input.json"],
+    );
+    expect(estimateCost(m, input)?.totalUsd).toBe(0.015);
+  });
+});

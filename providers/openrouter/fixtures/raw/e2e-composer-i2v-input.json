@@ -1,0 +1,9 @@
+{
+  "prompt": "slow push-in, neon signs flicker, light rain",
+  "frame_images": [
+    { "type": "image_url", "image_url": { "url": "{{asset:START}}" }, "frame_type": "first_frame" }
+  ],
+  "duration": 3,
+  "resolution": "480p",
+  "aspect_ratio": "16:9"
+}
