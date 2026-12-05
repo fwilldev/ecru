@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FileArchive, PlugZap } from "lucide-react";
-import { Badge, Button, EmptyState, PanelHeader, ScrollArea, Section, toast } from "../components";
+import { FileArchive } from "lucide-react";
+import { Badge, Button, PanelHeader, ScrollArea, Section, toast } from "../components";
 import { AboutSection } from "../features/about/About";
+import { ProvidersSection } from "../features/settings/Providers";
 import { exportDiagnostics, ffmpegStatus, type FfmpegStatus } from "../core";
 import { inTauri } from "./window-controls";
 
@@ -35,14 +36,7 @@ export function SettingsPage() {
       <PanelHeader title={t("nav.settings")} />
       <ScrollArea className="page-body">
         <div className="settings-col">
-          <Section label={t("settings.providers")}>
-            <EmptyState
-              compact
-              icon={<PlugZap />}
-              title={t("settings.noProvidersTitle")}
-              body={t("settings.noProvidersBody")}
-            />
-          </Section>
+          <ProvidersSection />
           <Section label={t("settings.media")}>
             <div className="settings-row">
               <div>

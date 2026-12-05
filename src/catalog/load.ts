@@ -1,0 +1,98 @@
+import {
+  catalogList,
+  catalogStore,
+  providerFetch,
+  providersList,
+  type CatalogState,
+  type ProviderInfo,
+  type QuoteSpec,
+} from "../core";
+import { toCatalogModels } from "./schema";
+import { scriptSources } from "./source";
+import type { CatalogModel } from "./types";
+
+export interface Catalog {
+  providers: ProviderInfo[];
+  states: CatalogState[];
+  models: CatalogModel[];
+}
+
+const core = { providersList, catalogList, catalogStore, providerFetch };
+export type CoreApi = typeof core;
+
+/**
+ * All packages' catalogs as `CatalogModel`s. YAML catalogs come from the Rust core (cache, 24 h);
+ * bundled `catalog.ts` loaders run here when their cache is stale or `force` is set, and store
+ * their result in the same cache. A failed refresh keeps the last good entries with its error.
+ */
+export async function loadCatalog(force = false, api: CoreApi = core): Promise<Catalog> {
+  const [providers, listed] = await Promise.all([api.providersList(), api.catalogList(force)]);
+  const states = await Promise.all(
+    listed.map(async (s): Promise<CatalogState> => {
+      if (s.kind !== "script" || !(force || s.stale)) return s;
+      const source = scriptSources[s.provider];
+      const info = providers.find((p) => p.id === s.provider);
+      if (!source) return { ...s, error: "catalog.ts is not bundled with this build" };
+      try {
+        const entries = await (
+          await source()
+        ).load({
+          authFetch: (url, init) => api.providerFetch(s.provider, url, init),
+          keyAvailable: !!info?.keys.some((k) => k.set),
+        });
+        await api.catalogStore(s.provider, entries);
+        return {
+          ...s,
+          entries,
+          fetchedAt: Math.floor(Date.now() / 1000),
+          stale: false,
+          error: null,
+        };
+      } catch (e) {
+        return { ...s, error: e instanceof Error ? e.message : String(e) };
+      }
+    }),
+  );
+  const overrides = Object.fromEntries(providers.map((p) => [p.id, p.overrides]));
+  const models = states.flatMap((s) =>
+    toCatalogModels(s.provider, s.entries, overrides[s.provider] ?? []),
+  );
+  return { providers, states, models };
+}
+
+/** The "Hide explicit models" setting; labels stay visible either way, nothing is gated. */
+export const visibleModels = (models: CatalogModel[], hideExplicit: boolean) =>
+  hideExplicit ? models.filter((m) => m.content !== "explicit") : models;
+
+/**
+ * Exact price of one input from the provider's free quote (catalog.yaml `quote`), through
+ * `provider_fetch`. Null when the provider has no quote or it fails; the catalog estimate then
+ * stands. UI wiring (debounced, before Generate) is Phase 4.
+ */
+export async function quotePrice(
+  provider: string,
+  spec: QuoteSpec,
+  model: string,
+  input: Record<string, unknown>,
+  fetch: CoreApi["providerFetch"] = providerFetch,
+): Promise<number | null> {
+  const fill = (v: unknown): unknown =>
+    v === "{{model}}"
+      ? model
+      : v === "{{input}}"
+        ? input
+        : v && typeof v === "object" && !Array.isArray(v)
+          ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)]))
+          : v;
+  try {
+    const res = await fetch(provider, spec.url, { method: "POST", body: fill(spec.body) });
+    if (res.status !== 200) return null;
+    let v: unknown = JSON.parse(res.body);
+    for (const part of spec.price.split("/").slice(1))
+      v = (v as Record<string, unknown> | null)?.[part.replace(/~1/g, "/").replace(/~0/g, "~")];
+    const usd = Number(v);
+    return v === undefined || v === null || !Number.isFinite(usd) ? null : usd;
+  } catch {
+    return null;
+  }
+}

@@ -224,6 +224,25 @@ async fn provider_fetch(
     Ok(FetchResponse { status, body })
 }
 
+/// Opens a package's sign-up, docs or terms link; the URL comes from provider.yaml, never the frontend.
+#[tauri::command]
+fn provider_open(app: AppHandle, provider: String, link: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let core = app.state::<Core>();
+    let pkg = core.package(&provider)?;
+    let m = pkg.manifest.as_ref().ok_or("invalid package")?;
+    let url = match link.as_str() {
+        "signup" => m.signup.as_ref().map(|s| providers::signup_url(&s.url)),
+        "docs" => Some(m.docs.clone()),
+        "terms" => m.terms.clone(),
+        _ => None,
+    }
+    .ok_or_else(|| format!("{provider} has no {link} link"))?;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn settings_get(core: State<Core>) -> Result<BTreeMap<String, String>, String> {
     db::settings(&core.db.lock().unwrap()).map_err(|e| e.to_string())
@@ -526,6 +545,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(log)
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_opener::init())
         .setup(setup)
         .register_asynchronous_uri_scheme_protocol("media", |ctx, req, responder| {
             let app = ctx.app_handle().clone();
@@ -551,6 +571,7 @@ pub fn run() {
             catalog_list,
             catalog_store,
             provider_fetch,
+            provider_open,
             settings_get,
             setting_set
         ])

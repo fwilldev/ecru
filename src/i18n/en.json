@@ -184,14 +184,31 @@
   "settings": {
     "providers": "Providers",
     "noProvidersTitle": "No provider set up",
-    "noProvidersBody": "Provider keys are managed here once provider packages land. Keys stay in the system keychain.",
+    "noProvidersBody": "No provider package was found. Built-in packages ship with Ecru; your own go into the providers folder of the app data directory.",
     "media": "Media",
     "ffmpeg": "ffmpeg",
     "ffmpegUnknown": "Status is only available in the desktop app.",
     "detected": "Detected",
     "missing": "Missing",
     "diagnostics": "Diagnostics",
-    "diagnosticsBody": "Logs and system info as a ZIP, with keys redacted."
+    "diagnosticsBody": "Logs and system info as a ZIP, with keys redacted.",
+    "desktopOnly": "Providers are only available in the desktop app.",
+    "content": "Content",
+    "contentToggle": {
+      "catalog": {
+        "hideExplicit": {
+          "title": "Hide explicit models",
+          "body": "Leave models rated explicit out of the model picker."
+        }
+      },
+      "library": {
+        "blurExplicit": {
+          "title": "Blur explicit results",
+          "body": "Blur explicit results in Timeline and Library until clicked (from the next update)."
+        }
+      }
+    },
+    "contentNote": "Ratings only describe what a model can do. Nothing is locked, and each provider's terms of use apply."
   },
   "ffmpeg": {
     "found": "ffmpeg found: {{version}}",
@@ -598,5 +615,48 @@
     "notes": "Notes",
     "notePlaceholder": "Add a note",
     "hashShort": "{{head}}…{{tail}}"
+  },
+  "providers": {
+    "refresh": "Refresh",
+    "loadFailed": "Providers could not be loaded",
+    "openFailed": "Link could not be opened",
+    "keyFailed": "Key could not be changed",
+    "settingFailed": "Setting could not be saved",
+    "userPackage": "your package",
+    "status": {
+      "ready": "Ready",
+      "needsKey": "Needs key",
+      "invalid": "Invalid"
+    },
+    "accountSoon": "Signing in with an account is not supported yet.",
+    "routerSpec": "Router spec",
+    "spec": {
+      "package": "From this package",
+      "builtin": "Built into the router",
+      "none": "None",
+      "invalid": "Invalid, not loaded"
+    },
+    "catalog": "Catalog",
+    "noCatalog": "No model list",
+    "fromPackage": "package file",
+    "catalogNeedsKey": "Loads once a key is saved",
+    "catalogLoaded_one": "{{count}} model · {{when}}",
+    "catalogLoaded_other": "{{count}} models · {{when}}",
+    "catalogStale_one": "Offline or failed ({{error}}); showing the last state: {{count}} model from {{when}}",
+    "catalogStale_other": "Offline or failed ({{error}}); showing the last state: {{count}} models from {{when}}",
+    "catalogFailed": "Could not load: {{error}}",
+    "createAccount": "Create account",
+    "docs": "Docs",
+    "terms": "Terms of use",
+    "showModels_one": "Show {{count}} model",
+    "showModels_other": "Show {{count}} models",
+    "noPrice": "no price",
+    "keyLabel": "Key {{name}}",
+    "keyPlaceholder": "Paste key",
+    "saveKey": "Save",
+    "removeKey": "Remove",
+    "keySaved": "Saved",
+    "keyStored": "Key saved",
+    "keyRemoved": "Key removed"
   }
 }

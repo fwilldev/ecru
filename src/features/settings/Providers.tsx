@@ -1,0 +1,313 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ExternalLink, KeyRound, PlugZap, RefreshCw, UserPlus } from "lucide-react";
+import {
+  Badge,
+  Button,
+  ContentLabel,
+  EmptyState,
+  Input,
+  Section,
+  Switch,
+  toast,
+} from "../../components";
+import {
+  keyDelete,
+  keySet,
+  providerOpen,
+  providersRescan,
+  settingSet,
+  settingsGet,
+  type CatalogState,
+  type ProviderInfo,
+} from "../../core";
+import { loadCatalog, type Catalog } from "../../catalog/load";
+import { formatUsd } from "../../catalog/price";
+import type { CatalogModel } from "../../catalog/types";
+import { inTauri } from "../../shell/window-controls";
+
+/** Comfort settings, both off by default. Labels stay visible; nothing is gated. */
+export const SETTING_HIDE_EXPLICIT = "catalog.hideExplicit";
+export const SETTING_BLUR_EXPLICIT = "library.blurExplicit";
+
+const fail = (title: string) => (err: unknown) =>
+  toast({ tone: "err", title, description: String(err) });
+
+export function ProvidersSection() {
+  const { t } = useTranslation();
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = (force: boolean) => {
+    setBusy(true);
+    (force ? providersRescan().then(() => loadCatalog(true)) : loadCatalog(false))
+      .then(setCatalog, fail(t("providers.loadFailed")))
+      .finally(() => setBusy(false));
+  };
+
+  useEffect(() => {
+    if (inTauri) loadCatalog(false).then(setCatalog, fail(t("providers.loadFailed")));
+  }, [t]);
+
+  return (
+    <>
+      <Section
+        label={t("settings.providers")}
+        aux={
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<RefreshCw />}
+            loading={busy}
+            disabled={!inTauri}
+            onClick={() => load(true)}
+          >
+            {t("providers.refresh")}
+          </Button>
+        }
+      >
+        {!catalog?.providers.length ? (
+          <EmptyState
+            compact
+            icon={<PlugZap />}
+            title={t("settings.noProvidersTitle")}
+            body={t(inTauri ? "settings.noProvidersBody" : "settings.desktopOnly")}
+          />
+        ) : (
+          <div className="pv-list">
+            {catalog.providers.map((p) => (
+              <ProviderCard
+                key={p.id}
+                p={p}
+                state={catalog.states.find((s) => s.provider === p.id)}
+                models={catalog.models.filter((m) => m.provider === p.id)}
+                onChanged={() => load(false)}
+              />
+            ))}
+          </div>
+        )}
+      </Section>
+      <ContentSettings />
+    </>
+  );
+}
+
+function ProviderCard({
+  p,
+  state,
+  models,
+  onChanged,
+}: {
+  p: ProviderInfo;
+  state?: CatalogState;
+  models: CatalogModel[];
+  onChanged: () => void;
+}) {
+  const { t } = useTranslation();
+  const hasKey = p.keys.some((k) => k.set);
+  const needsKey = p.auth === "key" && !hasKey;
+  const status = p.errors.length
+    ? { tone: "err" as const, label: t("providers.status.invalid") }
+    : needsKey
+      ? { tone: "warn" as const, label: t("providers.status.needsKey") }
+      : { tone: "ok" as const, label: t("providers.status.ready") };
+  const open = (link: "signup" | "docs" | "terms") =>
+    providerOpen(p.id, link).catch(fail(t("providers.openFailed")));
+
+  return (
+    <article className="pv-card" aria-label={p.name}>
+      <header className="settings-row">
+        <div>
+          <p className="t-strong">{p.name}</p>
+          <p className="t-mono fg-3">
+            {p.id}
+            {p.origin === "user" && ` · ${t("providers.userPackage")}`}
+          </p>
+        </div>
+        <Badge tone={status.tone}>{status.label}</Badge>
+      </header>
+
+      {p.errors.length > 0 && (
+        <ul className="pv-errors t-mono">
+          {p.errors.map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+        </ul>
+      )}
+
+      {p.keys.map((k) => (
+        <KeyRow key={k.name} name={k.name} set={k.set} onChanged={onChanged} />
+      ))}
+      {p.auth === "account" && <p className="fg-2">{t("providers.accountSoon")}</p>}
+
+      <dl className="pv-facts">
+        <dt className="t-label">{t("providers.routerSpec")}</dt>
+        <dd>
+          {p.routerSpec.state === "invalid"
+            ? t("providers.spec.invalid")
+            : t(`providers.spec.${p.routerSpec.state}`)}
+        </dd>
+        <dt className="t-label">{t("providers.catalog")}</dt>
+        <dd>
+          <CatalogStatus p={p} state={state} count={models.length} />
+        </dd>
+      </dl>
+
+      <div className="pv-actions">
+        {needsKey && p.signup && (
+          <Button size="sm" icon={<UserPlus />} onClick={() => open("signup")}>
+            {t("providers.createAccount")}
+          </Button>
+        )}
+        {p.docs && (
+          <Button size="sm" variant="ghost" icon={<ExternalLink />} onClick={() => open("docs")}>
+            {t("providers.docs")}
+          </Button>
+        )}
+        {p.terms && (
+          <Button size="sm" variant="ghost" icon={<ExternalLink />} onClick={() => open("terms")}>
+            {t("providers.terms")}
+          </Button>
+        )}
+      </div>
+
+      {models.length > 0 && (
+        <details className="pv-models">
+          <summary className="t-label">
+            {t("providers.showModels", { count: models.length })}
+          </summary>
+          <ul>
+            {models.map((m) => (
+              <li key={m.model}>
+                <span className="t-strong">{m.name}</span>
+                <span className="t-mono fg-3">{m.model}</span>
+                <ContentLabel level={m.content} />
+                <span className="t-mono fg-2">
+                  {m.priceHint
+                    ? t(`price.${m.priceHint.unit}`, { price: formatUsd(m.priceHint.usd) })
+                    : t("providers.noPrice")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </article>
+  );
+}
+
+function CatalogStatus({
+  p,
+  state,
+  count,
+}: {
+  p: ProviderInfo;
+  state?: CatalogState;
+  count: number;
+}) {
+  const { t } = useTranslation();
+  if (p.catalog === "none" || !state) return <>{t("providers.noCatalog")}</>;
+  const when = state.fetchedAt
+    ? new Date(state.fetchedAt * 1000).toLocaleString()
+    : t("providers.fromPackage");
+  if (state.error === "needs a key" && !count) return <>{t("providers.catalogNeedsKey")}</>;
+  if (state.error)
+    return (
+      <span className="tone-warn">
+        {count
+          ? t("providers.catalogStale", { count, when, error: state.error })
+          : t("providers.catalogFailed", { error: state.error })}
+      </span>
+    );
+  return <>{t("providers.catalogLoaded", { count, when })}</>;
+}
+
+function KeyRow({ name, set, onChanged }: { name: string; set: boolean; onChanged: () => void }) {
+  const { t } = useTranslation();
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = (action: Promise<unknown>, done: string) => {
+    setBusy(true);
+    action
+      .then(
+        () => {
+          setValue("");
+          toast({ tone: "ok", title: done });
+          onChanged();
+        },
+        fail(t("providers.keyFailed")),
+      )
+      .finally(() => setBusy(false));
+  };
+  return (
+    <div className="pv-key">
+      <KeyRound aria-hidden />
+      <span className="t-mono">{name}</span>
+      {set ? (
+        <>
+          <Badge tone="ok">{t("providers.keySaved")}</Badge>
+          <Button
+            size="sm"
+            variant="danger"
+            loading={busy}
+            onClick={() => run(keyDelete(name), t("providers.keyRemoved"))}
+          >
+            {t("providers.removeKey")}
+          </Button>
+        </>
+      ) : (
+        <form
+          className="pv-key-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (value.trim()) run(keySet(name, value.trim()), t("providers.keyStored"));
+          }}
+        >
+          <Input
+            mono
+            type="password"
+            autoComplete="off"
+            aria-label={t("providers.keyLabel", { name })}
+            placeholder={t("providers.keyPlaceholder")}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+          <Button size="sm" type="submit" loading={busy} disabled={!value.trim()}>
+            {t("providers.saveKey")}
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function ContentSettings() {
+  const { t } = useTranslation();
+  const [values, setValues] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (inTauri) settingsGet().then(setValues, () => undefined);
+  }, []);
+  const toggle = (key: string, on: boolean) => {
+    setValues((v) => ({ ...v, [key]: String(on) }));
+    settingSet(key, String(on)).catch(fail(t("providers.settingFailed")));
+  };
+  return (
+    <Section label={t("settings.content")}>
+      {([SETTING_HIDE_EXPLICIT, SETTING_BLUR_EXPLICIT] as const).map((key) => (
+        <div key={key} className="settings-row">
+          <div>
+            <p className="t-strong">{t(`settings.contentToggle.${key}.title`)}</p>
+            <p className="fg-2">{t(`settings.contentToggle.${key}.body`)}</p>
+          </div>
+          <Switch
+            checked={values[key] === "true"}
+            disabled={!inTauri}
+            onCheckedChange={(on) => toggle(key, on)}
+            label={t(values[key] === "true" ? "common.on" : "common.off")}
+          />
+        </div>
+      ))}
+      <p className="fg-3">{t("settings.contentNote")}</p>
+    </Section>
+  );
+}
