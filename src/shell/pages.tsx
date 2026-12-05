@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Layers, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 import { Button, EmptyState, PanelHeader } from "../components";
 import { navigate } from "./routes";
 
@@ -48,18 +48,5 @@ export function ToolsPage() {
   );
 }
 
-export function LorasPage() {
-  const { t } = useTranslation();
-  return (
-    <Placeholder
-      title={t("nav.loras")}
-      icon={<Layers />}
-      empty={t("loras.emptyTitle")}
-      body={t("loras.emptyBody")}
-      action={t("common.openSettings")}
-      onAction={() => navigate("settings")}
-    />
-  );
-}
-
 export { ReferencesPage } from "../features/references/ReferencesPage";
+export { LorasPage } from "../features/loras/LorasPage";

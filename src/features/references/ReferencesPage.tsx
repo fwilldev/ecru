@@ -36,6 +36,7 @@ import {
 import { inTauri } from "../../shell/window-controls";
 import { CharacterDetail, CharactersTab } from "./Characters";
 import { CharacterStudio } from "./CharacterStudio";
+import { LoraWizard } from "./LoraWizard";
 import { AddImages, Thumb } from "./common";
 import { takeTab, type RefTab } from "./tab";
 
@@ -51,7 +52,11 @@ const KINDS: ReferenceKind[] = [
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err) });
 
-type View = { kind: "tabs" } | { kind: "studio" } | { kind: "character"; id: string };
+type View =
+  | { kind: "tabs" }
+  | { kind: "studio" }
+  | { kind: "character"; id: string }
+  | { kind: "lora"; id: string };
 
 export function ReferencesPage() {
   const { t } = useTranslation();
@@ -59,6 +64,7 @@ export function ReferencesPage() {
   const [view, setView] = useState<View>({ kind: "tabs" });
   const [editing, setEditing] = useState<Reference | "new" | null>(null);
   const [presetEdit, setPresetEdit] = useState<Preset | "new" | null>(null);
+  const characters = useStudio((s) => s.characters);
 
   useEffect(() => {
     void live.loadReferences();
@@ -73,7 +79,21 @@ export function ReferencesPage() {
       />
     );
   if (view.kind === "character")
-    return <CharacterDetail id={view.id} onBack={() => setView({ kind: "tabs" })} />;
+    return (
+      <CharacterDetail
+        id={view.id}
+        onBack={() => setView({ kind: "tabs" })}
+        onTrain={() => setView({ kind: "lora", id: view.id })}
+      />
+    );
+  const trainee = view.kind === "lora" ? characters.find((c) => c.id === view.id) : undefined;
+  if (view.kind === "lora" && trainee)
+    return (
+      <LoraWizard
+        character={trainee}
+        onBack={() => setView({ kind: "character", id: trainee.id })}
+      />
+    );
 
   const action =
     tab === "characters" ? (

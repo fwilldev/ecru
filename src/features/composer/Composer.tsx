@@ -22,12 +22,10 @@ import {
   IconButton,
   ModelPicker,
   PanelHeader,
-  Popover,
   ScrollArea,
   Section,
   Segmented,
   Select,
-  Slider,
   Textarea,
   Tooltip,
   cx,
@@ -36,7 +34,6 @@ import {
 } from "../../components";
 import { ASSET_MIME, mediaOf } from "../../data/assets";
 import { PROVIDERS, offerKey } from "../../data/catalog";
-import { SAMPLE_LORAS } from "../../data/prompt-ai";
 import { cameraValue, groupPresets, type Preset } from "../../presets/presets";
 import { AiSwitcher, useComposerAi } from "../prompt-ai/ComposerAi";
 import { openReferences } from "../references/tab";
@@ -58,6 +55,7 @@ import {
 import { navigate } from "../../shell/routes";
 import { useShortcut } from "../../shortcuts/registry";
 import { Advanced, Controls } from "./controls";
+import { LoraSection } from "./LoraSection";
 
 const MAX_PROMPT = 2000;
 
@@ -159,8 +157,6 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
       </aside>
     );
   }
-
-  const loraFamilies = model?.lora?.baseFamilies ?? [];
 
   return (
     <aside className="composer">
@@ -285,116 +281,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
           </Section>
         )}
 
-        {model?.lora && (
-          <Section
-            collapsible
-            defaultOpen={c.loras.length > 0}
-            key={`lora-${c.offer}-${c.loras.length > 0}`}
-            label={t("composer.loras")}
-            aux={
-              <>
-                <span className="t-mono fg-3">
-                  {t("composer.loraAux", {
-                    family: loraFamilies.join(", "),
-                    n: c.loras.length,
-                    max: model.lora.max,
-                  })}
-                </span>
-                <Popover
-                  align="end"
-                  trigger={
-                    <IconButton
-                      size="sm"
-                      label={t("composer.addLora")}
-                      icon={<Plus />}
-                      disabled={c.loras.length >= model.lora.max}
-                    />
-                  }
-                >
-                  <div className="lora-pick">
-                    {SAMPLE_LORAS.map((l) => {
-                      const ok = loraFamilies.includes(l.family);
-                      const used = c.loras.some((x) => x.ref === l.ref);
-                      return (
-                        <button
-                          key={l.ref}
-                          type="button"
-                          className="menu-item"
-                          disabled={!ok || used}
-                          title={
-                            ok ? undefined : t("composer.loraIncompatible", { family: l.family })
-                          }
-                          onClick={() =>
-                            actions.composer({
-                              loras: [...c.loras, { name: l.name, ref: l.ref, scale: 0.8 }],
-                            })
-                          }
-                        >
-                          <img
-                            src={mediaOf({ theme: l.theme, ratio: "1x1", kind: "image" }).thumb}
-                            alt=""
-                          />
-                          <span className="menu-text">{l.name}</span>
-                          <span className="menu-aux t-mono">
-                            {ok ? l.family : t("composer.incompatible")}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </Popover>
-              </>
-            }
-          >
-            {c.loras.length === 0 ? (
-              <p className="fg-3 t-meta">{t("composer.noLoras")}</p>
-            ) : (
-              <div className="loras">
-                {c.loras.map((l, i) => {
-                  const sample = SAMPLE_LORAS.find((x) => x.ref === l.ref || x.name === l.name);
-                  return (
-                    <div className="lora" key={l.ref}>
-                      <img
-                        src={
-                          mediaOf({
-                            theme: sample?.theme ?? "abstract-amber",
-                            ratio: "1x1",
-                            kind: "image",
-                          }).thumb
-                        }
-                        alt=""
-                      />
-                      <div className="lora-top">
-                        <span className="t-meta">{l.name}</span>
-                        <IconButton
-                          size="sm"
-                          label={t("composer.removeLora")}
-                          icon={<X />}
-                          onClick={() =>
-                            actions.composer({ loras: c.loras.filter((_, k) => k !== i) })
-                          }
-                        />
-                      </div>
-                      <Slider
-                        aria-label={t("composer.loraScale", { name: l.name })}
-                        value={l.scale}
-                        min={0}
-                        max={1.5}
-                        step={0.05}
-                        format={(v) => v.toFixed(2)}
-                        onValueChange={(scale) =>
-                          actions.composer({
-                            loras: c.loras.map((x, k) => (k === i ? { ...x, scale } : x)),
-                          })
-                        }
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </Section>
-        )}
+        {model?.lora && <LoraSection model={model} />}
 
         {model && (
           <Section label={t("composer.controls")}>

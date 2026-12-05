@@ -1,0 +1,303 @@
+/* LoRA library page, Composer LoRA section, trainings and the character LoRA wizard. Tokens only. */
+
+.lora-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  color: var(--fg-3);
+}
+.lora-mark svg {
+  width: 50%;
+  height: 50%;
+}
+
+/* Composer */
+.lora-pick {
+  max-height: 360px;
+  overflow: auto;
+}
+.lora-pick .menu-item {
+  height: auto;
+  min-height: var(--ctl-h);
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+}
+.lora-pick .menu-item:not(:disabled):hover {
+  background: var(--fg-a08);
+}
+.lora-pick .menu-text {
+  display: grid;
+  white-space: normal;
+}
+.lora-pick .lora-mark,
+.lora-pick img {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.lora-why {
+  color: var(--warn);
+  white-space: normal;
+}
+.lora-pick-empty {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-2);
+}
+.lora-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lora-warn {
+  display: inline-grid;
+  color: var(--warn);
+}
+.lora-warn svg {
+  width: 14px;
+  height: 14px;
+}
+.lora.is-problem {
+  border-color: var(--warn);
+}
+.lora > .lora-mark {
+  grid-row: span 2;
+}
+
+/* Library page: list with 1 px separators, detail on the right */
+.loras-page.is-over {
+  outline: 1px dashed var(--line-strong);
+  outline-offset: -8px;
+  background: var(--fg-a04);
+}
+.lora-progress {
+  position: relative;
+  padding: var(--sp-2) var(--sp-6);
+  border-bottom: 1px solid var(--line);
+  color: var(--fg-2);
+}
+.lora-progress span {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--fg);
+  transition: width var(--dur-base) var(--ease-out);
+}
+.loras-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+}
+.loras-list {
+  border-right: 1px solid var(--line);
+}
+.loras-list > * {
+  padding: var(--sp-4) var(--sp-6) 0;
+}
+.lora-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-3) var(--sp-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.lora-row:hover {
+  background: var(--fg-a04);
+}
+.lora-row.is-active {
+  background: var(--fg-a08);
+  box-shadow: inset 2px 0 0 var(--fg);
+}
+.lora-row img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  flex: none;
+}
+.lora-row-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.lora-row-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.loras-drop-hint {
+  padding-bottom: var(--sp-6);
+}
+.lora-detail-body {
+  display: grid;
+  gap: var(--sp-4);
+  max-width: 640px;
+  padding: var(--sp-6);
+}
+.lora-detail-head {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+.lora-detail-head p {
+  margin: 0 0 var(--sp-1);
+}
+.lora-source {
+  word-break: break-all;
+}
+.lora-preview {
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--bg-0);
+  cursor: pointer;
+}
+.lora-preview .ref-thumb,
+.lora-preview img {
+  width: 100%;
+  height: 100%;
+}
+.lora-preview:hover {
+  border-color: var(--line-strong);
+}
+.lora-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.lora-made-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+}
+.lora-made-grid button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.lora-form {
+  display: grid;
+  gap: var(--sp-3);
+  padding-top: var(--sp-3);
+}
+
+/* Trainings */
+.trainings {
+  display: grid;
+  gap: var(--sp-2);
+}
+.training-row > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--tone, var(--fg-2));
+}
+.training-row .spin {
+  animation: ecru-spin calc(var(--dur-slow) * 5) linear infinite;
+}
+.training-text {
+  flex: 1;
+  min-width: 0;
+}
+.training-text p {
+  margin: 0;
+}
+
+/* Character LoRA wizard */
+.lora-wizard {
+  display: grid;
+  gap: var(--sp-2);
+}
+.lora-wizard .section {
+  padding-left: 0;
+  padding-right: 0;
+}
+.wizard-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-3);
+  align-items: center;
+  max-width: 640px;
+}
+.wizard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0;
+}
+.dataset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: var(--sp-4);
+}
+.dataset-item {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.dataset-item.is-off {
+  opacity: 0.45;
+}
+.dataset-pick {
+  position: relative;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: none;
+  cursor: pointer;
+}
+.dataset-pick[aria-pressed="true"] {
+  border-color: var(--fg);
+}
+.dataset-pick > svg {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  background: var(--fg);
+  color: var(--on-fg);
+}
+.dataset-final {
+  overflow-wrap: anywhere;
+}
+.char-loras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+
+@media (max-width: 900px) {
+  .loras-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .loras-list {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    max-height: 40vh;
+  }
+}

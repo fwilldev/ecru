@@ -13,6 +13,7 @@ import {
 describe("system prompts", () => {
   it("ships one file per task and modality, all asking for English output", () => {
     expect(PROMPT_IDS).toEqual([
+      "character.caption",
       "character.expand",
       "character.suggest",
       "describe.image",

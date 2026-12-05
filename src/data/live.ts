@@ -80,7 +80,7 @@ export function toAsset(item: LibraryItem, catalog: CatalogModel[], project: str
     negative:
       negative && typeof input[negative] === "string" ? (input[negative] as string) : undefined,
     presets,
-    loras: [],
+    loras: (item.loras ?? []).map((l) => ({ id: l.loraId, name: l.name, scale: l.scale })),
     input,
     refs,
     width,

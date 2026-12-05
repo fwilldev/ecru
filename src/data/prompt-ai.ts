@@ -1,4 +1,6 @@
-/** Sample LoRAs for the Composer prototype until the LoRA library (Phase 7). */
+import type { Lora } from "../core";
+
+/** Sample LoRAs for the prototype scenarios (the live app uses the LoRA library in app.db). */
 
 export const SAMPLE_LORAS = [
   {
@@ -32,3 +34,25 @@ export const SAMPLE_LORAS = [
     theme: "landscape-ice",
   },
 ];
+
+/** The sample LoRAs as library entries, so the prototype scenarios share the live UI. */
+export const SAMPLE_LORA_LIBRARY: Lora[] = SAMPLE_LORAS.map((l, i) => ({
+  id: `sample-lora-${i}`,
+  name: l.name,
+  baseFamily: l.family,
+  sourceKind: "url",
+  url: l.ref,
+  fileName: null,
+  filePath: null,
+  fileSize: null,
+  routerAssetId: null,
+  provider: null,
+  providerRef: null,
+  triggerWords: [],
+  defaultScale: 0.8,
+  previewAssetId: null,
+  notes: "",
+  characterId: null,
+  createdAt: "",
+  updatedAt: "",
+}));

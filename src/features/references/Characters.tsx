@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Check, RefreshCw, UserRoundPlus, Wand2, X } from "lucide-react";
+import { ArrowLeft, Check, GraduationCap, RefreshCw, UserRoundPlus, Wand2, X } from "lucide-react";
 import {
   Badge,
   Button,
@@ -164,7 +164,15 @@ export const overBudget = (step: Step) => {
   return !!est && left !== null && est.totalUsd > left + 1e-9;
 };
 
-export function CharacterDetail({ id, onBack }: { id: string; onBack: () => void }) {
+export function CharacterDetail({
+  id,
+  onBack,
+  onTrain,
+}: {
+  id: string;
+  onBack: () => void;
+  onTrain: () => void;
+}) {
   const { t } = useTranslation();
   const ch = useStudio((s) => s.characters.find((c) => c.id === id));
   const catalog = useStudio(catalogOf);
@@ -174,6 +182,7 @@ export function CharacterDetail({ id, onBack }: { id: string; onBack: () => void
   const [faceModel, setFaceModel] = useState<CatalogModel | undefined>(faceModels[0]);
   const [busy, setBusy] = useState<View | null>(null);
   const [pending, setPending] = useState<{ view: View; asset: Asset } | null>(null);
+  const loras = useStudio((s) => s.loras).filter((l) => l.characterId === id);
 
   if (!ch)
     return (
@@ -237,6 +246,9 @@ export function CharacterDetail({ id, onBack }: { id: string; onBack: () => void
             <Button size="sm" variant="ghost" icon={<ArrowLeft />} onClick={onBack}>
               {t("characters.back")}
             </Button>
+            <Button size="sm" icon={<GraduationCap />} onClick={onTrain}>
+              {t("characters.trainLora")}
+            </Button>
             <Button
               size="sm"
               variant="primary"
@@ -260,6 +272,22 @@ export function CharacterDetail({ id, onBack }: { id: string; onBack: () => void
       <ScrollArea className="page-body">
         <div className="refs-col">
           <p className="fg-2 char-desc">{ch.description}</p>
+          {loras.length > 0 && (
+            <div className="char-loras">
+              <span className="t-label">{t("characters.loras")}</span>
+              {loras.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  className="chip"
+                  onClick={() => actions.useLora(l.id)}
+                  title={t("loras.useInComposer")}
+                >
+                  {l.name}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="char-models">
             <label className="t-label">{t("characters.portraitModel")}</label>
             <ModelChoice

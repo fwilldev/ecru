@@ -41,7 +41,8 @@ export interface AiContext {
   note?: string;
 }
 
-export type AiAction = "enhance" | "describe" | "shots" | "characterExpand" | "characterSuggest";
+export type AiAction =
+  "enhance" | "describe" | "shots" | "characterExpand" | "characterSuggest" | "characterCaption";
 
 /** Which task's provider/model an action uses and which system prompt file. */
 export function promptIdOf(action: AiAction, modality: "image" | "video"): string {
@@ -56,11 +57,18 @@ export function promptIdOf(action: AiAction, modality: "image" | "video"): strin
       return "character.expand";
     case "characterSuggest":
       return "character.suggest";
+    case "characterCaption":
+      return "character.caption";
   }
 }
 
+/** Captions need a vision model, so they run on the Describe choice (the adult rule still applies). */
 export const taskOf = (action: AiAction): PromptTask =>
-  action === "characterExpand" || action === "characterSuggest" ? "character" : action;
+  action === "characterExpand" || action === "characterSuggest"
+    ? "character"
+    : action === "characterCaption"
+      ? "describe"
+      : action;
 
 const target = (ctx: AiContext) =>
   ctx.model
@@ -82,6 +90,7 @@ export function buildMessages(
     case "shots":
       user = [target(ctx), `Idea: ${ctx.prompt.trim()}`].filter(Boolean).join("\n");
       break;
+    case "characterCaption":
     case "describe":
       user = [
         {

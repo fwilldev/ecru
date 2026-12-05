@@ -87,3 +87,17 @@ export function keepFor(list: ComposerLora[], loras: Lora[], model: CatalogModel
     .slice(0, model.lora.max)
     .map((c) => ({ ...c, scale: clampScale(c.scale, model.lora) }));
 }
+
+const mb = new Intl.NumberFormat(undefined, {
+  style: "unit",
+  unit: "megabyte",
+  maximumFractionDigits: 1,
+});
+const gb = new Intl.NumberFormat(undefined, {
+  style: "unit",
+  unit: "gigabyte",
+  maximumFractionDigits: 2,
+});
+
+/** File sizes of LoRA weights (MB below 1 GB, else GB; decimal units like Finder). */
+export const formatBytes = (n: number) => (n >= 1e9 ? gb.format(n / 1e9) : mb.format(n / 1e6));

@@ -15,6 +15,11 @@ import {
   jobRetry,
   jobSubmit,
   libraryPage,
+  loraUsage,
+  lorasList,
+  onTrainingEvent,
+  trainersList,
+  trainingsList,
   onJobEvent,
   onRouterStatus,
   projectCreate,
@@ -32,7 +37,10 @@ import {
   type JobEvent,
   type JobRequest,
   type LibraryItem,
+  type Lora,
   type ProjectInfo,
+  type TrainerInfo,
+  type Training,
   type Reference,
 } from "../core";
 import { STARTER, categoryOf, type Preset } from "../presets/presets";
@@ -52,6 +60,8 @@ import {
 } from "./assets";
 import { SAMPLE_CATALOG, offerKey } from "./catalog";
 import { toAsset } from "./live";
+import { SAMPLE_LORA_LIBRARY } from "./prompt-ai";
+import { keepFor, loraRef, withTriggerWords, clampScale, type ComposerLora } from "../loras/loras";
 
 /**
  * The single data source of the UI. `live` (the default inside Ecru) reads the router library, the
@@ -96,7 +106,9 @@ export interface ComposerState {
   style?: string;
   /** Asset ids aligned with `slotsOf(model)`. */
   slots: (string | null)[];
-  loras: { name: string; ref: string; scale: number }[];
+  loras: ComposerLora[];
+  /** Adding a LoRA puts its trigger words in front of the prompt. */
+  autoTrigger: boolean;
   count: number;
   /** Character whose set filled the reference slots. */
   character?: string;
@@ -132,7 +144,20 @@ interface State {
   presets: Preset[];
   references: Reference[];
   characters: Character[];
+  /** LoRA library (app.db). */
+  loras: Lora[];
+  /** Job ids per LoRA id ("Used in"). */
+  loraUsage: Record<string, string[]>;
+  trainers: TrainerInfo[];
+  trainings: Training[];
 }
+
+/** LoRA library of the current scenario. */
+export const lorasOf = (s: Pick<State, "scenario" | "loras">): Lora[] =>
+  s.scenario === "live" ? s.loras : SAMPLE_LORA_LIBRARY;
+
+/** Library entries known to `withOffer` (kept outside `state`, which it runs before). */
+let loraLibrary: Lora[] = [];
 
 /** Reference slots for a model and task: none for text-only tasks, the video slot only for V2V. */
 export function slotsOf(m: CatalogModel | undefined, task: Task): Slot[] {
@@ -185,7 +210,7 @@ function withOffer(c: ComposerState, m: CatalogModel): ComposerState {
     offer: offerKey(m),
     values: { ...defaultValues(m), ...keep },
     slots,
-    loras: m.lora ? c.loras : [],
+    loras: keepFor(c.loras, loraLibrary, m),
   };
 }
 
@@ -199,6 +224,7 @@ function liveComposer(catalog: CatalogModel[]): ComposerState {
     values: {},
     slots: [],
     loras: [],
+    autoTrigger: true,
     count: 1,
   };
   return withModel(base, catalog);
@@ -218,6 +244,7 @@ function initialComposer(catalog: CatalogModel[], assets: Asset[]): ComposerStat
       filter: "filter_kodak_2383",
       slots: [],
       loras: [],
+      autoTrigger: true,
       count: 1,
     },
     catalog,
@@ -264,6 +291,10 @@ let state: State = {
   presets: [],
   references: [],
   characters: [],
+  loras: [],
+  loraUsage: {},
+  trainers: [],
+  trainings: [],
 };
 const listeners = new Set<() => void>();
 
@@ -308,7 +339,7 @@ export function composedInput(s: State, model: CatalogModel): Record<string, unk
     snippets: [c.filter, c.style].filter((x): x is string => !!x),
     images,
     videos,
-    loras: c.loras.map((l) => ({ ref: l.ref, scale: l.scale })),
+    loras: c.loras.map((l) => ({ ref: loraRef(l.id), scale: l.scale })),
   });
 }
 
@@ -582,6 +613,40 @@ export const actions = {
     });
   },
 
+  /** Adds a library LoRA at its default strength (clamped to the model) and, when on, its trigger words. */
+  addLora(id: string) {
+    const c = state.composer;
+    const l = lorasOf(state).find((x) => x.id === id);
+    const m = currentModel(state);
+    if (!l || !m?.lora || c.loras.some((x) => x.id === id) || c.loras.length >= m.lora.max) return;
+    set({
+      composer: {
+        ...c,
+        loras: [...c.loras, { id, name: l.name, scale: clampScale(l.defaultScale, m.lora) }],
+        prompt: c.autoTrigger ? withTriggerWords(c.prompt, l.triggerWords) : c.prompt,
+      },
+    });
+  },
+
+  removeLora(id: string) {
+    actions.composer({ loras: state.composer.loras.filter((x) => x.id !== id) });
+  },
+
+  setLoraScale(id: string, scale: number) {
+    const m = currentModel(state);
+    actions.composer({
+      loras: state.composer.loras.map((x) =>
+        x.id === id ? { ...x, scale: clampScale(scale, m?.lora) } : x,
+      ),
+    });
+  },
+
+  /** "Use in Composer" from the LoRA page: picks a compatible model when the current one is not. */
+  useLora(id: string) {
+    navigate("studio");
+    actions.addLora(id);
+  },
+
   setSlot(index: number, assetId: string | null) {
     const slots = [...state.composer.slots];
     slots[index] = assetId;
@@ -642,7 +707,7 @@ export const actions = {
           snippets: [c.filter, c.style].filter((x): x is string => !!x),
           images: refs.filter((r) => !videoFields.includes(r.field)),
           videos: refs.filter((r) => videoFields.includes(r.field)).map((r) => r.assetId),
-          loras: c.loras.map((l) => ({ ref: l.ref, scale: l.scale })),
+          loras: c.loras.map((l) => ({ ref: loraRef(l.id), scale: l.scale })),
         },
         refs,
         theme: first?.theme ?? themeFromPrompt(c.prompt, rnd),
@@ -739,7 +804,7 @@ export const actions = {
       filter: a.presets.find((p) => categoryOf(p) === "filter"),
       style: a.presets.find((p) => categoryOf(p) === "style"),
       slots: [],
-      loras: a.loras.map((l) => ({ name: l.name, ref: l.name, scale: l.scale })),
+      loras: a.loras.flatMap((l) => (l.id ? [{ id: l.id, name: l.name, scale: l.scale }] : [])),
       count: 1,
     };
     const c = withOffer(base, model);
@@ -963,6 +1028,17 @@ export const live = {
     if (!started) {
       started = true;
       void onJobEvent(live.onJob);
+      void onTrainingEvent((tr) => {
+        set((s) => ({
+          trainings: [tr, ...s.trainings.filter((x) => x.id !== tr.id)],
+        }));
+        if (tr.state === "succeeded") {
+          void live.loadLoras();
+          toast({ tone: "ok", title: t("training.done"), description: tr.name });
+        } else if (tr.state === "failed") {
+          toast({ tone: "err", title: t("training.failed"), description: tr.error ?? tr.name });
+        }
+      });
       void onRouterStatus((s) => {
         if (s.state === "healthy" && state.scenario === "live" && state.library !== "ready")
           void live.loadLibrary(true);
@@ -996,6 +1072,29 @@ export const live = {
     void live.loadBudgets();
     void live.loadPresets();
     void live.loadReferences();
+    void live.loadLoras();
+    void live.loadTrainings();
+  },
+
+  async loadLoras() {
+    if (!inTauri || state.scenario !== "live") return;
+    try {
+      const [loras, usage] = await Promise.all([lorasList(), loraUsage()]);
+      loraLibrary = loras ?? [];
+      set({ loras: loraLibrary, loraUsage: usage ?? {} });
+    } catch {
+      // app.db is local; a failure here only means the list stays as it was.
+    }
+  },
+
+  async loadTrainings() {
+    if (!inTauri || state.scenario !== "live") return;
+    try {
+      const [trainers, trainings] = await Promise.all([trainersList(), trainingsList()]);
+      set({ trainers: trainers ?? [], trainings: trainings ?? [] });
+    } catch {
+      // Same as above.
+    }
   },
 
   /** Router snippets as presets; the starter set is seeded once (deleted starters stay deleted). */
@@ -1170,6 +1269,7 @@ export const live = {
       estimatedCostUsd: jobEstimate(state),
       project: state.project,
       threads,
+      loras: c.loras.map((l) => ({ loraId: l.id, name: l.name, scale: l.scale })),
     };
     set({ submitting: true, preflight: { state: "checking" } });
     try {
@@ -1245,6 +1345,7 @@ export const live = {
       });
       void live.loadBudgets();
       void live.loadBalances();
+      if (e.items.some((it) => it.loras?.length)) void live.loadLoras();
       return;
     }
     const next = toAsset(
@@ -1278,7 +1379,8 @@ export async function quoteOf(
   input: Record<string, unknown>,
 ): Promise<number | null> {
   let resolved = input;
-  if (JSON.stringify(input).includes("{{asset:")) {
+  const text = JSON.stringify(input);
+  if (text.includes("{{asset:") || text.includes("{{lora:")) {
     try {
       resolved = await quoteInput(model.provider, input);
     } catch {

@@ -26,7 +26,8 @@ export interface Asset {
   prompt: string;
   negative?: string;
   presets: string[];
-  loras: { name: string; scale: number }[];
+  /** `id`: the library entry (live jobs); sample assets have only a name. */
+  loras: { id?: string; name: string; scale: number }[];
   input: Record<string, unknown>;
   refs: AssetRef[];
   width: number;
