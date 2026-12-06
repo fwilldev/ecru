@@ -68,7 +68,8 @@ impl State {
             (a, _) if a.finished() => false,
             (_, Failed | Cancelled) => true,
             (Uploading, Queued) | (Queued, Running) | (Queued | Running, Downloading) => true,
-            (Queued, Queued) | (Running, Running) | (Downloading, Succeeded) => true,
+            (Uploading, Uploading) | (Queued, Queued) | (Running, Running) => true,
+            (Downloading, Succeeded) => true,
             _ => false,
         }
     }
@@ -85,6 +86,8 @@ pub struct TrainerInfo {
     pub key_set: bool,
     /// Local trainers: the GPU memory entered or detected in Settings › Local (GB).
     pub vram_gb: Option<u64>,
+    /// Rented-GPU trainers: secrets the run needs that are not stored yet (e.g. HF_TOKEN).
+    pub missing_env: Vec<String>,
     /// The trainer exactly as declared (id, name, base_family, price, steps, duration, …).
     pub spec: Value,
 }
@@ -289,6 +292,14 @@ pub fn trainers_list(app: AppHandle) -> Result<Vec<TrainerInfo>, String> {
                 local,
                 key_set: if local { tool } else { key_set },
                 vram_gb: if local { vram } else { None },
+                missing_env: spec["pod"]["needs_env"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .filter(|n| core.keys.get(n).ok().flatten().is_none())
+                    .map(str::to_owned)
+                    .collect(),
                 provider: pkg.id.clone(),
                 provider_name: pkg
                     .manifest
@@ -362,6 +373,9 @@ pub struct StartRequest {
     pub images: Vec<CaptionedImage>,
     /// The estimate the user confirmed; the run starts only if it still matches.
     pub confirmed_usd: f64,
+    /// Rented-GPU trainers: GPU, cloud tier and cost limit from the wizard.
+    #[serde(default)]
+    pub pod: Option<crate::trainer_pod::PodChoice>,
 }
 
 /// Starts a paid training run after the explicit confirm; returns the new row.
@@ -396,18 +410,70 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
         return Err(format!("this trainer takes at most {max} images"));
     }
     let steps = steps_for(&spec, req.steps);
-    let usd = estimate(&spec, steps).ok_or("this trainer has no price")?;
+    let pod = spec.get("pod").is_some();
+    let mut pod_request = Value::Null;
+    let usd = if pod {
+        let choice = req.pod.clone().ok_or("pick a GPU first")?;
+        for name in spec["pod"]["needs_env"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+        {
+            if core.keys.get(name)?.is_none() {
+                return Err(format!(
+                    "{} needs {name}: add it under {} in Settings › Providers",
+                    spec["name"].as_str().unwrap_or("this trainer"),
+                    req.provider
+                ));
+            }
+        }
+        let gpus = offers_for(&core, &pkg, &spec, &key).await;
+        let gpu = gpus
+            .iter()
+            .find(|g| g.id == choice.gpu)
+            .ok_or_else(|| format!("{} is not offered for this trainer", choice.gpu))?;
+        let per_hr = *gpu
+            .usd_per_hr
+            .get(&choice.cloud)
+            .ok_or_else(|| format!("{} has no {} price right now", gpu.name, choice.cloud))?;
+        let (secs, usd) =
+            crate::trainer_pod::estimate(&spec, gpu, &choice.cloud, steps.unwrap_or(1))
+                .ok_or("this trainer has no speed figures")?;
+        if choice.max_usd + 1e-9 < usd {
+            return Err(format!(
+                "the cost limit {:.2} USD is below the estimate {usd:.4} USD",
+                choice.max_usd
+            ));
+        }
+        pod_request = json!({
+            "pod": choice,
+            "gpuName": gpu.name,
+            "usdPerHr": per_hr,
+            "maxUsd": choice.max_usd,
+            "estimateSecs": secs,
+        });
+        usd
+    } else {
+        estimate(&spec, steps).ok_or("this trainer has no price")?
+    };
     if (usd - req.confirmed_usd).abs() > 1e-6 {
         return Err(format!(
             "the price is now {usd:.4} USD; confirm the new price to start"
         ));
     }
     let items = dataset(&core, &req.images).await?;
-    let zip = if local {
+    let zip = if local || pod {
         Vec::new()
     } else {
         dataset_zip(&items, trigger)?
     };
+    let mut request = json!({ "steps": steps, "images": req.images.len() });
+    if let Some(o) = pod_request.as_object() {
+        for (k, v) in o {
+            request[k] = v.clone();
+        }
+    }
     let row = db::Training {
         id: uuid::Uuid::new_v4().to_string(),
         character_id: req.character_id.clone(),
@@ -417,7 +483,7 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
         trigger_word: trigger.to_owned(),
         base_family: spec["base_family"].as_str().unwrap_or_default().to_owned(),
         state: State::Uploading.as_str().into(),
-        request: json!({ "steps": steps, "images": req.images.len() }),
+        request,
         estimate_usd: Some(usd),
         error: None,
         lora_id: None,
@@ -449,6 +515,26 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
                 };
                 crate::trainer_local::run(&cx, &tool, &spec, &row.id, items).await
             }
+            None if pod => {
+                let secrets = pod_secrets(&core, &spec);
+                let formats: Vec<String> = spec["pod"]["images"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|v| v.as_str().map(str::to_owned))
+                    .collect();
+                let ffmpeg = core.ffmpeg.ffmpeg.as_ref().map(|t| t.path.clone());
+                let items =
+                    match crate::trainer_local::converted(items, &formats, ffmpeg.as_deref()) {
+                        Ok(i) => i,
+                        Err(e) => {
+                            finish_failed(&cx, &row.id, &e);
+                            return;
+                        }
+                    };
+                crate::trainer_pod::run(&cx, &pkg, &spec, &key, &row.id, Some(items), &secrets)
+                    .await
+            }
             None => run(&cx, &pkg, &spec, &key, row.id.clone(), Some(zip)).await,
         };
         if let Err(e) = res {
@@ -459,11 +545,157 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
 }
 
 /// Marks the run cancelled; polling stops. The provider is not told (fal has no reliable cancel for
-/// running trainings), so it may still finish and charge. A local trainer process is killed.
+/// running trainings), so it may still finish and charge. A local trainer process is killed; a
+/// rented pod is deleted right away (and again by its runner, which is harmless).
 #[tauri::command]
 pub fn training_cancel(app: AppHandle, id: String) -> Result<(), String> {
     let core = app.state::<Core>();
-    transition(&ctx(&app, &core), &id, State::Cancelled, |_| {}).map(|_| ())
+    let t = transition(&ctx(&app, &core), &id, State::Cancelled, |_| {})?;
+    if t.request["podId"].is_string() {
+        let handle = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let core = handle.state::<Core>();
+            if let Ok((pkg, _)) = trainer(&core, &t.provider, &t.trainer)
+                && let Ok(Some(key)) = core.key_for(&pkg)
+            {
+                let api = pod_api(&pkg);
+                crate::trainer_pod::finish(&ctx(&handle, &core), &pkg, &api, &key, &t.id).await;
+            }
+        });
+    }
+    Ok(())
+}
+
+fn pod_api(pkg: &crate::providers::Package) -> Value {
+    pkg.training
+        .as_ref()
+        .map_or(Value::Null, |t| t["pod_api"].clone())
+}
+
+/// Optional secrets a pod trainer passes into its pod (`env_keys`), as stored.
+fn pod_secrets(core: &Core, spec: &Value) -> Vec<(String, String)> {
+    spec["pod"]["env_keys"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter_map(|n| Some((n.to_owned(), core.keys.get(n).ok()??)))
+        .collect()
+}
+
+/// GPU offers with live prices when the provider answers, else the package's list prices.
+async fn offers_for(
+    core: &Core,
+    pkg: &crate::providers::Package,
+    spec: &Value,
+    key: &str,
+) -> Vec<crate::trainer_pod::GpuOffer> {
+    let api = pod_api(pkg);
+    let live = match api["gpus_live"]["url"].as_str() {
+        Some(url) if !key.is_empty() => {
+            match catalog::fetch(&core.provider_http, pkg, Some(key), "GET", url, None).await {
+                Ok((200, text)) => serde_json::from_str::<Value>(&text).ok(),
+                Ok((s, _)) => {
+                    log::warn!("{}: live GPU prices: HTTP {s}", pkg.id);
+                    None
+                }
+                Err(e) => {
+                    log::warn!("{}: live GPU prices: {}", pkg.id, crate::keys::redact(&e));
+                    None
+                }
+            }
+        }
+        _ => None,
+    };
+    crate::trainer_pod::offers(&api, spec, live.as_ref())
+}
+
+/// The wizard's GPU list for a rented-GPU trainer: offers, clouds, default GPU, defaults per GPU.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PodOffers {
+    pub gpus: Vec<crate::trainer_pod::GpuOffer>,
+    pub clouds: Vec<String>,
+    pub default_gpu: Option<String>,
+}
+
+#[tauri::command]
+pub async fn pod_offers(
+    app: AppHandle,
+    provider: String,
+    trainer_id: String,
+) -> Result<PodOffers, String> {
+    let core = app.state::<Core>();
+    let (pkg, spec) = trainer(&core, &provider, &trainer_id)?;
+    let key = core.key_for(&pkg)?.unwrap_or_default();
+    let api = pod_api(&pkg);
+    Ok(PodOffers {
+        gpus: offers_for(&core, &pkg, &spec, &key).await,
+        clouds: api["clouds"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect(),
+        default_gpu: spec["pod"]["default_gpu"].as_str().map(str::to_owned),
+    })
+}
+
+/// Pods named like Ecru's runs that no unfinished run owns (shown for cleanup).
+#[tauri::command]
+pub async fn pod_orphans(app: AppHandle, provider: String) -> Result<Vec<Value>, String> {
+    let core = app.state::<Core>();
+    let pkg = core.package(&provider)?;
+    let api = pod_api(&pkg);
+    let Some(url) = api["list"]["url"].as_str() else {
+        return Ok(Vec::new());
+    };
+    let Some(key) = core.key_for(&pkg)? else {
+        return Ok(Vec::new());
+    };
+    let (status, text) = catalog::fetch(&core.provider_http, &pkg, Some(&key), "GET", url, None)
+        .await
+        .map_err(|e| crate::keys::redact(&e))?;
+    if status >= 300 {
+        return Err(format!("{provider}: listing pods: HTTP {status}"));
+    }
+    let listed: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    let owned: Vec<String> = db::trainings(&core.db.lock().unwrap())
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .filter(|t| State::parse(&t.state).is_some_and(|s| !s.finished()))
+        .filter_map(|t| t.request["podId"].as_str().map(str::to_owned))
+        .collect();
+    Ok(crate::trainer_pod::orphans(&api, &listed, &owned))
+}
+
+/// Deletes one of Ecru's pods (only names with the package's prefix).
+#[tauri::command]
+pub async fn pod_terminate(app: AppHandle, provider: String, pod_id: String) -> Result<(), String> {
+    let core = app.state::<Core>();
+    let pkg = core.package(&provider)?;
+    let api = pod_api(&pkg);
+    let key = core
+        .key_for(&pkg)?
+        .ok_or_else(|| format!("add a key for {provider} first"))?;
+    let url = api["get"]["url"]
+        .as_str()
+        .unwrap_or_default()
+        .replace("{{pod_id}}", &crate::library::encode(&pod_id));
+    let (_, text) = catalog::fetch(&core.provider_http, &pkg, Some(&key), "GET", &url, None)
+        .await
+        .map_err(|e| crate::keys::redact(&e))?;
+    let pod: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    let prefix = api["name_prefix"].as_str().unwrap_or("ecru-train-");
+    if !pod["name"].as_str().is_some_and(|n| n.starts_with(prefix)) {
+        return Err("only pods Ecru created can be deleted here".into());
+    }
+    let cx = ctx(&app, &core);
+    if crate::trainer_pod::terminate(&cx, &pkg, &api, &key, &pod_id).await {
+        Ok(())
+    } else {
+        Err(format!("the pod {pod_id} could not be deleted; try again"))
+    }
 }
 
 /// What a run needs, without `Core`, so the e2e test can drive it against the mock provider.
@@ -797,6 +1029,10 @@ pub fn resume(app: AppHandle) {
     };
     let cx = ctx(&app, &core);
     for t in list {
+        if t.request["podId"].is_string() || t.request["pod"].is_object() {
+            resume_pod(&app, &core, t);
+            continue;
+        }
         match State::parse(&t.state) {
             Some(State::Uploading) => {
                 finish_failed(&cx, &t.id, "Ecru closed during the upload; start again")
@@ -831,6 +1067,54 @@ pub fn resume(app: AppHandle) {
             _ => {}
         }
     }
+}
+
+/// After a restart, a rented-GPU run: unfinished ones continue (the cost limit still counts the
+/// time Ecru was closed), a run that never got its pod fails, finished ones whose pod was not
+/// deleted yet get deleted now.
+fn resume_pod(app: &AppHandle, core: &Core, t: db::Training) {
+    let cx = ctx(app, core);
+    let state = State::parse(&t.state).unwrap_or(State::Failed);
+    if !state.finished() && t.request["podId"].is_null() {
+        finish_failed(
+            &cx,
+            &t.id,
+            "Ecru closed before the pod was created; start again",
+        );
+        return;
+    }
+    if state.finished() && (t.request["podId"].is_null() || t.request["podTerminated"] == true) {
+        return;
+    }
+    let Ok((pkg, spec)) = trainer(core, &t.provider, &t.trainer) else {
+        log::error!(
+            "training {}: its trainer is gone; delete pod {} by hand",
+            t.id,
+            t.request["podId"]
+        );
+        return;
+    };
+    let Ok(Some(key)) = core.key_for(&pkg) else {
+        log::error!(
+            "training {}: no key to reach pod {}",
+            t.id,
+            t.request["podId"]
+        );
+        return;
+    };
+    let secrets = pod_secrets(core, &spec);
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let core = handle.state::<Core>();
+        let cx = ctx(&handle, &core);
+        if state.finished() {
+            crate::trainer_pod::finish(&cx, &pkg, &pod_api(&pkg), &key, &t.id).await;
+        } else if let Err(e) =
+            crate::trainer_pod::run(&cx, &pkg, &spec, &key, &t.id, None, &secrets).await
+        {
+            finish_failed(&cx, &t.id, &e);
+        }
+    });
 }
 
 #[cfg(test)]

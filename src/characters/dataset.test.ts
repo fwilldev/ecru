@@ -8,7 +8,9 @@ import { ADULT_PROMPT, characterModels } from "./characters";
 import {
   datasetModel,
   datasetPrompts,
+  defaultCap,
   defaultTrigger,
+  podEstimate,
   stepsFor,
   trainingEstimate,
   withTrigger,
@@ -124,5 +126,38 @@ describe("dataset builder run (pinned for real_dataset_run_spicyapi in src-tauri
     expect(steps.reduce((s, x) => s + (stepEstimate(x)?.totalUsd ?? 0), 0)).toBeCloseTo(0.034, 6);
     // Exactly what the paid run sent (src-tauri/src/e2e.rs real_dataset_run_spicyapi).
     expect(inputs).toEqual(pinned);
+  });
+});
+
+describe("rented-GPU estimates (same numbers as src-tauri trainer_pod.rs)", () => {
+  const spec = {
+    id: "runpod/sdxl",
+    name: "SDXL LoRA (RunPod)",
+    base_family: "sdxl",
+    min_images: 4,
+    steps: { default: 2000, min: 250, max: 8000 },
+    pod: { min_vram_gb: 24, default_gpu: "x", seconds_per_step: 0.7, overhead_min: 15 },
+  };
+  const gpu = (speed: number, community: number) => ({
+    id: "g",
+    name: "G",
+    vramGb: 24,
+    usdPerHr: { COMMUNITY: community },
+    speed,
+    live: false,
+  });
+  it("scale steps by GPU speed, add the overhead, price per hour", () => {
+    expect(podEstimate(spec, gpu(1, 0.34), "COMMUNITY", 2000)).toEqual({ secs: 2300, usd: 0.2172 });
+    expect(podEstimate(spec, gpu(0.55, 0.16), "COMMUNITY", null)).toEqual({
+      secs: 3445,
+      usd: 0.1531,
+    });
+    expect(podEstimate(spec, gpu(1, 0.34), "SECURE", 2000)).toBeNull();
+    expect(trainingEstimate(spec)).toBeNull();
+  });
+  it("default cost limit: twice the estimate or estimate + 1, in 0.50 steps", () => {
+    expect(defaultCap(0.2172)).toBe(1.5);
+    expect(defaultCap(1.4833)).toBe(3);
+    expect(defaultCap(4.1)).toBe(8.5);
   });
 });

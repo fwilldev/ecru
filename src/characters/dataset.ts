@@ -1,5 +1,5 @@
 import type { CatalogModel } from "../catalog/types";
-import type { TrainerSpec } from "../core";
+import type { GpuOffer, TrainerSpec } from "../core";
 import { ADULT_PROMPT, type characterModels } from "./characters";
 import { stepEstimate } from "./studio";
 
@@ -92,6 +92,7 @@ export function withTrigger(caption: string, trigger: string): string {
 /** Same rule as `estimate` in src-tauri/src/training.rs (rounded to 0.0001 USD). */
 export function trainingEstimate(spec: TrainerSpec, steps?: number | null): number | null {
   const p = spec.price;
+  if (!p) return null;
   let total = p.usd;
   if (p.per === "step") {
     const s = stepsFor(spec, steps);
@@ -100,6 +101,27 @@ export function trainingEstimate(spec: TrainerSpec, steps?: number | null): numb
   }
   return Math.round(total * 10_000) / 10_000;
 }
+
+/**
+ * A rented-GPU run (src-tauri/src/trainer_pod.rs `estimate`): steps × seconds per step on the
+ * reference GPU ÷ the GPU's speed, plus the fixed overhead, at the GPU's hourly price.
+ */
+export function podEstimate(
+  spec: TrainerSpec,
+  gpu: GpuOffer,
+  cloud: "SECURE" | "COMMUNITY",
+  steps?: number | null,
+): { secs: number; usd: number } | null {
+  const perHr = gpu.usdPerHr[cloud];
+  const s = stepsFor(spec, steps);
+  if (!spec.pod || perHr === undefined || s === null) return null;
+  const secs =
+    (s * spec.pod.seconds_per_step) / Math.max(0.01, gpu.speed) + spec.pod.overhead_min * 60;
+  return { secs: Math.round(secs), usd: Math.round((secs / 3600) * perHr * 10_000) / 10_000 };
+}
+
+/** Default cost limit of a rented-GPU run: twice the estimate, at least estimate + 1 USD, in 0.50 steps. */
+export const defaultCap = (usd: number) => Math.ceil(Math.max(usd * 2, usd + 1) * 2) / 2;
 
 /** Requested or default steps, clamped like the core does. */
 export function stepsFor(spec: TrainerSpec, steps?: number | null): number | null {

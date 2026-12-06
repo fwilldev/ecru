@@ -2484,3 +2484,473 @@ async fn local_training_runs_against_the_mock_ai_toolkit() {
     assert_eq!(stopped.state, "cancelled");
     assert!(stopped.lora_id.is_none());
 }
+
+/// Mock RunPod (`scripts/mock-runpod.mjs`): SIGTERM first so it deletes its pods (and agents).
+struct RunpodMock(Child);
+
+impl Drop for RunpodMock {
+    fn drop(&mut self) {
+        #[cfg(unix)]
+        unsafe {
+            libc::kill(self.0.id() as i32, libc::SIGTERM);
+        }
+        std::thread::sleep(Duration::from_millis(300));
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+const RUNPOD_PORT: u16 = 8783;
+const RUNPOD_KEY: &str = "rp-e2e-secret-4c1d";
+
+async fn start_mock_runpod(extra: &[&str]) -> RunpodMock {
+    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../scripts/mock-runpod.mjs");
+    let child = Command::new("node")
+        .arg(script)
+        .args([
+            "--port",
+            &RUNPOD_PORT.to_string(),
+            "--key",
+            RUNPOD_KEY,
+            "--boot-ms",
+            "400",
+        ])
+        .args(extra)
+        .stdout(Stdio::null())
+        .spawn()
+        .expect("node is needed for the mock RunPod");
+    let server = RunpodMock(child);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < deadline {
+        if reqwest::get(format!("http://127.0.0.1:{RUNPOD_PORT}/mock/state"))
+            .await
+            .is_ok()
+        {
+            return server;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("mock RunPod did not start");
+}
+
+/// The bundled runpod package pointed at the mock (same pod_api shape, local URLs).
+fn runpod_package() -> crate::providers::Package {
+    let bin = router_binary();
+    let check = router_spec_check(&bin);
+    let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
+    let mut pkg = reg.get("runpod").unwrap().clone();
+    assert!(pkg.is_valid(), "{:?}", pkg.errors);
+    let host = format!("127.0.0.1:{RUNPOD_PORT}");
+    pkg.manifest.as_mut().unwrap().hosts = vec![host.clone()];
+    let text = serde_json::to_string(pkg.training.as_ref().unwrap())
+        .unwrap()
+        .replace("https://api.runpod.io", &format!("http://{host}"))
+        .replace(
+            "https://{{pod_id}}-8000.proxy.runpod.net",
+            &format!("http://{host}/proxy/{{{{pod_id}}}}"),
+        );
+    let mut t: Value = serde_json::from_str(&text).unwrap();
+    for tr in t["trainers"].as_array_mut().unwrap() {
+        tr["poll_secs"] = serde_json::json!(1);
+    }
+    pkg.training = Some(t);
+    pkg
+}
+
+async fn mock_runpod_state() -> Value {
+    reqwest::get(format!("http://127.0.0.1:{RUNPOD_PORT}/mock/state"))
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap()
+}
+
+/// Rented-GPU training without a RunPod account: pods are created on the mock, the real agent.py
+/// runs in them (decoded from the pod env like on RunPod) with the mock ai-toolkit; dataset and
+/// config go through the proxy, progress comes back, the LoRA lands in the library, and the pod is
+/// deleted on success, failure, Stop and the cost limit; a run interrupted by an "Ecru crash"
+/// resumes; leftovers are found; the key never reaches events, errors, the pod env or the log.
+#[tokio::test(flavor = "multi_thread")]
+async fn runpod_training_runs_against_the_mock() {
+    use crate::training::{self, DatasetItem, State};
+    let _guard = MOCK_PORT.lock().await;
+    let _mock = start_mock_runpod(&["--orphan"]).await;
+    let tmp = tempfile::tempdir().unwrap();
+    let pkg = runpod_package();
+    let spec = pkg.training.as_ref().unwrap()["trainers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["id"] == "runpod/sdxl")
+        .unwrap()
+        .clone();
+    let api = pkg.training.as_ref().unwrap()["pod_api"].clone();
+
+    let mut conn = crate::db::open(&tmp.path().join("app.db")).unwrap();
+    let character =
+        crate::db::save_character(&mut conn, None, "Mara", "Mara", "adult woman", &[]).unwrap();
+    let db = std::sync::Mutex::new(conn);
+    let http = reqwest::Client::new();
+    let no_redirect = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let seen = events.clone();
+    let cx = training::Ctx {
+        provider_http: &no_redirect,
+        http: &http,
+        db: &db,
+        loras_dir: tmp.path().join("loras"),
+        emit: Box::new(move |t| {
+            seen.lock().unwrap().push(serde_json::to_string(t).unwrap());
+        }),
+    };
+    let items = || {
+        vec![
+            DatasetItem {
+                ext: "png".into(),
+                bytes: b"\x89PNG a".to_vec(),
+                caption: "standing".into(),
+            },
+            DatasetItem {
+                ext: "png".into(),
+                bytes: b"\x89PNG b".to_vec(),
+                caption: "smiling".into(),
+            },
+        ]
+    };
+    let row = |trigger: &str, per_hr: f64, max_usd: f64| {
+        let t = crate::db::Training {
+            id: uuid::Uuid::new_v4().to_string(),
+            character_id: Some(character.clone()),
+            provider: "runpod".into(),
+            trainer: "runpod/sdxl".into(),
+            name: "Mara LoRA".into(),
+            trigger_word: trigger.into(),
+            base_family: "sdxl".into(),
+            state: State::Uploading.as_str().into(),
+            request: serde_json::json!({
+                "steps": 500,
+                "pod": { "gpu": "NVIDIA GeForce RTX 4090", "cloud": "COMMUNITY", "maxUsd": max_usd },
+                "usdPerHr": per_hr,
+                "maxUsd": max_usd
+            }),
+            estimate_usd: Some(0.1),
+            error: None,
+            lora_id: None,
+            created_at: String::new(),
+            updated_at: String::new(),
+        };
+        crate::db::save_training(&db.lock().unwrap(), &t).unwrap();
+        t.id
+    };
+    let get = |id: &str| {
+        crate::db::training(&db.lock().unwrap(), id)
+            .unwrap()
+            .unwrap()
+    };
+    let secrets = vec![("HF_TOKEN".to_owned(), "hf_e2e_secret".to_owned())];
+
+    // Live prices from the mock's catalog.
+    let (s, text) = catalog::fetch(
+        &no_redirect,
+        &pkg,
+        Some(RUNPOD_KEY),
+        "GET",
+        api["gpus_live"]["url"].as_str().unwrap(),
+        None,
+    )
+    .await
+    .unwrap();
+    assert_eq!(s, 200);
+    let live: Value = serde_json::from_str(&text).unwrap();
+    let offers = crate::trainer_pod::offers(&api, &spec, Some(&live));
+    let g = offers
+        .iter()
+        .find(|g| g.id == "NVIDIA GeForce RTX 4090")
+        .unwrap();
+    assert!(g.live && g.usd_per_hr["COMMUNITY"] == 0.34);
+
+    // 1. Success (the slow mock trainer takes a few seconds, so its steps show up).
+    let ok = row("slow", 0.34, 1.5);
+    crate::trainer_pod::run(&cx, &pkg, &spec, RUNPOD_KEY, &ok, Some(items()), &secrets)
+        .await
+        .unwrap();
+    let done = get(&ok);
+    assert_eq!(done.state, "succeeded", "{done:?}");
+    assert_eq!(done.request["podTerminated"], true);
+    assert!(done.request["costUsd"].as_f64().is_some());
+    let lora = crate::db::lora(&db.lock().unwrap(), done.lora_id.as_deref().unwrap())
+        .unwrap()
+        .unwrap();
+    assert_eq!(lora.character_id.as_deref(), Some(character.as_str()));
+    assert_eq!(lora.base_family, "sdxl");
+    let pod = done.request["podId"].as_str().unwrap().to_owned();
+    let st = mock_runpod_state().await;
+    assert!(
+        st["deleted"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!({ "id": pod, "by": "ecru" })),
+        "{st}"
+    );
+    let created = &st["created"][0];
+    assert_eq!(created["ports"], serde_json::json!(["8000/http"]));
+    assert_eq!(created["cloud"], "COMMUNITY");
+    assert!(created["name"].as_str().unwrap().starts_with("ecru-train-"));
+    let names: Vec<&str> = created["envNames"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(names.contains(&"ECRU_AGENT") && names.contains(&"ECRU_AGENT_TOKEN"));
+    assert!(!names.contains(&"HF_TOKEN"), "SDXL does not ask for it");
+    assert!(
+        !names.iter().any(|n| n.contains("RUNPOD")),
+        "the account key never goes into the pod"
+    );
+    {
+        let ev = events.lock().unwrap();
+        let all = ev.join("\n");
+        for phase in ["\"pod\"", "\"boot\"", "\"upload\"", "\"start\""] {
+            assert!(all.contains(phase), "phase {phase} missing");
+        }
+        assert!(all.contains("\"step\":"), "trainer steps reached the row");
+        assert!(all.contains("\"downloading\"") && all.contains("\"succeeded\""));
+        assert!(!all.contains(RUNPOD_KEY), "the key is never in an event");
+        assert!(
+            !all.contains("agentToken"),
+            "the agent token stays out of the row"
+        );
+    }
+    let tok = crate::db::settings(&db.lock().unwrap()).unwrap();
+    assert_eq!(
+        tok.get(&format!("training.{ok}.agentToken"))
+            .map(String::as_str),
+        Some(""),
+        "token forgotten"
+    );
+
+    // 2. The trainer fails: the reason comes back, the pod is deleted.
+    let bad = row("fail", 0.34, 1.5);
+    let e = crate::trainer_pod::run(&cx, &pkg, &spec, RUNPOD_KEY, &bad, Some(items()), &secrets)
+        .await
+        .unwrap_err();
+    assert!(
+        e.contains("CUDA out of memory") && !e.contains(RUNPOD_KEY),
+        "{e}"
+    );
+    assert_eq!(get(&bad).request["podTerminated"], true);
+
+    // 3. Stop while it trains.
+    let slow = row("slow", 0.34, 1.5);
+    let stop = async {
+        loop {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            if get(&slow).state == "running" {
+                training::transition(&cx, &slow, State::Cancelled, |_| {}).unwrap();
+                return;
+            }
+        }
+    };
+    let (res, _) = tokio::join!(
+        crate::trainer_pod::run(&cx, &pkg, &spec, RUNPOD_KEY, &slow, Some(items()), &secrets),
+        stop
+    );
+    res.unwrap();
+    let s = get(&slow);
+    assert_eq!(
+        (s.state.as_str(), s.request["podTerminated"].as_bool()),
+        ("cancelled", Some(true))
+    );
+
+    // 4. The cost limit: a pod that costs more per hour than the limit allows stops right away.
+    let dear = row("mara_tw", 3600.0, 0.5);
+    let e = crate::trainer_pod::run(&cx, &pkg, &spec, RUNPOD_KEY, &dear, Some(items()), &secrets)
+        .await
+        .unwrap_err();
+    assert!(e.contains("cost limit"), "{e}");
+    assert_eq!(get(&dear).request["podTerminated"], true);
+
+    // 5. "Ecru crashes" mid-training (the future is dropped, the pod keeps running), then resumes.
+    let crash = row("slow", 0.34, 1.5);
+    let run = crate::trainer_pod::run(
+        &cx,
+        &pkg,
+        &spec,
+        RUNPOD_KEY,
+        &crash,
+        Some(items()),
+        &secrets,
+    );
+    let until_running = async {
+        loop {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            if get(&crash).state == "running" {
+                return;
+            }
+        }
+    };
+    tokio::select! {
+        _ = run => panic!("the run should still be going"),
+        _ = until_running => {}
+    }
+    let c = get(&crash);
+    assert!(
+        c.request["podTerminated"].is_null(),
+        "no delete after a crash"
+    );
+    // Leftovers: the crashed run still owns its pod; the mock's orphan is offered.
+    let (_, text) = catalog::fetch(
+        &no_redirect,
+        &pkg,
+        Some(RUNPOD_KEY),
+        "GET",
+        api["list"]["url"].as_str().unwrap(),
+        None,
+    )
+    .await
+    .unwrap();
+    let listed: Value = serde_json::from_str(&text).unwrap();
+    let owned = vec![c.request["podId"].as_str().unwrap().to_owned()];
+    let orphans = crate::trainer_pod::orphans(&api, &listed, &owned);
+    assert_eq!(orphans.len(), 1, "{orphans:?}");
+    assert_eq!(orphans[0]["id"], "orphan1");
+    crate::trainer_pod::run(&cx, &pkg, &spec, RUNPOD_KEY, &crash, None, &secrets)
+        .await
+        .unwrap();
+    let c = get(&crash);
+    assert_eq!(c.state, "succeeded", "{c:?}");
+    assert_eq!(c.request["podTerminated"], true);
+    assert!(crate::trainer_pod::terminate(&cx, &pkg, &api, RUNPOD_KEY, "orphan1").await);
+
+    // A resumed run whose dataset never reached the pod cannot continue: it fails and is deleted.
+    let lost = row("mara_tw", 0.34, 1.5);
+    let run = crate::trainer_pod::run(
+        &cx,
+        &pkg,
+        &spec,
+        RUNPOD_KEY,
+        &lost,
+        Some(Vec::new()),
+        &secrets,
+    );
+    let until_pod = async {
+        loop {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            if get(&lost).request["podId"].is_string() {
+                return;
+            }
+        }
+    };
+    tokio::select! {
+        _ = run => {}
+        _ = until_pod => {}
+    }
+    let e = crate::trainer_pod::run(&cx, &pkg, &spec, RUNPOD_KEY, &lost, None, &secrets)
+        .await
+        .unwrap_err();
+    assert!(e.contains("start again"), "{e}");
+    assert_eq!(get(&lost).request["podTerminated"], true);
+
+    // Nothing of Ecru's is left running on the mock.
+    let (_, text) = catalog::fetch(
+        &no_redirect,
+        &pkg,
+        Some(RUNPOD_KEY),
+        "GET",
+        api["list"]["url"].as_str().unwrap(),
+        None,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&text).unwrap()["pods"],
+        serde_json::json!([])
+    );
+}
+
+/// Paid, needs `~/.ecru-secrets/runpod.key`: a real SDXL LoRA on the cheapest 24 GB GPU, deleted
+/// afterwards. Expected about 0.15–0.25 USD and 40–60 min (docs/providers/runpod.md).
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: rents a RunPod GPU (needs ~/.ecru-secrets/runpod.key)"]
+async fn real_runpod_sdxl_training() {
+    use crate::training::{self, DatasetItem, State};
+    let key = std::fs::read_to_string(
+        std::env::var("HOME")
+            .map(PathBuf::from)
+            .unwrap()
+            .join(".ecru-secrets/runpod.key"),
+    )
+    .expect("~/.ecru-secrets/runpod.key")
+    .trim()
+    .to_owned();
+    let bin = router_binary();
+    let check = router_spec_check(&bin);
+    let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
+    let pkg = reg.get("runpod").unwrap().clone();
+    let spec = pkg.training.as_ref().unwrap()["trainers"][0].clone();
+    assert_eq!(spec["id"], "runpod/sdxl");
+    let tmp = tempfile::tempdir().unwrap();
+    let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
+    let http = reqwest::Client::new();
+    let no_redirect = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let cx = training::Ctx {
+        provider_http: &no_redirect,
+        http: &http,
+        db: &db,
+        loras_dir: tmp.path().join("loras"),
+        emit: Box::new(|t| eprintln!("{} {}", t.state, t.request["progress"])),
+    };
+    let images: Vec<DatasetItem> = ["abstract-amber", "city-dusk", "city-neon", "landscape-ice"]
+        .iter()
+        .map(|n| DatasetItem {
+            ext: "webp".into(),
+            bytes: std::fs::read(
+                repo_providers().join(format!("../public/sample/img/{n}-1x1.webp")),
+            )
+            .unwrap(),
+            caption: "a picture".into(),
+        })
+        .collect();
+    let ffmpeg = crate::ffmpeg::detect().ffmpeg.map(|t| t.path);
+    let images =
+        crate::trainer_local::converted(images, &["png".into(), "jpg".into()], ffmpeg.as_deref())
+            .unwrap();
+    let id = uuid::Uuid::new_v4().to_string();
+    let t = crate::db::Training {
+        id: id.clone(),
+        character_id: None,
+        provider: "runpod".into(),
+        trainer: "runpod/sdxl".into(),
+        name: "Real RunPod test".into(),
+        trigger_word: "ecru_rp".into(),
+        base_family: "sdxl".into(),
+        state: State::Uploading.as_str().into(),
+        request: serde_json::json!({
+            "steps": 1000,
+            "pod": { "gpu": "NVIDIA RTX A5000", "cloud": "COMMUNITY", "maxUsd": 1.0 },
+            "usdPerHr": 0.16,
+            "maxUsd": 1.0
+        }),
+        estimate_usd: None,
+        error: None,
+        lora_id: None,
+        created_at: String::new(),
+        updated_at: String::new(),
+    };
+    crate::db::save_training(&db.lock().unwrap(), &t).unwrap();
+    let res = crate::trainer_pod::run(&cx, &pkg, &spec, &key, &id, Some(images), &[]).await;
+    let done = crate::db::training(&db.lock().unwrap(), &id)
+        .unwrap()
+        .unwrap();
+    eprintln!("result: {res:?}, cost {:?}", done.request["costUsd"]);
+    assert_eq!(done.request["podTerminated"], true, "the pod must be gone");
+    res.unwrap();
+}

@@ -115,6 +115,9 @@ pub struct Auth {
     pub kind: String,
     #[serde(default)]
     pub env: Vec<String>,
+    /// Optional secrets the key store keeps for the package; never the provider key.
+    #[serde(default, alias = "optional_env")]
+    pub optional_env: Vec<String>,
     pub header: Option<String>,
     pub prefix: Option<String>,
 }
@@ -239,6 +242,20 @@ impl Package {
             _ => &[],
         }
     }
+
+    /// Every name the key store keeps for the package: the keys, then the optional secrets.
+    pub fn secret_names(&self) -> Vec<String> {
+        match &self.manifest {
+            Some(m) if self.is_valid() => m
+                .auth
+                .env
+                .iter()
+                .chain(&m.auth.optional_env)
+                .cloned()
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
 }
 
 /// What Settings › Providers shows for one package.
@@ -287,9 +304,10 @@ impl Package {
             capabilities: m.map(|m| m.capabilities.clone()).unwrap_or_default(),
             auth: m.map(|m| m.auth.kind.clone()),
             keys: self
-                .key_names()
+                .secret_names()
                 .iter()
                 .map(|n| crate::keys::KeyStatus {
+                    optional: !self.key_names().contains(n),
                     name: n.clone(),
                     set: stored.contains(n),
                 })
@@ -375,7 +393,7 @@ impl Registry {
         let mut names: Vec<String> = self
             .packages
             .iter()
-            .flat_map(|p| p.key_names().iter().cloned())
+            .flat_map(|p| p.secret_names())
             .collect();
         names.sort();
         names.dedup();
@@ -658,6 +676,38 @@ fn training_errors(t: &Value, m: &Manifest) -> Vec<String> {
                 errs.push(format!("training.yaml: {e}"));
             }
         }
+        if tr.get("pod").is_some() && t.get("pod_api").is_none() {
+            errs.push(format!(
+                "training.yaml: {} runs on a pod but there is no pod_api",
+                tr["id"].as_str().unwrap_or("a trainer")
+            ));
+        }
+        for name in ["env_keys", "needs_env"]
+            .iter()
+            .flat_map(|k| tr["pod"][k].as_array().into_iter().flatten())
+            .filter_map(Value::as_str)
+        {
+            if !m
+                .auth
+                .optional_env
+                .iter()
+                .chain(&m.auth.env)
+                .any(|n| n == name)
+            {
+                errs.push(format!(
+                    "training.yaml: {name} is not in provider.yaml auth.optional_env"
+                ));
+            }
+        }
+    }
+    let api = &t["pod_api"];
+    for url in ["create", "get", "terminate", "list", "gpus_live"]
+        .iter()
+        .filter_map(|k| api[k]["url"].as_str())
+    {
+        if let Err(e) = crate::catalog::allowed_url(m, url) {
+            errs.push(format!("training.yaml pod_api: {e}"));
+        }
     }
     errs
 }
@@ -756,6 +806,7 @@ pub(crate) mod tests {
                 "ollama",
                 "openai",
                 "openrouter",
+                "runpod",
                 "spicyapi"
             ]
         );
@@ -806,15 +857,33 @@ pub(crate) mod tests {
         assert_eq!(trainers.len(), 3);
         assert!(trainers.iter().all(|t| t["local"]["args"][0] == "run.py"));
         assert_eq!(toolkit.router, RouterSpec::None);
+        let pod = reg.get("runpod").unwrap();
+        assert!(pod.errors.is_empty(), "{:?}", pod.errors);
+        assert_eq!(pod.router, RouterSpec::None);
+        assert_eq!(
+            pod.key_names(),
+            ["RUNPOD_API_KEY"],
+            "HF_TOKEN is never the key"
+        );
+        assert_eq!(pod.secret_names(), ["RUNPOD_API_KEY", "HF_TOKEN"]);
+        assert_eq!(
+            pod.training.as_ref().unwrap()["trainers"]
+                .as_array()
+                .unwrap()
+                .len(),
+            3
+        );
         assert_eq!(
             reg.key_names(),
             [
                 "COMFYUI_TOKEN",
                 "FAL_KEY",
+                "HF_TOKEN",
                 "MOCK_API_KEY",
                 "NANOGPT_API_KEY",
                 "OPENAI_API_KEY",
                 "OPENROUTER_API_KEY",
+                "RUNPOD_API_KEY",
                 "SPICYAPI_API_KEY"
             ]
         );
@@ -1086,6 +1155,7 @@ pub(crate) mod tests {
         let auth = |header: Option<&str>, prefix: Option<&str>| Auth {
             kind: "key".into(),
             env: vec![],
+            optional_env: vec![],
             header: header.map(Into::into),
             prefix: prefix.map(Into::into),
         };

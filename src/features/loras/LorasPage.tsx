@@ -35,7 +35,7 @@ import { inTauri } from "../../shell/window-controls";
 import { DeleteButton } from "../references/ReferencesPage";
 import { AssetPicker, Thumb } from "../references/common";
 import { LoraThumb } from "../composer/LoraSection";
-import { TrainingList } from "./TrainingList";
+import { PodLeftovers, TrainingList } from "./TrainingList";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
@@ -146,11 +146,13 @@ export function LorasPage() {
               </>
             }
           />
+          <PodLeftovers />
           <TrainingList compact />
         </div>
       ) : (
         <div className="loras-split">
           <ScrollArea className="loras-list">
+            <PodLeftovers />
             <TrainingList compact />
             <ul className="ref-list" aria-label={t("nav.loras")}>
               {loras.map((l) => (

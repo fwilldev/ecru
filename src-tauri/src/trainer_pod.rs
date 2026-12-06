@@ -1,0 +1,954 @@
+//! LoRA training on a rented GPU: training.yaml `pod` trainers with the package's `pod_api` (RunPod
+//! REST v2 shape). No provider code here: URLs, pointers, GPUs and prices come from the package.
+//!
+//! ```text
+//! training_start ── POST create (key) ──> uploading: phase pod → boot (GET pod until RUNNING and the
+//!                                          agent answers) → upload (PUT /dataset chunks, PUT /config)
+//!                ── POST /start ─────────> queued → running (GET /status: step n of m)
+//!                ── GET /result (Range) ─> downloading → succeeded (LoRA in the library)
+//! every exit (done, error, Stop, cost limit) ──> DELETE the pod, retried; `podTerminated` recorded
+//! after a restart: unfinished runs resume (or stop at the limit), finished ones not yet deleted are
+//! deleted, Ecru-named pods without a run are offered for cleanup.
+//! ```
+//! The agent (the package's `agent.py`, sent base64 in the pod's env) only accepts the run's random
+//! token, which lives in app.db settings, never in the training row the UI sees.
+
+use std::{
+    collections::{BTreeMap, HashMap},
+    time::Duration,
+};
+
+use base64::Engine;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::{
+    catalog, db,
+    training::{Ctx, DatasetItem, State, dataset_zip, save_lora, transition},
+};
+
+const CHUNK: usize = 8 * 1024 * 1024;
+const DOWNLOAD_CHUNK: u64 = 16 * 1024 * 1024;
+const BOOT_TIMEOUT: Duration = Duration::from_secs(25 * 60);
+/// The agent's own deadline is the cost limit's runtime plus this slack (Ecru normally stops first).
+const AGENT_SLACK_SECS: u64 = 600;
+/// Without requests while nothing trains, the agent deletes its pod (Ecru gone for good).
+const AGENT_IDLE_SECS: u64 = 2700;
+const DATA_DIR: &str = "/workspace/ecru";
+
+/// What the wizard confirmed for a pod run.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PodChoice {
+    pub gpu: String,
+    pub cloud: String,
+    /// The cost limit: the pod is deleted when its hourly price × runtime reaches it.
+    pub max_usd: f64,
+}
+
+/// One GPU the wizard offers for a trainer.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GpuOffer {
+    pub id: String,
+    pub name: String,
+    pub vram_gb: u64,
+    /// USD per hour per cloud tier.
+    pub usd_per_hr: BTreeMap<String, f64>,
+    pub speed: f64,
+    /// Prices from the provider's live list (else the package's list prices).
+    pub live: bool,
+}
+
+/// GPUs with enough memory for the trainer; `live` (the provider's price list) replaces list prices.
+pub fn offers(api: &Value, spec: &Value, live: Option<&Value>) -> Vec<GpuOffer> {
+    let min = spec["pod"]["min_vram_gb"].as_u64().unwrap_or(0);
+    let gl = &api["gpus_live"];
+    let live_items: Vec<&Value> = live
+        .and_then(|v| match gl["items"].as_str() {
+            Some(p) => v.pointer(p),
+            None => Some(v),
+        })
+        .and_then(Value::as_array)
+        .map(|l| l.iter().collect())
+        .unwrap_or_default();
+    api["gpus"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|g| g["vram_gb"].as_u64().unwrap_or(0) >= min)
+        .map(|g| {
+            let id = g["id"].as_str().unwrap_or_default().to_owned();
+            let mut usd: BTreeMap<String, f64> = g["usd_per_hr"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter_map(|(k, v)| Some((k.clone(), v.as_f64()?)))
+                .collect();
+            let hit = live_items.iter().find(|x| {
+                gl["id"]
+                    .as_str()
+                    .and_then(|p| x.pointer(p))
+                    .and_then(Value::as_str)
+                    == Some(id.as_str())
+            });
+            if let Some(x) = hit {
+                for (cloud, key) in [("SECURE", "secure"), ("COMMUNITY", "community")] {
+                    match gl[key]
+                        .as_str()
+                        .and_then(|p| x.pointer(p))
+                        .and_then(Value::as_f64)
+                    {
+                        Some(p) if p > 0.0 => {
+                            usd.insert(cloud.into(), p);
+                        }
+                        _ => {
+                            usd.remove(cloud);
+                        }
+                    }
+                }
+            }
+            GpuOffer {
+                name: g["name"].as_str().unwrap_or(&id).to_owned(),
+                id,
+                vram_gb: g["vram_gb"].as_u64().unwrap_or(0),
+                usd_per_hr: usd,
+                speed: g["speed"].as_f64().unwrap_or(1.0),
+                live: hit.is_some(),
+            }
+        })
+        .collect()
+}
+
+/// Seconds and USD of one run: steps at the trainer's reference speed scaled by the GPU, plus the
+/// fixed overhead (image pull, boot, model download), at the GPU's hourly price. USD rounded to 0.0001.
+pub fn estimate(spec: &Value, gpu: &GpuOffer, cloud: &str, steps: u64) -> Option<(u64, f64)> {
+    let pod = &spec["pod"];
+    let per_hr = *gpu.usd_per_hr.get(cloud)?;
+    let train = steps as f64 * pod["seconds_per_step"].as_f64()? / gpu.speed.max(0.01);
+    let secs = train + pod["overhead_min"].as_f64().unwrap_or(0.0) * 60.0;
+    let usd = (secs / 3600.0 * per_hr * 10_000.0).round() / 10_000.0;
+    Some((secs.round() as u64, usd))
+}
+
+/// How long the pod may run within the cost limit.
+pub fn max_seconds(usd_per_hr: f64, max_usd: f64) -> u64 {
+    if usd_per_hr <= 0.0 {
+        return 0;
+    }
+    (max_usd / usd_per_hr * 3600.0).floor() as u64
+}
+
+/// What the pod has cost so far (per-second billing).
+pub fn spent(started: u64, now: u64, usd_per_hr: f64) -> f64 {
+    now.saturating_sub(started) as f64 / 3600.0 * usd_per_hr
+}
+
+pub fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+fn fill(template: &str, pod_id: &str) -> String {
+    template.replace("{{pod_id}}", pod_id)
+}
+
+/// The pod's command: decode the agent from the env and run it with the image's python.
+pub const BOOTSTRAP: &str = "bash -c 'echo \"$ECRU_AGENT\" | base64 -d > /tmp/ecru_agent.py && exec \"$(command -v python3 || command -v python)\" /tmp/ecru_agent.py'";
+
+/// POST body of the pod (RunPod REST v2 `POST /v2/pods`).
+pub fn create_body(
+    api: &Value,
+    spec: &Value,
+    choice: &PodChoice,
+    name: &str,
+    env: BTreeMap<String, String>,
+) -> Value {
+    let pod = &spec["pod"];
+    json!({
+        "name": name,
+        "image": pod["image"],
+        "gpu": { "id": choice.gpu, "count": 1 },
+        "cloud": choice.cloud,
+        "disk": pod["disk_gb"],
+        "ports": [format!("{}/http", api["agent_port"].as_u64().unwrap_or(8000))],
+        "env": env,
+        "args": BOOTSTRAP,
+    })
+}
+
+/// The pod's env: the agent, its token and guards, the paths, and the optional secrets the trainer
+/// passes in (`env_keys`, e.g. HF_TOKEN).
+pub fn pod_env(
+    api: &Value,
+    spec: &Value,
+    agent_py: &[u8],
+    token: &str,
+    max_secs: u64,
+    secrets: &[(String, String)],
+) -> BTreeMap<String, String> {
+    let pod = &spec["pod"];
+    let mut env = BTreeMap::from([
+        (
+            "ECRU_AGENT".to_owned(),
+            base64::engine::general_purpose::STANDARD.encode(agent_py),
+        ),
+        ("ECRU_AGENT_TOKEN".to_owned(), token.to_owned()),
+        (
+            "ECRU_PORT".to_owned(),
+            api["agent_port"].as_u64().unwrap_or(8000).to_string(),
+        ),
+        (
+            "ECRU_MAX_SECONDS".to_owned(),
+            (max_secs + AGENT_SLACK_SECS).to_string(),
+        ),
+        ("ECRU_IDLE_SECONDS".to_owned(), AGENT_IDLE_SECS.to_string()),
+        (
+            "ECRU_WORKDIR".to_owned(),
+            pod["workdir"].as_str().unwrap_or("/").to_owned(),
+        ),
+        ("ECRU_DATA".to_owned(), DATA_DIR.to_owned()),
+        (
+            "ECRU_TERMINATE_URL".to_owned(),
+            api["terminate"]["url"]
+                .as_str()
+                .unwrap_or_default()
+                .replace("{{pod_id}}", "{pod_id}"),
+        ),
+    ]);
+    if let Some(cmd) = pod["command"].as_array() {
+        env.insert(
+            "ECRU_TRAIN_CMD".into(),
+            Value::Array(cmd.clone()).to_string(),
+        );
+    }
+    let wanted: Vec<&str> = pod["env_keys"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    for (k, v) in secrets {
+        if wanted.contains(&k.as_str()) {
+            env.insert(k.clone(), v.clone());
+        }
+    }
+    env
+}
+
+/// Settings key of a run's agent token (kept out of the training row the UI sees).
+fn token_key(id: &str) -> String {
+    format!("training.{id}.agentToken")
+}
+
+fn cancelled(cx: &Ctx<'_>, id: &str) -> bool {
+    db::training(&cx.db.lock().unwrap(), id)
+        .ok()
+        .flatten()
+        .and_then(|t| State::parse(&t.state))
+        .is_none_or(|s| s == State::Cancelled)
+}
+
+/// Changes the row's request without a state change (also on finished rows) and emits it.
+fn update_request(cx: &Ctx<'_>, id: &str, edit: impl FnOnce(&mut Value)) {
+    let conn = cx.db.lock().unwrap();
+    let Ok(Some(mut t)) = db::training(&conn, id) else {
+        return;
+    };
+    edit(&mut t.request);
+    if db::save_training(&conn, &t).is_ok() {
+        let t = db::training(&conn, id).ok().flatten().unwrap_or(t);
+        drop(conn);
+        (cx.emit)(&t);
+    }
+}
+
+/// Moves the run on with a progress shape; a run stopped in the meantime ends the loop.
+fn progress(cx: &Ctx<'_>, id: &str, to: State, p: Value) -> Result<(), String> {
+    transition(cx, id, to, |t| t.request["progress"] = p).map(|_| ())
+}
+
+/// A provider API call with the key (allowlisted hosts, no redirects).
+async fn api(
+    cx: &Ctx<'_>,
+    pkg: &crate::providers::Package,
+    key: &str,
+    method: &str,
+    url: &str,
+    body: Option<&Value>,
+) -> Result<(u16, Value), String> {
+    let (status, text) = catalog::fetch(cx.provider_http, pkg, Some(key), method, url, body)
+        .await
+        .map_err(|e| crate::keys::redact(&e))?;
+    Ok((status, serde_json::from_str(&text).unwrap_or(Value::Null)))
+}
+
+/// Deletes the pod, retrying; true when it is gone (2xx or 404).
+pub async fn terminate(
+    cx: &Ctx<'_>,
+    pkg: &crate::providers::Package,
+    pod_api: &Value,
+    key: &str,
+    pod_id: &str,
+) -> bool {
+    let url = fill(
+        pod_api["terminate"]["url"].as_str().unwrap_or_default(),
+        pod_id,
+    );
+    for attempt in 0..5u32 {
+        match api(cx, pkg, key, "DELETE", &url, None).await {
+            Ok((s, _)) if s < 300 || s == 404 => return true,
+            Ok((s, v)) => log::warn!("pod {pod_id}: delete answered HTTP {s}: {v}"),
+            Err(e) => log::warn!("pod {pod_id}: delete failed: {e}"),
+        }
+        tokio::time::sleep(Duration::from_secs(2u64 << attempt)).await;
+    }
+    false
+}
+
+/// The pod part of a run, then always the delete. `items` is `None` when resuming after a restart.
+#[allow(clippy::too_many_arguments)]
+pub async fn run(
+    cx: &Ctx<'_>,
+    pkg: &crate::providers::Package,
+    spec: &Value,
+    key: &str,
+    id: &str,
+    items: Option<Vec<DatasetItem>>,
+    secrets: &[(String, String)],
+) -> Result<(), String> {
+    let pod_api = pkg
+        .training
+        .as_ref()
+        .map(|t| t["pod_api"].clone())
+        .unwrap_or(Value::Null);
+    let res = drive(cx, pkg, &pod_api, spec, key, id, items, secrets).await;
+    finish(cx, pkg, &pod_api, key, id).await;
+    res
+}
+
+/// Deletes the run's pod (if any and not yet gone), records it, forgets the agent token.
+pub async fn finish(
+    cx: &Ctx<'_>,
+    pkg: &crate::providers::Package,
+    pod_api: &Value,
+    key: &str,
+    id: &str,
+) {
+    let row = db::training(&cx.db.lock().unwrap(), id).ok().flatten();
+    let Some(row) = row else { return };
+    if let Some(pod) = row.request["podId"].as_str()
+        && row.request["podTerminated"] != true
+    {
+        let gone = terminate(cx, pkg, pod_api, key, pod).await;
+        let cost = row.request["startedAt"].as_u64().map(|s| {
+            let usd = spent(s, now(), row.request["usdPerHr"].as_f64().unwrap_or(0.0));
+            (usd * 10_000.0).round() / 10_000.0
+        });
+        update_request(cx, id, |r| {
+            r["podTerminated"] = json!(gone);
+            if let Some(c) = cost {
+                r["costUsd"] = json!(c);
+            }
+        });
+        if gone {
+            log::info!("training {id}: pod {pod} deleted");
+        } else {
+            log::error!("training {id}: pod {pod} could not be deleted; retried at the next start");
+        }
+    }
+    if State::parse(&row.state).is_some_and(State::finished) || row.request["podTerminated"] == true
+    {
+        let _ = db::set_setting(&cx.db.lock().unwrap(), &token_key(id), "");
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn drive(
+    cx: &Ctx<'_>,
+    pkg: &crate::providers::Package,
+    pod_api: &Value,
+    spec: &Value,
+    key: &str,
+    id: &str,
+    items: Option<Vec<DatasetItem>>,
+    secrets: &[(String, String)],
+) -> Result<(), String> {
+    let row = db::training(&cx.db.lock().unwrap(), id)
+        .map_err(|e| e.to_string())?
+        .ok_or("training not found")?;
+    let per_hr = row.request["usdPerHr"].as_f64().ok_or("no GPU price")?;
+    let max_usd = row.request["maxUsd"].as_f64().ok_or("no cost limit")?;
+    let mut token = db::settings(&cx.db.lock().unwrap())
+        .ok()
+        .and_then(|s| s.get(&token_key(id)).cloned())
+        .unwrap_or_default();
+
+    // 1. The pod.
+    let pod_id = match row.request["podId"].as_str() {
+        Some(p) => p.to_owned(),
+        None => {
+            let choice: PodChoice = serde_json::from_value(row.request["pod"].clone())
+                .map_err(|_| "the run has no GPU choice")?;
+            token = format!(
+                "{}{}",
+                uuid::Uuid::new_v4().simple(),
+                uuid::Uuid::new_v4().simple()
+            );
+            db::set_setting(&cx.db.lock().unwrap(), &token_key(id), &token)
+                .map_err(|e| e.to_string())?;
+            let agent = std::fs::read(pkg.dir.join("agent.py"))
+                .map_err(|e| format!("the package has no agent.py: {e}"))?;
+            let env = pod_env(
+                pod_api,
+                spec,
+                &agent,
+                &token,
+                max_seconds(per_hr, max_usd),
+                secrets,
+            );
+            let prefix = pod_api["name_prefix"].as_str().unwrap_or("ecru-train-");
+            let name = format!("{prefix}{}", &id[..id.len().min(8)]);
+            let body = create_body(pod_api, spec, &choice, &name, env);
+            let url = pod_api["create"]["url"].as_str().unwrap_or_default();
+            let (status, v) = api(cx, pkg, key, "POST", url, Some(&body)).await?;
+            let pod = v
+                .pointer(pod_api["create"]["id"].as_str().unwrap_or("/id"))
+                .and_then(Value::as_str)
+                .filter(|_| status < 300)
+                .ok_or_else(|| {
+                    format!(
+                        "the pod was not created (HTTP {status}): {}",
+                        v["detail"]
+                            .as_str()
+                            .or(v["error"].as_str())
+                            .or(v["title"].as_str())
+                            .unwrap_or("no reason given")
+                    )
+                })?
+                .to_owned();
+            log::info!("training {id}: pod {pod} created ({})", choice.gpu);
+            let started = now();
+            update_request(cx, id, |r| {
+                r["podId"] = json!(pod);
+                r["startedAt"] = json!(started);
+                r["progress"] = json!({ "phase": "pod" });
+            });
+            pod
+        }
+    };
+    let agent = fill(pod_api["agent_url"].as_str().unwrap_or_default(), &pod_id);
+    let started = db::training(&cx.db.lock().unwrap(), id)
+        .ok()
+        .flatten()
+        .and_then(|t| t.request["startedAt"].as_u64())
+        .unwrap_or_else(now);
+    let over_limit = || spent(started, now(), per_hr) >= max_usd;
+    let limit_error =
+        || format!("stopped at the cost limit of {max_usd:.2} USD; the pod was deleted");
+
+    // 2. Boot: the pod runs and its agent answers.
+    let boot = tokio::time::Instant::now();
+    let get_url = fill(pod_api["get"]["url"].as_str().unwrap_or_default(), &pod_id);
+    let list = |k: &str| -> Vec<String> {
+        pod_api["get"][k]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect()
+    };
+    let (running, dead) = (list("running"), list("dead"));
+    let _ = progress(cx, id, State::Uploading, json!({ "phase": "boot" }));
+    let mut status = loop {
+        if cancelled(cx, id) {
+            return Ok(());
+        }
+        if over_limit() {
+            return Err(limit_error());
+        }
+        if boot.elapsed() > BOOT_TIMEOUT {
+            return Err("the pod did not start within 25 minutes; it was deleted".into());
+        }
+        let (code, pod) = api(cx, pkg, key, "GET", &get_url, None).await?;
+        let state = pod
+            .pointer(pod_api["get"]["status"].as_str().unwrap_or("/status"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        if code == 404 || dead.contains(&state) {
+            return Err(format!(
+                "the pod stopped ({}) before the training finished",
+                if code == 404 { "gone" } else { &state }
+            ));
+        }
+        if running.contains(&state)
+            && let Ok(s) = agent_get(cx, &agent, &token, "/status").await
+        {
+            break s;
+        }
+        tokio::time::sleep(Duration::from_secs(5)).await;
+    };
+
+    // 3. Dataset and config, unless the agent already has them (resumed run).
+    let fresh = matches!(status["state"].as_str(), Some("idle" | "uploading"));
+    if fresh {
+        let items = items.ok_or("Ecru closed before the dataset reached the pod; start again")?;
+        let row = db::training(&cx.db.lock().unwrap(), id)
+            .map_err(|e| e.to_string())?
+            .ok_or("training not found")?;
+        let zip = dataset_zip(&items, &row.trigger_word)?;
+        let mut offset = 0usize;
+        while offset < zip.len() {
+            if cancelled(cx, id) {
+                return Ok(());
+            }
+            let end = (offset + CHUNK).min(zip.len());
+            let res = cx
+                .http
+                .put(format!("{agent}/dataset?offset={offset}"))
+                .bearer_auth(&token)
+                .body(zip[offset..end].to_vec())
+                .timeout(Duration::from_secs(90))
+                .send()
+                .await
+                .map_err(|e| format!("dataset upload: {}", e.without_url()))?;
+            match res.status().as_u16() {
+                200 => offset = end,
+                409 => {
+                    let v: Value = res.json().await.unwrap_or(Value::Null);
+                    offset = v["have"].as_u64().unwrap_or(0) as usize;
+                }
+                s => return Err(format!("dataset upload: HTTP {s}")),
+            }
+            let _ = progress(
+                cx,
+                id,
+                State::Uploading,
+                json!({ "phase": "upload", "fraction": offset as f64 / zip.len().max(1) as f64 }),
+            );
+        }
+        let config = config_text(pkg, spec, &row)?;
+        agent_send(cx, &agent, &token, "PUT", "/config", config.into_bytes()).await?;
+        let output = output_path(spec, &row);
+        let body = json!({ "output": output }).to_string().into_bytes();
+        agent_send(cx, &agent, &token, "POST", "/start", body).await?;
+        transition(cx, id, State::Queued, |t| {
+            t.request["progress"] = json!({ "phase": "start" });
+        })?;
+        status = json!({ "state": "running" });
+    }
+
+    // 4. Training.
+    let every = Duration::from_secs(spec["poll_secs"].as_u64().unwrap_or(10));
+    let mut errors = 0u32;
+    let mut last_step = None;
+    loop {
+        if cancelled(cx, id) {
+            let _ = agent_send(cx, &agent, &token, "POST", "/stop", Vec::new()).await;
+            return Ok(());
+        }
+        if over_limit() {
+            let _ = agent_send(cx, &agent, &token, "POST", "/stop", Vec::new()).await;
+            return Err(limit_error());
+        }
+        match status["state"].as_str() {
+            Some("done") => break,
+            Some("failed" | "stopped") => {
+                let tail: Vec<&str> = status["tail"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .collect();
+                let last = tail[tail.len().saturating_sub(4)..].join(" / ");
+                return Err(crate::keys::redact(&format!(
+                    "training failed on the pod: {}{}",
+                    status["error"].as_str().unwrap_or("stopped"),
+                    if last.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" ({last})")
+                    }
+                ))
+                .chars()
+                .take(700)
+                .collect());
+            }
+            _ => {
+                let (step, total) = (status["step"].as_u64(), status["total"].as_u64());
+                if let (Some(s), Some(t)) = (step, total)
+                    && Some(s) != last_step
+                    && t > 0
+                {
+                    last_step = Some(s);
+                    progress(
+                        cx,
+                        id,
+                        State::Running,
+                        json!({ "step": s, "total": t, "fraction": s as f64 / t as f64 }),
+                    )?;
+                }
+            }
+        }
+        tokio::time::sleep(every).await;
+        match agent_get(cx, &agent, &token, "/status").await {
+            Ok(s) => {
+                errors = 0;
+                status = s;
+            }
+            Err(e) => {
+                errors += 1;
+                let (code, pod) = api(cx, pkg, key, "GET", &get_url, None).await?;
+                let state = pod
+                    .pointer(pod_api["get"]["status"].as_str().unwrap_or("/status"))
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                if code == 404 || dead.iter().any(|d| d == state) {
+                    return Err("the pod stopped before the training finished".into());
+                }
+                if errors > 30 {
+                    return Err(format!("the pod's agent stopped answering: {e}"));
+                }
+            }
+        }
+    }
+
+    // 5. The LoRA.
+    transition(cx, id, State::Downloading, |t| {
+        t.request["progress"] = Value::Null;
+    })?;
+    let bytes = download(cx, &agent, &token, status["output_bytes"].as_u64()).await?;
+    let row = db::training(&cx.db.lock().unwrap(), id)
+        .map_err(|e| e.to_string())?
+        .ok_or("training not found")?;
+    let lora = save_lora(cx, &row, &bytes, None)?;
+    transition(cx, id, State::Succeeded, |t| t.lora_id = Some(lora))?;
+    log::info!("training {id} succeeded on pod {pod_id}");
+    Ok(())
+}
+
+/// The trainer config filled with the pod's paths.
+fn config_text(
+    pkg: &crate::providers::Package,
+    spec: &Value,
+    row: &db::Training,
+) -> Result<String, String> {
+    let template = spec["pod"]["config"].as_str().unwrap_or_default();
+    let text = std::fs::read_to_string(pkg.dir.join(template))
+        .map_err(|e| format!("config template {template}: {e}"))?;
+    let mut vars: HashMap<&str, Value> = HashMap::new();
+    vars.insert("name", json!(safe_name(&row.trigger_word)));
+    vars.insert("trigger_word", json!(row.trigger_word));
+    vars.insert("dataset_dir", json!(format!("{DATA_DIR}/dataset")));
+    vars.insert("output_dir", json!(format!("{DATA_DIR}/output")));
+    vars.insert("device", json!("cuda:0"));
+    if let Some(s) = row.request["steps"].as_u64() {
+        vars.insert("steps", json!(s));
+    }
+    Ok(crate::trainer_local::fill_config(&text, &vars))
+}
+
+fn output_path(spec: &Value, row: &db::Training) -> String {
+    spec["pod"]["output"]
+        .as_str()
+        .unwrap_or_default()
+        .replace("{{output_dir}}", &format!("{DATA_DIR}/output"))
+        .replace("{{name}}", &safe_name(&row.trigger_word))
+}
+
+fn safe_name(trigger: &str) -> String {
+    let s: String = trigger
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if s.is_empty() { "lora".into() } else { s }
+}
+
+async fn agent_get(cx: &Ctx<'_>, base: &str, token: &str, path: &str) -> Result<Value, String> {
+    let res = cx
+        .http
+        .get(format!("{base}{path}"))
+        .bearer_auth(token)
+        .timeout(Duration::from_secs(30))
+        .send()
+        .await
+        .map_err(|e| e.without_url().to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("agent {path}: HTTP {}", res.status().as_u16()));
+    }
+    res.json()
+        .await
+        .map_err(|e| format!("agent {path}: {}", e.without_url()))
+}
+
+async fn agent_send(
+    cx: &Ctx<'_>,
+    base: &str,
+    token: &str,
+    method: &str,
+    path: &str,
+    body: Vec<u8>,
+) -> Result<(), String> {
+    let m = reqwest::Method::from_bytes(method.as_bytes()).map_err(|e| e.to_string())?;
+    let res = cx
+        .http
+        .request(m, format!("{base}{path}"))
+        .bearer_auth(token)
+        .body(body)
+        .timeout(Duration::from_secs(60))
+        .send()
+        .await
+        .map_err(|e| format!("agent {path}: {}", e.without_url()))?;
+    if !res.status().is_success() {
+        let text = res.text().await.unwrap_or_default();
+        return Err(format!(
+            "agent {path}: {}",
+            text.chars().take(300).collect::<String>()
+        ));
+    }
+    Ok(())
+}
+
+/// The trained file in Range chunks (each request well under the proxy's 100 s), retried per chunk.
+async fn download(
+    cx: &Ctx<'_>,
+    base: &str,
+    token: &str,
+    size: Option<u64>,
+) -> Result<Vec<u8>, String> {
+    let mut out: Vec<u8> = Vec::new();
+    let mut total = size;
+    let mut tries = 0u32;
+    loop {
+        let start = out.len() as u64;
+        if total.is_some_and(|t| start >= t) {
+            return Ok(out);
+        }
+        let end = start + DOWNLOAD_CHUNK - 1;
+        let res = cx
+            .http
+            .get(format!("{base}/result"))
+            .bearer_auth(token)
+            .header("Range", format!("bytes={start}-{end}"))
+            .timeout(Duration::from_secs(90))
+            .send()
+            .await;
+        let res = match res {
+            Ok(r) if r.status().is_success() => r,
+            Ok(r) if tries < 5 => {
+                log::warn!("LoRA download: HTTP {}", r.status().as_u16());
+                tries += 1;
+                tokio::time::sleep(Duration::from_secs(3)).await;
+                continue;
+            }
+            Err(e) if tries < 5 => {
+                log::warn!("LoRA download: {}", e.without_url());
+                tries += 1;
+                tokio::time::sleep(Duration::from_secs(3)).await;
+                continue;
+            }
+            Ok(r) => return Err(format!("LoRA download: HTTP {}", r.status().as_u16())),
+            Err(e) => return Err(format!("LoRA download: {}", e.without_url())),
+        };
+        if total.is_none() {
+            total = res
+                .headers()
+                .get("content-range")
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.rsplit('/').next())
+                .and_then(|v| v.parse().ok());
+        }
+        let bytes = res
+            .bytes()
+            .await
+            .map_err(|e| format!("LoRA download: {}", e.without_url()))?;
+        if bytes.is_empty() {
+            return Ok(out);
+        }
+        out.extend_from_slice(&bytes);
+        if out.len() as u64 > crate::loras::MAX_BYTES {
+            return Err("LoRA download: the file is larger than 2 GB".into());
+        }
+        tries = 0;
+        if total.is_none() {
+            return Ok(out);
+        }
+    }
+}
+
+/// Pods named like Ecru's that no unfinished run owns (after a crash, or a create whose answer got
+/// lost): id, name, hourly price.
+pub fn orphans(pod_api: &Value, listed: &Value, owned: &[String]) -> Vec<Value> {
+    let list = &pod_api["list"];
+    let items = match list["items"].as_str() {
+        Some(p) => listed.pointer(p).or(Some(listed)),
+        None => Some(listed),
+    }
+    .and_then(Value::as_array)
+    .cloned()
+    .unwrap_or_default();
+    let prefix = pod_api["name_prefix"].as_str().unwrap_or("ecru-train-");
+    let get = |x: &Value, k: &str| list[k].as_str().and_then(|p| x.pointer(p)).cloned();
+    items
+        .iter()
+        .filter_map(|x| {
+            let id = get(x, "id")?.as_str()?.to_owned();
+            let name = get(x, "name")?.as_str()?.to_owned();
+            (name.starts_with(prefix) && !owned.contains(&id))
+                .then(|| json!({ "id": id, "name": name, "usdPerHr": get(x, "cost_per_hr") }))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn package_training() -> Value {
+        let text = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../providers/runpod/training.yaml"),
+        )
+        .unwrap();
+        serde_yaml_ng::from_str(&text).unwrap()
+    }
+
+    fn trainer<'a>(t: &'a Value, id: &str) -> &'a Value {
+        t["trainers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["id"] == id)
+            .unwrap()
+    }
+
+    #[test]
+    fn estimates_scale_steps_by_gpu_speed_and_add_the_overhead() {
+        let t = package_training();
+        let sdxl = trainer(&t, "runpod/sdxl");
+        let gpus = offers(&t["pod_api"], sdxl, None);
+        assert!(gpus.iter().all(|g| g.vram_gb >= 24 && !g.live));
+        let g4090 = gpus
+            .iter()
+            .find(|g| g.id == "NVIDIA GeForce RTX 4090")
+            .unwrap();
+        // 2000 × 0.7 s / 1.0 + 15 min = 2300 s at 0.34 USD/h community.
+        assert_eq!(
+            estimate(sdxl, g4090, "COMMUNITY", 2000),
+            Some((2300, 0.2172))
+        );
+        let a5000 = gpus.iter().find(|g| g.id == "NVIDIA RTX A5000").unwrap();
+        let (secs, usd) = estimate(sdxl, a5000, "COMMUNITY", 2000).unwrap();
+        assert_eq!(secs, 3445, "2000 × 0.7 / 0.55 + 900");
+        assert_eq!(usd, 0.1531);
+        assert_eq!(estimate(sdxl, g4090, "MOON", 2000), None);
+        let flux = trainer(&t, "runpod/flux-dev");
+        assert_eq!(
+            estimate(flux, g4090, "SECURE", 1500),
+            Some((6000, 1.4833)),
+            "1500 × 3 s + 25 min at 0.89 USD/h"
+        );
+    }
+
+    #[test]
+    fn live_prices_replace_list_prices_per_gpu_and_cloud() {
+        let t = package_training();
+        let live = json!({ "gpus": [
+            { "id": "NVIDIA GeForce RTX 4090", "price": { "secure": 0.69, "community": 0.31 } },
+            { "id": "NVIDIA RTX A5000", "price": { "secure": 0.29, "community": null } }
+        ] });
+        let gpus = offers(&t["pod_api"], trainer(&t, "runpod/sdxl"), Some(&live));
+        let g = gpus
+            .iter()
+            .find(|g| g.id == "NVIDIA GeForce RTX 4090")
+            .unwrap();
+        assert!(g.live);
+        assert_eq!(g.usd_per_hr["SECURE"], 0.69);
+        assert_eq!(g.usd_per_hr["COMMUNITY"], 0.31);
+        let a = gpus.iter().find(|g| g.id == "NVIDIA RTX A5000").unwrap();
+        assert!(
+            !a.usd_per_hr.contains_key("COMMUNITY"),
+            "not offered there now"
+        );
+        let l = gpus.iter().find(|g| g.id == "NVIDIA L40S").unwrap();
+        assert!(!l.live && l.usd_per_hr["SECURE"] > 0.0, "list price kept");
+    }
+
+    #[test]
+    fn cost_limit_runtime_guard() {
+        assert_eq!(max_seconds(0.34, 1.5), 15882);
+        assert_eq!(max_seconds(0.0, 1.5), 0);
+        assert!((spent(1000, 1000 + 3600, 0.34) - 0.34).abs() < 1e-9);
+        assert_eq!(
+            spent(2000, 1000, 0.34),
+            0.0,
+            "clock skew never goes negative"
+        );
+    }
+
+    #[test]
+    fn the_pod_body_carries_agent_guards_and_only_wanted_secrets() {
+        let t = package_training();
+        let api = &t["pod_api"];
+        let flux = trainer(&t, "runpod/flux-dev");
+        let choice = PodChoice {
+            gpu: "NVIDIA GeForce RTX 4090".into(),
+            cloud: "SECURE".into(),
+            max_usd: 3.0,
+        };
+        let secrets = vec![
+            ("HF_TOKEN".to_owned(), "hf_secret".to_owned()),
+            ("RUNPOD_API_KEY".to_owned(), "rp_secret".to_owned()),
+        ];
+        let env = pod_env(api, flux, b"print(1)", "tok", 12000, &secrets);
+        assert_eq!(env["HF_TOKEN"], "hf_secret");
+        assert!(
+            !env.contains_key("RUNPOD_API_KEY"),
+            "the account key stays home"
+        );
+        assert_eq!(env["ECRU_MAX_SECONDS"], "12600");
+        assert_eq!(env["ECRU_AGENT"], "cHJpbnQoMSk=");
+        assert_eq!(
+            env["ECRU_TERMINATE_URL"],
+            "https://api.runpod.io/v2/pods/{pod_id}"
+        );
+        let body = create_body(api, flux, &choice, "ecru-train-12345678", env);
+        assert_eq!(
+            body["gpu"],
+            json!({ "id": "NVIDIA GeForce RTX 4090", "count": 1 })
+        );
+        assert_eq!(body["ports"], json!(["8000/http"]));
+        assert_eq!(body["image"], "ostris/aitoolkit:latest");
+        assert_eq!(body["cloud"], "SECURE");
+        assert!(body["args"].as_str().unwrap().contains("base64 -d"));
+        let sdxl = pod_env(api, trainer(&t, "runpod/sdxl"), b"x", "tok", 1, &secrets);
+        assert!(
+            !sdxl.contains_key("HF_TOKEN"),
+            "only trainers that ask get it"
+        );
+    }
+
+    #[test]
+    fn orphans_are_ecru_named_pods_without_a_running_run() {
+        let t = package_training();
+        let listed = json!({ "pods": [
+            { "id": "a", "name": "ecru-train-1111", "cost": 0.34 },
+            { "id": "b", "name": "ecru-train-2222", "cost": 0.89 },
+            { "id": "c", "name": "my-own-pod", "cost": 1.0 }
+        ] });
+        let o = orphans(&t["pod_api"], &listed, &["a".to_owned()]);
+        assert_eq!(
+            o,
+            vec![json!({ "id": "b", "name": "ecru-train-2222", "usdPerHr": 0.89 })]
+        );
+        assert_eq!(orphans(&t["pod_api"], &json!([]), &[]), Vec::<Value>::new());
+    }
+}

@@ -981,7 +981,8 @@
     "removeKey": "Remove",
     "keySaved": "Saved",
     "keyStored": "Key saved",
-    "keyRemoved": "Key removed"
+    "keyRemoved": "Key removed",
+    "keyOptional": "optional"
   },
   "tray": {
     "show": "Show Ecru",
@@ -1089,7 +1090,15 @@
       "failed": "failed",
       "cancelled": "stopped"
     },
-    "meta": "{{state}} · {{provider}} · {{trainer}} · {{price}}"
+    "meta": "{{state}} · {{provider}} · {{trainer}} · {{price}}",
+    "leftoversTitle": "Rented GPUs still running",
+    "leftoversBody": "These pods were started by Ecru but no training uses them any more (Ecru was closed or crashed). They cost money until deleted.",
+    "leftoverMeta": "{{provider}} · {{price}}/h",
+    "podDelete": "Delete pod",
+    "podDeleteFailed": "Could not delete the pod",
+    "leftoversToast_one": "{{count}} rented GPU from Ecru is still running",
+    "leftoversToast_other": "{{count}} rented GPUs from Ecru are still running",
+    "leftoversToastBody": "No training uses them any more; they cost money until deleted. Delete them on the LoRAs page."
   },
   "loraWizard": {
     "title": "LoRA for {{name}}",
@@ -1141,7 +1150,24 @@
     "needsSetup": "set up in Settings › Local",
     "setUpLocal": "Set up the local trainer",
     "needsVram": "needs ≥ {{gb}} GB GPU memory · use RunPod",
-    "vramShort": "{{name}} needs at least {{need}} GB of GPU memory; Settings › Local says this GPU has {{have}} GB. Train it on RunPod or pick SDXL."
+    "vramShort": "{{name}} needs at least {{need}} GB of GPU memory; Settings › Local says this GPU has {{have}} GB. Train it on RunPod or pick SDXL.",
+    "needsEnv": "This trainer needs {{names}}: add it under {{provider}} in Settings › Providers.",
+    "confirmPodBody": "Rents a {{gpu}} on RunPod for {{trainer}} with {{count}} images (trigger word {{trigger}}). Estimated {{price}}; the pod is deleted when it is done, on any error or Stop, and at the latest at your limit of {{limit}}.",
+    "podLoading": "Loading GPUs and prices…",
+    "podGpu": "GPU",
+    "podGpuOption": "{{name}} · {{vram}} GB · {{price}}/h",
+    "podCloud": "Cloud",
+    "cloud": {
+      "SECURE": "Secure",
+      "COMMUNITY": "Community"
+    },
+    "podLimit": "Cost limit",
+    "podLimitHint": "USD. The pod is deleted when its hourly price × runtime reaches this, even mid-training.",
+    "podLimitLow": "Below the estimate: the run would stop before it finishes.",
+    "podFacts": "{{perHour}}/h · about {{minutes}} min incl. start and model download · estimated {{price}} ({{source}})",
+    "podLive": "live price",
+    "podList": "list price, add the key for live prices",
+    "podNoPrice": "No price for this GPU in this cloud right now; pick another."
   },
   "local": {
     "intro": "Generate on a ComfyUI server you run, on this computer or another one (for example over Tailscale). Its workflow templates appear in the model picker under “Local · ComfyUI” only while the server answers.",

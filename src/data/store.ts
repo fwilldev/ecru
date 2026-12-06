@@ -19,6 +19,7 @@ import {
   loraUsage,
   lorasList,
   onTrainingEvent,
+  podOrphans,
   trainersList,
   trainingsList,
   onJobEvent,
@@ -164,6 +165,9 @@ interface State {
   trainers: TrainerInfo[];
   trainings: Training[];
 }
+
+/** Leftover rented pods are looked for once per app start. */
+let leftoversChecked = false;
 
 /** LoRA library of the current scenario. */
 export const lorasOf = (s: Pick<State, "scenario" | "loras">): Lora[] =>
@@ -1130,6 +1134,20 @@ export const live = {
     try {
       const [trainers, trainings] = await Promise.all([trainersList(), trainingsList()]);
       set({ trainers: trainers ?? [], trainings: trainings ?? [] });
+      if (!leftoversChecked) {
+        leftoversChecked = true;
+        const pods = [
+          ...new Set((trainers ?? []).filter((x) => x.spec.pod && x.keySet).map((x) => x.provider)),
+        ];
+        const found = await Promise.all(pods.map((p) => podOrphans(p).catch(() => [])));
+        const count = found.flat().length;
+        if (count)
+          toast({
+            tone: "warn",
+            title: t("training.leftoversToast", { count }),
+            description: t("training.leftoversToastBody"),
+          });
+      }
     } catch {
       // Same as above.
     }

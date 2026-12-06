@@ -248,6 +248,8 @@ pub async fn fetch(
     let mut req = match method {
         "GET" => http.get(u),
         "POST" => http.post(u),
+        // Only the core sends DELETE (a rented pod); provider_fetch refuses it.
+        "DELETE" => http.delete(u),
         _ => return Err(format!("method {method} is not allowed")),
     }
     .timeout(FETCH_TIMEOUT);

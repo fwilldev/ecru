@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Check, Download, GraduationCap, Sparkles, Wand2 } from "lucide-react";
 import {
@@ -18,13 +18,23 @@ import {
 } from "../../components";
 import { formatUsd } from "../../catalog/price";
 import type { CatalogModel } from "../../catalog/types";
-import { datasetExport, trainingStart, type Character, type TrainerInfo } from "../../core";
+import {
+  datasetExport,
+  podOffers,
+  trainingStart,
+  type Character,
+  type PodChoice,
+  type PodOffers,
+  type TrainerInfo,
+} from "../../core";
 import { characterModels } from "../../characters/characters";
 import {
   GROUPS,
   datasetModel,
   datasetPrompts,
+  defaultCap,
   defaultTrigger,
+  podEstimate,
   stepsFor,
   trainingEstimate,
   withTrigger,
@@ -330,7 +340,13 @@ function TrainSection({
   const [starting, setStarting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const trainer = trainers.find((x) => `${x.provider}|${x.spec.id}` === pick);
-  const usd = trainer ? trainingEstimate(trainer.spec, steps) : null;
+  const [pod, setPod] = useState<{ choice: PodChoice; usd: number; secs: number } | null>(null);
+  const usd = trainer?.spec.pod
+    ? (pod?.usd ?? null)
+    : trainer
+      ? trainingEstimate(trainer.spec, steps)
+      : null;
+  const missingEnv = trainer?.missingEnv ?? [];
   const sendSteps = trainer?.spec.steps ? stepsFor(trainer.spec, steps) : null;
   const tooFew = !!trainer && images < trainer.spec.min_images;
   const tooMany = !!trainer?.spec.max_images && images > trainer.spec.max_images;
@@ -359,6 +375,7 @@ function TrainSection({
       steps: sendSteps,
       images: dataset(),
       confirmedUsd: usd,
+      pod: trainer.spec.pod ? pod?.choice : undefined,
     })
       .then(
         () => {
@@ -422,7 +439,18 @@ function TrainSection({
           )}
         </div>
       )}
-      {trainer && (
+      {trainer?.spec.pod && (
+        <PodSetup key={pick} trainer={trainer} steps={sendSteps} onChange={setPod} />
+      )}
+      {missingEnv.length > 0 && (
+        <p className="t-meta warn-text">
+          {t("loraWizard.needsEnv", {
+            names: missingEnv.join(", "),
+            provider: trainer?.providerName,
+          })}
+        </p>
+      )}
+      {trainer && !trainer.spec.pod && (
         <p className="t-mono t-meta fg-2">
           {t("loraWizard.trainFacts", {
             price: usd === null ? "—" : formatUsd(usd),
@@ -453,7 +481,14 @@ function TrainSection({
           variant="primary"
           icon={<GraduationCap />}
           disabled={
-            !trainer || !trainer.keySet || usd === null || tooFew || tooMany || tooSmall || !trigger
+            !trainer ||
+            !trainer.keySet ||
+            usd === null ||
+            tooFew ||
+            tooMany ||
+            tooSmall ||
+            missingEnv.length > 0 ||
+            !trigger
           }
           onClick={() => setConfirm(true)}
         >
@@ -473,13 +508,24 @@ function TrainSection({
         open={confirm}
         onOpenChange={setConfirm}
         title={t("loraWizard.confirmTitle")}
-        description={t("loraWizard.confirmBody", {
-          price: usd === null ? "—" : formatUsd(usd),
-          provider: trainer ? (PROVIDERS[trainer.provider] ?? trainer.provider) : "",
-          trainer: trainer?.spec.name ?? "",
-          count: images,
-          trigger,
-        })}
+        description={
+          trainer?.spec.pod && pod
+            ? t("loraWizard.confirmPodBody", {
+                price: formatUsd(pod.usd),
+                limit: formatUsd(pod.choice.maxUsd),
+                gpu: pod.choice.gpu,
+                trainer: trainer.spec.name,
+                count: images,
+                trigger,
+              })
+            : t("loraWizard.confirmBody", {
+                price: usd === null ? "—" : formatUsd(usd),
+                provider: trainer ? (PROVIDERS[trainer.provider] ?? trainer.provider) : "",
+                trainer: trainer?.spec.name ?? "",
+                count: images,
+                trigger,
+              })
+        }
         footer={
           <>
             <Button onClick={() => setConfirm(false)}>{t("common.cancel")}</Button>
@@ -490,5 +536,103 @@ function TrainSection({
         }
       />
     </Section>
+  );
+}
+
+const minutes = (secs: number) => Math.max(1, Math.round(secs / 60));
+
+/**
+ * Rented GPU: GPU and cloud tier with the hourly price, the estimated total and the cost limit (the
+ * pod is deleted when its price × runtime reaches it). Reports the choice and the estimate.
+ */
+function PodSetup({
+  trainer,
+  steps,
+  onChange,
+}: {
+  trainer: TrainerInfo;
+  steps: number | null;
+  onChange: (v: { choice: PodChoice; usd: number; secs: number } | null) => void;
+}) {
+  const { t } = useTranslation();
+  const [offers, setOffers] = useState<PodOffers | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [gpu, setGpu] = useState("");
+  const [cloud, setCloud] = useState<"SECURE" | "COMMUNITY">("SECURE");
+  const [cap, setCap] = useState<string | null>(null);
+  useEffect(() => {
+    podOffers(trainer.provider, trainer.spec.id).then(
+      (o) => {
+        setOffers(o);
+        setCloud(o.clouds[0] ?? "SECURE");
+        setGpu(o.gpus.find((g) => g.id === o.defaultGpu)?.id ?? o.gpus[0]?.id ?? "");
+      },
+      (e: unknown) => setError(String(e)),
+    );
+  }, [trainer.provider, trainer.spec.id]);
+  const offer = offers?.gpus.find((g) => g.id === gpu);
+  const est = offer ? podEstimate(trainer.spec, offer, cloud, steps) : null;
+  const maxUsd = cap === null ? (est ? defaultCap(est.usd) : 0) : Number(cap) || 0;
+  const below = !!est && maxUsd < est.usd;
+  useEffect(() => {
+    onChange(
+      est && !below ? { choice: { gpu, cloud, maxUsd }, usd: est.usd, secs: est.secs } : null,
+    );
+  }, [est?.usd, est?.secs, gpu, cloud, maxUsd, below]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (error) return <p className="t-meta err-text">{error}</p>;
+  if (!offers) return <p className="t-meta fg-3">{t("loraWizard.podLoading")}</p>;
+  return (
+    <div className="wizard-grid">
+      <span className="t-label">{t("loraWizard.podGpu")}</span>
+      <Select
+        aria-label={t("loraWizard.podGpu")}
+        value={gpu}
+        onValueChange={setGpu}
+        options={offers.gpus.map((g) => ({
+          value: g.id,
+          label: t("loraWizard.podGpuOption", {
+            name: g.name,
+            vram: g.vramGb,
+            price: g.usdPerHr[cloud] === undefined ? "—" : formatUsd(g.usdPerHr[cloud] ?? 0),
+          }),
+        }))}
+      />
+      <span className="t-label">{t("loraWizard.podCloud")}</span>
+      <Segmented
+        mono
+        aria-label={t("loraWizard.podCloud")}
+        value={cloud}
+        onValueChange={(v) => setCloud(v as "SECURE" | "COMMUNITY")}
+        options={offers.clouds.map((c) => ({ value: c, label: t(`loraWizard.cloud.${c}`) }))}
+      />
+      <span className="t-label">{t("loraWizard.podLimit")}</span>
+      <Field
+        hint={t("loraWizard.podLimitHint")}
+        error={below ? t("loraWizard.podLimitLow") : undefined}
+      >
+        {(id) => (
+          <Input
+            id={id}
+            mono
+            type="number"
+            min={0}
+            step={0.5}
+            value={cap ?? (est ? String(defaultCap(est.usd)) : "")}
+            onChange={(e) => setCap(e.target.value)}
+          />
+        )}
+      </Field>
+      <p className="t-mono t-meta fg-2 wizard-wide">
+        {est && offer
+          ? t("loraWizard.podFacts", {
+              perHour: formatUsd(offer.usdPerHr[cloud] ?? 0),
+              minutes: minutes(est.secs),
+              price: formatUsd(est.usd),
+              source: t(offer.live ? "loraWizard.podLive" : "loraWizard.podList"),
+            })
+          : t("loraWizard.podNoPrice")}
+      </p>
+    </div>
   );
 }

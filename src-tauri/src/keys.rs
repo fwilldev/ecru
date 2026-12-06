@@ -32,6 +32,9 @@ pub struct KeyStore {
 pub struct KeyStatus {
     pub name: String,
     pub set: bool,
+    /// provider.yaml `auth.optional_env`: not needed for the provider to work.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -99,6 +102,7 @@ impl KeyStore {
                 .map(|n| KeyStatus {
                     set: present.iter().any(|(k, _)| *k == n),
                     name: n,
+                    optional: false,
                 })
                 .collect(),
         })
@@ -245,7 +249,8 @@ mod tests {
         assert_eq!(status.backend, "file");
         assert!(status.keys.contains(&KeyStatus {
             name: "OPENROUTER_API_KEY".into(),
-            set: true
+            set: true,
+            optional: false
         }));
         assert_eq!(
             store.env().unwrap(),

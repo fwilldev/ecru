@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# LoRA training on rented GPUs (RunPod pods, billed per second): Ecru creates a pod with ostris'
+# ai-toolkit image on the GPU you pick, sends the dataset and config to a small agent in the pod
+# (agent.py), reads its progress, downloads the LoRA and always deletes the pod. No media models.
+# HF_TOKEN is optional: FLUX.1 dev is gated on Hugging Face, the pod needs it to download the base.
+# Facts and prices: docs/providers/runpod.md.
+id: runpod
+name: RunPod (rented GPU)
+docs: https://docs.runpod.io/api-reference-v2/pods/create-a-pod
+terms: https://www.runpod.io/legal/terms-of-service
+capabilities: [image]
+auth:
+  type: key
+  env: [RUNPOD_API_KEY]
+  optional_env: [HF_TOKEN]
+hosts: [api.runpod.io]
+signup:
+  url: https://www.runpod.io/

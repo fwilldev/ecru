@@ -59,6 +59,15 @@
             "pattern": "^[A-Z][A-Z0-9_]*_(KEY|TOKEN|SECRET)$"
           }
         },
+        "optional_env": {
+          "description": "Further secrets the key store accepts for this package (shown as optional), never sent as the provider key; e.g. a Hugging Face token a rented-GPU trainer passes into its pod for gated models.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*_(KEY|TOKEN|SECRET)$"
+          }
+        },
         "header": {
           "description": "Header that carries the key for catalog requests and provider_fetch. Default `Authorization`.",
           "type": "string",

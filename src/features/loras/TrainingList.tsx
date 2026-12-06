@@ -1,8 +1,9 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleAlert, CircleCheck, LoaderCircle, X } from "lucide-react";
-import { IconButton, toast } from "../../components";
+import { CircleAlert, CircleCheck, LoaderCircle, Server, X } from "lucide-react";
+import { Button, IconButton, toast } from "../../components";
 import { formatUsd } from "../../catalog/price";
-import { trainingCancel, type Training } from "../../core";
+import { podOrphans, podTerminate, trainingCancel, type Training } from "../../core";
 import { PROVIDERS } from "../../data/catalog";
 import { progressView } from "../../data/progress";
 import { useStudio } from "../../data/store";
@@ -94,6 +95,75 @@ function TrainingProgress({ x }: { x: Training }) {
           <span style={{ width: `${pct}%` }} />
         </span>
       )}
+    </div>
+  );
+}
+
+/**
+ * Pods named like Ecru's runs that no unfinished run owns (after a crash or a lost answer): they
+ * keep costing until deleted, so they are listed with their hourly price and a Delete button.
+ */
+export function PodLeftovers() {
+  const { t } = useTranslation();
+  const trainers = useStudio((s) => s.trainers);
+  const providers = [
+    ...new Set(trainers.filter((x) => x.spec.pod && x.keySet).map((x) => x.provider)),
+  ];
+  const key = providers.join(",");
+  const [pods, setPods] = useState<
+    { provider: string; id: string; name: string; usdPerHr: number | null }[]
+  >([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    void Promise.all(
+      key.split(",").map((p) =>
+        podOrphans(p).then(
+          (l) => l.map((x) => ({ ...x, provider: p })),
+          () => [],
+        ),
+      ),
+    ).then((all) => setPods(all.flat()));
+  }, [key]);
+  if (!pods.length) return null;
+  const remove = (provider: string, id: string) => {
+    setBusy(id);
+    podTerminate(provider, id)
+      .then(
+        () => setPods((l) => l.filter((x) => x.id !== id)),
+        (e: unknown) =>
+          toast({ tone: "err", title: t("training.podDeleteFailed"), description: String(e) }),
+      )
+      .finally(() => setBusy(null));
+  };
+  return (
+    <div className="trainings pod-leftovers" role="alert">
+      <p className="t-label">{t("training.leftoversTitle")}</p>
+      <p className="t-meta fg-2">{t("training.leftoversBody")}</p>
+      <ul className="ref-list">
+        {pods.map((p) => (
+          <li key={p.id} className="ref-row training-row">
+            <Server className="tone-warn" aria-hidden />
+            <div className="training-text">
+              <p className="t-strong t-mono">{p.name}</p>
+              <p className="t-mono t-meta fg-3">
+                {t("training.leftoverMeta", {
+                  provider: PROVIDERS[p.provider] ?? p.provider,
+                  price: p.usdPerHr === null ? "—" : formatUsd(p.usdPerHr),
+                })}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="danger"
+              loading={busy === p.id}
+              onClick={() => remove(p.provider, p.id)}
+            >
+              {t("training.podDelete")}
+            </Button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

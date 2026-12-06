@@ -122,7 +122,7 @@ function ProviderCard({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
-  const hasKey = p.keys.some((k) => k.set);
+  const hasKey = p.keys.some((k) => k.set && !k.optional);
   const needsKey = p.auth === "key" && !hasKey;
   const status = p.errors.length
     ? { tone: "err" as const, label: t("providers.status.invalid") }
@@ -154,7 +154,13 @@ function ProviderCard({
       )}
 
       {p.keys.map((k) => (
-        <KeyRow key={k.name} name={k.name} set={k.set} onChanged={onChanged} />
+        <KeyRow
+          key={k.name}
+          name={k.name}
+          set={k.set}
+          optional={k.optional}
+          onChanged={onChanged}
+        />
       ))}
       {p.auth === "account" && <p className="fg-2">{t("providers.accountSoon")}</p>}
 
@@ -267,7 +273,17 @@ function CatalogStatus({
   return <>{t("providers.catalogLoaded", { count, when })}</>;
 }
 
-function KeyRow({ name, set, onChanged }: { name: string; set: boolean; onChanged: () => void }) {
+function KeyRow({
+  name,
+  set,
+  optional,
+  onChanged,
+}: {
+  name: string;
+  set: boolean;
+  optional?: boolean;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -288,6 +304,7 @@ function KeyRow({ name, set, onChanged }: { name: string; set: boolean; onChange
     <div className="pv-key">
       <KeyRound aria-hidden />
       <span className="t-mono">{name}</span>
+      {optional && !set && <span className="t-meta fg-3">{t("providers.keyOptional")}</span>}
       {set ? (
         <>
           <Badge tone="ok">{t("providers.keySaved")}</Badge>

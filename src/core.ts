@@ -46,6 +46,8 @@ export const updateInstall = () => invoke<null>("update_install");
 export interface KeyStatus {
   name: string;
   set: boolean;
+  /** provider.yaml `auth.optional_env`: an extra secret the provider works without. */
+  optional?: boolean;
 }
 
 export type RouterSpecState =
@@ -573,10 +575,41 @@ export interface TrainerSpec {
   min_images: number;
   max_images?: number;
   steps?: { default: number; min?: number; max?: number };
-  price: { usd: number; per: "run" | "step"; min_usd?: number };
+  /** Provider and local trainers; rented-GPU trainers are priced by GPU time instead. */
+  price?: { usd: number; per: "run" | "step"; min_usd?: number };
   duration?: string;
   /** Local presets: GPU memory they need (GB). */
   vram_gb?: number;
+  /** Runs on a rented GPU (training.yaml `pod`). */
+  pod?: {
+    min_vram_gb: number;
+    default_gpu: string;
+    seconds_per_step: number;
+    overhead_min: number;
+    needs_env?: string[];
+  };
+}
+
+/** One GPU a rented-GPU trainer can run on (list or live prices, USD per hour per cloud). */
+export interface GpuOffer {
+  id: string;
+  name: string;
+  vramGb: number;
+  usdPerHr: Partial<Record<"SECURE" | "COMMUNITY", number>>;
+  speed: number;
+  live: boolean;
+}
+
+export interface PodOffers {
+  gpus: GpuOffer[];
+  clouds: ("SECURE" | "COMMUNITY")[];
+  defaultGpu: string | null;
+}
+
+export interface PodChoice {
+  gpu: string;
+  cloud: "SECURE" | "COMMUNITY";
+  maxUsd: number;
 }
 
 export interface TrainerInfo {
@@ -587,6 +620,8 @@ export interface TrainerInfo {
   keySet: boolean;
   /** Local trainers: GPU memory set in Settings › Local (GB). */
   vramGb?: number | null;
+  /** Rented-GPU trainers: secrets still to add (e.g. HF_TOKEN). */
+  missingEnv?: string[];
   spec: TrainerSpec;
 }
 
@@ -626,7 +661,15 @@ export const trainingStart = (req: {
   steps: number | null;
   images: CaptionedImage[];
   confirmedUsd: number;
+  pod?: PodChoice;
 }) => invoke<Training>("training_start", { req });
+export const podOffers = (provider: string, trainerId: string) =>
+  invoke<PodOffers>("pod_offers", { provider, trainerId });
+/** Ecru-named pods no unfinished run owns (left over after a crash). */
+export const podOrphans = (provider: string) =>
+  invoke<{ id: string; name: string; usdPerHr: number | null }[]>("pod_orphans", { provider });
+export const podTerminate = (provider: string, podId: string) =>
+  invoke<null>("pod_terminate", { provider, podId });
 export const trainingCancel = (id: string) => invoke<null>("training_cancel", { id });
 export const datasetExport = (name: string, triggerWord: string, images: CaptionedImage[]) =>
   invoke<string>("dataset_export", { name, triggerWord, images });

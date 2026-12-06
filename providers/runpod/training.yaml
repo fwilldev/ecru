@@ -1,0 +1,141 @@
+# yaml-language-server: $schema=../../config/schemas/training.schema.json
+# ai-toolkit trainers on a rented RunPod GPU (REST API v2; v1 was retired on 2026-11-15). Ecru
+# creates a pod from ostris' image with agent.py as its command, uploads dataset + config through
+# the pod's HTTP proxy, polls the agent, downloads the LoRA and always DELETEs the pod (also on
+# error, Stop, and after a restart). Guards: the cost limit confirmed in the wizard (Ecru stops the
+# pod when the pod's hourly price × time reaches it) and the agent's own deadline / idle timer.
+# Prices: list prices from https://www.runpod.io/pricing (2026-12-06); with a key Ecru reads the live
+# ones from /v2/catalog/gpus. Speeds and seconds per step are rough estimates (docs/providers/runpod.md).
+pod_api:
+  create: { url: https://api.runpod.io/v2/pods, id: /id }
+  get:
+    url: "https://api.runpod.io/v2/pods/{{pod_id}}"
+    status: /status
+    running: [RUNNING]
+    dead: [EXITED, ERROR, TERMINATED]
+    cost_per_hr: /cost
+  terminate: { url: "https://api.runpod.io/v2/pods/{{pod_id}}" }
+  list:
+    { url: https://api.runpod.io/v2/pods, items: /pods, id: /id, name: /name, cost_per_hr: /cost }
+  gpus_live:
+    url: https://api.runpod.io/v2/catalog/gpus?product=POD
+    items: /gpus
+    id: /id
+    secure: /price/secure
+    community: /price/community
+  agent_url: "https://{{pod_id}}-8000.proxy.runpod.net"
+  agent_port: 8000
+  name_prefix: ecru-train-
+  # Secure (RunPod's own data centers) first: the dataset holds a person's pictures.
+  clouds: [SECURE, COMMUNITY]
+  gpus:
+    - {
+        id: NVIDIA RTX A5000,
+        name: RTX A5000,
+        vram_gb: 24,
+        usd_per_hr: { SECURE: 0.27, COMMUNITY: 0.16 },
+        speed: 0.55,
+      }
+    - {
+        id: NVIDIA GeForce RTX 3090,
+        name: RTX 3090,
+        vram_gb: 24,
+        usd_per_hr: { SECURE: 0.5, COMMUNITY: 0.22 },
+        speed: 0.65,
+      }
+    - {
+        id: NVIDIA GeForce RTX 4090,
+        name: RTX 4090,
+        vram_gb: 24,
+        usd_per_hr: { SECURE: 0.89, COMMUNITY: 0.34 },
+        speed: 1,
+      }
+    - {
+        id: NVIDIA GeForce RTX 5090,
+        name: RTX 5090,
+        vram_gb: 32,
+        usd_per_hr: { SECURE: 1.39, COMMUNITY: 0.69 },
+        speed: 1.3,
+      }
+    - {
+        id: NVIDIA RTX A6000,
+        name: RTX A6000,
+        vram_gb: 48,
+        usd_per_hr: { SECURE: 0.69, COMMUNITY: 0.33 },
+        speed: 0.6,
+      }
+    - {
+        id: NVIDIA A40,
+        name: A40,
+        vram_gb: 48,
+        usd_per_hr: { SECURE: 0.59, COMMUNITY: 0.35 },
+        speed: 0.6,
+      }
+    - {
+        id: NVIDIA L40S,
+        name: L40S,
+        vram_gb: 48,
+        usd_per_hr: { SECURE: 1.09, COMMUNITY: 0.79 },
+        speed: 1,
+      }
+trainers:
+  - id: runpod/sdxl
+    name: SDXL LoRA (RunPod)
+    base_family: sdxl
+    docs: https://github.com/ostris/ai-toolkit
+    min_images: 4
+    steps: { default: 2000, min: 250, max: 8000 }
+    pod:
+      image: ostris/aitoolkit:latest
+      disk_gb: 60
+      min_vram_gb: 24
+      default_gpu: NVIDIA GeForce RTX 4090
+      # About 0.5–1 s per step at 1024 px on an RTX 4090 (community numbers).
+      seconds_per_step: 0.7
+      overhead_min: 15
+      config: sdxl.yaml
+      workdir: /app/ai-toolkit
+      output: "{{output_dir}}/{{name}}/{{name}}.safetensors"
+      # ai-toolkit's examples read PNG/JPEG; Ecru converts other formats with ffmpeg before the upload.
+      images: [png, jpg, jpeg]
+  - id: runpod/flux-dev
+    name: FLUX.1 dev LoRA (RunPod)
+    base_family: flux.1
+    docs: https://github.com/ostris/ai-toolkit/blob/main/config/examples/train_lora_flux_24gb.yaml
+    min_images: 4
+    steps: { default: 1500, min: 250, max: 6000 }
+    pod:
+      image: ostris/aitoolkit:latest
+      disk_gb: 100
+      min_vram_gb: 24
+      default_gpu: NVIDIA GeForce RTX 4090
+      # About 2–4 s per step on an RTX 4090 (quantized, 512–1024 px buckets).
+      seconds_per_step: 3
+      overhead_min: 25
+      config: flux-dev.yaml
+      workdir: /app/ai-toolkit
+      output: "{{output_dir}}/{{name}}/{{name}}.safetensors"
+      # ai-toolkit's examples read PNG/JPEG; Ecru converts other formats with ffmpeg before the upload.
+      images: [png, jpg, jpeg]
+      # black-forest-labs/FLUX.1-dev is gated: the pod downloads it with your Hugging Face token.
+      env_keys: [HF_TOKEN]
+      needs_env: [HF_TOKEN]
+  - id: runpod/z-image-turbo
+    name: Z-Image Turbo LoRA (RunPod)
+    base_family: z-image
+    docs: https://github.com/ostris/ai-toolkit
+    min_images: 4
+    steps: { default: 1500, min: 250, max: 6000 }
+    pod:
+      image: ostris/aitoolkit:latest
+      disk_gb: 80
+      min_vram_gb: 24
+      default_gpu: NVIDIA GeForce RTX 4090
+      # Not measured; between SDXL and FLUX.1 on an RTX 4090.
+      seconds_per_step: 1.5
+      overhead_min: 20
+      config: z-image-turbo.yaml
+      workdir: /app/ai-toolkit
+      output: "{{output_dir}}/{{name}}/{{name}}.safetensors"
+      # ai-toolkit's examples read PNG/JPEG; Ecru converts other formats with ffmpeg before the upload.
+      images: [png, jpg, jpeg]

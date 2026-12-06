@@ -145,6 +145,44 @@ pub fn write_dataset(
     Ok(())
 }
 
+/// The dataset with images the trainer does not read converted to PNG (through `write_dataset` in a
+/// scratch folder), e.g. before zipping it for a rented pod.
+pub fn converted(
+    items: Vec<DatasetItem>,
+    formats: &[String],
+    ffmpeg: Option<&Path>,
+) -> Result<Vec<DatasetItem>, String> {
+    if items
+        .iter()
+        .all(|it| formats.is_empty() || formats.contains(&it.ext))
+    {
+        return Ok(items);
+    }
+    let dir = std::env::temp_dir().join(format!("ecru-dataset-{}", uuid::Uuid::new_v4()));
+    let res = write_dataset(&dir, &items, "", formats, ffmpeg).and_then(|()| {
+        items
+            .iter()
+            .enumerate()
+            .map(|(i, it)| {
+                let stem = format!("{:04}", i + 1);
+                let ext = if formats.contains(&it.ext) {
+                    it.ext.clone()
+                } else {
+                    "png".into()
+                };
+                Ok(DatasetItem {
+                    bytes: std::fs::read(dir.join(format!("{stem}.{ext}")))
+                        .map_err(|e| e.to_string())?,
+                    ext,
+                    caption: it.caption.clone(),
+                })
+            })
+            .collect()
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+    res
+}
+
 /// Dataset → config → process → progress → LoRA. Errors carry the last lines of the program output.
 pub async fn run(
     cx: &Ctx<'_>,

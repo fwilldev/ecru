@@ -1,0 +1,205 @@
+#!/usr/bin/env node
+// Mock RunPod (REST API v2 shapes from https://api.runpod.io/v2/openapi.json) for tests and the
+// smoke. A created pod really runs: the mock decodes ECRU_AGENT from the pod's env (exactly what the
+// pod's start command does) and starts it with python3, with scripts/mock-ai-toolkit as the trainer
+// (`node run.py`). /proxy/<pod>/… stands in for https://<pod>-8000.proxy.runpod.net and rewrites the
+// pod paths (/workspace/ecru) to a temp folder. The agent's self-delete reaches this mock with a
+// pod-scoped key. GET /mock/state lists created and deleted pods (env names only, never values).
+// Usage: node scripts/mock-runpod.mjs [--port 8785] [--key K] [--boot-ms 600] [--orphan]
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, request as httpRequest } from "node:http";
+import { createServer as netServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import process from "node:process";
+
+const arg = (name) => {
+  const i = process.argv.indexOf(name);
+  return i > 0 ? process.argv[i + 1] : undefined;
+};
+const port = Number(arg("--port") ?? 8785);
+const key = arg("--key") ?? "rp-mock-key";
+const bootMs = Number(arg("--boot-ms") ?? 600);
+const root = join(import.meta.dirname, "..");
+const base = `http://127.0.0.1:${port}`;
+const POD_DATA = "/workspace/ecru";
+
+/** id → { pod, agentPort, child, dir, scoped } */
+const pods = new Map();
+const state = { created: [], deleted: [] };
+let n = 0;
+
+const GPUS = [
+  ["NVIDIA RTX A5000", "RTX A5000", 24, 0.29, 0.17],
+  ["NVIDIA GeForce RTX 3090", "RTX 3090", 24, 0.46, 0.22],
+  ["NVIDIA GeForce RTX 4090", "RTX 4090", 24, 0.69, 0.34],
+  ["NVIDIA RTX A6000", "RTX A6000", 48, 0.49, 0.33],
+  ["NVIDIA L40S", "L40S", 48, 0.86, 0.79],
+].map(([id, name, memory, secure, community]) => ({
+  id,
+  name,
+  memory,
+  secure: true,
+  community: true,
+  price: { secure, community, serverless: null },
+}));
+
+if (process.argv.includes("--orphan"))
+  pods.set("orphan1", {
+    pod: { id: "orphan1", name: "ecru-train-0rphan00", status: "RUNNING", cost: 0.34 },
+  });
+
+const json = (res, status, body) => {
+  res.writeHead(status, { "content-type": "application/json" });
+  res.end(body === undefined ? "" : JSON.stringify(body));
+};
+const readBody = (req) =>
+  new Promise((resolve) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+  });
+const freePort = () =>
+  new Promise((resolve) => {
+    const s = netServer();
+    s.listen(0, "127.0.0.1", () => {
+      const p = s.address().port;
+      s.close(() => resolve(p));
+    });
+  });
+
+async function boot(id, env) {
+  const entry = pods.get(id);
+  const dir = mkdtempSync(join(tmpdir(), `mock-pod-${id}-`));
+  const script = join(dir, "ecru_agent.py");
+  writeFileSync(script, Buffer.from(env.ECRU_AGENT ?? "", "base64"));
+  entry.dir = dir;
+  entry.agentPort = await freePort();
+  entry.scoped = `pod-scoped-${id}`;
+  entry.child = spawn("python3", ["-I", script], {
+    cwd: dir,
+    env: {
+      PATH: process.env.PATH,
+      ...env,
+      ECRU_PORT: String(entry.agentPort),
+      ECRU_DATA: join(dir, "data"),
+      ECRU_WORKDIR: join(root, "scripts", "mock-ai-toolkit"),
+      ECRU_TRAIN_CMD: JSON.stringify(["node", "run.py", "{config}"]),
+      ECRU_TERMINATE_URL: `${base}/v2/pods/{pod_id}`,
+      // A killed mock leaves no agent behind for long: idle agents delete themselves after 20 s.
+      ECRU_IDLE_SECONDS: "20",
+      RUNPOD_POD_ID: id,
+      RUNPOD_API_KEY: entry.scoped,
+    },
+    stdio: "ignore",
+  });
+  entry.child.on("exit", () => {
+    if (entry.pod.status === "RUNNING") entry.pod.status = "EXITED";
+  });
+  setTimeout(() => {
+    if (entry.pod.status === "PROVISIONING") entry.pod.status = "STARTING";
+  }, bootMs / 2);
+  setTimeout(() => {
+    if (entry.pod.status === "STARTING") entry.pod.status = "RUNNING";
+  }, bootMs);
+}
+
+function remove(id, by) {
+  const entry = pods.get(id);
+  if (!entry) return false;
+  entry.child?.kill();
+  if (entry.dir) rmSync(entry.dir, { recursive: true, force: true });
+  pods.delete(id);
+  state.deleted.push({ id, by });
+  return true;
+}
+
+/** Forwards to the pod's agent; the pod's data path becomes the agent's temp folder. */
+async function proxy(req, res, id, rest) {
+  const entry = pods.get(id);
+  if (!entry?.agentPort || entry.pod.status !== "RUNNING")
+    return json(res, 502, { error: "pod not ready" });
+  let body = await readBody(req);
+  if (rest.startsWith("/config") || rest.startsWith("/start"))
+    body = Buffer.from(body.toString().split(POD_DATA).join(join(entry.dir, "data")));
+  const out = httpRequest(
+    {
+      host: "127.0.0.1",
+      port: entry.agentPort,
+      path: rest,
+      method: req.method,
+      headers: { ...req.headers, "content-length": body.length, host: "127.0.0.1" },
+    },
+    (r) => {
+      res.writeHead(r.statusCode ?? 502, r.headers);
+      r.pipe(res);
+    },
+  );
+  out.on("error", () => json(res, 502, { error: "agent not answering" }));
+  out.end(body);
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url ?? "/", base);
+  const p = url.pathname;
+  const px = p.match(/^\/proxy\/([\w-]+)(\/.*)$/);
+  if (px) return proxy(req, res, px[1], px[2] + url.search);
+  if (p === "/mock/state") return json(res, 200, state);
+  const auth = req.headers.authorization ?? "";
+  const one = p.match(/^\/v2\/pods\/([\w-]+)$/);
+  // The agent's pod-scoped key may delete only its own pod.
+  if (one && req.method === "DELETE" && auth === `Bearer ${pods.get(one[1])?.scoped}`) {
+    remove(one[1], "agent");
+    return json(res, 204);
+  }
+  if (auth !== `Bearer ${key}`)
+    return json(res, 401, { detail: "missing bearer token", status: 401, title: "Unauthorized" });
+  if (p === "/v2/catalog/gpus" && req.method === "GET") return json(res, 200, { gpus: GPUS });
+  if (p === "/v2/pods" && req.method === "GET")
+    return json(res, 200, { pods: [...pods.values()].map((e) => e.pod) });
+  if (p === "/v2/pods" && req.method === "POST") {
+    const body = JSON.parse((await readBody(req)).toString() || "{}");
+    if (!body.name || !body.image || !body.gpu?.id)
+      return json(res, 400, { detail: "name, image and gpu.id are required" });
+    const gpu = GPUS.find((g) => g.id === body.gpu.id);
+    if (!gpu) return json(res, 400, { detail: `unknown GPU ${body.gpu.id}` });
+    const id = `mockpod${++n}${Math.random().toString(36).slice(2, 6)}`;
+    const cost = body.cloud === "COMMUNITY" ? gpu.price.community : gpu.price.secure;
+    const pod = {
+      id,
+      name: body.name,
+      status: "PROVISIONING",
+      cost,
+      image: body.image,
+      gpu: body.gpu,
+    };
+    pods.set(id, { pod });
+    state.created.push({
+      id,
+      name: body.name,
+      gpu: body.gpu.id,
+      cloud: body.cloud,
+      ports: body.ports,
+      envNames: Object.keys(body.env ?? {}).sort(),
+      args: body.args,
+    });
+    await boot(id, body.env ?? {});
+    return json(res, 201, pod);
+  }
+  if (one && req.method === "GET") {
+    const entry = pods.get(one[1]);
+    return entry ? json(res, 200, entry.pod) : json(res, 404, { detail: "pod not found" });
+  }
+  if (one && req.method === "DELETE")
+    return remove(one[1], "ecru") ? json(res, 204) : json(res, 404, { detail: "pod not found" });
+  json(res, 404, { detail: "not found" });
+});
+
+const stop = () => {
+  for (const id of [...pods.keys()]) remove(id, "shutdown");
+  process.exit(0);
+};
+process.on("SIGTERM", stop);
+process.on("SIGINT", stop);
+server.listen(port, "127.0.0.1", () => console.log(`mock-runpod: ${base}`));

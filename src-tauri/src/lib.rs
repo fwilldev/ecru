@@ -16,6 +16,7 @@ mod providers;
 mod references;
 mod sidecar;
 mod trainer_local;
+mod trainer_pod;
 mod training;
 mod tray;
 
@@ -781,6 +782,9 @@ pub fn run() {
             training::training_start,
             training::training_cancel,
             training::dataset_export,
+            training::pod_offers,
+            training::pod_orphans,
+            training::pod_terminate,
             comfyui::local_list,
             comfyui::local_set,
             comfyui::local_test,

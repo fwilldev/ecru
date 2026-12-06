@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Ecru provider package: training.yaml",
-  "description": "LoRA trainers a provider offers. Ecru zips the dataset (images + same-name .txt captions), gets an upload URL for it, submits the run, polls its status and downloads the resulting .safetensors into the LoRA library. Every URL the key goes to must be in provider.yaml `hosts`. In bodies, a string that is exactly `{{dataset_url}}`, `{{trigger_word}}`, `{{steps}}`, `{{name}}` or `{{file_name}}` is replaced by that value.",
+  "description": "LoRA trainers a provider offers. Ecru zips the dataset (images + same-name .txt captions), gets an upload URL for it, submits the run, polls its status and downloads the resulting .safetensors into the LoRA library. Every URL the key goes to must be in provider.yaml `hosts`. In bodies, a string that is exactly `{{dataset_url}}`, `{{trigger_word}}`, `{{steps}}`, `{{name}}` or `{{file_name}}` is replaced by that value. Trainers with `pod` run on a rented GPU instead (the package's `pod_api`): Ecru creates a pod, sends dataset and config to the package's `agent.py` inside it, reads its progress, downloads the result and always deletes the pod.",
   "type": "object",
   "additionalProperties": false,
   "required": ["trainers"],
@@ -11,6 +11,184 @@
       "minItems": 1,
       "items": {
         "$ref": "#/$defs/trainer"
+      }
+    },
+    "pod_api": {
+      "description": "A GPU rental API (RunPod REST v2 shape) for the `pod` trainers. `{{pod_id}}` in URLs is the pod's id. Every URL except `agent_url` takes the key and must be in provider.yaml `hosts`; `agent_url` (the pod's own HTTP port behind the provider's proxy) gets only the run's agent token.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "create",
+        "get",
+        "terminate",
+        "list",
+        "agent_url",
+        "agent_port",
+        "name_prefix",
+        "gpus"
+      ],
+      "properties": {
+        "create": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "id"],
+          "properties": {
+            "url": {
+              "$ref": "#/$defs/url"
+            },
+            "id": {
+              "$ref": "#/$defs/pointer"
+            }
+          }
+        },
+        "get": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "status", "running", "dead"],
+          "properties": {
+            "url": {
+              "$ref": "#/$defs/url"
+            },
+            "status": {
+              "$ref": "#/$defs/pointer"
+            },
+            "running": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "dead": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "cost_per_hr": {
+              "$ref": "#/$defs/pointer"
+            }
+          }
+        },
+        "terminate": {
+          "description": "DELETE; 2xx or 404 means gone.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url"],
+          "properties": {
+            "url": {
+              "$ref": "#/$defs/url"
+            }
+          }
+        },
+        "list": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "id", "name"],
+          "properties": {
+            "url": {
+              "$ref": "#/$defs/url"
+            },
+            "items": {
+              "$ref": "#/$defs/pointer"
+            },
+            "id": {
+              "$ref": "#/$defs/pointer"
+            },
+            "name": {
+              "$ref": "#/$defs/pointer"
+            },
+            "cost_per_hr": {
+              "$ref": "#/$defs/pointer"
+            }
+          }
+        },
+        "gpus_live": {
+          "description": "Optional live price list (GET with the key); replaces the static prices per GPU id.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "items", "id", "secure", "community"],
+          "properties": {
+            "url": {
+              "$ref": "#/$defs/url"
+            },
+            "items": {
+              "$ref": "#/$defs/pointer"
+            },
+            "id": {
+              "$ref": "#/$defs/pointer"
+            },
+            "secure": {
+              "$ref": "#/$defs/pointer"
+            },
+            "community": {
+              "$ref": "#/$defs/pointer"
+            }
+          }
+        },
+        "agent_url": {
+          "type": "string",
+          "pattern": "^https?://.*\\{\\{pod_id\\}\\}"
+        },
+        "agent_port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "name_prefix": {
+          "description": "Pods Ecru creates are named `<prefix><run id>`; cleanup only ever touches pods with this prefix.",
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "clouds": {
+          "description": "Cloud tiers the wizard offers, first = default.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": ["SECURE", "COMMUNITY"]
+          }
+        },
+        "gpus": {
+          "description": "GPUs the wizard offers, with list prices (USD per hour per cloud) and speed relative to an RTX 4090 for the estimate.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "vram_gb", "usd_per_hr", "speed"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "vram_gb": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "usd_per_hr": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "SECURE": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "COMMUNITY": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                }
+              },
+              "speed": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -26,7 +204,7 @@
     "trainer": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "base_family", "min_images", "price"],
+      "required": ["id", "name", "base_family", "min_images"],
       "properties": {
         "id": {
           "description": "The provider's id of the trainer.",
@@ -92,11 +270,11 @@
           }
         },
         "duration": {
-          "description": "Typical duration shown before the start, e.g. `5\u201320 min`.",
+          "description": "Typical duration shown before the start, e.g. `5–20 min`.",
           "type": "string"
         },
         "vram_gb": {
-          "description": "`local` trainers: GPU memory the preset needs (GB). With a smaller GPU set in Settings \u203a Local the wizard marks it and the start is refused (train on a rented GPU instead).",
+          "description": "`local` trainers: GPU memory the preset needs (GB). With a smaller GPU set in Settings › Local the wizard marks it and the start is refused (train on a rented GPU instead).",
           "type": "integer",
           "minimum": 1
         },
@@ -242,13 +420,123 @@
               }
             }
           }
+        },
+        "pod": {
+          "description": "Runs on a rented GPU through the package's `pod_api`.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "image",
+            "disk_gb",
+            "min_vram_gb",
+            "default_gpu",
+            "seconds_per_step",
+            "overhead_min",
+            "config",
+            "workdir",
+            "output"
+          ],
+          "properties": {
+            "image": {
+              "description": "Container image with the trainer (e.g. ostris/aitoolkit).",
+              "type": "string",
+              "minLength": 1
+            },
+            "disk_gb": {
+              "type": "integer",
+              "minimum": 10
+            },
+            "min_vram_gb": {
+              "description": "GPUs with less memory are not offered.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "default_gpu": {
+              "type": "string",
+              "minLength": 1
+            },
+            "seconds_per_step": {
+              "description": "Seconds per training step on the reference GPU (speed 1).",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "overhead_min": {
+              "description": "Minutes for image pull, boot, model download and saving, added to the estimate.",
+              "type": "number",
+              "minimum": 0
+            },
+            "config": {
+              "description": "Config template next to training.yaml, filled with the pod's paths.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$"
+            },
+            "workdir": {
+              "description": "The trainer's folder in the image.",
+              "type": "string",
+              "pattern": "^/"
+            },
+            "command": {
+              "description": "Trainer command; `{config}` is the config path. Default: the agent's python with run.py.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "output": {
+              "description": "The trained file; `{{output_dir}}` and `{{name}}` are filled.",
+              "type": "string",
+              "minLength": 1
+            },
+            "env_keys": {
+              "description": "Optional secrets (provider.yaml `auth.optional_env`) passed into the pod when set, e.g. HF_TOKEN for gated models.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "needs_env": {
+              "description": "Secrets the run cannot start without (e.g. HF_TOKEN for FLUX.1 dev).",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "images": {
+              "description": "Image formats the trainer reads; others are converted to PNG with ffmpeg before the upload.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
         }
       },
-      "description": "A remote trainer (`dataset` \u2192 `submit` \u2192 `status` \u2192 `result`, key attached) or a local one (`local`: a command of a bundled package with `local.api: command`).",
+      "description": "A remote trainer (`dataset` → `submit` → `status` → `result`, key attached) or a local one (`local`: a command of a bundled package with `local.api: command`).",
       "allOf": [
         {
           "if": {
             "required": ["local"]
+          },
+          "then": {
+            "required": ["price"],
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["dataset"]
+                },
+                {
+                  "required": ["submit"]
+                },
+                {
+                  "required": ["pod"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["pod"]
           },
           "then": {
             "not": {
@@ -258,12 +546,29 @@
                 },
                 {
                   "required": ["submit"]
+                },
+                {
+                  "required": ["price"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["local"]
+                },
+                {
+                  "required": ["pod"]
                 }
               ]
             }
           },
-          "else": {
-            "required": ["dataset", "submit", "status", "result"]
+          "then": {
+            "required": ["price", "dataset", "submit", "status", "result"]
           }
         }
       ]

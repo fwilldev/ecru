@@ -313,3 +313,6 @@
   background: var(--fg);
   transition: width var(--dur-base) var(--ease-out);
 }
+.wizard-grid .wizard-wide {
+  grid-column: 1 / -1;
+}
