@@ -524,12 +524,12 @@ pub fn router_env(
 ) -> LocalEnv {
     let mut env = LocalEnv::default();
     for p in reg.packages.iter().filter(|p| p.is_valid()) {
-        let Some(name) = p
-            .manifest
-            .as_ref()
-            .and_then(|m| m.local.as_ref())
-            .and_then(|l| l.url_env.clone())
-        else {
+        let local = p.manifest.as_ref().and_then(|m| m.local.as_ref());
+        if let Some(name) = local.and_then(|l| l.client_env.clone()) {
+            env.names.push(name.clone());
+            env.vars.push((name, client_id(settings)));
+        }
+        let Some(name) = local.and_then(|l| l.url_env.clone()) else {
             continue;
         };
         env.names.push(name.clone());
@@ -538,6 +538,18 @@ pub fn router_env(
         }
     }
     env
+}
+
+/// Setting with this install's websocket client id (created once at startup).
+pub const CLIENT_ID_KEY: &str = "local.clientId";
+
+/// The client id the router sends with every prompt and the websocket listens as.
+pub fn client_id(settings: &BTreeMap<String, String>) -> String {
+    settings
+        .get(CLIENT_ID_KEY)
+        .filter(|s| !s.is_empty())
+        .cloned()
+        .unwrap_or_else(|| "ecru".into())
 }
 
 /// Env names Ecru owns (removed from the inherited environment) and the values it sets.
@@ -1368,14 +1380,19 @@ mod tests {
             },
         );
         let mut settings = BTreeMap::new();
+        settings.insert(CLIENT_ID_KEY.into(), "ecru-test".into());
         let env = router_env(&reg, &settings);
-        assert_eq!(env.names, ["COMFYUI_URL"]);
-        assert!(env.vars.is_empty());
+        assert_eq!(env.names, ["COMFYUI_CLIENT_ID", "COMFYUI_URL"]);
+        let id = ("COMFYUI_CLIENT_ID".to_owned(), "ecru-test".to_owned());
+        assert_eq!(env.vars, std::slice::from_ref(&id), "the client id is always set");
         settings.insert(url_key("comfyui-local"), "http://terra-pc:8188".into());
         let changed = router_env(&reg, &settings);
         assert_eq!(
             changed.vars,
-            [("COMFYUI_URL".to_owned(), "http://terra-pc:8188".to_owned())]
+            [
+                id,
+                ("COMFYUI_URL".to_owned(), "http://terra-pc:8188".to_owned())
+            ]
         );
         assert_ne!(env, changed, "a URL change restarts the router");
     }

@@ -42,6 +42,7 @@ export interface Asset {
   theme: string;
   ratio: Ratio;
   file: { size: number; format: string; hash: string; path: string };
+  /** 0…1 while running, when the source reports a real number. */
   progress?: number;
   error?: string;
   rating: number;
@@ -51,7 +52,7 @@ export interface Asset {
   media?: { thumb: string; full: string; video?: string };
   /** Exact width / height when known; cards and tiles use it instead of `ratio`. */
   aspect?: number;
-  /** Router job status text while running (the provider's last reported status). */
+  /** While running: step / queue line from the core, else the router's last status text. */
   progressText?: string;
   retryable?: boolean;
   /** The provider reported no USD cost (yet): `cost` is Ecru's estimate. */

@@ -1,6 +1,7 @@
 {
   "env": {
     "COMFYUI_URL": "http://127.0.0.1:8188",
+    "COMFYUI_CLIENT_ID": "ecru-fixture",
     "COMFYUI_TOKEN": "placeholder-not-a-token"
   },
   "source": "ComfyUI server.py response shapes (scripts/mock-comfyui.mjs); history empty while queued; with the optional token as Bearer",
@@ -132,7 +133,8 @@
                 "images": ["8", 0]
               }
             }
-          }
+          },
+          "client_id": "ecru-fixture"
         }
       },
       "response": {

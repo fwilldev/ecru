@@ -17,6 +17,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 base64 = "0.22"
 bytes = "1"
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 jsonschema = { version = "0.64", default-features = false }
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 log = "0.4.35"
@@ -30,6 +31,7 @@ tauri-plugin-log = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake", "native-tls"] }
 tokio = { version = "1.54.1", features = ["rt", "process", "time", "sync", "macros", "signal", "net", "io-util", "fs"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }

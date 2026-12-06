@@ -147,7 +147,9 @@ const server = createServer((req, res) => {
     const run = trainings.get(tr[1]);
     if (!run) return json(res, 404, { detail: "unknown request" });
     if (tr[2]) {
-      if (run.polls++ === 0) return json(res, 202, { status: "IN_PROGRESS" });
+      run.polls++;
+      if (run.polls === 1) return json(res, 202, { status: "IN_QUEUE", queue_position: 2 });
+      if (run.polls === 2) return json(res, 202, { status: "IN_PROGRESS" });
       return json(res, 200, { status: "COMPLETED" });
     }
     // Echoes the auth header so the test can prove the key never reaches an error or event.
@@ -164,7 +166,7 @@ const server = createServer((req, res) => {
   if (req.method === "GET" && poll) {
     const job = jobs.get(poll[1]);
     if (!job) return json(res, 404, { error: "unknown job" });
-    if (job.polls++ === 0) return json(res, 200, { status: "running" });
+    if (job.polls++ === 0) return json(res, 200, { status: "running", progress: 40 });
     return json(res, 200, {
       status: "succeeded",
       cost: 0.002,

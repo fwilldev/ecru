@@ -9,6 +9,8 @@ auth:
   type: key
   env: [MOCK_API_KEY]
 hosts: ["127.0.0.1:8799"]
+# The mock's job status carries a done percentage while it runs.
+progress: { fraction: /progress }
 router_spec: router.toml
 dev_only: true
 # Local LoRA files go through the router's [upload] (mock://f/…); references live two minutes.

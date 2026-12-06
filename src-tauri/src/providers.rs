@@ -55,6 +55,9 @@ pub struct Manifest {
     pub balance: Option<Balance>,
     pub lora: Option<LoraPolicy>,
     pub local: Option<LocalSpec>,
+    /// Pointers into the provider's poll response (router debug trace) for real progress fields.
+    #[serde(default)]
+    pub progress: Option<serde_json::Value>,
 }
 
 /// provider.yaml `local`: a server the user runs; its URL comes from Settings › Local.
@@ -67,6 +70,9 @@ pub struct LocalSpec {
     pub url_env: Option<String>,
     #[serde(default, alias = "default_url")]
     pub default_url: Option<String>,
+    /// `comfyui`: env var of Ecru's websocket client id (`client_id` in the router spec's submit).
+    #[serde(default, alias = "client_env")]
+    pub client_env: Option<String>,
     /// `command`: default program (e.g. `python`) and the file the configured folder must hold.
     #[serde(default)]
     pub program: Option<String>,

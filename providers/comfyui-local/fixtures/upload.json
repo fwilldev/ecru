@@ -1,6 +1,7 @@
 {
   "env": {
-    "COMFYUI_URL": "http://127.0.0.1:8188"
+    "COMFYUI_URL": "http://127.0.0.1:8188",
+    "COMFYUI_CLIENT_ID": "ecru-fixture"
   },
   "source": "ComfyUI POST /upload/image (server.py image_upload): multipart `image`, answer {name, subfolder, type}",
   "upload": {

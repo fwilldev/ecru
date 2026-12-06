@@ -15,3 +15,6 @@ signup:
   url: https://openrouter.ai/sign-up
   affiliate: false
 router_spec: builtin
+# Video status (`GET /api/v1/videos/{id}`): `progress` 0–100 while generating, only when the upstream
+# provider reports one (docs/providers/openrouter.md). Images are synchronous.
+progress: { fraction: /progress }

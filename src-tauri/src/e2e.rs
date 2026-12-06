@@ -155,20 +155,34 @@ async fn mock_provider_end_to_end_through_the_real_router() {
         .unwrap_or_else(|| panic!("no job id: {job}"));
 
     let mut done = Value::Null;
+    let mut fractions = Vec::new();
+    let progress = reg
+        .get("mock")
+        .unwrap()
+        .manifest
+        .as_ref()
+        .unwrap()
+        .progress
+        .clone();
     let deadline = Instant::now() + Duration::from_secs(30);
     while Instant::now() < deadline {
         done = http
-            .get(format!("{base}/v1/jobs/{id}?wait_secs=5"))
+            .get(format!("{base}/v1/jobs/{id}?wait_secs=1&debug=true"))
             .send()
             .await
             .unwrap()
             .json()
             .await
             .unwrap();
+        fractions.push(
+            crate::jobs::trace_progress(&done, progress.as_ref().unwrap())["fraction"].clone(),
+        );
         if !done["assets"].as_array().is_none_or(Vec::is_empty) || done["error"].is_string() {
             break;
         }
     }
+    // The provider's own percentage, read from the router's poll trace (provider.yaml `progress`).
+    assert!(fractions.contains(&serde_json::json!(0.4)), "{fractions:?}");
     let asset = done["assets"][0]["id"]
         .as_str()
         .unwrap_or_else(|| panic!("job did not finish with an asset: {done}"));
@@ -1436,7 +1450,15 @@ async fn training_runs_against_the_mock_trainer() {
         http: &http,
         db: &db,
         loras_dir: tmp.path().join("loras"),
-        emit: Box::new(move |t| seen.lock().unwrap().push(t.state.clone())),
+        emit: Box::new(move |t| {
+            let q = &t.request["progress"]["queue"];
+            let tag = if q.is_null() {
+                t.state.clone()
+            } else {
+                format!("{}@{q}", t.state)
+            };
+            seen.lock().unwrap().push(tag)
+        }),
     };
     let items = vec![
         DatasetItem {
@@ -1485,7 +1507,8 @@ async fn training_runs_against_the_mock_trainer() {
     );
     assert_eq!(
         *events.lock().unwrap(),
-        ["queued", "running", "downloading", "succeeded"]
+        ["queued", "queued@2", "running", "downloading", "succeeded"],
+        "the queue position is progress while the run waits"
     );
     let lora = crate::db::lora(&db.lock().unwrap(), done.lora_id.as_deref().unwrap())
         .unwrap()
@@ -1997,9 +2020,13 @@ async fn comfyui_templates_run_through_the_real_router() {
     let store = std::sync::Arc::new(KeyStore::file(tmp.path().join("keys.json")));
     store.set_names(reg.key_names());
     store.set("COMFYUI_TOKEN", TOKEN).unwrap();
+    let client_id = ("COMFYUI_CLIENT_ID".to_owned(), "ecru-e2e".to_owned());
     let local = std::sync::Arc::new(std::sync::Mutex::new(crate::comfyui::LocalEnv {
-        names: vec!["COMFYUI_URL".into()],
-        vars: vec![("COMFYUI_URL".into(), "http://127.0.0.1:9".into())],
+        names: vec!["COMFYUI_URL".into(), "COMFYUI_CLIENT_ID".into()],
+        vars: vec![
+            ("COMFYUI_URL".into(), "http://127.0.0.1:9".into()),
+            client_id.clone(),
+        ],
     }));
     let (env_keys, name_keys, env_local) = (store.clone(), store.clone(), local.clone());
     let router = Sidecar::start(sidecar::Config {
@@ -2066,8 +2093,8 @@ async fn comfyui_templates_run_through_the_real_router() {
     assert!(!msg.contains(TOKEN));
 
     *local.lock().unwrap() = crate::comfyui::LocalEnv {
-        names: vec!["COMFYUI_URL".into()],
-        vars: vec![("COMFYUI_URL".into(), url.clone())],
+        names: vec!["COMFYUI_URL".into(), "COMFYUI_CLIENT_ID".into()],
+        vars: vec![("COMFYUI_URL".into(), url.clone()), client_id.clone()],
     };
     router.restart();
     tokio::time::sleep(Duration::from_millis(300)).await;
@@ -2124,8 +2151,43 @@ async fn comfyui_templates_run_through_the_real_router() {
         "{copied}"
     );
 
+    // Step progress: the router sends our client id, the mock streams the sampler's steps to it.
+    let hub = crate::comfy_ws::Hub::default();
+    let live = hub.watch(&conn, "ecru-e2e");
     let job = submit("sd15-t2i", &t2i).await;
-    let done = finished(&http, &base, job["id"].as_str().unwrap()).await;
+    let jid = job["id"].as_str().unwrap().to_owned();
+    let mut pid = None;
+    let mut seen: Vec<f64> = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while Instant::now() < deadline {
+        if pid.is_none() {
+            let j: Value = http
+                .get(format!("{base}/v1/jobs/{jid}?debug=true"))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            pid = crate::comfyui::prompt_id(&j);
+        }
+        if let Some(p) = pid.as_deref().and_then(|p| live.progress(p)) {
+            if let Some(i) = crate::comfy_ws::info(&p, &t2i) {
+                assert_eq!(i["total"], t2i["3"]["inputs"]["steps"]);
+                seen.push(i["fraction"].as_f64().unwrap());
+            }
+            if p.finished {
+                break;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(40)).await;
+    }
+    assert!(
+        seen.iter().any(|f| *f > 0.0 && *f < 1.0) && seen.last() == Some(&1.0),
+        "websocket progress: {seen:?}"
+    );
+    assert!(seen.windows(2).all(|w| w[0] <= w[1]), "{seen:?}");
+    let done = finished(&http, &base, &jid).await;
     assert_eq!(done["status"], "done", "{done}");
     assert_eq!(done["cost"].as_f64(), Some(0.0));
     assert_eq!(done["assets"][0]["mime"], "image/png");

@@ -28,6 +28,7 @@ trainers:
       url: "{{status_url}}"
       state: /status
       done: [COMPLETED]
+      queue: /queue_position
     result:
       url: "{{response_url}}"
       lora_url: /diffusers_lora_file/url

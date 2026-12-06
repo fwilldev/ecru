@@ -301,3 +301,15 @@
     max-height: 40vh;
   }
 }
+.training-bar {
+  display: block;
+  height: 2px;
+  margin-top: var(--sp-1);
+  background: var(--line);
+}
+.training-bar span {
+  display: block;
+  height: 100%;
+  background: var(--fg);
+  transition: width var(--dur-base) var(--ease-out);
+}

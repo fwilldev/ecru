@@ -2,8 +2,11 @@
 // Mock ComfyUI (response shapes from ComfyUI's server.py) for tests and the smoke. /object_info lists
 // the node classes of the bundled templates, combos in both list and COMBO form. Prompt text "fail"
 // fails at execution; video output nodes return an MP4; `--loras <dir>` adds that folder's LoRAs.
-// Usage: node scripts/mock-comfyui.mjs [--port 8796] [--token T] [--missing A,B] [--loras dir]
-import { randomUUID } from "node:crypto";
+// The websocket (/ws?clientId=) streams `executing`/`progress` for each sampler node, one step per
+// `--step-ms` (default 120), to the prompt's client (or everyone without a client id); a prompt
+// finishes in /history once its steps are through.
+// Usage: node scripts/mock-comfyui.mjs [--port 8796] [--token T] [--missing A,B] [--loras dir] [--step-ms 120]
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
@@ -47,6 +50,49 @@ const FILES = {
   codec: ["auto", "h264"],
 };
 const uploads = new Set(["example.png"]);
+const stepMs = Number(arg("--step-ms") ?? 120);
+
+/** Open websockets by client id (server → client text frames only, as ComfyUI's are). */
+const sockets = new Map();
+function frame(text) {
+  const data = Buffer.from(text);
+  const head =
+    data.length < 126
+      ? Buffer.from([0x81, data.length])
+      : Buffer.from([0x81, 126, data.length >> 8, data.length & 255]);
+  return Buffer.concat([head, data]);
+}
+function send(clientId, type, data) {
+  const targets = clientId ? [sockets.get(clientId)].filter(Boolean) : [...sockets.values()];
+  for (const s of targets) s.write(frame(JSON.stringify({ type, data })));
+}
+const SAMPLER = /^(KSampler(?!Select)|SamplerCustom)/;
+/** Runs a prompt's samplers step by step over the socket; `p.stepsDone` lets /history finish it. */
+function stream(id, p) {
+  const nodes = Object.entries(p.prompt)
+    .filter(([, n]) => SAMPLER.test(n.class_type))
+    .map(([nid, n]) => [nid, Number(n.inputs.steps) || 20]);
+  const queue = nodes.flatMap(([nid, max]) =>
+    Array.from({ length: max }, (_, i) => [nid, i + 1, max]),
+  );
+  send(p.clientId, "execution_start", { prompt_id: id });
+  const timer = setInterval(() => {
+    if (p.state === "interrupted" || !prompts.has(id)) {
+      clearInterval(timer);
+      return send(p.clientId, "execution_interrupted", { prompt_id: id });
+    }
+    const next = queue.shift();
+    if (!next) {
+      clearInterval(timer);
+      p.stepsDone = true;
+      send(p.clientId, "executing", { node: null, prompt_id: id });
+      return send(p.clientId, "execution_success", { prompt_id: id });
+    }
+    const [node, value, max] = next;
+    if (value === 1) send(p.clientId, "executing", { node, display_node: node, prompt_id: id });
+    send(p.clientId, "progress", { value, max, prompt_id: id, node });
+  }, stepMs);
+}
 
 /** Every node class of the bundled templates, with an input spec derived from its values. */
 function objectInfo() {
@@ -294,7 +340,15 @@ const server = createServer(async (req, res) => {
     const bad = validate(body.prompt);
     if (bad) return json(res, 400, bad.node_errors ? bad : { error: bad, node_errors: {} });
     const id = randomUUID();
-    prompts.set(id, { prompt: body.prompt, number: number++, polls: 0, state: "pending" });
+    const p = {
+      prompt: body.prompt,
+      number: number++,
+      polls: 0,
+      state: "pending",
+      clientId: body.client_id,
+    };
+    prompts.set(id, p);
+    setTimeout(() => stream(id, p), 200);
     return json(res, 200, { prompt_id: id, number: number - 1, node_errors: {} });
   }
   const hist = url.pathname.match(/^\/history\/([\w-]+)$/);
@@ -304,7 +358,7 @@ const server = createServer(async (req, res) => {
     // Pending on the first poll, running on the second, finished from the third on.
     p.polls++;
     if (p.state === "pending") p.state = "running";
-    else if (p.state === "running" && p.polls > 2) p.state = "done";
+    else if (p.state === "running" && p.polls > 2 && p.stepsDone) p.state = "done";
     if (p.state === "interrupted")
       return json(res, 200, {
         [hist[1]]: {
@@ -338,6 +392,27 @@ const server = createServer(async (req, res) => {
       .end(png(Number.parseInt(f.replace(/\D/g, ""), 10) || 1));
   }
   json(res, 404, { error: "not found" });
+});
+
+server.on("upgrade", (req, socket) => {
+  const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
+  if (url.pathname !== "/ws" || (token && req.headers.authorization !== `Bearer ${token}`)) {
+    socket.end("HTTP/1.1 401 Unauthorized\r\n\r\n");
+    return;
+  }
+  const accept = createHash("sha1")
+    .update(`${req.headers["sec-websocket-key"]}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+    .digest("base64");
+  socket.write(
+    `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`,
+  );
+  const id = url.searchParams.get("clientId") || randomUUID();
+  sockets.get(id)?.destroy();
+  sockets.set(id, socket);
+  socket.write(frame(JSON.stringify({ type: "status", data: { sid: id, status: {} } })));
+  socket.on("data", () => {});
+  socket.on("error", () => {});
+  socket.on("close", () => sockets.get(id) === socket && sockets.delete(id));
 });
 
 server.listen(port, "127.0.0.1", () => console.log(`mock-comfyui: http://127.0.0.1:${port}`));

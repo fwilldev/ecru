@@ -174,11 +174,8 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
         ) : a.status === "running" ? (
           <div className="insp-placeholder">
             <span className="t-label">{t("timeline.running")}</span>
-            {a.progressText ? (
-              <span className="t-mono fg-3">{a.progressText}</span>
-            ) : (
-              <Progress asset={a} />
-            )}
+            {(a.progress !== undefined || !a.progressText) && <Progress asset={a} />}
+            {a.progressText && <span className="t-mono fg-3">{a.progressText}</span>}
           </div>
         ) : a.status === "failed" ? (
           <div className="insp-placeholder is-failed">

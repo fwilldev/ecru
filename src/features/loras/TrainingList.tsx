@@ -4,21 +4,14 @@ import { IconButton, toast } from "../../components";
 import { formatUsd } from "../../catalog/price";
 import { trainingCancel, type Training } from "../../core";
 import { PROVIDERS } from "../../data/catalog";
+import { progressView } from "../../data/progress";
 import { useStudio } from "../../data/store";
 
 const RUNNING = ["uploading", "queued", "running", "downloading"];
 
 export const isRunning = (t: Training) => RUNNING.includes(t.state);
 
-/** Training runs (newest first): state, trainer, price; running ones can be stopped. */
-/** Step and total of a local run (the trainer's progress bar), when known. */
-function progressOf(x: Training): { step: number; total: number } | null {
-  const p = x.request.progress as { step?: unknown; total?: unknown } | undefined;
-  return typeof p?.step === "number" && typeof p.total === "number"
-    ? { step: p.step, total: p.total }
-    : null;
-}
-
+/** Training runs (newest first): state, trainer, price, progress; running ones can be stopped. */
 export function TrainingList({
   compact,
   characterId,
@@ -55,9 +48,7 @@ export function TrainingList({
                   price: x.estimateUsd !== null ? formatUsd(x.estimateUsd) : "—",
                 })}
               </p>
-              {x.state === "running" && progressOf(x) && (
-                <p className="t-mono t-meta fg-2">{t("training.progress", progressOf(x) ?? {})}</p>
-              )}
+              {isRunning(x) && <TrainingProgress x={x} />}
               {x.error && <p className="t-meta err-text">{x.error}</p>}
             </div>
             {isRunning(x) && (
@@ -75,6 +66,34 @@ export function TrainingList({
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** Step line with a bar (local and rented-GPU trainers), queue position or pod phase. */
+function TrainingProgress({ x }: { x: Training }) {
+  const { t } = useTranslation();
+  const v = progressView(x.request.progress);
+  if (v.fraction === null && !v.text) return null;
+  const pct = v.fraction === null ? null : Math.round(v.fraction * 100);
+  return (
+    <div className="training-progress">
+      <p className="t-mono t-meta fg-2">
+        {pct !== null && t("timeline.percent", { n: pct })}
+        {pct !== null && v.text && " · "}
+        {v.text}
+      </p>
+      {pct !== null && (
+        <span
+          className="training-bar"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <span style={{ width: `${pct}%` }} />
+        </span>
+      )}
     </div>
   );
 }

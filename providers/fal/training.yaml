@@ -32,6 +32,7 @@ trainers:
       state: /status
       done: [COMPLETED]
       error: /error
+      queue: /queue_position
     result:
       url: "{{response_url}}"
       lora_url: /diffusers_lora_file/url
@@ -69,6 +70,7 @@ trainers:
       state: /status
       done: [COMPLETED]
       error: /error
+      queue: /queue_position
     result:
       url: "{{response_url}}"
       lora_url: /diffusers_lora_file/url
@@ -104,6 +106,7 @@ trainers:
       state: /status
       done: [COMPLETED]
       error: /error
+      queue: /queue_position
     result:
       url: "{{response_url}}"
       lora_url: /diffusers_lora_file/url

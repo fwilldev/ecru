@@ -17,6 +17,8 @@ router_spec: router.toml
 local:
   api: comfyui
   url_env: COMFYUI_URL
+  # Ecru's websocket client id: ComfyUI sends the prompt's step progress to that client.
+  client_env: COMFYUI_CLIENT_ID
   default_url: http://127.0.0.1:8188
 lora:
   files: server

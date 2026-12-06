@@ -1083,8 +1083,7 @@
       "failed": "failed",
       "cancelled": "stopped"
     },
-    "meta": "{{state}} · {{provider}} · {{trainer}} · {{price}}",
-    "progress": "step {{step}} of {{total}}"
+    "meta": "{{state}} · {{provider}} · {{trainer}} · {{price}}"
   },
   "loraWizard": {
     "title": "LoRA for {{name}}",
@@ -1218,6 +1217,17 @@
       "length": "Frames",
       "model": "Model file",
       "image": "Input image"
+    }
+  },
+  "progress": {
+    "step": "step {{step}} of {{total}}",
+    "running": "Running",
+    "queued": "Queued · position {{count}}",
+    "phase": {
+      "pod": "Renting the GPU",
+      "boot": "Starting the pod",
+      "upload": "Uploading the dataset",
+      "start": "Loading the model"
     }
   }
 }

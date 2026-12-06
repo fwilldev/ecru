@@ -1,6 +1,7 @@
 {
   "env": {
-    "COMFYUI_URL": "http://127.0.0.1:8188"
+    "COMFYUI_URL": "http://127.0.0.1:8188",
+    "COMFYUI_CLIENT_ID": "ecru-fixture"
   },
   "source": "core SaveVideo output (comfy_extras/nodes_video.py: ui images + animated), shape from ComfyUI source",
   "model": "wan22-5b-t2v",
@@ -197,7 +198,8 @@
               },
               "class_type": "SaveVideo"
             }
-          }
+          },
+          "client_id": "ecru-fixture"
         }
       },
       "response": {

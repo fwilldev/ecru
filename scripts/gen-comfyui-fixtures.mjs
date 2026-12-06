@@ -14,9 +14,11 @@ graph["3"].inputs.seed = 42;
 const H = {};
 const T = { authorization: "Bearer <COMFYUI_TOKEN>" };
 const PID = "6f0c9f2e-0000-4000-8000-000000000001";
+// Ecru's websocket client id (router env COMFYUI_CLIENT_ID), sent with every prompt.
+const CID = "ecru-fixture";
 const submit = (input, pid = PID, headers = H) => ({
   step: "submit",
-  request: { method: "POST", url: `${B}/prompt`, headers, body: { prompt: input } },
+  request: { method: "POST", url: `${B}/prompt`, headers, body: { prompt: input, client_id: CID } },
   response: { status: 200, headers: {}, body: { prompt_id: pid, number: 3, node_errors: {} } },
 });
 const poll = (body, pid = PID) => ({
@@ -35,10 +37,11 @@ const ok = {
     ["execution_success", { prompt_id: PID }],
   ],
 };
-const write = (name, f) =>
+const write = (name, { env, ...f }) =>
   writeFileSync(
     `${root}/fixtures/${name}.json`,
-    JSON.stringify({ env: { COMFYUI_URL: B }, ...f }, null, 2) + "\n",
+    JSON.stringify({ env: { COMFYUI_URL: B, COMFYUI_CLIENT_ID: CID, ...env }, ...f }, null, 2) +
+      "\n",
   );
 
 write("t2i-image", {
@@ -163,7 +166,12 @@ write("missing-model", {
   exchanges: [
     {
       step: "submit",
-      request: { method: "POST", url: `${B}/prompt`, headers: H, body: { prompt: bad } },
+      request: {
+        method: "POST",
+        url: `${B}/prompt`,
+        headers: H,
+        body: { prompt: bad, client_id: CID },
+      },
       response: {
         status: 400,
         headers: {},

@@ -20,3 +20,6 @@ signup:
   url: https://nano-gpt.com
   affiliate: false
 router_spec: router.toml
+# Video status: `progress` (0–100) is in the documented schema but nullable and absent from real
+# answers so far; it shows only when NanoGPT fills it (docs/providers/nanogpt.md).
+progress: { fraction: [/progress, /data/progress] }

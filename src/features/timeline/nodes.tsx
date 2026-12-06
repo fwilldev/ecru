@@ -165,7 +165,9 @@ function RunningThumb({ asset, label }: { asset: Asset; label: boolean }) {
   return (
     <div className="card-th card-th-running">
       {label && <span className="t-label">{t("timeline.running")}</span>}
-      <span className="card-pct t-mono">{t("timeline.percent", { n: pct })}</span>
+      <span className="card-pct t-mono" title={asset.progressText}>
+        {t("timeline.percent", { n: pct })}
+      </span>
       <span className="card-progress" style={{ width: `${pct}%` }} />
     </div>
   );

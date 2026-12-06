@@ -1,4 +1,5 @@
 mod catalog;
+mod comfy_ws;
 mod comfyui;
 mod db;
 mod diagnostics;
@@ -52,6 +53,7 @@ struct Core {
     /// ComfyUI: no redirects, short connect timeout; /object_info per package; router env (URLs).
     comfy_http: reqwest::Client,
     comfy_info: comfyui::InfoCache,
+    comfy_ws: comfy_ws::Hub,
     local_env: Arc<std::sync::Mutex<comfyui::LocalEnv>>,
 }
 
@@ -540,6 +542,13 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir_all(&data)?;
 
     let db = db::open(&data.join("app.db"))?;
+    if !db::settings(&db)?.contains_key(comfyui::CLIENT_ID_KEY) {
+        db::set_setting(
+            &db,
+            comfyui::CLIENT_ID_KEY,
+            &format!("ecru-{}", uuid::Uuid::new_v4().simple()),
+        )?;
+    }
     let keys = Arc::new(keys::KeyStore::open(data.join("keys.json")));
     let paths = Paths {
         builtin: builtin_providers(app)?,
@@ -644,6 +653,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         loras: loras::Imports::default(),
         comfy_http: comfyui::client(),
         comfy_info: comfyui::InfoCache::default(),
+        comfy_ws: comfy_ws::Hub::default(),
         local_env,
     });
     Ok(())

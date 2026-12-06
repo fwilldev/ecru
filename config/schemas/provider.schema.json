@@ -167,6 +167,32 @@
       "type": "boolean",
       "default": false
     },
+    "progress": {
+      "description": "Real progress fields of the provider's job status, read from the last poll response in the router's debug trace (the router itself only reports status text). JSON pointers; a list tries each in turn. Leave out fields a provider does not really fill.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fraction": {
+          "description": "A done percentage (or other number up to `max`).",
+          "oneOf": [
+            { "type": "string", "pattern": "^/" },
+            { "type": "array", "items": { "type": "string", "pattern": "^/" }, "minItems": 1 }
+          ]
+        },
+        "max": {
+          "description": "The value of `fraction` when done. Default 100.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "queue": {
+          "description": "Position in the provider's queue.",
+          "oneOf": [
+            { "type": "string", "pattern": "^/" },
+            { "type": "array", "items": { "type": "string", "pattern": "^/" }, "minItems": 1 }
+          ]
+        }
+      }
+    },
     "local": {
       "description": "A tool the user runs. `comfyui`: a ComfyUI server; its URL is set in Settings \u203a Local and passed to the router as `url_env`; the catalog is built from `workflows/` and the server's `/object_info`, and without a reachable URL the package contributes no models. `command`: a local program (bundled packages only) whose folder and interpreter are set in Settings \u203a Local, used by the `local` trainers in training.yaml.",
       "type": "object",
@@ -181,6 +207,11 @@
           "description": "`comfyui`: env var the router spec reads the base URL from (`{{env.<name>}}`).",
           "type": "string",
           "pattern": "^[A-Z][A-Z0-9_]*_URL$"
+        },
+        "client_env": {
+          "description": "`comfyui`: env var the router spec sends as `client_id` with each prompt (`{{env.<name>}}`); Ecru sets it to its own id and reads that client's step progress from the server's websocket.",
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
         },
         "default_url": {
           "description": "Suggested URL in Settings \u203a Local.",

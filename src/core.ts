@@ -1,3 +1,4 @@
+import type { ProgressInfo } from "./data/progress";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { CatalogEntry, Override } from "./catalog/schema";
@@ -232,8 +233,8 @@ export interface RouterJob {
   estimate_usd?: number | null;
   retryable?: boolean;
   assets?: RouterAsset[];
-  /** ComfyUI jobs while running: 0 = running on the server, n = waiting at position n of its queue. */
-  localQueue?: number | null;
+  /** While running: ComfyUI steps or queue position, a provider's own percent or queue position. */
+  progressInfo?: ProgressInfo | null;
 }
 
 export interface LibraryItem {

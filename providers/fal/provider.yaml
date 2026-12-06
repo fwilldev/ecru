@@ -19,6 +19,8 @@ signup:
   url: https://fal.ai/login
   affiliate: false
 router_spec: builtin
+# Queue status: `queue_position` while IN_QUEUE; no percent (logs are empty for gallery endpoints).
+progress: { queue: /queue_position }
 # The built-in spec uploads local files as data URIs; LoRA weights (tens of MB and more) must be links.
 lora:
   upload: false

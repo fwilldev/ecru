@@ -68,7 +68,7 @@ impl State {
             (a, _) if a.finished() => false,
             (_, Failed | Cancelled) => true,
             (Uploading, Queued) | (Queued, Running) | (Queued | Running, Downloading) => true,
-            (Running, Running) | (Downloading, Succeeded) => true,
+            (Queued, Queued) | (Running, Running) | (Downloading, Succeeded) => true,
             _ => false,
         }
     }
@@ -638,6 +638,7 @@ pub async fn run(
         .filter_map(Value::as_str)
         .collect();
     let mut errors = 0;
+    let mut last_queue = None;
     loop {
         let current = db::training(&cx.db.lock().unwrap(), &id)
             .map_err(|e| e.to_string())?
@@ -667,8 +668,17 @@ pub async fn run(
                 if done.contains(&state) {
                     break;
                 }
-                if current != Some(State::Running) {
-                    transition(cx, &id, State::Running, |_| {})?;
+                let queue = pointer(&v, st["queue"].as_str()).and_then(Value::as_u64);
+                if queue != last_queue || current == Some(State::Queued) && queue.is_none() {
+                    let to = match (current, queue) {
+                        (Some(State::Queued), Some(_)) => State::Queued,
+                        _ => State::Running,
+                    };
+                    transition(cx, &id, to, |t| {
+                        t.request["progress"] =
+                            queue.map_or(Value::Null, |q| json!({ "queue": q }));
+                    })?;
+                    last_queue = queue;
                 }
             }
         }
@@ -808,6 +818,7 @@ mod tests {
         use State::*;
         assert!(Uploading.can_go(Queued));
         assert!(Queued.can_go(Running) && Running.can_go(Running));
+        assert!(Queued.can_go(Queued), "queue position updates");
         assert!(Running.can_go(Downloading) && Queued.can_go(Downloading));
         assert!(Downloading.can_go(Succeeded));
         for s in [Uploading, Queued, Running, Downloading] {

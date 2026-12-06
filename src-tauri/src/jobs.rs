@@ -579,9 +579,10 @@ pub fn watch(app: AppHandle, id: String) {
         let mut path = format!("/v1/jobs/{}?wait_secs=50", library::encode(&id));
         let mut last: Option<(Phase, Value)> = None;
         let mut errors = 0u32;
-        // ComfyUI jobs: the router has no progress for them, so the queue position is read from the
-        // server between short polls (`localQueue`: 0 = running, n = position in its queue).
-        let mut local: Option<Option<(crate::comfyui::Conn, String)>> = None;
+        // How progress is read, decided on the first running poll: ComfyUI (websocket steps, else
+        // the queue position), a provider.yaml `progress` pointer into the router's poll trace, or
+        // only the router's own status text.
+        let mut source: Option<Source> = None;
         loop {
             let job = match router(&core, reqwest::Method::GET, &path, None).await {
                 Ok(j) => {
@@ -601,27 +602,56 @@ pub fn watch(app: AppHandle, id: String) {
             let mut job = job;
             let phase = Phase::of(&job);
             if phase == Phase::Running {
-                if local.is_none() {
-                    local = Some(local_prompt(&core, &id).await);
-                    if matches!(local, Some(Some(_))) {
-                        path = format!("/v1/jobs/{}?wait_secs=3", library::encode(&id));
+                if source.is_none() {
+                    let s = progress_source(&core, &id, &job).await;
+                    path = match &s {
+                        Source::Local { .. } => {
+                            format!("/v1/jobs/{}?wait_secs=2", library::encode(&id))
+                        }
+                        Source::Trace(_) => {
+                            format!("/v1/jobs/{}?wait_secs=5&debug=true", library::encode(&id))
+                        }
+                        Source::Router => path,
+                    };
+                    source = Some(s);
+                }
+                match &source {
+                    Some(Source::Local { conn, pid, graph }) => {
+                        let client = crate::comfyui::client_id(
+                            &db::settings(&core.db.lock().unwrap()).unwrap_or_default(),
+                        );
+                        let live = core.comfy_ws.watch(conn, &client);
+                        let steps = live
+                            .progress(pid)
+                            .and_then(|p| crate::comfy_ws::info(&p, graph));
+                        let info = match steps {
+                            Some(i) => i,
+                            None => {
+                                let pos = conn
+                                    .get(&core.comfy_http, "/queue")
+                                    .await
+                                    .ok()
+                                    .and_then(|q| crate::comfyui::queue_position(&q, pid));
+                                json!({ "queue": pos })
+                            }
+                        };
+                        // "provider returned an empty response" is how the router reports a busy server.
+                        job["progress"] = Value::Null;
+                        job["progressInfo"] = info;
                     }
+                    Some(Source::Trace(spec)) => {
+                        job["progressInfo"] = trace_progress(&job, spec);
+                    }
+                    _ => {}
                 }
-                if let Some(Some((conn, pid))) = &local {
-                    let pos = conn
-                        .get(&core.comfy_http, "/queue")
-                        .await
-                        .ok()
-                        .and_then(|q| crate::comfyui::queue_position(&q, pid));
-                    // "provider returned an empty response" is how the router reports a busy server.
-                    job["progress"] = Value::Null;
-                    job["localQueue"] = json!(pos);
-                }
+            }
+            if let Some(o) = job.as_object_mut() {
+                o.remove("trace");
             }
             let changed = last.as_ref().is_none_or(|(p, j)| {
                 *p != phase
                     || j["progress"] != job["progress"]
-                    || j["localQueue"] != job["localQueue"]
+                    || j["progressInfo"] != job["progressInfo"]
             });
             if changed {
                 let items = if phase == Phase::Done {
@@ -654,6 +684,63 @@ pub fn watch(app: AppHandle, id: String) {
     });
 }
 
+/// Where a running job's progress comes from.
+enum Source {
+    Local {
+        conn: crate::comfyui::Conn,
+        pid: String,
+        graph: Value,
+    },
+    /// provider.yaml `progress`: pointers into the last poll response of the router's trace.
+    Trace(Value),
+    Router,
+}
+
+async fn progress_source(core: &Core, id: &str, job: &Value) -> Source {
+    if let Some((conn, pid)) = local_prompt(core, id).await {
+        return Source::Local {
+            conn,
+            pid,
+            graph: job["input"].clone(),
+        };
+    }
+    core.package(job["provider"].as_str().unwrap_or_default())
+        .ok()
+        .and_then(|p| p.manifest.and_then(|m| m.progress))
+        .map_or(Source::Router, Source::Trace)
+}
+
+/// The shared progress shape from the provider's own status body (only real fields: a percent
+/// the provider reports, its queue position); `null` when the last poll carried neither.
+pub fn trace_progress(job: &Value, spec: &Value) -> Value {
+    let Some(body) = job["trace"]
+        .as_array()
+        .and_then(|t| t.iter().rev().find(|s| s["step"] == "poll"))
+        .map(|s| &s["response"]["body"])
+    else {
+        return Value::Null;
+    };
+    let first = |key: &str| {
+        [&spec[key]]
+            .into_iter()
+            .flat_map(|v| match v {
+                Value::String(p) => vec![p.as_str()],
+                Value::Array(l) => l.iter().filter_map(Value::as_str).collect(),
+                _ => Vec::new(),
+            })
+            .find_map(|p| body.pointer(p).and_then(Value::as_f64))
+    };
+    let max = spec["max"].as_f64().unwrap_or(100.0);
+    let fraction = first("fraction")
+        .filter(|_| max > 0.0)
+        .map(|v| (v / max).clamp(0.0, 1.0));
+    let queue = first("queue").map(|q| q.max(0.0) as u64);
+    match (fraction, queue) {
+        (None, None) => Value::Null,
+        (f, q) => json!({ "fraction": f, "queue": q }),
+    }
+}
+
 fn finished_items(core: &Core, job: &Value) -> Vec<library::Item> {
     let id = job["id"].as_str().unwrap_or_default();
     let conn = core.db.lock().unwrap();
@@ -678,6 +765,51 @@ fn finished_items(core: &Core, job: &Value) -> Vec<library::Item> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn provider_progress_comes_only_from_real_fields() {
+        let trace = |body: Value| {
+            json!({ "trace": [
+                { "step": "submit", "response": { "body": { "id": "x", "progress": 99 } } },
+                { "step": "poll", "response": { "body": body } }
+            ] })
+        };
+        let spec =
+            json!({ "fraction": ["/progress", "/data/progress"], "queue": "/queue_position" });
+        assert_eq!(
+            trace_progress(
+                &trace(json!({ "status": "generating", "progress": 42 })),
+                &spec
+            ),
+            json!({ "fraction": 0.42, "queue": null })
+        );
+        assert_eq!(
+            trace_progress(&trace(json!({ "data": { "progress": 150 } })), &spec)["fraction"],
+            1.0
+        );
+        assert_eq!(
+            trace_progress(
+                &trace(json!({ "status": "IN_QUEUE", "queue_position": 3 })),
+                &spec
+            ),
+            json!({ "fraction": null, "queue": 3 })
+        );
+        assert_eq!(
+            trace_progress(&trace(json!({ "status": "running" })), &spec),
+            Value::Null,
+            "no field, no number"
+        );
+        assert_eq!(
+            trace_progress(&json!({ "trace": [] }), &spec),
+            Value::Null,
+            "the submit answer is not a poll"
+        );
+        let unit = json!({ "fraction": "/done", "max": 1 });
+        assert_eq!(
+            trace_progress(&trace(json!({ "done": 0.5 })), &unit)["fraction"],
+            0.5
+        );
+    }
 
     #[test]
     fn preflight_skip_rule() {

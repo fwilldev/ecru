@@ -1,6 +1,7 @@
 {
   "env": {
-    "COMFYUI_URL": "http://127.0.0.1:8188"
+    "COMFYUI_URL": "http://127.0.0.1:8188",
+    "COMFYUI_CLIENT_ID": "ecru-fixture"
   },
   "source": "ComfyUI history after an execution_error (out of memory)",
   "model": "sd15-t2i",
@@ -129,7 +130,8 @@
                 "images": ["8", 0]
               }
             }
-          }
+          },
+          "client_id": "ecru-fixture"
         }
       },
       "response": {

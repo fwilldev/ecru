@@ -177,6 +177,10 @@
             },
             "error": {
               "$ref": "#/$defs/pointer"
+            },
+            "queue": {
+              "description": "Position in the provider's queue while the run waits (shown as progress).",
+              "$ref": "#/$defs/pointer"
             }
           }
         },
