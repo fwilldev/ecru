@@ -20,8 +20,12 @@ IDLE_SECONDS = float(os.environ.get("ECRU_IDLE_SECONDS", "2700"))
 WORKDIR = os.environ.get("ECRU_WORKDIR", "/app/ai-toolkit")
 DATA = os.environ.get("ECRU_DATA", "/workspace/ecru")
 TRAIN_CMD = json.loads(os.environ.get("ECRU_TRAIN_CMD", "null") or "null")
+# Files to fetch before the trainer runs: [{"url", "path", "bytes"?}] (base model, VAE, encoders).
+FETCH = json.loads(os.environ.get("ECRU_FETCH", "[]") or "[]")
 STARTED = time.time()
 PROGRESS = re.compile(r"(\d+)/(\d+) \[")
+# Only bars of the training loop count (musubi also prints caching bars); empty = every bar.
+PROGRESS_MATCH = os.environ.get("ECRU_PROGRESS_MATCH", "")
 
 lock = threading.Lock()
 state = {"state": "idle", "step": None, "total": None, "tail": [], "error": None}
@@ -53,8 +57,9 @@ def read_output(stream):
             if not line:
                 continue
             m = None
-            for m in PROGRESS.finditer(line):
-                pass
+            if PROGRESS_MATCH in line:
+                for m in PROGRESS.finditer(line):
+                    pass
             with lock:
                 if m and int(m.group(2)) > 0 and int(m.group(1)) <= int(m.group(2)):
                     state["step"], state["total"] = int(m.group(1)), int(m.group(2))
@@ -62,9 +67,38 @@ def read_output(stream):
                     state["tail"] = (state["tail"] + [line[:300]])[-12:]
 
 
+def fetch_files():
+    total = sum(f.get("bytes") or 0 for f in FETCH) or None
+    done = 0
+    for f in FETCH:
+        path = f["path"]
+        if os.path.exists(path):
+            done += os.path.getsize(path)
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        req = urllib.request.Request(f["url"], headers={"User-Agent": "ecru-agent"})
+        token = os.environ.get("HF_TOKEN")
+        if token and f["url"].startswith("https://huggingface.co/"):
+            # Not repeated on the redirect to Hugging Face's file CDN.
+            req.add_unredirected_header("Authorization", "Bearer " + token)
+        with urllib.request.urlopen(req, timeout=120) as r, open(path + ".part", "wb") as out:
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                out.write(chunk)
+                done += len(chunk)
+                set_state(fetched=done, fetch_total=total)
+        os.replace(path + ".part", path)
+
+
 def train(output):
     global proc
     try:
+        if FETCH:
+            set_state(state="fetching", fetched=0, fetch_total=None)
+            fetch_files()
+            set_state(state="running")
         dataset = path("dataset")
         os.makedirs(dataset, exist_ok=True)
         with zipfile.ZipFile(path("dataset.zip")) as z:
@@ -111,7 +145,7 @@ def guard():
         if now - STARTED > MAX_SECONDS:
             terminate_self("maximum runtime reached")
         with lock:
-            busy = state["state"] == "running"
+            busy = state["state"] in ("running", "fetching")
         if not busy and now - last_seen > IDLE_SECONDS:
             terminate_self("no request from Ecru for %d s" % IDLE_SECONDS)
 
@@ -199,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
         route = self.path.split("?")[0]
         if route == "/start":
             with lock:
-                if state["state"] in ("running", "done"):
+                if state["state"] in ("running", "fetching", "done"):
                     return self.reply(200, {"state": state["state"]})
             try:
                 output = json.loads(self.body() or b"{}").get("output") or ""

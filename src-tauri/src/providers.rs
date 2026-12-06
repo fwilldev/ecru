@@ -848,15 +848,34 @@ pub(crate) mod tests {
             "{:?}",
             comfy.template_errors
         );
-        assert_eq!(comfy.workflows.len(), 11);
+        assert_eq!(comfy.workflows.len(), 13);
         assert_eq!(comfy.manifest.as_ref().unwrap().auth.kind, "none");
         let toolkit = reg.get("local-ai-toolkit").unwrap();
-        let trainers = toolkit.training.as_ref().unwrap()["trainers"]
-            .as_array()
-            .unwrap();
-        assert_eq!(trainers.len(), 3);
-        assert!(trainers.iter().all(|t| t["local"]["args"][0] == "run.py"));
+        assert!(toolkit.errors.is_empty(), "{:?}", toolkit.errors);
+        assert_eq!(
+            toolkit.training.as_ref().unwrap()["engines"],
+            serde_json::json!(["ai-toolkit"]),
+            "no per-model trainer list"
+        );
         assert_eq!(toolkit.router, RouterSpec::None);
+        // Every engine a package lists exists in engines/.
+        let root = repo_providers().join("../engines");
+        let engines = crate::engines::Engines::load(&root, Path::new("/none"));
+        for p in &reg.packages {
+            for e in p
+                .training
+                .as_ref()
+                .and_then(|t| t["engines"].as_array())
+                .into_iter()
+                .flatten()
+            {
+                assert!(
+                    engines.engines.contains_key(e.as_str().unwrap()),
+                    "{}: {e}",
+                    p.id
+                );
+            }
+        }
         let pod = reg.get("runpod").unwrap();
         assert!(pod.errors.is_empty(), "{:?}", pod.errors);
         assert_eq!(pod.router, RouterSpec::None);
@@ -867,11 +886,8 @@ pub(crate) mod tests {
         );
         assert_eq!(pod.secret_names(), ["RUNPOD_API_KEY", "HF_TOKEN"]);
         assert_eq!(
-            pod.training.as_ref().unwrap()["trainers"]
-                .as_array()
-                .unwrap()
-                .len(),
-            3
+            pod.training.as_ref().unwrap()["engines"],
+            serde_json::json!(["ai-toolkit", "musubi-tuner"])
         );
         assert_eq!(
             reg.key_names(),

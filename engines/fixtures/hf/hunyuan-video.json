@@ -1,0 +1,57 @@
+{
+  "id": "hunyuanvideo-community/HunyuanVideo",
+  "gated": false,
+  "pipeline_tag": null,
+  "library_name": "diffusers",
+  "tags": [
+    "diffusers",
+    "safetensors",
+    "base_model:tencent/HunyuanVideo",
+    "base_model:finetune:tencent/HunyuanVideo",
+    "diffusers:HunyuanVideoPipeline",
+    "region:us"
+  ],
+  "cardData": {
+    "base_model": ["tencent/HunyuanVideo"]
+  },
+  "siblings_total": 30,
+  "siblings": [
+    ".gitattributes",
+    "README.md",
+    "config.json",
+    "model_index.json",
+    "scheduler/scheduler_config.json",
+    "text_encoder/config.json",
+    "text_encoder/model-00001-of-00004.safetensors",
+    "text_encoder/model-00002-of-00004.safetensors",
+    "text_encoder/model-00003-of-00004.safetensors",
+    "text_encoder/model-00004-of-00004.safetensors",
+    "text_encoder/model.safetensors.index.json",
+    "text_encoder_2/config.json",
+    "text_encoder_2/model.safetensors",
+    "tokenizer/special_tokens_map.json",
+    "tokenizer/tokenizer.json",
+    "tokenizer/tokenizer_config.json",
+    "tokenizer_2/merges.txt",
+    "tokenizer_2/special_tokens_map.json",
+    "tokenizer_2/tokenizer_config.json",
+    "tokenizer_2/vocab.json",
+    "transformer/config.json",
+    "transformer/diffusion_pytorch_model-00001-of-00006.safetensors",
+    "transformer/diffusion_pytorch_model-00002-of-00006.safetensors",
+    "transformer/diffusion_pytorch_model-00003-of-00006.safetensors",
+    "transformer/diffusion_pytorch_model-00004-of-00006.safetensors",
+    "transformer/diffusion_pytorch_model-00005-of-00006.safetensors",
+    "transformer/diffusion_pytorch_model-00006-of-00006.safetensors",
+    "transformer/diffusion_pytorch_model.safetensors.index.json",
+    "vae/config.json",
+    "vae/diffusion_pytorch_model.safetensors"
+  ],
+  "config": {
+    "diffusers": {
+      "_class_name": "HunyuanVideoPipeline"
+    }
+  },
+  "model_index_class": "HunyuanVideoPipeline",
+  "transformer_class": "HunyuanVideoTransformer3DModel"
+}

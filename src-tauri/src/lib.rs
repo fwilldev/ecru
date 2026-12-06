@@ -5,6 +5,7 @@ mod db;
 mod diagnostics;
 #[cfg(test)]
 mod e2e;
+mod engines;
 mod ffmpeg;
 mod jobs;
 mod keys;
@@ -34,6 +35,8 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 struct Core {
     keys: Arc<keys::KeyStore>,
     registry: RwLock<Arc<providers::Registry>>,
+    /// Training engines, architectures and starter base models (engines/ next to providers/).
+    engines: RwLock<Arc<engines::Engines>>,
     paths: Paths,
     catalog: catalog::Cache,
     /// No redirects: a redirect could carry a provider key to a host outside the allowlist.
@@ -70,6 +73,10 @@ impl Core {
         self.registry.read().unwrap().clone()
     }
 
+    fn engines(&self) -> Arc<engines::Engines> {
+        self.engines.read().unwrap().clone()
+    }
+
     fn package(&self, id: &str) -> Result<providers::Package, String> {
         self.registry()
             .get(id)
@@ -103,6 +110,16 @@ fn builtin_providers(app: &tauri::App) -> tauri::Result<PathBuf> {
         return Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../providers"));
     }
     Ok(app.path().resource_dir()?.join("providers"))
+}
+
+/// Bundled engines sit next to the bundled providers, the user's next to the user packages.
+fn load_engines(paths: &Paths) -> engines::Engines {
+    let side = |p: &std::path::Path| p.parent().map(|d| d.join("engines")).unwrap_or_default();
+    let e = engines::Engines::load(&side(&paths.builtin), &side(&paths.user));
+    for err in &e.errors {
+        log::warn!("training engines: {err}");
+    }
+    e
 }
 
 fn discover(paths: &Paths) -> providers::Registry {
@@ -162,6 +179,7 @@ pub(crate) async fn rescan(app: &AppHandle) -> Result<(), String> {
     let renamed = names != core.keys.names();
     core.keys.set_names(names);
     *core.registry.write().unwrap() = Arc::new(reg);
+    *core.engines.write().unwrap() = Arc::new(load_engines(&core.paths));
     if synced || renamed {
         log::info!("provider packages changed; restarting router");
         core.sidecar.restart();
@@ -635,6 +653,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(Core {
         keys,
         registry: RwLock::new(Arc::new(registry)),
+        engines: RwLock::new(Arc::new(load_engines(&paths))),
         paths,
         catalog: catalog::Cache::new(data.join("catalog")),
         provider_http: reqwest::Client::builder()
@@ -791,7 +810,12 @@ pub fn run() {
             comfyui::local_check,
             comfyui::local_vram_detect,
             comfyui::workflow_save,
-            comfyui::model_page_open
+            comfyui::model_page_open,
+            engines::engines_list,
+            engines::base_models_list,
+            engines::base_model_detect,
+            engines::base_model_save,
+            engines::base_model_delete
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

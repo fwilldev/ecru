@@ -118,8 +118,8 @@
   "EmptyLatentImage": {
     "input": {
       "required": {
-        "width": ["INT", { "default": 512, "min": 0, "max": 281474976710655 }],
-        "height": ["INT", { "default": 512, "min": 0, "max": 281474976710655 }],
+        "width": ["INT", { "default": 1024, "min": 0, "max": 281474976710655 }],
+        "height": ["INT", { "default": 1024, "min": 0, "max": 281474976710655 }],
         "batch_size": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }]
       },
       "optional": {}
@@ -130,16 +130,35 @@
     "category": "mock",
     "output_node": false
   },
-  "VAELoader": {
+  "SamplerCustomAdvanced": {
     "input": {
       "required": {
-        "vae_name": [["ae.safetensors", "wan2.2_vae.safetensors", "wan_2.1_vae.safetensors"], {}]
+        "noise": ["*"],
+        "guider": ["*"],
+        "sampler": ["*"],
+        "sigmas": ["*"],
+        "latent_image": ["*"]
       },
       "optional": {}
     },
     "output": [],
-    "name": "VAELoader",
-    "display_name": "VAELoader",
+    "name": "SamplerCustomAdvanced",
+    "display_name": "SamplerCustomAdvanced",
+    "category": "mock",
+    "output_node": false
+  },
+  "EmptySD3LatentImage": {
+    "input": {
+      "required": {
+        "width": ["INT", { "default": 1024, "min": 0, "max": 281474976710655 }],
+        "height": ["INT", { "default": 1024, "min": 0, "max": 281474976710655 }],
+        "batch_size": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "EmptySD3LatentImage",
+    "display_name": "EmptySD3LatentImage",
     "category": "mock",
     "output_node": false
   },
@@ -164,6 +183,128 @@
     "category": "mock",
     "output_node": false
   },
+  "CLIPLoader": {
+    "input": {
+      "required": {
+        "clip_name": [
+          "COMBO",
+          { "options": ["umt5_xxl_fp8_e4m3fn_scaled.safetensors", "qwen_3_4b.safetensors"] }
+        ],
+        "type": [
+          ["stable_diffusion", "flux", "wan", "lumina2", "sd3", "qwen_image", "krea2", "chroma"],
+          {}
+        ],
+        "device": ["COMBO", { "options": ["default", "cpu"] }]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "CLIPLoader",
+    "display_name": "CLIPLoader",
+    "category": "mock",
+    "output_node": false
+  },
+  "VAELoader": {
+    "input": {
+      "required": {
+        "vae_name": [["ae.safetensors", "wan2.2_vae.safetensors", "wan_2.1_vae.safetensors"], {}]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "VAELoader",
+    "display_name": "VAELoader",
+    "category": "mock",
+    "output_node": false
+  },
+  "ModelSamplingAuraFlow": {
+    "input": {
+      "required": {
+        "shift": ["INT", { "default": 3, "min": 0, "max": 281474976710655 }],
+        "model": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "ModelSamplingAuraFlow",
+    "display_name": "ModelSamplingAuraFlow",
+    "category": "mock",
+    "output_node": false
+  },
+  "T5TokenizerOptions": {
+    "input": {
+      "required": {
+        "min_padding": ["INT", { "default": 0, "min": 0, "max": 281474976710655 }],
+        "min_length": ["INT", { "default": 0, "min": 0, "max": 281474976710655 }],
+        "clip": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "T5TokenizerOptions",
+    "display_name": "T5TokenizerOptions",
+    "category": "mock",
+    "output_node": false
+  },
+  "CFGGuider": {
+    "input": {
+      "required": {
+        "cfg": ["FLOAT", { "default": 3.5, "min": 0, "max": 100, "step": 0.01 }],
+        "model": ["*"],
+        "positive": ["*"],
+        "negative": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "CFGGuider",
+    "display_name": "CFGGuider",
+    "category": "mock",
+    "output_node": false
+  },
+  "KSamplerSelect": {
+    "input": {
+      "required": {
+        "sampler_name": [
+          "COMBO",
+          { "options": ["euler", "euler_ancestral", "dpmpp_2m", "res_multistep", "uni_pc"] }
+        ]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "KSamplerSelect",
+    "display_name": "KSamplerSelect",
+    "category": "mock",
+    "output_node": false
+  },
+  "BasicScheduler": {
+    "input": {
+      "required": {
+        "scheduler": [["normal", "karras", "simple", "beta"], {}],
+        "steps": ["INT", { "default": 26, "min": 0, "max": 281474976710655 }],
+        "denoise": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }],
+        "model": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "BasicScheduler",
+    "display_name": "BasicScheduler",
+    "category": "mock",
+    "output_node": false
+  },
+  "RandomNoise": {
+    "input": {
+      "required": { "noise_seed": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }] },
+      "optional": {}
+    },
+    "output": [],
+    "name": "RandomNoise",
+    "display_name": "RandomNoise",
+    "category": "mock",
+    "output_node": false
+  },
   "DualCLIPLoader": {
     "input": {
       "required": {
@@ -172,7 +313,10 @@
           "COMBO",
           { "options": ["t5xxl_fp16.safetensors", "t5xxl_fp8_e4m3fn.safetensors"] }
         ],
-        "type": [["stable_diffusion", "flux", "wan", "lumina2", "sd3"], {}],
+        "type": [
+          ["stable_diffusion", "flux", "wan", "lumina2", "sd3", "qwen_image", "krea2", "chroma"],
+          {}
+        ],
         "device": ["COMBO", { "options": ["default", "cpu"] }]
       },
       "optional": {}
@@ -180,21 +324,6 @@
     "output": [],
     "name": "DualCLIPLoader",
     "display_name": "DualCLIPLoader",
-    "category": "mock",
-    "output_node": false
-  },
-  "EmptySD3LatentImage": {
-    "input": {
-      "required": {
-        "width": ["INT", { "default": 1024, "min": 0, "max": 281474976710655 }],
-        "height": ["INT", { "default": 1024, "min": 0, "max": 281474976710655 }],
-        "batch_size": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }]
-      },
-      "optional": {}
-    },
-    "output": [],
-    "name": "EmptySD3LatentImage",
-    "display_name": "EmptySD3LatentImage",
     "category": "mock",
     "output_node": false
   },
@@ -217,38 +346,6 @@
     "output": [],
     "name": "FluxGuidance",
     "display_name": "FluxGuidance",
-    "category": "mock",
-    "output_node": false
-  },
-  "CLIPLoader": {
-    "input": {
-      "required": {
-        "clip_name": [
-          "COMBO",
-          { "options": ["umt5_xxl_fp8_e4m3fn_scaled.safetensors", "qwen_3_4b.safetensors"] }
-        ],
-        "type": [["stable_diffusion", "flux", "wan", "lumina2", "sd3"], {}],
-        "device": ["COMBO", { "options": ["default", "cpu"] }]
-      },
-      "optional": {}
-    },
-    "output": [],
-    "name": "CLIPLoader",
-    "display_name": "CLIPLoader",
-    "category": "mock",
-    "output_node": false
-  },
-  "ModelSamplingAuraFlow": {
-    "input": {
-      "required": {
-        "shift": ["INT", { "default": 3, "min": 0, "max": 281474976710655 }],
-        "model": ["*"]
-      },
-      "optional": {}
-    },
-    "output": [],
-    "name": "ModelSamplingAuraFlow",
-    "display_name": "ModelSamplingAuraFlow",
     "category": "mock",
     "output_node": false
   },

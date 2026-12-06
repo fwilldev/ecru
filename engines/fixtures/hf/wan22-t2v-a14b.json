@@ -1,0 +1,70 @@
+{
+  "id": "Wan-AI/Wan2.2-T2V-A14B-Diffusers",
+  "gated": false,
+  "pipeline_tag": "text-to-video",
+  "library_name": "diffusers",
+  "tags": [
+    "diffusers",
+    "safetensors",
+    "text-to-video",
+    "arxiv:2503.20314",
+    "arxiv:2309.14509",
+    "license:apache-2.0",
+    "diffusers:WanPipeline",
+    "region:us"
+  ],
+  "cardData": {
+    "license": "apache-2.0",
+    "pipeline_tag": "text-to-video"
+  },
+  "siblings_total": 49,
+  "siblings": [
+    ".gitattributes",
+    "README.md",
+    "assets/comp_effic.png",
+    "assets/logo.png",
+    "assets/moe_2.png",
+    "assets/moe_arch.png",
+    "assets/performance.png",
+    "assets/vae.png",
+    "model_index.json",
+    "scheduler/scheduler_config.json",
+    "text_encoder/config.json",
+    "text_encoder/model-00001-of-00003.safetensors",
+    "text_encoder/model-00002-of-00003.safetensors",
+    "text_encoder/model-00003-of-00003.safetensors",
+    "text_encoder/model.safetensors.index.json",
+    "tokenizer/special_tokens_map.json",
+    "tokenizer/spiece.model",
+    "tokenizer/tokenizer.json",
+    "tokenizer/tokenizer_config.json",
+    "transformer/config.json",
+    "transformer/diffusion_pytorch_model-00001-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model-00002-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model-00003-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model-00004-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model-00005-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model-00006-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model-00007-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model-00008-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model-00009-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model-00010-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model-00011-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model-00012-of-00012.safetensors",
+    "transformer/diffusion_pytorch_model.safetensors.index.json",
+    "transformer_2/config.json",
+    "transformer_2/diffusion_pytorch_model-00001-of-00012.safetensors",
+    "transformer_2/diffusion_pytorch_model-00002-of-00012.safetensors",
+    "transformer_2/diffusion_pytorch_model-00003-of-00012.safetensors",
+    "transformer_2/diffusion_pytorch_model-00004-of-00012.safetensors",
+    "transformer_2/diffusion_pytorch_model-00005-of-00012.safetensors",
+    "transformer_2/diffusion_pytorch_model-00006-of-00012.safetensors"
+  ],
+  "config": {
+    "diffusers": {
+      "_class_name": "WanPipeline"
+    }
+  },
+  "model_index_class": "WanPipeline",
+  "transformer_class": "WanTransformer3DModel"
+}

@@ -4,7 +4,6 @@
   "description": "LoRA trainers a provider offers. Ecru zips the dataset (images + same-name .txt captions), gets an upload URL for it, submits the run, polls its status and downloads the resulting .safetensors into the LoRA library. Every URL the key goes to must be in provider.yaml `hosts`. In bodies, a string that is exactly `{{dataset_url}}`, `{{trigger_word}}`, `{{steps}}`, `{{name}}` or `{{file_name}}` is replaced by that value. Trainers with `pod` run on a rented GPU instead (the package's `pod_api`): Ecru creates a pod, sends dataset and config to the package's `agent.py` inside it, reads its progress, downloads the result and always deletes the pod.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["trainers"],
   "properties": {
     "trainers": {
       "type": "array",
@@ -188,8 +187,39 @@
               }
             }
           }
+        },
+        "default_gpus": {
+          "description": "[GB, GPU id] pairs: the wizard's default GPU for an architecture is the first with at least its VRAM figure.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "poll_secs": {
+          "description": "How often Ecru asks the pod's agent for progress (s). Default 10.",
+          "type": "integer",
+          "minimum": 1
         }
       }
+    },
+    "engines": {
+      "description": "Training engines this package runs (engines/<id>/engine.yaml): with `pod_api` through a rented pod, in a bundled local tool package on this computer. Each engine architecture becomes a trainer that takes a user-picked base model.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "minItems": 1
     }
   },
   "$defs": {
@@ -573,5 +603,13 @@
         }
       ]
     }
-  }
+  },
+  "anyOf": [
+    {
+      "required": ["trainers"]
+    },
+    {
+      "required": ["engines"]
+    }
+  ]
 }

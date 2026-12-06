@@ -1,0 +1,30 @@
+{
+  "id": "LyliaEngine/Pony_Diffusion_V6_XL",
+  "gated": false,
+  "pipeline_tag": "text-to-image",
+  "library_name": "diffusers",
+  "tags": [
+    "diffusers",
+    "text-to-image",
+    "stable-diffusion",
+    "lora",
+    "template:sd-lora",
+    "base_model:Bakanayatsu/Pony-Diffusion-V6-XL-for-Anime",
+    "base_model:adapter:Bakanayatsu/Pony-Diffusion-V6-XL-for-Anime",
+    "license:cdla-permissive-2.0",
+    "region:us"
+  ],
+  "cardData": {
+    "license": "cdla-permissive-2.0",
+    "base_model": "Bakanayatsu/Pony-Diffusion-V6-XL-for-Anime"
+  },
+  "siblings_total": 5,
+  "siblings": [
+    ".gitattributes",
+    "README.md",
+    "images/00056-4212032008 (1).jpeg",
+    "ponyDiffusionV6XL_v6StartWithThisOne.safetensors",
+    "sdxl_vae.safetensors"
+  ],
+  "config": {}
+}

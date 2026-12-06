@@ -675,6 +675,453 @@
       }
     },
     {
+      "description": "Chroma1 (HD or Base), Apache-licensed FLUX-class model with real CFG.",
+      "family": "chroma",
+      "id": "chroma-t2i",
+      "modality": "image",
+      "name": "Chroma · Text to image",
+      "pricing": [
+        {
+          "price": 0,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "16:9",
+              "9:16"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 98
+            }
+          },
+          "cfg": {
+            "default": 3.5,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "number",
+            "x-ui": {
+              "order": 92
+            }
+          },
+          "clip_name": {
+            "default": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+            "enum": [
+              "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+              "qwen_3_4b.safetensors"
+            ],
+            "title": "Text encoder",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "loras": {
+            "items": {
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "strength": {
+                  "default": 1,
+                  "maximum": 2,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "negative_prompt": {
+            "type": "string",
+            "x-ui": {
+              "order": 99
+            }
+          },
+          "prompt": {
+            "type": "string",
+            "x-ui": {
+              "order": 100
+            }
+          },
+          "sampler_name": {
+            "default": "euler",
+            "enum": [
+              "euler",
+              "euler_ancestral",
+              "dpmpp_2m",
+              "res_multistep",
+              "uni_pc"
+            ],
+            "title": "Sampler",
+            "type": "string",
+            "x-ui": {
+              "order": 90
+            }
+          },
+          "scheduler": {
+            "default": "beta",
+            "enum": [
+              "normal",
+              "karras",
+              "simple",
+              "beta"
+            ],
+            "title": "Scheduler",
+            "type": "string",
+            "x-ui": {
+              "order": 89
+            }
+          },
+          "seed": {
+            "type": "integer",
+            "x-ui": {
+              "order": 96
+            }
+          },
+          "steps": {
+            "default": 26,
+            "maximum": 60,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "order": 93
+            }
+          },
+          "unet_name": {
+            "default": "flux1-dev.safetensors",
+            "enum": [
+              "flux1-dev.safetensors",
+              "z_image_turbo_bf16.safetensors",
+              "wan2.2_ti2v_5B_fp16.safetensors"
+            ],
+            "title": "Diffusion model",
+            "type": "string",
+            "x-ui": {
+              "order": 94
+            }
+          },
+          "vae_name": {
+            "default": "ae.safetensors",
+            "enum": [
+              "ae.safetensors",
+              "wan2.2_vae.safetensors",
+              "wan_2.1_vae.safetensors"
+            ],
+            "title": "VAE",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i"
+      ],
+      "workflow": {
+        "downloads": [
+          {
+            "bytes": 9193379316,
+            "file": "Chroma1-HD-fp8mixed.safetensors",
+            "folder": "diffusion_models",
+            "input": "unet_name",
+            "missing": true,
+            "url": "https://huggingface.co/Comfy-Org/Chroma1-HD/blob/main/split_files/diffusion_models/Chroma1-HD-fp8mixed.safetensors"
+          },
+          {
+            "bytes": 5157348688,
+            "file": "t5xxl_fp8_e4m3fn_scaled.safetensors",
+            "folder": "text_encoders",
+            "input": "clip_name",
+            "missing": true,
+            "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/blob/main/t5xxl_fp8_e4m3fn_scaled.safetensors"
+          },
+          {
+            "bytes": 335304388,
+            "file": "ae.safetensors",
+            "folder": "vae",
+            "input": "vae_name",
+            "missing": false,
+            "url": "https://huggingface.co/Comfy-Org/Lumina-Image-2/blob/main/split_files/vae/ae.safetensors"
+          }
+        ],
+        "graph": {
+          "3": {
+            "class_type": "SamplerCustomAdvanced",
+            "inputs": {
+              "guider": [
+                "42",
+                0
+              ],
+              "latent_image": [
+                "5",
+                0
+              ],
+              "noise": [
+                "45",
+                0
+              ],
+              "sampler": [
+                "43",
+                0
+              ],
+              "sigmas": [
+                "44",
+                0
+              ]
+            }
+          },
+          "37": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "flux1-dev.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "38": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+              "device": "default",
+              "type": "chroma"
+            }
+          },
+          "39": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "ae.safetensors"
+            }
+          },
+          "40": {
+            "class_type": "ModelSamplingAuraFlow",
+            "inputs": {
+              "model": [
+                "37",
+                0
+              ],
+              "shift": 1
+            }
+          },
+          "41": {
+            "class_type": "T5TokenizerOptions",
+            "inputs": {
+              "clip": [
+                "38",
+                0
+              ],
+              "min_length": 0,
+              "min_padding": 0
+            }
+          },
+          "42": {
+            "class_type": "CFGGuider",
+            "inputs": {
+              "cfg": 3.5,
+              "model": [
+                "40",
+                0
+              ],
+              "negative": [
+                "7",
+                0
+              ],
+              "positive": [
+                "6",
+                0
+              ]
+            }
+          },
+          "43": {
+            "class_type": "KSamplerSelect",
+            "inputs": {
+              "sampler_name": "euler"
+            }
+          },
+          "44": {
+            "class_type": "BasicScheduler",
+            "inputs": {
+              "denoise": 1,
+              "model": [
+                "40",
+                0
+              ],
+              "scheduler": "beta",
+              "steps": 26
+            }
+          },
+          "45": {
+            "class_type": "RandomNoise",
+            "inputs": {
+              "noise_seed": 1
+            }
+          },
+          "5": {
+            "class_type": "EmptySD3LatentImage",
+            "inputs": {
+              "batch_size": 1,
+              "height": 1024,
+              "width": 1024
+            }
+          },
+          "6": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "41",
+                0
+              ],
+              "text": ""
+            }
+          },
+          "7": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "41",
+                0
+              ],
+              "text": "low quality, blurry, deformed, ugly, bad anatomy, watermark, text"
+            }
+          },
+          "8": {
+            "class_type": "VAEDecode",
+            "inputs": {
+              "samples": [
+                "3",
+                0
+              ],
+              "vae": [
+                "39",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "filename_prefix": "ecru",
+              "images": [
+                "8",
+                0
+              ]
+            }
+          }
+        },
+        "inputs": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "options": {
+              "16:9": [
+                1344,
+                768
+              ],
+              "1:1": [
+                1024,
+                1024
+              ],
+              "2:3": [
+                832,
+                1216
+              ],
+              "3:2": [
+                1216,
+                832
+              ],
+              "3:4": [
+                896,
+                1152
+              ],
+              "4:3": [
+                1152,
+                896
+              ],
+              "9:16": [
+                768,
+                1344
+              ]
+            },
+            "to": [
+              "5.inputs.width",
+              "5.inputs.height"
+            ]
+          },
+          "cfg": {
+            "maximum": 10,
+            "minimum": 1,
+            "to": "42.inputs.cfg"
+          },
+          "clip_name": {
+            "title": "Text encoder",
+            "to": "38.inputs.clip_name"
+          },
+          "negative_prompt": {
+            "to": "7.inputs.text"
+          },
+          "prompt": {
+            "to": "6.inputs.text"
+          },
+          "sampler_name": {
+            "title": "Sampler",
+            "to": "43.inputs.sampler_name"
+          },
+          "scheduler": {
+            "title": "Scheduler",
+            "to": "44.inputs.scheduler"
+          },
+          "seed": {
+            "to": "45.inputs.noise_seed"
+          },
+          "steps": {
+            "maximum": 60,
+            "minimum": 1,
+            "to": "44.inputs.steps"
+          },
+          "unet_name": {
+            "title": "Diffusion model",
+            "to": "37.inputs.unet_name"
+          },
+          "vae_name": {
+            "title": "VAE",
+            "to": "39.inputs.vae_name"
+          }
+        },
+        "lora": {
+          "clip": null,
+          "families": [
+            "chroma"
+          ],
+          "max": 4,
+          "model": [
+            "37",
+            0
+          ]
+        },
+        "loraFiles": [
+          "mock-style.safetensors",
+          "characters/mock-face.safetensors"
+        ],
+        "media": {},
+        "missingModels": [],
+        "missingNodes": []
+      }
+    },
+    {
       "description": "FLUX.1 dev or schnell from separate model, text encoder and VAE files.",
       "family": "flux.1",
       "id": "flux-dev-t2i",
@@ -1094,6 +1541,392 @@
           "max": 4,
           "model": [
             "46",
+            0
+          ]
+        },
+        "loraFiles": [
+          "mock-style.safetensors",
+          "characters/mock-face.safetensors"
+        ],
+        "media": {},
+        "missingModels": [],
+        "missingNodes": []
+      }
+    },
+    {
+      "description": "Krea 2 Turbo in 8 steps (or Raw with more steps); Krea 2 LoRAs.",
+      "family": "krea-2",
+      "id": "krea2-t2i",
+      "modality": "image",
+      "name": "Krea 2 · Text to image",
+      "pricing": [
+        {
+          "price": 0,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "16:9",
+              "9:16"
+            ],
+            "type": "string",
+            "x-ui": {
+              "order": 98
+            }
+          },
+          "cfg": {
+            "default": 1,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "order": 92
+            }
+          },
+          "clip_name": {
+            "default": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+            "enum": [
+              "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+              "qwen_3_4b.safetensors"
+            ],
+            "title": "Text encoder",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "loras": {
+            "items": {
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "strength": {
+                  "default": 1,
+                  "maximum": 2,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string",
+            "x-ui": {
+              "order": 100
+            }
+          },
+          "sampler_name": {
+            "default": "euler",
+            "enum": [
+              "euler",
+              "euler_ancestral",
+              "dpmpp_2m",
+              "res_multistep",
+              "uni_pc"
+            ],
+            "title": "Sampler",
+            "type": "string",
+            "x-ui": {
+              "order": 90
+            }
+          },
+          "scheduler": {
+            "default": "simple",
+            "enum": [
+              "normal",
+              "karras",
+              "simple",
+              "beta"
+            ],
+            "title": "Scheduler",
+            "type": "string",
+            "x-ui": {
+              "order": 89
+            }
+          },
+          "seed": {
+            "type": "integer",
+            "x-ui": {
+              "order": 96
+            }
+          },
+          "steps": {
+            "default": 8,
+            "maximum": 80,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "order": 93
+            }
+          },
+          "unet_name": {
+            "default": "flux1-dev.safetensors",
+            "enum": [
+              "flux1-dev.safetensors",
+              "z_image_turbo_bf16.safetensors",
+              "wan2.2_ti2v_5B_fp16.safetensors"
+            ],
+            "title": "Diffusion model",
+            "type": "string",
+            "x-ui": {
+              "order": 94
+            }
+          },
+          "vae_name": {
+            "default": "ae.safetensors",
+            "enum": [
+              "ae.safetensors",
+              "wan2.2_vae.safetensors",
+              "wan_2.1_vae.safetensors"
+            ],
+            "title": "VAE",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i"
+      ],
+      "workflow": {
+        "downloads": [
+          {
+            "bytes": 13141730784,
+            "file": "krea2_turbo_fp8_scaled.safetensors",
+            "folder": "diffusion_models",
+            "input": "unet_name",
+            "missing": true,
+            "note": "Krea 2 Community License",
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/blob/main/diffusion_models/krea2_turbo_fp8_scaled.safetensors"
+          },
+          {
+            "bytes": 26283332608,
+            "file": "krea2_raw_bf16.safetensors",
+            "folder": "diffusion_models",
+            "input": "unet_name",
+            "missing": true,
+            "note": "Raw (the base LoRAs are trained on); about 52 steps, cfg 3.5",
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/blob/main/diffusion_models/krea2_raw_bf16.safetensors"
+          },
+          {
+            "bytes": 5242467968,
+            "file": "qwen3vl_4b_fp8_scaled.safetensors",
+            "folder": "text_encoders",
+            "input": "clip_name",
+            "missing": true,
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/blob/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors"
+          },
+          {
+            "bytes": 253806246,
+            "file": "qwen_image_vae.safetensors",
+            "folder": "vae",
+            "input": "vae_name",
+            "missing": true,
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/blob/main/vae/qwen_image_vae.safetensors"
+          }
+        ],
+        "graph": {
+          "3": {
+            "class_type": "KSampler",
+            "inputs": {
+              "cfg": 1,
+              "denoise": 1,
+              "latent_image": [
+                "5",
+                0
+              ],
+              "model": [
+                "37",
+                0
+              ],
+              "negative": [
+                "7",
+                0
+              ],
+              "positive": [
+                "6",
+                0
+              ],
+              "sampler_name": "euler",
+              "scheduler": "simple",
+              "seed": 1,
+              "steps": 8
+            }
+          },
+          "37": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "flux1-dev.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "38": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+              "device": "default",
+              "type": "krea2"
+            }
+          },
+          "39": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "ae.safetensors"
+            }
+          },
+          "5": {
+            "class_type": "EmptyLatentImage",
+            "inputs": {
+              "batch_size": 1,
+              "height": 1024,
+              "width": 1024
+            }
+          },
+          "6": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "38",
+                0
+              ],
+              "text": ""
+            }
+          },
+          "7": {
+            "class_type": "ConditioningZeroOut",
+            "inputs": {
+              "conditioning": [
+                "6",
+                0
+              ]
+            }
+          },
+          "8": {
+            "class_type": "VAEDecode",
+            "inputs": {
+              "samples": [
+                "3",
+                0
+              ],
+              "vae": [
+                "39",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "filename_prefix": "ecru",
+              "images": [
+                "8",
+                0
+              ]
+            }
+          }
+        },
+        "inputs": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "options": {
+              "16:9": [
+                1344,
+                768
+              ],
+              "1:1": [
+                1024,
+                1024
+              ],
+              "2:3": [
+                832,
+                1216
+              ],
+              "3:2": [
+                1216,
+                832
+              ],
+              "3:4": [
+                896,
+                1152
+              ],
+              "4:3": [
+                1152,
+                896
+              ],
+              "9:16": [
+                768,
+                1344
+              ]
+            },
+            "to": [
+              "5.inputs.width",
+              "5.inputs.height"
+            ]
+          },
+          "cfg": {
+            "maximum": 10,
+            "minimum": 1,
+            "to": "3.inputs.cfg"
+          },
+          "clip_name": {
+            "title": "Text encoder",
+            "to": "38.inputs.clip_name"
+          },
+          "prompt": {
+            "to": "6.inputs.text"
+          },
+          "sampler_name": {
+            "title": "Sampler",
+            "to": "3.inputs.sampler_name"
+          },
+          "scheduler": {
+            "title": "Scheduler",
+            "to": "3.inputs.scheduler"
+          },
+          "seed": {
+            "to": "3.inputs.seed"
+          },
+          "steps": {
+            "maximum": 80,
+            "minimum": 1,
+            "to": "3.inputs.steps"
+          },
+          "unet_name": {
+            "title": "Diffusion model",
+            "to": "37.inputs.unet_name"
+          },
+          "vae_name": {
+            "title": "VAE",
+            "to": "39.inputs.vae_name"
+          }
+        },
+        "lora": {
+          "clip": null,
+          "families": [
+            "krea-2"
+          ],
+          "max": 4,
+          "model": [
+            "37",
             0
           ]
         },
@@ -2573,7 +3406,7 @@
     },
     {
       "description": "Animates a start image with the 14B high/low-noise experts at 480p, 16 fps.",
-      "family": "wan2.2-14b",
+      "family": "wan2.2",
       "id": "wan22-14b-i2v",
       "modality": "video",
       "name": "Wan 2.2 14B · Image to video",

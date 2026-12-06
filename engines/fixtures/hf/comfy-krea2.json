@@ -1,0 +1,53 @@
+{
+  "id": "Comfy-Org/Krea-2",
+  "gated": false,
+  "pipeline_tag": "text-to-image",
+  "library_name": "diffusion-single-file",
+  "tags": [
+    "diffusion-single-file",
+    "comfyui",
+    "text-to-image",
+    "base_model:krea/Krea-2-Raw",
+    "base_model:finetune:krea/Krea-2-Raw",
+    "license:other",
+    "region:us"
+  ],
+  "cardData": {
+    "license": "other",
+    "license_name": "krea-2-community-license",
+    "license_link": "https://huggingface.co/krea/Krea-2-Turbo/blob/main/LICENSE.pdf",
+    "base_model": ["krea/Krea-2-Raw", "krea/Krea-2-Turbo"],
+    "pipeline_tag": "text-to-image"
+  },
+  "siblings_total": 27,
+  "siblings": [
+    ".gitattributes",
+    "LICENSE.pdf",
+    "README.md",
+    "diffusion_models/krea2_raw_bf16.safetensors",
+    "diffusion_models/krea2_raw_fp8_scaled.safetensors",
+    "diffusion_models/krea2_raw_int8_convrot.safetensors",
+    "diffusion_models/krea2_turbo_bf16.safetensors",
+    "diffusion_models/krea2_turbo_fp8.safetensors",
+    "diffusion_models/krea2_turbo_fp8_scaled.safetensors",
+    "diffusion_models/krea2_turbo_int8_convrot.safetensors",
+    "diffusion_models/krea2_turbo_mxfp8.safetensors",
+    "diffusion_models/krea2_turbo_nvfp4.safetensors",
+    "loras/krea2_darkbrush.safetensors",
+    "loras/krea2_dotmatrix.safetensors",
+    "loras/krea2_kidsdrawing.safetensors",
+    "loras/krea2_neondrip.safetensors",
+    "loras/krea2_rainywindow.safetensors",
+    "loras/krea2_retroanime.safetensors",
+    "loras/krea2_softwatercolor.safetensors",
+    "loras/krea2_style_reference.safetensors",
+    "loras/krea2_sunsetblur.safetensors",
+    "loras/krea2_turbo_lora_rank_64_bf16.safetensors",
+    "loras/krea2_vintagetarot.safetensors",
+    "text_encoders/qwen3vl_4b_bf16.safetensors",
+    "text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+    "text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+    "vae/qwen_image_vae.safetensors"
+  ],
+  "config": {}
+}

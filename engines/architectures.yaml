@@ -1,0 +1,188 @@
+# Ecru's architecture vocabulary for LoRA training: the base family a trained LoRA gets (matched
+# against the catalogs and ComfyUI templates) and the signals that detect a base model. Key rules
+# follow ComfyUI's detect_unet_config (comfy/model_detection.py @ 738cdaa) on the key set with the
+# usual prefixes removed; `classes` are diffusers pipeline/transformer classes (model_index.json or
+# the Hub tag `diffusers:<Class>`); `names` match repo ids, file names and `base_model` entries
+# (lowercase, separators removed). Extend in <app data>/engines/architectures.yaml.
+architectures:
+  flux.1:
+    name: FLUX.1
+    base_family: flux.1
+    detect:
+      classes: [FluxPipeline, FluxTransformer2DModel]
+      keys:
+        - all: [double_blocks.0.img_attn.norm.key_norm.scale, img_in.weight]
+          none: [double_stream_modulation_img.lin.weight, distilled_guidance_layer.in_proj.weight]
+        - all: [double_blocks.0.img_attn.norm.key_norm.weight, img_in.weight]
+          none: [double_stream_modulation_img.lin.weight, distilled_guidance_layer.in_proj.weight]
+      names: [flux1, kreadev]
+      not_names: [krea2, flux2, chroma]
+  chroma:
+    name: Chroma
+    base_family: chroma
+    detect:
+      classes: [ChromaPipeline, ChromaTransformer2DModel]
+      keys:
+        - all:
+            [double_blocks.0.img_attn.norm.key_norm.scale, distilled_guidance_layer.in_proj.weight]
+      names: [chroma]
+  flux.2:
+    name: FLUX.2 dev
+    base_family: flux.2
+    detect:
+      classes: [Flux2Pipeline]
+      # Hidden size of FLUX.2 dev (6144) is an assumption; klein 4B is 3072 (fixture).
+      keys:
+        - all: [double_stream_modulation_img.lin.weight]
+          shape: [{ key: img_in.weight, dim: 0, min: 5000 }]
+      names: [flux2dev]
+      not_names: [klein]
+  flux.2-klein-4b:
+    name: FLUX.2 klein 4B
+    base_family: flux.2-klein-4b
+    detect:
+      classes: [Flux2KleinPipeline]
+      keys:
+        - all: [double_stream_modulation_img.lin.weight]
+          shape: [{ key: txt_in.weight, dim: 1, eq: 7680 }]
+      names: [klein4b, kleinbase4b]
+  flux.2-klein-9b:
+    name: FLUX.2 klein 9B
+    base_family: flux.2-klein-9b
+    detect:
+      classes: [Flux2KleinPipeline]
+      names: [klein9b, kleinbase9b]
+  krea-2:
+    name: Krea 2
+    base_family: krea-2
+    detect:
+      classes: [Krea2Pipeline]
+      keys:
+        - all: [txtfusion.projector.weight]
+      names: [krea2]
+    # Raw and Turbo have identical tensors; only the name tells them apart. Train on Raw.
+    variants: { turbo: turbo }
+  sdxl:
+    name: SDXL (incl. Pony, Illustrious)
+    base_family: sdxl
+    detect:
+      classes: [StableDiffusionXLPipeline]
+      keys:
+        - all: [input_blocks.0.0.weight, label_emb.0.0.weight]
+          shape: [{ key: label_emb.0.0.weight, dim: 1, eq: 2816 }]
+      names: [sdxl, ponydiffusion, ponyxl, illustrious, noobai]
+  sd1.5:
+    name: Stable Diffusion 1.5
+    base_family: sd1.5
+    detect:
+      classes: [StableDiffusionPipeline]
+      keys:
+        - all: [input_blocks.0.0.weight]
+          none: [label_emb.0.0.weight]
+      names: [stablediffusionv15, sd15, v15pruned]
+  sd3.5:
+    name: Stable Diffusion 3.5
+    base_family: sd3.5
+    detect:
+      classes: [StableDiffusion3Pipeline]
+      keys:
+        - all: [joint_blocks.0.context_block.attn.qkv.weight]
+      names: [stablediffusion35, sd35]
+  qwen-image:
+    name: Qwen-Image
+    base_family: qwen-image
+    detect:
+      classes: [QwenImagePipeline, QwenImageTransformer2DModel]
+      keys:
+        - all: [txt_norm.weight, img_in.weight]
+      names: [qwenimage]
+  z-image:
+    name: Z-Image
+    base_family: z-image
+    detect:
+      classes: [ZImagePipeline, ZImageTransformer2DModel]
+      keys:
+        - all: [cap_embedder.1.weight, noise_refiner.0.attention.k_norm.weight, cap_pad_token]
+          shape: [{ key: cap_embedder.1.weight, dim: 0, eq: 3840 }]
+      names: [zimage]
+    variants: { turbo: turbo }
+  lumina2:
+    name: Lumina Image 2.0
+    base_family: lumina2
+    detect:
+      classes: [Lumina2Pipeline]
+      keys:
+        - all: [cap_embedder.1.weight, noise_refiner.0.attention.k_norm.weight]
+          shape: [{ key: cap_embedder.1.weight, dim: 0, eq: 2304 }]
+      names: [lumina]
+  # Wan: 14B text-to-video of 2.1 and 2.2 have the same tensors (in-channels 16); names decide.
+  wan2.2:
+    name: Wan 2.2 14B (text to video)
+    base_family: wan2.2
+    detect:
+      classes: [WanPipeline]
+      keys:
+        - all: [head.modulation, patch_embedding.weight]
+          shape:
+            [
+              { key: patch_embedding.weight, dim: 0, eq: 5120 },
+              { key: patch_embedding.weight, dim: 1, eq: 16 },
+            ]
+      names: [wan22, wan2214b, a14b]
+      not_names: [5b, i2v]
+  wan2.2-i2v:
+    name: Wan 2.2 14B (image to video)
+    base_family: wan2.2
+    detect:
+      keys:
+        - all: [head.modulation, patch_embedding.weight]
+          shape:
+            [
+              { key: patch_embedding.weight, dim: 0, eq: 5120 },
+              { key: patch_embedding.weight, dim: 1, eq: 36 },
+            ]
+      names: [wan22i2v]
+  wan2.2-5b:
+    name: Wan 2.2 TI2V 5B
+    base_family: wan2.2-5b
+    detect:
+      classes: [WanPipeline]
+      keys:
+        - all: [head.modulation, patch_embedding.weight]
+          shape: [{ key: patch_embedding.weight, dim: 1, eq: 48 }]
+      names: [ti2v5b, wan225b]
+  wan2.1:
+    name: Wan 2.1 (text to video)
+    base_family: wan2.1
+    detect:
+      classes: [WanPipeline]
+      keys:
+        - all: [head.modulation, patch_embedding.weight]
+          shape: [{ key: patch_embedding.weight, dim: 1, eq: 16 }]
+      names: [wan21]
+      not_names: [i2v]
+  hunyuan-video:
+    name: HunyuanVideo
+    base_family: hunyuan-video
+    detect:
+      classes: [HunyuanVideoPipeline]
+      keys:
+        - all: [txt_in.individual_token_refiner.blocks.0.norm1.weight]
+      names: [hunyuanvideo]
+      not_names: [hunyuanvideo15]
+  hidream:
+    name: HiDream I1
+    base_family: hidream
+    detect:
+      classes: [HiDreamImagePipeline]
+      keys:
+        - all: [caption_projection.0.linear.weight]
+      names: [hidream]
+  ltx-2:
+    name: LTX-2
+    base_family: ltx-2
+    detect:
+      classes: [LTX2Pipeline]
+      keys:
+        - all: [adaln_single.emb.timestep_embedder.linear_1.bias, audio_adaln_single.linear.weight]
+      names: [ltx2]

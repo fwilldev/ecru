@@ -1,0 +1,73 @@
+# Suggested base models in the LoRA wizard: pre-filled entries, no code. The user's own entries
+# (any Hugging Face repo / file, URL or local file, architecture detected) sit next to them.
+# Licenses and gating from the Hugging Face API (2026-12-06); docs/training.md.
+base_models:
+  - id: sdxl-base
+    name: SDXL 1.0 base
+    source: { kind: hf_repo, repo: stabilityai/stable-diffusion-xl-base-1.0 }
+    arch: sdxl
+    license: openrail++
+  - id: flux1-dev
+    name: FLUX.1 dev
+    source: { kind: hf_repo, repo: black-forest-labs/FLUX.1-dev }
+    arch: flux.1
+    gated: true
+    license: flux-1-dev-non-commercial-license
+  - id: flux1-krea-dev
+    name: FLUX.1 Krea dev
+    source: { kind: hf_repo, repo: black-forest-labs/FLUX.1-Krea-dev }
+    arch: flux.1
+    gated: true
+    license: flux-1-dev-non-commercial-license
+  - id: krea2-raw
+    name: Krea 2 Raw
+    source: { kind: hf_repo, repo: krea/Krea-2-Raw }
+    arch: krea-2
+    gated: true
+    license: krea-2-community-license (commercial use under 1 M USD yearly revenue)
+  - id: krea2-raw-file
+    name: Krea 2 Raw (Comfy-Org file, not gated)
+    source:
+      { kind: hf_file, repo: Comfy-Org/Krea-2, file: diffusion_models/krea2_raw_bf16.safetensors }
+    arch: krea-2
+    license: krea-2-community-license (commercial use under 1 M USD yearly revenue)
+  - id: zimage-turbo
+    name: Z-Image Turbo
+    source: { kind: hf_repo, repo: Tongyi-MAI/Z-Image-Turbo }
+    arch: z-image
+    variant: turbo
+    license: apache-2.0
+  - id: zimage-base
+    name: Z-Image
+    source: { kind: hf_repo, repo: Tongyi-MAI/Z-Image }
+    arch: z-image
+  - id: chroma1-base
+    name: Chroma1 Base
+    source: { kind: hf_repo, repo: lodestones/Chroma1-Base }
+    arch: chroma
+    license: apache-2.0
+  - id: qwen-image-2512
+    name: Qwen-Image 2512
+    source: { kind: hf_repo, repo: Qwen/Qwen-Image-2512 }
+    arch: qwen-image
+    license: apache-2.0
+  - id: flux2-klein-4b
+    name: FLUX.2 klein base 4B
+    source: { kind: hf_repo, repo: black-forest-labs/FLUX.2-klein-base-4B }
+    arch: flux.2-klein-4b
+    license: apache-2.0
+  - id: wan22-t2v
+    name: Wan 2.2 14B T2V (diffusers)
+    source: { kind: hf_repo, repo: ai-toolkit/Wan2.2-T2V-A14B-Diffusers-bf16 }
+    arch: wan2.2
+    license: apache-2.0
+  - id: wan22-t2v-low-file
+    name: Wan 2.2 14B T2V low-noise (Comfy-Org file)
+    source:
+      {
+        kind: hf_file,
+        repo: Comfy-Org/Wan-2.2,
+        file: split_files/diffusion_models/wan2.2_t2v_low_noise_14B_fp16.safetensors,
+      }
+    arch: wan2.2
+    license: apache-2.0

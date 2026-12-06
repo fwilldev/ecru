@@ -14,7 +14,7 @@ export interface ProgressInfo {
   /** 0 = running now, n = position n in the queue. */
   queue?: number | null;
   /** Rented GPU runs: what the pod does before the trainer reports steps. */
-  phase?: "pod" | "boot" | "upload" | "start" | null;
+  phase?: "pod" | "boot" | "upload" | "start" | "fetch" | null;
 }
 
 export interface ProgressView {

@@ -1,0 +1,52 @@
+{
+  "id": "lodestones/Chroma1-HD",
+  "gated": false,
+  "pipeline_tag": "text-to-image",
+  "library_name": "diffusers",
+  "tags": [
+    "diffusers",
+    "safetensors",
+    "text-to-image",
+    "license:apache-2.0",
+    "diffusers:ChromaPipeline",
+    "deploy:azure",
+    "region:us"
+  ],
+  "cardData": {
+    "license": "apache-2.0",
+    "pipeline_tag": "text-to-image"
+  },
+  "siblings_total": 23,
+  "siblings": [
+    ".gitattributes",
+    "Chroma1-HD.safetensors",
+    "ComfyUI_Chroma1-HD_T2I-overview.png",
+    "ComfyUI_Chroma1-HD_T2I-sample.png",
+    "ComfyUI_Chroma1-HD_T2I-workflow.json",
+    "README.md",
+    "images/FictionalChromaBanner_1.png",
+    "model_index.json",
+    "scheduler/scheduler_config.json",
+    "text_encoder/config.json",
+    "text_encoder/model-00001-of-00002.safetensors",
+    "text_encoder/model-00002-of-00002.safetensors",
+    "text_encoder/model.safetensors.index.json",
+    "tokenizer/added_tokens.json",
+    "tokenizer/special_tokens_map.json",
+    "tokenizer/spiece.model",
+    "tokenizer/tokenizer_config.json",
+    "transformer/config.json",
+    "transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+    "transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+    "transformer/diffusion_pytorch_model.safetensors.index.json",
+    "vae/config.json",
+    "vae/diffusion_pytorch_model.safetensors"
+  ],
+  "config": {
+    "diffusers": {
+      "_class_name": "ChromaPipeline"
+    }
+  },
+  "model_index_class": "ChromaPipeline",
+  "transformer_class": "ChromaTransformer2DModel"
+}

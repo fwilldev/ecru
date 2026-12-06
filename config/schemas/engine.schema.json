@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ecru training engine: engines/<id>/engine.yaml",
+  "description": "A LoRA trainer program and the architectures it trains. Bundled in engines/, extendable in <app data>/engines/<id>/: a file with only `architectures` adds to the bundled engine of the same id. Packages run the engines they list in training.yaml `engines` (a pod package through `pod`, a local tool package through `local`). Templates live next to this file; YAML templates get the architecture's `set` merged in, `.sh` templates plain `{{name}}` replacement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "architectures"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "docs": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "template": {
+      "description": "Default config/CLI template of every architecture.",
+      "type": "string"
+    },
+    "output": {
+      "description": "The trained file; `{{output_dir}}` and `{{name}}` are filled.",
+      "type": "string"
+    },
+    "images": {
+      "description": "Image formats the trainer reads; others are converted to PNG.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "defaults": {
+      "description": "Placeholder values every architecture starts from (rank, lr, …).",
+      "type": "object"
+    },
+    "pod": {
+      "description": "How it runs in a rented pod: container image, working folder, command (`{config}` = the rendered template; default: the image's python with run.py), progress filter.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["image", "workdir", "disk_gb"],
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workdir": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "disk_gb": {
+          "type": "integer",
+          "minimum": 10
+        },
+        "command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "progress_match": {
+          "description": "Only progress-bar lines containing this text are training steps.",
+          "type": "string"
+        }
+      }
+    },
+    "local": {
+      "description": "How it runs on this computer through a local tool package (bundled packages only).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["args", "progress"],
+      "properties": {
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "progress": {
+          "enum": ["tqdm"]
+        },
+        "progress_match": {
+          "type": "string"
+        }
+      }
+    },
+    "architectures": {
+      "description": "Engine architecture key (the engine's own name) → settings. `arch` is Ecru's architecture id from engines/architectures.yaml.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["arch", "steps", "vram_gb"],
+        "properties": {
+          "arch": {
+            "type": "string"
+          },
+          "variant": {
+            "description": "Picked for base models detected with this variant (e.g. turbo).",
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "set": {
+            "type": "object"
+          },
+          "vars": {
+            "type": "object"
+          },
+          "sources": {
+            "description": "Base model forms: `hf_repo` (diffusers repo id, the trainer downloads it), `file` (one checkpoint/DiT file, Ecru fetches it first).",
+            "type": "array",
+            "items": {
+              "enum": ["hf_repo", "file"]
+            }
+          },
+          "companions": {
+            "description": "Further files fetched before the run (VAE, text encoders), each a placeholder.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["var", "repo", "file"],
+              "properties": {
+                "var": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "repo": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "string"
+                },
+                "bytes": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "steps": {
+            "type": "object",
+            "required": ["default"],
+            "properties": {
+              "default": {
+                "type": "integer"
+              },
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              }
+            }
+          },
+          "min_images": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "vram_gb": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "vram_note": {
+            "type": "string"
+          },
+          "dataset_note": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "output": {
+            "type": "string"
+          },
+          "pod": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "seconds_per_step": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "overhead_min": {
+                "type": "number",
+                "minimum": 0
+              },
+              "disk_gb": {
+                "type": "integer",
+                "minimum": 10
+              }
+            }
+          },
+          "repo_file": {
+            "description": "For a base model given as a Hugging Face repo: the single file of that repo this architecture trains on (e.g. raw.safetensors).",
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

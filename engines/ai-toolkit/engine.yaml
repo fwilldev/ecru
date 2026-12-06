@@ -1,0 +1,261 @@
+# yaml-language-server: $schema=../../config/schemas/engine.schema.json
+# ostris/ai-toolkit (MIT) as a training engine. Architectures are ai-toolkit's own `model.arch`
+# values (main @ e811eda, 2026-12-01: extensions_built_in/diffusion_models/, ui.tsx defaults,
+# config/examples); `set` is merged into config.yaml (objects by key, lists of objects by index).
+# VRAM: ai-toolkit states none except example config names (`*_24gb`, HiDream "~35.2GB"); the
+# figures here follow those names, the rest is marked as estimate. Facts: docs/training.md.
+id: ai-toolkit
+name: ai-toolkit
+docs: https://github.com/ostris/ai-toolkit
+template: config.yaml
+output: "{{output_dir}}/{{name}}/{{name}}.safetensors"
+images: [png, jpg, jpeg]
+defaults: { rank: 16, lr: 0.0001 }
+pod:
+  image: ostris/aitoolkit:latest
+  workdir: /app/ai-toolkit
+  disk_gb: 80
+local:
+  args: [run.py, "{{config}}"]
+  progress: tqdm
+architectures:
+  flux:
+    arch: flux.1
+    sources: [hf_repo]
+    steps: { default: 1500, min: 250, max: 6000 }
+    vram_gb: 24
+    pod: { seconds_per_step: 3, overhead_min: 25 }
+    set:
+      config:
+        process:
+          - model: { arch: flux, quantize: true, quantize_te: true }
+  sdxl:
+    arch: sdxl
+    # A diffusers repo or one checkpoint file (Pony, Illustrious, …): ai-toolkit loads a local file
+    # with from_single_file (stable_diffusion_model.py).
+    sources: [hf_repo, file]
+    steps: { default: 2000, min: 250, max: 8000 }
+    vram_gb: 12
+    vram_note: community figure (ai-toolkit has no SDXL example config)
+    pod: { seconds_per_step: 0.7, overhead_min: 15 }
+    set:
+      config:
+        process:
+          - datasets: [{ resolution: [1024] }]
+            train: { noise_scheduler: ddpm }
+            model: { arch: sdxl, quantize: false }
+  sd1:
+    arch: sd1.5
+    sources: [hf_repo, file]
+    steps: { default: 2000, min: 250, max: 8000 }
+    vram_gb: 8
+    vram_note: estimate
+    pod: { seconds_per_step: 0.4, overhead_min: 10 }
+    set:
+      config:
+        process:
+          - datasets: [{ resolution: [512, 768] }]
+            train: { noise_scheduler: ddpm }
+            model: { arch: sd1, quantize: false }
+  chroma:
+    arch: chroma
+    sources: [hf_repo]
+    steps: { default: 1500, min: 250, max: 6000 }
+    vram_gb: 24
+    pod: { seconds_per_step: 3, overhead_min: 25 }
+    set:
+      config:
+        process:
+          - model: { arch: chroma, quantize: true }
+  krea2:
+    arch: krea-2
+    sources: [hf_repo]
+    steps: { default: 1500, min: 250, max: 6000 }
+    vram_gb: 24
+    vram_note: estimate (ai-toolkit's UI defaults Krea 2 to quantize + low_vram; no example config)
+    pod: { seconds_per_step: 3, overhead_min: 25 }
+    set:
+      config:
+        process:
+          - train: { timestep_type: linear }
+            model: { arch: krea2, quantize: true, quantize_te: true, low_vram: true }
+  zimage:
+    arch: z-image
+    sources: [hf_repo]
+    steps: { default: 1500, min: 250, max: 6000 }
+    vram_gb: 16
+    vram_note: community figure
+    pod: { seconds_per_step: 1.5, overhead_min: 20 }
+    set:
+      config:
+        process:
+          - model:
+              { arch: zimage, quantize: true, quantize_te: true, qtype: qfloat8, low_vram: true }
+  zimage_turbo:
+    arch: z-image
+    variant: turbo
+    sources: [hf_repo]
+    steps: { default: 1500, min: 250, max: 6000 }
+    vram_gb: 16
+    vram_note: community figure
+    pod: { seconds_per_step: 1.5, overhead_min: 20 }
+    set:
+      config:
+        process:
+          - model:
+              arch: zimage:turbo
+              assistant_lora_path: ostris/zimage_turbo_training_adapter/zimage_turbo_training_adapter_v2.safetensors
+              quantize: true
+              quantize_te: true
+              qtype: qfloat8
+              low_vram: true
+  qwen_image:
+    arch: qwen-image
+    sources: [hf_repo]
+    steps: { default: 1500, min: 250, max: 6000 }
+    # train_lora_qwen_image_24gb.yaml: "3bit is required for 24GB" plus cached text embeddings.
+    vram_gb: 24
+    pod: { seconds_per_step: 5, overhead_min: 30 }
+    set:
+      config:
+        process:
+          - train: { cache_text_embeddings: true, timestep_type: weighted }
+            model:
+              arch: qwen_image
+              quantize: true
+              quantize_te: true
+              qtype: uint3|ostris/accuracy_recovery_adapters/qwen_image_torchao_uint3.safetensors
+              low_vram: true
+  wan22_14b:
+    arch: wan2.2
+    sources: [hf_repo]
+    steps: { default: 2000, min: 250, max: 6000 }
+    # train_lora_wan22_14b_24gb.yaml: 4-bit with the accuracy recovery adapter, num_frames 1.
+    vram_gb: 24
+    dataset_note: Trains on still images (one frame each), as ai-toolkit's own Wan 2.2 example does; the LoRA works for text and image to video.
+    pod: { seconds_per_step: 6, overhead_min: 35 }
+    set:
+      config:
+        process:
+          - datasets: [{ num_frames: 1 }]
+            train: { timestep_type: linear, unload_text_encoder: true }
+            model:
+              arch: wan22_14b
+              quantize: true
+              quantize_te: true
+              qtype: uint4|ostris/accuracy_recovery_adapters/wan22_14b_t2i_torchao_uint4.safetensors
+              low_vram: true
+              model_kwargs: { train_high_noise: true, train_low_noise: true }
+  wan22_5b:
+    arch: wan2.2-5b
+    sources: [hf_repo]
+    steps: { default: 2000, min: 250, max: 6000 }
+    vram_gb: 24
+    vram_note: estimate (ai-toolkit's UI defaults Wan 2.2 5B to quantize + low_vram)
+    dataset_note: Trains on still images (one frame each); add short clips later for motion.
+    pod: { seconds_per_step: 3, overhead_min: 25 }
+    set:
+      config:
+        process:
+          - datasets: [{ num_frames: 1 }]
+            model: { arch: wan22_5b, quantize: true, quantize_te: true, low_vram: true }
+  wan21_14b:
+    arch: wan2.1
+    sources: [hf_repo]
+    steps: { default: 2000, min: 250, max: 6000 }
+    vram_gb: 24
+    dataset_note: Trains on still images (one frame each).
+    pod: { seconds_per_step: 6, overhead_min: 35 }
+    set:
+      config:
+        process:
+          - datasets: [{ num_frames: 1, resolution: [632] }]
+            model: { arch: wan21:14b, quantize: true, quantize_te: true, low_vram: true }
+  sd3:
+    arch: sd3.5
+    sources: [hf_repo]
+    steps: { default: 1500, min: 250, max: 6000 }
+    vram_gb: 24
+    pod: { seconds_per_step: 2, overhead_min: 20 }
+    set:
+      config:
+        process:
+          - datasets: [{ resolution: [1024] }]
+            train: { timestep_type: linear }
+            model: { arch: sd3, quantize: true }
+  hidream:
+    arch: hidream
+    sources: [hf_repo]
+    steps: { default: 1500, min: 250, max: 6000 }
+    # train_lora_hidream_48.yaml: "~35.2GB", "not possible on a single 24GB card yet".
+    vram_gb: 48
+    pod: { seconds_per_step: 4, overhead_min: 40 }
+    set:
+      config:
+        process:
+          - train: { timestep_type: shift }
+            model: { arch: hidream, quantize: true, quantize_te: true }
+  flux2_klein_4b:
+    arch: flux.2-klein-4b
+    sources: [hf_repo]
+    steps: { default: 1500, min: 250, max: 6000 }
+    vram_gb: 16
+    vram_note: estimate (4B model, quantized)
+    pod: { seconds_per_step: 1.5, overhead_min: 20 }
+    set:
+      config:
+        process:
+          - model:
+              arch: flux2_klein_4b
+              quantize: true
+              quantize_te: true
+              qtype: qfloat8
+              low_vram: true
+              model_kwargs: { match_target_res: false }
+  flux2_klein_9b:
+    arch: flux.2-klein-9b
+    sources: [hf_repo]
+    steps: { default: 1500, min: 250, max: 6000 }
+    vram_gb: 24
+    vram_note: estimate
+    pod: { seconds_per_step: 2.5, overhead_min: 25 }
+    set:
+      config:
+        process:
+          - model:
+              arch: flux2_klein_9b
+              quantize: true
+              quantize_te: true
+              qtype: qfloat8
+              low_vram: true
+              model_kwargs: { match_target_res: false }
+  flux2:
+    arch: flux.2
+    sources: [hf_repo]
+    steps: { default: 1500, min: 250, max: 6000 }
+    vram_gb: 48
+    vram_note: estimate (32B model, 8-bit)
+    pod: { seconds_per_step: 6, overhead_min: 45 }
+    set:
+      config:
+        process:
+          - model:
+              arch: flux2
+              quantize: true
+              quantize_te: true
+              qtype: qfloat8
+              low_vram: true
+              model_kwargs: { match_target_res: false }
+  ltx2:
+    arch: ltx-2
+    sources: [hf_repo]
+    steps: { default: 2000, min: 250, max: 6000 }
+    vram_gb: 48
+    vram_note: estimate (22B LTX-2.3, quantized)
+    dataset_note: Trains on still images (one frame each); video clips are not sent yet.
+    pod: { seconds_per_step: 5, overhead_min: 40 }
+    set:
+      config:
+        process:
+          - datasets: [{ num_frames: 1 }]
+            model: { arch: ltx2.3, quantize: true, quantize_te: true, low_vram: true }

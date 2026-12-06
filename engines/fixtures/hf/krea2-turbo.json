@@ -1,0 +1,72 @@
+{
+  "id": "krea/Krea-2-Turbo",
+  "gated": "auto",
+  "pipeline_tag": "text-to-image",
+  "library_name": "diffusers",
+  "tags": [
+    "diffusers",
+    "safetensors",
+    "text-to-image",
+    "en",
+    "base_model:krea/Krea-2-Raw",
+    "base_model:finetune:krea/Krea-2-Raw",
+    "license:other",
+    "diffusers:Krea2Pipeline",
+    "region:us"
+  ],
+  "cardData": {
+    "license": "other",
+    "license_name": "krea-2-community-license",
+    "license_link": "https://cdn.jsdelivr.net/gh/krea-ai/krea-2@db3984fbc6e13b34c0064990fc2d95ac64d00058/assets/hf_samples/LICENSE.pdf",
+    "base_model": ["krea/Krea-2-Raw"],
+    "pipeline_tag": "text-to-image"
+  },
+  "siblings_total": 55,
+  "siblings": [
+    ".gitattributes",
+    "LICENSE.pdf",
+    "README.md",
+    "images/00.jpg",
+    "images/01.jpg",
+    "images/02.jpg",
+    "images/03.jpg",
+    "images/04.jpg",
+    "images/05.jpg",
+    "images/06.jpg",
+    "images/07.jpg",
+    "images/08.jpg",
+    "images/09.jpg",
+    "images/10.jpg",
+    "images/11.jpg",
+    "images/12.jpg",
+    "images/13.jpg",
+    "images/14.jpg",
+    "images/15.jpg",
+    "images/16.jpg",
+    "images/17.jpg",
+    "images/18.jpg",
+    "images/19.jpg",
+    "images/20.jpg",
+    "images/21.jpg",
+    "images/22.jpg",
+    "images/23.jpg",
+    "images/24.jpg",
+    "images/25.jpg",
+    "images/26.jpg",
+    "images/27.jpg",
+    "images/28.jpg",
+    "images/29.jpg",
+    "images/30.jpg",
+    "images/31.jpg",
+    "images/32.jpg",
+    "images/33.jpg",
+    "images/34.jpg",
+    "images/35.jpg",
+    "images/header.jpg"
+  ],
+  "config": {
+    "diffusers": {
+      "_class_name": "Krea2Pipeline"
+    }
+  }
+}

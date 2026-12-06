@@ -4488,7 +4488,7 @@
       "field": "loras",
       "max": 3,
       "baseFamilies": [
-        "krea/2-turbo"
+        "krea-2"
       ],
       "scale": {
         "min": 0,

@@ -1996,7 +1996,7 @@ async fn comfyui_templates_run_through_the_real_router() {
         .iter()
         .map(|t| crate::comfyui::entry(t, &info))
         .collect();
-    assert_eq!(entries.len(), 11);
+    assert_eq!(entries.len(), 13);
     assert!(
         entries
             .iter()
@@ -2371,7 +2371,20 @@ async fn local_training_runs_against_the_mock_ai_toolkit() {
             .into())
     });
     let pkg = reg.get("local-ai-toolkit").unwrap().clone();
-    let spec = pkg.training.as_ref().unwrap()["trainers"][0].clone();
+    // The engine's FLUX.1 trainer fed with the FLUX.1 dev starter (a repo id ai-toolkit downloads).
+    let engines =
+        crate::engines::Engines::load(&repo_providers().join("../engines"), Path::new("/none"));
+    let spec = engines
+        .trainers(pkg.training.as_ref().unwrap(), false)
+        .into_iter()
+        .find(|t| t["id"] == "ai-toolkit:flux")
+        .unwrap();
+    let base = engines
+        .starter_models()
+        .into_iter()
+        .find(|m| m.id == "flux1-dev")
+        .unwrap();
+    crate::training::base_fits(&spec, &base, false).unwrap();
     let mut conn = crate::db::open(&tmp.path().join("app.db")).unwrap();
     let character =
         crate::db::save_character(&mut conn, None, "Mara", "Mara", "adult woman", &[]).unwrap();
@@ -2404,12 +2417,12 @@ async fn local_training_runs_against_the_mock_ai_toolkit() {
             id: uuid::Uuid::new_v4().to_string(),
             character_id: Some(character.clone()),
             provider: "local-ai-toolkit".into(),
-            trainer: "ai-toolkit/flux-dev".into(),
+            trainer: "ai-toolkit:flux".into(),
             name: "Mara LoRA".into(),
             trigger_word: trigger.into(),
             base_family: "flux.1".into(),
             state: State::Uploading.as_str().into(),
-            request: serde_json::json!({ "steps": 1500 }),
+            request: serde_json::json!({ "steps": 1500, "baseModel": base }),
             estimate_usd: Some(0.0),
             error: None,
             lora_id: None,
@@ -2448,9 +2461,18 @@ async fn local_training_runs_against_the_mock_ai_toolkit() {
         .map(|e| e.1.clone())
         .unwrap();
     assert_eq!(last_progress["total"], 20, "{last_progress}");
-    let config =
-        std::fs::read_to_string(tmp.path().join("training").join(&ok).join("config.yaml")).unwrap();
-    assert!(config.contains("steps: 1500") && config.contains("trigger_word: 'mara_ecru'"));
+    let config: Value = serde_yaml_ng::from_str(
+        &std::fs::read_to_string(tmp.path().join("training").join(&ok).join("config.yaml"))
+            .unwrap(),
+    )
+    .unwrap();
+    let p = &config["config"]["process"][0];
+    assert_eq!(
+        (p["train"]["steps"].clone(), p["trigger_word"].clone()),
+        (serde_json::json!(1500), serde_json::json!("mara_ecru"))
+    );
+    assert_eq!(p["model"]["name_or_path"], "black-forest-labs/FLUX.1-dev");
+    assert_eq!(p["model"]["arch"], "flux");
     let lora = crate::db::lora(&db.lock().unwrap(), done.lora_id.as_deref().unwrap())
         .unwrap()
         .unwrap();
@@ -2533,6 +2555,31 @@ async fn start_mock_runpod(extra: &[&str]) -> RunpodMock {
     panic!("mock RunPod did not start");
 }
 
+fn bundled_engines() -> crate::engines::Engines {
+    crate::engines::Engines::load(&repo_providers().join("../engines"), Path::new("/none"))
+}
+
+/// A pod trainer the package gets from the bundled engines.
+fn pod_trainer(pkg: &crate::providers::Package, id: &str) -> Value {
+    bundled_engines()
+        .trainers(pkg.training.as_ref().unwrap(), true)
+        .into_iter()
+        .find(|t| t["id"] == id)
+        .map(|mut t| {
+            t["poll_secs"] = serde_json::json!(1);
+            t
+        })
+        .unwrap_or_else(|| panic!("no trainer {id}"))
+}
+
+fn starter(id: &str) -> crate::engines::BaseModel {
+    bundled_engines()
+        .starter_models()
+        .into_iter()
+        .find(|m| m.id == id)
+        .unwrap()
+}
+
 /// The bundled runpod package pointed at the mock (same pod_api shape, local URLs).
 fn runpod_package() -> crate::providers::Package {
     let bin = router_binary();
@@ -2549,11 +2596,7 @@ fn runpod_package() -> crate::providers::Package {
             "https://{{pod_id}}-8000.proxy.runpod.net",
             &format!("http://{host}/proxy/{{{{pod_id}}}}"),
         );
-    let mut t: Value = serde_json::from_str(&text).unwrap();
-    for tr in t["trainers"].as_array_mut().unwrap() {
-        tr["poll_secs"] = serde_json::json!(1);
-    }
-    pkg.training = Some(t);
+    pkg.training = Some(serde_json::from_str(&text).unwrap());
     pkg
 }
 
@@ -2578,13 +2621,9 @@ async fn runpod_training_runs_against_the_mock() {
     let _mock = start_mock_runpod(&["--orphan"]).await;
     let tmp = tempfile::tempdir().unwrap();
     let pkg = runpod_package();
-    let spec = pkg.training.as_ref().unwrap()["trainers"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|t| t["id"] == "runpod/sdxl")
-        .unwrap()
-        .clone();
+    let spec = pod_trainer(&pkg, "ai-toolkit:sdxl");
+    let sdxl_base = starter("sdxl-base");
+    crate::training::base_fits(&spec, &sdxl_base, true).unwrap();
     let api = pkg.training.as_ref().unwrap()["pod_api"].clone();
 
     let mut conn = crate::db::open(&tmp.path().join("app.db")).unwrap();
@@ -2626,7 +2665,7 @@ async fn runpod_training_runs_against_the_mock() {
             id: uuid::Uuid::new_v4().to_string(),
             character_id: Some(character.clone()),
             provider: "runpod".into(),
-            trainer: "runpod/sdxl".into(),
+            trainer: "ai-toolkit:sdxl".into(),
             name: "Mara LoRA".into(),
             trigger_word: trigger.into(),
             base_family: "sdxl".into(),
@@ -2635,7 +2674,8 @@ async fn runpod_training_runs_against_the_mock() {
                 "steps": 500,
                 "pod": { "gpu": "NVIDIA GeForce RTX 4090", "cloud": "COMMUNITY", "maxUsd": max_usd },
                 "usdPerHr": per_hr,
-                "maxUsd": max_usd
+                "maxUsd": max_usd,
+                "baseModel": sdxl_base
             }),
             estimate_usd: Some(0.1),
             error: None,
@@ -2856,6 +2896,127 @@ async fn runpod_training_runs_against_the_mock() {
     assert!(e.contains("start again"), "{e}");
     assert_eq!(get(&lost).request["podTerminated"], true);
 
+    // musubi-tuner with a base model the user added: a Comfy-Org Krea 2 file, its architecture
+    // detected from the file's real header (fixture), fetched by the agent with the VAE and text
+    // encoder, trained by the musubi script (stand-in tools), the LoRA tagged krea-2.
+    let engines = bundled_engines();
+    let header: Value = serde_json::from_str(
+        &std::fs::read_to_string(repo_providers().join("../engines/fixtures/headers/krea2.json"))
+            .unwrap(),
+    )
+    .unwrap();
+    let ev = crate::engines::Evidence {
+        names: vec!["krea2_raw_bf16.safetensors".into()],
+        keys: header["keys"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(k, t)| {
+                (
+                    k.clone(),
+                    t[1].as_array()
+                        .unwrap()
+                        .iter()
+                        .filter_map(Value::as_u64)
+                        .collect(),
+                )
+            })
+            .collect(),
+        ..Default::default()
+    };
+    let found = crate::engines::detect(&engines.archs, &ev);
+    assert_eq!(found[0].arch, "krea-2");
+    let krea_base: crate::engines::BaseModel = serde_json::from_value(serde_json::json!({
+        "id": "user-krea", "name": "My Krea 2 Raw", "arch": found[0].arch,
+        "baseFamily": found[0].base_family,
+        "source": crate::engines::parse_source(
+            "https://huggingface.co/Comfy-Org/Krea-2/blob/main/diffusion_models/krea2_raw_bf16.safetensors"
+        ).unwrap()
+    }))
+    .unwrap();
+    let krea = pod_trainer(&pkg, "musubi-tuner:krea2");
+    crate::training::base_fits(&krea, &krea_base, true).unwrap();
+    assert!(
+        crate::training::base_fits(&krea, &sdxl_base, true)
+            .unwrap_err()
+            .contains("sdxl"),
+        "an SDXL base never feeds the Krea 2 trainer"
+    );
+    let mk = crate::db::Training {
+        id: uuid::Uuid::new_v4().to_string(),
+        character_id: Some(character.clone()),
+        provider: "runpod".into(),
+        trainer: "musubi-tuner:krea2".into(),
+        name: "Mara Krea".into(),
+        trigger_word: "slow".into(),
+        base_family: "krea-2".into(),
+        state: State::Uploading.as_str().into(),
+        request: serde_json::json!({
+            "steps": 500,
+            "pod": { "gpu": "NVIDIA L40S", "cloud": "COMMUNITY", "maxUsd": 3.0 },
+            "usdPerHr": 0.79,
+            "maxUsd": 3.0,
+            "baseModel": krea_base
+        }),
+        estimate_usd: Some(1.0),
+        error: None,
+        lora_id: None,
+        created_at: String::new(),
+        updated_at: String::new(),
+    };
+    crate::db::save_training(&db.lock().unwrap(), &mk).unwrap();
+    events.lock().unwrap().clear();
+    crate::trainer_pod::run(
+        &cx,
+        &pkg,
+        &krea,
+        RUNPOD_KEY,
+        &mk.id,
+        Some(items()),
+        &secrets,
+    )
+    .await
+    .unwrap();
+    let k = get(&mk.id);
+    assert_eq!(k.state, "succeeded", "{k:?}");
+    assert_eq!(k.request["podTerminated"], true);
+    let lora = crate::db::lora(&db.lock().unwrap(), k.lora_id.as_deref().unwrap())
+        .unwrap()
+        .unwrap();
+    assert_eq!(lora.base_family, "krea-2");
+    let st = mock_runpod_state().await;
+    let created = st["created"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == k.request["podId"])
+        .unwrap()
+        .clone();
+    assert!(created["args"].as_str().unwrap().contains("base64 -d"));
+    let fetched: Vec<&str> = created["fetch"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(
+        fetched,
+        [
+            "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/diffusion_models/krea2_raw_bf16.safetensors",
+            "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/vae/qwen_image_vae.safetensors",
+            "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_bf16.safetensors"
+        ]
+    );
+    {
+        let all = events.lock().unwrap().join("\n");
+        assert!(all.contains("\"fetch\""), "the download phase shows");
+        assert!(
+            all.contains("\"step\":"),
+            "musubi's steps bar is read, its caching bars are not"
+        );
+        assert!(!all.contains(RUNPOD_KEY));
+    }
+
     // Nothing of Ecru's is left running on the mock.
     let (_, text) = catalog::fetch(
         &no_redirect,
@@ -2892,8 +3053,7 @@ async fn real_runpod_sdxl_training() {
     let check = router_spec_check(&bin);
     let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
     let pkg = reg.get("runpod").unwrap().clone();
-    let spec = pkg.training.as_ref().unwrap()["trainers"][0].clone();
-    assert_eq!(spec["id"], "runpod/sdxl");
+    let spec = pod_trainer(&pkg, "ai-toolkit:sdxl");
     let tmp = tempfile::tempdir().unwrap();
     let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
     let http = reqwest::Client::new();
@@ -2928,7 +3088,7 @@ async fn real_runpod_sdxl_training() {
         id: id.clone(),
         character_id: None,
         provider: "runpod".into(),
-        trainer: "runpod/sdxl".into(),
+        trainer: "ai-toolkit:sdxl".into(),
         name: "Real RunPod test".into(),
         trigger_word: "ecru_rp".into(),
         base_family: "sdxl".into(),
@@ -2937,7 +3097,8 @@ async fn real_runpod_sdxl_training() {
             "steps": 1000,
             "pod": { "gpu": "NVIDIA RTX A5000", "cloud": "COMMUNITY", "maxUsd": 1.0 },
             "usdPerHr": 0.16,
-            "maxUsd": 1.0
+            "maxUsd": 1.0,
+            "baseModel": starter("sdxl-base")
         }),
         estimate_usd: None,
         error: None,

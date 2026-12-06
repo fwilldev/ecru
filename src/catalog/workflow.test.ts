@@ -53,7 +53,9 @@ describe("ComfyUI templates in the catalog", () => {
     expect(models.map((m) => m.model).sort()).toEqual([
       "checkpoint-i2i",
       "checkpoint-inpaint",
+      "chroma-t2i",
       "flux-dev-t2i",
+      "krea2-t2i",
       "qwen-image-edit",
       "qwen-image-t2i",
       "sd15-t2i",

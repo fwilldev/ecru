@@ -580,6 +580,16 @@ export interface TrainerSpec {
   duration?: string;
   /** Local presets: GPU memory they need (GB). */
   vram_gb?: number;
+  /** Engine trainers (engines/<engine>/engine.yaml): the architecture they train from a base model. */
+  engine?: string;
+  engine_arch?: string;
+  arch?: string;
+  variant?: string | null;
+  /** Base model forms it takes: a diffusers repo, or one file. */
+  sources?: ("hf_repo" | "file")[];
+  repo_file?: string | null;
+  vram_note?: string | null;
+  dataset_note?: string | null;
   /** Runs on a rented GPU (training.yaml `pod`). */
   pod?: {
     min_vram_gb: number;
@@ -622,6 +632,8 @@ export interface TrainerInfo {
   vramGb?: number | null;
   /** Rented-GPU trainers: secrets still to add (e.g. HF_TOKEN). */
   missingEnv?: string[];
+  /** A Hugging Face token is stored (gated base models need it). */
+  hfToken?: boolean;
   spec: TrainerSpec;
 }
 
@@ -662,7 +674,68 @@ export const trainingStart = (req: {
   images: CaptionedImage[];
   confirmedUsd: number;
   pod?: PodChoice;
+  baseModel?: string;
 }) => invoke<Training>("training_start", { req });
+
+export type BaseSource =
+  | { kind: "hf_repo"; repo: string }
+  | { kind: "hf_file"; repo: string; file: string }
+  | { kind: "url"; url: string }
+  | { kind: "file"; path: string };
+
+/** A trainable base model: the user's entry (architecture detected and confirmed) or a starter. */
+export interface BaseModel {
+  id: string;
+  name: string;
+  source: BaseSource;
+  arch: string;
+  variant?: string | null;
+  baseFamily: string;
+  gated: boolean;
+  license?: string | null;
+  bytes?: number | null;
+  suggested: boolean;
+}
+
+export interface ArchCandidate {
+  arch: string;
+  name: string;
+  baseFamily: string;
+  score: number;
+  reasons: string[];
+  variant: string | null;
+}
+
+export interface DetectedBase {
+  source: BaseSource;
+  name: string;
+  candidates: ArchCandidate[];
+  gated: boolean;
+  license: string | null;
+  bytes: number | null;
+  notes: string[];
+}
+
+export interface EnginesInfo {
+  engines: {
+    id: string;
+    name: string;
+    docs: string;
+    pod: boolean;
+    local: boolean;
+    architectures: { key: string; arch: string; vramGb: number; sources: string[] | null }[];
+  }[];
+  architectures: { id: string; name: string; baseFamily: string }[];
+  errors: string[];
+}
+
+export const baseModelsList = () => invoke<BaseModel[]>("base_models_list");
+/** Reads the Hugging Face record and one safetensors header (never the weights). */
+export const baseModelDetect = (source: string) =>
+  invoke<DetectedBase>("base_model_detect", { source });
+export const baseModelSave = (model: BaseModel) => invoke<BaseModel>("base_model_save", { model });
+export const baseModelDelete = (id: string) => invoke<null>("base_model_delete", { id });
+export const enginesList = () => invoke<EnginesInfo>("engines_list");
 export const podOffers = (provider: string, trainerId: string) =>
   invoke<PodOffers>("pod_offers", { provider, trainerId });
 /** Ecru-named pods no unfinished run owns (left over after a crash). */

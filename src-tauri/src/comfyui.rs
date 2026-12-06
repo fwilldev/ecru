@@ -1769,7 +1769,7 @@ mod tests {
         );
         let pkg = reg.get("comfyui-local").unwrap();
         assert!(pkg.is_valid(), "{:?}", pkg.errors);
-        assert_eq!(pkg.workflows.len(), 12);
+        assert_eq!(pkg.workflows.len(), 14);
         assert!(pkg.workflows.iter().any(|t| t.id == id));
 
         let ui = save_template(&wf, &[], def.clone(), &json!({ "nodes": [], "links": [] }));
@@ -1793,11 +1793,13 @@ mod tests {
         // The Phase 8 templates ran against that server; the fixture was trimmed to their classes.
         // Phase 8b templates (Wan 14B, Qwen-Image, inpaint) are checked against ComfyUI's source
         // (docs/providers/comfyui-local.md) and the mock, not a real server yet.
-        const NEWER: [&str; 4] = [
+        const NEWER: [&str; 6] = [
             "wan22-14b-i2v",
             "qwen-image-t2i",
             "qwen-image-edit",
             "checkpoint-inpaint",
+            "krea2-t2i",
+            "chroma-t2i",
         ];
         for t in list.iter().filter(|t| !NEWER.contains(&t.id.as_str())) {
             let wf = entry(t, &info).workflow.unwrap();

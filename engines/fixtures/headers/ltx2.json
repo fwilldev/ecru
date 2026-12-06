@@ -1,0 +1,670 @@
+{
+  "source": "https://huggingface.co/Lightricks/LTX-2/resolve/main/ltx-2-19b-dev.safetensors",
+  "header_bytes": 603120,
+  "tensors": 4052,
+  "metadata": {
+    "encrypted_wandb_properties": "gAAAAABpMJggyBuN85Qi2tcnkRC9XA2U_AhlWzbQMTUp98IHb993l8k4ibdQdPaWL0aBiR-YtH0TYXmlml-hRBZNq7oo8JnYYv3SQh3hMvNDhra-s4jDfE6WE46OWTlXtDQs__3WB4xTNUOM9ML-IaPLbqGOONQklL5zm-xV_Xa7JDDtTGPRFL92AnGZ_mEXrcRcShCeRlDC8e-E0Ml3f_RCZBTi8nrr-KvjYXWLl6UeDjY7r7UlvzFuWDTj0Lj1d3cz1rvFUIPbvyI64mX23bcWLH1Yhgi-aWe8s9NS320dV--0FMiU0WKbY1FFyIFwCoOwiA4CENir6OG1CekIgqpkdZVgXbH9e2uIPUjXqOQX96iZxsPCskIYpehNzT1e7VGQa8Ycad53yr8c...[truncated]",
+    "config": "{\"transformer\": {\"_class_name\": \"AVTransformer3DModel\", \"_diffusers_version\": \"0.25.1\", \"activation_fn\": \"gelu-approximate\", \"attention_bias\": true, \"attention_head_dim\": 128, \"attention_type\": \"default\", \"caption_channels\": 3840, \"cross_attention_dim\": 4096, \"double_self_attention\": false, \"dropout\": 0.0, \"in_channels\": 128, \"norm_elementwise_affine\": false, \"norm_eps\": 1e-06, \"norm_num_groups\": ...[truncated]",
+    "license": "                         LTX-2 Community License Agreement\n                           License date: January 5, 2026\n\n\nBy using or distributing any portion or element of LTX-2, you agree\nto be bound by this Agreement.\n\n   1. Definitions.\n\n      \"Agreement\" means the terms and conditions for the license, use,\n      reproduction, and distribution of LTX-2 and the Complementary\n      Materials, as spe...[truncated]"
+  },
+  "max_index": {
+    "model.diffusion_model.transformer_blocks": 47,
+    "vae.decoder.up_blocks": 6,
+    "vae.encoder.down_blocks": 8,
+    "vae.encoder.down_blocks.2.res_blocks": 5,
+    "vae.encoder.down_blocks.4.res_blocks": 5,
+    "vocoder.resblocks": 14
+  },
+  "keys": {
+    "audio_vae.decoder.conv_in.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.conv_in.conv.weight": ["BF16", [512, 8, 3, 3]],
+    "audio_vae.decoder.conv_out.conv.bias": ["BF16", [2]],
+    "audio_vae.decoder.conv_out.conv.weight": ["BF16", [2, 128, 3, 3]],
+    "audio_vae.decoder.mid.block_1.conv1.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.mid.block_1.conv1.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.decoder.mid.block_1.conv2.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.mid.block_1.conv2.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.decoder.mid.block_2.conv1.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.mid.block_2.conv1.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.decoder.mid.block_2.conv2.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.mid.block_2.conv2.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.decoder.up.0.block.0.conv1.conv.bias": ["BF16", [128]],
+    "audio_vae.decoder.up.0.block.0.conv1.conv.weight": ["BF16", [128, 256, 3, 3]],
+    "audio_vae.decoder.up.0.block.0.conv2.conv.bias": ["BF16", [128]],
+    "audio_vae.decoder.up.0.block.0.conv2.conv.weight": ["BF16", [128, 128, 3, 3]],
+    "audio_vae.decoder.up.0.block.0.nin_shortcut.conv.bias": ["BF16", [128]],
+    "audio_vae.decoder.up.0.block.0.nin_shortcut.conv.weight": ["BF16", [128, 256, 1, 1]],
+    "audio_vae.decoder.up.0.block.1.conv1.conv.bias": ["BF16", [128]],
+    "audio_vae.decoder.up.0.block.1.conv1.conv.weight": ["BF16", [128, 128, 3, 3]],
+    "audio_vae.decoder.up.0.block.1.conv2.conv.bias": ["BF16", [128]],
+    "audio_vae.decoder.up.0.block.1.conv2.conv.weight": ["BF16", [128, 128, 3, 3]],
+    "audio_vae.decoder.up.0.block.2.conv1.conv.bias": ["BF16", [128]],
+    "audio_vae.decoder.up.0.block.2.conv1.conv.weight": ["BF16", [128, 128, 3, 3]],
+    "audio_vae.decoder.up.0.block.2.conv2.conv.bias": ["BF16", [128]],
+    "audio_vae.decoder.up.0.block.2.conv2.conv.weight": ["BF16", [128, 128, 3, 3]],
+    "audio_vae.decoder.up.1.block.0.conv1.conv.bias": ["BF16", [256]],
+    "audio_vae.decoder.up.1.block.0.conv1.conv.weight": ["BF16", [256, 512, 3, 3]],
+    "audio_vae.decoder.up.1.block.0.conv2.conv.bias": ["BF16", [256]],
+    "audio_vae.decoder.up.1.block.0.conv2.conv.weight": ["BF16", [256, 256, 3, 3]],
+    "audio_vae.decoder.up.1.block.0.nin_shortcut.conv.bias": ["BF16", [256]],
+    "audio_vae.decoder.up.1.block.0.nin_shortcut.conv.weight": ["BF16", [256, 512, 1, 1]],
+    "audio_vae.decoder.up.1.block.1.conv1.conv.bias": ["BF16", [256]],
+    "audio_vae.decoder.up.1.block.1.conv1.conv.weight": ["BF16", [256, 256, 3, 3]],
+    "audio_vae.decoder.up.1.block.1.conv2.conv.bias": ["BF16", [256]],
+    "audio_vae.decoder.up.1.block.1.conv2.conv.weight": ["BF16", [256, 256, 3, 3]],
+    "audio_vae.decoder.up.1.block.2.conv1.conv.bias": ["BF16", [256]],
+    "audio_vae.decoder.up.1.block.2.conv1.conv.weight": ["BF16", [256, 256, 3, 3]],
+    "audio_vae.decoder.up.1.block.2.conv2.conv.bias": ["BF16", [256]],
+    "audio_vae.decoder.up.1.block.2.conv2.conv.weight": ["BF16", [256, 256, 3, 3]],
+    "audio_vae.decoder.up.1.upsample.conv.conv.bias": ["BF16", [256]],
+    "audio_vae.decoder.up.1.upsample.conv.conv.weight": ["BF16", [256, 256, 3, 3]],
+    "audio_vae.decoder.up.2.block.0.conv1.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.up.2.block.0.conv1.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.decoder.up.2.block.0.conv2.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.up.2.block.0.conv2.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.decoder.up.2.block.1.conv1.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.up.2.block.1.conv1.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.decoder.up.2.block.1.conv2.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.up.2.block.1.conv2.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.decoder.up.2.block.2.conv1.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.up.2.block.2.conv1.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.decoder.up.2.block.2.conv2.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.up.2.block.2.conv2.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.decoder.up.2.upsample.conv.conv.bias": ["BF16", [512]],
+    "audio_vae.decoder.up.2.upsample.conv.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.encoder.conv_in.conv.bias": ["BF16", [128]],
+    "audio_vae.encoder.conv_in.conv.weight": ["BF16", [128, 2, 3, 3]],
+    "audio_vae.encoder.conv_out.conv.bias": ["BF16", [16]],
+    "audio_vae.encoder.conv_out.conv.weight": ["BF16", [16, 512, 3, 3]],
+    "audio_vae.encoder.down.0.block.0.conv1.conv.bias": ["BF16", [128]],
+    "audio_vae.encoder.down.0.block.0.conv1.conv.weight": ["BF16", [128, 128, 3, 3]],
+    "audio_vae.encoder.down.0.block.0.conv2.conv.bias": ["BF16", [128]],
+    "audio_vae.encoder.down.0.block.0.conv2.conv.weight": ["BF16", [128, 128, 3, 3]],
+    "audio_vae.encoder.down.0.block.1.conv1.conv.bias": ["BF16", [128]],
+    "audio_vae.encoder.down.0.block.1.conv1.conv.weight": ["BF16", [128, 128, 3, 3]],
+    "audio_vae.encoder.down.0.block.1.conv2.conv.bias": ["BF16", [128]],
+    "audio_vae.encoder.down.0.block.1.conv2.conv.weight": ["BF16", [128, 128, 3, 3]],
+    "audio_vae.encoder.down.0.downsample.conv.bias": ["BF16", [128]],
+    "audio_vae.encoder.down.0.downsample.conv.weight": ["BF16", [128, 128, 3, 3]],
+    "audio_vae.encoder.down.1.block.0.conv1.conv.bias": ["BF16", [256]],
+    "audio_vae.encoder.down.1.block.0.conv1.conv.weight": ["BF16", [256, 128, 3, 3]],
+    "audio_vae.encoder.down.1.block.0.conv2.conv.bias": ["BF16", [256]],
+    "audio_vae.encoder.down.1.block.0.conv2.conv.weight": ["BF16", [256, 256, 3, 3]],
+    "audio_vae.encoder.down.1.block.0.nin_shortcut.conv.bias": ["BF16", [256]],
+    "audio_vae.encoder.down.1.block.0.nin_shortcut.conv.weight": ["BF16", [256, 128, 1, 1]],
+    "audio_vae.encoder.down.1.block.1.conv1.conv.bias": ["BF16", [256]],
+    "audio_vae.encoder.down.1.block.1.conv1.conv.weight": ["BF16", [256, 256, 3, 3]],
+    "audio_vae.encoder.down.1.block.1.conv2.conv.bias": ["BF16", [256]],
+    "audio_vae.encoder.down.1.block.1.conv2.conv.weight": ["BF16", [256, 256, 3, 3]],
+    "audio_vae.encoder.down.1.downsample.conv.bias": ["BF16", [256]],
+    "audio_vae.encoder.down.1.downsample.conv.weight": ["BF16", [256, 256, 3, 3]],
+    "audio_vae.encoder.down.2.block.0.conv1.conv.bias": ["BF16", [512]],
+    "audio_vae.encoder.down.2.block.0.conv1.conv.weight": ["BF16", [512, 256, 3, 3]],
+    "audio_vae.encoder.down.2.block.0.conv2.conv.bias": ["BF16", [512]],
+    "audio_vae.encoder.down.2.block.0.conv2.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.encoder.down.2.block.0.nin_shortcut.conv.bias": ["BF16", [512]],
+    "audio_vae.encoder.down.2.block.0.nin_shortcut.conv.weight": ["BF16", [512, 256, 1, 1]],
+    "audio_vae.encoder.down.2.block.1.conv1.conv.bias": ["BF16", [512]],
+    "audio_vae.encoder.down.2.block.1.conv1.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.encoder.down.2.block.1.conv2.conv.bias": ["BF16", [512]],
+    "audio_vae.encoder.down.2.block.1.conv2.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.encoder.mid.block_1.conv1.conv.bias": ["BF16", [512]],
+    "audio_vae.encoder.mid.block_1.conv1.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.encoder.mid.block_1.conv2.conv.bias": ["BF16", [512]],
+    "audio_vae.encoder.mid.block_1.conv2.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.encoder.mid.block_2.conv1.conv.bias": ["BF16", [512]],
+    "audio_vae.encoder.mid.block_2.conv1.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.encoder.mid.block_2.conv2.conv.bias": ["BF16", [512]],
+    "audio_vae.encoder.mid.block_2.conv2.conv.weight": ["BF16", [512, 512, 3, 3]],
+    "audio_vae.per_channel_statistics.mean-of-means": ["BF16", [128]],
+    "audio_vae.per_channel_statistics.std-of-means": ["BF16", [128]],
+    "model.diffusion_model.adaln_single.emb.timestep_embedder.linear_1.bias": ["BF16", [4096]],
+    "model.diffusion_model.adaln_single.emb.timestep_embedder.linear_1.weight": [
+      "BF16",
+      [4096, 256]
+    ],
+    "model.diffusion_model.adaln_single.emb.timestep_embedder.linear_2.bias": ["BF16", [4096]],
+    "model.diffusion_model.adaln_single.emb.timestep_embedder.linear_2.weight": [
+      "BF16",
+      [4096, 4096]
+    ],
+    "model.diffusion_model.adaln_single.linear.bias": ["BF16", [24576]],
+    "model.diffusion_model.adaln_single.linear.weight": ["BF16", [24576, 4096]],
+    "model.diffusion_model.audio_adaln_single.emb.timestep_embedder.linear_1.bias": [
+      "BF16",
+      [2048]
+    ],
+    "model.diffusion_model.audio_adaln_single.emb.timestep_embedder.linear_1.weight": [
+      "BF16",
+      [2048, 256]
+    ],
+    "model.diffusion_model.audio_adaln_single.emb.timestep_embedder.linear_2.bias": [
+      "BF16",
+      [2048]
+    ],
+    "model.diffusion_model.audio_adaln_single.emb.timestep_embedder.linear_2.weight": [
+      "BF16",
+      [2048, 2048]
+    ],
+    "model.diffusion_model.audio_adaln_single.linear.bias": ["BF16", [12288]],
+    "model.diffusion_model.audio_adaln_single.linear.weight": ["BF16", [12288, 2048]],
+    "model.diffusion_model.audio_caption_projection.linear_1.bias": ["BF16", [2048]],
+    "model.diffusion_model.audio_caption_projection.linear_1.weight": ["BF16", [2048, 3840]],
+    "model.diffusion_model.audio_caption_projection.linear_2.bias": ["BF16", [2048]],
+    "model.diffusion_model.audio_caption_projection.linear_2.weight": ["BF16", [2048, 2048]],
+    "model.diffusion_model.audio_embeddings_connector.learnable_registers": ["BF16", [128, 3840]],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.attn1.k_norm.weight": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.attn1.q_norm.weight": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.attn1.to_k.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.attn1.to_k.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.attn1.to_out.0.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.attn1.to_out.0.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.attn1.to_q.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.attn1.to_q.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.attn1.to_v.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.attn1.to_v.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.ff.net.0.proj.bias": [
+      "BF16",
+      [15360]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.ff.net.0.proj.weight": [
+      "BF16",
+      [15360, 3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.ff.net.2.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.0.ff.net.2.weight": [
+      "BF16",
+      [3840, 15360]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.attn1.k_norm.weight": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.attn1.q_norm.weight": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.attn1.to_k.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.attn1.to_k.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.attn1.to_out.0.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.attn1.to_out.0.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.attn1.to_q.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.attn1.to_q.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.attn1.to_v.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.attn1.to_v.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.ff.net.0.proj.bias": [
+      "BF16",
+      [15360]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.ff.net.0.proj.weight": [
+      "BF16",
+      [15360, 3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.ff.net.2.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.audio_embeddings_connector.transformer_1d_blocks.1.ff.net.2.weight": [
+      "BF16",
+      [3840, 15360]
+    ],
+    "model.diffusion_model.audio_patchify_proj.bias": ["BF16", [2048]],
+    "model.diffusion_model.audio_patchify_proj.weight": ["BF16", [2048, 128]],
+    "model.diffusion_model.audio_proj_out.bias": ["BF16", [128]],
+    "model.diffusion_model.audio_proj_out.weight": ["BF16", [128, 2048]],
+    "model.diffusion_model.audio_scale_shift_table": ["F32", [2, 2048]],
+    "model.diffusion_model.av_ca_a2v_gate_adaln_single.emb.timestep_embedder.linear_1.bias": [
+      "BF16",
+      [4096]
+    ],
+    "model.diffusion_model.av_ca_a2v_gate_adaln_single.emb.timestep_embedder.linear_1.weight": [
+      "BF16",
+      [4096, 256]
+    ],
+    "model.diffusion_model.av_ca_a2v_gate_adaln_single.emb.timestep_embedder.linear_2.bias": [
+      "BF16",
+      [4096]
+    ],
+    "model.diffusion_model.av_ca_a2v_gate_adaln_single.emb.timestep_embedder.linear_2.weight": [
+      "BF16",
+      [4096, 4096]
+    ],
+    "model.diffusion_model.av_ca_a2v_gate_adaln_single.linear.bias": ["BF16", [4096]],
+    "model.diffusion_model.av_ca_a2v_gate_adaln_single.linear.weight": ["BF16", [4096, 4096]],
+    "model.diffusion_model.av_ca_audio_scale_shift_adaln_single.emb.timestep_embedder.linear_1.bias": [
+      "BF16",
+      [2048]
+    ],
+    "model.diffusion_model.av_ca_audio_scale_shift_adaln_single.emb.timestep_embedder.linear_1.weight": [
+      "BF16",
+      [2048, 256]
+    ],
+    "model.diffusion_model.av_ca_audio_scale_shift_adaln_single.emb.timestep_embedder.linear_2.bias": [
+      "BF16",
+      [2048]
+    ],
+    "model.diffusion_model.av_ca_audio_scale_shift_adaln_single.emb.timestep_embedder.linear_2.weight": [
+      "BF16",
+      [2048, 2048]
+    ],
+    "model.diffusion_model.av_ca_audio_scale_shift_adaln_single.linear.bias": ["BF16", [8192]],
+    "model.diffusion_model.av_ca_audio_scale_shift_adaln_single.linear.weight": [
+      "BF16",
+      [8192, 2048]
+    ],
+    "model.diffusion_model.av_ca_v2a_gate_adaln_single.emb.timestep_embedder.linear_1.bias": [
+      "BF16",
+      [2048]
+    ],
+    "model.diffusion_model.av_ca_v2a_gate_adaln_single.emb.timestep_embedder.linear_1.weight": [
+      "BF16",
+      [2048, 256]
+    ],
+    "model.diffusion_model.av_ca_v2a_gate_adaln_single.emb.timestep_embedder.linear_2.bias": [
+      "BF16",
+      [2048]
+    ],
+    "model.diffusion_model.av_ca_v2a_gate_adaln_single.emb.timestep_embedder.linear_2.weight": [
+      "BF16",
+      [2048, 2048]
+    ],
+    "model.diffusion_model.av_ca_v2a_gate_adaln_single.linear.bias": ["BF16", [2048]],
+    "model.diffusion_model.av_ca_v2a_gate_adaln_single.linear.weight": ["BF16", [2048, 2048]],
+    "model.diffusion_model.av_ca_video_scale_shift_adaln_single.emb.timestep_embedder.linear_1.bias": [
+      "BF16",
+      [4096]
+    ],
+    "model.diffusion_model.av_ca_video_scale_shift_adaln_single.emb.timestep_embedder.linear_1.weight": [
+      "BF16",
+      [4096, 256]
+    ],
+    "model.diffusion_model.av_ca_video_scale_shift_adaln_single.emb.timestep_embedder.linear_2.bias": [
+      "BF16",
+      [4096]
+    ],
+    "model.diffusion_model.av_ca_video_scale_shift_adaln_single.emb.timestep_embedder.linear_2.weight": [
+      "BF16",
+      [4096, 4096]
+    ],
+    "model.diffusion_model.av_ca_video_scale_shift_adaln_single.linear.bias": ["BF16", [16384]],
+    "model.diffusion_model.av_ca_video_scale_shift_adaln_single.linear.weight": [
+      "BF16",
+      [16384, 4096]
+    ],
+    "model.diffusion_model.caption_projection.linear_1.bias": ["BF16", [4096]],
+    "model.diffusion_model.caption_projection.linear_1.weight": ["BF16", [4096, 3840]],
+    "model.diffusion_model.caption_projection.linear_2.bias": ["BF16", [4096]],
+    "model.diffusion_model.caption_projection.linear_2.weight": ["BF16", [4096, 4096]],
+    "model.diffusion_model.patchify_proj.bias": ["BF16", [4096]],
+    "model.diffusion_model.patchify_proj.weight": ["BF16", [4096, 128]],
+    "model.diffusion_model.proj_out.bias": ["BF16", [128]],
+    "model.diffusion_model.proj_out.weight": ["BF16", [128, 4096]],
+    "model.diffusion_model.scale_shift_table": ["F32", [2, 4096]],
+    "model.diffusion_model.transformer_blocks.0.attn1.k_norm.weight": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn1.q_norm.weight": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn1.to_k.bias": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn1.to_k.weight": ["BF16", [4096, 4096]],
+    "model.diffusion_model.transformer_blocks.0.attn1.to_out.0.bias": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn1.to_out.0.weight": ["BF16", [4096, 4096]],
+    "model.diffusion_model.transformer_blocks.0.attn1.to_q.bias": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn1.to_q.weight": ["BF16", [4096, 4096]],
+    "model.diffusion_model.transformer_blocks.0.attn1.to_v.bias": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn1.to_v.weight": ["BF16", [4096, 4096]],
+    "model.diffusion_model.transformer_blocks.0.attn2.k_norm.weight": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn2.q_norm.weight": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn2.to_k.bias": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn2.to_k.weight": ["BF16", [4096, 4096]],
+    "model.diffusion_model.transformer_blocks.0.attn2.to_out.0.bias": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn2.to_out.0.weight": ["BF16", [4096, 4096]],
+    "model.diffusion_model.transformer_blocks.0.attn2.to_q.bias": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn2.to_q.weight": ["BF16", [4096, 4096]],
+    "model.diffusion_model.transformer_blocks.0.attn2.to_v.bias": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.attn2.to_v.weight": ["BF16", [4096, 4096]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn1.k_norm.weight": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn1.q_norm.weight": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn1.to_k.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn1.to_k.weight": ["BF16", [2048, 2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn1.to_out.0.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn1.to_out.0.weight": [
+      "BF16",
+      [2048, 2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.audio_attn1.to_q.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn1.to_q.weight": ["BF16", [2048, 2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn1.to_v.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn1.to_v.weight": ["BF16", [2048, 2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn2.k_norm.weight": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn2.q_norm.weight": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn2.to_k.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn2.to_k.weight": ["BF16", [2048, 2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn2.to_out.0.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn2.to_out.0.weight": [
+      "BF16",
+      [2048, 2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.audio_attn2.to_q.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn2.to_q.weight": ["BF16", [2048, 2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn2.to_v.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_attn2.to_v.weight": ["BF16", [2048, 2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_ff.net.0.proj.bias": ["BF16", [8192]],
+    "model.diffusion_model.transformer_blocks.0.audio_ff.net.0.proj.weight": ["BF16", [8192, 2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_ff.net.2.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_ff.net.2.weight": ["BF16", [2048, 8192]],
+    "model.diffusion_model.transformer_blocks.0.audio_scale_shift_table": ["F32", [6, 2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_to_video_attn.k_norm.weight": [
+      "BF16",
+      [2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.audio_to_video_attn.q_norm.weight": [
+      "BF16",
+      [2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.audio_to_video_attn.to_k.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_to_video_attn.to_k.weight": [
+      "BF16",
+      [2048, 2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.audio_to_video_attn.to_out.0.bias": [
+      "BF16",
+      [4096]
+    ],
+    "model.diffusion_model.transformer_blocks.0.audio_to_video_attn.to_out.0.weight": [
+      "BF16",
+      [4096, 2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.audio_to_video_attn.to_q.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_to_video_attn.to_q.weight": [
+      "BF16",
+      [2048, 4096]
+    ],
+    "model.diffusion_model.transformer_blocks.0.audio_to_video_attn.to_v.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.audio_to_video_attn.to_v.weight": [
+      "BF16",
+      [2048, 2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.ff.net.0.proj.bias": ["BF16", [16384]],
+    "model.diffusion_model.transformer_blocks.0.ff.net.0.proj.weight": ["BF16", [16384, 4096]],
+    "model.diffusion_model.transformer_blocks.0.ff.net.2.bias": ["BF16", [4096]],
+    "model.diffusion_model.transformer_blocks.0.ff.net.2.weight": ["BF16", [4096, 16384]],
+    "model.diffusion_model.transformer_blocks.0.scale_shift_table": ["F32", [6, 4096]],
+    "model.diffusion_model.transformer_blocks.0.scale_shift_table_a2v_ca_audio": ["F32", [5, 2048]],
+    "model.diffusion_model.transformer_blocks.0.scale_shift_table_a2v_ca_video": ["F32", [5, 4096]],
+    "model.diffusion_model.transformer_blocks.0.video_to_audio_attn.k_norm.weight": [
+      "BF16",
+      [2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.video_to_audio_attn.q_norm.weight": [
+      "BF16",
+      [2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.video_to_audio_attn.to_k.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.video_to_audio_attn.to_k.weight": [
+      "BF16",
+      [2048, 4096]
+    ],
+    "model.diffusion_model.transformer_blocks.0.video_to_audio_attn.to_out.0.bias": [
+      "BF16",
+      [2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.video_to_audio_attn.to_out.0.weight": [
+      "BF16",
+      [2048, 2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.video_to_audio_attn.to_q.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.video_to_audio_attn.to_q.weight": [
+      "BF16",
+      [2048, 2048]
+    ],
+    "model.diffusion_model.transformer_blocks.0.video_to_audio_attn.to_v.bias": ["BF16", [2048]],
+    "model.diffusion_model.transformer_blocks.0.video_to_audio_attn.to_v.weight": [
+      "BF16",
+      [2048, 4096]
+    ],
+    "model.diffusion_model.video_embeddings_connector.learnable_registers": ["BF16", [128, 3840]],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.attn1.k_norm.weight": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.attn1.q_norm.weight": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.attn1.to_k.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.attn1.to_k.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.attn1.to_out.0.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.attn1.to_out.0.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.attn1.to_q.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.attn1.to_q.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.attn1.to_v.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.attn1.to_v.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.ff.net.0.proj.bias": [
+      "BF16",
+      [15360]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.ff.net.0.proj.weight": [
+      "BF16",
+      [15360, 3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.ff.net.2.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.0.ff.net.2.weight": [
+      "BF16",
+      [3840, 15360]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.attn1.k_norm.weight": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.attn1.q_norm.weight": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.attn1.to_k.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.attn1.to_k.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.attn1.to_out.0.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.attn1.to_out.0.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.attn1.to_q.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.attn1.to_q.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.attn1.to_v.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.attn1.to_v.weight": [
+      "BF16",
+      [3840, 3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.ff.net.0.proj.bias": [
+      "BF16",
+      [15360]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.ff.net.0.proj.weight": [
+      "BF16",
+      [15360, 3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.ff.net.2.bias": [
+      "BF16",
+      [3840]
+    ],
+    "model.diffusion_model.video_embeddings_connector.transformer_1d_blocks.1.ff.net.2.weight": [
+      "BF16",
+      [3840, 15360]
+    ],
+    "text_embedding_projection.aggregate_embed.weight": ["BF16", [3840, 188160]],
+    "vae.decoder.conv_in.conv.bias": ["BF16", [1024]],
+    "vae.decoder.conv_in.conv.weight": ["BF16", [1024, 128, 3, 3, 3]],
+    "vae.decoder.conv_out.conv.bias": ["BF16", [48]],
+    "vae.decoder.conv_out.conv.weight": ["BF16", [48, 128, 3, 3, 3]],
+    "vae.decoder.up_blocks.0.res_blocks.0.conv1.conv.bias": ["BF16", [1024]],
+    "vae.decoder.up_blocks.0.res_blocks.0.conv1.conv.weight": ["BF16", [1024, 1024, 3, 3, 3]],
+    "vae.decoder.up_blocks.0.res_blocks.0.conv2.conv.bias": ["BF16", [1024]],
+    "vae.decoder.up_blocks.0.res_blocks.0.conv2.conv.weight": ["BF16", [1024, 1024, 3, 3, 3]],
+    "vae.decoder.up_blocks.0.res_blocks.1.conv1.conv.bias": ["BF16", [1024]],
+    "vae.decoder.up_blocks.0.res_blocks.1.conv1.conv.weight": ["BF16", [1024, 1024, 3, 3, 3]],
+    "vae.decoder.up_blocks.0.res_blocks.1.conv2.conv.bias": ["BF16", [1024]],
+    "vae.decoder.up_blocks.0.res_blocks.1.conv2.conv.weight": ["BF16", [1024, 1024, 3, 3, 3]],
+    "vae.decoder.up_blocks.0.res_blocks.2.conv1.conv.bias": ["BF16", [1024]],
+    "vae.decoder.up_blocks.0.res_blocks.2.conv1.conv.weight": ["BF16", [1024, 1024, 3, 3, 3]],
+    "vae.decoder.up_blocks.0.res_blocks.2.conv2.conv.bias": ["BF16", [1024]],
+    "vae.decoder.up_blocks.0.res_blocks.2.conv2.conv.weight": ["BF16", [1024, 1024, 3, 3, 3]],
+    "vae.decoder.up_blocks.0.res_blocks.3.conv1.conv.bias": ["BF16", [1024]],
+    "vae.decoder.up_blocks.0.res_blocks.3.conv1.conv.weight": ["BF16", [1024, 1024, 3, 3, 3]],
+    "vae.decoder.up_blocks.0.res_blocks.3.conv2.conv.bias": ["BF16", [1024]],
+    "vae.decoder.up_blocks.0.res_blocks.3.conv2.conv.weight": ["BF16", [1024, 1024, 3, 3, 3]],
+    "vae.decoder.up_blocks.0.res_blocks.4.conv1.conv.bias": ["BF16", [1024]],
+    "vae.decoder.up_blocks.0.res_blocks.4.conv1.conv.weight": ["BF16", [1024, 1024, 3, 3, 3]],
+    "vae.decoder.up_blocks.0.res_blocks.4.conv2.conv.bias": ["BF16", [1024]],
+    "vae.decoder.up_blocks.0.res_blocks.4.conv2.conv.weight": ["BF16", [1024, 1024, 3, 3, 3]],
+    "vae.encoder.conv_in.conv.bias": ["BF16", [128]],
+    "vae.encoder.conv_in.conv.weight": ["BF16", [128, 48, 3, 3, 3]],
+    "vae.encoder.conv_out.conv.bias": ["BF16", [129]],
+    "vae.encoder.conv_out.conv.weight": ["BF16", [129, 2048, 3, 3, 3]],
+    "vae.encoder.down_blocks.0.res_blocks.0.conv1.conv.bias": ["BF16", [128]],
+    "vae.encoder.down_blocks.0.res_blocks.0.conv1.conv.weight": ["BF16", [128, 128, 3, 3, 3]],
+    "vae.encoder.down_blocks.0.res_blocks.0.conv2.conv.bias": ["BF16", [128]],
+    "vae.encoder.down_blocks.0.res_blocks.0.conv2.conv.weight": ["BF16", [128, 128, 3, 3, 3]],
+    "vae.encoder.down_blocks.0.res_blocks.1.conv1.conv.bias": ["BF16", [128]],
+    "vae.encoder.down_blocks.0.res_blocks.1.conv1.conv.weight": ["BF16", [128, 128, 3, 3, 3]],
+    "vae.encoder.down_blocks.0.res_blocks.1.conv2.conv.bias": ["BF16", [128]],
+    "vae.encoder.down_blocks.0.res_blocks.1.conv2.conv.weight": ["BF16", [128, 128, 3, 3, 3]],
+    "vae.encoder.down_blocks.0.res_blocks.2.conv1.conv.bias": ["BF16", [128]],
+    "vae.encoder.down_blocks.0.res_blocks.2.conv1.conv.weight": ["BF16", [128, 128, 3, 3, 3]],
+    "vae.encoder.down_blocks.0.res_blocks.2.conv2.conv.bias": ["BF16", [128]],
+    "vae.encoder.down_blocks.0.res_blocks.2.conv2.conv.weight": ["BF16", [128, 128, 3, 3, 3]],
+    "vae.encoder.down_blocks.0.res_blocks.3.conv1.conv.bias": ["BF16", [128]],
+    "vae.encoder.down_blocks.0.res_blocks.3.conv1.conv.weight": ["BF16", [128, 128, 3, 3, 3]],
+    "vae.encoder.down_blocks.0.res_blocks.3.conv2.conv.bias": ["BF16", [128]],
+    "vae.encoder.down_blocks.0.res_blocks.3.conv2.conv.weight": ["BF16", [128, 128, 3, 3, 3]],
+    "vae.per_channel_statistics.channel": ["BF16", [128]],
+    "vae.per_channel_statistics.mean-of-means": ["BF16", [128]],
+    "vae.per_channel_statistics.mean-of-stds": ["BF16", [128]],
+    "vae.per_channel_statistics.mean-of-stds_over_std-of-means": ["BF16", [128]],
+    "vae.per_channel_statistics.std-of-means": ["BF16", [128]],
+    "vocoder.conv_post.bias": ["BF16", [2]],
+    "vocoder.conv_post.weight": ["BF16", [2, 32, 7]],
+    "vocoder.conv_pre.bias": ["BF16", [1024]],
+    "vocoder.conv_pre.weight": ["BF16", [1024, 128, 7]],
+    "vocoder.resblocks.0.convs1.0.bias": ["BF16", [512]],
+    "vocoder.resblocks.0.convs1.0.weight": ["BF16", [512, 512, 3]],
+    "vocoder.resblocks.0.convs1.1.bias": ["BF16", [512]],
+    "vocoder.resblocks.0.convs1.1.weight": ["BF16", [512, 512, 3]],
+    "vocoder.resblocks.0.convs1.2.bias": ["BF16", [512]],
+    "vocoder.resblocks.0.convs1.2.weight": ["BF16", [512, 512, 3]],
+    "vocoder.resblocks.0.convs2.0.bias": ["BF16", [512]],
+    "vocoder.resblocks.0.convs2.0.weight": ["BF16", [512, 512, 3]],
+    "vocoder.resblocks.0.convs2.1.bias": ["BF16", [512]],
+    "vocoder.resblocks.0.convs2.1.weight": ["BF16", [512, 512, 3]],
+    "vocoder.resblocks.0.convs2.2.bias": ["BF16", [512]],
+    "vocoder.resblocks.0.convs2.2.weight": ["BF16", [512, 512, 3]],
+    "vocoder.ups.0.bias": ["BF16", [512]],
+    "vocoder.ups.0.weight": ["BF16", [1024, 512, 16]],
+    "vocoder.ups.1.bias": ["BF16", [256]],
+    "vocoder.ups.1.weight": ["BF16", [512, 256, 15]],
+    "vocoder.ups.2.bias": ["BF16", [128]],
+    "vocoder.ups.2.weight": ["BF16", [256, 128, 8]],
+    "vocoder.ups.3.bias": ["BF16", [64]],
+    "vocoder.ups.3.weight": ["BF16", [128, 64, 4]],
+    "vocoder.ups.4.bias": ["BF16", [32]],
+    "vocoder.ups.4.weight": ["BF16", [64, 32, 4]]
+  }
+}

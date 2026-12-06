@@ -737,9 +737,12 @@ async function smokePhase8b(
 
   // 4. RunPod (mock): live GPU prices, a confirmed run with progress, the LoRA, the pod deleted.
   const trainers = await core.trainersList();
-  const pod = trainers.find((x) => x.provider === "runpod" && x.spec.id === "runpod/sdxl");
+  const pod = trainers.find((x) => x.provider === "runpod" && x.spec.id === "ai-toolkit:sdxl");
   if (!pod?.keySet) throw new Error("runpod trainer not ready");
-  const offers = await core.podOffers("runpod", "runpod/sdxl");
+  const bases = await core.baseModelsList();
+  const sdxlBase = bases.find((b) => b.id === "sdxl-base");
+  if (!sdxlBase) throw new Error("no SDXL starter base model");
+  const offers = await core.podOffers("runpod", "ai-toolkit:sdxl");
   const gpu = offers.gpus.find((g) => g.id === offers.defaultGpu);
   if (!gpu) throw new Error("no default GPU");
   const est = podEstimate(pod.spec, gpu, "COMMUNITY", 500);
@@ -751,13 +754,14 @@ async function smokePhase8b(
   const run = await core.trainingStart({
     characterId: null,
     provider: "runpod",
-    trainer: "runpod/sdxl",
+    trainer: "ai-toolkit:sdxl",
     name: "RunPod smoke LoRA",
     triggerWord: "slow",
     steps: 500,
     images: pics.map((a) => ({ assetId: a.id, caption: "a picture" })),
     confirmedUsd: est.usd,
     pod: { gpu: gpu.id, cloud: "COMMUNITY", maxUsd: 1.5 },
+    baseModel: sdxlBase.id,
   });
   navigate("loras");
   const lines = new Set<string>();
@@ -785,6 +789,9 @@ async function smokePhase8b(
       costUsd: row.request.costUsd,
       progress: [...lines].slice(0, 6),
       lora: getState().loras.some((l) => l.id === row.loraId),
+      base: row.request.baseModel ? sdxlBase.name : null,
+      trainers: trainers.filter((x) => x.spec.engine).length,
+      starters: bases.filter((b) => b.suggested).length,
     })}`,
   );
   if (row.state !== "succeeded" || row.request.podTerminated !== true)

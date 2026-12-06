@@ -316,3 +316,13 @@
 .wizard-grid .wizard-wide {
   grid-column: 1 / -1;
 }
+.wizard-base {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-width: 0;
+}
+.wizard-base > :first-child {
+  flex: 1;
+  min-width: 0;
+}

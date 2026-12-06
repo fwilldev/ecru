@@ -9,7 +9,7 @@ name: Wan 2.2 14B · Image to video
 description: Animates a start image with the 14B high/low-noise experts at 480p, 16 fps.
 modality: video
 tasks: [i2v]
-family: wan2.2-14b
+family: wan2.2
 inputs:
   prompt: { to: "6.inputs.text" }
   negative_prompt: { to: "7.inputs.text" }

@@ -1,0 +1,28 @@
+{
+  "id": "Comfy-Org/Chroma1-HD",
+  "gated": false,
+  "pipeline_tag": "text-to-image",
+  "library_name": "diffusion-single-file",
+  "tags": [
+    "diffusion-single-file",
+    "comfyui",
+    "text-to-image",
+    "base_model:lodestones/Chroma1-HD",
+    "base_model:finetune:lodestones/Chroma1-HD",
+    "license:apache-2.0",
+    "region:us"
+  ],
+  "cardData": {
+    "license": "apache-2.0",
+    "base_model": ["lodestones/Chroma1-HD", "silveroxides/Chroma1-HD-fp8-scaled"],
+    "pipeline_tag": "text-to-image"
+  },
+  "siblings_total": 4,
+  "siblings": [
+    ".gitattributes",
+    "README.md",
+    "split_files/diffusion_models/Chroma1-HD-fp8mixed.safetensors",
+    "split_files/diffusion_models/Chroma1-HD.safetensors"
+  ],
+  "config": {}
+}

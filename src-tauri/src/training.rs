@@ -88,6 +88,8 @@ pub struct TrainerInfo {
     pub vram_gb: Option<u64>,
     /// Rented-GPU trainers: secrets the run needs that are not stored yet (e.g. HF_TOKEN).
     pub missing_env: Vec<String>,
+    /// A Hugging Face token is stored (gated base models need it).
+    pub hf_token: bool,
     /// The trainer exactly as declared (id, name, base_family, price, steps, duration, …).
     pub spec: Value,
 }
@@ -282,11 +284,14 @@ pub fn trainers_list(app: AppHandle) -> Result<Vec<TrainerInfo>, String> {
     let core = app.state::<Core>();
     let mut out = Vec::new();
     for pkg in core.registry().packages.iter().filter(|p| p.is_valid()) {
-        let Some(t) = &pkg.training else { continue };
+        if pkg.training.is_none() {
+            continue;
+        }
         let key_set = core.key_for(pkg)?.is_some();
         let tool = local_tool(&core, pkg).is_some();
         let vram = local_vram(&core, &pkg.id);
-        for spec in t["trainers"].as_array().into_iter().flatten() {
+        for spec in all_trainers(&core, pkg) {
+            let spec = &spec;
             let local = spec.get("local").is_some();
             out.push(TrainerInfo {
                 local,
@@ -300,6 +305,7 @@ pub fn trainers_list(app: AppHandle) -> Result<Vec<TrainerInfo>, String> {
                     .filter(|n| core.keys.get(n).ok().flatten().is_none())
                     .map(str::to_owned)
                     .collect(),
+                hf_token: core.keys.get("HF_TOKEN").ok().flatten().is_some(),
                 provider: pkg.id.clone(),
                 provider_name: pkg
                     .manifest
@@ -351,14 +357,81 @@ fn trainer(
     id: &str,
 ) -> Result<(crate::providers::Package, Value), String> {
     let pkg = core.package(provider)?;
-    let spec = pkg
-        .training
-        .as_ref()
-        .and_then(|t| t["trainers"].as_array())
-        .and_then(|l| l.iter().find(|x| x["id"] == id))
-        .cloned()
+    let spec = all_trainers(core, &pkg)
+        .into_iter()
+        .find(|x| x["id"] == id)
         .ok_or_else(|| format!("{provider} has no trainer `{id}`"))?;
     Ok((pkg, spec))
+}
+
+/// A package's declared trainers plus one per architecture of the engines it runs (training.yaml
+/// `engines`: through its `pod_api`, or as a bundled local tool).
+fn all_trainers(core: &Core, pkg: &crate::providers::Package) -> Vec<Value> {
+    let Some(t) = &pkg.training else {
+        return Vec::new();
+    };
+    let mut out: Vec<Value> = t["trainers"].as_array().cloned().unwrap_or_default();
+    if t["engines"].is_array() {
+        let pod = t.get("pod_api").is_some();
+        if pod || local_tool_pkg(pkg) {
+            out.extend(core.engines().trainers(t, pod));
+        }
+    }
+    out
+}
+
+fn local_tool_pkg(pkg: &crate::providers::Package) -> bool {
+    pkg.origin == crate::providers::Origin::Builtin
+        && pkg
+            .manifest
+            .as_ref()
+            .and_then(|m| m.local.as_ref())
+            .is_some_and(|l| l.api == "command")
+}
+
+/// Whether a base model can feed an engine trainer: same architecture, a source form the
+/// architecture takes, and where it runs (a pod cannot read a file on this computer; the local
+/// trainer does not download single files).
+pub fn base_fits(spec: &Value, base: &crate::engines::BaseModel, pod: bool) -> Result<(), String> {
+    use crate::engines::Source;
+    if spec["arch"].as_str() != Some(base.arch.as_str()) {
+        return Err(format!(
+            "{} is a {} model; this trainer trains {}",
+            base.name,
+            base.arch,
+            spec["arch"].as_str().unwrap_or("another architecture")
+        ));
+    }
+    let sources: Vec<&str> = spec["sources"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let kind = base.source.kind();
+    let repo_file = matches!(base.source, Source::HfRepo { .. }) && spec["repo_file"].is_string();
+    if !sources.contains(&kind) && !repo_file {
+        return Err(format!(
+            "{} takes {}; {} is {}",
+            spec["name"].as_str().unwrap_or("this trainer"),
+            if sources.contains(&"file") {
+                "one model file"
+            } else {
+                "a Hugging Face repo in diffusers layout"
+            },
+            base.name,
+            if kind == "file" {
+                "a single file"
+            } else {
+                "a repo"
+            }
+        ));
+    }
+    match (&base.source, pod) {
+        (Source::File { .. }, true) => Err("a rented pod cannot read a file on this computer: add the base model by its Hugging Face file or a download URL".into()),
+        (Source::HfFile { .. } | Source::Url { .. }, false) => Err("the local trainer reads repos or local files: download the file and add it as a local file".into()),
+        _ => Ok(()),
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -376,6 +449,9 @@ pub struct StartRequest {
     /// Rented-GPU trainers: GPU, cloud tier and cost limit from the wizard.
     #[serde(default)]
     pub pod: Option<crate::trainer_pod::PodChoice>,
+    /// Engine trainers: the base model entry (user entry or starter id).
+    #[serde(default)]
+    pub base_model: Option<String>,
 }
 
 /// Starts a paid training run after the explicit confirm; returns the new row.
@@ -412,6 +488,22 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
     let steps = steps_for(&spec, req.steps);
     let pod = spec.get("pod").is_some();
     let mut pod_request = Value::Null;
+    let base = match spec.get("engine") {
+        None => None,
+        Some(_) => {
+            let id = req.base_model.as_deref().ok_or("pick a base model first")?;
+            let base = crate::engines::find_base(&core, id)
+                .ok_or_else(|| format!("the base model {id} is gone"))?;
+            base_fits(&spec, &base, pod)?;
+            if base.gated && core.keys.get("HF_TOKEN")?.is_none() {
+                return Err(format!(
+                    "{} is gated on Hugging Face: accept its license there and add HF_TOKEN under RunPod in Settings › Providers",
+                    base.name
+                ));
+            }
+            Some(base)
+        }
+    };
     let usd = if pod {
         let choice = req.pod.clone().ok_or("pick a GPU first")?;
         for name in spec["pod"]["needs_env"]
@@ -469,6 +561,9 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
         dataset_zip(&items, trigger)?
     };
     let mut request = json!({ "steps": steps, "images": req.images.len() });
+    if let Some(b) = &base {
+        request["baseModel"] = json!(b);
+    }
     if let Some(o) = pod_request.as_object() {
         for (k, v) in o {
             request[k] = v.clone();
@@ -1165,27 +1260,23 @@ mod tests {
             "unknown memory: the user decides"
         );
         assert!(vram_fit(&json!({}), Some(8)).is_ok(), "no minimum declared");
-        // The bundled presets: SDXL fits 12 GB, FLUX.1 dev and Z-Image Turbo do not.
-        let text = std::fs::read_to_string(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../providers/local-ai-toolkit/training.yaml"),
-        )
-        .unwrap();
-        let t: Value = serde_yaml_ng::from_str(&text).unwrap();
-        let fits: Vec<(&str, bool)> = t["trainers"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|s| (s["id"].as_str().unwrap(), vram_fit(s, Some(12)).is_ok()))
-            .collect();
-        assert_eq!(
-            fits,
-            [
-                ("ai-toolkit/flux-dev", false),
-                ("ai-toolkit/sdxl", true),
-                ("ai-toolkit/z-image-turbo", false)
-            ]
-        );
+        // The bundled engine's local trainers: SDXL fits 12 GB, FLUX.1, Krea 2 and Z-Image do not.
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../engines");
+        let local = crate::engines::Engines::load(&root, std::path::Path::new("/none"))
+            .trainers(&json!({ "engines": ["ai-toolkit"] }), false);
+        let fits = |id: &str| {
+            let s = local.iter().find(|t| t["id"] == id).unwrap();
+            vram_fit(s, Some(12)).is_ok()
+        };
+        assert!(fits("ai-toolkit:sdxl") && fits("ai-toolkit:sd1"));
+        for id in [
+            "ai-toolkit:flux",
+            "ai-toolkit:krea2",
+            "ai-toolkit:zimage_turbo",
+            "ai-toolkit:wan22_14b",
+        ] {
+            assert!(!fits(id), "{id}");
+        }
     }
 
     #[test]

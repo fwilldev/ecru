@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Check, Download, GraduationCap, Sparkles, Wand2 } from "lucide-react";
+import { ArrowLeft, Check, Download, GraduationCap, Plus, Sparkles, Wand2 } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -19,9 +19,12 @@ import {
 import { formatUsd } from "../../catalog/price";
 import type { CatalogModel } from "../../catalog/types";
 import {
+  baseModelsList,
   datasetExport,
+  enginesList,
   podOffers,
   trainingStart,
+  type BaseModel,
   type Character,
   type PodChoice,
   type PodOffers,
@@ -47,6 +50,14 @@ import { runAi } from "../../prompt-ai/state";
 import { navigate } from "../../shell/routes";
 import { inTauri } from "../../shell/window-controls";
 import { TrainingList } from "../loras/TrainingList";
+import {
+  baseProblem,
+  engineGroups,
+  groupArchs,
+  sourceLabel,
+  trainersFor,
+} from "../../loras/engines";
+import { AddBaseModel } from "./AddBaseModel";
 import { ModelChoice } from "./Characters";
 import { Thumb } from "./common";
 
@@ -330,16 +341,51 @@ function TrainSection({
 }) {
   const { t } = useTranslation();
   const trainers = useStudio((s) => s.trainers);
+  const groups = engineGroups(trainers);
+  const fixed = trainers.filter((x) => !x.spec.engine);
   const [pick, setPick] = useState(() => {
-    const ready =
-      trainers.find((x) => x.keySet && fitsGpu(x)) ?? trainers.find((x) => x.keySet) ?? trainers[0];
-    return ready ? `${ready.provider}|${ready.spec.id}` : "";
+    const ready = fixed.find((x) => x.keySet && fitsGpu(x));
+    if (ready) return `${ready.provider}|${ready.spec.id}`;
+    const group = groups.find((g) => trainers.some((x) => x.provider === g.provider && x.keySet));
+    if (group) return `group|${group.provider}`;
+    const any = fixed[0];
+    return any ? `${any.provider}|${any.spec.id}` : groups[0] ? `group|${groups[0].provider}` : "";
   });
+  const group = pick.startsWith("group|") ? pick.slice(6) : null;
+  const [bases, setBases] = useState<BaseModel[]>([]);
+  const [baseId, setBaseId] = useState("");
+  const [engineId, setEngineId] = useState("");
+  const [adding, setAdding] = useState(false);
+  const loadBases = () =>
+    baseModelsList().then(
+      (l) => setBases(l ?? []),
+      () => undefined,
+    );
+  const [archNames, setArchNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!inTauri) return;
+    void loadBases();
+    enginesList().then(
+      (e) => setArchNames(Object.fromEntries(e.architectures.map((a) => [a.id, a.name]))),
+      () => undefined,
+    );
+  }, []);
+  const archName = (id: string) => archNames[id] ?? id;
+  const archs = group ? groupArchs(trainers, group) : new Set<string | undefined>();
+  const base =
+    bases.find((b) => b.id === baseId) ??
+    (group ? bases.find((b) => archs.has(b.arch)) : undefined);
+  const choices = group && base ? trainersFor(trainers, group, base) : [];
   const [steps, setSteps] = useState<number | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [starting, setStarting] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const trainer = trainers.find((x) => `${x.provider}|${x.spec.id}` === pick);
+  const trainer = group
+    ? (choices.find((c) => c.spec.id === engineId) ?? choices[0])
+    : trainers.find((x) => `${x.provider}|${x.spec.id}` === pick);
+  const problem = group && trainer && base ? baseProblem(trainer, base) : null;
+  const noEngine = !!group && !!base && !choices.length;
+  const needsToken = !!group && !!base?.gated && !!trainer && !trainer.hfToken;
   const [pod, setPod] = useState<{ choice: PodChoice; usd: number; secs: number } | null>(null);
   const usd = trainer?.spec.pod
     ? (pod?.usd ?? null)
@@ -376,6 +422,7 @@ function TrainSection({
       images: dataset(),
       confirmedUsd: usd,
       pod: trainer.spec.pod ? pod?.choice : undefined,
+      baseModel: trainer.spec.engine ? base?.id : undefined,
     })
       .then(
         () => {
@@ -407,18 +454,72 @@ function TrainSection({
             onValueChange={(v) => {
               setPick(v);
               setSteps(null);
+              setEngineId("");
             }}
-            options={trainers.map((x) => ({
-              value: `${x.provider}|${x.spec.id}`,
-              label: `${x.spec.name} · ${PROVIDERS[x.provider] ?? x.providerName}${
-                !fitsGpu(x)
-                  ? ` · ${t("loraWizard.needsVram", { gb: x.spec.vram_gb })}`
-                  : x.keySet
-                    ? ""
-                    : ` · ${t(x.local ? "loraWizard.needsSetup" : "loraWizard.needsKey")}`
-              }`,
-            }))}
+            options={[
+              ...fixed.map((x) => ({
+                value: `${x.provider}|${x.spec.id}`,
+                label: `${x.spec.name} · ${PROVIDERS[x.provider] ?? x.providerName}${
+                  !fitsGpu(x)
+                    ? ` · ${t("loraWizard.needsVram", { gb: x.spec.vram_gb })}`
+                    : x.keySet
+                      ? ""
+                      : ` · ${t(x.local ? "loraWizard.needsSetup" : "loraWizard.needsKey")}`
+                }`,
+              })),
+              ...groups.map((g) => ({
+                value: `group|${g.provider}`,
+                label: t(g.local ? "baseModels.groupLocal" : "baseModels.groupPod", {
+                  provider: PROVIDERS[g.provider] ?? g.providerName,
+                }),
+              })),
+            ]}
           />
+          {group && (
+            <>
+              <span className="t-label">{t("baseModels.base")}</span>
+              <div className="wizard-base">
+                <Select
+                  aria-label={t("baseModels.base")}
+                  value={base?.id ?? ""}
+                  placeholder={t("baseModels.pick")}
+                  onValueChange={(v) => {
+                    setBaseId(v);
+                    setEngineId("");
+                    setSteps(null);
+                  }}
+                  options={bases.map((b) => ({
+                    value: b.id,
+                    disabled: !archs.has(b.arch),
+                    label: `${b.name} · ${archName(b.arch)}${
+                      b.suggested ? ` · ${t("baseModels.suggested")}` : ""
+                    }${archs.has(b.arch) ? "" : ` · ${t("baseModels.notHere")}`}`,
+                  }))}
+                />
+                <Button size="sm" icon={<Plus />} onClick={() => setAdding(true)}>
+                  {t("baseModels.add")}
+                </Button>
+              </div>
+              {choices.length > 1 && (
+                <>
+                  <span className="t-label">{t("baseModels.engine")}</span>
+                  <Segmented
+                    mono
+                    aria-label={t("baseModels.engine")}
+                    value={trainer?.spec.id ?? ""}
+                    onValueChange={(v) => {
+                      setEngineId(v);
+                      setSteps(null);
+                    }}
+                    options={choices.map((c) => ({
+                      value: c.spec.id,
+                      label: c.spec.id.split(":")[0] ?? c.spec.id,
+                    }))}
+                  />
+                </>
+              )}
+            </>
+          )}
           {trainer?.spec.steps && (
             <>
               <span className="t-label">{t("loraWizard.steps")}</span>
@@ -439,8 +540,50 @@ function TrainSection({
           )}
         </div>
       )}
-      {trainer?.spec.pod && (
-        <PodSetup key={pick} trainer={trainer} steps={sendSteps} onChange={setPod} />
+      {group && base && (
+        <p className="t-mono t-meta fg-3">
+          {t("baseModels.facts", {
+            source: sourceLabel(base.source),
+            family: base.baseFamily,
+            license: base.license ?? t("baseModels.licenseUnknown"),
+          })}
+        </p>
+      )}
+      {noEngine && base && (
+        <p className="t-meta warn-text">
+          {t("baseModels.noEngine", { arch: archName(base.arch) })}
+        </p>
+      )}
+      {problem && base && (
+        <p className="t-meta warn-text">
+          {t(`baseModels.problem.${problem}`, { name: base.name })}
+        </p>
+      )}
+      {needsToken && base && (
+        <p className="t-meta warn-text">{t("baseModels.gated", { name: base.name })}</p>
+      )}
+      {trainer?.spec.dataset_note && <p className="t-meta fg-2">{trainer.spec.dataset_note}</p>}
+      {trainer?.spec.vram_note && (
+        <p className="t-mono t-meta fg-3">
+          {t("baseModels.vram", { gb: trainer.spec.vram_gb, note: trainer.spec.vram_note })}
+        </p>
+      )}
+      {trainer?.spec.pod && !problem && (
+        <PodSetup
+          key={`${pick}|${trainer.spec.id}`}
+          trainer={trainer}
+          steps={sendSteps}
+          onChange={setPod}
+        />
+      )}
+      {adding && (
+        <AddBaseModel
+          onClose={() => setAdding(false)}
+          onSaved={(m) => {
+            setAdding(false);
+            void loadBases().then(() => setBaseId(m.id));
+          }}
+        />
       )}
       {missingEnv.length > 0 && (
         <p className="t-meta warn-text">
@@ -488,6 +631,9 @@ function TrainSection({
             tooMany ||
             tooSmall ||
             missingEnv.length > 0 ||
+            !!problem ||
+            needsToken ||
+            (!!group && !base) ||
             !trigger
           }
           onClick={() => setConfirm(true)}

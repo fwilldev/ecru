@@ -191,6 +191,12 @@ function imageRole(name: string, modality: string): ImageRole {
  * LoRAs tagged with it still match; overrides correct the rest.
  */
 const BASE_FAMILIES: [RegExp, string][] = [
+  // Krea 2 is its own architecture; FLUX.1 Krea dev stays flux.1 (a FLUX.1 dev fine-tune).
+  [/krea[-._/]?2/, "krea-2"],
+  [/chroma/, "chroma"],
+  [/hidream/, "hidream"],
+  [/(sd|stable[-._]?diffusion)[-._]?3[._]5/, "sd3.5"],
+  [/hunyuan[-._]?video/, "hunyuan-video"],
   [/flux[-._]?3[-._]?klein/, "flux.3-klein"],
   [/flux[-._]?2[-._]?klein[-._]?(base[-._]?)?4b/, "flux.2-klein-4b"],
   [/flux[-._]?2[-._]?klein[-._]?(base[-._]?)?9b/, "flux.2-klein-9b"],

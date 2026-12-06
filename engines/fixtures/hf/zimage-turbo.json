@@ -1,0 +1,65 @@
+{
+  "id": "Tongyi-MAI/Z-Image-Turbo",
+  "gated": false,
+  "pipeline_tag": "text-to-image",
+  "library_name": "diffusers",
+  "tags": [
+    "diffusers",
+    "safetensors",
+    "text-to-image",
+    "en",
+    "arxiv:2511.22699",
+    "arxiv:2511.22677",
+    "arxiv:2511.13649",
+    "license:apache-2.0",
+    "diffusers:ZImagePipeline",
+    "deploy:azure",
+    "region:us"
+  ],
+  "cardData": {
+    "license": "apache-2.0",
+    "pipeline_tag": "text-to-image"
+  },
+  "siblings_total": 32,
+  "siblings": [
+    ".gitattributes",
+    "README.md",
+    "assets/DMDR.webp",
+    "assets/Z-Image-Gallery.pdf",
+    "assets/architecture.webp",
+    "assets/decoupled-dmd.webp",
+    "assets/leaderboard.png",
+    "assets/leaderboard.webp",
+    "assets/reasoning.png",
+    "assets/showcase.jpg",
+    "assets/showcase_editing.png",
+    "assets/showcase_realistic.png",
+    "assets/showcase_rendering.png",
+    "model_index.json",
+    "scheduler/scheduler_config.json",
+    "text_encoder/config.json",
+    "text_encoder/generation_config.json",
+    "text_encoder/model-00001-of-00003.safetensors",
+    "text_encoder/model-00002-of-00003.safetensors",
+    "text_encoder/model-00003-of-00003.safetensors",
+    "text_encoder/model.safetensors.index.json",
+    "tokenizer/merges.txt",
+    "tokenizer/tokenizer.json",
+    "tokenizer/tokenizer_config.json",
+    "tokenizer/vocab.json",
+    "transformer/config.json",
+    "transformer/diffusion_pytorch_model-00001-of-00003.safetensors",
+    "transformer/diffusion_pytorch_model-00002-of-00003.safetensors",
+    "transformer/diffusion_pytorch_model-00003-of-00003.safetensors",
+    "transformer/diffusion_pytorch_model.safetensors.index.json",
+    "vae/config.json",
+    "vae/diffusion_pytorch_model.safetensors"
+  ],
+  "config": {
+    "diffusers": {
+      "_class_name": "ZImagePipeline"
+    }
+  },
+  "model_index_class": "ZImagePipeline",
+  "transformer_class": "ZImageTransformer2DModel"
+}

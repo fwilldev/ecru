@@ -1,0 +1,181 @@
+# yaml-language-server: $schema=../../config/schemas/engine.schema.json
+# kohya-ss/musubi-tuner (Apache-2.0) as a training engine, pinned to f8a1b03 (2026-09-27). Each
+# architecture is musubi's own script set (docs/<arch>.md): cache latents, cache text-encoder
+# outputs, train; models are single files (fetched before the run, `sources: [file]`). Pods only:
+# a run is several commands (musubi.sh). Facts and figures: docs/training.md.
+id: musubi-tuner
+name: musubi-tuner
+docs: https://github.com/kohya-ss/musubi-tuner
+template: musubi.sh
+output: "{{output_dir}}/{{name}}.safetensors"
+images: [png, jpg, jpeg]
+defaults:
+  musubi_commit: f8a1b03794a49239a3539015075f5123d6c07d66
+  rank: 32
+  lr: 0.0001
+  resolution: 1024
+  after: ""
+pod:
+  # The image Fabian's Krea 2 runs use (CUDA 12.8, torch 2.8); musubi needs torch ≥ 2.6.
+  image: runpod/pytorch:2.2.0-rc.212-cu1281-torch280-ubuntu2404
+  workdir: /workspace
+  disk_gb: 150
+  command: [bash, "{config}"]
+  # Caching prints bars too; only musubi's training bar is `steps: … N/M [`.
+  progress_match: "steps:"
+architectures:
+  krea2:
+    arch: krea-2
+    sources: [file]
+    # A base model given as the krea/Krea-2-Raw repo uses its single-file DiT.
+    repo_file: raw.safetensors
+    steps: { default: 1500, min: 250, max: 6000 }
+    vram_gb: 48
+    vram_note: estimate (musubi states no training VRAM for Krea 2; fp8 base + scaled)
+    pod: { seconds_per_step: 2.5, overhead_min: 35 }
+    companions:
+      - { var: vae, repo: Comfy-Org/Krea-2, file: vae/qwen_image_vae.safetensors, bytes: 253806246 }
+      - {
+          var: text_encoder,
+          repo: Comfy-Org/Krea-2,
+          file: text_encoders/qwen3vl_4b_bf16.safetensors,
+          bytes: 8875719384,
+        }
+    vars:
+      cache_latents: krea2_cache_latents.py
+      cache_te: krea2_cache_text_encoder_outputs.py
+      train_script: krea2_train_network.py
+      network_module: networks.lora_krea2
+      latents_args: --vae "{{vae}}"
+      te_args: --text_encoder "{{text_encoder}}"
+      train_args: --dit "{{base_model}}" --vae "{{vae}}" --timestep_sampling krea2_shift --weighting_scheme none --fp8_base --fp8_scaled
+  wan22_14b:
+    arch: wan2.2
+    sources: [file]
+    steps: { default: 2000, min: 250, max: 6000 }
+    vram_gb: 48
+    vram_note: estimate (both experts, fp8; musubi trains 720×1280 images in 24 GB for one model)
+    dataset_note: Trains on still images; musubi's Wan doc trains images at 720×1280.
+    pod: { seconds_per_step: 8, overhead_min: 55 }
+    # The base model is the low-noise expert; the high-noise expert comes along.
+    companions:
+      - {
+          var: dit_high,
+          repo: Comfy-Org/Wan-2.2,
+          file: split_files/diffusion_models/wan2.2_t2v_high_noise_14B_fp16.safetensors,
+          bytes: 28577095592,
+        }
+      - {
+          var: vae,
+          repo: Comfy-Org/Wan-2.2,
+          file: split_files/vae/wan_2.1_vae.safetensors,
+          bytes: 253815318,
+        }
+      - {
+          var: t5,
+          repo: Wan-AI/Wan2.1-I2V-14B-720P,
+          file: models_t5_umt5-xxl-enc-bf16.pth,
+          bytes: 11361920418,
+        }
+    vars:
+      cache_latents: wan_cache_latents.py
+      cache_te: wan_cache_text_encoder_outputs.py
+      train_script: wan_train_network.py
+      network_module: networks.lora_wan
+      latents_args: --vae "{{vae}}"
+      te_args: --t5 "{{t5}}"
+      train_args: --task t2v-A14B --dit "{{base_model}}" --dit_high_noise "{{dit_high}}" --vae "{{vae}}" --timestep_sampling shift --discrete_flow_shift 3.0 --fp8_base --fp8_scaled
+  wan21_14b:
+    arch: wan2.1
+    sources: [file]
+    steps: { default: 2000, min: 250, max: 6000 }
+    vram_gb: 24
+    vram_note: musubi's Wan doc trains 720×1280 images in 24 GB (fp8)
+    dataset_note: Trains on still images.
+    pod: { seconds_per_step: 6, overhead_min: 40 }
+    companions:
+      - {
+          var: vae,
+          repo: Comfy-Org/Wan-2.2,
+          file: split_files/vae/wan_2.1_vae.safetensors,
+          bytes: 253815318,
+        }
+      - {
+          var: t5,
+          repo: Wan-AI/Wan2.1-I2V-14B-720P,
+          file: models_t5_umt5-xxl-enc-bf16.pth,
+          bytes: 11361920418,
+        }
+    vars:
+      cache_latents: wan_cache_latents.py
+      cache_te: wan_cache_text_encoder_outputs.py
+      train_script: wan_train_network.py
+      network_module: networks.lora_wan
+      latents_args: --vae "{{vae}}"
+      te_args: --t5 "{{t5}}"
+      train_args: --task t2v-14B --dit "{{base_model}}" --vae "{{vae}}" --timestep_sampling shift --discrete_flow_shift 3.0 --fp8_base --fp8_scaled
+  qwen_image:
+    arch: qwen-image
+    sources: [file]
+    steps: { default: 1500, min: 250, max: 6000 }
+    # qwen_image.md at 1024²: no fp8 42 GB, fp8 30 GB, + 16 swapped blocks 24 GB.
+    vram_gb: 32
+    pod: { seconds_per_step: 5, overhead_min: 50 }
+    companions:
+      - {
+          var: vae,
+          repo: Comfy-Org/Qwen-Image,
+          file: split_files/vae/qwen_image_vae.safetensors,
+          bytes: 253806246,
+        }
+      - {
+          var: text_encoder,
+          repo: Comfy-Org/Qwen-Image,
+          file: split_files/text_encoders/qwen_2.5_vl_7b.safetensors,
+          bytes: 16584415576,
+        }
+    vars:
+      cache_latents: qwen_image_cache_latents.py
+      cache_te: qwen_image_cache_text_encoder_outputs.py
+      train_script: qwen_image_train_network.py
+      network_module: networks.lora_qwen_image
+      latents_args: --vae "{{vae}}"
+      te_args: --text_encoder "{{text_encoder}}"
+      train_args: --dit "{{base_model}}" --vae "{{vae}}" --model_version original --timestep_sampling shift --discrete_flow_shift 2.2 --weighting_scheme none --fp8_base --fp8_scaled
+  hunyuan_video:
+    arch: hunyuan-video
+    sources: [file]
+    steps: { default: 2000, min: 250, max: 6000 }
+    # hunyuan_video.md: "If --fp8_base is not specified, 24GB or more VRAM is recommended."
+    vram_gb: 24
+    dataset_note: Trains on still images (musubi does not say whether image-only datasets suit HunyuanVideo).
+    pod: { seconds_per_step: 5, overhead_min: 45 }
+    companions:
+      - {
+          var: vae,
+          repo: tencent/HunyuanVideo,
+          file: hunyuan-video-t2v-720p/vae/pytorch_model.pt,
+          bytes: 986000558,
+        }
+      - {
+          var: text_encoder1,
+          repo: Comfy-Org/Hunyuan-Video,
+          file: split_files/text_encoders/llava_llama3_fp16.safetensors,
+          bytes: 16070690787,
+        }
+      - {
+          var: text_encoder2,
+          repo: Comfy-Org/Hunyuan-Video,
+          file: split_files/text_encoders/clip_l.safetensors,
+          bytes: 246144152,
+        }
+    vars:
+      cache_latents: cache_latents.py
+      cache_te: cache_text_encoder_outputs.py
+      train_script: hv_train_network.py
+      network_module: networks.lora
+      latents_args: --vae "{{vae}}" --vae_chunk_size 32 --vae_tiling
+      te_args: --text_encoder1 "{{text_encoder1}}" --text_encoder2 "{{text_encoder2}}"
+      train_args: --dit "{{base_model}}" --timestep_sampling shift --discrete_flow_shift 7.0 --fp8_base
+      # ComfyUI reads the converted format ("compatible with … ComfyUI") only.
+      after: python "$M/convert_lora.py" --input "{{output_dir}}/{{name}}.safetensors" --output "{{output_dir}}/{{name}}-comfy.safetensors" --target other && mv "{{output_dir}}/{{name}}-comfy.safetensors" "{{output_dir}}/{{name}}.safetensors"

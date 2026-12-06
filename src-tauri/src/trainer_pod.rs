@@ -179,6 +179,53 @@ pub fn create_body(
 
 /// The pod's env: the agent, its token and guards, the paths, and the optional secrets the trainer
 /// passes in (`env_keys`, e.g. HF_TOKEN).
+/// Files the agent fetches before the trainer starts (`[{url, path}]`) and the placeholders they
+/// fill: the base model (unless the trainer downloads a repo itself) and the companion files.
+pub fn fetch_plan(
+    spec: &Value,
+    base: Option<&crate::engines::BaseModel>,
+) -> (Vec<Value>, Vec<(String, String)>) {
+    use crate::engines::Source;
+    let mut fetch = Vec::new();
+    let mut vars = Vec::new();
+    let name = |p: &str| p.rsplit('/').next().unwrap_or(p).to_owned();
+    if let Some(b) = base {
+        let file = match &b.source {
+            Source::HfRepo { repo } => match spec["repo_file"].as_str() {
+                Some(f) => Some((
+                    format!("https://huggingface.co/{repo}/resolve/main/{f}"),
+                    name(f),
+                )),
+                None => {
+                    vars.push(("base_model".into(), repo.clone()));
+                    None
+                }
+            },
+            s => s.url().zip(s.file_name()),
+        };
+        if let Some((url, file)) = file {
+            let path = format!("{DATA_DIR}/work/base/{file}");
+            fetch.push(json!({ "url": url, "path": path }));
+            vars.push(("base_model".into(), path));
+        }
+    }
+    for c in spec["pod"]["companions"].as_array().into_iter().flatten() {
+        let (Some(var), Some(repo), Some(file)) =
+            (c["var"].as_str(), c["repo"].as_str(), c["file"].as_str())
+        else {
+            continue;
+        };
+        let path = format!("{DATA_DIR}/work/models/{var}/{}", name(file));
+        fetch.push(json!({
+            "url": format!("https://huggingface.co/{repo}/resolve/main/{file}"),
+            "path": path,
+            "bytes": c["bytes"],
+        }));
+        vars.push((var.to_owned(), path));
+    }
+    (fetch, vars)
+}
+
 pub fn pod_env(
     api: &Value,
     spec: &Value,
@@ -186,6 +233,7 @@ pub fn pod_env(
     token: &str,
     max_secs: u64,
     secrets: &[(String, String)],
+    fetch: &[Value],
 ) -> BTreeMap<String, String> {
     let pod = &spec["pod"];
     let mut env = BTreeMap::from([
@@ -220,6 +268,15 @@ pub fn pod_env(
         env.insert(
             "ECRU_TRAIN_CMD".into(),
             Value::Array(cmd.clone()).to_string(),
+        );
+    }
+    if let Some(m) = pod["progress_match"].as_str() {
+        env.insert("ECRU_PROGRESS_MATCH".into(), m.to_owned());
+    }
+    if !fetch.is_empty() {
+        env.insert(
+            "ECRU_FETCH".into(),
+            Value::Array(fetch.to_vec()).to_string(),
         );
     }
     let wanted: Vec<&str> = pod["env_keys"]
@@ -399,6 +456,20 @@ async fn drive(
                 .map_err(|e| e.to_string())?;
             let agent = std::fs::read(pkg.dir.join("agent.py"))
                 .map_err(|e| format!("the package has no agent.py: {e}"))?;
+            let base: Option<crate::engines::BaseModel> =
+                serde_json::from_value(row.request["baseModel"].clone()).ok();
+            let (fetch, _) = fetch_plan(spec, base.as_ref());
+            // Engine runs: the Hugging Face token travels only for a gated base model.
+            let secrets: Vec<(String, String)> = secrets
+                .iter()
+                .filter(|(k, _)| {
+                    spec.get("engine").is_none()
+                        || k != "HF_TOKEN"
+                        || base.as_ref().is_some_and(|b| b.gated)
+                })
+                .cloned()
+                .collect();
+            let secrets = secrets.as_slice();
             let env = pod_env(
                 pod_api,
                 spec,
@@ -406,6 +477,7 @@ async fn drive(
                 &token,
                 max_seconds(per_hr, max_usd),
                 secrets,
+                &fetch,
             );
             let prefix = pod_api["name_prefix"].as_str().unwrap_or("ecru-train-");
             let name = format!("{prefix}{}", &id[..id.len().min(8)]);
@@ -554,6 +626,18 @@ async fn drive(
         }
         match status["state"].as_str() {
             Some("done") => break,
+            Some("fetching") => {
+                let f = match (status["fetched"].as_f64(), status["fetch_total"].as_f64()) {
+                    (Some(d), Some(t)) if t > 0.0 => json!((d / t).min(1.0)),
+                    _ => Value::Null,
+                };
+                let to = if last_step.is_some() {
+                    State::Running
+                } else {
+                    State::Queued
+                };
+                let _ = progress(cx, id, to, json!({ "phase": "fetch", "fraction": f }));
+            }
             Some("failed" | "stopped") => {
                 let tail: Vec<&str> = status["tail"]
                     .as_array()
@@ -634,18 +718,29 @@ fn config_text(
     spec: &Value,
     row: &db::Training,
 ) -> Result<String, String> {
-    let template = spec["pod"]["config"].as_str().unwrap_or_default();
-    let text = std::fs::read_to_string(pkg.dir.join(template))
-        .map_err(|e| format!("config template {template}: {e}"))?;
     let mut vars: HashMap<&str, Value> = HashMap::new();
     vars.insert("name", json!(safe_name(&row.trigger_word)));
     vars.insert("trigger_word", json!(row.trigger_word));
     vars.insert("dataset_dir", json!(format!("{DATA_DIR}/dataset")));
     vars.insert("output_dir", json!(format!("{DATA_DIR}/output")));
+    vars.insert("work_dir", json!(format!("{DATA_DIR}/work")));
     vars.insert("device", json!("cuda:0"));
     if let Some(s) = row.request["steps"].as_u64() {
         vars.insert("steps", json!(s));
     }
+    let base: Option<crate::engines::BaseModel> =
+        serde_json::from_value(row.request["baseModel"].clone()).ok();
+    let (_, planned) = fetch_plan(spec, base.as_ref());
+    for (k, v) in &planned {
+        vars.insert(k.as_str(), json!(v));
+    }
+    crate::engines::section_vars(&spec["pod"], &mut vars);
+    if spec.get("engine").is_some() {
+        return crate::engines::render_config(&spec["pod"], &vars);
+    }
+    let template = spec["pod"]["config"].as_str().unwrap_or_default();
+    let text = std::fs::read_to_string(pkg.dir.join(template))
+        .map_err(|e| format!("config template {template}: {e}"))?;
     Ok(crate::trainer_local::fill_config(&text, &vars))
 }
 
@@ -820,21 +915,23 @@ mod tests {
         serde_yaml_ng::from_str(&text).unwrap()
     }
 
-    fn trainer<'a>(t: &'a Value, id: &str) -> &'a Value {
-        t["trainers"]
-            .as_array()
-            .unwrap()
-            .iter()
+    /// The pod trainers the runpod package gets from the bundled engines.
+    fn trainer(t: &Value, id: &str) -> Value {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../engines");
+        crate::engines::Engines::load(&root, std::path::Path::new("/none"))
+            .trainers(t, true)
+            .into_iter()
             .find(|x| x["id"] == id)
-            .unwrap()
+            .unwrap_or_else(|| panic!("no trainer {id}"))
     }
 
     #[test]
     fn estimates_scale_steps_by_gpu_speed_and_add_the_overhead() {
         let t = package_training();
-        let sdxl = trainer(&t, "runpod/sdxl");
+        let sdxl = &trainer(&t, "ai-toolkit:sdxl");
         let gpus = offers(&t["pod_api"], sdxl, None);
-        assert!(gpus.iter().all(|g| g.vram_gb >= 24 && !g.live));
+        assert!(gpus.iter().all(|g| g.vram_gb >= 12 && !g.live));
+        assert_eq!(sdxl["pod"]["default_gpu"], "NVIDIA GeForce RTX 4090");
         let g4090 = gpus
             .iter()
             .find(|g| g.id == "NVIDIA GeForce RTX 4090")
@@ -849,7 +946,7 @@ mod tests {
         assert_eq!(secs, 3445, "2000 × 0.7 / 0.55 + 900");
         assert_eq!(usd, 0.1531);
         assert_eq!(estimate(sdxl, g4090, "MOON", 2000), None);
-        let flux = trainer(&t, "runpod/flux-dev");
+        let flux = &trainer(&t, "ai-toolkit:flux");
         assert_eq!(
             estimate(flux, g4090, "SECURE", 1500),
             Some((6000, 1.4833)),
@@ -864,7 +961,7 @@ mod tests {
             { "id": "NVIDIA GeForce RTX 4090", "price": { "secure": 0.69, "community": 0.31 } },
             { "id": "NVIDIA RTX A5000", "price": { "secure": 0.29, "community": null } }
         ] });
-        let gpus = offers(&t["pod_api"], trainer(&t, "runpod/sdxl"), Some(&live));
+        let gpus = offers(&t["pod_api"], &trainer(&t, "ai-toolkit:sdxl"), Some(&live));
         let g = gpus
             .iter()
             .find(|g| g.id == "NVIDIA GeForce RTX 4090")
@@ -897,7 +994,7 @@ mod tests {
     fn the_pod_body_carries_agent_guards_and_only_wanted_secrets() {
         let t = package_training();
         let api = &t["pod_api"];
-        let flux = trainer(&t, "runpod/flux-dev");
+        let flux = &trainer(&t, "ai-toolkit:flux");
         let choice = PodChoice {
             gpu: "NVIDIA GeForce RTX 4090".into(),
             cloud: "SECURE".into(),
@@ -907,7 +1004,7 @@ mod tests {
             ("HF_TOKEN".to_owned(), "hf_secret".to_owned()),
             ("RUNPOD_API_KEY".to_owned(), "rp_secret".to_owned()),
         ];
-        let env = pod_env(api, flux, b"print(1)", "tok", 12000, &secrets);
+        let env = pod_env(api, flux, b"print(1)", "tok", 12000, &secrets, &[]);
         assert_eq!(env["HF_TOKEN"], "hf_secret");
         assert!(
             !env.contains_key("RUNPOD_API_KEY"),
@@ -928,10 +1025,55 @@ mod tests {
         assert_eq!(body["image"], "ostris/aitoolkit:latest");
         assert_eq!(body["cloud"], "SECURE");
         assert!(body["args"].as_str().unwrap().contains("base64 -d"));
-        let sdxl = pod_env(api, trainer(&t, "runpod/sdxl"), b"x", "tok", 1, &secrets);
+        // A musubi trainer: its own image and command, only training bars count, files fetched first.
+        let krea = &trainer(&t, "musubi-tuner:krea2");
+        let base: crate::engines::BaseModel = serde_json::from_value(json!({
+            "id": "b", "name": "Krea 2 Raw", "arch": "krea-2",
+            "source": { "kind": "hf_repo", "repo": "krea/Krea-2-Raw" }
+        }))
+        .unwrap();
+        let (fetch, vars) = fetch_plan(krea, Some(&base));
+        assert_eq!(
+            fetch[0]["url"],
+            "https://huggingface.co/krea/Krea-2-Raw/resolve/main/raw.safetensors"
+        );
+        assert_eq!(
+            vars[0],
+            (
+                "base_model".to_owned(),
+                "/workspace/ecru/work/base/raw.safetensors".to_owned()
+            )
+        );
         assert!(
-            !sdxl.contains_key("HF_TOKEN"),
-            "only trainers that ask get it"
+            vars.iter()
+                .any(|(k, v)| k == "vae" && v.ends_with("/vae/qwen_image_vae.safetensors"))
+        );
+        let env = pod_env(api, krea, b"x", "tok", 1, &secrets, &fetch);
+        assert_eq!(env["ECRU_PROGRESS_MATCH"], "steps:");
+        assert_eq!(env["ECRU_TRAIN_CMD"], r#"["bash","{config}"]"#);
+        assert!(env["ECRU_FETCH"].contains("qwen3vl_4b_bf16.safetensors"));
+        let body = create_body(api, krea, &choice, "ecru-train-1", env);
+        assert!(
+            body["image"]
+                .as_str()
+                .unwrap()
+                .starts_with("runpod/pytorch:")
+        );
+        assert_eq!(body["disk"], 150);
+        // An ai-toolkit repo base is downloaded by ai-toolkit itself: nothing to fetch.
+        let repo: crate::engines::BaseModel = serde_json::from_value(json!({
+            "id": "f", "name": "FLUX.1 dev", "arch": "flux.1",
+            "source": { "kind": "hf_repo", "repo": "black-forest-labs/FLUX.1-dev" }
+        }))
+        .unwrap();
+        let (fetch, vars) = fetch_plan(flux, Some(&repo));
+        assert!(fetch.is_empty());
+        assert_eq!(
+            vars,
+            [(
+                "base_model".to_owned(),
+                "black-forest-labs/FLUX.1-dev".to_owned()
+            )]
         );
     }
 

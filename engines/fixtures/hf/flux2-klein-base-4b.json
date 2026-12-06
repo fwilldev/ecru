@@ -1,0 +1,59 @@
+{
+  "id": "black-forest-labs/FLUX.2-klein-base-4B",
+  "gated": false,
+  "pipeline_tag": "image-to-image",
+  "library_name": "diffusers",
+  "tags": [
+    "diffusers",
+    "safetensors",
+    "text-to-image",
+    "image-editing",
+    "flux",
+    "diffusion-single-file",
+    "image-to-image",
+    "en",
+    "license:apache-2.0",
+    "diffusers:Flux2KleinPipeline",
+    "deploy:sagemaker",
+    "region:us"
+  ],
+  "cardData": {
+    "license": "apache-2.0",
+    "pipeline_tag": "image-to-image"
+  },
+  "siblings_total": 25,
+  "siblings": [
+    ".gitattributes",
+    "LICENSE.md",
+    "README.md",
+    "editing.jpg",
+    "flux-2-klein-base-4b.safetensors",
+    "model_index.json",
+    "others.jpg",
+    "realism.jpg",
+    "scheduler/scheduler_config.json",
+    "text_encoder/config.json",
+    "text_encoder/generation_config.json",
+    "text_encoder/model-00001-of-00002.safetensors",
+    "text_encoder/model-00002-of-00002.safetensors",
+    "text_encoder/model.safetensors.index.json",
+    "tokenizer/added_tokens.json",
+    "tokenizer/chat_template.jinja",
+    "tokenizer/merges.txt",
+    "tokenizer/special_tokens_map.json",
+    "tokenizer/tokenizer.json",
+    "tokenizer/tokenizer_config.json",
+    "tokenizer/vocab.json",
+    "transformer/config.json",
+    "transformer/diffusion_pytorch_model.safetensors",
+    "vae/config.json",
+    "vae/diffusion_pytorch_model.safetensors"
+  ],
+  "config": {
+    "diffusers": {
+      "_class_name": "Flux2KleinPipeline"
+    }
+  },
+  "model_index_class": "Flux2KleinPipeline",
+  "transformer_class": "Flux2Transformer2DModel"
+}

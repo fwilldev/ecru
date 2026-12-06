@@ -73,16 +73,28 @@ async function boot(id, env) {
   entry.dir = dir;
   entry.agentPort = await freePort();
   entry.scoped = `pod-scoped-${id}`;
+  const musubi = (env.ECRU_TRAIN_CMD ?? "").includes("bash");
+  // Base model and companion files come from the mock's /files instead of Hugging Face, into the
+  // pod's temp folder.
+  const fetch = JSON.parse(env.ECRU_FETCH ?? "[]").map((f) => ({
+    ...f,
+    url: `${base}/files/${f.url.split("/").pop()}`,
+    path: f.path.split(POD_DATA).join(join(dir, "data")),
+  }));
   entry.child = spawn("python3", ["-I", script], {
     cwd: dir,
     env: {
-      PATH: process.env.PATH,
+      // A musubi pod runs its own script (`bash <config>`) with stand-ins for git/pip/hf/python/accelerate.
+      PATH: musubi
+        ? `${join(root, "scripts", "mock-musubi", "bin")}:${process.env.PATH}`
+        : process.env.PATH,
       ...env,
       ECRU_PORT: String(entry.agentPort),
       ECRU_DATA: join(dir, "data"),
-      ECRU_WORKDIR: join(root, "scripts", "mock-ai-toolkit"),
-      ECRU_TRAIN_CMD: JSON.stringify(["node", "run.py", "{config}"]),
+      ECRU_WORKDIR: musubi ? join(dir, "data") : join(root, "scripts", "mock-ai-toolkit"),
+      ECRU_TRAIN_CMD: musubi ? env.ECRU_TRAIN_CMD : JSON.stringify(["node", "run.py", "{config}"]),
       ECRU_TERMINATE_URL: `${base}/v2/pods/{pod_id}`,
+      ECRU_FETCH: JSON.stringify(fetch),
       // A killed mock leaves no agent behind for long: idle agents delete themselves after 20 s.
       ECRU_IDLE_SECONDS: "20",
       RUNPOD_POD_ID: id,
@@ -142,6 +154,9 @@ const server = createServer(async (req, res) => {
   const px = p.match(/^\/proxy\/([\w-]+)(\/.*)$/);
   if (px) return proxy(req, res, px[1], px[2] + url.search);
   if (p === "/mock/state") return json(res, 200, state);
+  // Slow enough that the download phase shows in a poll.
+  if (p.startsWith("/files/"))
+    return void setTimeout(() => res.writeHead(200).end("mock model file"), 1200);
   const auth = req.headers.authorization ?? "";
   const one = p.match(/^\/v2\/pods\/([\w-]+)$/);
   // The agent's pod-scoped key may delete only its own pod.
@@ -179,6 +194,7 @@ const server = createServer(async (req, res) => {
       ports: body.ports,
       envNames: Object.keys(body.env ?? {}).sort(),
       args: body.args,
+      fetch: JSON.parse(body.env?.ECRU_FETCH ?? "[]").map((f) => f.url),
     });
     await boot(id, body.env ?? {});
     return json(res, 201, pod);

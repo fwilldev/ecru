@@ -182,7 +182,7 @@ describe("SpicyAPI translation", () => {
     expect(base("lightricks/ltx-2.3-lora/text-to-video")).toEqual(["ltx-2"]);
     expect(base("prefect/pony-xl-lora/text-to-image")).toEqual(["sdxl"]);
     expect(base("pruna-ai/p-image-lora/text-to-image")).toEqual(["p-image", "z-image"]);
-    expect(base("krea/2-turbo-lora/text-to-image")).toEqual(["krea/2-turbo"]);
+    expect(base("krea/2-turbo-lora/text-to-image")).toEqual(["krea-2"]);
     // P-Image takes one LoRA with strength -1…3; Wan 2.2 keeps its expert-specific lists in Advanced.
     expect(find(spicy, "pruna-ai/p-image-lora/text-to-image").lora).toMatchObject({
       max: 1,

@@ -45,7 +45,7 @@ const FILES = {
   scheduler: ["normal", "karras", "simple", "beta"],
   weight_dtype: ["default", "fp8_e4m3fn"],
   device: ["default", "cpu"],
-  type: ["stable_diffusion", "flux", "wan", "lumina2", "sd3"],
+  type: ["stable_diffusion", "flux", "wan", "lumina2", "sd3", "qwen_image", "krea2", "chroma"],
   format: ["video/h264-mp4", "auto", "mp4"],
   codec: ["auto", "h264"],
   channel: ["alpha", "red", "green", "blue"],

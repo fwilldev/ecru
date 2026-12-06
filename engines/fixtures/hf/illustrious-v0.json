@@ -1,0 +1,65 @@
+{
+  "id": "OnomaAIResearch/Illustrious-xl-early-release-v0",
+  "gated": false,
+  "pipeline_tag": "text-to-image",
+  "library_name": "diffusers",
+  "tags": [
+    "diffusers",
+    "safetensors",
+    "text-to-image",
+    "en",
+    "arxiv:2409.19946",
+    "base_model:KBlueLeaf/kohaku-xl-beta5",
+    "base_model:finetune:KBlueLeaf/kohaku-xl-beta5",
+    "license:other",
+    "endpoints_compatible",
+    "diffusers:StableDiffusionXLPipeline",
+    "region:us"
+  ],
+  "cardData": {
+    "license": "other",
+    "license_name": "fair-ai-public-license-1.0-sd",
+    "license_link": "https://freedevproject.org/faipl-1.0-sd/",
+    "base_model": "KBlueLeaf/kohaku-xl-beta5",
+    "pipeline_tag": "text-to-image"
+  },
+  "siblings_total": 29,
+  "siblings": [
+    "(OnomaAI)Official Description_Feb,12,2025.pdf",
+    ".gitattributes",
+    "Illustrious Technical Report.pdf",
+    "Illustrious-XL-v0.1-GUIDED.safetensors",
+    "Illustrious-XL-v0.1.safetensors",
+    "README.md",
+    "TERM_OF_USE",
+    "model_index.json",
+    "scheduler/scheduler_config.json",
+    "text_encoder/config.json",
+    "text_encoder/model.safetensors",
+    "text_encoder/pytorch_model.bin",
+    "text_encoder_2/config.json",
+    "text_encoder_2/model.safetensors",
+    "text_encoder_2/pytorch_model.bin",
+    "tokenizer/merges.txt",
+    "tokenizer/special_tokens_map.json",
+    "tokenizer/tokenizer_config.json",
+    "tokenizer/vocab.json",
+    "tokenizer_2/merges.txt",
+    "tokenizer_2/special_tokens_map.json",
+    "tokenizer_2/tokenizer_config.json",
+    "tokenizer_2/vocab.json",
+    "unet/config.json",
+    "unet/diffusion_pytorch_model.bin",
+    "unet/diffusion_pytorch_model.safetensors",
+    "vae/config.json",
+    "vae/diffusion_pytorch_model.bin",
+    "vae/diffusion_pytorch_model.safetensors"
+  ],
+  "config": {
+    "diffusers": {
+      "_class_name": "StableDiffusionXLPipeline"
+    }
+  },
+  "model_index_class": "StableDiffusionXLPipeline",
+  "unet_class": "UNet2DConditionModel"
+}

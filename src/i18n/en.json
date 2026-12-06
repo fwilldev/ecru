@@ -1265,7 +1265,8 @@
       "pod": "Renting the GPU",
       "boot": "Starting the pod",
       "upload": "Uploading the dataset",
-      "start": "Loading the model"
+      "start": "Loading the model",
+      "fetch": "Downloading the base model"
     }
   },
   "mask": {
@@ -1281,5 +1282,41 @@
     "save": "Use mask",
     "open": "Paint the mask",
     "needsImage": "Add the picture first, then paint the mask"
+  },
+  "baseModels": {
+    "groupPod": "Any base model · rented GPU ({{provider}})",
+    "groupLocal": "Any base model · this computer ({{provider}})",
+    "base": "Base model",
+    "pick": "Pick a base model",
+    "suggested": "suggested",
+    "notHere": "no engine here trains it",
+    "add": "Add base model",
+    "engine": "Engine",
+    "facts": "{{source}} · LoRA family {{family}} · license {{license}}",
+    "licenseUnknown": "unknown",
+    "noEngine": "No engine of this trainer trains {{arch}} yet; another trainer may, or add the architecture to an engine (docs/training.md).",
+    "gated": "{{name}} is gated on Hugging Face: accept its license there and add HF_TOKEN under RunPod in Settings › Providers.",
+    "vram": "{{gb}} GB GPU memory · {{note}}",
+    "problem": {
+      "arch": "{{name}} has another architecture than this trainer.",
+      "needsRepo": "This engine needs {{name}} as a Hugging Face repo in diffusers layout, not a single file.",
+      "needsFile": "This engine trains on one model file; add {{name}} by its Hugging Face file instead of the repo.",
+      "localDownload": "The local trainer reads repos or files on this computer: download {{name}} and add it as a local file.",
+      "podLocalFile": "A rented pod cannot read a file on this computer: add {{name}} by its Hugging Face file or a download URL."
+    },
+    "addTitle": "Add a base model",
+    "addBody": "A Hugging Face repo or file, a download URL or a file on this computer. Ecru reads the model card and the file's header (no download) to tell the architecture; check it before saving.",
+    "source": "Repo, file or URL",
+    "sourceHint": "e.g. krea/Krea-2-Raw, Comfy-Org/Krea-2/diffusion_models/krea2_raw_bf16.safetensors, an https:// link or /path/to/model.safetensors",
+    "detect": "Detect",
+    "detected": "Detected: {{arch}} ({{why}})",
+    "undetected": "The architecture could not be told from the card or the weight names: pick it by hand, or the model may not be trainable here.",
+    "arch": "Architecture",
+    "pickArch": "Pick the architecture",
+    "name": "Name",
+    "isGated": "gated: needs HF_TOKEN",
+    "notGated": "not gated",
+    "license": "license {{license}}",
+    "save": "Save base model"
   }
 }

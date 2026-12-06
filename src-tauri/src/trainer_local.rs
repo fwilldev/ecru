@@ -223,10 +223,26 @@ pub async fn run(
     if let Some(s) = row.request["steps"].as_u64() {
         vars.insert("steps", json!(s));
     }
-    let template = local["config"].as_str().unwrap_or_default();
-    let text = std::fs::read_to_string(tool.package.join(template))
-        .map_err(|e| format!("config template {template}: {e}"))?;
-    std::fs::write(&config_path, fill_config(&text, &vars)).map_err(|e| e.to_string())?;
+    let text = if spec.get("engine").is_some() {
+        // Engine trainers: the base model the user picked (a repo id ai-toolkit downloads, or a file).
+        let base: crate::engines::BaseModel =
+            serde_json::from_value(row.request["baseModel"].clone())
+                .map_err(|_| "the run has no base model")?;
+        let model = match &base.source {
+            crate::engines::Source::HfRepo { repo } => repo.clone(),
+            crate::engines::Source::File { path } => path.clone(),
+            _ => return Err("the local trainer reads repos or local files".into()),
+        };
+        vars.insert("base_model", json!(model));
+        crate::engines::section_vars(local, &mut vars);
+        crate::engines::render_config(local, &vars)?
+    } else {
+        let template = local["config"].as_str().unwrap_or_default();
+        let text = std::fs::read_to_string(tool.package.join(template))
+            .map_err(|e| format!("config template {template}: {e}"))?;
+        fill_config(&text, &vars)
+    };
+    std::fs::write(&config_path, text).map_err(|e| e.to_string())?;
 
     if !tool.dir.is_dir() {
         return Err(format!(
@@ -405,29 +421,6 @@ mod tests {
     }
 
     #[test]
-    fn bundled_ai_toolkit_configs_fill_to_valid_yaml() {
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../providers/local-ai-toolkit");
-        let vars: HashMap<&str, Value> = HashMap::from([
-            ("name", json!("anna_ecru")),
-            ("trigger_word", json!("anna_ecru")),
-            ("dataset_dir", json!("/tmp/run/dataset")),
-            ("output_dir", json!("/tmp/run/output")),
-            ("device", json!("cuda:0")),
-            ("steps", json!(1500)),
-        ]);
-        for f in ["flux-dev.yaml", "sdxl.yaml", "z-image-turbo.yaml"] {
-            let text = fill_config(&std::fs::read_to_string(dir.join(f)).unwrap(), &vars);
-            assert!(!text.contains("{{"), "{f}: {text}");
-            let v: Value = serde_yaml_ng::from_str(&text).unwrap();
-            let p = &v["config"]["process"][0];
-            assert_eq!(p["train"]["steps"], 1500, "{f}");
-            assert_eq!(p["datasets"][0]["folder_path"], "/tmp/run/dataset");
-            assert_eq!(p["trigger_word"], "anna_ecru");
-            assert_eq!(p["train"]["disable_sampling"], true);
-        }
-    }
-
-    #[test]
     fn tqdm_lines_and_cr_redraws_parse() {
         assert_eq!(
             tqdm_progress(
@@ -440,6 +433,13 @@ mod tests {
             Some((1000, 1000))
         );
         assert_eq!(tqdm_progress("Loading model [1/3]"), None);
+        // musubi-tuner's training bar (trainer_base.py, desc "steps").
+        assert_eq!(
+            tqdm_progress(
+                "steps:  12%|█▏        | 120/1000 [02:01<14:48,  1.01s/it, avr_loss=0.123]"
+            ),
+            Some((120, 1000))
+        );
         assert_eq!(tqdm_progress("caching latents 5/12 [00:01]"), Some((5, 12)));
         assert_eq!(tqdm_progress("no progress here"), None);
         let mut l = Lines::default();
