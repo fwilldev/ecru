@@ -104,7 +104,7 @@ Then, for each program:
    - Set `affiliate: true` in `providers/cometapi/provider.yaml` (package added in Phase 10, untested with a real key).
 2. **RunPod**
    - Nothing to apply for: the id `oivzn8ov` is already set.
-   - Optionally switch `signup.url` to `https://console.runpod.io/signup?ref={{affiliate_id}}&skip_onboarding=1`, which the docs suggest for app integrations.
+   - Done (Fabian, 2026-12-06): `signup.url` is `https://console.runpod.io/signup?ref={{affiliate_id}}&skip_onboarding=1`, the link RunPod documents for app integrations.
    - Keep in mind that referrals only count with Google SSO sign-up.
    - The affiliate (cash) upgrade arrives as an invitation after 25 paying referrals.
 3. **Novita AI**

@@ -235,10 +235,16 @@ mod tests {
         );
         let runpod = reg.get("runpod").unwrap();
         let on = runpod.info(&[], true).signup.unwrap();
-        assert_eq!(on.url, "https://runpod.io/?ref=oivzn8ov");
+        assert_eq!(
+            on.url,
+            "https://console.runpod.io/signup?ref=oivzn8ov&skip_onboarding=1"
+        );
         assert!(on.affiliate);
         let off = runpod.info(&[], false).signup.unwrap();
-        assert_eq!(off.url, "https://runpod.io/");
+        assert_eq!(
+            off.url,
+            "https://console.runpod.io/signup?skip_onboarding=1"
+        );
         assert!(!off.affiliate);
         // Every other bundled package has no id yet: plain, unlabelled links.
         for p in reg.packages.iter().filter(|p| p.id != "runpod") {
