@@ -1479,3 +1479,77 @@ span.chip {
 .local-note {
   margin: var(--sp-2) 0 0;
 }
+.local-downloads {
+  margin: var(--sp-2) 0 0;
+}
+.local-downloads ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: var(--sp-1) 0 0;
+}
+.local-downloads li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--sp-2);
+}
+.local-downloads li > .t-mono:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.local-downloads li .btn {
+  grid-row: span 2;
+  grid-column: 2;
+  grid-row-start: 1;
+}
+/* The mask slot: the painted mask under the brush button. */
+.slot-box img.slot-mask {
+  position: absolute;
+  inset: 0;
+  opacity: 0.6;
+}
+.slot-box .slot-add:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.mask-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-3);
+}
+.mask-size {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.mask-size .slider-row {
+  flex: 1;
+}
+.mask-stage {
+  display: flex;
+  justify-content: center;
+  background: var(--bg-0);
+}
+.mask-frame {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+.mask-frame img {
+  max-width: 100%;
+  max-height: 60vh;
+  user-select: none;
+}
+.mask-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.55;
+  cursor: crosshair;
+  touch-action: none;
+}

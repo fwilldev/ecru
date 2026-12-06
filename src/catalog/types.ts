@@ -30,7 +30,8 @@ export interface MediaSlots {
   images?: MediaSlot[];
   videos?: MediaSlot[];
   audio?: MediaSlot[];
-  mask?: { field: string };
+  /** A black/white mask (white = repaint) painted in the Composer over the image. */
+  mask?: { field: string; required?: boolean };
 }
 
 /** Common controls mapped onto the model's own field names. */

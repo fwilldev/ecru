@@ -31,3 +31,19 @@ inputs:
 lora:
   model: ["28", 0]
   max: 4
+models:
+  - file: z_image_turbo_bf16.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/diffusion_models/z_image_turbo_bf16.safetensors
+    bytes: 12309866400
+    input: unet_name
+  - file: qwen_3_4b.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/text_encoders/qwen_3_4b.safetensors
+    bytes: 8044982048
+    input: clip_name
+  - file: ae.safetensors
+    folder: vae
+    url: https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/vae/ae.safetensors
+    bytes: 335304388
+    input: vae_name

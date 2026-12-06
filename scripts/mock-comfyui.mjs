@@ -39,7 +39,7 @@ const FILES = {
   clip_name: ["umt5_xxl_fp8_e4m3fn_scaled.safetensors", "qwen_3_4b.safetensors"],
   clip_name1: ["clip_l.safetensors"],
   clip_name2: ["t5xxl_fp16.safetensors", "t5xxl_fp8_e4m3fn.safetensors"],
-  vae_name: ["ae.safetensors", "wan2.2_vae.safetensors"],
+  vae_name: ["ae.safetensors", "wan2.2_vae.safetensors", "wan_2.1_vae.safetensors"],
   lora_name: ["mock-style.safetensors", "characters/mock-face.safetensors"],
   sampler_name: ["euler", "euler_ancestral", "dpmpp_2m", "res_multistep", "uni_pc"],
   scheduler: ["normal", "karras", "simple", "beta"],
@@ -48,6 +48,9 @@ const FILES = {
   type: ["stable_diffusion", "flux", "wan", "lumina2", "sd3"],
   format: ["video/h264-mp4", "auto", "mp4"],
   codec: ["auto", "h264"],
+  channel: ["alpha", "red", "green", "blue"],
+  add_noise: ["enable", "disable"],
+  return_with_leftover_noise: ["disable", "enable"],
 };
 const uploads = new Set(["example.png"]);
 const stepMs = Number(arg("--step-ms") ?? 120);

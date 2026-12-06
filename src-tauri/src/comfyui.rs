@@ -117,7 +117,52 @@ pub fn check_template(def: &Value, graph: &Value) -> Vec<String> {
             errs.push(format!("lora.{out}: node {node} does not exist"));
         }
     }
+    for m in def["models"].as_array().into_iter().flatten() {
+        if let Some(input) = m["input"].as_str()
+            && def["inputs"].get(input).is_none()
+        {
+            errs.push(format!("models: `{input}` is not one of the inputs"));
+        }
+    }
     errs
+}
+
+/// Same file name, ignoring case and a subfolder on the server (`sub/x.safetensors`, `sub\\x…`).
+fn same_file(listed: &str, file: &str) -> bool {
+    listed
+        .rsplit(['/', '\\'])
+        .next()
+        .is_some_and(|b| b.eq_ignore_ascii_case(file))
+}
+
+/// The template's model files with `missing` = the server lists none of the template's files for
+/// that input (several files for one input are alternatives, e.g. an SD 1.5 or an SDXL checkpoint).
+/// Files without an input are only listed, never reported missing.
+pub fn downloads(def: &Value, graph: &Value, info: &Value) -> Vec<Value> {
+    let models: Vec<&Value> = def["models"].as_array().into_iter().flatten().collect();
+    let installed = |m: &Value| -> Option<bool> {
+        let input = m["input"].as_str()?;
+        let first = targets(&def["inputs"][input]["to"]).first().copied()?;
+        let (node, name) = split_target(first)?;
+        let listed = combo(info, graph[node]["class_type"].as_str()?, name)?;
+        let file = m["file"].as_str().unwrap_or_default();
+        Some(listed.iter().any(|x| same_file(x, file)))
+    };
+    let satisfied: Vec<&str> = models
+        .iter()
+        .filter(|m| installed(m) == Some(true))
+        .filter_map(|m| m["input"].as_str())
+        .collect();
+    models
+        .iter()
+        .map(|m| {
+            let mut out = (*m).clone();
+            let missing = installed(m) == Some(false)
+                && !m["input"].as_str().is_some_and(|i| satisfied.contains(&i));
+            out["missing"] = json!(missing);
+            out
+        })
+        .collect()
 }
 
 static VALIDATOR: std::sync::LazyLock<jsonschema::Validator> = std::sync::LazyLock::new(|| {
@@ -394,6 +439,13 @@ pub fn entry(t: &Template, info: &Value) -> Entry {
         }
     }
     for (name, spec) in def["media"].as_object().into_iter().flatten() {
+        if name == "mask" {
+            props.insert(name.clone(), json!({ "type": "string", "format": "uri" }));
+            if spec["required"].as_bool() != Some(false) {
+                required.push(json!(name));
+            }
+            continue;
+        }
         let role = spec["role"]
             .as_str()
             .unwrap_or(if def["modality"] == "video" {
@@ -475,6 +527,7 @@ pub fn entry(t: &Template, info: &Value) -> Entry {
             "lora": lora,
             "missingNodes": missing_nodes,
             "missingModels": missing_models,
+            "downloads": downloads(def, &t.graph, info),
             "loraFiles": lora_files(info),
         })),
         ..Entry::default()
@@ -690,6 +743,37 @@ pub async fn object_info(
         return Err("ComfyUI /object_info: not a JSON object".into());
     }
     Ok(cache.put(provider, &conn.url, info))
+}
+
+/// "Open download page" of a missing model file: the URL comes from the bundled or imported
+/// template (schema: an official Hugging Face page), never from the frontend.
+#[tauri::command]
+pub fn model_page_open(
+    app: AppHandle,
+    provider: String,
+    model: String,
+    file: String,
+) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let core = app.state::<Core>();
+    let pkg = core.package(&provider)?;
+    let url = pkg
+        .workflows
+        .iter()
+        .find(|t| t.id == model)
+        .and_then(|t| {
+            t.def["models"]
+                .as_array()?
+                .iter()
+                .find(|m| m["file"] == file.as_str())?["url"]
+                .as_str()
+                .map(str::to_owned)
+        })
+        .filter(|u| u.starts_with("https://huggingface.co/"))
+        .ok_or_else(|| format!("{model} lists no download page for {file}"))?;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| e.to_string())
 }
 
 /// Settings › Local "Test connection".
@@ -1357,10 +1441,104 @@ mod tests {
         let mut bare = info.clone();
         bare.as_object_mut().unwrap().remove("SaveVideo");
         bare["UNETLoader"]["input"]["required"]["unet_name"] = json!([[], {}]);
-        let video = list.iter().find(|t| t.def["modality"] == "video").unwrap();
+        let video = list.iter().find(|t| t.id == "wan22-5b-i2v").unwrap();
         let wf = entry(video, &bare).workflow.unwrap();
         assert_eq!(wf["missingNodes"], json!(["SaveVideo"]));
         assert_eq!(wf["missingModels"], json!(["unet_name"]));
+    }
+
+    #[test]
+    fn every_template_lists_its_model_files_with_a_download_page() {
+        let (list, errors) = load_templates(&repo());
+        assert!(errors.is_empty(), "{errors:?}");
+        let file_inputs = ["ckpt_name", "unet_name", "clip_name", "vae_name"];
+        for t in &list {
+            let models = t.def["models"]
+                .as_array()
+                .unwrap_or_else(|| panic!("{}", t.id));
+            for m in models {
+                let url = m["url"].as_str().unwrap();
+                assert!(url.starts_with("https://huggingface.co/"), "{url}");
+                assert!(url.ends_with(m["file"].as_str().unwrap()), "{url}");
+                assert!(m["bytes"].as_u64().unwrap() > 1_000_000, "{url}");
+            }
+            for (name, spec) in t.def["inputs"].as_object().unwrap() {
+                let (node, input) = split_target(targets(&spec["to"])[0]).unwrap();
+                if !file_inputs.iter().any(|f| input.starts_with(f)) {
+                    continue;
+                }
+                let file = spec["default"]
+                    .as_str()
+                    .or_else(|| t.graph[node]["inputs"][input].as_str())
+                    .unwrap();
+                assert!(
+                    models
+                        .iter()
+                        .any(|m| m["file"] == file && m["input"] == name.as_str()),
+                    "{}: {name} = {file} has no download entry",
+                    t.id
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn missing_model_files_are_named_with_their_download() {
+        let (list, _) = load_templates(&repo());
+        let info = mock_info();
+        let get = |id: &str| list.iter().find(|t| t.id == id).unwrap();
+        let d = |id: &str| entry(get(id), &info).workflow.unwrap()["downloads"].clone();
+        // The mock has the Wan 2.1 VAE and the text encoder, but neither 14B expert.
+        let wan = d("wan22-14b-i2v");
+        let missing: Vec<&str> = wan
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|m| m["missing"] == true)
+            .map(|m| m["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            missing,
+            [
+                "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+                "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors"
+            ]
+        );
+        assert_eq!(wan[0]["folder"], "diffusion_models");
+        assert_eq!(wan[0]["bytes"], 14294742832u64);
+        // Alternatives for one input: one installed checkpoint satisfies the inpaint template.
+        let inpaint = d("checkpoint-inpaint");
+        assert!(
+            inpaint
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|m| m["missing"] == false),
+            "{inpaint}"
+        );
+        // A server listing the file in a subfolder with another case still has it.
+        let mut sub = info.clone();
+        sub["CheckpointLoaderSimple"]["input"]["required"]["ckpt_name"] =
+            json!([["SD\\V1-5-PRUNED-EMAONLY-FP16.safetensors"], {}]);
+        let sd = entry(get("sd15-t2i"), &sub).workflow.unwrap()["downloads"].clone();
+        assert_eq!(sd[0]["missing"], false);
+        sub["CheckpointLoaderSimple"]["input"]["required"]["ckpt_name"] =
+            json!([["other.safetensors"], {}]);
+        let sd = entry(get("sd15-t2i"), &sub).workflow.unwrap()["downloads"].clone();
+        assert_eq!(sd[0]["missing"], true);
+        // The mask slot is a plain uri field (no image role), required.
+        let e = entry(get("checkpoint-inpaint"), &info);
+        let schema = e.schema.unwrap();
+        assert_eq!(
+            schema["properties"]["mask"],
+            json!({ "type": "string", "format": "uri" })
+        );
+        assert!(
+            schema["required"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("mask"))
+        );
     }
 
     #[test]
@@ -1384,7 +1562,11 @@ mod tests {
         let env = router_env(&reg, &settings);
         assert_eq!(env.names, ["COMFYUI_CLIENT_ID", "COMFYUI_URL"]);
         let id = ("COMFYUI_CLIENT_ID".to_owned(), "ecru-test".to_owned());
-        assert_eq!(env.vars, std::slice::from_ref(&id), "the client id is always set");
+        assert_eq!(
+            env.vars,
+            std::slice::from_ref(&id),
+            "the client id is always set"
+        );
         settings.insert(url_key("comfyui-local"), "http://terra-pc:8188".into());
         let changed = router_env(&reg, &settings);
         assert_eq!(
@@ -1515,7 +1697,7 @@ mod tests {
         );
         let pkg = reg.get("comfyui-local").unwrap();
         assert!(pkg.is_valid(), "{:?}", pkg.errors);
-        assert_eq!(pkg.workflows.len(), 8);
+        assert_eq!(pkg.workflows.len(), 12);
         assert!(pkg.workflows.iter().any(|t| t.id == id));
 
         let ui = save_template(&wf, &[], def.clone(), &json!({ "nodes": [], "links": [] }));
@@ -1536,10 +1718,20 @@ mod tests {
                 .unwrap();
         let info: Value = serde_json::from_str(&text).unwrap();
         let (list, _) = load_templates(&repo());
-        for t in &list {
+        // The Phase 8 templates ran against that server; the fixture was trimmed to their classes.
+        // Phase 8b templates (Wan 14B, Qwen-Image, inpaint) are checked against ComfyUI's source
+        // (docs/providers/comfyui-local.md) and the mock, not a real server yet.
+        const NEWER: [&str; 4] = [
+            "wan22-14b-i2v",
+            "qwen-image-t2i",
+            "qwen-image-edit",
+            "checkpoint-inpaint",
+        ];
+        for t in list.iter().filter(|t| !NEWER.contains(&t.id.as_str())) {
             let wf = entry(t, &info).workflow.unwrap();
             assert_eq!(wf["missingNodes"], json!([]), "{}", t.id);
         }
+        assert_eq!(list.len(), 7 + NEWER.len());
         let sd = entry(list.iter().find(|t| t.id == "sd15-t2i").unwrap(), &info);
         let props = &sd.schema.unwrap()["properties"];
         assert_eq!(

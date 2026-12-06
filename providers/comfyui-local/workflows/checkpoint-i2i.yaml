@@ -23,3 +23,14 @@ lora:
   clip: ["4", 1]
   max: 4
   families: [sd1.5, sdxl]
+models:
+  - file: v1-5-pruned-emaonly-fp16.safetensors
+    folder: checkpoints
+    url: https://huggingface.co/Comfy-Org/stable-diffusion-1.5/blob/main/v1-5-pruned-emaonly-fp16.safetensors
+    bytes: 2132696762
+    input: ckpt_name
+  - file: sd_xl_base_1.0.safetensors
+    folder: checkpoints
+    url: https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/sd_xl_base_1.0.safetensors
+    bytes: 6938078334
+    input: ckpt_name

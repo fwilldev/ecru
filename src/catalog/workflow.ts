@@ -34,10 +34,23 @@ export interface Workflow {
   missingNodes: string[];
   /** Model fields whose choice list is empty on the server. */
   missingModels: string[];
+  /** The template's model files with their download page; `missing` = not on the server. */
+  downloads?: ModelDownload[];
   /** LoRA files the server lists (`lora_name`), exactly as written there. */
   loraFiles: string[];
   /** A LoRA folder is configured: library files are copied there before a job. */
   loraCopy?: boolean;
+}
+
+export interface ModelDownload {
+  file: string;
+  /** `models/<folder>` on the ComfyUI server. */
+  folder: string;
+  url: string;
+  bytes: number;
+  input?: string;
+  note?: string;
+  missing: boolean;
 }
 
 const targets = (to: string | string[]) => [to].flat();

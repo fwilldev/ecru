@@ -526,7 +526,8 @@
     "last": "End frame",
     "reference": "Reference",
     "style": "Style",
-    "video": "Video"
+    "video": "Video",
+    "mask": "Mask"
   },
   "controls": {
     "aspect_ratio": "Aspect ratio",
@@ -720,6 +721,7 @@
     "blocker": {
       "noModel": "Choose a model first",
       "needsInput": "Add a reference for this task",
+      "needsMask": "Paint a mask over the picture first",
       "needsPrompt": "Write a prompt first",
       "budget": "This job does not fit the budget",
       "balance": "This job costs more than the provider balance",
@@ -761,7 +763,11 @@
     "localPrice": "local · $0",
     "localRefresh": "Read the server's models again",
     "localMissingNodes": "The ComfyUI server lacks these nodes: {{nodes}}. Install them (ComfyUI-Manager › Install Missing Custom Nodes) or update ComfyUI, then refresh.",
-    "localMissingModels": "No model file on the server for: {{fields}}. Put the files into ComfyUI/models and refresh."
+    "localMissingModels": "No model file on the server for: {{fields}}. Put the files into ComfyUI/models and refresh.",
+    "localDownloads": "Model files this template expects that the server does not list (put them into ComfyUI/models/<folder>, then refresh):",
+    "localDownloadMeta": "{{size}} · models/{{folder}}",
+    "localDownloadOpen": "Open download page",
+    "localDownloadFailed": "Could not open the download page"
   },
   "jobs": {
     "localRunning": "Running on ComfyUI",
@@ -1229,5 +1235,19 @@
       "upload": "Uploading the dataset",
       "start": "Loading the model"
     }
+  },
+  "mask": {
+    "title": "Paint the mask",
+    "description": "Paint over what should change; everything else stays as it is.",
+    "tool": "Mask tool",
+    "paint": "Paint",
+    "erase": "Erase",
+    "size": "Brush size",
+    "px": "{{n}} px",
+    "canvas": "Mask over the picture",
+    "clear": "Clear",
+    "save": "Use mask",
+    "open": "Paint the mask",
+    "needsImage": "Add the picture first, then paint the mask"
   }
 }

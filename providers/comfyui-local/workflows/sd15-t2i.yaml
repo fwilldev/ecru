@@ -30,3 +30,9 @@ lora:
   model: ["4", 0]
   clip: ["4", 1]
   max: 4
+models:
+  - file: v1-5-pruned-emaonly-fp16.safetensors
+    folder: checkpoints
+    url: https://huggingface.co/Comfy-Org/stable-diffusion-1.5/blob/main/v1-5-pruned-emaonly-fp16.safetensors
+    bytes: 2132696762
+    input: ckpt_name

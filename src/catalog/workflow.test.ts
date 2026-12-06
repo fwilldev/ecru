@@ -52,13 +52,83 @@ describe("ComfyUI templates in the catalog", () => {
     expect(wan.lora?.baseFamilies).toEqual(["wan2.2-5b"]);
     expect(models.map((m) => m.model).sort()).toEqual([
       "checkpoint-i2i",
+      "checkpoint-inpaint",
       "flux-dev-t2i",
+      "qwen-image-edit",
+      "qwen-image-t2i",
       "sd15-t2i",
       "sdxl-t2i",
+      "wan22-14b-i2v",
       "wan22-5b-i2v",
       "wan22-5b-t2v",
       "z-image-turbo-t2i",
     ]);
+  });
+
+  it("name the model files the server lacks, with size, folder and download page", () => {
+    const wan = model("wan22-14b-i2v").workflow;
+    const missing = (wan.downloads ?? []).filter((d) => d.missing);
+    expect(missing.map((d) => [d.file, d.folder])).toEqual([
+      ["wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors", "diffusion_models"],
+      ["wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors", "diffusion_models"],
+    ]);
+    expect(missing[0]?.url).toMatch(/^https:\/\/huggingface\.co\/Comfy-Org\/Wan-2\.2\/blob\//);
+    expect(missing[0]?.bytes).toBe(14294742832);
+    expect(model("sd15-t2i").workflow.downloads?.every((d) => !d.missing)).toBe(true);
+  });
+});
+
+describe("New templates (Phase 8b)", () => {
+  it("Wan 2.2 14B: both experts share steps, cfg and sampler; the switch step splits them", () => {
+    const wan = model("wan22-14b-i2v");
+    expect(wan.media.images?.[0]).toMatchObject({ field: "start_image", roles: ["first"] });
+    expect(wan.lora).toBeUndefined();
+    const g = buildInput(
+      wan,
+      req({
+        prompt: "the boat drifts",
+        values: { ...defaultValues(wan), steps: 24, switch_step: 12, duration: 5 },
+        images: [{ assetId: "frame1", role: "first" }],
+      }),
+      // seed from the default random source is fine here
+    ) as Graph;
+    expect(g["57"]?.inputs).toMatchObject({ steps: 24, end_at_step: 12, start_at_step: 0 });
+    expect(g["58"]?.inputs).toMatchObject({ steps: 24, start_at_step: 12, end_at_step: 10000 });
+    expect(g["63"]?.inputs.length).toBe(81);
+    expect(g["62"]?.inputs.image).toBe("{{asset:frame1}}");
+    expect(typeof g["57"]?.inputs.noise_seed).toBe("number");
+  });
+
+  it("Qwen-Image: model-only LoRAs, Qwen sizes; Edit puts the prompt into the edit encoder", () => {
+    const q = model("qwen-image-t2i");
+    expect(q.lora).toMatchObject({ baseFamilies: ["qwen-image"] });
+    const g = buildInput(q, req({ prompt: "a sign", values: { aspect_ratio: "16:9" } })) as Graph;
+    expect([g["58"]?.inputs.width, g["58"]?.inputs.height]).toEqual([1664, 928]);
+    const e = model("qwen-image-edit");
+    expect(e.tasks).toEqual(["edit"]);
+    const ge = buildInput(
+      e,
+      req({ prompt: "make it night", images: [{ assetId: "pic", role: "reference" }] }),
+    ) as Graph;
+    expect(ge["76"]?.inputs.prompt).toBe("make it night");
+    expect(ge["78"]?.inputs.image).toBe("{{asset:pic}}");
+  });
+
+  it("Inpaint: picture and painted mask go into LoadImage and LoadImageMask", () => {
+    const inp = model("checkpoint-inpaint");
+    expect(inp.media.mask).toEqual({ field: "mask", required: true });
+    expect(inp.media.images?.map((i) => i.field)).toEqual(["image"]);
+    const g = buildInput(
+      inp,
+      req({
+        prompt: "a red door",
+        images: [{ assetId: "pic", role: "reference" }],
+        mask: "mask1",
+      }),
+    ) as Graph;
+    expect(g["10"]?.inputs.image).toBe("{{asset:pic}}");
+    expect(g["11"]?.inputs).toMatchObject({ image: "{{asset:mask1}}", channel: "red" });
+    expect(g["12"]?.inputs.noise_mask).toBe(true);
   });
 });
 
@@ -279,5 +349,18 @@ describe("e2e inputs", () => {
     await expect(JSON.stringify({ t2i, i2i: img, t2v }, null, 2) + "\n").toMatchFileSnapshot(
       "../../providers/comfyui-local/fixtures/raw/e2e-inputs.json",
     );
+  });
+});
+
+describe("Composer slots for a mask model", () => {
+  it("add a mask slot after the picture; pickers never drop images into it", async () => {
+    const { slotsOf, takesImage } = await import("../data/store");
+    const slots = slotsOf(model("checkpoint-inpaint"), "edit");
+    expect(slots).toEqual([
+      { role: "reference", field: "image" },
+      { role: "mask", field: "mask" },
+    ]);
+    expect(slots.filter(takesImage)).toHaveLength(1);
+    expect(slotsOf(model("checkpoint-i2i"), "i2i").some((s) => s.role === "mask")).toBe(false);
   });
 });

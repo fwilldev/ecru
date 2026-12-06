@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# Qwen-Image-Edit 2509 with core nodes, after ComfyUI's official template (image_qwen_image_edit_2509,
+# Lightning off): the reference is scaled by FluxKontextImageScale, encoded as the latent and fed to
+# TextEncodeQwenImageEditPlus (positive with the prompt, negative empty); ModelSamplingAuraFlow
+# shift 3 → CFGNorm → KSampler 20 steps cfg 4 euler/simple. About 24 GB VRAM with fp8.
+name: Qwen-Image-Edit · Edit
+description: Edits a reference image by instruction (objects, text, style, pose).
+modality: image
+tasks: [edit]
+family: qwen-image
+inputs:
+  prompt: { to: "76.inputs.prompt" }
+  negative_prompt: { to: "77.inputs.prompt" }
+  seed: { to: "3.inputs.seed" }
+  unet_name: { to: "37.inputs.unet_name", title: Diffusion model }
+  clip_name: { to: "38.inputs.clip_name", title: Text encoder }
+  vae_name: { to: "39.inputs.vae_name", title: VAE }
+  steps: { to: "3.inputs.steps", minimum: 1, maximum: 60 }
+  cfg: { to: "3.inputs.cfg", minimum: 1, maximum: 10 }
+  sampler_name: { to: "3.inputs.sampler_name", title: Sampler }
+  scheduler: { to: "3.inputs.scheduler", title: Scheduler }
+media:
+  image: { to: "78.inputs.image", role: reference }
+lora:
+  model: ["37", 0]
+  max: 4
+models:
+  - file: qwen_image_edit_2509_fp8_e4m3fn.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/Comfy-Org/Qwen-Image-Edit/blob/main/split_files/diffusion_models/qwen_image_edit_2509_fp8_e4m3fn.safetensors
+    bytes: 20430698424
+    input: unet_name
+  - file: qwen_2.5_vl_7b_fp8_scaled.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors
+    bytes: 9384670680
+    input: clip_name
+  - file: qwen_image_vae.safetensors
+    folder: vae
+    url: https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/vae/qwen_image_vae.safetensors
+    bytes: 253806246
+    input: vae_name

@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# Qwen-Image text to image with core nodes, after ComfyUI's official template (image_qwen_image,
+# path without the Lightning LoRA): UNETLoader (fp8), CLIPLoader type qwen_image (Qwen2.5-VL 7B),
+# VAELoader, ModelSamplingAuraFlow shift 3.1, EmptySD3LatentImage, KSampler 20 steps cfg 4
+# euler/simple. Sizes are Qwen's recommended ones (multiples of 16). About 24 GB VRAM with fp8.
+name: Qwen-Image · Text to image
+description: Strong prompt following and text rendering, 1.3 MP class.
+modality: image
+tasks: [t2i]
+family: qwen-image
+inputs:
+  prompt: { to: "6.inputs.text" }
+  negative_prompt: { to: "7.inputs.text" }
+  aspect_ratio:
+    to: ["58.inputs.width", "58.inputs.height"]
+    default: "1:1"
+    options:
+      "1:1": [1328, 1328]
+      "16:9": [1664, 928]
+      "9:16": [928, 1664]
+      "4:3": [1472, 1104]
+      "3:4": [1104, 1472]
+      "3:2": [1584, 1056]
+      "2:3": [1056, 1584]
+  seed: { to: "3.inputs.seed" }
+  unet_name: { to: "37.inputs.unet_name", title: Diffusion model }
+  clip_name: { to: "38.inputs.clip_name", title: Text encoder }
+  vae_name: { to: "39.inputs.vae_name", title: VAE }
+  steps: { to: "3.inputs.steps", minimum: 1, maximum: 60 }
+  cfg: { to: "3.inputs.cfg", minimum: 1, maximum: 10 }
+  shift: { to: "66.inputs.shift", title: Shift, minimum: 0, maximum: 10 }
+  sampler_name: { to: "3.inputs.sampler_name", title: Sampler }
+  scheduler: { to: "3.inputs.scheduler", title: Scheduler }
+lora:
+  model: ["37", 0]
+  max: 4
+models:
+  - file: qwen_image_fp8_e4m3fn.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/diffusion_models/qwen_image_fp8_e4m3fn.safetensors
+    bytes: 20430635136
+    input: unet_name
+  - file: qwen_2.5_vl_7b_fp8_scaled.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors
+    bytes: 9384670680
+    input: clip_name
+  - file: qwen_image_vae.safetensors
+    folder: vae
+    url: https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/vae/qwen_image_vae.safetensors
+    bytes: 253806246
+    input: vae_name

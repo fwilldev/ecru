@@ -97,9 +97,13 @@ export interface PreflightState {
 }
 
 export interface Slot {
-  role: ImageRole | "video";
+  /** `mask`: a black/white mask painted in the Composer over the image slot (white = repaint). */
+  role: ImageRole | "video" | "mask";
   field: string;
 }
+
+/** Slots that take a picked or dropped image (not the painted mask, not a video). */
+export const takesImage = (s: Slot) => s.role !== "video" && s.role !== "mask";
 
 export interface ComposerState {
   modality: "image" | "video";
@@ -181,6 +185,7 @@ export function slotsOf(m: CatalogModel | undefined, task: Task): Slot[] {
   if (task === "v2v")
     for (const vid of m.media.videos ?? [])
       for (let i = 0; i < vid.max; i++) out.push({ role: "video", field: vid.field });
+  else if (m.media.mask && out.length) out.push({ role: "mask", field: m.media.mask.field });
   return out;
 }
 
@@ -325,7 +330,7 @@ export function useStudio<T>(selector: (s: State) => T): T {
 
 const NEEDS_INPUT: Task[] = ["i2i", "edit", "i2v", "v2v", "upscale", "lipsync"];
 export type Blocker =
-  "noModel" | "needsInput" | "needsPrompt" | "budget" | "balance" | "localMissing";
+  "noModel" | "needsInput" | "needsMask" | "needsPrompt" | "budget" | "balance" | "localMissing";
 
 export const currentModel = (s: State) =>
   catalogOf(s).find((m) => offerKey(m) === s.composer.offer);
@@ -336,10 +341,12 @@ export function composedInput(s: State, model: CatalogModel): Record<string, unk
   const slots = slotsOf(model, c.task);
   const images: { assetId: string; role: ImageRole; field: string }[] = [];
   const videos: string[] = [];
+  let mask: string | undefined;
   slots.forEach((slot, i) => {
     const id = c.slots[i];
     if (!id) return;
     if (slot.role === "video") videos.push(id);
+    else if (slot.role === "mask") mask = id;
     else images.push({ assetId: id, role: slot.role, field: slot.field });
   });
   return buildInput(model, {
@@ -349,6 +356,7 @@ export function composedInput(s: State, model: CatalogModel): Record<string, unk
     snippets: [c.filter, c.style].filter((x): x is string => !!x),
     images,
     videos,
+    mask,
     loras: c.loras.map((l) => ({ ref: loraRef(l.id), scale: l.scale })),
   });
 }
@@ -377,6 +385,8 @@ export function blockerOf(s: State): Blocker | null {
   if (!catalogOf(s).some((m) => offerKey(m) === c.offer)) return "noModel";
   if (NEEDS_INPUT.includes(c.task) && !c.slots.some(Boolean)) return "needsInput";
   const m = currentModel(s);
+  const maskAt = slotsOf(m, c.task).findIndex((x) => x.role === "mask");
+  if (maskAt >= 0 && m?.media.mask?.required && !c.slots[maskAt]) return "needsMask";
   if (m?.workflow && (m.workflow.missingNodes.length || m.workflow.missingModels.length))
     return "localMissing";
   const promptless = c.task === "upscale" || m?.promptField === null;
@@ -715,7 +725,7 @@ export const actions = {
     const refs: AssetRef[] = [];
     slots.forEach((s, i) => {
       const id = c.slots[i];
-      if (id && findAsset(id))
+      if (id && findAsset(id) && s.role !== "mask")
         refs.push({ assetId: id, role: s.role === "video" ? "reference" : s.role, field: s.field });
     });
     const videoFields = (model.media.videos ?? []).map((v) => v.field);
@@ -755,7 +765,7 @@ export const actions = {
     if (!a || a.status !== "done") return;
     let c = state.composer;
     let model = catalog().find((m) => offerKey(m) === c.offer);
-    const wants = (s: Slot) => (a.kind === "video" ? s.role === "video" : s.role !== "video");
+    const wants = (s: Slot) => (a.kind === "video" ? s.role === "video" : takesImage(s));
     if (!slotsOf(model, c.task).some(wants)) {
       // Switch to a task that takes this kind of input, keeping the modality where possible.
       const task: Task = a.kind === "video" ? "v2v" : c.modality === "video" ? "i2v" : "edit";
@@ -796,10 +806,7 @@ export const actions = {
       model = catalog().find((m) => offerKey(m) === c.offer);
     }
     const slots = slotsOf(model, c.task);
-    const index = Math.max(
-      firstOf(model, c.task),
-      slots.findIndex((s) => s.role !== "video"),
-    );
+    const index = Math.max(firstOf(model, c.task), slots.findIndex(takesImage));
     if (index < 0) {
       toast({ tone: "warn", title: t("jobs.noSlot") });
       return;
@@ -1291,7 +1298,7 @@ export const live = {
     const slots = slotsOf(model, c.task);
     const threads = slots.flatMap((s, i) => {
       const id = c.slots[i];
-      return id
+      return id && s.role !== "mask"
         ? [
             {
               sourceAssetId: id,

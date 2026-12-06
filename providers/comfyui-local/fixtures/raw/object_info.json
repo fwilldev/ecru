@@ -2,45 +2,12 @@
   "KSampler": {
     "input": {
       "required": {
-        "seed": [
-          "INT",
-          {
-            "default": 1,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
-        "steps": [
-          "INT",
-          {
-            "default": 8,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
-        "cfg": [
-          "INT",
-          {
-            "default": 1,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
+        "seed": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }],
+        "steps": ["INT", { "default": 8, "min": 0, "max": 281474976710655 }],
+        "cfg": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }],
         "sampler_name": [["euler", "euler_ancestral", "dpmpp_2m", "res_multistep", "uni_pc"], {}],
-        "scheduler": [
-          "COMBO",
-          {
-            "options": ["normal", "karras", "simple", "beta"]
-          }
-        ],
-        "denoise": [
-          "INT",
-          {
-            "default": 1,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
+        "scheduler": ["COMBO", { "options": ["normal", "karras", "simple", "beta"] }],
+        "denoise": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }],
         "model": ["*"],
         "positive": ["*"],
         "negative": ["*"],
@@ -69,15 +36,7 @@
   },
   "CLIPTextEncode": {
     "input": {
-      "required": {
-        "text": [
-          "STRING",
-          {
-            "multiline": true
-          }
-        ],
-        "clip": ["*"]
-      },
+      "required": { "text": ["STRING", { "multiline": true }], "clip": ["*"] },
       "optional": {}
     },
     "output": [],
@@ -87,13 +46,7 @@
     "output_node": false
   },
   "VAEDecode": {
-    "input": {
-      "required": {
-        "samples": ["*"],
-        "vae": ["*"]
-      },
-      "optional": {}
-    },
+    "input": { "required": { "samples": ["*"], "vae": ["*"] }, "optional": {} },
     "output": [],
     "name": "VAEDecode",
     "display_name": "VAEDecode",
@@ -102,15 +55,7 @@
   },
   "SaveImage": {
     "input": {
-      "required": {
-        "filename_prefix": [
-          "STRING",
-          {
-            "multiline": false
-          }
-        ],
-        "images": ["*"]
-      },
+      "required": { "filename_prefix": ["STRING", { "multiline": false }], "images": ["*"] },
       "optional": {}
     },
     "output": [],
@@ -121,14 +66,7 @@
   },
   "LoadImage": {
     "input": {
-      "required": {
-        "image": [
-          ["example.png"],
-          {
-            "image_upload": true
-          }
-        ]
-      },
+      "required": { "image": [["example.png"], { "image_upload": true }] },
       "optional": {}
     },
     "output": [],
@@ -138,46 +76,51 @@
     "output_node": false
   },
   "VAEEncode": {
-    "input": {
-      "required": {
-        "pixels": ["*"],
-        "vae": ["*"]
-      },
-      "optional": {}
-    },
+    "input": { "required": { "pixels": ["*"], "vae": ["*"] }, "optional": {} },
     "output": [],
     "name": "VAEEncode",
     "display_name": "VAEEncode",
     "category": "mock",
     "output_node": false
   },
+  "LoadImageMask": {
+    "input": {
+      "required": {
+        "image": [["example.png"], { "image_upload": true }],
+        "channel": ["COMBO", { "options": ["alpha", "red", "green", "blue"] }]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "LoadImageMask",
+    "display_name": "LoadImageMask",
+    "category": "mock",
+    "output_node": false
+  },
+  "InpaintModelConditioning": {
+    "input": {
+      "required": {
+        "noise_mask": ["BOOLEAN", { "default": true }],
+        "positive": ["*"],
+        "negative": ["*"],
+        "vae": ["*"],
+        "pixels": ["*"],
+        "mask": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "InpaintModelConditioning",
+    "display_name": "InpaintModelConditioning",
+    "category": "mock",
+    "output_node": false
+  },
   "EmptyLatentImage": {
     "input": {
       "required": {
-        "width": [
-          "INT",
-          {
-            "default": 512,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
-        "height": [
-          "INT",
-          {
-            "default": 512,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
-        "batch_size": [
-          "INT",
-          {
-            "default": 1,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ]
+        "width": ["INT", { "default": 512, "min": 0, "max": 281474976710655 }],
+        "height": ["INT", { "default": 512, "min": 0, "max": 281474976710655 }],
+        "batch_size": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }]
       },
       "optional": {}
     },
@@ -190,7 +133,7 @@
   "VAELoader": {
     "input": {
       "required": {
-        "vae_name": [["ae.safetensors", "wan2.2_vae.safetensors"], {}]
+        "vae_name": [["ae.safetensors", "wan2.2_vae.safetensors", "wan_2.1_vae.safetensors"], {}]
       },
       "optional": {}
     },
@@ -211,12 +154,7 @@
           ],
           {}
         ],
-        "weight_dtype": [
-          "COMBO",
-          {
-            "options": ["default", "fp8_e4m3fn"]
-          }
-        ]
+        "weight_dtype": ["COMBO", { "options": ["default", "fp8_e4m3fn"] }]
       },
       "optional": {}
     },
@@ -232,17 +170,10 @@
         "clip_name1": [["clip_l.safetensors"], {}],
         "clip_name2": [
           "COMBO",
-          {
-            "options": ["t5xxl_fp16.safetensors", "t5xxl_fp8_e4m3fn.safetensors"]
-          }
+          { "options": ["t5xxl_fp16.safetensors", "t5xxl_fp8_e4m3fn.safetensors"] }
         ],
         "type": [["stable_diffusion", "flux", "wan", "lumina2", "sd3"], {}],
-        "device": [
-          "COMBO",
-          {
-            "options": ["default", "cpu"]
-          }
-        ]
+        "device": ["COMBO", { "options": ["default", "cpu"] }]
       },
       "optional": {}
     },
@@ -255,30 +186,9 @@
   "EmptySD3LatentImage": {
     "input": {
       "required": {
-        "width": [
-          "INT",
-          {
-            "default": 1024,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
-        "height": [
-          "INT",
-          {
-            "default": 1024,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
-        "batch_size": [
-          "INT",
-          {
-            "default": 1,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ]
+        "width": ["INT", { "default": 1024, "min": 0, "max": 281474976710655 }],
+        "height": ["INT", { "default": 1024, "min": 0, "max": 281474976710655 }],
+        "batch_size": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }]
       },
       "optional": {}
     },
@@ -289,12 +199,7 @@
     "output_node": false
   },
   "ConditioningZeroOut": {
-    "input": {
-      "required": {
-        "conditioning": ["*"]
-      },
-      "optional": {}
-    },
+    "input": { "required": { "conditioning": ["*"] }, "optional": {} },
     "output": [],
     "name": "ConditioningZeroOut",
     "display_name": "ConditioningZeroOut",
@@ -304,15 +209,7 @@
   "FluxGuidance": {
     "input": {
       "required": {
-        "guidance": [
-          "FLOAT",
-          {
-            "default": 3.5,
-            "min": 0,
-            "max": 100,
-            "step": 0.01
-          }
-        ],
+        "guidance": ["FLOAT", { "default": 3.5, "min": 0, "max": 100, "step": 0.01 }],
         "conditioning": ["*"]
       },
       "optional": {}
@@ -328,17 +225,10 @@
       "required": {
         "clip_name": [
           "COMBO",
-          {
-            "options": ["umt5_xxl_fp8_e4m3fn_scaled.safetensors", "qwen_3_4b.safetensors"]
-          }
+          { "options": ["umt5_xxl_fp8_e4m3fn_scaled.safetensors", "qwen_3_4b.safetensors"] }
         ],
         "type": [["stable_diffusion", "flux", "wan", "lumina2", "sd3"], {}],
-        "device": [
-          "COMBO",
-          {
-            "options": ["default", "cpu"]
-          }
-        ]
+        "device": ["COMBO", { "options": ["default", "cpu"] }]
       },
       "optional": {}
     },
@@ -348,17 +238,62 @@
     "category": "mock",
     "output_node": false
   },
+  "ModelSamplingAuraFlow": {
+    "input": {
+      "required": {
+        "shift": ["INT", { "default": 3, "min": 0, "max": 281474976710655 }],
+        "model": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "ModelSamplingAuraFlow",
+    "display_name": "ModelSamplingAuraFlow",
+    "category": "mock",
+    "output_node": false
+  },
+  "CFGNorm": {
+    "input": {
+      "required": {
+        "strength": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }],
+        "model": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "CFGNorm",
+    "display_name": "CFGNorm",
+    "category": "mock",
+    "output_node": false
+  },
+  "TextEncodeQwenImageEditPlus": {
+    "input": {
+      "required": {
+        "prompt": ["STRING", { "multiline": false }],
+        "clip": ["*"],
+        "vae": ["*"],
+        "image1": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "TextEncodeQwenImageEditPlus",
+    "display_name": "TextEncodeQwenImageEditPlus",
+    "category": "mock",
+    "output_node": false
+  },
+  "FluxKontextImageScale": {
+    "input": { "required": { "image": ["*"] }, "optional": {} },
+    "output": [],
+    "name": "FluxKontextImageScale",
+    "display_name": "FluxKontextImageScale",
+    "category": "mock",
+    "output_node": false
+  },
   "ModelSamplingSD3": {
     "input": {
       "required": {
-        "shift": [
-          "INT",
-          {
-            "default": 8,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
+        "shift": ["INT", { "default": 8, "min": 0, "max": 281474976710655 }],
         "model": ["*"]
       },
       "optional": {}
@@ -369,63 +304,38 @@
     "category": "mock",
     "output_node": false
   },
-  "Wan22ImageToVideoLatent": {
+  "KSamplerAdvanced": {
     "input": {
       "required": {
-        "width": [
-          "INT",
-          {
-            "default": 1280,
-            "min": 0,
-            "max": 281474976710655
-          }
+        "add_noise": [["enable", "disable"], {}],
+        "noise_seed": ["INT", { "default": 0, "min": 0, "max": 281474976710655 }],
+        "steps": ["INT", { "default": 20, "min": 0, "max": 281474976710655 }],
+        "cfg": ["FLOAT", { "default": 3.5, "min": 0, "max": 100, "step": 0.01 }],
+        "sampler_name": [
+          "COMBO",
+          { "options": ["euler", "euler_ancestral", "dpmpp_2m", "res_multistep", "uni_pc"] }
         ],
-        "height": [
-          "INT",
-          {
-            "default": 704,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
-        "length": [
-          "INT",
-          {
-            "default": 73,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
-        "batch_size": [
-          "INT",
-          {
-            "default": 1,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
-        "vae": ["*"],
-        "start_image": ["*"]
+        "scheduler": [["normal", "karras", "simple", "beta"], {}],
+        "start_at_step": ["INT", { "default": 10, "min": 0, "max": 281474976710655 }],
+        "end_at_step": ["INT", { "default": 10000, "min": 0, "max": 281474976710655 }],
+        "return_with_leftover_noise": ["COMBO", { "options": ["disable", "enable"] }],
+        "model": ["*"],
+        "positive": ["*"],
+        "negative": ["*"],
+        "latent_image": ["*"]
       },
       "optional": {}
     },
     "output": [],
-    "name": "Wan22ImageToVideoLatent",
-    "display_name": "Wan22ImageToVideoLatent",
+    "name": "KSamplerAdvanced",
+    "display_name": "KSamplerAdvanced",
     "category": "mock",
     "output_node": false
   },
   "CreateVideo": {
     "input": {
       "required": {
-        "fps": [
-          "INT",
-          {
-            "default": 24,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
+        "fps": ["INT", { "default": 24, "min": 0, "max": 281474976710655 }],
         "images": ["*"]
       },
       "optional": {}
@@ -439,25 +349,10 @@
   "SaveVideo": {
     "input": {
       "required": {
-        "filename_prefix": [
-          "STRING",
-          {
-            "multiline": false
-          }
-        ],
+        "filename_prefix": ["STRING", { "multiline": false }],
         "format": [["video/h264-mp4", "auto", "mp4"], {}],
-        "codec": [
-          "COMBO",
-          {
-            "options": ["auto", "h264"]
-          }
-        ],
-        "format.codec": [
-          "STRING",
-          {
-            "multiline": false
-          }
-        ],
+        "codec": ["COMBO", { "options": ["auto", "h264"] }],
+        "format.codec": ["STRING", { "multiline": false }],
         "video": ["*"]
       },
       "optional": {}
@@ -468,24 +363,41 @@
     "category": "mock",
     "output_node": true
   },
-  "ModelSamplingAuraFlow": {
+  "WanImageToVideo": {
     "input": {
       "required": {
-        "shift": [
-          "INT",
-          {
-            "default": 3,
-            "min": 0,
-            "max": 281474976710655
-          }
-        ],
-        "model": ["*"]
+        "width": ["INT", { "default": 832, "min": 0, "max": 281474976710655 }],
+        "height": ["INT", { "default": 480, "min": 0, "max": 281474976710655 }],
+        "length": ["INT", { "default": 49, "min": 0, "max": 281474976710655 }],
+        "batch_size": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }],
+        "positive": ["*"],
+        "negative": ["*"],
+        "vae": ["*"],
+        "start_image": ["*"]
       },
       "optional": {}
     },
     "output": [],
-    "name": "ModelSamplingAuraFlow",
-    "display_name": "ModelSamplingAuraFlow",
+    "name": "WanImageToVideo",
+    "display_name": "WanImageToVideo",
+    "category": "mock",
+    "output_node": false
+  },
+  "Wan22ImageToVideoLatent": {
+    "input": {
+      "required": {
+        "width": ["INT", { "default": 1280, "min": 0, "max": 281474976710655 }],
+        "height": ["INT", { "default": 704, "min": 0, "max": 281474976710655 }],
+        "length": ["INT", { "default": 73, "min": 0, "max": 281474976710655 }],
+        "batch_size": ["INT", { "default": 1, "min": 0, "max": 281474976710655 }],
+        "vae": ["*"],
+        "start_image": ["*"]
+      },
+      "optional": {}
+    },
+    "output": [],
+    "name": "Wan22ImageToVideoLatent",
+    "display_name": "Wan22ImageToVideoLatent",
     "category": "mock",
     "output_node": false
   },
@@ -495,24 +407,8 @@
         "model": ["MODEL"],
         "clip": ["CLIP"],
         "lora_name": [["mock-style.safetensors", "characters/mock-face.safetensors"], {}],
-        "strength_model": [
-          "FLOAT",
-          {
-            "default": 1,
-            "min": -100,
-            "max": 100,
-            "step": 0.01
-          }
-        ],
-        "strength_clip": [
-          "FLOAT",
-          {
-            "default": 1,
-            "min": -100,
-            "max": 100,
-            "step": 0.01
-          }
-        ]
+        "strength_model": ["FLOAT", { "default": 1, "min": -100, "max": 100, "step": 0.01 }],
+        "strength_clip": ["FLOAT", { "default": 1, "min": -100, "max": 100, "step": 0.01 }]
       }
     },
     "output": ["MODEL", "CLIP"],
@@ -525,19 +421,9 @@
         "model": ["MODEL"],
         "lora_name": [
           "COMBO",
-          {
-            "options": ["mock-style.safetensors", "characters/mock-face.safetensors"]
-          }
+          { "options": ["mock-style.safetensors", "characters/mock-face.safetensors"] }
         ],
-        "strength_model": [
-          "FLOAT",
-          {
-            "default": 1,
-            "min": -100,
-            "max": 100,
-            "step": 0.01
-          }
-        ]
+        "strength_model": ["FLOAT", { "default": 1, "min": -100, "max": 100, "step": 0.01 }]
       }
     },
     "output": ["MODEL"],

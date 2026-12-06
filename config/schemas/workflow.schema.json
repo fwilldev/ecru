@@ -30,8 +30,45 @@
       "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
       "additionalProperties": { "$ref": "#/$defs/input" }
     },
+    "models": {
+      "description": "Model files the template needs, with their official download page: the Composer names the ones the server lacks (file, size, `models/<folder>`, a link to open in the browser). Nothing is downloaded automatically.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "folder", "url", "bytes"],
+        "properties": {
+          "file": { "type": "string", "pattern": "^[^/\\\\]+$" },
+          "folder": {
+            "enum": [
+              "checkpoints",
+              "diffusion_models",
+              "text_encoders",
+              "vae",
+              "loras",
+              "clip_vision"
+            ]
+          },
+          "url": {
+            "description": "The file's page in an official Hugging Face repository (`https://huggingface.co/<repo>/blob/<rev>/<path>`).",
+            "type": "string",
+            "pattern": "^https://huggingface\\.co/[^/]+/[^/]+/blob/[^/]+/.+"
+          },
+          "bytes": { "type": "integer", "minimum": 1 },
+          "input": {
+            "description": "The flat input that selects this file (e.g. `unet_name`): the file counts as installed when the server lists it there.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "note": {
+            "description": "License or gating hint shown next to the link.",
+            "type": "string"
+          }
+        }
+      }
+    },
     "media": {
-      "description": "Media slots: flat field (`image`, `start_image`, …) → the LoadImage node input that gets the file.",
+      "description": "Media slots: flat field (`image`, `start_image`, …) → the LoadImage node input that gets the file. A field named `mask` takes a black/white mask painted in the Composer (white = repaint), e.g. into LoadImageMask with channel `red`.",
       "type": "object",
       "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
       "additionalProperties": {

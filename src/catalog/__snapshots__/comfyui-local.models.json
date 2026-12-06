@@ -128,6 +128,24 @@
       "image"
     ],
     "workflow": {
+      "downloads": [
+        {
+          "bytes": 2132696762,
+          "file": "v1-5-pruned-emaonly-fp16.safetensors",
+          "folder": "checkpoints",
+          "input": "ckpt_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/stable-diffusion-1.5/blob/main/v1-5-pruned-emaonly-fp16.safetensors"
+        },
+        {
+          "bytes": 6938078334,
+          "file": "sd_xl_base_1.0.safetensors",
+          "folder": "checkpoints",
+          "input": "ckpt_name",
+          "missing": false,
+          "url": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/sd_xl_base_1.0.safetensors"
+        }
+      ],
       "graph": {
         "3": {
           "class_type": "KSampler",
@@ -295,6 +313,347 @@
   },
   {
     "provider": "comfyui-local",
+    "model": "checkpoint-inpaint",
+    "name": "Checkpoint · Inpaint",
+    "family": "sd1.5",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "ckpt_name": {
+        "type": "string",
+        "title": "Checkpoint",
+        "default": "v1-5-pruned-emaonly-fp16.safetensors",
+        "enum": [
+          "v1-5-pruned-emaonly-fp16.safetensors",
+          "sd_xl_base_1.0.safetensors"
+        ]
+      },
+      "steps": {
+        "type": "integer",
+        "default": 25,
+        "minimum": 1,
+        "maximum": 100
+      },
+      "cfg": {
+        "type": "integer",
+        "default": 7,
+        "minimum": 1,
+        "maximum": 20
+      },
+      "denoise": {
+        "type": "integer",
+        "title": "Denoise",
+        "default": 1,
+        "minimum": 0.05,
+        "maximum": 1
+      },
+      "sampler_name": {
+        "type": "string",
+        "title": "Sampler",
+        "default": "euler",
+        "enum": [
+          "euler",
+          "euler_ancestral",
+          "dpmpp_2m",
+          "res_multistep",
+          "uni_pc"
+        ]
+      },
+      "scheduler": {
+        "type": "string",
+        "title": "Scheduler",
+        "default": "normal",
+        "enum": [
+          "normal",
+          "karras",
+          "simple",
+          "beta"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask",
+        "required": true
+      }
+    },
+    "lora": {
+      "field": "loras",
+      "max": 4,
+      "baseFamilies": [
+        "sd1.5",
+        "sdxl"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 2,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "strength": "{{scale}}"
+      },
+      "source": [
+        "server_file"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Repaints only the masked part of a picture; paint the mask in the Composer.",
+    "required": [
+      "prompt",
+      "image",
+      "mask"
+    ],
+    "workflow": {
+      "downloads": [
+        {
+          "bytes": 5214662094,
+          "file": "512-inpainting-ema.safetensors",
+          "folder": "checkpoints",
+          "input": "ckpt_name",
+          "missing": false,
+          "note": "SD 2.x inpainting (ComfyUI's example); any SD 1.5 / SDXL checkpoint also works",
+          "url": "https://huggingface.co/Comfy-Org/stable-diffusion-2.1/blob/main/512-inpainting-ema.safetensors"
+        },
+        {
+          "bytes": 2132696762,
+          "file": "v1-5-pruned-emaonly-fp16.safetensors",
+          "folder": "checkpoints",
+          "input": "ckpt_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/stable-diffusion-1.5/blob/main/v1-5-pruned-emaonly-fp16.safetensors"
+        }
+      ],
+      "graph": {
+        "3": {
+          "class_type": "KSampler",
+          "inputs": {
+            "cfg": 7,
+            "denoise": 1,
+            "latent_image": [
+              "12",
+              2
+            ],
+            "model": [
+              "4",
+              0
+            ],
+            "negative": [
+              "12",
+              1
+            ],
+            "positive": [
+              "12",
+              0
+            ],
+            "sampler_name": "euler",
+            "scheduler": "normal",
+            "seed": 1,
+            "steps": 25
+          }
+        },
+        "4": {
+          "class_type": "CheckpointLoaderSimple",
+          "inputs": {
+            "ckpt_name": "v1-5-pruned-emaonly-fp16.safetensors"
+          }
+        },
+        "6": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "4",
+              1
+            ],
+            "text": ""
+          }
+        },
+        "7": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "4",
+              1
+            ],
+            "text": ""
+          }
+        },
+        "8": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "3",
+              0
+            ],
+            "vae": [
+              "4",
+              2
+            ]
+          }
+        },
+        "9": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "filename_prefix": "ecru",
+            "images": [
+              "8",
+              0
+            ]
+          }
+        },
+        "10": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "example.png"
+          }
+        },
+        "11": {
+          "class_type": "LoadImageMask",
+          "inputs": {
+            "channel": "red",
+            "image": "mask.png"
+          }
+        },
+        "12": {
+          "class_type": "InpaintModelConditioning",
+          "inputs": {
+            "mask": [
+              "11",
+              0
+            ],
+            "negative": [
+              "7",
+              0
+            ],
+            "noise_mask": true,
+            "pixels": [
+              "10",
+              0
+            ],
+            "positive": [
+              "6",
+              0
+            ],
+            "vae": [
+              "4",
+              2
+            ]
+          }
+        }
+      },
+      "inputs": {
+        "cfg": {
+          "maximum": 20,
+          "minimum": 1,
+          "to": "3.inputs.cfg"
+        },
+        "ckpt_name": {
+          "title": "Checkpoint",
+          "to": "4.inputs.ckpt_name"
+        },
+        "denoise": {
+          "maximum": 1,
+          "minimum": 0.05,
+          "title": "Denoise",
+          "to": "3.inputs.denoise"
+        },
+        "negative_prompt": {
+          "to": "7.inputs.text"
+        },
+        "prompt": {
+          "to": "6.inputs.text"
+        },
+        "sampler_name": {
+          "title": "Sampler",
+          "to": "3.inputs.sampler_name"
+        },
+        "scheduler": {
+          "title": "Scheduler",
+          "to": "3.inputs.scheduler"
+        },
+        "seed": {
+          "to": "3.inputs.seed"
+        },
+        "steps": {
+          "maximum": 100,
+          "minimum": 1,
+          "to": "3.inputs.steps"
+        }
+      },
+      "lora": {
+        "clip": [
+          "4",
+          1
+        ],
+        "families": [
+          "sd1.5",
+          "sdxl"
+        ],
+        "max": 4,
+        "model": [
+          "4",
+          0
+        ]
+      },
+      "loraFiles": [
+        "mock-style.safetensors",
+        "characters/mock-face.safetensors"
+      ],
+      "media": {
+        "image": {
+          "role": "reference",
+          "to": "10.inputs.image"
+        },
+        "mask": {
+          "to": "11.inputs.image"
+        }
+      },
+      "missingModels": [],
+      "missingNodes": []
+    }
+  },
+  {
+    "provider": "comfyui-local",
     "model": "flux-dev-t2i",
     "name": "FLUX.1 · Text to image",
     "family": "flux.1",
@@ -392,7 +751,8 @@
         "default": "ae.safetensors",
         "enum": [
           "ae.safetensors",
-          "wan2.2_vae.safetensors"
+          "wan2.2_vae.safetensors",
+          "wan_2.1_vae.safetensors"
         ]
       },
       "weight_dtype": {
@@ -449,6 +809,41 @@
       "prompt"
     ],
     "workflow": {
+      "downloads": [
+        {
+          "bytes": 23802932552,
+          "file": "flux1-dev.safetensors",
+          "folder": "diffusion_models",
+          "input": "unet_name",
+          "missing": false,
+          "note": "FLUX.1 [dev] non-commercial license",
+          "url": "https://huggingface.co/Comfy-Org/Flux-1-Dev/blob/main/flux1-dev.safetensors"
+        },
+        {
+          "bytes": 246144152,
+          "file": "clip_l.safetensors",
+          "folder": "text_encoders",
+          "input": "clip_name1",
+          "missing": false,
+          "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/blob/main/clip_l.safetensors"
+        },
+        {
+          "bytes": 9787841024,
+          "file": "t5xxl_fp16.safetensors",
+          "folder": "text_encoders",
+          "input": "clip_name2",
+          "missing": false,
+          "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/blob/main/t5xxl_fp16.safetensors"
+        },
+        {
+          "bytes": 335304388,
+          "file": "ae.safetensors",
+          "folder": "vae",
+          "input": "vae_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/vae/ae.safetensors"
+        }
+      ],
       "graph": {
         "9": {
           "class_type": "SaveImage",
@@ -669,6 +1064,787 @@
   },
   {
     "provider": "comfyui-local",
+    "model": "qwen-image-edit",
+    "name": "Qwen-Image-Edit · Edit",
+    "family": "qwen-image",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "unet_name": {
+        "type": "string",
+        "title": "Diffusion model",
+        "default": "flux1-dev.safetensors",
+        "enum": [
+          "flux1-dev.safetensors",
+          "z_image_turbo_bf16.safetensors",
+          "wan2.2_ti2v_5B_fp16.safetensors"
+        ]
+      },
+      "steps": {
+        "type": "integer",
+        "default": 20,
+        "minimum": 1,
+        "maximum": 60
+      },
+      "cfg": {
+        "type": "integer",
+        "default": 4,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "sampler_name": {
+        "type": "string",
+        "title": "Sampler",
+        "default": "euler",
+        "enum": [
+          "euler",
+          "euler_ancestral",
+          "dpmpp_2m",
+          "res_multistep",
+          "uni_pc"
+        ]
+      },
+      "scheduler": {
+        "type": "string",
+        "title": "Scheduler",
+        "default": "simple",
+        "enum": [
+          "normal",
+          "karras",
+          "simple",
+          "beta"
+        ]
+      },
+      "clip_name": {
+        "type": "string",
+        "title": "Text encoder",
+        "default": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+        "enum": [
+          "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+          "qwen_3_4b.safetensors"
+        ]
+      },
+      "vae_name": {
+        "type": "string",
+        "title": "VAE",
+        "default": "ae.safetensors",
+        "enum": [
+          "ae.safetensors",
+          "wan2.2_vae.safetensors",
+          "wan_2.1_vae.safetensors"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "lora": {
+      "field": "loras",
+      "max": 4,
+      "baseFamilies": [
+        "qwen-image"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 2,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "strength": "{{scale}}"
+      },
+      "source": [
+        "server_file"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Edits a reference image by instruction (objects, text, style, pose).",
+    "required": [
+      "prompt",
+      "image"
+    ],
+    "workflow": {
+      "downloads": [
+        {
+          "bytes": 20430698424,
+          "file": "qwen_image_edit_2509_fp8_e4m3fn.safetensors",
+          "folder": "diffusion_models",
+          "input": "unet_name",
+          "missing": true,
+          "url": "https://huggingface.co/Comfy-Org/Qwen-Image-Edit/blob/main/split_files/diffusion_models/qwen_image_edit_2509_fp8_e4m3fn.safetensors"
+        },
+        {
+          "bytes": 9384670680,
+          "file": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+          "folder": "text_encoders",
+          "input": "clip_name",
+          "missing": true,
+          "url": "https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors"
+        },
+        {
+          "bytes": 253806246,
+          "file": "qwen_image_vae.safetensors",
+          "folder": "vae",
+          "input": "vae_name",
+          "missing": true,
+          "url": "https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/vae/qwen_image_vae.safetensors"
+        }
+      ],
+      "graph": {
+        "3": {
+          "class_type": "KSampler",
+          "inputs": {
+            "cfg": 4,
+            "denoise": 1,
+            "latent_image": [
+              "88",
+              0
+            ],
+            "model": [
+              "75",
+              0
+            ],
+            "negative": [
+              "77",
+              0
+            ],
+            "positive": [
+              "76",
+              0
+            ],
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "seed": 1,
+            "steps": 20
+          }
+        },
+        "8": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "3",
+              0
+            ],
+            "vae": [
+              "39",
+              0
+            ]
+          }
+        },
+        "37": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "flux1-dev.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "38": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+            "device": "default",
+            "type": "qwen_image"
+          }
+        },
+        "39": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "60": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "filename_prefix": "ecru",
+            "images": [
+              "8",
+              0
+            ]
+          }
+        },
+        "66": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "37",
+              0
+            ],
+            "shift": 3
+          }
+        },
+        "75": {
+          "class_type": "CFGNorm",
+          "inputs": {
+            "model": [
+              "66",
+              0
+            ],
+            "strength": 1
+          }
+        },
+        "76": {
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "inputs": {
+            "clip": [
+              "38",
+              0
+            ],
+            "image1": [
+              "93",
+              0
+            ],
+            "prompt": "",
+            "vae": [
+              "39",
+              0
+            ]
+          }
+        },
+        "77": {
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "inputs": {
+            "clip": [
+              "38",
+              0
+            ],
+            "image1": [
+              "93",
+              0
+            ],
+            "prompt": "",
+            "vae": [
+              "39",
+              0
+            ]
+          }
+        },
+        "78": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "example.png"
+          }
+        },
+        "88": {
+          "class_type": "VAEEncode",
+          "inputs": {
+            "pixels": [
+              "93",
+              0
+            ],
+            "vae": [
+              "39",
+              0
+            ]
+          }
+        },
+        "93": {
+          "class_type": "FluxKontextImageScale",
+          "inputs": {
+            "image": [
+              "78",
+              0
+            ]
+          }
+        }
+      },
+      "inputs": {
+        "cfg": {
+          "maximum": 10,
+          "minimum": 1,
+          "to": "3.inputs.cfg"
+        },
+        "clip_name": {
+          "title": "Text encoder",
+          "to": "38.inputs.clip_name"
+        },
+        "negative_prompt": {
+          "to": "77.inputs.prompt"
+        },
+        "prompt": {
+          "to": "76.inputs.prompt"
+        },
+        "sampler_name": {
+          "title": "Sampler",
+          "to": "3.inputs.sampler_name"
+        },
+        "scheduler": {
+          "title": "Scheduler",
+          "to": "3.inputs.scheduler"
+        },
+        "seed": {
+          "to": "3.inputs.seed"
+        },
+        "steps": {
+          "maximum": 60,
+          "minimum": 1,
+          "to": "3.inputs.steps"
+        },
+        "unet_name": {
+          "title": "Diffusion model",
+          "to": "37.inputs.unet_name"
+        },
+        "vae_name": {
+          "title": "VAE",
+          "to": "39.inputs.vae_name"
+        }
+      },
+      "lora": {
+        "clip": null,
+        "families": [
+          "qwen-image"
+        ],
+        "max": 4,
+        "model": [
+          "37",
+          0
+        ]
+      },
+      "loraFiles": [
+        "mock-style.safetensors",
+        "characters/mock-face.safetensors"
+      ],
+      "media": {
+        "image": {
+          "role": "reference",
+          "to": "78.inputs.image"
+        }
+      },
+      "missingModels": [],
+      "missingNodes": []
+    }
+  },
+  {
+    "provider": "comfyui-local",
+    "model": "qwen-image-t2i",
+    "name": "Qwen-Image · Text to image",
+    "family": "qwen-image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "16:9",
+          "9:16"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "unet_name": {
+        "type": "string",
+        "title": "Diffusion model",
+        "default": "flux1-dev.safetensors",
+        "enum": [
+          "flux1-dev.safetensors",
+          "z_image_turbo_bf16.safetensors",
+          "wan2.2_ti2v_5B_fp16.safetensors"
+        ]
+      },
+      "steps": {
+        "type": "integer",
+        "default": 20,
+        "minimum": 1,
+        "maximum": 60
+      },
+      "cfg": {
+        "type": "integer",
+        "default": 4,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "sampler_name": {
+        "type": "string",
+        "title": "Sampler",
+        "default": "euler",
+        "enum": [
+          "euler",
+          "euler_ancestral",
+          "dpmpp_2m",
+          "res_multistep",
+          "uni_pc"
+        ]
+      },
+      "scheduler": {
+        "type": "string",
+        "title": "Scheduler",
+        "default": "simple",
+        "enum": [
+          "normal",
+          "karras",
+          "simple",
+          "beta"
+        ]
+      },
+      "clip_name": {
+        "type": "string",
+        "title": "Text encoder",
+        "default": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+        "enum": [
+          "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+          "qwen_3_4b.safetensors"
+        ]
+      },
+      "shift": {
+        "type": "integer",
+        "title": "Shift",
+        "default": 3.1,
+        "minimum": 0,
+        "maximum": 10
+      },
+      "vae_name": {
+        "type": "string",
+        "title": "VAE",
+        "default": "ae.safetensors",
+        "enum": [
+          "ae.safetensors",
+          "wan2.2_vae.safetensors",
+          "wan_2.1_vae.safetensors"
+        ]
+      }
+    },
+    "media": {},
+    "lora": {
+      "field": "loras",
+      "max": 4,
+      "baseFamilies": [
+        "qwen-image"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 2,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "strength": "{{scale}}"
+      },
+      "source": [
+        "server_file"
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Strong prompt following and text rendering, 1.3 MP class.",
+    "required": [
+      "prompt"
+    ],
+    "workflow": {
+      "downloads": [
+        {
+          "bytes": 20430635136,
+          "file": "qwen_image_fp8_e4m3fn.safetensors",
+          "folder": "diffusion_models",
+          "input": "unet_name",
+          "missing": true,
+          "url": "https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/diffusion_models/qwen_image_fp8_e4m3fn.safetensors"
+        },
+        {
+          "bytes": 9384670680,
+          "file": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+          "folder": "text_encoders",
+          "input": "clip_name",
+          "missing": true,
+          "url": "https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors"
+        },
+        {
+          "bytes": 253806246,
+          "file": "qwen_image_vae.safetensors",
+          "folder": "vae",
+          "input": "vae_name",
+          "missing": true,
+          "url": "https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/vae/qwen_image_vae.safetensors"
+        }
+      ],
+      "graph": {
+        "3": {
+          "class_type": "KSampler",
+          "inputs": {
+            "cfg": 4,
+            "denoise": 1,
+            "latent_image": [
+              "58",
+              0
+            ],
+            "model": [
+              "66",
+              0
+            ],
+            "negative": [
+              "7",
+              0
+            ],
+            "positive": [
+              "6",
+              0
+            ],
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "seed": 1,
+            "steps": 20
+          }
+        },
+        "6": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "38",
+              0
+            ],
+            "text": ""
+          }
+        },
+        "7": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "38",
+              0
+            ],
+            "text": ""
+          }
+        },
+        "8": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "3",
+              0
+            ],
+            "vae": [
+              "39",
+              0
+            ]
+          }
+        },
+        "37": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "flux1-dev.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "38": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+            "device": "default",
+            "type": "qwen_image"
+          }
+        },
+        "39": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          }
+        },
+        "58": {
+          "class_type": "EmptySD3LatentImage",
+          "inputs": {
+            "batch_size": 1,
+            "height": 1328,
+            "width": 1328
+          }
+        },
+        "60": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "filename_prefix": "ecru",
+            "images": [
+              "8",
+              0
+            ]
+          }
+        },
+        "66": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "37",
+              0
+            ],
+            "shift": 3.1
+          }
+        }
+      },
+      "inputs": {
+        "aspect_ratio": {
+          "default": "1:1",
+          "options": {
+            "16:9": [
+              1664,
+              928
+            ],
+            "1:1": [
+              1328,
+              1328
+            ],
+            "2:3": [
+              1056,
+              1584
+            ],
+            "3:2": [
+              1584,
+              1056
+            ],
+            "3:4": [
+              1104,
+              1472
+            ],
+            "4:3": [
+              1472,
+              1104
+            ],
+            "9:16": [
+              928,
+              1664
+            ]
+          },
+          "to": [
+            "58.inputs.width",
+            "58.inputs.height"
+          ]
+        },
+        "cfg": {
+          "maximum": 10,
+          "minimum": 1,
+          "to": "3.inputs.cfg"
+        },
+        "clip_name": {
+          "title": "Text encoder",
+          "to": "38.inputs.clip_name"
+        },
+        "negative_prompt": {
+          "to": "7.inputs.text"
+        },
+        "prompt": {
+          "to": "6.inputs.text"
+        },
+        "sampler_name": {
+          "title": "Sampler",
+          "to": "3.inputs.sampler_name"
+        },
+        "scheduler": {
+          "title": "Scheduler",
+          "to": "3.inputs.scheduler"
+        },
+        "seed": {
+          "to": "3.inputs.seed"
+        },
+        "shift": {
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Shift",
+          "to": "66.inputs.shift"
+        },
+        "steps": {
+          "maximum": 60,
+          "minimum": 1,
+          "to": "3.inputs.steps"
+        },
+        "unet_name": {
+          "title": "Diffusion model",
+          "to": "37.inputs.unet_name"
+        },
+        "vae_name": {
+          "title": "VAE",
+          "to": "39.inputs.vae_name"
+        }
+      },
+      "lora": {
+        "clip": null,
+        "families": [
+          "qwen-image"
+        ],
+        "max": 4,
+        "model": [
+          "37",
+          0
+        ]
+      },
+      "loraFiles": [
+        "mock-style.safetensors",
+        "characters/mock-face.safetensors"
+      ],
+      "media": {},
+      "missingModels": [],
+      "missingNodes": []
+    }
+  },
+  {
+    "provider": "comfyui-local",
     "model": "sd15-t2i",
     "name": "SD 1.5 · Text to image",
     "family": "sd1.5",
@@ -790,6 +1966,16 @@
       "prompt"
     ],
     "workflow": {
+      "downloads": [
+        {
+          "bytes": 2132696762,
+          "file": "v1-5-pruned-emaonly-fp16.safetensors",
+          "folder": "checkpoints",
+          "input": "ckpt_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/stable-diffusion-1.5/blob/main/v1-5-pruned-emaonly-fp16.safetensors"
+        }
+      ],
       "graph": {
         "3": {
           "class_type": "KSampler",
@@ -1092,6 +2278,16 @@
       "prompt"
     ],
     "workflow": {
+      "downloads": [
+        {
+          "bytes": 6938078334,
+          "file": "sd_xl_base_1.0.safetensors",
+          "folder": "checkpoints",
+          "input": "ckpt_name",
+          "missing": false,
+          "url": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/sd_xl_base_1.0.safetensors"
+        }
+      ],
       "graph": {
         "3": {
           "class_type": "KSampler",
@@ -1274,6 +2470,520 @@
   },
   {
     "provider": "comfyui-local",
+    "model": "wan22-14b-i2v",
+    "name": "Wan 2.2 14B · Image to video",
+    "family": "wan2.2-14b",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 5,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "unet_name": {
+        "type": "string",
+        "title": "High-noise model",
+        "default": "flux1-dev.safetensors",
+        "enum": [
+          "flux1-dev.safetensors",
+          "z_image_turbo_bf16.safetensors",
+          "wan2.2_ti2v_5B_fp16.safetensors"
+        ]
+      },
+      "steps": {
+        "type": "integer",
+        "default": 20,
+        "minimum": 4,
+        "maximum": 40
+      },
+      "cfg": {
+        "type": "number",
+        "default": 3.5,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "sampler_name": {
+        "type": "string",
+        "title": "Sampler",
+        "default": "euler",
+        "enum": [
+          "euler",
+          "euler_ancestral",
+          "dpmpp_2m",
+          "res_multistep",
+          "uni_pc"
+        ]
+      },
+      "scheduler": {
+        "type": "string",
+        "title": "Scheduler",
+        "default": "simple",
+        "enum": [
+          "normal",
+          "karras",
+          "simple",
+          "beta"
+        ]
+      },
+      "clip_name": {
+        "type": "string",
+        "title": "Text encoder",
+        "default": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+        "enum": [
+          "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+          "qwen_3_4b.safetensors"
+        ]
+      },
+      "shift": {
+        "type": "integer",
+        "title": "Shift",
+        "default": 8,
+        "minimum": 1,
+        "maximum": 12
+      },
+      "switch_step": {
+        "type": "integer",
+        "title": "Switch to low noise at step",
+        "description": "The high-noise expert runs up to this step, the low-noise expert from here on (half of Steps).",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 39
+      },
+      "unet_name_low": {
+        "type": "string",
+        "title": "Low-noise model",
+        "default": "flux1-dev.safetensors",
+        "enum": [
+          "flux1-dev.safetensors",
+          "z_image_turbo_bf16.safetensors",
+          "wan2.2_ti2v_5B_fp16.safetensors"
+        ]
+      },
+      "vae_name": {
+        "type": "string",
+        "title": "VAE",
+        "default": "wan_2.1_vae.safetensors",
+        "enum": [
+          "ae.safetensors",
+          "wan2.2_vae.safetensors",
+          "wan_2.1_vae.safetensors"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "start_image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "permissive",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Animates a start image with the 14B high/low-noise experts at 480p, 16 fps.",
+    "required": [
+      "prompt",
+      "start_image"
+    ],
+    "workflow": {
+      "downloads": [
+        {
+          "bytes": 14294742832,
+          "file": "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+          "folder": "diffusion_models",
+          "input": "unet_name",
+          "missing": true,
+          "url": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors"
+        },
+        {
+          "bytes": 14294742832,
+          "file": "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors",
+          "folder": "diffusion_models",
+          "input": "unet_name_low",
+          "missing": true,
+          "url": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors"
+        },
+        {
+          "bytes": 6735906897,
+          "file": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+          "folder": "text_encoders",
+          "input": "clip_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+        },
+        {
+          "bytes": 253815318,
+          "file": "wan_2.1_vae.safetensors",
+          "folder": "vae",
+          "input": "vae_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/vae/wan_2.1_vae.safetensors"
+        }
+      ],
+      "graph": {
+        "6": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "38",
+              0
+            ],
+            "text": ""
+          }
+        },
+        "7": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "clip": [
+              "38",
+              0
+            ],
+            "text": "blurry, low quality, worst quality, static, still image, overexposed, washed out colors, jpeg artifacts, deformed, extra fingers, watermark, subtitles, text"
+          }
+        },
+        "8": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "58",
+              0
+            ],
+            "vae": [
+              "39",
+              0
+            ]
+          }
+        },
+        "37": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "flux1-dev.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "38": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+            "device": "default",
+            "type": "wan"
+          }
+        },
+        "39": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "wan_2.1_vae.safetensors"
+          }
+        },
+        "54": {
+          "class_type": "ModelSamplingSD3",
+          "inputs": {
+            "model": [
+              "37",
+              0
+            ],
+            "shift": 8
+          }
+        },
+        "55": {
+          "class_type": "ModelSamplingSD3",
+          "inputs": {
+            "model": [
+              "56",
+              0
+            ],
+            "shift": 8
+          }
+        },
+        "56": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "flux1-dev.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "57": {
+          "class_type": "KSamplerAdvanced",
+          "inputs": {
+            "add_noise": "enable",
+            "cfg": 3.5,
+            "end_at_step": 10,
+            "latent_image": [
+              "63",
+              2
+            ],
+            "model": [
+              "54",
+              0
+            ],
+            "negative": [
+              "63",
+              1
+            ],
+            "noise_seed": 1,
+            "positive": [
+              "63",
+              0
+            ],
+            "return_with_leftover_noise": "enable",
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "start_at_step": 0,
+            "steps": 20
+          }
+        },
+        "58": {
+          "class_type": "KSamplerAdvanced",
+          "inputs": {
+            "add_noise": "disable",
+            "cfg": 3.5,
+            "end_at_step": 10000,
+            "latent_image": [
+              "57",
+              0
+            ],
+            "model": [
+              "55",
+              0
+            ],
+            "negative": [
+              "63",
+              1
+            ],
+            "noise_seed": 0,
+            "positive": [
+              "63",
+              0
+            ],
+            "return_with_leftover_noise": "disable",
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "start_at_step": 10,
+            "steps": 20
+          }
+        },
+        "60": {
+          "class_type": "CreateVideo",
+          "inputs": {
+            "fps": 16,
+            "images": [
+              "8",
+              0
+            ]
+          }
+        },
+        "61": {
+          "class_type": "SaveVideo",
+          "inputs": {
+            "codec": "auto",
+            "filename_prefix": "video/ecru",
+            "format": "auto",
+            "format.codec": "auto",
+            "video": [
+              "60",
+              0
+            ]
+          }
+        },
+        "62": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "example.png"
+          }
+        },
+        "63": {
+          "class_type": "WanImageToVideo",
+          "inputs": {
+            "batch_size": 1,
+            "height": 480,
+            "length": 49,
+            "negative": [
+              "7",
+              0
+            ],
+            "positive": [
+              "6",
+              0
+            ],
+            "start_image": [
+              "62",
+              0
+            ],
+            "vae": [
+              "39",
+              0
+            ],
+            "width": 832
+          }
+        }
+      },
+      "inputs": {
+        "aspect_ratio": {
+          "default": "16:9",
+          "options": {
+            "16:9": [
+              832,
+              480
+            ],
+            "1:1": [
+              640,
+              640
+            ],
+            "9:16": [
+              480,
+              832
+            ]
+          },
+          "to": [
+            "63.inputs.width",
+            "63.inputs.height"
+          ]
+        },
+        "cfg": {
+          "maximum": 10,
+          "minimum": 1,
+          "to": [
+            "57.inputs.cfg",
+            "58.inputs.cfg"
+          ]
+        },
+        "clip_name": {
+          "title": "Text encoder",
+          "to": "38.inputs.clip_name"
+        },
+        "duration": {
+          "default": 3,
+          "maximum": 5,
+          "minimum": 1,
+          "offset": 1,
+          "scale": 16,
+          "to": "63.inputs.length"
+        },
+        "negative_prompt": {
+          "to": "7.inputs.text"
+        },
+        "prompt": {
+          "to": "6.inputs.text"
+        },
+        "sampler_name": {
+          "title": "Sampler",
+          "to": [
+            "57.inputs.sampler_name",
+            "58.inputs.sampler_name"
+          ]
+        },
+        "scheduler": {
+          "title": "Scheduler",
+          "to": [
+            "57.inputs.scheduler",
+            "58.inputs.scheduler"
+          ]
+        },
+        "seed": {
+          "to": "57.inputs.noise_seed"
+        },
+        "shift": {
+          "maximum": 12,
+          "minimum": 1,
+          "title": "Shift",
+          "to": [
+            "54.inputs.shift",
+            "55.inputs.shift"
+          ]
+        },
+        "steps": {
+          "maximum": 40,
+          "minimum": 4,
+          "to": [
+            "57.inputs.steps",
+            "58.inputs.steps"
+          ]
+        },
+        "switch_step": {
+          "description": "The high-noise expert runs up to this step, the low-noise expert from here on (half of Steps).",
+          "maximum": 39,
+          "minimum": 1,
+          "title": "Switch to low noise at step",
+          "to": [
+            "57.inputs.end_at_step",
+            "58.inputs.start_at_step"
+          ]
+        },
+        "unet_name": {
+          "title": "High-noise model",
+          "to": "37.inputs.unet_name"
+        },
+        "unet_name_low": {
+          "title": "Low-noise model",
+          "to": "56.inputs.unet_name"
+        },
+        "vae_name": {
+          "title": "VAE",
+          "to": "39.inputs.vae_name"
+        }
+      },
+      "lora": null,
+      "loraFiles": [
+        "mock-style.safetensors",
+        "characters/mock-face.safetensors"
+      ],
+      "media": {
+        "start_image": {
+          "role": "first",
+          "to": "62.inputs.image"
+        }
+      },
+      "missingModels": [],
+      "missingNodes": []
+    }
+  },
+  {
+    "provider": "comfyui-local",
     "model": "wan22-5b-i2v",
     "name": "Wan 2.2 5B · Image to video",
     "family": "wan2.2-5b",
@@ -1369,7 +3079,8 @@
         "default": "wan2.2_vae.safetensors",
         "enum": [
           "ae.safetensors",
-          "wan2.2_vae.safetensors"
+          "wan2.2_vae.safetensors",
+          "wan_2.1_vae.safetensors"
         ]
       }
     },
@@ -1429,6 +3140,32 @@
       "start_image"
     ],
     "workflow": {
+      "downloads": [
+        {
+          "bytes": 9999658848,
+          "file": "wan2.2_ti2v_5B_fp16.safetensors",
+          "folder": "diffusion_models",
+          "input": "unet_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors"
+        },
+        {
+          "bytes": 6735906897,
+          "file": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+          "folder": "text_encoders",
+          "input": "clip_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+        },
+        {
+          "bytes": 1409400960,
+          "file": "wan2.2_vae.safetensors",
+          "folder": "vae",
+          "input": "vae_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/vae/wan2.2_vae.safetensors"
+        }
+      ],
       "graph": {
         "3": {
           "class_type": "KSampler",
@@ -1760,7 +3497,8 @@
         "default": "wan2.2_vae.safetensors",
         "enum": [
           "ae.safetensors",
-          "wan2.2_vae.safetensors"
+          "wan2.2_vae.safetensors",
+          "wan_2.1_vae.safetensors"
         ]
       }
     },
@@ -1808,6 +3546,32 @@
       "prompt"
     ],
     "workflow": {
+      "downloads": [
+        {
+          "bytes": 9999658848,
+          "file": "wan2.2_ti2v_5B_fp16.safetensors",
+          "folder": "diffusion_models",
+          "input": "unet_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors"
+        },
+        {
+          "bytes": 6735906897,
+          "file": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+          "folder": "text_encoders",
+          "input": "clip_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+        },
+        {
+          "bytes": 1409400960,
+          "file": "wan2.2_vae.safetensors",
+          "folder": "vae",
+          "input": "vae_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/vae/wan2.2_vae.safetensors"
+        }
+      ],
       "graph": {
         "3": {
           "class_type": "KSampler",
@@ -2118,7 +3882,8 @@
         "default": "ae.safetensors",
         "enum": [
           "ae.safetensors",
-          "wan2.2_vae.safetensors"
+          "wan2.2_vae.safetensors",
+          "wan_2.1_vae.safetensors"
         ]
       }
     },
@@ -2166,6 +3931,32 @@
       "prompt"
     ],
     "workflow": {
+      "downloads": [
+        {
+          "bytes": 12309866400,
+          "file": "z_image_turbo_bf16.safetensors",
+          "folder": "diffusion_models",
+          "input": "unet_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/diffusion_models/z_image_turbo_bf16.safetensors"
+        },
+        {
+          "bytes": 8044982048,
+          "file": "qwen_3_4b.safetensors",
+          "folder": "text_encoders",
+          "input": "clip_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/text_encoders/qwen_3_4b.safetensors"
+        },
+        {
+          "bytes": 335304388,
+          "file": "ae.safetensors",
+          "folder": "vae",
+          "input": "vae_name",
+          "missing": false,
+          "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/vae/ae.safetensors"
+        }
+      ],
       "graph": {
         "3": {
           "class_type": "KSampler",

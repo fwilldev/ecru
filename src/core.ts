@@ -183,6 +183,10 @@ export const quoteInput = (provider: string, input: Record<string, unknown>) =>
   invoke<Record<string, unknown>>("quote_input", { provider, input });
 export const providerOpen = (provider: string, link: "signup" | "docs" | "terms") =>
   invoke<null>("provider_open", { provider, link });
+
+/** Opens a ComfyUI template's download page for a model file (the URL comes from the template). */
+export const modelPageOpen = (provider: string, model: string, file: string) =>
+  invoke<null>("model_page_open", { provider, model, file });
 export const keySet = (name: string, value: string) => invoke<null>("key_set", { name, value });
 export const keyDelete = (name: string) => invoke<null>("key_delete", { name });
 export const settingsGet = () => invoke<Record<string, string>>("settings_get");

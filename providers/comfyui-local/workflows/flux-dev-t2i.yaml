@@ -35,3 +35,25 @@ lora:
   model: ["46", 0]
   clip: ["47", 0]
   max: 4
+models:
+  - file: flux1-dev.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/Comfy-Org/Flux-1-Dev/blob/main/flux1-dev.safetensors
+    bytes: 23802932552
+    input: unet_name
+    note: FLUX.1 [dev] non-commercial license
+  - file: clip_l.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/comfyanonymous/flux_text_encoders/blob/main/clip_l.safetensors
+    bytes: 246144152
+    input: clip_name1
+  - file: t5xxl_fp16.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/comfyanonymous/flux_text_encoders/blob/main/t5xxl_fp16.safetensors
+    bytes: 9787841024
+    input: clip_name2
+  - file: ae.safetensors
+    folder: vae
+    url: https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/vae/ae.safetensors
+    bytes: 335304388
+    input: vae_name

@@ -797,7 +797,7 @@ pub(crate) mod tests {
             "{:?}",
             comfy.template_errors
         );
-        assert_eq!(comfy.workflows.len(), 7);
+        assert_eq!(comfy.workflows.len(), 11);
         assert_eq!(comfy.manifest.as_ref().unwrap().auth.kind, "none");
         let toolkit = reg.get("local-ai-toolkit").unwrap();
         let trainers = toolkit.training.as_ref().unwrap()["trainers"]

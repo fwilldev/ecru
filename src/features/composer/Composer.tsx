@@ -1,8 +1,10 @@
 import { useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Brush,
   CircleAlert,
   Check,
+  ExternalLink,
   Clapperboard,
   Image as ImageIcon,
   Minus,
@@ -16,6 +18,8 @@ import {
 } from "lucide-react";
 import type { Task } from "../../catalog/types";
 import { estimateCost, formatUsd } from "../../catalog/price";
+import { modelPageOpen } from "../../core";
+import { formatBytes } from "../../loras/loras";
 import type { CatalogModel } from "../../catalog/types";
 import {
   Button,
@@ -50,6 +54,7 @@ import {
   offersFor,
   presetsOf,
   slotsOf,
+  takesImage,
   tasksFor,
   useStudio,
   type Slot,
@@ -58,6 +63,7 @@ import { navigate } from "../../shell/routes";
 import { useShortcut } from "../../shortcuts/registry";
 import { Advanced, Controls } from "./controls";
 import { LoraSection } from "./LoraSection";
+import { MaskEditor } from "./MaskEditor";
 
 const MAX_PROMPT = 2000;
 
@@ -290,9 +296,18 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
             }
           >
             <div className="slots">
-              {slots.map((s, i) => (
-                <RefSlot key={i} slot={s} index={i} assetId={c.slots[i] ?? null} />
-              ))}
+              {slots.map((s, i) =>
+                s.role === "mask" ? (
+                  <MaskSlot
+                    key={i}
+                    index={i}
+                    assetId={c.slots[i] ?? null}
+                    imageId={c.slots[slots.findIndex(takesImage)] ?? null}
+                  />
+                ) : (
+                  <RefSlot key={i} slot={s} index={i} assetId={c.slots[i] ?? null} />
+                ),
+              )}
             </div>
           </Section>
         )}
@@ -460,6 +475,7 @@ function LocalNotes({ model }: { model: CatalogModel }) {
   const { t } = useTranslation();
   const wf = model.workflow;
   if (!wf) return null;
+  const missing = (wf.downloads ?? []).filter((d) => d.missing);
   return (
     <>
       {wf.missingNodes.length > 0 && (
@@ -472,7 +488,95 @@ function LocalNotes({ model }: { model: CatalogModel }) {
           {t("composer.localMissingModels", { fields: wf.missingModels.join(", ") })}
         </p>
       )}
+      {missing.length > 0 && (
+        <div className="local-downloads">
+          <p className="t-meta fg-2">{t("composer.localDownloads")}</p>
+          <ul>
+            {missing.map((d) => (
+              <li key={d.file}>
+                <span className="t-mono" title={d.note}>
+                  {d.file}
+                </span>
+                <span className="t-mono t-meta fg-3">
+                  {t("composer.localDownloadMeta", {
+                    size: formatBytes(d.bytes),
+                    folder: d.folder,
+                  })}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={<ExternalLink />}
+                  onClick={() =>
+                    void modelPageOpen(model.provider, model.model, d.file).catch((e: unknown) =>
+                      toast({
+                        tone: "err",
+                        title: t("composer.localDownloadFailed"),
+                        description: String(e),
+                      }),
+                    )
+                  }
+                >
+                  {t("composer.localDownloadOpen")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </>
+  );
+}
+
+/** The painted mask of an inpaint model: needs the picture in the image slot first. */
+function MaskSlot({
+  index,
+  assetId,
+  imageId,
+}: {
+  index: number;
+  assetId: string | null;
+  imageId: string | null;
+}) {
+  const { t } = useTranslation();
+  const mask = useStudio((s) => s.assets.find((a) => a.id === assetId));
+  const image = useStudio((s) => s.assets.find((a) => a.id === imageId));
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={cx("slot", mask && "is-filled")}>
+      <div className={cx("slot-box", !mask && "is-empty")}>
+        {mask && <img src={mediaOf(mask).thumb} alt="" className="slot-mask" />}
+        <Tooltip content={image ? t("mask.open") : t("mask.needsImage")}>
+          <button
+            type="button"
+            className="slot-add"
+            aria-label={t("mask.open")}
+            disabled={!image}
+            onClick={() => setOpen(true)}
+          >
+            <Brush aria-hidden />
+          </button>
+        </Tooltip>
+        {mask && (
+          <IconButton
+            size="sm"
+            className="slot-rm"
+            label={t("composer.removeRef")}
+            icon={<X />}
+            onClick={() => actions.setSlot(index, null)}
+          />
+        )}
+      </div>
+      <span className="slot-label t-label">{t("roles.mask")}</span>
+      {image && open && (
+        <MaskEditor
+          open={open}
+          onOpenChange={setOpen}
+          image={{ id: image.id, src: mediaOf(image).full }}
+          onSave={(file) => void actions.importDropped(file, index)}
+        />
+      )}
+    </div>
   );
 }
 

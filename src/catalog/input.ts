@@ -15,6 +15,8 @@ export interface ComposeRequest {
   /** `field` picks the slot; without it the first slot offering the role (or the first slot) is used. */
   images: { assetId: string; role: ImageRole; field?: string }[];
   videos: string[];
+  /** Asset id of the painted mask (`media.mask`). */
+  mask?: string;
   loras: { ref: string; scale: number }[];
 }
 
@@ -115,6 +117,8 @@ export function buildInput(model: CatalogModel, req: ComposeRequest): Record<str
     model.media.videos,
     req.videos.map((id) => ({ ref: assetRef(id) })),
   );
+
+  if (req.mask && model.media.mask) input[model.media.mask.field] = assetRef(req.mask);
 
   const lora = model.lora;
   if (lora && req.loras.length) {

@@ -426,7 +426,7 @@ export function toCatalogModel(
       continue;
     }
     if (kind === "mask") {
-      media.mask ??= { field: name };
+      media.mask ??= required.includes(name) ? { field: name, required: true } : { field: name };
       continue;
     }
     if (kind) {

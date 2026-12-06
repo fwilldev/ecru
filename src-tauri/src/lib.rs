@@ -785,7 +785,8 @@ pub fn run() {
             comfyui::local_set,
             comfyui::local_test,
             comfyui::local_check,
-            comfyui::workflow_save
+            comfyui::workflow_save,
+            comfyui::model_page_open
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

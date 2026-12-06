@@ -81,7 +81,7 @@ export function portraitModels(catalog: CatalogModel[]) {
 }
 
 interface SlotLike {
-  role: "first" | "last" | "reference" | "style" | "video";
+  role: "first" | "last" | "reference" | "style" | "video" | "mask";
 }
 
 /**

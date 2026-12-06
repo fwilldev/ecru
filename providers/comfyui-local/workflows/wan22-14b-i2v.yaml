@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# Wan 2.2 14B image to video with core nodes, after ComfyUI's official template (flat 2025-08
+# version, 20-step path without the speed LoRAs): two experts, the high-noise model denoises the
+# first steps (KSamplerAdvanced 0 → switch, leftover noise kept), the low-noise model the rest;
+# ModelSamplingSD3 shift 8 on both, cfg 3.5, euler/simple, WanImageToVideo, CreateVideo at 16 fps.
+# Frames = 16 × seconds + 1. About 24 GB VRAM with the fp8 files (ComfyUI swaps the experts).
+# No LoRA point: a Wan 14B LoRA has to patch both experts, which the chain does not do yet.
+name: Wan 2.2 14B · Image to video
+description: Animates a start image with the 14B high/low-noise experts at 480p, 16 fps.
+modality: video
+tasks: [i2v]
+family: wan2.2-14b
+inputs:
+  prompt: { to: "6.inputs.text" }
+  negative_prompt: { to: "7.inputs.text" }
+  aspect_ratio:
+    to: ["63.inputs.width", "63.inputs.height"]
+    default: "16:9"
+    options:
+      "16:9": [832, 480]
+      "9:16": [480, 832]
+      "1:1": [640, 640]
+  duration: { to: "63.inputs.length", scale: 16, offset: 1, minimum: 1, maximum: 5, default: 3 }
+  seed: { to: "57.inputs.noise_seed" }
+  unet_name: { to: "37.inputs.unet_name", title: High-noise model }
+  unet_name_low: { to: "56.inputs.unet_name", title: Low-noise model }
+  clip_name: { to: "38.inputs.clip_name", title: Text encoder }
+  vae_name: { to: "39.inputs.vae_name", title: VAE }
+  steps: { to: ["57.inputs.steps", "58.inputs.steps"], minimum: 4, maximum: 40 }
+  switch_step:
+    to: ["57.inputs.end_at_step", "58.inputs.start_at_step"]
+    title: Switch to low noise at step
+    description: The high-noise expert runs up to this step, the low-noise expert from here on (half of Steps).
+    minimum: 1
+    maximum: 39
+  cfg: { to: ["57.inputs.cfg", "58.inputs.cfg"], minimum: 1, maximum: 10 }
+  shift: { to: ["54.inputs.shift", "55.inputs.shift"], title: Shift, minimum: 1, maximum: 12 }
+  sampler_name: { to: ["57.inputs.sampler_name", "58.inputs.sampler_name"], title: Sampler }
+  scheduler: { to: ["57.inputs.scheduler", "58.inputs.scheduler"], title: Scheduler }
+media:
+  start_image: { to: "62.inputs.image", role: first }
+models:
+  - file: wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+    bytes: 14294742832
+    input: unet_name
+  - file: wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+    bytes: 14294742832
+    input: unet_name_low
+  - file: umt5_xxl_fp8_e4m3fn_scaled.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+    bytes: 6735906897
+    input: clip_name
+  - file: wan_2.1_vae.safetensors
+    folder: vae
+    url: https://huggingface.co/Comfy-Org/Wan-2.2/blob/main/split_files/vae/wan_2.1_vae.safetensors
+    bytes: 253815318
+    input: vae_name

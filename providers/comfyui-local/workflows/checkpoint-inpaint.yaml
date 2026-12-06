@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# Inpaint with a mask painted in the Composer (white = repaint): LoadImage (picture) + LoadImageMask
+# channel red (the mask) → InpaintModelConditioning (noise_mask on, so only the masked area
+# changes) → KSampler. Works with inpainting checkpoints (ComfyUI's own example uses SD 2.x
+# 512-inpainting-ema) and, a little less cleanly at the edges, with any SD 1.5 / SDXL checkpoint;
+# with a normal checkpoint lower Denoise to about 0.8. The picture and the mask have the same size.
+name: Checkpoint · Inpaint
+description: Repaints only the masked part of a picture; paint the mask in the Composer.
+modality: image
+tasks: [edit]
+family: sd1.5
+inputs:
+  prompt: { to: "6.inputs.text" }
+  negative_prompt: { to: "7.inputs.text" }
+  seed: { to: "3.inputs.seed" }
+  ckpt_name: { to: "4.inputs.ckpt_name", title: Checkpoint }
+  denoise: { to: "3.inputs.denoise", title: Denoise, minimum: 0.05, maximum: 1 }
+  steps: { to: "3.inputs.steps", minimum: 1, maximum: 100 }
+  cfg: { to: "3.inputs.cfg", minimum: 1, maximum: 20 }
+  sampler_name: { to: "3.inputs.sampler_name", title: Sampler }
+  scheduler: { to: "3.inputs.scheduler", title: Scheduler }
+media:
+  image: { to: "10.inputs.image", role: reference }
+  mask: { to: "11.inputs.image" }
+lora:
+  model: ["4", 0]
+  clip: ["4", 1]
+  max: 4
+  families: [sd1.5, sdxl]
+models:
+  - file: 512-inpainting-ema.safetensors
+    folder: checkpoints
+    url: https://huggingface.co/Comfy-Org/stable-diffusion-2.1/blob/main/512-inpainting-ema.safetensors
+    bytes: 5214662094
+    input: ckpt_name
+    note: SD 2.x inpainting (ComfyUI's example); any SD 1.5 / SDXL checkpoint also works
+  - file: v1-5-pruned-emaonly-fp16.safetensors
+    folder: checkpoints
+    url: https://huggingface.co/Comfy-Org/stable-diffusion-1.5/blob/main/v1-5-pruned-emaonly-fp16.safetensors
+    bytes: 2132696762
+    input: ckpt_name
