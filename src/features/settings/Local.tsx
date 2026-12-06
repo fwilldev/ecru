@@ -10,6 +10,7 @@ import {
   localSet,
   localTest,
   localToolSet,
+  localVramDetect,
   type LocalInfo,
   type LocalTest,
 } from "../../core";
@@ -20,6 +21,8 @@ import { ProviderRow } from "./PromptAi";
 import { WorkflowImport } from "./WorkflowImport";
 
 const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
+const fail = (title: string) => (e: unknown) =>
+  toast({ tone: "err", title, description: String(e) });
 
 /**
  * Settings › Local: ComfyUI servers (URL, optional token, LoRA folder, connection test) from the
@@ -287,10 +290,25 @@ function ToolForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<voi
   const { t } = useTranslation();
   const [dir, setDir] = useState(row.dir);
   const [program, setProgram] = useState(row.program);
-  const [busy, setBusy] = useState<"check" | "save" | null>(null);
+  const [vram, setVram] = useState(row.vramGb ? String(row.vramGb) : "");
+  const [gpu, setGpu] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"check" | "save" | "detect" | null>(null);
   const [version, setVersion] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const dirty = dir !== row.dir || program !== row.program;
+  const vramGb = Number.parseInt(vram, 10) || null;
+  const dirty = dir !== row.dir || program !== row.program || vramGb !== row.vramGb;
+  const detect = () => {
+    setBusy("detect");
+    localVramDetect()
+      .then(
+        (g) => {
+          if (g) setVram(String(g.vramGb));
+          setGpu(g ? g.name : t("local.vramNoGpu"));
+        },
+        fail(t("local.vramNoGpu")),
+      )
+      .finally(() => setBusy(null));
+  };
 
   const check = () => {
     setBusy("check");
@@ -309,7 +327,7 @@ function ToolForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<voi
   };
   const save = () => {
     setBusy("save");
-    localToolSet(row.provider, dir, program)
+    localToolSet(row.provider, dir, program, vramGb)
       .then(onSaved)
       .then(
         () => toast({ tone: "ok", title: t("local.saved") }),
@@ -356,6 +374,30 @@ function ToolForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<voi
               placeholder={row.defaultProgram ?? "python"}
               onChange={(e) => setProgram(e.target.value)}
             />
+          )}
+        </Field>
+        <Field label={t("local.vram")} hint={gpu ?? t("local.vramHint")}>
+          {(id) => (
+            <div className="local-vram">
+              <Input
+                id={id}
+                mono
+                type="number"
+                min={1}
+                value={vram}
+                placeholder={t("local.vramPlaceholder")}
+                onChange={(e) => setVram(e.target.value)}
+              />
+              <Button
+                size="sm"
+                icon={<Cpu />}
+                loading={busy === "detect"}
+                disabled={!!busy}
+                onClick={detect}
+              >
+                {t("local.vramDetect")}
+              </Button>
+            </div>
           )}
         </Field>
       </div>

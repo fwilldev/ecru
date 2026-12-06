@@ -139,6 +139,8 @@ export interface LocalInfo {
   program: string;
   defaultProgram: string | null;
   trainers: number;
+  /** GPU memory in GB (entered or detected) for the trainer presets. */
+  vramGb: number | null;
 }
 
 export interface LocalTest {
@@ -155,8 +157,15 @@ export const localList = () => invoke<LocalInfo[]>("local_list");
 /** Saves URL and LoRA folder; true when the router restarted for a new URL. */
 export const localSet = (provider: string, url: string, lorasDir: string) =>
   invoke<boolean>("local_set", { provider, url, lorasDir });
-export const localToolSet = (provider: string, dir: string, program: string) =>
-  invoke<boolean>("local_set", { provider, dir, program });
+export const localToolSet = (
+  provider: string,
+  dir: string,
+  program: string,
+  vramGb: number | null,
+) => invoke<boolean>("local_set", { provider, dir, program, vramGb });
+/** This computer's NVIDIA GPU (`nvidia-smi`), or null. */
+export const localVramDetect = () =>
+  invoke<{ name: string; vramGb: number } | null>("local_vram_detect");
 /** Checks a local tool's folder and program; returns the program's version line. */
 export const localCheck = (provider: string, dir: string, program: string) =>
   invoke<string>("local_check", { provider, dir, program });
@@ -566,6 +575,8 @@ export interface TrainerSpec {
   steps?: { default: number; min?: number; max?: number };
   price: { usd: number; per: "run" | "step"; min_usd?: number };
   duration?: string;
+  /** Local presets: GPU memory they need (GB). */
+  vram_gb?: number;
 }
 
 export interface TrainerInfo {
@@ -574,6 +585,8 @@ export interface TrainerInfo {
   provider: string;
   providerName: string;
   keySet: boolean;
+  /** Local trainers: GPU memory set in Settings › Local (GB). */
+  vramGb?: number | null;
   spec: TrainerSpec;
 }
 

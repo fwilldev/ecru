@@ -18,7 +18,7 @@ import {
 } from "../../components";
 import { formatUsd } from "../../catalog/price";
 import type { CatalogModel } from "../../catalog/types";
-import { datasetExport, trainingStart, type Character } from "../../core";
+import { datasetExport, trainingStart, type Character, type TrainerInfo } from "../../core";
 import { characterModels } from "../../characters/characters";
 import {
   GROUPS,
@@ -303,6 +303,10 @@ const oneLine = (s: string) =>
     .replace(/^["']|["']$/g, "")
     .trim();
 
+/** A local preset fits the GPU set in Settings › Local (unknown memory: the user decides). */
+export const fitsGpu = (x: TrainerInfo) =>
+  !x.local || !x.spec.vram_gb || !x.vramGb || x.vramGb >= x.spec.vram_gb;
+
 function TrainSection({
   character,
   trigger,
@@ -317,7 +321,8 @@ function TrainSection({
   const { t } = useTranslation();
   const trainers = useStudio((s) => s.trainers);
   const [pick, setPick] = useState(() => {
-    const ready = trainers.find((x) => x.keySet) ?? trainers[0];
+    const ready =
+      trainers.find((x) => x.keySet && fitsGpu(x)) ?? trainers.find((x) => x.keySet) ?? trainers[0];
     return ready ? `${ready.provider}|${ready.spec.id}` : "";
   });
   const [steps, setSteps] = useState<number | null>(null);
@@ -329,6 +334,7 @@ function TrainSection({
   const sendSteps = trainer?.spec.steps ? stepsFor(trainer.spec, steps) : null;
   const tooFew = !!trainer && images < trainer.spec.min_images;
   const tooMany = !!trainer?.spec.max_images && images > trainer.spec.max_images;
+  const tooSmall = !!trainer && !fitsGpu(trainer);
 
   const exportZip = () => {
     if (!inTauri) return toast({ tone: "info", title: t("references.desktopOnly") });
@@ -388,7 +394,11 @@ function TrainSection({
             options={trainers.map((x) => ({
               value: `${x.provider}|${x.spec.id}`,
               label: `${x.spec.name} · ${PROVIDERS[x.provider] ?? x.providerName}${
-                x.keySet ? "" : ` · ${t(x.local ? "loraWizard.needsSetup" : "loraWizard.needsKey")}`
+                !fitsGpu(x)
+                  ? ` · ${t("loraWizard.needsVram", { gb: x.spec.vram_gb })}`
+                  : x.keySet
+                    ? ""
+                    : ` · ${t(x.local ? "loraWizard.needsSetup" : "loraWizard.needsKey")}`
               }`,
             }))}
           />
@@ -422,6 +432,15 @@ function TrainSection({
           })}
         </p>
       )}
+      {tooSmall && trainer && (
+        <p className="t-meta warn-text">
+          {t("loraWizard.vramShort", {
+            name: trainer.spec.name,
+            need: trainer.spec.vram_gb,
+            have: trainer.vramGb,
+          })}
+        </p>
+      )}
       {(tooFew || tooMany) && trainer && (
         <p className="t-meta err-text">
           {tooFew
@@ -433,7 +452,9 @@ function TrainSection({
         <Button
           variant="primary"
           icon={<GraduationCap />}
-          disabled={!trainer || !trainer.keySet || usd === null || tooFew || tooMany || !trigger}
+          disabled={
+            !trainer || !trainer.keySet || usd === null || tooFew || tooMany || tooSmall || !trigger
+          }
           onClick={() => setConfirm(true)}
         >
           {t("loraWizard.train")}

@@ -785,6 +785,7 @@ pub fn run() {
             comfyui::local_set,
             comfyui::local_test,
             comfyui::local_check,
+            comfyui::local_vram_detect,
             comfyui::workflow_save,
             comfyui::model_page_open
         ])

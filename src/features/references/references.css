@@ -663,3 +663,11 @@ button.prompt-llm:hover {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--sp-3);
 }
+.local-vram {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.local-vram .input {
+  max-width: 120px;
+}

@@ -95,6 +95,11 @@
           "description": "Typical duration shown before the start, e.g. `5\u201320 min`.",
           "type": "string"
         },
+        "vram_gb": {
+          "description": "`local` trainers: GPU memory the preset needs (GB). With a smaller GPU set in Settings \u203a Local the wizard marks it and the start is refused (train on a rented GPU instead).",
+          "type": "integer",
+          "minimum": 1
+        },
         "poll_secs": {
           "type": "integer",
           "minimum": 1,

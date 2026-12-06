@@ -553,6 +553,11 @@ pub fn program_key(provider: &str) -> String {
     format!("local.{provider}.program")
 }
 
+/// `command` tools: the GPU's memory in GB (entered or detected), for the trainer presets.
+pub fn vram_key(provider: &str) -> String {
+    format!("local.{provider}.vramGb")
+}
+
 /// Trailing slashes off; only http(s) with a host; no credentials in the URL (the token goes into
 /// the key store, so it never shows up in logs or job traces).
 pub fn normalize_url(raw: &str) -> Result<String, String> {
@@ -1058,6 +1063,7 @@ pub struct LocalInfo {
     pub program: String,
     pub default_program: Option<String>,
     pub trainers: usize,
+    pub vram_gb: Option<u64>,
 }
 
 /// A bundled `local.api: command` package (user packages never run programs).
@@ -1102,6 +1108,7 @@ pub fn local_list(core: State<Core>) -> Result<Vec<LocalInfo>, String> {
                     .training
                     .as_ref()
                     .map_or(0, |t| t["trainers"].as_array().map_or(0, Vec::len)),
+                vram_gb: settings.get(&vram_key(&p.id)).and_then(|v| v.parse().ok()),
             })
         })
         .collect())
@@ -1117,9 +1124,13 @@ pub fn local_set(
     loras_dir: Option<String>,
     dir: Option<String>,
     program: Option<String>,
+    vram_gb: Option<u64>,
 ) -> Result<bool, String> {
     let pkg = core.package(&provider)?;
     if command_of(&pkg).is_some() {
+        if vram_gb.is_some_and(|g| g == 0 || g > 1024) {
+            return Err("enter the GPU memory in GB, e.g. 12".into());
+        }
         let dir = dir.unwrap_or_default();
         let dir = dir.trim();
         if !dir.is_empty() && !Path::new(dir).is_dir() {
@@ -1131,6 +1142,12 @@ pub fn local_set(
             &conn,
             &program_key(&provider),
             program.unwrap_or_default().trim(),
+        )
+        .map_err(|e| e.to_string())?;
+        db::set_setting(
+            &conn,
+            &vram_key(&provider),
+            &vram_gb.map(|g| g.to_string()).unwrap_or_default(),
         )
         .map_err(|e| e.to_string())?;
         return Ok(false);
@@ -1151,6 +1168,46 @@ pub fn local_set(
     }
     core.comfy_info.forget(&provider);
     apply_env(&core)
+}
+
+/// GPU name and memory (GB, rounded) from `nvidia-smi --query-gpu=name,memory.total
+/// --format=csv,noheader,nounits` (memory in MiB); the largest card when there are several.
+pub fn parse_nvidia_smi(text: &str) -> Option<(String, u64)> {
+    text.lines()
+        .filter_map(|l| {
+            let (name, mib) = l.rsplit_once(',')?;
+            let mib: f64 = mib.trim().parse().ok()?;
+            Some((name.trim().to_owned(), (mib / 1024.0).round() as u64))
+        })
+        .max_by_key(|(_, gb)| *gb)
+}
+
+/// Settings › Local "Detect": the NVIDIA GPU of this computer, if `nvidia-smi` answers.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Gpu {
+    pub name: String,
+    pub vram_gb: u64,
+}
+
+#[tauri::command]
+pub async fn local_vram_detect() -> Result<Option<Gpu>, String> {
+    let mut cmd = tokio::process::Command::new("nvidia-smi");
+    cmd.args([
+        "--query-gpu=name,memory.total",
+        "--format=csv,noheader,nounits",
+    ]);
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    let Ok(out) = cmd.output().await else {
+        return Ok(None);
+    };
+    Ok(out
+        .status
+        .success()
+        .then(|| parse_nvidia_smi(&String::from_utf8_lossy(&out.stdout)))
+        .flatten()
+        .map(|(name, vram_gb)| Gpu { name, vram_gb }))
 }
 
 /// Checks a command tool: the folder holds `entry`, the program starts (`--version`). Returns its
@@ -1445,6 +1502,21 @@ mod tests {
         let wf = entry(video, &bare).workflow.unwrap();
         assert_eq!(wf["missingNodes"], json!(["SaveVideo"]));
         assert_eq!(wf["missingModels"], json!(["unet_name"]));
+    }
+
+    #[test]
+    fn nvidia_smi_lines_give_name_and_gigabytes() {
+        assert_eq!(
+            parse_nvidia_smi("NVIDIA GeForce RTX 3060, 12288\n"),
+            Some(("NVIDIA GeForce RTX 3060".into(), 12))
+        );
+        assert_eq!(
+            parse_nvidia_smi("NVIDIA GeForce RTX 4090, 24564\r\nNVIDIA GeForce GTX 1650, 4096\n"),
+            Some(("NVIDIA GeForce RTX 4090".into(), 24)),
+            "the largest card"
+        );
+        assert_eq!(parse_nvidia_smi("No devices were found"), None);
+        assert_eq!(parse_nvidia_smi(""), None);
     }
 
     #[test]

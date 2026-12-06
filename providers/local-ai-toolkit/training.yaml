@@ -13,6 +13,8 @@ trainers:
     steps: { default: 1500, min: 250, max: 6000 }
     price: { usd: 0, per: run }
     duration: "about 1–2 h on a 24 GB NVIDIA GPU"
+    # ai-toolkit's FLUX example is `train_lora_flux_24gb.yaml` (quantized, 8-bit); no smaller figure is stated.
+    vram_gb: 24
     local:
       config: flux-dev.yaml
       args: [run.py, "{{config}}"]
@@ -27,6 +29,9 @@ trainers:
     steps: { default: 2000, min: 250, max: 8000 }
     price: { usd: 0, per: run }
     duration: "about 30–60 min on a 12 GB NVIDIA GPU"
+    # Not stated by ai-toolkit (no SDXL example config); community runs fit 12 GB at batch 1 with
+    # gradient checkpointing, 8-bit AdamW and cached latents, which this config uses.
+    vram_gb: 12
     local:
       config: sdxl.yaml
       args: [run.py, "{{config}}"]
@@ -41,6 +46,9 @@ trainers:
     steps: { default: 1500, min: 250, max: 6000 }
     price: { usd: 0, per: run }
     duration: "about 45–90 min on a 16 GB NVIDIA GPU"
+    # Not stated by ai-toolkit; its UI defaults Z-Image Turbo to low_vram + qfloat8 (as here). 16 GB
+    # is the community figure; on 12 GB use RunPod.
+    vram_gb: 16
     local:
       config: z-image-turbo.yaml
       args: [run.py, "{{config}}"]

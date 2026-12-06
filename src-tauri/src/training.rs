@@ -83,8 +83,21 @@ pub struct TrainerInfo {
     pub provider: String,
     pub provider_name: String,
     pub key_set: bool,
+    /// Local trainers: the GPU memory entered or detected in Settings › Local (GB).
+    pub vram_gb: Option<u64>,
     /// The trainer exactly as declared (id, name, base_family, price, steps, duration, …).
     pub spec: Value,
+}
+
+/// A local trainer on a GPU with `have` GB: refused when the preset needs more (`vram_gb`).
+pub fn vram_fit(spec: &Value, have: Option<u64>) -> Result<(), String> {
+    match (spec["vram_gb"].as_u64(), have) {
+        (Some(need), Some(have)) if have < need => Err(format!(
+            "{} needs at least {need} GB of GPU memory and this GPU has {have} GB; train it on a rented GPU (RunPod) or pick a smaller preset",
+            spec["name"].as_str().unwrap_or("this trainer")
+        )),
+        _ => Ok(()),
+    }
 }
 
 /// USD for one run with `steps` (rounded to 0.0001 like every Ecru estimate).
@@ -269,11 +282,13 @@ pub fn trainers_list(app: AppHandle) -> Result<Vec<TrainerInfo>, String> {
         let Some(t) = &pkg.training else { continue };
         let key_set = core.key_for(pkg)?.is_some();
         let tool = local_tool(&core, pkg).is_some();
+        let vram = local_vram(&core, &pkg.id);
         for spec in t["trainers"].as_array().into_iter().flatten() {
             let local = spec.get("local").is_some();
             out.push(TrainerInfo {
                 local,
                 key_set: if local { tool } else { key_set },
+                vram_gb: if local { vram } else { None },
                 provider: pkg.id.clone(),
                 provider_name: pkg
                     .manifest
@@ -289,6 +304,15 @@ pub fn trainers_list(app: AppHandle) -> Result<Vec<TrainerInfo>, String> {
 #[tauri::command]
 pub fn trainings_list(app: AppHandle) -> Result<Vec<db::Training>, String> {
     db::trainings(&app.state::<Core>().db.lock().unwrap()).map_err(|e| e.to_string())
+}
+
+/// The GPU memory stored for a local tool package (Settings › Local), in GB.
+pub fn local_vram(core: &Core, provider: &str) -> Option<u64> {
+    db::settings(&core.db.lock().unwrap())
+        .ok()?
+        .get(&crate::comfyui::vram_key(provider))?
+        .parse()
+        .ok()
 }
 
 /// Folder and program of a `local.api: command` package (bundled only), when the folder is set.
@@ -347,6 +371,7 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
     let (pkg, spec) = trainer(&core, &req.provider, &req.trainer)?;
     let local = spec.get("local").is_some();
     let tool = if local {
+        vram_fit(&spec, local_vram(&core, &pkg.id))?;
         Some(local_tool(&core, &pkg).ok_or("set the trainer folder in Settings › Local first")?)
     } else {
         None
@@ -840,6 +865,43 @@ mod tests {
         assert_eq!(State::parse("downloading"), Some(Downloading));
         assert_eq!(State::parse(Downloading.as_str()), Some(Downloading));
         assert_eq!(State::parse("weird"), None);
+    }
+
+    #[test]
+    fn local_presets_need_their_gpu_memory() {
+        let flux = json!({ "name": "FLUX.1 dev LoRA (local)", "vram_gb": 24 });
+        let e = vram_fit(&flux, Some(12)).unwrap_err();
+        assert!(
+            e.contains("24 GB") && e.contains("12 GB") && e.contains("RunPod"),
+            "{e}"
+        );
+        assert!(vram_fit(&flux, Some(24)).is_ok());
+        assert!(
+            vram_fit(&flux, None).is_ok(),
+            "unknown memory: the user decides"
+        );
+        assert!(vram_fit(&json!({}), Some(8)).is_ok(), "no minimum declared");
+        // The bundled presets: SDXL fits 12 GB, FLUX.1 dev and Z-Image Turbo do not.
+        let text = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../providers/local-ai-toolkit/training.yaml"),
+        )
+        .unwrap();
+        let t: Value = serde_yaml_ng::from_str(&text).unwrap();
+        let fits: Vec<(&str, bool)> = t["trainers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| (s["id"].as_str().unwrap(), vram_fit(s, Some(12)).is_ok()))
+            .collect();
+        assert_eq!(
+            fits,
+            [
+                ("ai-toolkit/flux-dev", false),
+                ("ai-toolkit/sdxl", true),
+                ("ai-toolkit/z-image-turbo", false)
+            ]
+        );
     }
 
     #[test]

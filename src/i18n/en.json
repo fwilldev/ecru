@@ -1139,7 +1139,9 @@
     "confirmAction": "Train for {{price}}",
     "loraName": "{{name}} LoRA",
     "needsSetup": "set up in Settings › Local",
-    "setUpLocal": "Set up the local trainer"
+    "setUpLocal": "Set up the local trainer",
+    "needsVram": "needs ≥ {{gb}} GB GPU memory · use RunPod",
+    "vramShort": "{{name}} needs at least {{need}} GB of GPU memory; Settings › Local says this GPU has {{have}} GB. Train it on RunPod or pick SDXL."
   },
   "local": {
     "intro": "Generate on a ComfyUI server you run, on this computer or another one (for example over Tailscale). Its workflow templates appear in the model picker under “Local · ComfyUI” only while the server answers.",
@@ -1169,7 +1171,7 @@
     "saveFailed": "Could not save",
     "import": "Import workflow",
     "gpu": "GPU",
-    "vram": "{{name}} · {{free}} of {{total}} GB free",
+    "vram": "GPU memory (GB)",
     "noGpu": "No GPU reported (CPU)",
     "models": "Models",
     "modelCounts": "{{checkpoints}} checkpoints · {{diffusionModels}} diffusion models · {{textEncoders}} text encoders · {{vae}} VAEs · {{loras}} LoRAs",
@@ -1180,13 +1182,17 @@
     "trainers_one": "{{count}} LoRA trainer",
     "trainers_other": "{{count}} LoRA trainers",
     "toolBroken": "Not ready",
-    "toolHint": "Trains character LoRAs on this computer with ostris/ai-toolkit (install it first: git clone, venv, pip install -r requirements.txt). Needs an NVIDIA GPU with 12–24 GB; Apple silicon is experimental and slow.",
+    "toolHint": "Trains character LoRAs on this computer with ostris/ai-toolkit (install it first: git clone, venv, pip install -r requirements.txt). Needs an NVIDIA GPU: 12 GB for SDXL, 16 GB for Z-Image Turbo, 24 GB for FLUX.1 dev; Apple silicon is experimental and slow.",
     "toolDir": "ai-toolkit folder",
     "toolDirHint": "The folder that contains run.py.",
     "toolDirPlaceholder": "/path/to/ai-toolkit",
     "program": "Python",
     "programHint": "The Python of ai-toolkit’s environment, e.g. venv/bin/python (Windows: venv\\Scripts\\python.exe). Empty = python on the PATH.",
-    "check": "Check"
+    "check": "Check",
+    "vramHint": "Picks the training presets that fit: 12 GB trains SDXL here; FLUX.1 and Z-Image need more (use RunPod). Detect reads it from nvidia-smi.",
+    "vramPlaceholder": "e.g. 12",
+    "vramDetect": "Detect",
+    "vramNoGpu": "No NVIDIA GPU found (nvidia-smi); enter the memory by hand"
   },
   "import": {
     "title": "Import a ComfyUI workflow",
