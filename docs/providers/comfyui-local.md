@@ -164,6 +164,9 @@ bundled package instead of replacing it.
 | Nerogar/OneTrainer                                                 | `run-cmd train --config-path config.json`, nested epoch/step bars                                                                                                                                          | CUDA/ROCm; macOS CPU only                                                               | Workable, awkward progress                                                                                     |
 | ComfyUI core training nodes (`comfy_extras/nodes_train.py`)        | `/prompt` graph: LoadImageTextDataSetFromFolder → MakeTrainingDataset → TrainLoraNode → SaveLoRA (experimental)                                                                                            | wherever ComfyUI runs                                                                   | Possible later (dataset via `/upload/image` into an input subfolder, result in `output/loras`, not in history) |
 
+**Since the 8b follow-up** the package lists `engines: [ai-toolkit]` instead of three presets: every
+ai-toolkit architecture is a local trainer, fed with the base model picked in the wizard (a diffusers
+repo id, or a local checkpoint), see [`../training.md`](../training.md). The mechanics below are unchanged.
 The package's `training.yaml` trainers have a `local` block (config template next to it, `args`,
 `progress: tqdm`, `output`, accepted image formats). The runner (`trainer_local.rs`) writes
 `<app data>/training/<run>/dataset/0001.png` + `0001.txt` (trigger word first; WebP converted to PNG

@@ -282,6 +282,15 @@ Placeholders: `{{dataset_dir}}` (images + same-name `.txt` captions, trigger wor
 
 A status `queue: /queue_position` pointer (provider trainers) shows the queue position as progress while a run waits.
 
+### Training engines (`engines`) instead of a trainer list
+
+A package that runs a trainer program lists **engines** (`engines/<id>/engine.yaml`, bundled or in
+`<app data>/engines/`) instead of trainers: `training.yaml` `engines: [ai-toolkit, musubi-tuner]` with a
+`pod_api` (rented GPU) or in a bundled `local.api: command` package (this computer). Each engine
+architecture becomes a trainer; the user picks the base model in the wizard (any Hugging Face repo or
+file, URL or local file whose architecture Ecru detects). Format, extension by overlay and the
+architecture vocabulary: [`docs/training.md`](training.md). Schema: `config/schemas/engine.schema.json`.
+
 ### Rented-GPU trainers (`pod`)
 
 A trainer with `pod` runs on a GPU rented through the package's top-level `pod_api` (bundled: `providers/runpod/`, facts: [`docs/providers/runpod.md`](providers/runpod.md)). The package ships `agent.py` (standard-library Python): Ecru creates the pod with it base64-encoded in the env, sends dataset and config to it through the provider's HTTP proxy (`agent_url`, with a random per-run token), reads its progress, downloads the result and **always deletes the pod** (success, error, Stop, the cost limit confirmed in the wizard, after a restart).

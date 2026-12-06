@@ -1,6 +1,9 @@
 # RunPod: LoRA training on rented GPUs
 
-Phase 8b. Package `providers/runpod/` (trainer-only: no media models, no router spec). Facts checked
+Phase 8b. Package `providers/runpod/` (trainer-only: no media models, no router spec). Since the
+follow-up it lists **engines** (`engines: [ai-toolkit, musubi-tuner]`) instead of trainers: every
+engine architecture is a trainer, fed with a base model the user picks — see [`../training.md`](../training.md)
+for engines, architectures, detection, licenses and the per-architecture estimates. Facts checked
 on 2026-12-06. No RunPod account was used: everything runs against `scripts/mock-runpod.mjs`; the real
 run is the ignored test `e2e::real_runpod_sdxl_training`.
 
@@ -81,7 +84,8 @@ Seconds per step on an RTX 4090 (community numbers, no official benchmark): SDXL
 ETA), Z-Image Turbo not measured (1.5 s assumed). Ecru adds a fixed overhead for image pull, boot, model
 download and saving (SDXL 15 min, Z-Image 20 min, FLUX.1 25 min).
 
-Expected runs (default steps, Ecru's estimate formula):
+Expected runs of the original three presets (default steps, Ecru's estimate formula; all
+architectures: [`../training.md`](../training.md) › RunPod estimates):
 
 | Trainer              | Cheapest 24 GB (A5000 community, 0.16 $/h) | RTX 4090 community (0.34 $/h) | RTX 4090 secure (0.89 $/h) |
 | -------------------- | ------------------------------------------ | ----------------------------- | -------------------------- |
@@ -98,8 +102,12 @@ wizard; the start is refused below the estimate). The agent's own deadline is th
 - `RUNPOD_API_KEY` (key store, provider key): only to `api.runpod.io` (provider.yaml `hosts`), never into
   the pod, never in errors, events, logs or fixtures (asserted in `e2e::runpod_training_runs_against_the_mock`).
 - `HF_TOKEN` (provider.yaml `auth.optional_env`): stored like a key, never sent as the provider key; passed
-  into the pod's env only for trainers that list it in `env_keys` (FLUX.1 dev: `black-forest-labs/FLUX.1-dev`
-  is gated, accept its license on Hugging Face first). Without it the FLUX.1 run does not start.
+  into the pod only when the picked base model is gated (FLUX.1 dev / Krea dev, Krea 2 Raw, SD 3.5, …;
+  accept the license on Hugging Face first). Without it such a run does not start. The agent sends it only
+  to huggingface.co (`add_unredirected_header`, so not to the file CDN after the redirect).
+- **Fetching**: the agent downloads the base model file (single-file engines such as musubi, or a URL
+  base) and the engine's companion files (VAE, text encoders) into the pod before the trainer runs
+  (phase "Downloading the base model" with a byte fraction); ai-toolkit downloads diffusers repos itself.
 - The agent token (random per run) lives in app.db settings, not in the training row the UI sees, and is
   cleared when the pod is gone.
 - The dataset holds a person's pictures: the wizard defaults to the Secure cloud (RunPod's own data

@@ -241,6 +241,19 @@ training_start (trainer with `pod`) → trainer_pod::run
 - **VRAM presets**: `vram_gb` per local preset, Settings › Local GPU memory + `local_vram_detect` (nvidia-smi), refused in `training_start`.
 - **Tests**: `comfy_ws::tests`, `trainer_pod::tests`, `jobs::tests::provider_progress_comes_only_from_real_fields`, template download tests, `e2e::comfyui_templates_run_through_the_real_router` (websocket steps), `e2e::runpod_training_runs_against_the_mock`, `e2e::mock_provider_end_to_end_through_the_real_router` (trace percent), ignored `e2e::real_runpod_sdxl_training`; smoke Phase 8b steps.
 
+### Generic trainable models (Phase 8b follow-up)
+
+No per-model trainer list: `engines.rs` loads training engines (`engines/<id>/engine.yaml`: architectures
+with templates, companions, VRAM/speed; user overlay in `<app data>/engines/`), the architecture
+vocabulary with detection rules (`engines/architectures.yaml`) and starter base models. Packages list
+engines (`training.yaml` `engines`); `training::all_trainers` synthesizes one trainer per engine
+architecture (`<engine>:<arch>`). Base models (app.db setting `training.baseModels` + starters) are
+detected from the Hugging Face record and one safetensors header (`base_model_detect`), confirmed and
+saved; `training_start` checks `base_fits` and stores the base in the run; `trainer_pod::fetch_plan`
+hands the agent the files to fetch, `engines::render_config` renders YAML (merge `set`) or `.sh`
+templates. Commands: `engines_list`, `base_models_list`, `base_model_detect`, `base_model_save`,
+`base_model_delete`. Details: [`docs/training.md`](training.md).
+
 ## Studio (Phase 4)
 
 ### Job flow
