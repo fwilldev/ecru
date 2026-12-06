@@ -3398,6 +3398,60 @@ async fn library_tools_and_private_links_through_the_real_router() {
     )
     .await;
     assert!(trimmed["asset"]["duration_secs"].as_f64().unwrap() <= 0.7);
+    let square = call(
+        reqwest::Method::POST,
+        "/v1/media/reframe".into(),
+        // A WebP source fails here: the router keeps the source format and Homebrew's ffmpeg cannot
+        // encode WebP (docs/router-library-and-tools.md), so the PNG frame stands in.
+        Some(json!({ "asset_id": frame, "aspect": "1:1", "mode": "pad" })),
+    )
+    .await;
+    assert_eq!(square["asset"]["width"], square["asset"]["height"]);
+    let stamped = call(
+        reqwest::Method::POST,
+        "/v1/media/overlay".into(),
+        Some(
+            json!({ "base_asset_id": clip, "overlay_asset_id": img2, "x": 4, "y": 4, "width": 64 }),
+        ),
+    )
+    .await;
+    assert_eq!(stamped["asset"]["mime"], "video/mp4");
+    let tone = tmp.path().join("tone.mp4");
+    let ff = crate::ffmpeg::detect().ffmpeg.expect("ffmpeg");
+    let made = Command::new(&ff.path)
+        .args([
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=1",
+            "-f",
+            "lavfi",
+        ])
+        .args([
+            "-i",
+            "color=c=red:s=64x64:d=1",
+            "-shortest",
+            "-c:v",
+            "libx264",
+            "-c:a",
+            "aac",
+        ])
+        .arg(&tone)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let tone = import(&http, &base, &tone).await;
+    let muxed = call(
+        reqwest::Method::POST,
+        "/v1/media/mux_audio".into(),
+        Some(json!({ "video_asset_id": clip, "audio_asset_id": tone })),
+    )
+    .await;
+    assert_eq!(muxed["asset"]["has_audio"], true);
+    assert_eq!(muxed["asset"]["mime"], "video/mp4");
 
     // A two-step chain on real outputs: T2I, then I2V from it (the core's substitution and threads).
     let t2i = crate::jobs::JobRequest {

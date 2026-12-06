@@ -63,3 +63,6 @@ in `e2e::library_tools_and_private_links_through_the_real_router`. Paths below a
    1.4 MB of file bytes (`ROUTER_INLINE_BUDGET`); the router's own `data_uri` upload is not affected (it
    inlines after reading the body). NanoGPT's free quote route has a similar body limit ("Request body too
    large" for the same image), so quotes for huge inline references fall back to the catalog estimate.
+7. **WebP outputs:** `reframe` and `overlay` on an image keep the source format; Homebrew's ffmpeg 8 has no
+   WebP encoder, so reframing a WebP image fails with "Default encoder for format webp … disabled" (the
+   e2e test uses a PNG). Videos and PNG/JPEG images work. The router error is shown as is.
