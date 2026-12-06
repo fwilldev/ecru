@@ -16,6 +16,8 @@ balance:
   method: POST
   value: /usd_balance
   header: x-api-key # the documented auth of this route
+# Listed first in onboarding (one of the three required providers).
+required: true
 signup:
   url: https://nano-gpt.com
   affiliate: false

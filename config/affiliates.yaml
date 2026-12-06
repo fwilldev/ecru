@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=schemas/affiliates.schema.json
+# Affiliate ids of Ecru's maintainer, filled into `{{affiliate_id}}` of a package's `signup.url` when
+# the package says `affiliate: true` and "Show partner links" is on (Settings › Providers).
+# Forks: replace the ids with your own or delete them; without an id the plain sign-up link is used.
+# Programs, terms and how to apply: docs/affiliates.md.
+runpod:
+  affiliate_id: oivzn8ov
+# Prepared, not joined yet, in the order of docs/affiliates.md › Ranked recommendation. Paste the id,
+# match `signup.url` in the package's provider.yaml to the program's link and set `affiliate: true`.
+# cometapi:
+#   affiliate_id: ""
+# novita:
+#   affiliate_id: ""
+# nanogpt:
+#   affiliate_id: ""
+# wavespeed:
+#   affiliate_id: ""

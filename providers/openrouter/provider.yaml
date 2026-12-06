@@ -11,6 +11,10 @@ auth:
   type: key
   env: [OPENROUTER_API_KEY]
 hosts: [openrouter.ai]
+# Free request that only succeeds with a valid key (onboarding's key check).
+key_check: { url: https://openrouter.ai/api/v1/key }
+# Listed first in onboarding (one of the three required providers).
+required: true
 signup:
   url: https://openrouter.ai/sign-up
   affiliate: false

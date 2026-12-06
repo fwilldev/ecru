@@ -324,6 +324,64 @@ pub async fn balance(
         .ok_or_else(|| format!("balance: no number at {}", spec.value))
 }
 
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "result"
+)]
+pub enum KeyCheckResult {
+    /// The key works; `balance_usd` when the check was the balance request.
+    Valid {
+        balance_usd: Option<f64>,
+    },
+    Invalid {
+        error: String,
+    },
+    /// No key stored, or the package declares no free check.
+    Unchecked,
+}
+
+/// Onboarding's "Add key" check: the balance request, else provider.yaml `key_check` (a free GET
+/// that answers 2xx only with a valid key). Never a paid call.
+pub async fn key_check(http: &reqwest::Client, pkg: &Package, key: Option<&str>) -> KeyCheckResult {
+    let Some(manifest) = pkg.manifest.as_ref() else {
+        return KeyCheckResult::Unchecked;
+    };
+    let Some(key) = key else {
+        return KeyCheckResult::Unchecked;
+    };
+    if manifest.balance.is_some() {
+        return match balance(http, pkg, Some(key)).await {
+            Ok(balance_usd) => KeyCheckResult::Valid { balance_usd },
+            Err(error) => KeyCheckResult::Invalid { error },
+        };
+    }
+    let Some(spec) = &manifest.key_check else {
+        return KeyCheckResult::Unchecked;
+    };
+    let u = match allowed_url(manifest, &spec.url) {
+        Ok(u) => u,
+        Err(error) => return KeyCheckResult::Invalid { error },
+    };
+    let (name, value) = manifest.auth.header_for(key);
+    match http
+        .get(u)
+        .header(name, value)
+        .timeout(FETCH_TIMEOUT)
+        .send()
+        .await
+    {
+        Ok(r) if r.status().is_success() => KeyCheckResult::Valid { balance_usd: None },
+        Ok(r) => KeyCheckResult::Invalid {
+            error: format!("HTTP {}", r.status().as_u16()),
+        },
+        Err(e) => KeyCheckResult::Invalid {
+            error: e.without_url().to_string(),
+        },
+    }
+}
+
 /// A USD amount at `pointer`, as a JSON number or a decimal string.
 pub fn parse_usd(body: &Value, pointer: &str) -> Option<f64> {
     let v = body.pointer(pointer)?;
@@ -577,11 +635,11 @@ mod tests {
         let nano = reg.get("nanogpt").unwrap();
         assert!(nano.errors.is_empty(), "{:?}", nano.errors);
         assert_eq!(nano.catalog_kind, CatalogKind::Script);
-        let info = nano.info(&[]);
+        let info = nano.info(&[], true);
         assert!(info.balance);
         assert_eq!(info.quote.unwrap().as_array().unwrap().len(), 2);
-        assert!(reg.get("spicyapi").unwrap().info(&[]).balance);
-        assert!(!reg.get("openrouter").unwrap().info(&[]).balance);
+        assert!(reg.get("spicyapi").unwrap().info(&[], true).balance);
+        assert!(!reg.get("openrouter").unwrap().info(&[], true).balance);
     }
 
     #[test]

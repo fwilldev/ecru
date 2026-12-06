@@ -1,0 +1,204 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "seedream",
+      "id": "doubao-seedream-5-0-260128",
+      "modality": "image",
+      "name": "Seedream 5.0 Lite",
+      "pricing": [
+        {
+          "price": 0.028,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text description of the image you want to generate.",
+            "type": "string"
+          },
+          "response_format": {
+            "default": "url",
+            "description": "Return the image as a URL or as base64.",
+            "enum": [
+              "url",
+              "b64_json"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "seedance",
+      "id": "doubao-seedance-2-0-mini",
+      "modality": "video",
+      "name": "Seedance 2.0 Mini",
+      "pricing": [
+        {
+          "price": 0.032,
+          "unit": "per_second",
+          "variant": "size=864x496"
+        },
+        {
+          "price": 0.032,
+          "unit": "per_second",
+          "variant": "size=752x560"
+        },
+        {
+          "price": 0.032,
+          "unit": "per_second",
+          "variant": "size=640x640"
+        },
+        {
+          "price": 0.032,
+          "unit": "per_second",
+          "variant": "size=560x752"
+        },
+        {
+          "price": 0.032,
+          "unit": "per_second",
+          "variant": "size=496x864"
+        },
+        {
+          "price": 0.064,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.064,
+          "unit": "per_second",
+          "variant": "size=960x960"
+        },
+        {
+          "price": 0.064,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video, its action, camera motion and style.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Video duration in seconds (Seedance 2.0 Mini accepts 4 to 15).",
+            "maximum": 15,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "size": {
+            "default": "864x496",
+            "description": "Output size as an exact WxH value (480p or 720p).",
+            "enum": [
+              "864x496",
+              "752x560",
+              "640x640",
+              "560x752",
+              "496x864",
+              "1280x720",
+              "960x960",
+              "720x1280"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "veo",
+      "id": "veo3.1-fast",
+      "modality": "video",
+      "name": "Veo 3.1 Fast",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        },
+        {
+          "price": 0.096,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        },
+        {
+          "price": 0.24,
+          "unit": "per_second",
+          "variant": "size=3840x2160"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt for the video job.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 4,
+            "description": "Requested clip duration in whole seconds.",
+            "enum": [
+              4,
+              6,
+              8
+            ],
+            "type": "integer"
+          },
+          "size": {
+            "default": "1280x720",
+            "description": "Output size.",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "1920x1080",
+              "3840x2160"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

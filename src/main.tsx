@@ -22,6 +22,7 @@ if (inTauri)
     void m.runDevStress();
     void m.runDevSmoke();
   });
+if (inTauri) void import("./features/onboarding/dev-smoke").then((m) => m.runOnboardingSmoke());
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

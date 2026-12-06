@@ -88,3 +88,10 @@ const usd3 = new Intl.NumberFormat("en-US", {
 
 /** Prices below ten cents keep a third (and a fourth, when set) digit so small prices stay distinguishable. */
 export const formatUsd = (v: number) => (v !== 0 && Math.abs(v) < 0.1 ? usd3 : usd2).format(v);
+
+/**
+ * Offers by list price, cheapest first (model picker, tools, starter chains). Only the price is an
+ * input: affiliate status never reaches the catalog (neutrality, tested in onboarding.test.tsx).
+ */
+export const cheapestFirst = <T extends { priceHint?: { usd: number } | null }>(list: T[]): T[] =>
+  [...list].sort((a, b) => (a.priceHint?.usd ?? Infinity) - (b.priceHint?.usd ?? Infinity));

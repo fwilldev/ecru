@@ -62,7 +62,14 @@ const find = (list: CatalogModel[] | undefined, id: string) => {
 
 describe("schema → CatalogModel snapshots (real fixtures per package)", () => {
   it("covers every declarative package", () => {
-    expect(Object.keys(models).sort()).toEqual(["comfyui-local", "fal", "mock", "spicyapi"]);
+    expect(Object.keys(models).sort()).toEqual([
+      "cometapi",
+      "comfyui-local",
+      "fal",
+      "mock",
+      "spicyapi",
+      "wavespeed",
+    ]);
   });
 
   for (const id of Object.keys(models)) {
@@ -555,5 +562,86 @@ describe("real-run input (src-tauri/src/e2e.rs, ignored test)", () => {
       raw["../../providers/openrouter/fixtures/raw/e2e-composer-i2v-input.json"],
     );
     expect(estimateCost(m, input)?.totalUsd).toBe(0.015);
+  });
+});
+
+describe("affiliate-priority packages built from public docs (untested with a real key)", () => {
+  const entriesOf = (id: string) =>
+    (extracted[`../../providers/${id}/fixtures/snapshots/entries.json`]?.entries ??
+      []) as CatalogEntry[];
+  const openapi = import.meta.glob<{
+    paths: Record<
+      string,
+      { post: { requestBody: { content: Record<string, { schema: unknown }> } } }
+    >;
+    components?: { schemas?: Record<string, { properties?: Record<string, unknown> }> };
+  }>("../../providers/cometapi/fixtures/raw/openapi/*.json", { eager: true, import: "default" });
+  const docs = import.meta.glob<string>("../../providers/wavespeed/fixtures/raw/*.llms.md", {
+    eager: true,
+    query: "?raw",
+    import: "default",
+  });
+
+  it("CometAPI: ids from the public model list or OpenAPI model enums, fields from the OpenAPI", () => {
+    const listed = (
+      raw["../../providers/cometapi/fixtures/raw/models-public.json"] as { data: { id: string }[] }
+    ).data.map((m) => m.id);
+    const fields = new Set(
+      Object.values(openapi).flatMap((doc) => {
+        const props = Object.values(doc.paths).flatMap((p) =>
+          Object.values(p.post.requestBody.content).map((c) => c.schema as Record<string, unknown>),
+        );
+        const refs = Object.values(doc.components?.schemas ?? {});
+        return [...props, ...refs].flatMap((s) =>
+          Object.keys((s as { properties?: object }).properties ?? {}),
+        );
+      }),
+    );
+    const schemas = Object.values(openapi).flatMap((doc) => [
+      ...Object.values(doc.paths).flatMap((p) =>
+        Object.values(p.post.requestBody.content).map((c) => c.schema),
+      ),
+      ...Object.values(doc.components?.schemas ?? {}),
+    ]) as { properties?: { model?: { enum?: string[] } } }[];
+    listed.push(...schemas.flatMap((s) => s.properties?.model?.enum ?? []));
+    const entries = entriesOf("cometapi");
+    expect(entries.length).toBe(3);
+    for (const e of entries) {
+      expect(listed, e.id).toContain(e.id);
+      for (const k of Object.keys(e.schema?.properties ?? {}))
+        expect(fields, `${e.id}.${k}`).toContain(k);
+    }
+  });
+
+  it("WaveSpeed: every model and field appears in its public model doc", () => {
+    const entries = entriesOf("wavespeed");
+    expect(entries.length).toBe(3);
+    for (const e of entries) {
+      const doc = Object.values(docs).find((d) => d.startsWith(`# ${e.id}\n`));
+      expect(doc, e.id).toBeDefined();
+      for (const k of Object.keys(e.schema?.properties ?? {}))
+        expect(doc, `${e.id}.${k}`).toContain(`**\`${k}\`**`);
+    }
+  });
+
+  it("prices and slots come out as documented", () => {
+    const comet = models.cometapi ?? [];
+    const veo = find(comet, "veo3.1-fast");
+    expect(estimateCost(veo, { prompt: "x", seconds: 8, size: "1920x1080" }, 1)?.totalUsd).toBe(
+      0.768,
+    );
+    expect(find(comet, "doubao-seedream-5-0-260128").priceHint).toEqual({
+      unit: "image",
+      usd: 0.028,
+    });
+    const ws = models.wavespeed ?? [];
+    const kling = find(ws, "kwaivgi/kling-v2.1-i2v-pro");
+    expect(kling.media.images?.map((s) => s.field)).toEqual(["image"]);
+    expect(estimateCost(kling, { prompt: "x", duration: 10 }, 1)?.totalUsd).toBe(0.9);
+    const seedance = find(ws, "bytedance/seedance-2.5/image-to-video");
+    expect(
+      estimateCost(seedance, { prompt: "x", resolution: "480p", duration: 5 }, 1)?.totalUsd,
+    ).toBe(0.81);
+    expect([...comet, ...ws].every((m) => m.content === "filtered")).toBe(true);
   });
 });

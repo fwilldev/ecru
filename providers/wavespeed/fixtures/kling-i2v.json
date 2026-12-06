@@ -1,0 +1,74 @@
+{
+  "source": "docs-derived (no WaveSpeed key in Phase 10): request and response shapes from https://wavespeed.ai/docs/what-are-predictions.md and raw/kling-v2.1-i2v-pro.llms.md; ids and URLs invented",
+  "model": "kwaivgi/kling-v2.1-i2v-pro",
+  "input": {
+    "prompt": "a red fox running through snow",
+    "image": "https://example.com/fox.png",
+    "duration": 5
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.wavespeed.ai/api/v3/kwaivgi/kling-v2.1-i2v-pro",
+        "body": {
+          "prompt": "a red fox running through snow",
+          "image": "https://example.com/fox.png",
+          "duration": 5
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "message": "success",
+          "data": {
+            "id": "pred-0001",
+            "model": "kwaivgi/kling-v2.1-i2v-pro",
+            "outputs": [],
+            "status": "created",
+            "urls": { "get": "https://api.wavespeed.ai/api/v3/predictions/pred-0001/result" }
+          }
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.wavespeed.ai/api/v3/predictions/pred-0001/result"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "message": "success",
+          "data": { "id": "pred-0001", "outputs": [], "status": "processing" }
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.wavespeed.ai/api/v3/predictions/pred-0001/result"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "message": "success",
+          "data": {
+            "id": "pred-0001",
+            "outputs": ["https://d1q70pf5vjeyhc.cloudfront.example/fox.mp4"],
+            "status": "completed"
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://d1q70pf5vjeyhc.cloudfront.example/fox.mp4"]
+  }
+}

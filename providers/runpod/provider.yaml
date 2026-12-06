@@ -14,5 +14,10 @@ auth:
   env: [RUNPOD_API_KEY]
   optional_env: [HF_TOKEN]
 hosts: [api.runpod.io]
+# Free request that only succeeds with a valid key (onboarding's key check).
+key_check: { url: https://api.runpod.io/v2/pods }
+# Partner link: the id comes from config/affiliates.yaml (docs/affiliates.md); labelled in the UI and
+# replaced by the plain https://runpod.io/ when "Show partner links" is off or no id is set.
 signup:
-  url: https://www.runpod.io/
+  url: https://runpod.io/?ref={{affiliate_id}}
+  affiliate: true

@@ -1,0 +1,124 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Curated WaveSpeed models, transcribed from the public per-model docs
+# (https://wavespeed.ai/models/<id>/llms.txt, saved in fixtures/raw/, 2026-12-06): fields, defaults,
+# ranges and list prices as stated there. Reference images go through the router's upload.
+models:
+  - id: wavespeed-ai/z-image/turbo
+    name: Z-Image Turbo
+    family: z-image
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    pricing:
+      - unit: per_image
+        price: 0.005
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: The positive prompt for the generation.
+        image:
+          type: string
+          format: uri
+          description: URL of the reference image to guide the generation.
+        size:
+          type: string
+          description: The size of the generated media in pixels (width*height), 256 to 1536 per side.
+          default: "1024*1024"
+        strength:
+          type: number
+          description: Controls the strength of the transformation. Higher values produce outputs more different from the input image.
+          default: 0.6
+          minimum: 0
+          maximum: 1
+        seed:
+          type: integer
+          description: The random seed to use for the generation. -1 means a random seed will be used.
+          default: -1
+        output_format:
+          type: string
+          description: The format of the output image.
+          default: jpeg
+          enum: [jpeg, png, webp]
+  - id: kwaivgi/kling-v2.1-i2v-pro
+    name: Kling 2.1 Pro
+    family: kling
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: duration
+    pricing:
+      - unit: per_second
+        price: 0.09
+    schema:
+      type: object
+      required: [prompt, image]
+      properties:
+        prompt:
+          type: string
+          description: The positive prompt for the generation. Max length 2500.
+          maxLength: 2500
+        image:
+          type: string
+          format: uri
+          description: First frame of the video (jpg/jpeg/png, at most 10 MB, at least 300×300 px).
+        duration:
+          type: integer
+          description: The duration of the generated media in seconds.
+          default: 5
+          enum: [5, 10]
+  - id: bytedance/seedance-2.5/image-to-video
+    name: Seedance 2.5
+    family: seedance
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: duration
+    pricing:
+      - variant: "resolution=480p"
+        unit: per_second
+        price: 0.162
+      - variant: "resolution=720p"
+        unit: per_second
+        price: 0.324
+      - variant: "resolution=1080p"
+        unit: per_second
+        price: 0.81
+      - variant: "resolution=4k"
+        unit: per_second
+        price: 1.62
+    schema:
+      type: object
+      required: [prompt, image]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        prompt:
+          type: string
+          description: Describe the scene, action, camera movement, and mood for the video.
+        image:
+          type: string
+          format: uri
+          description: Start image URL to guide the video generation.
+        last_image:
+          type: string
+          format: uri
+          description: Last frame image URL for video continuation.
+        resolution:
+          type: string
+          description: The output video resolution.
+          default: "720p"
+          enum: ["480p", "720p", "1080p", "4k"]
+        duration:
+          type: integer
+          description: The duration of the generated video in seconds (4-30s).
+          default: 5
+          minimum: 4
+          maximum: 30
+        generate_audio:
+          type: boolean
+          description: Whether to generate native audio synchronized with the output video.
+          default: true
+        output_format:
+          type: string
+          description: The container of the output video (mov is for post-production; some players cannot play it).
+          default: mp4
+          enum: [mp4, mov]

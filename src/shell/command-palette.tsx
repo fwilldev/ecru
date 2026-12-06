@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Boxes,
+  Compass,
   Component,
   Database,
   FileArchive,
@@ -25,6 +26,7 @@ import { Command } from "cmdk";
 import { Kbd, toast } from "../components";
 import { exportDiagnostics } from "../core";
 import { actions, getState, type Scenario } from "../data/store";
+import { openOnboarding } from "../features/onboarding/state";
 import { studioView } from "../features/studio/view";
 import type { ShortcutId } from "../shortcuts/registry";
 import { TABS, navigate, type Route, type Tab } from "./routes";
@@ -200,6 +202,10 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
           )}
         </Command.Group>
         <Command.Group heading={t("palette.general")}>
+          {inTauri &&
+            item("onboarding", <Compass />, t("onboarding.palette"), () =>
+              openOnboarding("welcome"),
+            )}
           {item("shortcuts", <Keyboard />, t("shortcuts.actions.help"), onShortcuts, "help")}
           {inTauri &&
             item("diagnostics", <FileArchive />, t("diagnostics.export"), () => void diagnostics())}

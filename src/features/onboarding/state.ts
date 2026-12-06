@@ -1,0 +1,64 @@
+import { useSyncExternalStore } from "react";
+import type { ProviderInfo } from "../../core";
+
+/** app.db; `true` once onboarding was finished or skipped. */
+export const SETTING_ONBOARDING_DONE = "onboarding.done";
+
+export const STEPS = ["welcome", "providers", "promptAi", "local", "content", "done"] as const;
+export type Step = (typeof STEPS)[number];
+
+/**
+ * First start: show onboarding unless it was finished or skipped before. Existing users who already
+ * stored a key skip it and are marked done, so it never appears for them later either.
+ */
+export function firstRun(
+  settings: Record<string, string>,
+  providers: ProviderInfo[],
+): "show" | "skip" | "markDone" {
+  if (settings[SETTING_ONBOARDING_DONE] === "true") return "skip";
+  if (providers.some((p) => p.keys.some((k) => k.set && !k.optional))) return "markDone";
+  return "show";
+}
+
+export const nextStep = (s: Step): Step | null => STEPS[STEPS.indexOf(s) + 1] ?? null;
+export const prevStep = (s: Step): Step | null => STEPS[STEPS.indexOf(s) - 1] ?? null;
+
+/**
+ * Providers in onboarding: the required ones first, then the rest, each group alphabetically by
+ * name. Affiliate status is deliberately not an input (neutrality; tested).
+ */
+export function onboardingOrder(providers: ProviderInfo[]): ProviderInfo[] {
+  return providers
+    .filter((p) => p.auth === "key" && !p.errors.length && !p.devOnly)
+    .sort(
+      (a, b) =>
+        Number(!!b.required) - Number(!!a.required) ||
+        a.name.localeCompare(b.name, "en", { sensitivity: "base" }) ||
+        a.id.localeCompare(b.id),
+    );
+}
+
+interface State {
+  open: boolean;
+  step: Step;
+}
+
+let state: State = { open: false, step: "welcome" };
+const listeners = new Set<() => void>();
+const emit = (next: State) => {
+  state = next;
+  listeners.forEach((l) => l());
+};
+
+export const openOnboarding = (step: Step = "welcome") => emit({ open: true, step });
+export const goToStep = (step: Step) => emit({ ...state, step });
+export const closeOnboarding = () => emit({ ...state, open: false });
+
+export const useOnboarding = () =>
+  useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => state,
+  );

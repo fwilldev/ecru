@@ -1138,7 +1138,8 @@
     "keySaved": "Saved",
     "keyStored": "Key saved",
     "keyRemoved": "Key removed",
-    "keyOptional": "optional"
+    "keyOptional": "optional",
+    "untested": "Untested with a real key"
   },
   "tray": {
     "show": "Show Ecru",
@@ -1554,5 +1555,99 @@
       "concatTwo": "Step {{n}}: pick at least two clips.",
       "concatVideos": "Step {{n}}: only earlier video steps can be joined."
     }
+  },
+  "partner": {
+    "section": "Partner links",
+    "label": "Partner link",
+    "disclosure": "We earn a commission, at no extra cost to you.",
+    "toggleTitle": "Show partner links",
+    "toggleBody": "Some \"Create account\" links are partner links: the provider pays Ecru's maintainer a commission when you sign up through them. They appear only in Settings and onboarding and are always labelled. Off: plain links. Ecru never tracks you; partner status never changes model order, prices or recommendations."
+  },
+  "onboarding": {
+    "brand": "ECRU",
+    "steps": "Setup steps",
+    "stepOf": "Step {{n}} of {{total}}",
+    "skip": "Skip setup",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "detecting": "Checking…",
+    "notFound": "Not found",
+    "reopen": "Open setup guide",
+    "reopenTitle": "Setup guide",
+    "reopenBody": "Walk through providers, prompt AI, local tools and content settings again.",
+    "palette": "Open setup guide",
+    "welcome": {
+      "nav": "Welcome",
+      "title": "Welcome to Ecru",
+      "lead": "A studio for image and video generation with the providers you choose. A few steps, each one skippable.",
+      "byokTitle": "Your own keys",
+      "byokBody": "You bring API keys from the providers you use. They stay in your system's key store and are never shown again.",
+      "localTitle": "Local first",
+      "localBody": "Your library, projects and settings live on this computer. Generations go straight from Ecru to the provider.",
+      "telemetryTitle": "No telemetry",
+      "telemetryBody": "Ecru sends no analytics, usage data or crash reports anywhere."
+    },
+    "providers": {
+      "nav": "Providers",
+      "title": "Add a provider",
+      "lead": "Add a key for at least one provider to start generating. You can add more later in Settings › Providers.",
+      "order": "The required providers come first, then the rest alphabetically. Partner status never changes this order.",
+      "required": "Core",
+      "content": {
+        "filtered": "Content: the provider filters requests by its own policy.",
+        "permissive": "Content: the provider does not filter; each model is as restricted as it is itself.",
+        "explicit": "Content: explicit models are offered and labelled."
+      }
+    },
+    "check": {
+      "running": "Checking the key with a free request…",
+      "valid": "Key works",
+      "validBalance": "Key works · balance {{balance}}",
+      "invalid": "Key check failed: {{error}}",
+      "unsupported": "Key saved. This provider has no free check; the first job will tell."
+    },
+    "cap": {
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio",
+      "text": "Text / prompt AI",
+      "training": "LoRA training"
+    },
+    "promptAi": {
+      "nav": "Prompt AI",
+      "title": "Prompt AI",
+      "lead": "A text model improves prompts, describes images and plans shots. Pick one for all tasks; fine-tune per task in Settings › Prompt AI.",
+      "default": "Default text provider",
+      "defaultHint": "Providers with a stored key and local servers that answer.",
+      "local": "Local servers",
+      "localHint": "Not running. Start Ollama or LM Studio and open this step again to use it."
+    },
+    "local": {
+      "nav": "Local tools",
+      "title": "Local tools",
+      "lead": "ffmpeg powers media tools and previews; a ComfyUI server runs generations on your own GPU. Both are optional.",
+      "comfyHint": "No ComfyUI server answers at this address. Set its URL in Settings › Local when you run one."
+    },
+    "content": {
+      "nav": "Content",
+      "title": "Content labels",
+      "lead": "Every model carries a label so you know what to expect. Labels inform; they never block.",
+      "filtered": "The provider filters requests and results.",
+      "permissive": "Few restrictions; the model decides what it renders.",
+      "explicit": "Can produce explicit adult content.",
+      "noGate": "There is no age gate. Characters are always adults. Two comfort settings, both off by default:"
+    },
+    "done": {
+      "nav": "Done",
+      "title": "You're set",
+      "lead": "Ecru opens the Studio. Nothing runs until you press Generate.",
+      "prefill": "Pre-fill a first prompt in the Composer",
+      "examplePrompt": "A small ceramic teapot on a wooden table, soft morning light, 35mm photo",
+      "noAutoRun": "Pick the cheapest model in the Composer before you generate; the price shows before the start.",
+      "finish": "Open the Studio"
+    },
+    "setUpProvider": "Set up a provider",
+    "openSettings": "Open Settings"
   }
 }

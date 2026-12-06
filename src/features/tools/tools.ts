@@ -5,6 +5,7 @@
  * no new UI page is needed.
  */
 import { assetRef, buildInput, type Values } from "../../catalog/input";
+import { cheapestFirst } from "../../catalog/price";
 import type { CatalogModel, Task } from "../../catalog/types";
 import type { MediaOp } from "../../core";
 
@@ -62,9 +63,7 @@ export function providerTools(catalog: CatalogModel[]): { task: Task; models: Ca
   const tasks = [...new Set(catalog.flatMap((m) => m.tasks.filter(isToolTask)))];
   return tasks.sort().map((task) => ({
     task,
-    models: catalog
-      .filter((m) => m.tasks.includes(task))
-      .sort((a, b) => (a.priceHint?.usd ?? Infinity) - (b.priceHint?.usd ?? Infinity)),
+    models: cheapestFirst(catalog.filter((m) => m.tasks.includes(task))),
   }));
 }
 

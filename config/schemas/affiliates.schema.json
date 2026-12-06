@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ecru affiliate ids: config/affiliates.yaml",
+  "description": "Per provider id (the package folder name) the affiliate id filled into `{{affiliate_id}}` of its `signup.url`. An empty id means none: the plain link is used.",
+  "type": ["object", "null"],
+  "additionalProperties": false,
+  "patternProperties": {
+    "^[a-z0-9][a-z0-9-]*$": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["affiliate_id"],
+      "properties": {
+        "affiliate_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._~-]*$",
+          "maxLength": 64
+        }
+      }
+    }
+  }
+}

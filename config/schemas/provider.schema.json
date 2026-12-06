@@ -129,6 +129,15 @@
         }
       }
     },
+    "key_check": {
+      "description": "Free GET with the key attached that answers 2xx only for a valid key; onboarding's \"Add key\" check when there is no `balance`. Never a paid route. The host must be in `hosts`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "pattern": "^https?://" }
+      }
+    },
     "lora": {
       "description": "How the provider takes LoRA weights beyond plain https links (the catalog detects which models take LoRAs).",
       "type": "object",
@@ -166,15 +175,33 @@
       "required": ["url"],
       "properties": {
         "url": {
-          "description": "Sign-up page. `{{affiliate_id}}` is filled from config/affiliates.yaml (Phase 10); without an id the query parameter holding it is dropped.",
+          "description": "Sign-up page. `{{affiliate_id}}` is filled from config/affiliates.yaml when `affiliate` is true and \"Show partner links\" is on; otherwise the query parameter (or fragment) holding it is dropped, and a path-style link falls back to the site's root.",
           "type": "string",
           "pattern": "^https://"
         },
         "affiliate": {
+          "description": "The link earns Ecru's maintainer a commission once an id is set; the UI then labels it as a partner link. Requires `{{affiliate_id}}` in `url`.",
           "type": "boolean",
           "default": false
         }
+      },
+      "if": {
+        "properties": { "affiliate": { "const": true } },
+        "required": ["affiliate"]
+      },
+      "then": {
+        "properties": { "url": { "pattern": "\\{\\{affiliate_id\\}\\}" } }
       }
+    },
+    "required": {
+      "description": "One of Ecru's required providers (SpicyAPI, OpenRouter, NanoGPT): listed first in onboarding. The rest follow alphabetically; affiliate status never changes the order.",
+      "type": "boolean",
+      "default": false
+    },
+    "untested": {
+      "description": "Built from public docs without a real key; Settings and onboarding mark it \"untested with a real key\".",
+      "type": "boolean",
+      "default": false
     },
     "router_spec": {
       "description": "`router.toml` (default when the file exists) or `builtin` when the pinned router already ships a spec with this key.",

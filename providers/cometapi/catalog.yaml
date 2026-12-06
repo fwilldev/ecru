@@ -1,0 +1,126 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Curated CometAPI models whose request shape the router's built-in spec wires and replays in its own
+# fixtures (image, image-seedream-url, videos-multipart). Ids from the public model list
+# (https://api.cometapi.com/api/models, fixtures/raw/models-public.json); fields from the public
+# OpenAPI files (fixtures/raw/openapi/); prices are the router v0.1.0 price catalog's offers, which cite
+# cometapi.com model pages (list price × CometAPI's discount ratio). No reference images: /v1/videos
+# takes only public HTTPS URLs and the spec has no upload, so Ecru's inline data URIs would be refused.
+models:
+  - id: doubao-seedream-5-0-260128
+    name: Seedream 5.0 Lite
+    family: seedream
+    modality: image
+    tasks: [text-to-image]
+    pricing:
+      - unit: per_image
+        price: 0.028
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: Text description of the image you want to generate.
+        # `size` is left to the provider's default: its accepted values are not public per model.
+        response_format:
+          type: string
+          description: Return the image as a URL or as base64.
+          default: url
+          enum: [url, b64_json]
+  - id: doubao-seedance-2-0-mini
+    name: Seedance 2.0 Mini
+    family: seedance
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=864x496"
+        unit: per_second
+        price: 0.032
+      - variant: "size=752x560"
+        unit: per_second
+        price: 0.032
+      - variant: "size=640x640"
+        unit: per_second
+        price: 0.032
+      - variant: "size=560x752"
+        unit: per_second
+        price: 0.032
+      - variant: "size=496x864"
+        unit: per_second
+        price: 0.032
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.064
+      - variant: "size=960x960"
+        unit: per_second
+        price: 0.064
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.064
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: Text prompt that describes the video, its action, camera motion and style.
+        seconds:
+          type: integer
+          description: Video duration in seconds (Seedance 2.0 Mini accepts 4 to 15).
+          minimum: 4
+          maximum: 15
+          default: 5
+        size:
+          type: string
+          description: Output size as an exact WxH value (480p or 720p).
+          default: "864x496"
+          enum:
+            [
+              "864x496",
+              "752x560",
+              "640x640",
+              "560x752",
+              "496x864",
+              "1280x720",
+              "960x960",
+              "720x1280",
+            ]
+  - id: veo3.1-fast
+    name: Veo 3.1 Fast
+    family: veo
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.08
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.08
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.096
+      - variant: "size=3840x2160"
+        unit: per_second
+        price: 0.24
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: Text prompt for the video job.
+        seconds:
+          type: integer
+          description: Requested clip duration in whole seconds.
+          enum: [4, 6, 8]
+          default: 4
+        size:
+          type: string
+          description: Output size.
+          default: "1280x720"
+          enum: ["1280x720", "720x1280", "1920x1080", "3840x2160"]

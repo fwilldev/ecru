@@ -77,6 +77,25 @@ for (const key of readdirSync(providers).sort()) {
   }
 }
 
+// config/affiliates.yaml (full schema validation runs in `cargo test`): every id belongs to a package
+// folder and every `affiliate: true` package has `{{affiliate_id}}` in its sign-up URL.
+const affiliates = readFileSync(join(root, "config", "affiliates.yaml"), "utf8");
+for (const [, key, id] of affiliates.matchAll(
+  /^([a-z0-9][a-z0-9-]*):\s*\n\s+affiliate_id:\s*"?([^"\n]*)"?\s*$/gm,
+)) {
+  if (!existsSync(join(providers, key, "provider.yaml")))
+    failures.push(`affiliates.yaml: no provider package \`${key}\``);
+  if (!/^[A-Za-z0-9._~-]*$/.test(id)) failures.push(`affiliates.yaml: ${key}: invalid id`);
+}
+for (const key of readdirSync(providers)) {
+  const manifest = join(providers, key, "provider.yaml");
+  if (!existsSync(manifest)) continue;
+  const text = readFileSync(manifest, "utf8");
+  if (/^\s+affiliate:\s*true\s*$/m.test(text) && !text.includes("{{affiliate_id}}"))
+    failures.push(`${key}: signup.affiliate is true but the URL has no {{affiliate_id}}`);
+}
+console.log("check-provider-specs: affiliates.yaml ok");
+
 if (failures.length) {
   console.error(`check-provider-specs: failed\n${failures.join("\n")}`);
   process.exit(1);

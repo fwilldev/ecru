@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (providers/wavespeed.toml there: POST /api/v3/<model>,
+# poll /api/v3/predictions/<id>/result, multipart upload). Catalog: a curated static list transcribed
+# from WaveSpeed's public per-model docs (fixtures/raw/*.llms.md, 2026-12-06); its model list API needs
+# a key. Built without a key: untested with a real key (docs/providers/wavespeed.md).
+id: wavespeed
+name: WaveSpeedAI
+docs: https://wavespeed.ai/docs
+terms: https://wavespeed.ai/static/terms
+capabilities: [image, video]
+# Safety checkers are on by default; the acceptable-use policy bans explicit content. Models whose id
+# says `spicy` would be rated explicit by the id rule; none is in the curated list.
+content: filtered
+auth:
+  type: key
+  env: [WAVESPEED_API_KEY]
+hosts: [api.wavespeed.ai]
+# Free: returns the account balance in USD (https://wavespeed.ai/docs, "Get balance").
+balance:
+  url: https://api.wavespeed.ai/api/v3/balance
+  value: /data/balance
+signup:
+  url: https://wavespeed.ai/sign-in
+  affiliate: false
+router_spec: builtin
+untested: true

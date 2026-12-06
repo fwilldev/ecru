@@ -1,0 +1,203 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "z-image",
+      "id": "wavespeed-ai/z-image/turbo",
+      "modality": "image",
+      "name": "Z-Image Turbo",
+      "pricing": [
+        {
+          "price": 0.005,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "URL of the reference image to guide the generation.",
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "description": "The format of the output image.",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The positive prompt for the generation.",
+            "type": "string"
+          },
+          "seed": {
+            "default": -1,
+            "description": "The random seed to use for the generation. -1 means a random seed will be used.",
+            "type": "integer"
+          },
+          "size": {
+            "default": "1024*1024",
+            "description": "The size of the generated media in pixels (width*height), 256 to 1536 per side.",
+            "type": "string"
+          },
+          "strength": {
+            "default": 0.6,
+            "description": "Controls the strength of the transformation. Higher values produce outputs more different from the input image.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "kling",
+      "id": "kwaivgi/kling-v2.1-i2v-pro",
+      "modality": "video",
+      "name": "Kling 2.1 Pro",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 5,
+            "description": "The duration of the generated media in seconds.",
+            "enum": [
+              5,
+              10
+            ],
+            "type": "integer"
+          },
+          "image": {
+            "description": "First frame of the video (jpg/jpeg/png, at most 10 MB, at least 300×300 px).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The positive prompt for the generation. Max length 2500.",
+            "maxLength": 2500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "seedance",
+      "id": "bytedance/seedance-2.5/image-to-video",
+      "modality": "video",
+      "name": "Seedance 2.5",
+      "pricing": [
+        {
+          "price": 0.162,
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": 0.324,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.81,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        },
+        {
+          "price": 1.62,
+          "unit": "per_second",
+          "variant": "resolution=4k"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 5,
+            "description": "The duration of the generated video in seconds (4-30s).",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether to generate native audio synchronized with the output video.",
+            "type": "boolean"
+          },
+          "image": {
+            "description": "Start image URL to guide the video generation.",
+            "format": "uri",
+            "type": "string"
+          },
+          "last_image": {
+            "description": "Last frame image URL for video continuation.",
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "mp4",
+            "description": "The container of the output video (mov is for post-production; some players cannot play it).",
+            "enum": [
+              "mp4",
+              "mov"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Describe the scene, action, camera movement, and mood for the video.",
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "The output video resolution.",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p",
+              "4k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

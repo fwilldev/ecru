@@ -1,3 +1,4 @@
+mod affiliates;
 mod catalog;
 mod chains;
 mod comfy_ws;
@@ -76,6 +77,10 @@ impl Core {
         self.registry.read().unwrap().clone()
     }
 
+    fn show_partner_links(&self) -> bool {
+        db::settings(&self.db.lock().unwrap()).map_or(true, |s| affiliates::show(&s))
+    }
+
     fn engines(&self) -> Arc<engines::Engines> {
         self.engines.read().unwrap().clone()
     }
@@ -148,11 +153,12 @@ fn discover(paths: &Paths) -> providers::Registry {
 #[tauri::command]
 fn providers_list(core: State<Core>) -> Result<Vec<providers::ProviderInfo>, String> {
     let stored: Vec<String> = core.keys.env()?.into_iter().map(|(k, _)| k).collect();
+    let show = core.show_partner_links();
     Ok(core
         .registry()
         .packages
         .iter()
-        .map(|p| p.info(&stored))
+        .map(|p| p.info(&stored, show))
         .collect())
 }
 
@@ -293,6 +299,25 @@ async fn provider_balance(app: AppHandle, provider: String) -> Result<Option<f64
         .map_err(|e| keys::redact(&e))
 }
 
+/// Onboarding's free key check (balance or provider.yaml `key_check`); errors are redacted.
+#[tauri::command]
+async fn provider_key_check(
+    app: AppHandle,
+    provider: String,
+) -> Result<catalog::KeyCheckResult, String> {
+    let core = app.state::<Core>();
+    let pkg = core.package(&provider)?;
+    let key = core.key_for(&pkg)?;
+    Ok(
+        match catalog::key_check(&core.provider_http, &pkg, key.as_deref()).await {
+            catalog::KeyCheckResult::Invalid { error } => catalog::KeyCheckResult::Invalid {
+                error: keys::redact(&error),
+            },
+            r => r,
+        },
+    )
+}
+
 /// Opens a package's sign-up, docs or terms link; the URL comes from provider.yaml, never the frontend.
 #[tauri::command]
 fn provider_open(app: AppHandle, provider: String, link: String) -> Result<(), String> {
@@ -301,12 +326,20 @@ fn provider_open(app: AppHandle, provider: String, link: String) -> Result<(), S
     let pkg = core.package(&provider)?;
     let m = pkg.manifest.as_ref().ok_or("invalid package")?;
     let url = match link.as_str() {
-        "signup" => m.signup.as_ref().map(|s| providers::signup_url(&s.url)),
+        "signup" => m
+            .signup
+            .as_ref()
+            .map(|s| affiliates::resolve(&provider, s, core.show_partner_links()).url),
         "docs" => Some(m.docs.clone()),
         "terms" => m.terms.clone(),
         _ => None,
     }
     .ok_or_else(|| format!("{provider} has no {link} link"))?;
+    // Smoke runs check the resolved link instead of opening a browser.
+    if smoke_mode().is_some() {
+        log::info!("smoke open {link} {url}");
+        return Ok(());
+    }
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|e| e.to_string())
@@ -334,7 +367,19 @@ fn dev_stress() -> Option<DevStress> {
 /// Debug builds: `ECRU_SMOKE=1` runs the live smoke test against the mock provider.
 #[tauri::command]
 fn dev_smoke() -> bool {
-    cfg!(debug_assertions) && std::env::var_os("ECRU_SMOKE").is_some()
+    smoke_mode().is_some_and(|m| m != "onboarding")
+}
+
+/// Debug builds: `ECRU_SMOKE=onboarding` runs the first-run onboarding smoke (scripts/smoke-onboarding.sh).
+#[tauri::command]
+fn dev_smoke_onboarding() -> bool {
+    smoke_mode().is_some_and(|m| m == "onboarding")
+}
+
+fn smoke_mode() -> Option<String> {
+    cfg!(debug_assertions)
+        .then(|| std::env::var("ECRU_SMOKE").ok())
+        .flatten()
 }
 
 #[tauri::command]
@@ -745,12 +790,14 @@ pub fn run() {
             catalog_store,
             provider_fetch,
             provider_balance,
+            provider_key_check,
             provider_open,
             settings_get,
             setting_set,
             providers_folder_open,
             dev_stress,
             dev_smoke,
+            dev_smoke_onboarding,
             dev_log,
             jobs::job_preflight,
             jobs::quote_input,

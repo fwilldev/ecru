@@ -52,7 +52,16 @@ pub struct Manifest {
     pub router_spec: Option<String>,
     #[serde(default, alias = "dev_only")]
     pub dev_only: bool,
+    /// One of the required providers, listed first in onboarding.
+    #[serde(default)]
+    pub required: bool,
+    /// Built from public docs without a real key.
+    #[serde(default)]
+    pub untested: bool,
     pub balance: Option<Balance>,
+    /// A free request that only succeeds with a valid key (onboarding's key check).
+    #[serde(default, alias = "key_check")]
+    pub key_check: Option<KeyCheck>,
     pub lora: Option<LoraPolicy>,
     pub local: Option<LocalSpec>,
     /// Pointers into the provider's poll response (router debug trace) for real progress fields.
@@ -122,6 +131,12 @@ pub struct Balance {
     pub value: String,
     /// Header for the key when this route wants another one than `auth.header`; no prefix.
     pub header: Option<String>,
+}
+
+/// provider.yaml `key_check`: any 2xx answer means the key works.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct KeyCheck {
+    pub url: String,
 }
 
 fn get() -> String {
@@ -291,11 +306,16 @@ pub struct ProviderInfo {
     pub auth: Option<String>,
     pub keys: Vec<crate::keys::KeyStatus>,
     pub signup: Option<Signup>,
+    pub required: bool,
+    pub untested: bool,
+    pub dev_only: bool,
     pub router_spec: RouterSpec,
     pub catalog: CatalogKind,
     pub quote: Option<Value>,
     /// provider.yaml declares a balance request (`provider_balance`).
     pub balance: bool,
+    /// A free key check exists (balance or `key_check`).
+    pub key_check: bool,
     /// provider.yaml `lora`: LoRA upload policy.
     pub lora: Option<LoraPolicy>,
     /// provider.yaml `references`: inline size limit for reference images.
@@ -313,7 +333,8 @@ pub struct ProviderInfo {
 }
 
 impl Package {
-    pub fn info(&self, stored: &[String]) -> ProviderInfo {
+    /// `show_partner`: the "Show partner links" setting (`affiliates::show`).
+    pub fn info(&self, stored: &[String], show_partner: bool) -> ProviderInfo {
         let m = self.manifest.as_ref();
         ProviderInfo {
             id: self.id.clone(),
@@ -333,15 +354,17 @@ impl Package {
                     set: stored.contains(n),
                 })
                 .collect(),
-            // No affiliate ids yet (Phase 10): every link is a plain one, never labelled as partner link.
-            signup: m.and_then(|m| m.signup.as_ref()).map(|s| Signup {
-                url: signup_url(&s.url),
-                affiliate: false,
-            }),
+            signup: m
+                .and_then(|m| m.signup.as_ref())
+                .map(|s| crate::affiliates::resolve(&self.id, s, show_partner)),
+            required: m.is_some_and(|m| m.required),
+            untested: m.is_some_and(|m| m.untested),
+            dev_only: m.is_some_and(|m| m.dev_only),
             router_spec: self.router.clone(),
             catalog: self.catalog_kind,
             quote: self.catalog.as_ref().and_then(|c| c.quote.clone()),
             balance: m.is_some_and(|m| m.balance.is_some()),
+            key_check: m.is_some_and(|m| m.balance.is_some() || m.key_check.is_some()),
             lora: m.and_then(|m| m.lora.clone()),
             references: m.and_then(|m| m.references.clone()),
             overrides: self.overrides.clone(),
@@ -765,25 +788,6 @@ pub fn router_spec_check(binary: &Path) -> impl Fn(&Path) -> Result<String, Stri
     }
 }
 
-/// Drops query parameters that still hold `{{affiliate_id}}`: without an id (config/affiliates.yaml,
-/// Phase 10) the plain link is used.
-pub fn signup_url(url: &str) -> String {
-    let Ok(mut u) = reqwest::Url::parse(url) else {
-        return url.to_owned();
-    };
-    let kept: Vec<(String, String)> = u
-        .query_pairs()
-        .filter(|(_, v)| !v.contains("{{affiliate_id}}"))
-        .map(|(k, v)| (k.into_owned(), v.into_owned()))
-        .collect();
-    if kept.is_empty() {
-        u.set_query(None);
-    } else {
-        u.query_pairs_mut().clear().extend_pairs(kept);
-    }
-    u.to_string()
-}
-
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -819,6 +823,7 @@ pub(crate) mod tests {
         assert_eq!(
             ids,
             [
+                "cometapi",
                 "comfyui-local",
                 "fal",
                 "lmstudio",
@@ -829,7 +834,8 @@ pub(crate) mod tests {
                 "openai",
                 "openrouter",
                 "runpod",
-                "spicyapi"
+                "spicyapi",
+                "wavespeed"
             ]
         );
         for p in &reg.packages {
@@ -914,6 +920,7 @@ pub(crate) mod tests {
         assert_eq!(
             reg.key_names(),
             [
+                "COMETAPI_API_KEY",
                 "COMFYUI_TOKEN",
                 "FAL_KEY",
                 "HF_TOKEN",
@@ -922,7 +929,8 @@ pub(crate) mod tests {
                 "OPENAI_API_KEY",
                 "OPENROUTER_API_KEY",
                 "RUNPOD_API_KEY",
-                "SPICYAPI_API_KEY"
+                "SPICYAPI_API_KEY",
+                "WAVESPEED_API_KEY"
             ]
         );
         for id in [
@@ -1170,22 +1178,6 @@ pub(crate) mod tests {
         assert_eq!(acme.catalog_kind, CatalogKind::Static);
         assert_eq!(acme.catalog.as_ref().unwrap().models[0].id, "acme/sketch");
         assert_eq!(reg.key_names(), ["ACME_API_KEY"]);
-    }
-
-    #[test]
-    fn signup_url_drops_an_unfilled_affiliate_parameter() {
-        assert_eq!(
-            signup_url("https://x.test/join?ref={{affiliate_id}}&lang=en"),
-            "https://x.test/join?lang=en"
-        );
-        assert_eq!(
-            signup_url("https://x.test/join?ref={{affiliate_id}}"),
-            "https://x.test/join"
-        );
-        assert_eq!(
-            signup_url("https://x.test/register"),
-            "https://x.test/register"
-        );
     }
 
     #[test]

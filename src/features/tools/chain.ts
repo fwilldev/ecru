@@ -4,7 +4,7 @@
  * a concat step joins earlier video steps. Placeholders are `{{step:N}}` / `{{step:N:last_frame}}`.
  */
 import { buildInput, type Values } from "../../catalog/input";
-import { estimateCost } from "../../catalog/price";
+import { cheapestFirst, estimateCost } from "../../catalog/price";
 import type { CatalogModel, ImageRole, Task } from "../../catalog/types";
 import type { ChainStep } from "../../core";
 import { offerKey } from "../../data/catalog";
@@ -120,8 +120,7 @@ export function buildSteps(builder: BuilderStep[], catalog: CatalogModel[]): Bui
   return { steps, total };
 }
 
-const cheapest = (list: CatalogModel[]) =>
-  [...list].sort((a, b) => (a.priceHint?.usd ?? Infinity) - (b.priceHint?.usd ?? Infinity))[0];
+const cheapest = (list: CatalogModel[]) => cheapestFirst(list)[0];
 
 /** The starter chain: text to image → image to video → image to video from its last frame → concat. */
 export function starterChain(catalog: CatalogModel[], prompt = ""): BuilderStep[] {

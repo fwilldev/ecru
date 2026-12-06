@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, FolderOpen, KeyRound, PlugZap, RefreshCw, UserPlus } from "lucide-react";
+import { Compass, ExternalLink, FolderOpen, KeyRound, PlugZap, RefreshCw } from "lucide-react";
 import {
   Badge,
   Button,
@@ -28,6 +28,8 @@ import { formatUsd } from "../../catalog/price";
 import type { CatalogModel } from "../../catalog/types";
 import { actions } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
+import { openOnboarding } from "../onboarding/state";
+import { CreateAccount, PartnerLinksSection } from "./PartnerLinks";
 
 /** Comfort settings, both off by default. Labels stay visible; nothing is gated. */
 export const SETTING_HIDE_EXPLICIT = "catalog.hideExplicit";
@@ -71,6 +73,15 @@ export function ProvidersSection() {
           </Button>
         }
       >
+        <div className="settings-row">
+          <div>
+            <p className="t-strong">{t("onboarding.reopenTitle")}</p>
+            <p className="fg-2">{t("onboarding.reopenBody")}</p>
+          </div>
+          <Button icon={<Compass />} disabled={!inTauri} onClick={() => openOnboarding("welcome")}>
+            {t("onboarding.reopen")}
+          </Button>
+        </div>
         {!catalog?.providers.length ? (
           <EmptyState
             compact
@@ -106,6 +117,7 @@ export function ProvidersSection() {
         </div>
       </Section>
       <ContentSettings />
+      <PartnerLinksSection onChanged={() => load(false)} />
     </>
   );
 }
@@ -129,7 +141,7 @@ function ProviderCard({
     : needsKey
       ? { tone: "warn" as const, label: t("providers.status.needsKey") }
       : { tone: "ok" as const, label: t("providers.status.ready") };
-  const open = (link: "signup" | "docs" | "terms") =>
+  const open = (link: "docs" | "terms") =>
     providerOpen(p.id, link).catch(fail(t("providers.openFailed")));
 
   return (
@@ -142,7 +154,10 @@ function ProviderCard({
             {p.origin === "user" && ` · ${t("providers.userPackage")}`}
           </p>
         </div>
-        <Badge tone={status.tone}>{status.label}</Badge>
+        <div className="pv-badges">
+          {p.untested && <Badge tone="info">{t("providers.untested")}</Badge>}
+          <Badge tone={status.tone}>{status.label}</Badge>
+        </div>
       </header>
 
       {p.errors.length > 0 && (
@@ -192,11 +207,7 @@ function ProviderCard({
       </dl>
 
       <div className="pv-actions">
-        {needsKey && p.signup && (
-          <Button size="sm" icon={<UserPlus />} onClick={() => open("signup")}>
-            {t("providers.createAccount")}
-          </Button>
-        )}
+        {needsKey && <CreateAccount p={p} />}
         {p.docs && (
           <Button size="sm" variant="ghost" icon={<ExternalLink />} onClick={() => open("docs")}>
             {t("providers.docs")}
@@ -273,7 +284,7 @@ function CatalogStatus({
   return <>{t("providers.catalogLoaded", { count, when })}</>;
 }
 
-function KeyRow({
+export function KeyRow({
   name,
   set,
   optional,
@@ -343,7 +354,7 @@ function KeyRow({
   );
 }
 
-function ContentSettings() {
+export function ContentSettings() {
   const { t } = useTranslation();
   const [values, setValues] = useState<Record<string, string>>({});
   useEffect(() => {

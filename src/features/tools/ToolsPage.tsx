@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { openOnboarding } from "../onboarding/state";
+import { navigate } from "../../shell/routes";
 import {
   Clapperboard,
   Crop,
@@ -502,6 +504,16 @@ function ProviderTool({
           icon={<Wrench />}
           title={t("tools.noModels")}
           body={t("tools.noProviderTools")}
+          actions={
+            <>
+              <Button variant="primary" onClick={() => openOnboarding("providers")}>
+                {t("onboarding.setUpProvider")}
+              </Button>
+              <Button variant="ghost" onClick={() => navigate("settings")}>
+                {t("onboarding.openSettings")}
+              </Button>
+            </>
+          }
         />
       </div>
     );

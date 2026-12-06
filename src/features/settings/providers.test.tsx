@@ -114,7 +114,9 @@ describe("Settings › Providers", () => {
     expect(await nanoCard.findByText("$4.20")).toBeTruthy();
     expect(card.queryByText("Balance")).toBeNull();
 
-    const hide = await screen.findByRole("switch", { name: "On" });
-    expect(hide.getAttribute("aria-checked")).toBe("true");
+    // Hide explicit models (stored true), then Show partner links (default on).
+    const [hide, partner] = await screen.findAllByRole("switch", { name: "On" });
+    expect(hide?.getAttribute("aria-checked")).toBe("true");
+    expect(partner?.getAttribute("aria-checked")).toBe("true");
   });
 });

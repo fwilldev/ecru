@@ -1,0 +1,252 @@
+[
+  {
+    "provider": "wavespeed",
+    "model": "wavespeed-ai/z-image/turbo",
+    "name": "Z-Image Turbo",
+    "family": "z-image",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "i2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "The format of the output image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "The size of the generated media in pixels (width*height), 256 to 1536 per side.",
+        "default": "1024*1024"
+      },
+      "strength": {
+        "type": "number",
+        "description": "Controls the strength of the transformation. Higher values produce outputs more different from the input image.",
+        "default": 0.6,
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.005
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.005
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "wavespeed",
+    "model": "kwaivgi/kling-v2.1-i2v-pro",
+    "name": "Kling 2.1 Pro",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.09
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "wavespeed",
+    "model": "bytedance/seedance-2.5/image-to-video",
+    "name": "Seedance 2.5",
+    "family": "seedance",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "The container of the output video (mov is for post-production; some players cannot play it).",
+        "default": "mp4",
+        "enum": [
+          "mp4",
+          "mov"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "last_image",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.162
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.162
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.324
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.81
+        },
+        {
+          "variant": {
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 1.62
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  }
+]

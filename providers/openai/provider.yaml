@@ -9,6 +9,8 @@ auth:
   type: key
   env: [OPENAI_API_KEY]
 hosts: [api.openai.com]
+# Free request that only succeeds with a valid key (onboarding's key check).
+key_check: { url: https://api.openai.com/v1/models }
 signup:
   url: https://platform.openai.com/signup
   affiliate: false

@@ -353,3 +353,21 @@
   padding: var(--sp-1) 0;
   border-top: 1px solid var(--line-a35);
 }
+.pv-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+.pv-signup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  align-items: center;
+}
+.pv-partner {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}

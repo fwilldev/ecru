@@ -69,7 +69,16 @@ export interface ProviderInfo {
   /** `key`, `none` or `account` (reserved). */
   auth: string | null;
   keys: KeyStatus[];
+  /** Resolved by the core: `affiliate` = labelled partner link (id set, "Show partner links" on). */
   signup: { url: string; affiliate: boolean } | null;
+  /** One of the required providers: listed first in onboarding. */
+  required?: boolean;
+  /** Built from public docs without a real key. */
+  untested?: boolean;
+  /** A free key check exists (`providerKeyCheck`). */
+  keyCheck?: boolean;
+  /** Debug builds only (the mock provider). */
+  devOnly?: boolean;
   routerSpec: RouterSpecState;
   catalog: CatalogKind;
   /** catalog.yaml `quote`: one, or one per group of models (`match`). */
@@ -198,6 +207,13 @@ export const providerBalance = (provider: string) =>
 /** The input with `{{asset:…}}` replaced by the router's upload for this provider, for a quote. */
 export const quoteInput = (provider: string, input: Record<string, unknown>) =>
   invoke<Record<string, unknown>>("quote_input", { provider, input });
+export type KeyCheckResult =
+  | { result: "valid"; balanceUsd: number | null }
+  | { result: "invalid"; error: string }
+  | { result: "unchecked" };
+/** Free key check (balance or provider.yaml `key_check`), never a paid call. */
+export const providerKeyCheck = (provider: string) =>
+  invoke<KeyCheckResult>("provider_key_check", { provider });
 export const providerOpen = (provider: string, link: "signup" | "docs" | "terms") =>
   invoke<null>("provider_open", { provider, link });
 

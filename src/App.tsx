@@ -9,6 +9,7 @@ import { navigate, useRoute, type Route } from "./shell/routes";
 import { SettingsPage } from "./shell/settings-page";
 import { ShortcutsDialog } from "./shell/shortcuts-dialog";
 import { TopBar } from "./shell/topbar";
+import { Onboarding, useFirstRun } from "./features/onboarding/Onboarding";
 
 // Dev-only route; the import is dropped from production bundles.
 const DevComponents = import.meta.env.DEV
@@ -30,6 +31,7 @@ export default function App() {
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
 
+  useFirstRun();
   useShortcut("palette", () => setPalette((o) => !o));
   useShortcut("help", () => setHelp(true), !palette);
   useShortcut("settings", () => navigate("settings"));
@@ -57,6 +59,7 @@ export default function App() {
           onShortcuts={() => setHelp(true)}
         />
         <ShortcutsDialog open={help} onOpenChange={setHelp} />
+        <Onboarding />
       </Toaster>
     </TooltipProvider>
   );

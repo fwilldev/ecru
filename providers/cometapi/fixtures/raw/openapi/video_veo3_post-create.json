@@ -1,0 +1,228 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Veo 3.1 Async Generation API",
+    "version": "1.0.0",
+    "description": "Create an asynchronous Veo 3.1 video task through CometAPI. Save the returned id, poll GET /v1/videos/{task_id}, and download the completed MP4 file."
+  },
+  "servers": [
+    {
+      "url": "https://api.cometapi.com"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/videos": {
+      "post": {
+        "summary": "Create a Veo 3.1 video task",
+        "operationId": "veo3_async_generation",
+        "description": "Create a Veo 3.1 task through the OpenAI-compatible /v1/videos endpoint. Send fields as multipart/form-data.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/VeoCreateRequest"
+              },
+              "examples": {
+                "text_to_video": {
+                  "summary": "Text-to-video",
+                  "value": {
+                    "model": "veo3.1-fast",
+                    "prompt": "A paper kite floats above a field.",
+                    "seconds": 4,
+                    "size": "1280x720"
+                  }
+                },
+                "uploaded_image_to_video": {
+                  "summary": "Image-to-video from an uploaded image",
+                  "value": {
+                    "model": "veo3.1-fast",
+                    "prompt": "Start from this image and slowly pan right.",
+                    "seconds": 4,
+                    "size": "1280x720",
+                    "input_reference": "@/path/to/reference.png"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Task created. Store the returned id and poll GET /v1/videos/{task_id}.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VeoVideoTask"
+                },
+                "example": {
+                  "id": "task_example",
+                  "task_id": "task_example",
+                  "object": "video",
+                  "model": "veo3.1-fast",
+                  "status": "queued",
+                  "progress": 0,
+                  "created_at": 1779938152
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is missing a required field or contains a value that the selected model cannot use."
+          },
+          "401": {
+            "description": "The API key is missing or invalid."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "Text-to-video",
+            "source": "curl https://api.cometapi.com/v1/videos \\\n  -H \"Authorization: Bearer $COMETAPI_KEY\" \\\n  -F model=veo3.1-fast \\\n  -F 'prompt=A paper kite floats above a field.' \\\n  -F seconds=4 \\\n  -F size=1280x720"
+          },
+          {
+            "lang": "Python",
+            "label": "Text-to-video",
+            "source": "import os\nimport requests\n\nfields = [\n    (\"model\", (None, \"veo3.1-fast\")),\n    (\"prompt\", (None, \"A paper kite floats above a field.\")),\n    (\"seconds\", (None, \"4\")),\n    (\"size\", (None, \"1280x720\")),\n]\n\nresponse = requests.post(\n    \"https://api.cometapi.com/v1/videos\",\n    headers={\"Authorization\": \"Bearer \" + os.environ[\"COMETAPI_KEY\"]},\n    files=fields,\n    timeout=120,\n)\n\nresponse.raise_for_status()\nprint(response.json())\n"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Text-to-video",
+            "source": "const form = new FormData();\nform.append(\"model\", \"veo3.1-fast\");\nform.append(\"prompt\", \"A paper kite floats above a field.\");\nform.append(\"seconds\", \"4\");\nform.append(\"size\", \"1280x720\");\n\nconst response = await fetch(\"https://api.cometapi.com/v1/videos\", {\n  method: \"POST\",\n  headers: { Authorization: `Bearer ${process.env.COMETAPI_KEY}` },\n  body: form,\n});\n\nconst result = await response.json();\nconsole.log(result);\n"
+          },
+          {
+            "lang": "Shell",
+            "label": "Image-to-video from an uploaded image",
+            "source": "curl https://api.cometapi.com/v1/videos \\\n  -H \"Authorization: Bearer $COMETAPI_KEY\" \\\n  --form-string model=veo3.1-fast \\\n  --form-string 'prompt=Start from this image and slowly pan right.' \\\n  --form-string seconds=4 \\\n  --form-string size=1280x720 \\\n  --form 'input_reference=@/path/to/reference.png;type=image/png'"
+          },
+          {
+            "lang": "Python",
+            "label": "Image-to-video from an uploaded image",
+            "source": "import os\n\nimport requests\n\nprompt = (\n    \"Start from this image and slowly pan right.\"\n)\n\nwith open(\"/path/to/reference.png\", \"rb\") as image_1:\n    fields = [\n        (\"model\", (None, \"veo3.1-fast\")),\n        (\"prompt\", (None, prompt)),\n        (\"seconds\", (None, \"4\")),\n        (\"size\", (None, \"1280x720\")),\n        (\"input_reference\", (\"reference.png\", image_1, \"image/png\")),\n    ]\n\n    response = requests.post(\n        \"https://api.cometapi.com/v1/videos\",\n        headers={\"Authorization\": \"Bearer \" + os.environ[\"COMETAPI_KEY\"]},\n        files=fields,\n        timeout=120,\n    )\n\nresponse.raise_for_status()\nprint(response.json())\n"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Image-to-video from an uploaded image",
+            "source": "import { readFile } from \"node:fs/promises\";\n\nconst image_1 = await readFile(\"/path/to/reference.png\");\n\nconst form = new FormData();\nform.append(\"model\", \"veo3.1-fast\");\nform.append(\"prompt\", \"Start from this image and slowly pan right.\");\nform.append(\"seconds\", \"4\");\nform.append(\"size\", \"1280x720\");\nform.append(\n  \"input_reference\",\n  new Blob([image_1], { type: \"image/png\" }),\n  \"reference.png\",\n);\n\nconst response = await fetch(\"https://api.cometapi.com/v1/videos\", {\n  method: \"POST\",\n  headers: { Authorization: \"Bearer \" + process.env.COMETAPI_KEY },\n  body: form,\n});\n\nif (!response.ok) {\n  throw new Error(await response.text());\n}\n\nconsole.log(await response.json());\n"
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Bearer authentication. Use your CometAPI API key."
+      }
+    },
+    "schemas": {
+      "VeoCreateRequest": {
+        "type": "object",
+        "required": ["model", "prompt"],
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "Veo 3.1 model ID. Use veo3.1-fast for the default route or veo3.1 when you specifically need the standard model.",
+            "enum": ["veo3.1-fast", "veo3.1"],
+            "example": "veo3.1-fast"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Text prompt for the video job.",
+            "example": "A paper kite floats above a field."
+          },
+          "seconds": {
+            "type": "integer",
+            "description": "Requested clip duration in whole seconds. Send 4, 6, or 8 as a form field.",
+            "enum": [4, 6, 8],
+            "default": 4,
+            "example": 4
+          },
+          "size": {
+            "type": "string",
+            "description": "Supported WxH size values: 1280x720, 720x1280, 1920x1080, 3840x2160. Default is 1280x720.",
+            "example": "1280x720"
+          },
+          "input_reference": {
+            "type": "string",
+            "format": "binary",
+            "description": "One image file that sets the opening frame for image-to-video. Send input_reference once with one file. Use prompt to describe the motion and camera behavior that follow."
+          }
+        },
+        "additionalProperties": true
+      },
+      "VeoVideoTask": {
+        "type": "object",
+        "required": ["id", "object", "model", "status", "progress", "created_at"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Task ID. Use this value with retrieve and content endpoints.",
+            "example": "task_example"
+          },
+          "task_id": {
+            "type": "string",
+            "description": "Compatibility alias for id when present.",
+            "example": "task_example"
+          },
+          "object": {
+            "type": "string",
+            "description": "Object type. Video tasks return video.",
+            "example": "video"
+          },
+          "model": {
+            "type": "string",
+            "description": "Model ID used for the task.",
+            "example": "veo3.1-fast"
+          },
+          "status": {
+            "type": "string",
+            "description": "Task lifecycle status. Poll until the value is completed, failed, or error.",
+            "enum": ["queued", "in_progress", "completed", "failed", "error"],
+            "example": "queued"
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Task progress as a coarse percentage.",
+            "example": 0
+          },
+          "created_at": {
+            "type": "integer",
+            "description": "Task creation time as a Unix timestamp in seconds.",
+            "example": 1779938152
+          },
+          "completed_at": {
+            "type": "integer",
+            "description": "Task completion time as a Unix timestamp in seconds. This field appears on completed tasks.",
+            "example": 1779938219
+          },
+          "video_url": {
+            "type": "string",
+            "description": "Temporary video delivery URL. This field appears on completed tasks.",
+            "example": "<temporary-video-url>"
+          },
+          "error": {
+            "type": "object",
+            "description": "Failure details. This field appears when the task fails.",
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

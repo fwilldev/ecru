@@ -1,0 +1,176 @@
+/* First-run onboarding: full window, H type scale "Big" (32/40) for step titles. */
+.onb {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: grid;
+  grid-template-columns: minmax(200px, 240px) 1fr;
+  background: var(--bg-0);
+  color: var(--fg);
+  animation: ecru-fade-in var(--dur-base) var(--ease-out);
+}
+.onb:focus {
+  outline: none;
+}
+.onb-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--sp-8) var(--sp-6);
+  border-right: 1px solid var(--line);
+  background: var(--bg-1);
+}
+.onb-mark {
+  font-family: var(--font-display);
+  font-stretch: var(--stretch-expanded);
+}
+.onb-rail ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.onb-step {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  width: 100%;
+  min-height: var(--ctl-h);
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-left: 1px solid transparent;
+  background: none;
+  color: var(--fg-3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+.onb-step:hover {
+  background: var(--fg-a04);
+  color: var(--fg-2);
+}
+.onb-step.is-past {
+  color: var(--fg-2);
+}
+.onb-step.is-active {
+  border-left-color: var(--fg);
+  background: var(--bg-2);
+  color: var(--fg);
+}
+.onb-step:focus-visible {
+  outline: 1px solid var(--fg);
+  outline-offset: 2px;
+}
+.onb-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.onb-close {
+  position: absolute;
+  top: var(--sp-4);
+  right: var(--sp-4);
+}
+.onb-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: var(--sp-12) var(--sp-8) var(--sp-8);
+  overflow-y: auto;
+  animation: ecru-fade-in var(--dur-base) var(--ease-out);
+}
+.onb-title {
+  margin: 0;
+}
+.onb-lead {
+  max-width: 60ch;
+  margin: 0 0 var(--sp-4);
+  font-size: var(--text-strong);
+  line-height: var(--lh-strong);
+}
+.onb-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.onb-facts li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+}
+.onb-providers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.onb-provider {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  background: var(--bg-1);
+}
+.onb-provider > .badge {
+  align-self: flex-start;
+}
+.onb-checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.onb-check {
+  display: grid;
+  grid-template-columns: var(--icon) 1fr auto;
+  gap: var(--sp-3);
+  align-items: start;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+}
+.onb-check > svg {
+  width: var(--icon);
+  height: var(--icon);
+  margin-top: 2px;
+  color: var(--fg-2);
+}
+.onb-done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.onb-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-8);
+  border-top: 1px solid var(--line);
+}
+.onb-foot-nav {
+  display: flex;
+  gap: var(--sp-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .onb,
+  .onb-body {
+    animation: none;
+  }
+}

@@ -1,0 +1,1138 @@
+{
+  "success": true,
+  "total": 87,
+  "note": "GET https://api.cometapi.com/api/models (no key) on 2026-12-06, image and video items only, fields trimmed",
+  "data": [
+    {
+      "id": "gemini-omni-1.2-flash",
+      "name": "Gemini Omni 1.2 Flash",
+      "provider": "Google",
+      "model_type": "video",
+      "features": [],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "seedance-2-5-flash",
+      "name": " Seedance 2.5 flash",
+      "provider": "Bytedance",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.1345,
+        "ratio": 0.9
+      }
+    },
+    {
+      "id": "seedream-5-5",
+      "name": "Seedream 5.5",
+      "provider": "Bytedance",
+      "model_type": "image",
+      "features": ["image-editing", "text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gpt-image-2.6-sunburst",
+      "name": "GPT Image 2.6",
+      "provider": "OpenAI",
+      "model_type": "image",
+      "features": ["image-editing", "text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "viduq4-preview",
+      "name": "Vidu Q4 Preview",
+      "provider": "Vidu",
+      "model_type": "video",
+      "features": ["image-to-video", "video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.12,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "omni-moderation-csam-latest",
+      "name": "omni-moderation-csam",
+      "provider": "OpenAI",
+      "model_type": "image",
+      "features": [],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "H3-image",
+      "name": "MiniMax H3-Image",
+      "provider": "MiniMax",
+      "model_type": "image",
+      "features": [],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "wan3.0-prime",
+      "name": "Wan 3.0 Prime",
+      "provider": "Aliyun",
+      "model_type": "video",
+      "features": ["image-to-video", "text-to-video", "video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.068,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gemini-nano-banana-2.1",
+      "name": "Nano Banana 2.1",
+      "provider": "Google",
+      "model_type": "image",
+      "features": ["image-editing", "text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "flux-3-image",
+      "name": "Flux 3 Image",
+      "provider": "Flux",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.048,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "qwen-image-3.0",
+      "name": "Qwen-Image-3.0",
+      "provider": "Aliyun",
+      "model_type": "image",
+      "features": ["image-editing", "text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.03,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "hy-image-v3.5-preview",
+      "name": "Hy Image3.5 preview",
+      "provider": "Hunyuan",
+      "model_type": "image",
+      "features": ["image-editing", "text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "wan3.0",
+      "name": "Wan3.0",
+      "provider": "Aliyun",
+      "model_type": "video",
+      "features": ["image-to-video", "text-to-video", "video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.05,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "black-forest-labs/flux-2-max",
+      "name": "Black Forest Labs/FLUX 2 MAX",
+      "provider": "Replicate",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.1,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "black-forest-labs/flux-2-dev",
+      "name": "Black Forest Labs/FLUX 2 DEV",
+      "provider": "Replicate",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.075,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "black-forest-labs/flux-2-flex",
+      "name": "Black Forest Labs/FLUX 2 FLEX",
+      "provider": "Replicate",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.24,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "black-forest-labs/flux-2-pro",
+      "name": "Black Forest Labs/FLUX 2 PRO",
+      "provider": "Replicate",
+      "model_type": "image",
+      "features": [],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.075,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "wan2.6",
+      "name": "Wan2.6",
+      "provider": "Aliyun",
+      "model_type": "video",
+      "features": ["image-to-video", "text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.1,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "flux-2-flex",
+      "name": "FLUX 2 FLEX",
+      "provider": "Flux",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.01,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "flux-2-pro",
+      "name": "FLUX 2 PRO",
+      "provider": "Flux",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.01,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "flux-3",
+      "name": "Flux 3",
+      "provider": "Flux",
+      "model_type": "video",
+      "features": ["image-to-video", "text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.17,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "happyhorse-1.1",
+      "name": "Happy Horse 1.1",
+      "provider": "Aliyun",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.14,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "kling-4.0",
+      "name": "Kling Video 4.0 ",
+      "provider": "Kling",
+      "model_type": "video",
+      "features": ["image-to-video", "text-to-video", "video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.157,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "wan2.7",
+      "name": "Wan2.7",
+      "provider": "Aliyun",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.1,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "qwen-image",
+      "name": "Qwen Image",
+      "provider": "Aliyun",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.035,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "happyhorse-1.0",
+      "name": "Happy Horse 1.0",
+      "provider": "Aliyun",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.14,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gpt-image-2",
+      "name": "GPT Image 2",
+      "provider": "OpenAI",
+      "model_type": "image",
+      "features": ["image-editing", "text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "Qwen Image 3.1",
+      "name": "Qwen Image 3.1",
+      "provider": "Aliyun",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "viduq3-turbo",
+      "name": "Vidu Q3 Turbo",
+      "provider": "Vidu",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.035,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "flux-2-max",
+      "name": "FLUX 2 MAX",
+      "provider": "Flux",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.01,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gen4_image_turbo",
+      "name": "Gen4-image-turbo",
+      "provider": "Runway",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.02,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gen4.5",
+      "name": "Gen4.5",
+      "provider": "Runway",
+      "model_type": "video",
+      "features": ["text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.12,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "qwen-image-2",
+      "name": "qwen-image-2",
+      "provider": "Aliyun",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "minimax-h3",
+      "name": "MiniMax H3",
+      "provider": "MiniMax",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.08,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gemini-3-pro-image",
+      "name": "Nano Banana Pro",
+      "provider": "Google",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "veo3.1-fast",
+      "name": "Veo 3.1 Fast",
+      "provider": "Google",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.1,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gen4_turbo",
+      "name": "Gen4-turbo",
+      "provider": "Runway",
+      "model_type": "video",
+      "features": ["text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.05,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "magnific_video_upscaler_creative",
+      "name": "Magnific Video Upscaler Creative",
+      "provider": "Magnific",
+      "model_type": "video",
+      "features": ["text-to-video", "video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "mj_fast_video",
+      "name": "mj_fast_video",
+      "provider": "Midjourney",
+      "model_type": "video",
+      "features": ["text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 1.125,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gpt-image-1",
+      "name": "GPT Image 1",
+      "provider": "OpenAI",
+      "model_type": "image",
+      "features": ["text-to-image", "image-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "veo3.1",
+      "name": "Veo 3.1",
+      "provider": "Google",
+      "model_type": "video",
+      "features": ["image-to-video", "text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.4,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "mj_turbo_imagine",
+      "name": "mj_turbo_imagine",
+      "provider": "Midjourney",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.315,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "mj_fast_imagine",
+      "name": "mj_fast_imagine",
+      "provider": "Midjourney",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.105,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gemini-3.1-flash-lite-image",
+      "name": "Nano Banana 2 lite",
+      "provider": "Google",
+      "model_type": "image",
+      "features": ["image-editing", "text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "veo3-fast",
+      "name": "Veo 3 Fast",
+      "provider": "Google",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.1,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "minimax-h3-max",
+      "name": "MiniMax H3 Max",
+      "provider": "MiniMax",
+      "model_type": "video",
+      "features": ["image-to-video", "text-to-video", "video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.08,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "veo3",
+      "name": "Veo 3",
+      "provider": "Google",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.4,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "minimax_video-01",
+      "name": "minimax_video",
+      "provider": "MiniMax",
+      "model_type": "video",
+      "features": ["text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 1.8,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gpt-image-1.5",
+      "name": "GPT Image 1.5",
+      "provider": "OpenAI",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gpt-image-2.5-sunburst",
+      "name": "GPT Image 2.5(sunburst)",
+      "provider": "OpenAI",
+      "model_type": "image",
+      "features": ["image-editing", "text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "doubao-seedream-5-0-260128",
+      "name": "Doubao Seedream 5 Lite",
+      "provider": "Bytedance",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.035,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "doubao-seedance-2-0",
+      "name": "Seedance 2-0",
+      "provider": "Bytedance",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.07,
+        "ratio": 0.9
+      }
+    },
+    {
+      "id": "black-forest-labs/flux-pro",
+      "name": "black-forest-labs/flux-pro",
+      "provider": "Replicate",
+      "model_type": "image",
+      "features": [],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.22,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "seedance-2-5",
+      "name": "Seedance 2.5",
+      "provider": "Bytedance",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.103,
+        "ratio": 0.9
+      }
+    },
+    {
+      "id": "black-forest-labs/flux-kontext-pro",
+      "name": "black-forest-labs/flux-kontext-pro",
+      "provider": "Replicate",
+      "model_type": "image",
+      "features": [],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.06,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gpt-image-1-mini",
+      "name": "GPT Image 1 mini",
+      "provider": "OpenAI",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "aleph2",
+      "name": "Aleph2",
+      "provider": "Runway",
+      "model_type": "video",
+      "features": ["text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.28,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "act_two",
+      "name": "Act-two",
+      "provider": "Runway",
+      "model_type": "video",
+      "features": ["text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.05,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "omni-fast",
+      "name": "Gemini omni fast",
+      "provider": "Google",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video", "video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.5,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "grok-imagine-video",
+      "name": "Grok Imagine Video",
+      "provider": "xAI",
+      "model_type": "video",
+      "features": ["image-to-video", "video-editing", "text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.05,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gemini-3.1-flash-image-preview",
+      "name": "Nano Banana 2",
+      "provider": "Google",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gpt-4o-image",
+      "name": "GPT 4o Image",
+      "provider": "OpenAI",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.05,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "sora-2-pro",
+      "name": "Sora 2 Pro",
+      "provider": "OpenAI",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.3,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "grok-imagine-image-2.0",
+      "name": "Grok-Imagine-Image-2.0",
+      "provider": "xAI",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.04,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "doubao-seedream-4-5-251128",
+      "name": "Doubao Seedream 4.5",
+      "provider": "Bytedance",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.04,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "sora-2",
+      "name": "Sora 2",
+      "provider": "OpenAI",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.1,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gpt-image-2.5-flare",
+      "name": "GPT Image 2.5 Flare",
+      "provider": "OpenAI",
+      "model_type": "image",
+      "features": ["image-editing", "text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gen4_image",
+      "name": "Gen4-image",
+      "provider": "Runway",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.01,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "viduq3",
+      "name": "Vidu Q3",
+      "provider": "Vidu",
+      "model_type": "video",
+      "features": ["image-to-video", "text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "dola-seedream-5-0-flash-260915",
+      "name": "Seedream 5.0 Flash",
+      "provider": "Bytedance",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "kling_video",
+      "name": "Kling Video ",
+      "provider": "Kling",
+      "model_type": "video",
+      "features": ["text-to-video", "image-to-video", "video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.14,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "kling_image",
+      "name": "Kling Image ",
+      "provider": "Kling",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.007,
+        "per_second": null,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "kling_identify_face",
+      "name": "Kling Identify Face",
+      "provider": "Kling",
+      "model_type": "video",
+      "features": ["video-to-text"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.007,
+        "per_second": null,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "seedream-5-0-pro-260628",
+      "name": " Seedream 5.0 Pro",
+      "provider": "Bytedance",
+      "model_type": "image",
+      "features": ["text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.045,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "kling_avatar_image2video",
+      "name": "kling_avatar_image2video",
+      "provider": "Kling",
+      "model_type": "video",
+      "features": ["image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.056,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "kling_advanced_lip_syn",
+      "name": "kling_advanced_lip_syn",
+      "provider": "Kling",
+      "model_type": "video",
+      "features": ["video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.07,
+        "per_second": null,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "kling_image_recognize",
+      "name": "Kling Image Recognize",
+      "provider": "Kling",
+      "model_type": "video",
+      "features": ["image-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.014,
+        "per_second": null,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "kling_image_expand",
+      "name": "Kling Image Expansion",
+      "provider": "Kling",
+      "model_type": "image",
+      "features": ["image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.028,
+        "per_second": null,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "kling_extend",
+      "name": "Kling Extend",
+      "provider": "Kling",
+      "model_type": "video",
+      "features": ["video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.28,
+        "per_second": null,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "kling_effects",
+      "name": "Kling Effects",
+      "provider": "Kling",
+      "model_type": "video",
+      "features": ["video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.14,
+        "per_second": null,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "doubao-seedream-4-0-250828",
+      "name": "Doubao Seedream 4-0",
+      "provider": "Bytedance",
+      "model_type": "image",
+      "features": ["text-to-image", "image-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.04,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "runway_video2video",
+      "name": "runway_video2video",
+      "provider": "Runway",
+      "model_type": "video",
+      "features": ["video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.25,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "runway_video",
+      "name": "runway_video",
+      "provider": "Runway",
+      "model_type": "video",
+      "features": ["text-to-video"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.25,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "runway_act_one",
+      "name": "runway_act_one",
+      "provider": "Runway",
+      "model_type": "video",
+      "features": ["video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.5,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "kling_multi_image2image",
+      "name": "Kling multi-image to image",
+      "provider": "Kling",
+      "model_type": "image",
+      "features": ["image-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.056,
+        "per_second": null,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "kling_multi_elements_submit",
+      "name": "Kling  multi-image to video",
+      "provider": "Kling",
+      "model_type": "video",
+      "features": ["video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": 0.14,
+        "per_second": null,
+        "ratio": 0.9500000000000001
+      }
+    },
+    {
+      "id": "veo4",
+      "name": "Veo 4",
+      "provider": "Google",
+      "model_type": "video",
+      "features": ["image-to-video", "text-to-video", "video-editing"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    }
+  ]
+}

@@ -58,6 +58,33 @@ balance:
   header: x-api-key # optional: another key header than auth.header for this route, no prefix
 ```
 
+Optional: a free **key check** for onboarding's "Add key" when there is no balance request: a GET that answers 2xx only with a valid key (e.g. a models or key-info route). Never point it at a paid route.
+
+```yaml
+key_check: { url: https://api.acme.example/v1/models } # host must be in `hosts`
+```
+
+Optional flags: `required: true` lists the package first in onboarding (reserved for Ecru's required providers); `untested: true` marks a package built from public docs without a real key ("Untested with a real key" in Settings and onboarding).
+
+#### Sign-up and partner links (`signup`)
+
+`signup.url` is the page behind "Create account" (shown for packages without a key, in Settings › Providers and onboarding). For a partner link put `{{affiliate_id}}` where the id goes and set `affiliate: true`:
+
+```yaml
+signup:
+  url: https://acme.example/?ref={{affiliate_id}} # query, fragment or path (/r/{{affiliate_id}})
+  affiliate: true # requires {{affiliate_id}} in url
+```
+
+The id itself goes into [`config/affiliates.yaml`](../config/affiliates.yaml), keyed by the package id, never into the package:
+
+```yaml
+acme:
+  affiliate_id: abc123
+```
+
+Ecru fills the id in only when `affiliate: true`, an id is set and the user keeps **Show partner links** on; the button is then labelled as a partner link. Otherwise the placeholder is stripped: its query parameter or fragment is dropped, and a path-style link falls back to the site's root. A user package in the app data folder can declare `signup` like any other; ids still come only from the bundled `config/affiliates.yaml`. Partner status is never used for ordering or recommendations. Programs and how to join: [`affiliates.md`](affiliates.md).
+
 ### 2. `router.toml`
 
 The router ([ai-media-router](https://github.com/jutsuhq/ai-media-router), pinned, see `docs/provider-spec.md` in its repo) runs the jobs. Ecru checks the file with the router's offline `spec check` and copies it to `<router home>/providers/<id>.toml`.
