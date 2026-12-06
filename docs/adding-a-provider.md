@@ -438,7 +438,7 @@ Providers that take reference images only inline (the router's `[upload] type = 
 references: { max_inline_bytes: 4194304 } # NanoGPT: 4 MB
 ```
 
-Larger images then go as a JPEG of the largest long side (2048, 1536, 1024, 768 or 512 px) that fits, made with the detected ffmpeg (without ffmpeg: the router's 512 px preview). The Composer marks such references ("sent as 2048 px JPEG"). No code per provider.
+Larger images then go as a JPEG of the largest long side (2048, 1536, 1024, 768 or 512 px) that fits, made with the detected ffmpeg (without ffmpeg: the router's 512 px preview). The target is the smaller of the provider's limit and the router's request budget: v0.1.0 reads JSON bodies up to 2 MB (axum's default), and a data URI is base64, so references the core inlines share about 1.4 MB of file bytes (`ROUTER_INLINE_BUDGET` in `jobs.rs`; images below the provider limit go through the router's own `data_uri` upload, which is built after the body is read). The Composer marks such references ("sent as JPEG"). No code per provider.
 
 ## Overrides
 

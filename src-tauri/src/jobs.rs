@@ -141,9 +141,6 @@ pub fn router_body(req: &JobRequest, global_budget: bool) -> Value {
     body
 }
 
-/// Largest library file inlined as a `data:` URI (providers without `[upload]`, e.g. OpenRouter).
-const INLINE_MAX: u64 = 20 * 1024 * 1024;
-
 /// Replaces whole-string `{{asset:<id>}}` values by `data:` URIs from `uris`; returns how many.
 pub fn inline_assets(v: &mut Value, uris: &HashMap<String, String>) -> usize {
     match v {
@@ -194,6 +191,7 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
     }
     use base64::Engine;
     let mut uris = HashMap::new();
+    let share = ROUTER_INLINE_BUDGET / ids.len().max(1) as u64;
     for id in ids {
         let a = router(
             core,
@@ -208,17 +206,13 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
             .map_err(|e| e.to_string())?
             .len();
         let mime = a["mime"].as_str().unwrap_or("application/octet-stream");
-        let plan = inline_plan(size, mime, limit, hosted);
-        if plan == Inline::Shrink {
+        let plan = inline_plan(size, mime, limit, hosted, share);
+        if let Inline::Shrink(target) = plan {
             let jpeg = match &core.ffmpeg.ffmpeg {
                 Some(ff) => {
-                    crate::ffmpeg::shrink(
-                        &ff.path,
-                        std::path::Path::new(path),
-                        limit.unwrap_or(INLINE_MAX),
-                    )
-                    .await?
-                    .0
+                    crate::ffmpeg::shrink(&ff.path, std::path::Path::new(path), target)
+                        .await?
+                        .0
                 }
                 None => {
                     let preview = a["preview"].as_str().ok_or(
@@ -234,11 +228,11 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
         if plan == Inline::Router {
             continue;
         }
-        if size > INLINE_MAX {
+        if size > share {
             return Err(format!(
-                "router:{} takes references only inline; {id} is larger than {} MB",
+                "router:{} takes references only inline; {id} is larger than the {} KB the router accepts in one request",
                 req.provider,
-                INLINE_MAX >> 20
+                share / 1000
             ));
         }
         let bytes = tokio::fs::read(path).await.map_err(|e| e.to_string())?;
@@ -252,21 +246,27 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
     Ok(out)
 }
 
+/// The router's REST API reads JSON bodies up to 2 MB (axum's default; v0.1.0 sets no other limit), and
+/// a `data:` URI is base64 (4/3), so references the core inlines stay under this many file bytes together.
+pub const ROUTER_INLINE_BUDGET: u64 = 1_400_000;
+
 /// How one reference reaches the provider.
 #[derive(Debug, PartialEq)]
 pub enum Inline {
-    /// The router uploads it (`[upload]`, incl. its own `data_uri`).
+    /// The router uploads it (`[upload]`, incl. its own `data_uri`, built after it read the body).
     Router,
     /// The core inlines the file as a `data:` URI (no `[upload]`).
     Raw,
-    /// The core inlines a downscaled JPEG (over the provider's inline limit).
-    Shrink,
+    /// The core inlines a JPEG of at most this many bytes: over the provider's inline limit, or an image
+    /// the core must inline that is over its `share` of the router's body budget.
+    Shrink(u64),
 }
 
-pub fn inline_plan(size: u64, mime: &str, limit: Option<u64>, hosted: bool) -> Inline {
+pub fn inline_plan(size: u64, mime: &str, limit: Option<u64>, hosted: bool, share: u64) -> Inline {
     match limit {
-        Some(max) if crate::ffmpeg::needs_shrink(size, mime, max) => Inline::Shrink,
+        Some(max) if crate::ffmpeg::needs_shrink(size, mime, max) => Inline::Shrink(max.min(share)),
         _ if hosted => Inline::Router,
+        _ if crate::ffmpeg::needs_shrink(size, mime, share) => Inline::Shrink(share),
         _ => Inline::Raw,
     }
 }
@@ -914,24 +914,41 @@ mod tests {
     #[test]
     fn references_over_the_inline_limit_are_shrunk_others_untouched() {
         let mb = 1 << 20;
+        let share = ROUTER_INLINE_BUDGET;
         assert_eq!(
-            inline_plan(5 * mb, "image/png", Some(4 * mb), true),
-            Inline::Shrink
+            inline_plan(5 * mb, "image/png", Some(4 * mb), true, share),
+            Inline::Shrink(share)
         );
         assert_eq!(
-            inline_plan(5 * mb, "image/png", Some(4 * mb), false),
-            Inline::Shrink
+            inline_plan(5 * mb, "image/png", Some(4 * mb), false, 8 * mb),
+            Inline::Shrink(4 * mb)
         );
+        // Under the provider's limit the router inlines it itself (after reading the body).
         assert_eq!(
-            inline_plan(3 * mb, "image/png", Some(4 * mb), true),
+            inline_plan(3 * mb, "image/png", Some(4 * mb), true, share),
             Inline::Router
         );
         assert_eq!(
-            inline_plan(9 * mb, "video/mp4", Some(4 * mb), true),
+            inline_plan(9 * mb, "video/mp4", Some(4 * mb), true, share),
             Inline::Router
         );
-        assert_eq!(inline_plan(5 * mb, "image/png", None, true), Inline::Router);
-        assert_eq!(inline_plan(5 * mb, "image/png", None, false), Inline::Raw);
+        assert_eq!(
+            inline_plan(5 * mb, "image/png", None, true, share),
+            Inline::Router
+        );
+        // No [upload] (OpenRouter): the core inlines; large images shrink to fit the router's body.
+        assert_eq!(
+            inline_plan(5 * mb, "image/png", None, false, share),
+            Inline::Shrink(share)
+        );
+        assert_eq!(
+            inline_plan(mb, "image/png", None, false, share),
+            Inline::Raw
+        );
+        assert_eq!(
+            inline_plan(5 * mb, "video/mp4", None, false, share),
+            Inline::Raw
+        );
     }
 
     #[test]

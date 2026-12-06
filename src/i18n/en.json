@@ -914,10 +914,10 @@
     "localDownloadMeta": "{{size}} · models/{{folder}}",
     "localDownloadOpen": "Open download page",
     "localDownloadFailed": "Could not open the download page",
-    "downscaled_one": "{{count}} reference sent as {{px}} px JPEG",
-    "downscaled_other": "{{count}} references sent as {{px}} px JPEG",
-    "downscaledHint": "This provider takes reference images inline up to {{mb}} MB; Ecru sends a downscaled JPEG instead.",
-    "sentAsJpeg": "sent as {{px}} px JPEG"
+    "downscaled_one": "{{count}} reference sent as JPEG (≤ {{px}} px)",
+    "downscaled_other": "{{count}} references sent as JPEG (≤ {{px}} px)",
+    "downscaledHint": "This provider takes reference images inline up to {{mb}} MB, and the router reads at most 2 MB per request; Ecru sends a downscaled JPEG (2048 px or smaller) instead.",
+    "sentAsJpeg": "sent as JPEG (≤ {{px}} px)"
   },
   "jobs": {
     "localRunning": "Running on ComfyUI",

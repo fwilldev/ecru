@@ -3535,9 +3535,18 @@ async fn real_nanogpt_tool_with_large_reference() {
     assert!(made.success());
     let size = std::fs::metadata(&src).unwrap().len();
     assert!(size > 4 << 20, "test image is only {size} bytes");
-    let (jpeg, side) = crate::ffmpeg::shrink(&ff.path, &src, 4 << 20)
-        .await
-        .unwrap();
+    // The core's plan for NanoGPT (limit 4 MB, router upload `data_uri`) with one reference.
+    let plan = crate::jobs::inline_plan(
+        size,
+        "image/png",
+        Some(4 << 20),
+        true,
+        crate::jobs::ROUTER_INLINE_BUDGET,
+    );
+    let crate::jobs::Inline::Shrink(target) = plan else {
+        panic!("expected a shrink, got {plan:?}")
+    };
+    let (jpeg, side) = crate::ffmpeg::shrink(&ff.path, &src, target).await.unwrap();
     println!(
         "reference {size} bytes -> {} bytes JPEG at {side} px",
         jpeg.len()
@@ -3547,7 +3556,10 @@ async fn real_nanogpt_tool_with_large_reference() {
         base64::engine::general_purpose::STANDARD.encode(&jpeg)
     );
     let input = serde_json::json!({ "imageDataUrl": uri, "size": "auto" });
-    let quote = nanogpt_quote(&http, "bria/rmbg-3", &input).await;
+    // NanoGPT's quote route refuses a multi-MB body ("Request body too large", 2026-12-06); the price of
+    // this model does not depend on the image, so the quote gets a tiny stand-in.
+    let tiny = serde_json::json!({ "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "size": "auto" });
+    let quote = nanogpt_quote(&http, "bria/rmbg-3", &tiny).await;
     println!("quote: {quote} USD");
     assert!(
         quote > 0.0 && quote < 0.08,

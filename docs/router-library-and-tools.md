@@ -57,3 +57,9 @@ in `e2e::library_tools_and_private_links_through_the_real_router`. Paths below a
    through a temporary collection).
 4. Recipes can chain, but run all steps at once without resume; Ecru's chains run in the core.
 5. Media tools are synchronous and already record lineage; nothing to poll.
+6. **Request body limit:** the router's REST API reads JSON bodies up to 2 MB (axum 0.8's default; v0.1.0
+   sets no `DefaultBodyLimit`), found by the paid NanoGPT run: a 2.2 MB JPEG as a `data:` URI made
+   `POST /v1/jobs/preflight` answer with a non-JSON 413. References the core inlines therefore share about
+   1.4 MB of file bytes (`ROUTER_INLINE_BUDGET`); the router's own `data_uri` upload is not affected (it
+   inlines after reading the body). NanoGPT's free quote route has a similar body limit ("Request body too
+   large" for the same image), so quotes for huge inline references fall back to the catalog estimate.
