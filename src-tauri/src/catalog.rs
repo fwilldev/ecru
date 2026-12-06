@@ -614,17 +614,10 @@ mod tests {
             );
         }
         assert!(
-            fetch(
-                &http,
-                pkg,
-                None,
-                "PUT",
-                "https://api.spicyapi.ai/x",
-                None
-            )
-            .await
-            .unwrap_err()
-            .contains("not allowed")
+            fetch(&http, pkg, None, "PUT", "https://api.spicyapi.ai/x", None)
+                .await
+                .unwrap_err()
+                .contains("not allowed")
         );
     }
 

@@ -1,10 +1,6 @@
 #!/usr/bin/env node
-// Mock RunPod (REST API v2 shapes from https://api.runpod.io/v2/openapi.json) for tests and the
-// smoke. A created pod really runs: the mock decodes ECRU_AGENT from the pod's env (exactly what the
-// pod's start command does) and starts it with python3, with scripts/mock-ai-toolkit as the trainer
-// (`node run.py`). /proxy/<pod>/… stands in for https://<pod>-8000.proxy.runpod.net and rewrites the
-// pod paths (/workspace/ecru) to a temp folder. The agent's self-delete reaches this mock with a
-// pod-scoped key. GET /mock/state lists created and deleted pods (env names only, never values).
+// Mock RunPod (REST v2 shapes) for tests and the smoke: created pods run the real agent.py from their
+// env with scripts/mock-ai-toolkit as trainer; /proxy/<pod>/… stands in for the pod's proxy URL.
 // Usage: node scripts/mock-runpod.mjs [--port 8785] [--key K] [--boot-ms 600] [--orphan]
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";

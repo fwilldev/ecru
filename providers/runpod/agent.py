@@ -1,17 +1,7 @@
-# Ecru's training agent inside a rented RunPod pod (Python 3 standard library only).
-#
-# Ecru creates the pod with this file base64-encoded in ECRU_AGENT and starts it with python3.
-# It serves a small HTTP API on ECRU_PORT behind RunPod's proxy (https://<pod>-<port>.proxy.runpod.net),
-# every request with `Authorization: Bearer <ECRU_AGENT_TOKEN>` (a random per-run token):
-#   GET  /status            state, step/total of the trainer's progress bar, last output lines
-#   PUT  /dataset?offset=N  the dataset zip in chunks (each request stays under the proxy's 100 s)
-#   PUT  /config            the trainer config (YAML) Ecru filled with the pod's paths
-#   POST /start             {"output": "<file>"}: unzip, run the trainer in ECRU_WORKDIR
-#   GET  /result            the trained file, with Range support for chunked downloads
-#   POST /stop              kill the trainer
-# Guards, so a pod never runs on when Ecru is gone: after ECRU_MAX_SECONDS, or ECRU_IDLE_SECONDS
-# without a request while nothing trains, the agent kills the trainer and deletes its own pod
-# (DELETE ECRU_TERMINATE_URL with the pod-scoped RUNPOD_API_KEY RunPod injects), then exits.
+# Ecru's training agent in a rented pod (stdlib only): dataset/config in, trainer run, progress and
+# result out over HTTP behind the provider's proxy, every request with the per-run bearer token.
+# Guards: after ECRU_MAX_SECONDS, or ECRU_IDLE_SECONDS idle while nothing trains, it deletes its own
+# pod, so a pod never outlives Ecru. Protocol and facts: docs/providers/runpod.md.
 import json
 import os
 import re

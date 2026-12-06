@@ -120,8 +120,7 @@ pub fn offers(api: &Value, spec: &Value, live: Option<&Value>) -> Vec<GpuOffer> 
         .collect()
 }
 
-/// Seconds and USD of one run: steps at the trainer's reference speed scaled by the GPU, plus the
-/// fixed overhead (image pull, boot, model download), at the GPU's hourly price. USD rounded to 0.0001.
+/// Seconds and USD of one run (steps ÷ GPU speed + overhead, at $/h); USD rounded to 0.0001.
 pub fn estimate(spec: &Value, gpu: &GpuOffer, cloud: &str, steps: u64) -> Option<(u64, f64)> {
     let pod = &spec["pod"];
     let per_hr = *gpu.usd_per_hr.get(cloud)?;
