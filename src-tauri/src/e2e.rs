@@ -3647,3 +3647,288 @@ async fn real_nanogpt_tool_with_large_reference() {
     );
     router.stop().await;
 }
+
+/// The four-step chain of Phase 9b: T2I → I2V (start image = step 1) → I2V from the last frame of
+/// step 2 ("Continue clip") → concat of steps 2 and 3. Inputs as the chain builder makes them.
+fn chain_steps(
+    provider: &str,
+    t2i: Value,
+    i2v: (&str, Value),
+    start_field: &str,
+) -> Vec<crate::chains::Step> {
+    use crate::chains::Step;
+    let obj = |v: Value| v.as_object().cloned().unwrap();
+    let roles = obj(serde_json::json!({ start_field: "first" }));
+    let video = |src: &str| {
+        let mut v = i2v.1.clone();
+        v[start_field] = src.into();
+        Step {
+            label: "I2V".into(),
+            kind: "generate".into(),
+            provider: Some(provider.into()),
+            model: Some(i2v.0.into()),
+            op: None,
+            input: obj(v),
+            estimated_cost_usd: None,
+            roles: roles.clone(),
+        }
+    };
+    vec![
+        Step {
+            label: "T2I".into(),
+            kind: "generate".into(),
+            provider: Some(provider.into()),
+            model: Some(t2i["model"].as_str().unwrap().into()),
+            op: None,
+            input: obj(t2i["input"].clone()),
+            estimated_cost_usd: None,
+            roles: serde_json::Map::new(),
+        },
+        video("{{step:1}}"),
+        video("{{step:2:last_frame}}"),
+        Step {
+            label: "Concat".into(),
+            kind: "edit".into(),
+            provider: None,
+            model: None,
+            op: Some("concat".into()),
+            input: obj(serde_json::json!({ "asset_ids": ["{{step:2}}", "{{step:3}}"] })),
+            estimated_cost_usd: Some(0.0),
+            roles: serde_json::Map::new(),
+        },
+    ]
+}
+
+/// What the run left behind: every step done, the frame's lineage back to step 2's video, step 3's
+/// start image = that frame, the concat made from both clips.
+async fn check_chain(http: &reqwest::Client, base: &str, run: &crate::chains::Run) {
+    assert_eq!(run.state, "done", "{:?}", run.states);
+    let s = &run.states;
+    assert!(
+        s.iter()
+            .all(|x| x.state == "done" && x.asset_ids.len() == 1),
+        "{s:?}"
+    );
+    let frame = s[1].frame_id.clone().expect("last frame of step 2");
+    let get = |p: String| {
+        let (http, base) = (http.clone(), base.to_owned());
+        async move {
+            crate::jobs::router_at(&http, &base, reqwest::Method::GET, &p, None)
+                .await
+                .unwrap()
+        }
+    };
+    let lineage = get(format!("/v1/assets/{frame}/lineage")).await;
+    assert!(
+        lineage.to_string().contains(&s[1].asset_ids[0]),
+        "{lineage}"
+    );
+    let job3 = get(format!("/v1/jobs/{}", s[2].job_id.clone().unwrap())).await;
+    assert!(
+        job3["input"]
+            .to_string()
+            .contains(&format!("{{{{asset:{frame}}}}}")),
+        "{}",
+        job3["input"]
+    );
+    let joined = get(format!("/v1/assets/{}/lineage", s[3].asset_ids[0])).await;
+    assert!(joined.to_string().contains(&s[2].asset_ids[0]), "{joined}");
+    let concat = get(format!("/v1/assets/{}", s[3].asset_ids[0])).await;
+    assert_eq!(concat["mime"], "video/mp4");
+}
+
+/// The app's chain runner (`chains::drive`) against the mock and the real router, no cost.
+#[tokio::test(flavor = "multi_thread")]
+async fn chain_runner_against_the_mock() {
+    let _mock = start_mock().await;
+    let tmp = tempfile::tempdir().unwrap();
+    let (router, base) =
+        router_with(tmp.path(), &[("MOCK_API_KEY", "mock-key-chain".into())]).await;
+    let http = reqwest::Client::new();
+    let steps = chain_steps(
+        "mock",
+        serde_json::json!({ "model": "mock/still-fast", "input": { "prompt": "a lantern", "aspect_ratio": "1:1" } }),
+        (
+            "mock/motion-loop",
+            serde_json::json!({ "prompt": "it sways", "duration": 2, "resolution": "480p" }),
+        ),
+        "start_image",
+    );
+    crate::chains::check_steps(&steps).unwrap();
+    let mut run = crate::chains::new_run("mock chain", None, steps, Some("Chains".into()));
+    let engine = crate::chains::RouterEngine {
+        http: http.clone(),
+        base: base.clone(),
+    };
+    crate::chains::drive(&engine, &mut run).await;
+    check_chain(&http, &base, &run).await;
+    let filed = crate::organize::collection_members_at(&http, &base, "Chains")
+        .await
+        .unwrap();
+    assert!(
+        filed.contains(&run.states[3].asset_ids[0])
+            && filed.contains(&run.states[1].frame_id.clone().unwrap())
+    );
+    router.stop().await;
+}
+
+/// Delegates to the router engine and stops the run when a step costs more than 1.5 × its quote or
+/// the run passes the hard cap.
+struct Guarded {
+    inner: crate::chains::RouterEngine,
+    quotes: Vec<f64>,
+    cap: f64,
+}
+
+impl crate::chains::Engine for Guarded {
+    fn submit(
+        &self,
+        req: crate::jobs::JobRequest,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<String, String>> + Send + '_>>
+    {
+        self.inner.submit(req)
+    }
+    fn job(
+        &self,
+        id: &str,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, String>> + Send + '_>>
+    {
+        self.inner.job(id)
+    }
+    fn cancel(
+        &self,
+        id: &str,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + '_>> {
+        self.inner.cancel(id)
+    }
+    fn edit(
+        &self,
+        op: &str,
+        params: serde_json::Map<String, Value>,
+        project: Option<String>,
+    ) -> std::pin::Pin<
+        Box<dyn std::future::Future<Output = Result<(String, Option<String>), String>> + Send + '_>,
+    > {
+        self.inner.edit(op, params, project)
+    }
+    fn publish(&self, run: &crate::chains::Run) {
+        let states: Vec<String> = run
+            .states
+            .iter()
+            .map(|s| format!("{}:{:?}", s.state, s.cost_usd))
+            .collect();
+        println!("run {}: {}", run.state, states.join(" "));
+    }
+    fn after_step(&self, run: &crate::chains::Run, i: usize) -> Result<(), String> {
+        let cost = run.states[i].cost_usd.unwrap_or(0.0);
+        let quote = self.quotes[i];
+        if cost > quote * 1.5 + 1e-9 {
+            return Err(format!("step {} cost {cost} > 1.5 × quote {quote}", i + 1));
+        }
+        let spent: f64 = run.states.iter().filter_map(|s| s.cost_usd).sum();
+        if spent > self.cap {
+            return Err(format!("spent {spent} > cap {}", self.cap));
+        }
+        Ok(())
+    }
+}
+
+/// The one paid chain of Phase 9b (about 0.042 USD): NanoGPT krea-2/turbo (square) → p-video I2V
+/// (1 s, 720p) from it → p-video I2V from the last frame of that clip → local concat, through the
+/// app's chain runner. Quotes first (≤ 0.06 total), hard cap 0.08, 1.5 × quote guard per step,
+/// balance before and after, at most one retry of a failed step.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: needs NANOGPT_API_KEY, about 0.042 USD (0.002 + 2 × 0.02)"]
+async fn real_chain_run() {
+    let key = env_key("NANOGPT_API_KEY");
+    let tmp = tempfile::tempdir().unwrap();
+    let (router, base) = router_with(tmp.path(), &[("NANOGPT_API_KEY", key.clone())]).await;
+    let http = reqwest::Client::new();
+    let read = |n: &str| -> Value {
+        serde_json::from_str(
+            &std::fs::read_to_string(
+                repo_providers().join(format!("nanogpt/fixtures/raw/{n}.json")),
+            )
+            .unwrap(),
+        )
+        .unwrap()
+    };
+    let (t2i, i2v) = (read("e2e-t2i-input"), read("e2e-i2v-input"));
+    let mut video = i2v["input"].clone();
+    video.as_object_mut().unwrap().remove("imageDataUrl");
+    let model = i2v["model"].as_str().unwrap().to_owned();
+    let steps = chain_steps(
+        "nanogpt",
+        t2i.clone(),
+        (&model, video.clone()),
+        "imageDataUrl",
+    );
+    crate::chains::check_steps(&steps).unwrap();
+
+    // Free quotes; the video price does not depend on the image, so a 1 px stand-in is quoted.
+    let tiny = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    let mut v = video.clone();
+    v["imageDataUrl"] = tiny.into();
+    let q1 = nanogpt_quote(&http, t2i["model"].as_str().unwrap(), &t2i["input"]).await;
+    let qv = nanogpt_quote(&http, &model, &v).await;
+    let quotes = vec![q1, qv, qv, 0.0];
+    let total: f64 = quotes.iter().sum();
+    println!("quotes: {quotes:?}, total {total:.4} USD");
+    assert!(
+        total <= 0.06,
+        "total quote {total} is above 0.06 USD; not running"
+    );
+    let mut steps = steps;
+    for (s, q) in steps.iter_mut().zip(&quotes) {
+        s.estimated_cost_usd = Some(*q);
+    }
+
+    let before = nanogpt_balance(&http, &key).await;
+    println!("balance before: {before} USD");
+    let engine = Guarded {
+        inner: crate::chains::RouterEngine {
+            http: http.clone(),
+            base: base.clone(),
+        },
+        quotes,
+        cap: 0.08,
+    };
+    let started = Instant::now();
+    let mut run = crate::chains::new_run("real chain", None, steps, Some("Phase 9b".into()));
+    crate::chains::drive(&engine, &mut run).await;
+    let guard_stop = run.states.iter().any(|s| {
+        s.error
+            .as_deref()
+            .is_some_and(|e| e.contains("quote") || e.contains("cap"))
+    });
+    if run.state == "failed" && !guard_stop {
+        let spent: f64 = run.states.iter().filter_map(|s| s.cost_usd).sum();
+        let left: f64 = run
+            .states
+            .iter()
+            .zip(&engine.quotes)
+            .filter(|(s, _)| s.state != "done")
+            .map(|(_, q)| q)
+            .sum();
+        println!(
+            "failed: {:?}; spent {spent}, still to pay {left}",
+            run.states.iter().find_map(|s| s.error.clone())
+        );
+        if spent + left <= engine.cap
+            && (before - nanogpt_balance(&http, &key).await) + left <= engine.cap
+        {
+            println!("one retry of the failed step");
+            crate::chains::resume_states(&mut run.states);
+            crate::chains::drive(&engine, &mut run).await;
+        }
+    }
+    let after = nanogpt_balance(&http, &key).await;
+    println!(
+        "duration {:.1} s; costs {:?}; balance after: {after} USD (spent {:.4})",
+        started.elapsed().as_secs_f64(),
+        run.states.iter().map(|s| s.cost_usd).collect::<Vec<_>>(),
+        before - after
+    );
+    check_chain(&http, &base, &run).await;
+    router.stop().await;
+}

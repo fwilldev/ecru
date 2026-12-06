@@ -332,24 +332,172 @@ fn save_run(conn: &rusqlite::Connection, run: &Run) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
-fn publish(app: &AppHandle, run: &Run) {
-    let core = app.state::<Core>();
-    if let Err(e) = save_run(&core.db.lock().unwrap(), run) {
-        log::warn!("chain run {}: {e}", run.id);
+type BoxFut<'a, T> = std::pin::Pin<Box<dyn std::future::Future<Output = T> + Send + 'a>>;
+
+/// What the chain runner needs from the outside: the app (core: preflight, budgets, submit with a
+/// watcher, events, app.db) or, in tests, a bare router (`RouterEngine`).
+pub trait Engine: Send + Sync {
+    /// Preflight and submit one generation; returns the router job id.
+    fn submit(&self, req: JobRequest) -> BoxFut<'_, Result<String, String>>;
+    /// `GET /v1/jobs/{id}?wait_secs=`.
+    fn job(&self, id: &str) -> BoxFut<'_, Result<Value, String>>;
+    fn cancel(&self, id: &str) -> BoxFut<'_, ()>;
+    /// A media tool; returns the new asset id and the local job id.
+    fn edit(
+        &self,
+        op: &str,
+        params: Map<String, Value>,
+        project: Option<String>,
+    ) -> BoxFut<'_, Result<(String, Option<String>), String>>;
+    /// The run changed (saved and sent to the UI by the app).
+    fn publish(&self, run: &Run);
+    /// Called after each finished step; an error stops the run (tests: cost guard).
+    fn after_step(&self, _run: &Run, _i: usize) -> Result<(), String> {
+        Ok(())
     }
-    let _ = app.emit("chain-event", run);
+    fn cancelled(&self, run_id: &str) -> bool {
+        cancelled(run_id)
+    }
+}
+
+struct AppEngine(AppHandle);
+
+impl Engine for AppEngine {
+    fn submit(&self, req: JobRequest) -> BoxFut<'_, Result<String, String>> {
+        Box::pin(async move {
+            let core = self.0.state::<Core>();
+            let pf = jobs::preflight(&core, req.clone()).await?;
+            if !pf.ready {
+                return Err(pf.problems.join(" · "));
+            }
+            let job = jobs::submit(&self.0, req).await?;
+            Ok(job["id"].as_str().ok_or("router:no job id")?.to_owned())
+        })
+    }
+    fn job(&self, id: &str) -> BoxFut<'_, Result<Value, String>> {
+        let path = format!("/v1/jobs/{}?wait_secs=10", library::encode(id));
+        Box::pin(
+            async move { router(&self.0.state::<Core>(), reqwest::Method::GET, &path, None).await },
+        )
+    }
+    fn cancel(&self, id: &str) -> BoxFut<'_, ()> {
+        let path = format!("/v1/jobs/{}/cancel", library::encode(id));
+        Box::pin(async move {
+            let _ = router(&self.0.state::<Core>(), reqwest::Method::POST, &path, None).await;
+        })
+    }
+    fn edit(
+        &self,
+        op: &str,
+        params: Map<String, Value>,
+        project: Option<String>,
+    ) -> BoxFut<'_, Result<(String, Option<String>), String>> {
+        let op = op.to_owned();
+        Box::pin(async move {
+            let item =
+                tools::run_edit(&self.0.state::<Core>(), &op, &params, project.as_deref()).await?;
+            let job = item
+                .job
+                .as_ref()
+                .and_then(|j| j["id"].as_str())
+                .map(str::to_owned);
+            Ok((item.id, job))
+        })
+    }
+    fn publish(&self, run: &Run) {
+        let core = self.0.state::<Core>();
+        if let Err(e) = save_run(&core.db.lock().unwrap(), run) {
+            log::warn!("chain run {}: {e}", run.id);
+        }
+        let _ = self.0.emit("chain-event", run);
+    }
+}
+
+/// The router alone (tests, real runs from `cargo test`): router preflight and submit, media tools,
+/// no budgets, app.db or events.
+#[cfg(test)]
+pub struct RouterEngine {
+    pub http: reqwest::Client,
+    pub base: String,
+}
+
+#[cfg(test)]
+impl Engine for RouterEngine {
+    fn submit(&self, req: JobRequest) -> BoxFut<'_, Result<String, String>> {
+        Box::pin(async move {
+            let body = jobs::router_body(&req, false);
+            if !jobs::skip_preflight(&req.provider, &req.model) {
+                let pf = jobs::router_at(
+                    &self.http,
+                    &self.base,
+                    reqwest::Method::POST,
+                    "/v1/jobs/preflight",
+                    Some(&body),
+                )
+                .await?;
+                if pf["ready"] != true {
+                    return Err(format!("preflight: {}", pf["checks"]));
+                }
+            }
+            let job = jobs::router_at(
+                &self.http,
+                &self.base,
+                reqwest::Method::POST,
+                "/v1/jobs",
+                Some(&body),
+            )
+            .await?;
+            Ok(job["id"].as_str().ok_or("router:no job id")?.to_owned())
+        })
+    }
+    fn job(&self, id: &str) -> BoxFut<'_, Result<Value, String>> {
+        let path = format!("/v1/jobs/{}?wait_secs=10", library::encode(id));
+        Box::pin(async move {
+            jobs::router_at(&self.http, &self.base, reqwest::Method::GET, &path, None).await
+        })
+    }
+    fn cancel(&self, id: &str) -> BoxFut<'_, ()> {
+        let path = format!("/v1/jobs/{}/cancel", library::encode(id));
+        Box::pin(async move {
+            let _ =
+                jobs::router_at(&self.http, &self.base, reqwest::Method::POST, &path, None).await;
+        })
+    }
+    fn edit(
+        &self,
+        op: &str,
+        params: Map<String, Value>,
+        project: Option<String>,
+    ) -> BoxFut<'_, Result<(String, Option<String>), String>> {
+        let op = op.to_owned();
+        Box::pin(async move {
+            let body = tools::media_body(&op, &params, project.as_deref())?;
+            let e = jobs::router_at(
+                &self.http,
+                &self.base,
+                reqwest::Method::POST,
+                &format!("/v1/media/{op}"),
+                Some(&body),
+            )
+            .await?;
+            let id = e["asset"]["id"]
+                .as_str()
+                .ok_or("router:no asset in the answer")?
+                .to_owned();
+            Ok((id, e["job_id"].as_str().map(str::to_owned)))
+        })
+    }
+    fn publish(&self, _run: &Run) {}
 }
 
 /// Long-polls a job until it is done or failed; cancels it at the router when the run is cancelled.
-async fn await_job(core: &Core, run_id: &str, job_id: &str) -> Result<Value, String> {
-    let path = format!("/v1/jobs/{}?wait_secs=10", library::encode(job_id));
+async fn await_job(engine: &impl Engine, run_id: &str, job_id: &str) -> Result<Value, String> {
     loop {
-        if cancelled(run_id) {
-            let cancel = format!("/v1/jobs/{}/cancel", library::encode(job_id));
-            let _ = router(core, reqwest::Method::POST, &cancel, None).await;
+        if engine.cancelled(run_id) {
+            engine.cancel(job_id).await;
             return Err("cancelled".into());
         }
-        match router(core, reqwest::Method::GET, &path, None).await {
+        match engine.job(job_id).await {
             Ok(job) => match jobs::Phase::of(&job) {
                 jobs::Phase::Done => return Ok(job),
                 jobs::Phase::Failed => {
@@ -368,8 +516,7 @@ async fn await_job(core: &Core, run_id: &str, job_id: &str) -> Result<Value, Str
     }
 }
 
-async fn run_step(app: &AppHandle, run: &mut Run, i: usize) -> Result<(), String> {
-    let core = app.state::<Core>();
+async fn run_step(engine: &impl Engine, run: &mut Run, i: usize) -> Result<(), String> {
     let step = run.steps[i].clone();
     let input = Value::Object(step.input.clone());
     for n in frames_needed(&input) {
@@ -382,35 +529,32 @@ async fn run_step(app: &AppHandle, run: &mut Run, i: usize) -> Result<(), String
             .cloned()
             .ok_or_else(|| format!("step {n} has no result yet"))?;
         let params = json!({ "asset_id": video, "at": "last" });
-        let frame = tools::run_edit(
-            &core,
-            "extract_frame",
-            params.as_object().unwrap(),
-            run.project.as_deref(),
-        )
-        .await?;
-        run.states[n - 1].frame_id = Some(frame.id);
-        publish(app, run);
+        let (frame, _) = engine
+            .edit(
+                "extract_frame",
+                params.as_object().cloned().unwrap_or_default(),
+                run.project.clone(),
+            )
+            .await?;
+        run.states[n - 1].frame_id = Some(frame);
+        engine.publish(run);
     }
     if step.kind == "edit" {
         let op = step.op.clone().unwrap_or_default();
         let params = fill(&input, &run.states, true)?;
-        let item = tools::run_edit(
-            &core,
-            &op,
-            params
-                .as_object()
-                .ok_or("tool parameters must be an object")?,
-            run.project.as_deref(),
-        )
-        .await?;
+        let (asset, job) = engine
+            .edit(
+                &op,
+                params
+                    .as_object()
+                    .cloned()
+                    .ok_or("tool parameters must be an object")?,
+                run.project.clone(),
+            )
+            .await?;
         let s = &mut run.states[i];
-        s.job_id = item
-            .job
-            .as_ref()
-            .and_then(|j| j["id"].as_str())
-            .map(str::to_owned);
-        s.asset_ids = vec![item.id];
+        s.job_id = job;
+        s.asset_ids = vec![asset];
         s.cost_usd = Some(0.0);
         return Ok(());
     }
@@ -428,18 +572,13 @@ async fn run_step(app: &AppHandle, run: &mut Run, i: usize) -> Result<(), String
                 project: run.project.clone(),
                 loras: Vec::new(),
             };
-            let pf = jobs::preflight(&core, req.clone()).await?;
-            if !pf.ready {
-                return Err(pf.problems.join(" · "));
-            }
-            let job = jobs::submit(app, req).await?;
-            let id = job["id"].as_str().ok_or("router:no job id")?.to_owned();
+            let id = engine.submit(req).await?;
             run.states[i].job_id = Some(id.clone());
-            publish(app, run);
+            engine.publish(run);
             id
         }
     };
-    let job = await_job(&core, &run.id, &job_id).await?;
+    let job = await_job(engine, &run.id, &job_id).await?;
     let s = &mut run.states[i];
     s.asset_ids = job["assets"]
         .as_array()
@@ -454,46 +593,78 @@ async fn run_step(app: &AppHandle, run: &mut Run, i: usize) -> Result<(), String
     Ok(())
 }
 
-/// Runs the remaining steps in order; stops at the first failure or a cancel.
+/// Runs the remaining steps in order; stops at the first failure, a cancel or an `after_step` error.
+pub async fn drive(engine: &impl Engine, run: &mut Run) {
+    run.state = "running".into();
+    engine.publish(run);
+    while let Some(i) = next_step(&run.states) {
+        if engine.cancelled(&run.id) {
+            run.states[i].state = "cancelled".into();
+            run.state = "cancelled".into();
+            break;
+        }
+        run.states[i].state = "running".into();
+        run.states[i].error = None;
+        engine.publish(run);
+        let result = match run_step(engine, run, i).await {
+            Ok(()) => {
+                run.states[i].state = "done".into();
+                engine.after_step(run, i)
+            }
+            Err(e) => Err(e),
+        };
+        if let Err(e) = result {
+            let stopped = e == "cancelled" || engine.cancelled(&run.id);
+            let s = &mut run.states[i];
+            if s.state != "done" {
+                s.state = if stopped { "cancelled" } else { "failed" }.into();
+                if !stopped {
+                    s.job_id = None;
+                }
+            }
+            if !stopped {
+                s.error = Some(e.trim_start_matches("router:").to_owned());
+            }
+            run.state = if stopped { "cancelled" } else { "failed" }.into();
+            break;
+        }
+        engine.publish(run);
+    }
+    if next_step(&run.states).is_none() && run.state == "running" {
+        run.state = "done".into();
+    }
+    engine.publish(run);
+}
+
+/// A new run of `steps`, all pending.
+pub fn new_run(
+    name: &str,
+    chain_id: Option<String>,
+    steps: Vec<Step>,
+    project: Option<String>,
+) -> Run {
+    Run {
+        id: uuid::Uuid::new_v4().to_string(),
+        chain_id,
+        name: name.to_owned(),
+        project,
+        state: "running".into(),
+        states: vec![StepState::pending(); steps.len()],
+        steps,
+        created_at: String::new(),
+    }
+}
+
 fn spawn(app: AppHandle, mut run: Run) {
     if !RUNNING.lock().unwrap().insert(run.id.clone()) {
         return;
     }
     CANCELLED.lock().unwrap().remove(&run.id);
     tauri::async_runtime::spawn(async move {
-        run.state = "running".into();
-        publish(&app, &run);
-        while let Some(i) = next_step(&run.states) {
-            if cancelled(&run.id) {
-                run.states[i].state = "cancelled".into();
-                run.state = "cancelled".into();
-                break;
-            }
-            run.states[i].state = "running".into();
-            run.states[i].error = None;
-            publish(&app, &run);
-            match run_step(&app, &mut run, i).await {
-                Ok(()) => run.states[i].state = "done".into(),
-                Err(e) => {
-                    let stopped = e == "cancelled" || cancelled(&run.id);
-                    let s = &mut run.states[i];
-                    s.state = if stopped { "cancelled" } else { "failed" }.into();
-                    if !stopped {
-                        s.error = Some(e.trim_start_matches("router:").to_owned());
-                        s.job_id = None;
-                    }
-                    run.state = s.state.clone();
-                    break;
-                }
-            }
-            publish(&app, &run);
-        }
-        if next_step(&run.states).is_none() {
-            run.state = "done".into();
-        }
-        publish(&app, &run);
-        RUNNING.lock().unwrap().remove(&run.id);
-        CANCELLED.lock().unwrap().remove(&run.id);
+        let id = run.id.clone();
+        drive(&AppEngine(app), &mut run).await;
+        RUNNING.lock().unwrap().remove(&id);
+        CANCELLED.lock().unwrap().remove(&id);
     });
 }
 
@@ -590,16 +761,7 @@ pub fn chain_runs(app: AppHandle) -> Result<Vec<Run>, String> {
 #[tauri::command]
 pub fn chain_start(app: AppHandle, chain: ChainIn, project: Option<String>) -> Result<Run, String> {
     check_steps(&chain.steps)?;
-    let run = Run {
-        id: uuid::Uuid::new_v4().to_string(),
-        chain_id: chain.id,
-        name: chain.name,
-        project,
-        state: "running".into(),
-        states: vec![StepState::pending(); chain.steps.len()],
-        steps: chain.steps,
-        created_at: String::new(),
-    };
+    let run = new_run(&chain.name, chain.id, chain.steps, project);
     save_run(&app.state::<Core>().db.lock().unwrap(), &run)?;
     spawn(app, run.clone());
     Ok(run)
