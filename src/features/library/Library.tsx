@@ -795,20 +795,28 @@ function VirtualTiles({
     const r = el?.getBoundingClientRect();
     return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) + (el?.scrollTop ?? 0) };
   };
+  // A drag of more than a few pixels is a lasso, wherever it starts; the click it ends with is dropped.
+  const dragged = useRef(false);
   const down = (e: MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest(".tile")) return;
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button, input")) return;
     const start = point(e);
     const add = e.shiftKey || e.metaKey || e.ctrlKey;
-    setLasso({ a: start, b: start });
-    const move = (ev: globalThis.MouseEvent) => setLasso({ a: start, b: point(ev) });
+    dragged.current = false;
+    const far = (p: { x: number; y: number }) =>
+      Math.abs(p.x - start.x) + Math.abs(p.y - start.y) >= 6;
+    const move = (ev: globalThis.MouseEvent) => {
+      const p = point(ev);
+      if (!dragged.current && !far(p)) return;
+      dragged.current = true;
+      setLasso({ a: start, b: p });
+    };
     const up = (ev: globalThis.MouseEvent) => {
       window.removeEventListener("mousemove", move);
       window.removeEventListener("mouseup", up);
-      const end = point(ev);
       setLasso(null);
-      if (Math.abs(end.x - start.x) + Math.abs(end.y - start.y) < 4) return;
+      if (!dragged.current) return;
       onLasso(
-        lassoHits(layout.boxes, start, end).flatMap((i) => items[i]?.id ?? []),
+        lassoHits(layout.boxes, start, point(ev)).flatMap((i) => items[i]?.id ?? []),
         add,
       );
     };
@@ -821,6 +829,12 @@ function VirtualTiles({
       ref={ref}
       className={className}
       onMouseDown={down}
+      onClickCapture={(e) => {
+        if (dragged.current) {
+          e.stopPropagation();
+          dragged.current = false;
+        }
+      }}
       onScroll={(e) => {
         const top = e.currentTarget.scrollTop;
         setBox((b) => (Math.abs(b.top - top) < b.h / 4 ? b : { ...b, top }));

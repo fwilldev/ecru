@@ -263,5 +263,105 @@
     "required": [
       "prompt"
     ]
+  },
+  {
+    "provider": "mock",
+    "model": "mock/upscale-2x",
+    "name": "Mock Upscale 2x",
+    "family": "mock-upscale",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [],
+    "extra": {
+      "scale": {
+        "type": "integer",
+        "description": "Upscale factor.",
+        "default": 2,
+        "enum": [
+          "2",
+          "4"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.001
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.001
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": null,
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "mock",
+    "model": "mock/cutout",
+    "name": "Mock Background Removal",
+    "family": "mock-cutout",
+    "modality": "image",
+    "tasks": [
+      "bg_remove"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.001
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.001
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": null,
+    "required": [
+      "image_url"
+    ]
   }
 ]

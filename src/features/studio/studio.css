@@ -1720,7 +1720,7 @@ span.chip {
   flex-direction: column;
   gap: var(--sp-4);
   max-width: 640px;
-  padding: var(--sp-5) var(--sp-6);
+  padding: var(--sp-4) var(--sp-6);
 }
 .tool-row {
   display: flex;

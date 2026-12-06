@@ -108,7 +108,7 @@ pub struct LoraPolicy {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub files: Option<String>,
     /// Server-side import of private links with a one-time token (SpicyAPI `POST /api/v1/files/import`).
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub import: Option<LoraImport>,
 }
 

@@ -831,7 +831,14 @@
       "defaults": {
         "resolution": "1k"
       },
-      "floor": true
+      "floor": true,
+      "references": {
+        "each": 0.012,
+        "included": 1,
+        "fields": [
+          "image_urls"
+        ]
+      }
     },
     "promptField": "prompt",
     "required": [
@@ -1227,7 +1234,14 @@
       "defaults": {
         "resolution": "1k"
       },
-      "floor": true
+      "floor": true,
+      "references": {
+        "each": 0.03,
+        "included": 1,
+        "fields": [
+          "image_urls"
+        ]
+      }
     },
     "promptField": "prompt",
     "required": [

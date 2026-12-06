@@ -208,14 +208,17 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
             .map_err(|e| e.to_string())?
             .len();
         let mime = a["mime"].as_str().unwrap_or("application/octet-stream");
-        if let Some(max) = limit
-            && crate::ffmpeg::needs_shrink(size, mime, max)
-        {
+        let plan = inline_plan(size, mime, limit, hosted);
+        if plan == Inline::Shrink {
             let jpeg = match &core.ffmpeg.ffmpeg {
                 Some(ff) => {
-                    crate::ffmpeg::shrink(&ff.path, std::path::Path::new(path), max)
-                        .await?
-                        .0
+                    crate::ffmpeg::shrink(
+                        &ff.path,
+                        std::path::Path::new(path),
+                        limit.unwrap_or(INLINE_MAX),
+                    )
+                    .await?
+                    .0
                 }
                 None => {
                     let preview = a["preview"].as_str().ok_or(
@@ -228,7 +231,7 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
             uris.insert(id, format!("data:image/jpeg;base64,{b64}"));
             continue;
         }
-        if hosted {
+        if plan == Inline::Router {
             continue;
         }
         if size > INLINE_MAX {
@@ -247,6 +250,25 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
     inline_assets(&mut v, &uris);
     out.input = v.as_object().cloned().unwrap_or_default();
     Ok(out)
+}
+
+/// How one reference reaches the provider.
+#[derive(Debug, PartialEq)]
+pub enum Inline {
+    /// The router uploads it (`[upload]`, incl. its own `data_uri`).
+    Router,
+    /// The core inlines the file as a `data:` URI (no `[upload]`).
+    Raw,
+    /// The core inlines a downscaled JPEG (over the provider's inline limit).
+    Shrink,
+}
+
+pub fn inline_plan(size: u64, mime: &str, limit: Option<u64>, hosted: bool) -> Inline {
+    match limit {
+        Some(max) if crate::ffmpeg::needs_shrink(size, mime, max) => Inline::Shrink,
+        _ if hosted => Inline::Router,
+        _ => Inline::Raw,
+    }
 }
 
 fn asset_ids(input: &Value) -> Vec<String> {
@@ -888,6 +910,29 @@ fn finished_items(core: &Core, job: &Value) -> Vec<library::Item> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn references_over_the_inline_limit_are_shrunk_others_untouched() {
+        let mb = 1 << 20;
+        assert_eq!(
+            inline_plan(5 * mb, "image/png", Some(4 * mb), true),
+            Inline::Shrink
+        );
+        assert_eq!(
+            inline_plan(5 * mb, "image/png", Some(4 * mb), false),
+            Inline::Shrink
+        );
+        assert_eq!(
+            inline_plan(3 * mb, "image/png", Some(4 * mb), true),
+            Inline::Router
+        );
+        assert_eq!(
+            inline_plan(9 * mb, "video/mp4", Some(4 * mb), true),
+            Inline::Router
+        );
+        assert_eq!(inline_plan(5 * mb, "image/png", None, true), Inline::Router);
+        assert_eq!(inline_plan(5 * mb, "image/png", None, false), Inline::Raw);
+    }
 
     #[test]
     fn provider_progress_comes_only_from_real_fields() {

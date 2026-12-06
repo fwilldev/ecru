@@ -25,8 +25,8 @@ import {
 const catalog = mock as unknown as CatalogModel[];
 const upscaler: CatalogModel = {
   provider: "mock",
-  model: "mock/upscale-2x",
-  name: "Mock Upscale 2x",
+  model: "x/upscale",
+  name: "Upscale",
   modality: "image",
   tasks: ["upscale"],
   controls: [],
@@ -88,7 +88,12 @@ describe("media tools", () => {
 describe("provider tools from the catalog", () => {
   it("lists tool tasks, never generation tasks", () => {
     const tools = providerTools([...catalog, upscaler, lipsync]);
-    expect(tools.map((t) => t.task)).toEqual(["lipsync", "upscale"]);
+    // The mock package's own upscale-2x and cutout (background-removal) models appear as tools too.
+    expect(tools.map((t) => t.task)).toEqual(["bg_remove", "lipsync", "upscale"]);
+    expect(tools.find((t) => t.task === "upscale")?.models.map((m) => m.model)).toEqual([
+      "mock/upscale-2x",
+      "x/upscale",
+    ]);
     expect(isToolTask("bg_remove") && !isToolTask("i2v")).toBe(true);
   });
 

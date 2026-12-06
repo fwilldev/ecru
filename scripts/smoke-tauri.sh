@@ -52,6 +52,9 @@ kill -TERM "$APP_PID" 2>/dev/null || true
 kill "$MOCK" "$COMFY" "$RUNPOD" 2>/dev/null || true
 sleep 3
 rm -f "$PROFILE/keys.json"
+# Phase 9: the ZIP export goes to the Downloads folder; the smoke's own file is removed again.
+ZIP=$(grep -ho '"zip":"ecru-export-[0-9-]*\.zip"' "$PROFILE"/logs/*.log | head -1 | sed -E 's/.*"(ecru-export-[0-9-]*\.zip)"/\1/')
+[ -n "$ZIP" ] && rm -f "$HOME/Downloads/$ZIP"
 echo "profile: $PROFILE"
 grep -hE 'smoke |job .* (submitted|Done|Failed)|training .* (pod|succeeded|failed)' "$PROFILE"/logs/*.log | sed -E 's/^[^]]*\] //'
 grep -q 'smoke ok' "$PROFILE"/logs/*.log

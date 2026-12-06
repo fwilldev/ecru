@@ -5,6 +5,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { actions } from "../../data/store";
+import { navigate } from "../../shell/routes";
 import { studioView } from "../studio/view";
 
 interface DevStress {
@@ -18,6 +19,8 @@ const counts = () => ({
   imgs: document.querySelectorAll(".tl-view img").length,
   dom: document.getElementsByTagName("*").length,
   clusters: Number(document.querySelector(".tl-lod")?.getAttribute("data-points") ?? 0),
+  tiles: document.querySelectorAll(".tile").length,
+  thumbs: document.querySelectorAll(".lib-scroll img").length,
 });
 
 export async function runDevStress() {
@@ -38,7 +41,25 @@ export async function runDevStress() {
       setTimeout(() => void log(`stress end ${JSON.stringify(counts())}`), 500);
       return;
     }
-    // 8 s cycle: fully zoomed out, card level in a moving spot, pan across, back out.
+    // 16 s cycle. Timeline (8 s): fully zoomed out, card level in a moving spot, pan across, back out.
+    // Library (8 s, Phase 9): scroll the virtualized grid, every other round as masonry.
+    const cycle = step % 160;
+    if (cycle >= 80) {
+      step++;
+      if (cycle === 80) {
+        if ((step / 160) % 2 >= 1) localStorage.setItem("ecru.library.view", "masonry");
+        else localStorage.setItem("ecru.library.view", "grid");
+        navigate("library");
+      }
+      const el = document.querySelector<HTMLElement>(".lib-scroll");
+      if (el) el.scrollTop = ((cycle - 80) * 997) % Math.max(1, el.scrollHeight - el.clientHeight);
+      if (cycle === 159) navigate("studio");
+      if (t >= next) {
+        next += 10;
+        void log(`stress t=${Math.round(t)} ${JSON.stringify({ phase: cycle, ...counts() })}`);
+      }
+      return;
+    }
     const phase = step++ % 80;
     if (phase === 0) studioView.fit();
     else if (phase === 20 || (phase > 20 && phase < 60)) {
@@ -124,6 +145,11 @@ export async function runDevSmoke() {
     await smokePhase7(
       done.map((a) => a.id),
       character,
+      log,
+      until,
+    );
+    await smokePhase9(
+      done.map((a) => a.id),
       log,
       until,
     );
@@ -796,5 +822,94 @@ async function smokePhase8b(
   );
   if (row.state !== "succeeded" || row.request.podTerminated !== true)
     throw new Error("runpod training did not finish cleanly");
+  navigate("studio");
+}
+
+/**
+ * Phase 9 in the real window: library search, bulk tag, review and ZIP export through the router; a
+ * chain against the mock (text to image → image to video → last frame to video → concat); an ffmpeg
+ * tool (last frame); "Continue clip" into the Composer; Library and Tools pages render.
+ */
+async function smokePhase9(
+  ids: string[],
+  log: (line: string) => Promise<unknown>,
+  until: (what: string, ok: () => boolean, ms?: number) => Promise<void>,
+) {
+  const { actions, getState, live, catalogOf } = await import("../../data/store");
+  const core = await import("../../core");
+  const { navigate } = await import("../../shell/routes");
+  const { buildSteps, starterChain } = await import("../tools/chain");
+  const { filterAssets, EMPTY_FILTER } = await import("../library/filter");
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  await actions.tagMany(ids, ["smoke-p9"], []);
+  const found = await core.assetsSearch("smoke-p9", null);
+  const filtered = filterAssets(
+    getState().assets,
+    { ...EMPTY_FILTER, tags: ["smoke-p9"] },
+    "newest",
+  );
+  await actions.review(ids.slice(0, 1), { status: "approved", rating: 4 });
+  const zip = await core.assetsExportZip(ids);
+  navigate("library");
+  await until("library tiles", () => document.querySelectorAll(".tile").length > 0, 10_000);
+  const reviewBtn = [...document.querySelectorAll<HTMLButtonElement>(".lib-head button")].find(
+    (b) => b.textContent?.includes("Review"),
+  );
+  reviewBtn?.click();
+  await until("review overlay", () => !!document.querySelector(".review"), 5_000);
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "5", bubbles: true }));
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  await wait(500);
+  await live.loadLibrary(true);
+  const first = getState().assets.find((a) => a.id === ids[0]);
+  void log(
+    `smoke library ${JSON.stringify({
+      search: found.length,
+      tagged: filtered.length,
+      review: first?.reviewStatus,
+      rating: first?.rating,
+      zip: zip.split(/[\\/]/).pop(),
+    })}`,
+  );
+
+  const catalog = catalogOf(getState()).filter((m) => m.provider === "mock");
+  const built = buildSteps(starterChain(catalog, "a paper lantern sways, smoke"), catalog);
+  if ("error" in built) throw new Error(`chain: ${built.error} at ${built.at}`);
+  const run = await core.chainStart(
+    { name: "Smoke chain", steps: built.steps },
+    getState().project,
+  );
+  let last = run;
+  for (let i = 0; i < 600 && last.state === "running"; i++) {
+    await wait(200);
+    last = (await core.chainRuns()).find((r) => r.id === run.id) ?? last;
+  }
+  void log(
+    `smoke chain ${JSON.stringify({
+      state: last.state,
+      steps: last.states.map((s) => `${s.state}:${s.assetIds.length}:${s.costUsd ?? "-"}`),
+      frames: last.states.filter((s) => s.frameId).length,
+      error: last.states.find((s) => s.error)?.error,
+    })}`,
+  );
+  if (last.state !== "done") throw new Error(`chain ${last.state}`);
+  await live.loadLibrary(true);
+  const video = last.states[1]?.assetIds[0];
+  if (!video) throw new Error("chain made no video");
+  const frame = await actions.runMediaTool("extract_frame", { asset_id: video, at: "last" });
+  await actions.continueClip(video);
+  await until("continue clip", () => getState().composer.slots.some(Boolean), 10_000);
+  const c = getState().composer;
+  navigate("tools");
+  await until("tools page", () => !!document.querySelector(".tool-page"), 5_000);
+  void log(
+    `smoke tools ${JSON.stringify({
+      frame: frame.kind,
+      frameThreads: frame.refs.map((r) => r.assetId === video),
+      continue: { modality: c.modality, task: c.task, slots: c.slots.filter(Boolean).length },
+      toolNav: document.querySelectorAll(".tool-nav").length,
+    })}`,
+  );
   navigate("studio");
 }

@@ -228,9 +228,82 @@
       "tasks": [
         "text-to-image"
       ]
+    },
+    {
+      "family": "mock-upscale",
+      "id": "mock/upscale-2x",
+      "modality": "image",
+      "name": "Mock Upscale 2x",
+      "pricing": [
+        {
+          "price": "0.001",
+          "unit": "per_image",
+          "variant": ""
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "image_url": {
+            "description": "Image to upscale.",
+            "format": "uri",
+            "type": "string"
+          },
+          "scale": {
+            "default": 2,
+            "description": "Upscale factor.",
+            "enum": [
+              2,
+              4
+            ],
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
+      "family": "mock-cutout",
+      "id": "mock/cutout",
+      "modality": "image",
+      "name": "Mock Background Removal",
+      "pricing": [
+        {
+          "price": "0.001",
+          "unit": "per_image",
+          "variant": ""
+        }
+      ],
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "image_url": {
+            "description": "Image to cut out.",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "background-removal"
+      ]
     }
   ],
   "lora": {
+    "import": {
+      "result": "/data/uri",
+      "url": "http://127.0.0.1:8799/v1/files/import"
+    },
     "upload": true,
     "upload_ttl_secs": 120
   },

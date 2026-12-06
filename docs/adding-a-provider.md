@@ -223,6 +223,17 @@ lora:
 
 At job time the Composer writes `{{lora:<library id>}}` where the template says `{{url}}`/`{{id}}`; the core replaces it before preflight, quote and submit with the link, the provider reference, or the upload (cached per LoRA and provider in app.db).
 
+Private or gated links (Hugging Face, Civitai) come with a one-time token in the LoRA dialog. A provider that can fetch them itself declares the import endpoint; without it the core downloads the file once (the token goes only to the link's own host, never along a redirect to a CDN) and the LoRA becomes a local file:
+
+```yaml
+lora:
+  import:
+    url: https://api.acme.ai/v1/files/import # POST {url, token} with the key; the host must be in `hosts`
+    result: /data/uri # JSON pointer to the provider reference in the answer
+```
+
+The token is never stored, logged or put into events and errors (the core replaces it with `[REDACTED]`).
+
 ## LoRA training (`training.yaml`, optional)
 
 A package that offers LoRA training declares its trainers; the character LoRA wizard lists them with price and duration and starts one only after an explicit confirm of the exact price ([`config/schemas/training.schema.json`](../config/schemas/training.schema.json); bundled example: `providers/fal/training.yaml`, tested one: `providers/mock/training.yaml`).
@@ -414,6 +425,20 @@ progress: { fraction: /progress } # 0–100 by default; `max: 1` for 0–1; a li
 ```
 
 Declare only fields the provider really fills (OpenRouter video `progress`, NanoGPT's documented `progress`, fal's `queue_position`); no number is shown otherwise.
+
+## Tools (provider tasks that are not generations)
+
+The Tools page lists every catalog task that is not a generation (`t2i`, `i2i`, `edit`, `t2v`, `i2v`, `r2v`, `v2v`, `extend`): today `upscale`, `bg_remove` (background removal) and `lipsync`. A package adds a tool by giving a model such a task, either in its catalog (`tasks: [background-removal]`; synonyms map in `TASKS` in `src/catalog/schema.ts`) or with an override (`tasks: [bg_remove]`). The tool's form comes from the model's media slots (images, videos, audio), controls and Advanced fields, with the same quote, preflight and budget checks as the Composer, so a new tool needs no UI code. A brand-new task name needs one entry in `Task` (`src/catalog/types.ts`), `TASKS` and a label in `src/i18n/en.json` (`tasks.<name>`).
+
+## Inline reference limits (`references`, optional)
+
+Providers that take reference images only inline (the router's `[upload] type = "data_uri"`, or no `[upload]`) and document a size limit declare it:
+
+```yaml
+references: { max_inline_bytes: 4194304 } # NanoGPT: 4 MB
+```
+
+Larger images then go as a JPEG of the largest long side (2048, 1536, 1024, 768 or 512 px) that fits, made with the detected ffmpeg (without ffmpeg: the router's 512 px preview). The Composer marks such references ("sent as 2048 px JPEG"). No code per provider.
 
 ## Overrides
 

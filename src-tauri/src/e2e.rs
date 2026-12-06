@@ -3501,3 +3501,83 @@ async fn library_tools_and_private_links_through_the_real_router() {
     assert!(!log.contains("good-token-123") && !log.contains("wrong-secret-456"));
     router.stop().await;
 }
+
+/// The one paid Phase 9 run (about 0.018 USD): NanoGPT's background removal (a Tools-page provider
+/// tool) with a reference over NanoGPT's 4 MB inline limit, sent as the core's downscaled JPEG.
+/// Balance before and after; refuses to run above 80 % of the phase budget.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: needs NANOGPT_API_KEY, about 0.018 USD on bria/rmbg-3"]
+async fn real_nanogpt_tool_with_large_reference() {
+    use base64::Engine;
+    let key = env_key("NANOGPT_API_KEY");
+    let tmp = tempfile::tempdir().unwrap();
+    let (router, base) = router_with(tmp.path(), &[("NANOGPT_API_KEY", key.clone())]).await;
+    let http = reqwest::Client::new();
+    let before = nanogpt_balance(&http, &key).await;
+    println!("balance before: {before} USD");
+    let ff = crate::ffmpeg::detect().ffmpeg.expect("ffmpeg");
+    let src = tmp.path().join("big.png");
+    let made = Command::new(&ff.path)
+        .args([
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=s=3000x2000,noise=alls=40:allf=t",
+            "-frames:v",
+            "1",
+        ])
+        .arg(&src)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let size = std::fs::metadata(&src).unwrap().len();
+    assert!(size > 4 << 20, "test image is only {size} bytes");
+    let (jpeg, side) = crate::ffmpeg::shrink(&ff.path, &src, 4 << 20)
+        .await
+        .unwrap();
+    println!(
+        "reference {size} bytes -> {} bytes JPEG at {side} px",
+        jpeg.len()
+    );
+    let uri = format!(
+        "data:image/jpeg;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(&jpeg)
+    );
+    let input = serde_json::json!({ "imageDataUrl": uri, "size": "auto" });
+    let quote = nanogpt_quote(&http, "bria/rmbg-3", &input).await;
+    println!("quote: {quote} USD");
+    assert!(
+        quote > 0.0 && quote < 0.08,
+        "quote {quote} is outside the budget"
+    );
+    let req = crate::jobs::JobRequest {
+        provider: "nanogpt".into(),
+        model: "bria/rmbg-3".into(),
+        input: input.as_object().cloned().unwrap(),
+        estimated_cost_usd: Some(quote),
+        project: None,
+        threads: vec![],
+        loras: vec![],
+    };
+    let job = run_job(&http, &base, &req).await;
+    let after = nanogpt_balance(&http, &key).await;
+    println!(
+        "job {} {} cost {:?} {:?}; balance after: {after} USD (spent {:.4})",
+        job["id"],
+        job["status"],
+        job["cost"],
+        job["cost_unit"],
+        before - after
+    );
+    assert_eq!(job["status"], "done", "{}", job["error"]);
+    assert!(
+        job["assets"][0]["mime"]
+            .as_str()
+            .unwrap_or("")
+            .starts_with("image/")
+    );
+    router.stop().await;
+}

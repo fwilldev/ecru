@@ -20,7 +20,7 @@ export function Review({ ids, onClose }: { ids: string[]; onClose: () => void })
   const list = ids.flatMap((id) => assets.find((a) => a.id === id) ?? []);
   const a = list[Math.min(i, list.length - 1)];
   const b = compare ? list[Math.min(i + 1, list.length - 1)] : undefined;
-  const reviewed = list.filter((x) => x.reviewStatus !== "draft" || x.rating > 0).length;
+  const reviewed = list.filter((x) => x.reviewStatus !== "draft").length;
 
   useEffect(() => {
     const go = (d: number) => setI((x) => Math.max(0, Math.min(list.length - 1, x + d)));

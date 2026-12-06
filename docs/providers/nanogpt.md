@@ -129,7 +129,7 @@ Balance: 5.04838039 → 5.04138039 (run 1) → 5.01438039 (run 2); total 0.034 U
 - **List price vs quote:** for the three real jobs list price, quote and charge were identical. For `hidream` the list (and its `/endpoints` pricing) says 0.0153 for every size, the quote 0.04 (1024×1024, 768×1360) or 0.05 (512×512); not charged yet (no extra spend). Ecru sends the quote as `estimated_cost_usd`, so the budget errs on the high side.
 - **Normalized image route** `POST /api/v1/images`: its response is still undocumented and was not tried (a success costs money); the OpenAI-compatible route is proven.
 - The quote endpoints are not in the docs index and may change without notice; a failing quote leaves the catalog estimate in place.
-- Data URIs make requests large; images above ~4 MB may be refused by the OpenAI-compatible route (hint in `[errors.hints]`). Phase 9 could send the router's JPEG preview instead.
+- Data URIs make requests large; images above ~4 MB may be refused by the OpenAI-compatible route (hint in `[errors.hints]`). **Large references (Phase 9):** provider.yaml `references.max_inline_bytes: 4194304`; larger images are sent as a JPEG of the largest long side (2048 … 512 px) that fits, made with ffmpeg in the core (without ffmpeg the router's 512 px preview), and the Composer marks them. Background removal (`bria/rmbg-3`) is a Tools-page tool (`overrides/background-removal.yaml`).
 - `reference_images`/`last_image` fields typed `text` take one value in Ecru (a data URI); whether NanoGPT accepts data URIs there (instead of public URLs) is unverified.
 - No idempotency key: the router's retry policy decides whether a failed submit is repeated.
 - LoRA fields (`loras`, `lora_url_1…3`) are left in Advanced; Phase 7.

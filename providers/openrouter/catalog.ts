@@ -215,13 +215,25 @@ export function imagePrice(entry: CatalogEntry, endpoints: ImageEndpoint[]): Cat
   }
   if (!tiers.length) return null;
   const tokens = (ep?.pricing ?? []).some((p) => p.unit === "token");
+  // Reference images billed per image (`input_image` / `input_reference`) become a surcharge per
+  // reference; the highest one counts when an endpoint lists several.
+  const each = Math.max(
+    0,
+    ...(ep?.pricing ?? [])
+      .filter((p) => p.unit === "image" && /^input_(image|reference)$/.test(p.billable))
+      .map((p) => Number(p.cost_usd) || 0),
+  );
   return {
     ...entry,
     pricing: tiers,
     schema: {
       ...entry.schema,
       // Token-priced inputs (prompt, reference images) can add to the flat image price.
-      "x-pricing": { variantFields: [...fields], floor: tokens },
+      "x-pricing": {
+        variantFields: [...fields],
+        floor: tokens,
+        ...(each > 0 ? { references: { each } } : {}),
+      },
     },
   };
 }

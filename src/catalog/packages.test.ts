@@ -475,6 +475,43 @@ describe("lazy model prices (catalog.ts price hook)", () => {
     expect(m && estimateCost(m, { prompt: "x" }, 3)?.totalUsd).toBe(0.021);
   });
 
+  it("adds per-image reference prices (input_image / input_reference) as a surcharge", async () => {
+    const entries = await openrouter.load({
+      authFetch: fixtureFetch("openrouter"),
+      keyAvailable: false,
+    });
+    const entry = entries.find((e) => e.id === "image:black-forest-labs/flux-3-1-image");
+    if (!entry) throw new Error("flux-3-1-image missing");
+    const base = endpoints("flux-3-1-image") as { endpoints: { pricing: unknown[] }[] };
+    const ep = base.endpoints[0];
+    if (!ep) throw new Error("no endpoint");
+    const withRefs = {
+      ...base,
+      endpoints: [
+        {
+          ...ep,
+          pricing: [
+            ...ep.pricing,
+            { billable: "input_reference", unit: "image", cost_usd: 0.003 },
+            { billable: "input_image", unit: "image", cost_usd: 0 },
+          ],
+        },
+      ],
+    };
+    const priced = await openrouter.price?.(entry, {
+      authFetch: async () => ({ status: 200, body: JSON.stringify(withRefs) }),
+    });
+    const m = priced && toCatalogModel("openrouter", priced);
+    if (!m) throw new Error("no price");
+    const refs = {
+      quality: "low",
+      resolution: "1K",
+      input_references: ["{{asset:a}}", "{{asset:b}}"],
+    };
+    expect(estimateCost(m, refs)?.totalUsd).toBe(0.0135);
+    expect(estimateCost(m, { quality: "low", resolution: "1K" })?.totalUsd).toBe(0.0075);
+  });
+
   it("skips models that already have prices and video models", async () => {
     const video = videoEntry({ id: "x/v", name: "V", pricing_skus: { duration_seconds: "0.1" } });
     expect(

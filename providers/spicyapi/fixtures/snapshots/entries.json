@@ -5667,6 +5667,10 @@
     }
   ],
   "lora": {
+    "import": {
+      "result": "/data/uri",
+      "url": "https://api.spicyapi.ai/api/v1/files/import"
+    },
     "upload": true,
     "upload_ttl_secs": 86400
   },
@@ -5680,12 +5684,26 @@
       "match": "black-forest-labs/flux-3-klein-base-lora/*"
     },
     {
+      "match": "black-forest-labs/flux-3-klein-base-lora/edit",
+      "reference_price": {
+        "each": 0.03,
+        "included": 1
+      }
+    },
+    {
       "match": [
         "openai/gpt-image-2/edit",
         "openai/gpt-image-2.5-*/edit"
       ],
       "reference_price": {
         "each": 0.0092
+      }
+    },
+    {
+      "match": "minimax/h3-image-open-lora/edit",
+      "reference_price": {
+        "each": 0.012,
+        "included": 1
       }
     },
     {

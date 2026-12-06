@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Free quotes on 2026-12-06 (1k, 512 px references): 1 reference 0.06, 3 references 0.12, so 0.03
+# per reference beyond the first. The Composer still shows the exact quote when it answers.
+match: black-forest-labs/flux-3-klein-base-lora/edit
+reference_price:
+  each: 0.03
+  included: 1
