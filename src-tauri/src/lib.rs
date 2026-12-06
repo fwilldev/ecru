@@ -1,4 +1,5 @@
 mod catalog;
+mod chains;
 mod comfy_ws;
 mod comfyui;
 mod db;
@@ -13,9 +14,11 @@ mod library;
 mod llm;
 mod loras;
 mod media;
+mod organize;
 mod providers;
 mod references;
 mod sidecar;
+mod tools;
 mod trainer_local;
 mod trainer_pod;
 mod training;
@@ -764,6 +767,24 @@ pub fn run() {
             library::asset_import,
             library::projects_list,
             library::project_create,
+            organize::asset_update,
+            organize::assets_tag,
+            organize::assets_review,
+            organize::collection_assets,
+            organize::collection_rename,
+            organize::collection_delete,
+            organize::assets_search,
+            organize::assets_similar,
+            organize::assets_export_zip,
+            tools::media_tool,
+            chains::chains_list,
+            chains::chain_save,
+            chains::chain_delete,
+            chains::chain_runs,
+            chains::chain_start,
+            chains::chain_cancel,
+            chains::chain_resume,
+            chains::chain_run_delete,
             tray::tray_labels,
             llm::llm_providers,
             llm::llm_models,
@@ -787,6 +808,7 @@ pub fn run() {
             references::character_delete,
             loras::loras_list,
             loras::lora_add_url,
+            loras::lora_add_private,
             loras::lora_add_ref,
             loras::lora_import_begin,
             loras::lora_import_chunk,

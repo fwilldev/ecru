@@ -332,7 +332,7 @@ export function useStudio<T>(selector: (s: State) => T): T {
   return useSyncExternalStore(subscribe, () => selector(state));
 }
 
-const NEEDS_INPUT: Task[] = ["i2i", "edit", "i2v", "v2v", "upscale", "lipsync"];
+const NEEDS_INPUT: Task[] = ["i2i", "edit", "i2v", "v2v", "upscale", "lipsync", "bg_remove"];
 export type Blocker =
   "noModel" | "needsInput" | "needsMask" | "needsPrompt" | "budget" | "balance" | "localMissing";
 

@@ -89,7 +89,9 @@ async fn mock_provider_end_to_end_through_the_real_router() {
             "mock/still-fast",
             "mock/motion-loop",
             "mock/still-uncensored",
-            "mock/still-lora"
+            "mock/still-lora",
+            "mock/upscale-2x",
+            "mock/cutout"
         ]
     );
 
@@ -3237,4 +3239,265 @@ async fn real_runpod_sdxl_training() {
     eprintln!("result: {res:?}, cost {:?}", done.request["costUsd"]);
     assert_eq!(done.request["podTerminated"], true, "the pod must be gone");
     res.unwrap();
+}
+
+/// Phase 9 against the pinned router and the mock, no cost: tags, notes and review through PATCH and
+/// `/v1/review`, full-text search, ZIP export of a selection (temporary collection gone afterwards),
+/// the ffmpeg tools with lineage, a chain's placeholder substitution on real job outputs, and private
+/// links whose token never appears in an error.
+#[tokio::test(flavor = "multi_thread")]
+async fn library_tools_and_private_links_through_the_real_router() {
+    use crate::{chains, loras, organize, tools};
+    use serde_json::json;
+    let _mock = start_mock().await;
+    let tmp = tempfile::tempdir().unwrap();
+    let (router, base) = router_with(tmp.path(), &[("MOCK_API_KEY", "mock-key-p9".into())]).await;
+    let http = reqwest::Client::new();
+    let sample = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../public/sample");
+    let img = import(&http, &base, &sample.join("img/city-neon-16x9.webp")).await;
+    let img2 = import(&http, &base, &sample.join("img/portrait-red-3x4.webp")).await;
+    let clip = import(&http, &base, &sample.join("video/city-dusk-16x9.mp4")).await;
+    let call = |m: reqwest::Method, path: String, body: Option<Value>| {
+        let http = http.clone();
+        let base = base.clone();
+        async move {
+            crate::jobs::router_at(&http, &base, m, &path, body.as_ref())
+                .await
+                .unwrap_or_else(|e| panic!("{path}: {e}"))
+        }
+    };
+
+    // Tags and notes (PATCH), review (rating + status), search over them.
+    let tags = vec!["hero shot".to_string(), "neon".to_string()];
+    let a = call(
+        reqwest::Method::PATCH,
+        format!("/v1/assets/{img}"),
+        Some(organize::patch_body(
+            Some(&tags),
+            Some("keep the reflections"),
+        )),
+    )
+    .await;
+    assert_eq!(a["tags"], "hero-shot neon");
+    assert_eq!(a["description"], "keep the reflections");
+    let merged = organize::merge_tags(
+        a["tags"].as_str().unwrap(),
+        &["night".into()],
+        &["neon".into()],
+    );
+    let a = call(
+        reqwest::Method::PATCH,
+        format!("/v1/assets/{img}"),
+        Some(json!({ "tags": merged })),
+    )
+    .await;
+    assert_eq!(a["tags"], "hero-shot night");
+    let ids = vec![img.clone(), img2.clone()];
+    let r = call(
+        reqwest::Method::POST,
+        "/v1/review".into(),
+        Some(organize::review_body(&ids, Some("approved"), Some(4), None).unwrap()),
+    )
+    .await;
+    assert!(
+        r["assets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|a| a["rating"] == 4 && a["status"] == "approved")
+    );
+    assert_eq!(
+        organize::search_at(&http, &base, "reflections", None)
+            .await
+            .unwrap(),
+        std::slice::from_ref(&img)
+    );
+    assert_eq!(
+        organize::search_at(&http, &base, "hero-shot", None)
+            .await
+            .unwrap(),
+        std::slice::from_ref(&img)
+    );
+
+    // Collections: add, members, remove (an emptied collection disappears).
+    organize::collection_at(&http, &base, "Boards", &ids, true)
+        .await
+        .unwrap();
+    let mut members = organize::collection_members_at(&http, &base, "Boards")
+        .await
+        .unwrap();
+    members.sort();
+    let mut want = ids.clone();
+    want.sort();
+    assert_eq!(members, want);
+    organize::collection_at(&http, &base, "Boards", &ids, false)
+        .await
+        .unwrap();
+    let listed = call(reqwest::Method::GET, "/v1/collections".into(), None).await;
+    assert!(
+        listed["collections"].as_array().unwrap().is_empty(),
+        "{listed}"
+    );
+
+    // ZIP export of a selection.
+    let out = tmp.path().join("downloads");
+    let zip_path = organize::export_zip_at(&http, &base, &ids, &tmp.path().join("router"), &out)
+        .await
+        .unwrap();
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(&zip_path).unwrap()).unwrap();
+    let names: Vec<String> = (0..zip.len())
+        .map(|i| zip.by_index(i).unwrap().name().unwrap().into_owned())
+        .collect();
+    assert!(names.contains(&"collection.json".to_owned()), "{names:?}");
+    assert_eq!(
+        names.iter().filter(|n| n.starts_with("files/")).count(),
+        2,
+        "{names:?}"
+    );
+    let listed = call(reqwest::Method::GET, "/v1/collections".into(), None).await;
+    assert!(
+        listed["collections"].as_array().unwrap().is_empty(),
+        "temporary collection left: {listed}"
+    );
+    let leftovers = std::fs::read_dir(tmp.path().join("router/exports"))
+        .map(|d| d.count())
+        .unwrap_or(0);
+    assert_eq!(leftovers, 0, "the router's export copy is removed");
+
+    // ffmpeg tools: last frame of the clip, lineage back to it, filed into the project.
+    let params = json!({ "asset_id": clip, "at": "last" });
+    let body = tools::media_body("extract_frame", params.as_object().unwrap(), Some("P9")).unwrap();
+    let edited = call(
+        reqwest::Method::POST,
+        "/v1/media/extract_frame".into(),
+        Some(body),
+    )
+    .await;
+    let frame = edited["asset"]["id"].as_str().unwrap().to_owned();
+    assert!(
+        edited["asset"]["mime"]
+            .as_str()
+            .unwrap()
+            .starts_with("image/")
+    );
+    let lineage = call(
+        reqwest::Method::GET,
+        format!("/v1/assets/{frame}/lineage"),
+        None,
+    )
+    .await;
+    assert!(lineage.to_string().contains(&clip), "{lineage}");
+    let p9 = organize::collection_members_at(&http, &base, "P9")
+        .await
+        .unwrap();
+    assert_eq!(p9, std::slice::from_ref(&frame));
+    let trimmed = call(
+        reqwest::Method::POST,
+        "/v1/media/trim".into(),
+        Some(json!({ "asset_id": clip, "start": 0.0, "end": 0.5 })),
+    )
+    .await;
+    assert!(trimmed["asset"]["duration_secs"].as_f64().unwrap() <= 0.7);
+
+    // A two-step chain on real outputs: T2I, then I2V from it (the core's substitution and threads).
+    let t2i = crate::jobs::JobRequest {
+        provider: "mock".into(),
+        model: "mock/still-fast".into(),
+        input: json!({ "prompt": "lantern" }).as_object().cloned().unwrap(),
+        estimated_cost_usd: Some(0.002),
+        project: None,
+        threads: vec![],
+        loras: vec![],
+    };
+    let first = run_job(&http, &base, &t2i).await;
+    let mut states = vec![chains::StepState {
+        state: "done".into(),
+        asset_ids: vec![first["assets"][0]["id"].as_str().unwrap().to_owned()],
+        ..Default::default()
+    }];
+    let step2 = json!({ "prompt": "it sways", "start_image": "{{step:1}}", "duration": 2, "resolution": "480p" });
+    let filled = chains::fill(&step2, &states, false).unwrap();
+    let roles = json!({ "start_image": "first" })
+        .as_object()
+        .cloned()
+        .unwrap();
+    let threads = chains::threads_for(&filled, &roles);
+    assert_eq!(threads[0].role, "first");
+    let i2v = crate::jobs::JobRequest {
+        model: "mock/motion-loop".into(),
+        input: filled.as_object().cloned().unwrap(),
+        threads,
+        ..t2i
+    };
+    let second = run_job(&http, &base, &i2v).await;
+    assert_eq!(second["status"], "done", "{second}");
+    assert_eq!(second["assets"][0]["mime"], "video/mp4");
+    states.push(chains::StepState {
+        state: "done".into(),
+        asset_ids: vec![second["assets"][0]["id"].as_str().unwrap().to_owned()],
+        ..Default::default()
+    });
+    let concat = chains::fill(
+        &json!({ "asset_ids": ["{{step:2}}", "{{step:2}}"] }),
+        &states,
+        true,
+    )
+    .unwrap();
+    let joined = call(
+        reqwest::Method::POST,
+        "/v1/media/concat".into(),
+        Some(concat),
+    )
+    .await;
+    assert_eq!(joined["asset"]["mime"], "video/mp4");
+
+    // Private links: the right token downloads (the CDN hop gets no token), a wrong one is refused
+    // and appears nowhere, neither does the provider key on a refused import.
+    let dest = tmp.path().join("lora.safetensors");
+    let url = "http://127.0.0.1:8799/private/lora.safetensors";
+    let n = loras::download_private(&http, url, "good-token-123", &dest)
+        .await
+        .unwrap();
+    assert_eq!(n, std::fs::metadata(&dest).unwrap().len());
+    let err = loras::download_private(&http, url, "wrong-secret-456", &dest)
+        .await
+        .unwrap_err();
+    assert!(
+        !err.contains("wrong-secret-456") && err.contains("refused"),
+        "{err}"
+    );
+    let reg = Registry::discover(
+        &repo_providers(),
+        Path::new("/none"),
+        true,
+        &router_spec_check(&router_binary()),
+    );
+    let manifest = reg.get("mock").unwrap().manifest.clone().unwrap();
+    let ok = loras::provider_import(
+        &http,
+        &manifest,
+        "mock-key-p9",
+        "https://huggingface.co/x/y",
+        "good-token-123",
+    )
+    .await
+    .unwrap();
+    assert!(ok.starts_with("mock://f/import-"), "{ok}");
+    let err = loras::provider_import(
+        &http,
+        &manifest,
+        "mock-key-p9",
+        "https://huggingface.co/x/y",
+        "wrong-secret-456",
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        !err.contains("wrong-secret-456") && !err.contains("mock-key-p9"),
+        "{err}"
+    );
+    assert!(err.contains("[REDACTED]"), "{err}");
+    let log = std::fs::read_to_string(tmp.path().join("router.log")).unwrap_or_default();
+    assert!(!log.contains("good-token-123") && !log.contains("wrong-secret-456"));
+    router.stop().await;
 }

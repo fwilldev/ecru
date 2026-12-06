@@ -23,3 +23,8 @@ router_spec: router.toml
 lora:
   upload: true
   upload_ttl_secs: 86400
+  # Private Hugging Face / Civitai links: imported server-side with a one-time token (never stored).
+  # The answer is like an upload commit: `spicy://f/…`, kept one day (docs/providers/spicyapi.md › LoRAs).
+  import:
+    url: https://api.spicyapi.ai/api/v1/files/import
+    result: /data/uri

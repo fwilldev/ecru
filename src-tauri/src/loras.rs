@@ -490,6 +490,228 @@ pub async fn lora_add_url(app: AppHandle, url: String, meta: NewLora) -> Result<
     saved(&core, &l)
 }
 
+/// A one-time token is replaced in every message that could leave the core (errors, events, logs).
+pub fn redact(msg: &str, token: &str) -> String {
+    let t = token.trim();
+    if t.is_empty() {
+        return msg.to_owned();
+    }
+    msg.replace(t, "[REDACTED]")
+}
+
+/// A pasted link may carry the token as `?token=…` (Civitai): it is moved out of the URL so it is
+/// never stored with the LoRA; returns the clean URL and the token found.
+pub fn split_token(url: &str) -> (String, Option<String>) {
+    let Ok(mut u) = reqwest::Url::parse(url.trim()) else {
+        return (url.trim().to_owned(), None);
+    };
+    let mut found = None;
+    let kept: Vec<(String, String)> = u
+        .query_pairs()
+        .filter_map(|(k, v)| {
+            if k.eq_ignore_ascii_case("token") {
+                found = Some(v.into_owned());
+                None
+            } else {
+                Some((k.into_owned(), v.into_owned()))
+            }
+        })
+        .collect();
+    if found.is_some() {
+        if kept.is_empty() {
+            u.set_query(None);
+        } else {
+            u.query_pairs_mut().clear().extend_pairs(kept);
+        }
+    }
+    (u.to_string(), found)
+}
+
+/// Downloads a gated file with a one-time bearer token into `dest`. The token goes only to the
+/// first host (and the same host after a redirect), never along to a CDN; nothing is logged.
+pub async fn download_private(
+    http: &reqwest::Client,
+    url: &str,
+    token: &str,
+    dest: &Path,
+) -> Result<u64, String> {
+    let first = reqwest::Url::parse(url).map_err(|_| "this is not a valid link".to_string())?;
+    let mut next = first.clone();
+    for _ in 0..6 {
+        let same_host = next.host_str() == first.host_str() && next.scheme() == "https"
+            || next.host_str() == Some("127.0.0.1");
+        let mut req = http.get(next.clone()).timeout(Duration::from_secs(3600));
+        if same_host {
+            req = req.bearer_auth(token);
+        }
+        let mut res = req
+            .send()
+            .await
+            .map_err(|e| redact(&format!("download failed: {e}"), token))?;
+        let status = res.status();
+        if status.is_redirection() {
+            let loc = res
+                .headers()
+                .get(reqwest::header::LOCATION)
+                .and_then(|v| v.to_str().ok())
+                .ok_or("the server redirected without a target")?;
+            next = next
+                .join(loc)
+                .map_err(|_| "the server redirected to an invalid link".to_string())?;
+            continue;
+        }
+        match status.as_u16() {
+            200..=299 => {}
+            401 | 403 => return Err("the token was refused or has no access to this file".into()),
+            404 | 410 => return Err("nothing found at this link".into()),
+            n => return Err(format!("download failed (HTTP {n})")),
+        }
+        let mut file = std::fs::File::create(dest).map_err(|e| e.to_string())?;
+        let mut written = 0u64;
+        while let Some(chunk) = res
+            .chunk()
+            .await
+            .map_err(|e| redact(&format!("download failed: {e}"), token))?
+        {
+            written += chunk.len() as u64;
+            if written > MAX_BYTES {
+                drop(file);
+                let _ = std::fs::remove_file(dest);
+                return Err(format!("the file is larger than {} GB", MAX_BYTES >> 30));
+            }
+            file.write_all(&chunk).map_err(|e| e.to_string())?;
+        }
+        return Ok(written);
+    }
+    Err("too many redirects".into())
+}
+
+/// provider.yaml `lora.import`: the provider fetches the private link itself with the token.
+/// Returns the provider reference; error texts never contain the token or the key.
+pub async fn provider_import(
+    http: &reqwest::Client,
+    manifest: &crate::providers::Manifest,
+    key: &str,
+    url: &str,
+    token: &str,
+) -> Result<String, String> {
+    let imp = manifest
+        .lora
+        .as_ref()
+        .and_then(|l| l.import.as_ref())
+        .ok_or_else(|| format!("{} cannot import private links", manifest.name))?;
+    let target = crate::catalog::allowed_url(manifest, &imp.url)?;
+    let (name, value) = manifest.auth.header_for(key);
+    let mut body = json!({ "url": url });
+    if !token.is_empty() {
+        body["token"] = json!(token);
+    }
+    let clean = |m: String| redact(&redact(&m, token), key);
+    let res = http
+        .post(target)
+        .header(name, value)
+        .json(&body)
+        .timeout(Duration::from_secs(600))
+        .send()
+        .await
+        .map_err(|e| clean(format!("import failed: {e}")))?;
+    let status = res.status();
+    let v: Value = res.json().await.unwrap_or(Value::Null);
+    if !status.is_success() {
+        let msg = v["error"]["message"]
+            .as_str()
+            .or(v["error"].as_str())
+            .or(v["message"].as_str())
+            .or(v["detail"].as_str())
+            .unwrap_or("the import was refused");
+        return Err(clean(format!(
+            "{}: {msg} (HTTP {})",
+            manifest.name,
+            status.as_u16()
+        )));
+    }
+    v.pointer(&imp.result)
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .ok_or_else(|| clean(format!("{} returned no file reference", manifest.name)))
+}
+
+/// Adds a private or gated LoRA link with a one-time token: imported server-side by `provider` when
+/// its package declares `lora.import`, else downloaded into Ecru's LoRA folder. The token is not
+/// stored, logged or returned, and is removed from every error.
+#[tauri::command]
+pub async fn lora_add_private(
+    app: AppHandle,
+    url: String,
+    token: String,
+    provider: Option<String>,
+    meta: NewLora,
+) -> Result<db::Lora, String> {
+    let (url, in_url) = split_token(&url);
+    let token = match token.trim() {
+        "" => in_url.unwrap_or_default(),
+        t => t.to_owned(),
+    };
+    if token.is_empty() {
+        return Err("enter the access token".into());
+    }
+    let core = app.state::<Core>();
+    add_private(&core, &url, &token, provider.as_deref(), &meta)
+        .await
+        .map_err(|e| redact(&e, &token))
+}
+
+async fn add_private(
+    core: &Core,
+    url: &str,
+    token: &str,
+    provider: Option<&str>,
+    meta: &NewLora,
+) -> Result<db::Lora, String> {
+    let name = meta
+        .name
+        .clone()
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or_else(|| name_from_url(url));
+    if let Some(p) = provider {
+        let pkg = core.package(p)?;
+        let manifest = pkg.manifest.as_ref().ok_or("invalid provider package")?;
+        let key = core
+            .key_for(&pkg)?
+            .ok_or_else(|| format!("add a {} key first", manifest.name))?;
+        let reference = provider_import(&core.provider_http, manifest, &key, url, token).await?;
+        let mut l = entry(meta, "providerRef", name.trim().to_owned());
+        l.provider = Some(p.to_owned());
+        l.provider_ref = Some(reference);
+        return saved(core, &l);
+    }
+    let url = normalize_url(url)?;
+    let dir = dir(core);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let mut l = entry(meta, "localFile", name.trim().to_owned());
+    l.id = uuid::Uuid::new_v4().to_string();
+    let part = dir.join(format!("{}.part", l.id));
+    let size = download_private(&core.provider_http, &url, token, &part).await?;
+    let fail = |e: String| {
+        let _ = std::fs::remove_file(&part);
+        e
+    };
+    let mut head = vec![0u8; 9];
+    std::fs::File::open(&part)
+        .and_then(|mut f| f.read_exact(&mut head))
+        .map_err(|_| fail("the download is not a .safetensors file".into()))?;
+    let file_name = format!("{}.safetensors", name_from_url(&url));
+    check_safetensors(&file_name, size, &head).map_err(fail)?;
+    let path = part.with_file_name(format!("{}.safetensors", l.id));
+    std::fs::rename(&part, &path).map_err(|e| fail(e.to_string()))?;
+    l.file_name = Some(file_name);
+    l.file_path = Some(path.to_string_lossy().into_owned());
+    l.file_size = Some(size as i64);
+    saved(core, &l).inspect_err(|_| {
+        let _ = std::fs::remove_file(&path);
+    })
+}
+
 /// Adds a LoRA that already lives at a provider (its id or URI there).
 #[tauri::command]
 pub fn lora_add_ref(
@@ -831,6 +1053,37 @@ mod tests {
             None,
             "a redirect's body length is not the file"
         );
+    }
+
+    #[test]
+    fn tokens_leave_urls_and_messages() {
+        assert_eq!(
+            split_token("https://civitai.com/api/download/models/42?type=Model&token=abc123secret"),
+            (
+                "https://civitai.com/api/download/models/42?type=Model".into(),
+                Some("abc123secret".into())
+            )
+        );
+        assert_eq!(
+            split_token("https://civitai.com/api/download/models/42?token=t0k"),
+            (
+                "https://civitai.com/api/download/models/42".into(),
+                Some("t0k".into())
+            )
+        );
+        let (u, t) = split_token("https://huggingface.co/a/b/resolve/main/x.safetensors");
+        assert_eq!(
+            (u.as_str(), t),
+            (
+                "https://huggingface.co/a/b/resolve/main/x.safetensors",
+                None
+            )
+        );
+        assert_eq!(
+            redact("Bearer hf_secret refused", "hf_secret"),
+            "Bearer [REDACTED] refused"
+        );
+        assert_eq!(redact("nothing", ""), "nothing");
     }
 
     #[test]

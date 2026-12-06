@@ -12,7 +12,7 @@ use tauri::{AppHandle, Manager};
 use crate::{Core, db, jobs};
 
 /// ponytail: one request per list; a project with more items than this needs the router to page.
-const LIST_LIMIT: usize = 100_000;
+pub const LIST_LIMIT: usize = 100_000;
 pub const PAGE_MAX: usize = 1_000;
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -27,6 +27,8 @@ pub struct Item {
     pub refs: Vec<db::Thread>,
     /// LoRAs the job used, with their strength.
     pub loras: Vec<db::JobLora>,
+    /// Router collections holding the asset (projects and library collections).
+    pub collections: Vec<String>,
     /// Milliseconds, for the time axis.
     pub created_at: i64,
 }
@@ -56,6 +58,69 @@ impl Library {
         if let Some(c) = self.0.lock().unwrap().as_mut() {
             c.items.retain(|x| !ids.contains(&x.id));
         }
+    }
+
+    fn each(&self, mut f: impl FnMut(&mut Item)) {
+        if let Some(c) = self.0.lock().unwrap().as_mut() {
+            c.items.iter_mut().for_each(&mut f);
+        }
+    }
+
+    /// Replaces the router asset of cached items after a PATCH or review.
+    pub fn patch_assets(&self, assets: &[Value]) {
+        self.each(|it| {
+            if let Some(a) = assets.iter().find(|a| a["id"] == it.id.as_str()) {
+                it.asset = Some(a.clone());
+            }
+        });
+    }
+
+    pub fn asset(&self, id: &str) -> Option<Value> {
+        let guard = self.0.lock().unwrap();
+        guard
+            .as_ref()?
+            .items
+            .iter()
+            .find(|i| i.id == id)
+            .and_then(|i| i.asset.clone())
+    }
+
+    pub fn set_collection(&self, ids: &[String], name: &str, add: bool) {
+        self.each(|it| {
+            if !ids.contains(&it.id) {
+                return;
+            }
+            it.collections.retain(|c| !c.eq_ignore_ascii_case(name));
+            if add {
+                it.collections.push(name.to_owned());
+            }
+        });
+    }
+
+    pub fn rename_collection(&self, from: &str, to: &str) {
+        self.each(|it| {
+            for c in it.collections.iter_mut() {
+                if c.eq_ignore_ascii_case(from) {
+                    *c = to.to_owned();
+                }
+            }
+        });
+    }
+
+    /// `(asset id, prompt + tags + notes)` of the cached assets, for the local similarity fallback.
+    pub fn texts(&self) -> Vec<(String, String)> {
+        let guard = self.0.lock().unwrap();
+        guard
+            .as_ref()
+            .map(|c| {
+                c.items
+                    .iter()
+                    .filter_map(|i| {
+                        Some((i.id.clone(), crate::organize::asset_text(i.asset.as_ref()?)))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 }
 
@@ -156,6 +221,7 @@ pub fn merge(
                 job: job.map(slim),
                 refs: refs_for(Some(id), job, roles),
                 loras: Vec::new(),
+                collections: Vec::new(),
                 created_at: ms(a),
             })
         })
@@ -177,6 +243,7 @@ pub fn merge(
                 job: Some(slim(j)),
                 refs: refs_for(None, Some(j), roles),
                 loras: Vec::new(),
+                collections: saved_to(j),
                 created_at: ms(j),
             });
         }
@@ -187,9 +254,10 @@ pub fn merge(
 
 /// LoRA weights imported for an upload (`loras::ROUTER_TAG`) are library files, not media.
 fn is_lora_file(a: &Value) -> bool {
-    a["tags"]
-        .as_str()
-        .is_some_and(|t| t.split(',').any(|x| x.trim() == crate::loras::ROUTER_TAG))
+    a["tags"].as_str().is_some_and(|t| {
+        t.split(|c: char| c == ',' || c.is_whitespace())
+            .any(|x| x == crate::loras::ROUTER_TAG)
+    })
 }
 
 /// Fills each item's LoRAs from what its job used.
@@ -202,6 +270,29 @@ pub fn attach_loras(items: &mut [Item], by_job: &HashMap<String, Vec<db::JobLora
             .and_then(|id| by_job.get(id))
         {
             it.loras = l.clone();
+        }
+    }
+}
+
+/// The collection a job files its outputs into.
+fn saved_to(j: &Value) -> Vec<String> {
+    j["save_to"]["collection"]
+        .as_str()
+        .map(|c| vec![c.to_owned()])
+        .unwrap_or_default()
+}
+
+/// Fills each item's collections from `members` (collection name → asset ids).
+pub fn attach_collections(items: &mut [Item], members: &[(String, Vec<String>)]) {
+    let mut by_asset: HashMap<&str, Vec<String>> = HashMap::new();
+    for (name, ids) in members {
+        for id in ids {
+            by_asset.entry(id).or_default().push(name.clone());
+        }
+    }
+    for it in items {
+        if let Some(c) = by_asset.get(it.id.as_str()) {
+            it.collections = c.clone();
         }
     }
 }
@@ -236,6 +327,7 @@ pub fn items_of_job(job: &Value, threads: &[db::Thread]) -> Vec<Item> {
                 job: Some(slim(job)),
                 refs,
                 loras: Vec::new(),
+                collections: saved_to(job),
                 created_at: ms(a),
             })
         })
@@ -285,6 +377,24 @@ async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
         &roles,
     );
     attach_loras(&mut items, &used);
+    let listed = jobs::router(core, reqwest::Method::GET, "/v1/collections", None).await?;
+    let mut members = Vec::new();
+    for c in listed["collections"].as_array().into_iter().flatten() {
+        let Some(name) = c["name"].as_str() else {
+            continue;
+        };
+        if name.starts_with(crate::organize::EXPORT_PREFIX) {
+            continue;
+        }
+        let ids = crate::organize::collection_members_at(
+            &core.http,
+            &core.sidecar.base_url().unwrap_or_default(),
+            name,
+        )
+        .await?;
+        members.push((name.to_owned(), ids));
+    }
+    attach_collections(&mut items, &members);
     Ok(items)
 }
 
@@ -417,6 +527,7 @@ pub async fn asset_import(
         job: None,
         refs: Vec::new(),
         loras: Vec::new(),
+        collections: Vec::new(),
     };
     core.library.upsert(std::slice::from_ref(&item));
     Ok(item)
@@ -465,6 +576,9 @@ pub async fn projects_list(app: AppHandle) -> Result<Vec<ProjectInfo>, String> {
         .flatten()
         .filter_map(|c| {
             let name = c["name"].as_str()?.to_owned();
+            if name.starts_with(crate::organize::EXPORT_PREFIX) {
+                return None;
+            }
             let budget_usd = ours
                 .iter()
                 .find(|p| p.name.eq_ignore_ascii_case(&name))
@@ -582,6 +696,7 @@ mod tests {
             job: None,
             refs: vec![],
             loras: Vec::new(),
+            collections: Vec::new(),
             created_at: t,
         };
         let items: Vec<Item> = (0..2500).map(|i| item(&format!("a{i}"), i)).collect();
@@ -601,6 +716,7 @@ mod tests {
                     job: Some(json!({ "id": "job9" })),
                     refs: vec![],
                     loras: Vec::new(),
+                    collections: Vec::new(),
                     created_at: 5,
                 },
                 item("old", 1),

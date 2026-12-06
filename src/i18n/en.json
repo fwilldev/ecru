@@ -511,7 +511,8 @@
     "v2v": "V2V",
     "extend": "Extend",
     "lipsync": "Lipsync",
-    "upscale": "Upscale"
+    "upscale": "Upscale",
+    "bg_remove": "Cutout"
   },
   "price": {
     "image": "{{price}}/img",

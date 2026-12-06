@@ -23,3 +23,6 @@ router_spec: router.toml
 # Video status: `progress` (0–100) is in the documented schema but nullable and absent from real
 # answers so far; it shows only when NanoGPT fills it (docs/providers/nanogpt.md).
 progress: { fraction: [/progress, /data/progress] }
+# References go inline (data URIs); the image route asks for files up to 4 MB, larger ones are sent as a
+# downscaled JPEG (docs/providers/nanogpt.md › Large references).
+references: { max_inline_bytes: 4194304 }

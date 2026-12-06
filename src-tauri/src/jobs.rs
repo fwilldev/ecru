@@ -167,6 +167,8 @@ pub fn inline_assets(v: &mut Value, uris: &HashMap<String, String>) -> usize {
 
 /// Router v0.1.0 can only resolve `{{asset:…}}` for providers with an `[upload]` section. For the others
 /// (OpenRouter's built-in spec), local references go in as `data:` URIs, which OpenRouter accepts.
+/// Providers with an inline size limit (provider.yaml `references.max_inline_bytes`) get oversized
+/// images as a downscaled JPEG instead (`ffmpeg::shrink`, else the router's 512 px preview).
 async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
     let mut input = Value::Object(req.input.clone());
     crate::loras::resolve(core, &req.provider, &mut input).await?;
@@ -174,13 +176,11 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
         input: input.as_object().cloned().unwrap_or_default(),
         ..req.clone()
     };
-    let ids: Vec<String> = library::placeholders(&input)
-        .into_iter()
-        .map(|(id, _)| id)
-        .collect();
+    let ids = asset_ids(&input);
     if ids.is_empty() {
         return Ok(req.clone());
     }
+    let limit = inline_limit(core, &req.provider);
     let info = router(
         core,
         reqwest::Method::GET,
@@ -188,7 +188,8 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
         None,
     )
     .await?;
-    if !info["upload"].is_null() {
+    let hosted = !info["upload"].is_null();
+    if hosted && limit.is_none() {
         return Ok(req.clone());
     }
     use base64::Engine;
@@ -202,8 +203,35 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
         )
         .await?;
         let path = a["path"].as_str().ok_or("asset has no file")?;
-        let meta = tokio::fs::metadata(path).await.map_err(|e| e.to_string())?;
-        if meta.len() > INLINE_MAX {
+        let size = tokio::fs::metadata(path)
+            .await
+            .map_err(|e| e.to_string())?
+            .len();
+        let mime = a["mime"].as_str().unwrap_or("application/octet-stream");
+        if let Some(max) = limit
+            && crate::ffmpeg::needs_shrink(size, mime, max)
+        {
+            let jpeg = match &core.ffmpeg.ffmpeg {
+                Some(ff) => {
+                    crate::ffmpeg::shrink(&ff.path, std::path::Path::new(path), max)
+                        .await?
+                        .0
+                }
+                None => {
+                    let preview = a["preview"].as_str().ok_or(
+                        "the reference is larger than the provider accepts and ffmpeg is not installed",
+                    )?;
+                    tokio::fs::read(preview).await.map_err(|e| e.to_string())?
+                }
+            };
+            let b64 = base64::engine::general_purpose::STANDARD.encode(jpeg);
+            uris.insert(id, format!("data:image/jpeg;base64,{b64}"));
+            continue;
+        }
+        if hosted {
+            continue;
+        }
+        if size > INLINE_MAX {
             return Err(format!(
                 "router:{} takes references only inline; {id} is larger than {} MB",
                 req.provider,
@@ -211,7 +239,6 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
             ));
         }
         let bytes = tokio::fs::read(path).await.map_err(|e| e.to_string())?;
-        let mime = a["mime"].as_str().unwrap_or("application/octet-stream");
         let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
         uris.insert(id, format!("data:{mime};base64,{b64}"));
     }
@@ -220,6 +247,69 @@ async fn prepare(core: &Core, req: &JobRequest) -> Result<JobRequest, String> {
     inline_assets(&mut v, &uris);
     out.input = v.as_object().cloned().unwrap_or_default();
     Ok(out)
+}
+
+fn asset_ids(input: &Value) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::new();
+    for (id, _) in library::placeholders(input) {
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+/// provider.yaml `references.max_inline_bytes` of a package.
+fn inline_limit(core: &Core, provider: &str) -> Option<u64> {
+    core.registry()
+        .get(provider)?
+        .manifest
+        .as_ref()?
+        .references
+        .as_ref()
+        .map(|r| r.max_inline_bytes)
+}
+
+/// A reference that goes to the provider as a downscaled JPEG; the Composer marks it.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Downscaled {
+    pub asset_id: String,
+    /// The largest long side tried first; a very detailed image may go smaller.
+    pub long_side: u32,
+}
+
+/// Which references of a job will be downscaled (metadata only, nothing converted).
+async fn downscaled(core: &Core, req: &JobRequest) -> Vec<Downscaled> {
+    let Some(max) = inline_limit(core, &req.provider) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for id in asset_ids(&Value::Object(req.input.clone())) {
+        let Ok(a) = router(
+            core,
+            reqwest::Method::GET,
+            &format!("/v1/assets/{}", library::encode(&id)),
+            None,
+        )
+        .await
+        else {
+            continue;
+        };
+        let size = a["bytes"].as_u64().unwrap_or(0);
+        if crate::ffmpeg::needs_shrink(size, a["mime"].as_str().unwrap_or(""), max) {
+            let long_side = if core.ffmpeg.ffmpeg.is_some() {
+                crate::ffmpeg::LONG_SIDES[0]
+            } else {
+                512
+            };
+            out.push(Downscaled {
+                asset_id: id,
+                long_side,
+            });
+        }
+    }
+    out
 }
 
 /// Running jobs, for the tray count and the job list after a reload.
@@ -376,6 +466,8 @@ pub struct PreflightResult {
     pub estimate_usd: Option<f64>,
     /// Failed checks as `name: detail`.
     pub problems: Vec<String>,
+    /// References that go to the provider as a downscaled JPEG (provider inline size limit).
+    pub downscaled: Vec<Downscaled>,
 }
 
 /// The input as the provider will see it, for a free price quote: `{{asset:…}}` placeholders become
@@ -414,27 +506,32 @@ pub async fn quote_input(
 
 #[tauri::command]
 pub async fn job_preflight(app: AppHandle, req: JobRequest) -> Result<PreflightResult, String> {
-    let core = app.state::<Core>();
+    preflight(&app.state::<Core>(), req).await
+}
+
+pub async fn preflight(core: &Core, req: JobRequest) -> Result<PreflightResult, String> {
+    let downscaled = downscaled(core, &req).await;
     if skip_preflight(&req.provider, &req.model) {
         return Ok(PreflightResult {
             skipped: true,
             ready: true,
             estimate_usd: req.estimated_cost_usd,
             problems: Vec::new(),
+            downscaled,
         });
     }
-    let global = budgets(&core, None)
+    let global = budgets(core, None)
         .await?
         .iter()
         .any(|b| b.scope == "global");
     let mut input = Value::Object(req.input.clone());
-    crate::loras::resolve(&core, &req.provider, &mut input).await?;
+    crate::loras::resolve(core, &req.provider, &mut input).await?;
     let req = JobRequest {
         input: input.as_object().cloned().unwrap_or_default(),
         ..req
     };
     let v = router(
-        &core,
+        core,
         reqwest::Method::POST,
         "/v1/jobs/preflight",
         Some(&router_body(&req, global)),
@@ -458,6 +555,7 @@ pub async fn job_preflight(app: AppHandle, req: JobRequest) -> Result<PreflightR
         ready: v["ready"].as_bool().unwrap_or(false),
         estimate_usd: v["estimate_usd"].as_f64(),
         problems,
+        downscaled,
     })
 }
 
@@ -466,7 +564,7 @@ pub async fn job_submit(app: AppHandle, req: JobRequest) -> Result<Value, String
     submit(&app, req).await
 }
 
-async fn submit(app: &AppHandle, req: JobRequest) -> Result<Value, String> {
+pub async fn submit(app: &AppHandle, req: JobRequest) -> Result<Value, String> {
     let core = app.state::<Core>();
     let budgets = budgets(&core, req.project.as_deref()).await?;
     check_budgets(req.estimated_cost_usd, &budgets)?;

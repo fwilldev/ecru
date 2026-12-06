@@ -2,7 +2,17 @@
 import type { Workflow } from "./workflow";
 
 export type Task =
-  "t2i" | "i2i" | "edit" | "t2v" | "i2v" | "r2v" | "v2v" | "extend" | "lipsync" | "upscale";
+  | "t2i"
+  | "i2i"
+  | "edit"
+  | "t2v"
+  | "i2v"
+  | "r2v"
+  | "v2v"
+  | "extend"
+  | "lipsync"
+  | "upscale"
+  | "bg_remove";
 
 export type Modality = "image" | "video" | "audio";
 

@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# NanoGPT lists Bria RMBG 3.0 as an image model; it removes the background and takes no prompt, so it is
+# a Tools-page tool ("Remove background"), not an image-to-image generator.
+match: bria/rmbg-3
+tasks: [bg_remove]

@@ -13,6 +13,22 @@ const port = portArg > 0 ? Number(process.argv[portArg + 1]) : 8799;
 const catalog = readFileSync(
   join(import.meta.dirname, "..", "providers", "mock", "fixtures", "raw", "catalog.json"),
 );
+const videoModels = new Set(
+  JSON.parse(catalog.toString())
+    .models.filter((m) => m.modality === "video")
+    .map((m) => m.id),
+);
+/** Tool models (upscale, background removal) take no prompt. */
+const promptless = new Set(
+  JSON.parse(catalog.toString())
+    .models.filter((m) => !m.input_schema?.properties?.prompt)
+    .map((m) => m.id),
+);
+const clip = readFileSync(
+  join(import.meta.dirname, "..", "public", "sample", "video", "city-dusk-16x9.mp4"),
+);
+/** Gated file (private LoRA link test): only this bearer token may fetch it. */
+const PRIVATE_TOKEN = "good-token-123";
 
 const jobs = new Map();
 let next = 1;
@@ -89,12 +105,33 @@ const server = createServer((req, res) => {
     });
     return;
   }
+  if (url.pathname.endsWith(".mp4") && url.pathname.startsWith("/files/")) {
+    return res.writeHead(200, { "content-type": "video/mp4" }).end(clip);
+  }
+  // Private LoRA link: the token opens a redirect to the file (like Hugging Face's CDN hop); a wrong
+  // token is echoed back so the test can prove Ecru never passes it on.
+  if (url.pathname === "/private/lora.safetensors") {
+    if (req.headers.authorization === `Bearer ${PRIVATE_TOKEN}`)
+      return res.writeHead(302, { location: "/files/trained.safetensors" }).end();
+    return json(res, 401, { error: `refused ${req.headers.authorization ?? "no token"}` });
+  }
   if (url.pathname.startsWith("/files/")) {
     return res
       .writeHead(200, { "content-type": "image/png" })
       .end(png(Number.parseInt(url.pathname.slice(7), 10) || 1));
   }
   if (!authed) return json(res, 401, { error: "missing bearer key" });
+  if (req.method === "POST" && url.pathname === "/v1/files/import") {
+    void readBody(req).then((b) => {
+      const body = JSON.parse(b.toString() || "{}");
+      if (body.token !== PRIVATE_TOKEN)
+        return json(res, 400, {
+          error: { message: `token ${body.token} refused for ${req.headers.authorization}` },
+        });
+      json(res, 200, { data: { uri: `mock://f/import-${++uploads}` } });
+    });
+    return;
+  }
   if (req.method === "POST" && url.pathname === "/v1/generate") {
     let body = "";
     req.on("data", (d) => (body += d));
@@ -105,14 +142,17 @@ const server = createServer((req, res) => {
       } catch {
         return json(res, 400, { error: "body is not JSON" });
       }
-      if (typeof parsed?.model !== "string" || typeof parsed?.input?.prompt !== "string")
+      if (
+        typeof parsed?.model !== "string" ||
+        (!promptless.has(parsed.model) && typeof parsed?.input?.prompt !== "string")
+      )
         return json(res, 400, { error: "need model and input.prompt" });
       const bad = (parsed.input.loras ?? []).find(
         (l) => !/^(mock:\/\/f\/\d+|https:\/\/)/.test(String(l?.path)),
       );
       if (bad) return json(res, 400, { error: `lora path not accepted: ${bad.path}` });
       const id = String(next++);
-      jobs.set(id, { polls: 0 });
+      jobs.set(id, { polls: 0, video: videoModels.has(parsed.model) });
       json(res, 200, { id });
     });
     return;
@@ -170,7 +210,7 @@ const server = createServer((req, res) => {
     return json(res, 200, {
       status: "succeeded",
       cost: 0.002,
-      outputs: [`http://127.0.0.1:${port}/files/${poll[1]}.png`],
+      outputs: [`http://127.0.0.1:${port}/files/${poll[1]}.${job.video ? "mp4" : "png"}`],
     });
   }
   json(res, 404, { error: "not found" });

@@ -58,6 +58,22 @@ pub struct Manifest {
     /// Pointers into the provider's poll response (router debug trace) for real progress fields.
     #[serde(default)]
     pub progress: Option<serde_json::Value>,
+    /// How the provider takes reference images when it has a size limit for inline (data URI) files.
+    #[serde(default)]
+    pub references: Option<ReferencePolicy>,
+}
+
+/// provider.yaml `lora.import`: `POST url {url, token?}` with the key; `result` points at the reference.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct LoraImport {
+    pub url: String,
+    pub result: String,
+}
+
+/// provider.yaml `references`: images larger than `max_inline_bytes` go as a downscaled JPEG.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ReferencePolicy {
+    pub max_inline_bytes: u64,
 }
 
 /// provider.yaml `local`: a server the user runs; its URL comes from Settings › Local.
@@ -91,6 +107,9 @@ pub struct LoraPolicy {
     /// `server`: LoRAs are file names on the provider's own server (ComfyUI `models/loras`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub files: Option<String>,
+    /// Server-side import of private links with a one-time token (SpicyAPI `POST /api/v1/files/import`).
+    #[serde(default)]
+    pub import: Option<LoraImport>,
 }
 
 /// provider.yaml `balance`: a free request that returns the account balance in USD.

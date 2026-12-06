@@ -190,6 +190,64 @@
           }
         }
       }
+    },
+    {
+      "id": "mock/upscale-2x",
+      "name": "Mock Upscale 2x",
+      "family": "mock-upscale",
+      "modality": "image",
+      "tasks": ["upscale"],
+      "pricing": [
+        {
+          "variant": "",
+          "unit": "per_image",
+          "price": "0.001"
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["image_url"],
+        "properties": {
+          "image_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Image to upscale."
+          },
+          "scale": {
+            "type": "integer",
+            "enum": [2, 4],
+            "default": 2,
+            "description": "Upscale factor."
+          }
+        }
+      }
+    },
+    {
+      "id": "mock/cutout",
+      "name": "Mock Background Removal",
+      "family": "mock-cutout",
+      "modality": "image",
+      "tasks": ["background-removal"],
+      "pricing": [
+        {
+          "variant": "",
+          "unit": "per_image",
+          "price": "0.001"
+        }
+      ],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["image_url"],
+        "properties": {
+          "image_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Image to cut out."
+          }
+        }
+      }
     }
   ]
 }

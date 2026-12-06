@@ -108,6 +108,9 @@ const TASKS: Record<string, Task> = {
   upscale: "upscale",
   "image-upscale": "upscale",
   "video-upscale": "upscale",
+  "background-removal": "bg_remove",
+  "remove-background": "bg_remove",
+  "image-matting": "bg_remove",
 };
 for (const t of Object.values(TASKS)) TASKS[t] = t;
 

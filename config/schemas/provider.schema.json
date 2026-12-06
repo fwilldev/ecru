@@ -144,6 +144,16 @@
           "type": "integer",
           "minimum": 60
         },
+        "import": {
+          "description": "Server-side import of private or gated links (Hugging Face, Civitai) with a one-time token: `POST url {url, token}` with the key attached; the token is used once and never stored. The answer's `result` pointer is the provider reference of the LoRA.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url", "result"],
+          "properties": {
+            "url": { "type": "string", "pattern": "^https?://" },
+            "result": { "type": "string", "pattern": "^/" }
+          }
+        },
         "files": {
           "description": "`server`: LoRAs are file names on the provider's own server (ComfyUI `models/loras`). Library files are copied into the configured LoRA folder (Settings \u203a Local) or matched by file name against the server's list; provider references are server file names.",
           "enum": ["server"]
@@ -199,6 +209,19 @@
             { "type": "string", "pattern": "^/" },
             { "type": "array", "items": { "type": "string", "pattern": "^/" }, "minItems": 1 }
           ]
+        }
+      }
+    },
+    "references": {
+      "description": "Reference images the provider takes only inline (data URIs: the router's `[upload] type = \"data_uri\"`, or no `[upload]`) with a documented size limit. Larger images are sent as a JPEG of the largest long side (2048, 1536, 1024, 768 or 512 px) that fits; the Composer marks them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_inline_bytes"],
+      "properties": {
+        "max_inline_bytes": {
+          "description": "Largest file the provider accepts inline, in bytes (NanoGPT: 4194304).",
+          "type": "integer",
+          "minimum": 1024
         }
       }
     },

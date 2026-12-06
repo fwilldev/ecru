@@ -17,3 +17,6 @@ dev_only: true
 lora:
   upload: true
   upload_ttl_secs: 120
+  import:
+    url: http://127.0.0.1:8799/v1/files/import
+    result: /data/uri

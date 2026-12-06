@@ -147,6 +147,26 @@ const MIGRATIONS: &[&str] = &[
         created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
         updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );",
+    // Phase 9: chains (steps as JSON) and their runs (a snapshot of the steps plus per-step state), run
+    // step by step by the core so a run can be cancelled and resumed (chains.rs).
+    "CREATE TABLE chains (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        steps TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE TABLE chain_runs (
+        id TEXT PRIMARY KEY,
+        chain_id TEXT,
+        name TEXT NOT NULL,
+        project TEXT,
+        state TEXT NOT NULL,
+        steps TEXT NOT NULL,
+        states TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
@@ -261,6 +281,25 @@ pub fn set_project_budget(conn: &Connection, name: &str, usd: Option<f64>) -> ru
         "UPDATE projects SET budget_usd = ?2, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE name = ?1",
         (name, usd),
     )?;
+    Ok(())
+}
+
+/// Moves a project record (budget) to a new name; a missing record is no error.
+pub fn rename_project(conn: &Connection, from: &str, to: &str) -> rusqlite::Result<()> {
+    if from.eq_ignore_ascii_case(to) {
+        conn.execute("UPDATE projects SET name = ?2 WHERE name = ?1", (from, to))?;
+        return Ok(());
+    }
+    conn.execute(
+        "UPDATE OR IGNORE projects SET name = ?2, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE name = ?1",
+        (from, to),
+    )?;
+    conn.execute("DELETE FROM projects WHERE name = ?1", [from])?;
+    Ok(())
+}
+
+pub fn delete_project(conn: &Connection, name: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM projects WHERE name = ?1", [name])?;
     Ok(())
 }
 
