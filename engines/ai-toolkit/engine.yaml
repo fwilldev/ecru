@@ -1,9 +1,6 @@
 # yaml-language-server: $schema=../../config/schemas/engine.schema.json
-# ostris/ai-toolkit (MIT) as a training engine. Architectures are ai-toolkit's own `model.arch`
-# values (main @ e811eda, 2026-12-01: extensions_built_in/diffusion_models/, ui.tsx defaults,
-# config/examples); `set` is merged into config.yaml (objects by key, lists of objects by index).
-# VRAM: ai-toolkit states none except example config names (`*_24gb`, HiDream "~35.2GB"); the
-# figures here follow those names, the rest is marked as estimate. Facts: docs/training.md.
+# ostris/ai-toolkit @ e811eda; keys are its own `model.arch` values, `set` is merged into config.yaml.
+# VRAM follows ai-toolkit's example config names where they exist; others are marked as estimates.
 id: ai-toolkit
 name: ai-toolkit
 docs: https://github.com/ostris/ai-toolkit

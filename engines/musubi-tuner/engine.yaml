@@ -1,8 +1,5 @@
 # yaml-language-server: $schema=../../config/schemas/engine.schema.json
-# kohya-ss/musubi-tuner (Apache-2.0) as a training engine, pinned to f8a1b03 (2026-09-27). Each
-# architecture is musubi's own script set (docs/<arch>.md): cache latents, cache text-encoder
-# outputs, train; models are single files (fetched before the run, `sources: [file]`). Pods only:
-# a run is several commands (musubi.sh). Facts and figures: docs/training.md.
+# kohya-ss/musubi-tuner pinned to f8a1b03; pods only, because a run is several commands (musubi.sh).
 id: musubi-tuner
 name: musubi-tuner
 docs: https://github.com/kohya-ss/musubi-tuner

@@ -1,9 +1,5 @@
-# Ecru's architecture vocabulary for LoRA training: the base family a trained LoRA gets (matched
-# against the catalogs and ComfyUI templates) and the signals that detect a base model. Key rules
-# follow ComfyUI's detect_unet_config (comfy/model_detection.py @ 738cdaa) on the key set with the
-# usual prefixes removed; `classes` are diffusers pipeline/transformer classes (model_index.json or
-# the Hub tag `diffusers:<Class>`); `names` match repo ids, file names and `base_model` entries
-# (lowercase, separators removed). Extend in <app data>/engines/architectures.yaml.
+# Architecture vocabulary: base family of trained LoRAs and detection signals. Key rules follow
+# ComfyUI's detect_unet_config (@ 738cdaa); names are matched lowercase without separators.
 architectures:
   flux.1:
     name: FLUX.1
