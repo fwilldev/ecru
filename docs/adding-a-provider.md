@@ -297,7 +297,11 @@ A trainer with `pod` runs on a GPU rented through the package's top-level `pod_a
 
 ```yaml
 pod_api:
-  create: { url: https://api.acme-gpu.example/v2/pods, id: /id } # POST, body built by Ecru
+  create: {
+      url: https://api.acme-gpu.example/v2/pods,
+      id: /id,
+      capacity_error: no instances available,
+    } # POST; on the capacity text Ecru tries the next fallback GPU
   get:
     {
       url: "https://api.acme-gpu.example/v2/pods/{{pod_id}}",
@@ -314,7 +318,10 @@ pod_api:
       id: /id,
       secure: /price/secure,
       community: /price/community,
-    } # optional
+      secure_ok: /secure,
+      community_ok: /community,
+      availability: /availability,
+    } # optional; *_ok: offered on that cloud, availability NONE (greyed) / LOW / MEDIUM / HIGH
   agent_url: "https://{{pod_id}}-8000.proxy.acme-gpu.example"
   agent_port: 8000
   name_prefix: ecru-train- # cleanup only touches pods with this prefix

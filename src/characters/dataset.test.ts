@@ -11,6 +11,7 @@ import {
   defaultCap,
   defaultTrigger,
   podEstimate,
+  sortOffers,
   stepsFor,
   trainingEstimate,
   withTrigger,
@@ -145,6 +146,7 @@ describe("rented-GPU estimates (same numbers as src-tauri trainer_pod.rs)", () =
     usdPerHr: { COMMUNITY: community },
     speed,
     live: false,
+    availability: null,
   });
   it("scale steps by GPU speed, add the overhead, price per hour", () => {
     expect(podEstimate(spec, gpu(1, 0.34), "COMMUNITY", 2000)).toEqual({ secs: 2300, usd: 0.2172 });
@@ -154,6 +156,24 @@ describe("rented-GPU estimates (same numbers as src-tauri trainer_pod.rs)", () =
     });
     expect(podEstimate(spec, gpu(1, 0.34), "SECURE", 2000)).toBeNull();
     expect(trainingEstimate(spec)).toBeNull();
+  });
+  it("GPU list: sold out last, then cheapest in the chosen cloud, unpriced after priced", () => {
+    const g = (id: string, c: number | undefined, availability: "NONE" | "LOW" | null) => ({
+      ...gpu(1, 0),
+      id,
+      usdPerHr: c === undefined ? {} : { COMMUNITY: c },
+      availability,
+    });
+    const order = sortOffers(
+      [
+        g("gone", 0.1, "NONE"),
+        g("dear", 0.9, "LOW"),
+        g("none", undefined, null),
+        g("cheap", 0.2, null),
+      ],
+      "COMMUNITY",
+    ).map((x) => x.id);
+    expect(order).toEqual(["cheap", "dear", "none", "gone"]);
   });
   it("default cost limit: twice the estimate or estimate + 1, in 0.50 steps", () => {
     expect(defaultCap(0.2172)).toBe(1.5);

@@ -120,6 +120,16 @@ export function podEstimate(
   return { secs: Math.round(secs), usd: Math.round((secs / 3600) * perHr * 10_000) / 10_000 };
 }
 
+/**
+ * The wizard's GPU order for a cloud: sold-out GPUs last, then by hourly price there (no price
+ * after priced ones). Sold-out ones stay listed (greyed) so the list does not jump around.
+ */
+export function sortOffers(gpus: GpuOffer[], cloud: "SECURE" | "COMMUNITY"): GpuOffer[] {
+  const out = (g: GpuOffer) => (g.availability === "NONE" ? 1 : 0);
+  const price = (g: GpuOffer) => g.usdPerHr[cloud] ?? Infinity;
+  return [...gpus].sort((a, b) => out(a) - out(b) || price(a) - price(b) || 0);
+}
+
 /** Default cost limit of a rented-GPU run: twice the estimate, at least estimate + 1 USD, in 0.50 steps. */
 export const defaultCap = (usd: number) => Math.ceil(Math.max(usd * 2, usd + 1) * 2) / 2;
 

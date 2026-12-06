@@ -37,6 +37,11 @@
             },
             "id": {
               "$ref": "#/$defs/pointer"
+            },
+            "capacity_error": {
+              "description": "Text in a failed create's answer that means 'no capacity for this GPU and cloud': Ecru then tries the run's next fallback GPU.",
+              "type": "string",
+              "minLength": 1
             }
           }
         },
@@ -102,7 +107,7 @@
           }
         },
         "gpus_live": {
-          "description": "Optional live price list (GET with the key); replaces the static prices per GPU id.",
+          "description": "Optional live price list (GET with the key); replaces the static prices per GPU id. `items` falls back to a top-level array.",
           "type": "object",
           "additionalProperties": false,
           "required": ["url", "items", "id", "secure", "community"],
@@ -120,6 +125,18 @@
               "$ref": "#/$defs/pointer"
             },
             "community": {
+              "$ref": "#/$defs/pointer"
+            },
+            "secure_ok": {
+              "description": "Boolean: the GPU is offered on the secure cloud (false drops its secure price).",
+              "$ref": "#/$defs/pointer"
+            },
+            "community_ok": {
+              "description": "Boolean: the GPU is offered on the community cloud.",
+              "$ref": "#/$defs/pointer"
+            },
+            "availability": {
+              "description": "Stock right now: NONE, LOW, MEDIUM or HIGH (NONE is not offered in the wizard).",
               "$ref": "#/$defs/pointer"
             }
           }

@@ -1,0 +1,303 @@
+{
+  "gpus": [
+    {
+      "availability": "MEDIUM",
+      "community": false,
+      "cudaVersions": [
+        {
+          "available": true,
+          "version": "13.2"
+        }
+      ],
+      "id": "NVIDIA A40",
+      "manufacturer": "NVIDIA",
+      "maxCount": {
+        "community": 1,
+        "secure": 10
+      },
+      "memory": 48,
+      "minRam": 50,
+      "minVcpuCount": 9,
+      "name": "A40",
+      "pool": "AMPERE_48",
+      "price": {
+        "community": 0.35,
+        "secure": 0.59,
+        "serverless": 1.22
+      },
+      "secure": true
+    },
+    {
+      "availability": "NONE",
+      "community": true,
+      "cudaVersions": [
+        {
+          "available": false,
+          "version": "12.4"
+        },
+        {
+          "available": false,
+          "version": "12.5"
+        },
+        {
+          "available": false,
+          "version": "12.7"
+        },
+        {
+          "available": false,
+          "version": "12.8"
+        },
+        {
+          "available": false,
+          "version": "12.9"
+        },
+        {
+          "available": false,
+          "version": "13.0"
+        },
+        {
+          "available": false,
+          "version": "13.2"
+        }
+      ],
+      "id": "NVIDIA GeForce RTX 3090",
+      "manufacturer": "NVIDIA",
+      "maxCount": {
+        "community": 8,
+        "secure": 8
+      },
+      "memory": 24,
+      "name": "RTX 3090",
+      "pool": "AMPERE_24",
+      "price": {
+        "community": 0.22,
+        "secure": 0.5,
+        "serverless": 0.75
+      },
+      "secure": true
+    },
+    {
+      "availability": "LOW",
+      "community": true,
+      "cudaVersions": [
+        {
+          "available": false,
+          "version": "12.2"
+        },
+        {
+          "available": false,
+          "version": "12.4"
+        },
+        {
+          "available": false,
+          "version": "12.6"
+        },
+        {
+          "available": false,
+          "version": "12.8"
+        },
+        {
+          "available": false,
+          "version": "12.9"
+        },
+        {
+          "available": false,
+          "version": "13.0"
+        },
+        {
+          "available": true,
+          "version": "13.2"
+        },
+        {
+          "available": true,
+          "version": "13.4"
+        },
+        {
+          "available": false,
+          "version": "13.5"
+        }
+      ],
+      "id": "NVIDIA GeForce RTX 4090",
+      "manufacturer": "NVIDIA",
+      "maxCount": {
+        "community": 10,
+        "secure": 8
+      },
+      "memory": 24,
+      "minRam": 41,
+      "minVcpuCount": 8,
+      "name": "RTX 4090",
+      "pool": "ADA_24",
+      "price": {
+        "community": 0.34,
+        "secure": 0.89,
+        "serverless": 1.34
+      },
+      "secure": true
+    },
+    {
+      "availability": "LOW",
+      "community": true,
+      "cudaVersions": [
+        {
+          "available": false,
+          "version": "12.8"
+        },
+        {
+          "available": false,
+          "version": "12.9"
+        },
+        {
+          "available": false,
+          "version": "13.0"
+        },
+        {
+          "available": false,
+          "version": "13.1"
+        },
+        {
+          "available": true,
+          "version": "13.2"
+        },
+        {
+          "available": false,
+          "version": "13.4"
+        },
+        {
+          "available": false,
+          "version": "13.5"
+        }
+      ],
+      "id": "NVIDIA GeForce RTX 5090",
+      "manufacturer": "NVIDIA",
+      "maxCount": {
+        "community": 8,
+        "secure": 8
+      },
+      "memory": 32,
+      "minRam": 31,
+      "minVcpuCount": 15,
+      "name": "RTX 5090",
+      "pool": "ADA_32_PRO",
+      "price": {
+        "community": 0.69,
+        "secure": 1.39,
+        "serverless": 1.89
+      },
+      "secure": true
+    },
+    {
+      "availability": "LOW",
+      "community": true,
+      "cudaVersions": [
+        {
+          "available": false,
+          "version": "12.4"
+        },
+        {
+          "available": false,
+          "version": "13.0"
+        },
+        {
+          "available": true,
+          "version": "13.2"
+        }
+      ],
+      "id": "NVIDIA L40S",
+      "manufacturer": "NVIDIA",
+      "maxCount": {
+        "community": 8,
+        "secure": 8
+      },
+      "memory": 48,
+      "minRam": 125,
+      "minVcpuCount": 16,
+      "name": "L40S",
+      "pool": "ADA_48_PRO",
+      "price": {
+        "community": 0.79,
+        "secure": 1.09,
+        "serverless": 1.89
+      },
+      "secure": true
+    },
+    {
+      "availability": "LOW",
+      "community": true,
+      "cudaVersions": [
+        {
+          "available": true,
+          "version": "12.4"
+        },
+        {
+          "available": false,
+          "version": "12.8"
+        },
+        {
+          "available": false,
+          "version": "13.0"
+        },
+        {
+          "available": false,
+          "version": "13.1"
+        },
+        {
+          "available": true,
+          "version": "13.2"
+        }
+      ],
+      "id": "NVIDIA RTX A5000",
+      "manufacturer": "NVIDIA",
+      "maxCount": {
+        "community": 10,
+        "secure": 10
+      },
+      "memory": 24,
+      "minRam": 25,
+      "minVcpuCount": 3,
+      "name": "RTX A5000",
+      "pool": "AMPERE_24",
+      "price": {
+        "community": 0.16,
+        "secure": 0.27,
+        "serverless": 0.75
+      },
+      "secure": true
+    },
+    {
+      "availability": "LOW",
+      "community": true,
+      "cudaVersions": [
+        {
+          "available": false,
+          "version": "12.8"
+        },
+        {
+          "available": false,
+          "version": "13.0"
+        },
+        {
+          "available": true,
+          "version": "13.2"
+        }
+      ],
+      "id": "NVIDIA RTX A6000",
+      "manufacturer": "NVIDIA",
+      "maxCount": {
+        "community": 3,
+        "secure": 10
+      },
+      "memory": 48,
+      "minRam": 50,
+      "minVcpuCount": 9,
+      "name": "RTX A6000",
+      "pool": "AMPERE_48",
+      "price": {
+        "community": 0.33,
+        "secure": 0.69,
+        "serverless": 1.22
+      },
+      "secure": true
+    }
+  ]
+}

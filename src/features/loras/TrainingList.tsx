@@ -49,6 +49,7 @@ export function TrainingList({
                   price: x.estimateUsd !== null ? formatUsd(x.estimateUsd) : "—",
                 })}
               </p>
+              <PodFallback x={x} />
               {isRunning(x) && <TrainingProgress x={x} />}
               {x.error && <p className="t-meta err-text">{x.error}</p>}
             </div>
@@ -68,6 +69,24 @@ export function TrainingList({
         ))}
       </ul>
     </div>
+  );
+}
+
+/** The GPU the run fell back to when its choice had no free machine. */
+function PodFallback({ x }: { x: Training }) {
+  const { t } = useTranslation();
+  const f = x.request.podFallback as
+    { from: string; to: string; cloud: "SECURE" | "COMMUNITY"; usdPerHr: number } | undefined;
+  if (!f) return null;
+  return (
+    <p className="t-mono t-meta fg-2">
+      {t("training.podFallback", {
+        from: f.from,
+        to: f.to,
+        cloud: t(`loraWizard.cloud.${f.cloud}`),
+        price: formatUsd(f.usdPerHr),
+      })}
+    </p>
   );
 }
 

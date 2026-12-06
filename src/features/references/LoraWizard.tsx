@@ -38,6 +38,7 @@ import {
   defaultCap,
   defaultTrigger,
   podEstimate,
+  sortOffers,
   stepsFor,
   trainingEstimate,
   withTrigger,
@@ -710,8 +711,13 @@ function PodSetup({
     podOffers(trainer.provider, trainer.spec.id).then(
       (o) => {
         setOffers(o);
-        setCloud(o.clouds[0] ?? "SECURE");
-        setGpu(o.gpus.find((g) => g.id === o.defaultGpu)?.id ?? o.gpus[0]?.id ?? "");
+        const c = o.clouds[0] ?? "SECURE";
+        setCloud(c);
+        // A sold-out default would only hit the capacity error: take the cheapest free one instead.
+        const free = sortOffers(o.gpus, c).filter(
+          (g) => g.availability !== "NONE" && g.usdPerHr[c] !== undefined,
+        );
+        setGpu((free.find((g) => g.id === o.defaultGpu) ?? free[0] ?? o.gpus[0])?.id ?? "");
       },
       (e: unknown) => setError(String(e)),
     );
@@ -735,12 +741,14 @@ function PodSetup({
         aria-label={t("loraWizard.podGpu")}
         value={gpu}
         onValueChange={setGpu}
-        options={offers.gpus.map((g) => ({
+        options={sortOffers(offers.gpus, cloud).map((g) => ({
           value: g.id,
-          label: t("loraWizard.podGpuOption", {
+          disabled: g.availability === "NONE",
+          label: t(g.availability ? "loraWizard.podGpuOptionStock" : "loraWizard.podGpuOption", {
             name: g.name,
             vram: g.vramGb,
             price: g.usdPerHr[cloud] === undefined ? "—" : formatUsd(g.usdPerHr[cloud] ?? 0),
+            stock: g.availability ? t(`loraWizard.podStock.${g.availability}`) : "",
           }),
         }))}
       />
@@ -779,6 +787,7 @@ function PodSetup({
             })
           : t("loraWizard.podNoPrice")}
       </p>
+      <p className="t-meta fg-3 wizard-wide">{t("loraWizard.podFallbackHint")}</p>
     </div>
   );
 }

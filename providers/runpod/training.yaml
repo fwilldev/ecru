@@ -9,7 +9,11 @@
 # Prices: list prices from https://www.runpod.io/pricing (2026-12-06); with a key Ecru reads the live
 # ones from /v2/catalog/gpus. Speeds and seconds per step are rough estimates (docs/providers/runpod.md).
 pod_api:
-  create: { url: https://api.runpod.io/v2/pods, id: /id }
+  create:
+    url: https://api.runpod.io/v2/pods
+    id: /id
+    # HTTP 400 when the GPU type has no free machine in that cloud: Ecru tries the next fallback.
+    capacity_error: no longer any instances available
   get:
     url: "https://api.runpod.io/v2/pods/{{pod_id}}"
     status: /status
@@ -20,11 +24,16 @@ pod_api:
   list:
     { url: https://api.runpod.io/v2/pods, items: /pods, id: /id, name: /name, cost_per_hr: /cost }
   gpus_live:
-    url: https://api.runpod.io/v2/catalog/gpus?product=POD
+    # `product` is only valid together with include=AVAILABILITY (else HTTP 400).
+    url: https://api.runpod.io/v2/catalog/gpus?include=AVAILABILITY&product=POD
     items: /gpus
     id: /id
     secure: /price/secure
     community: /price/community
+    # Per cloud the price is set even where the GPU is not offered (A40 community): the flags decide.
+    secure_ok: /secure
+    community_ok: /community
+    availability: /availability
   agent_url: "https://{{pod_id}}-8000.proxy.runpod.net"
   agent_port: 8000
   name_prefix: ecru-train-

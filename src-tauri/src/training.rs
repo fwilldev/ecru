@@ -544,6 +544,7 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
             "usdPerHr": per_hr,
             "maxUsd": choice.max_usd,
             "estimateSecs": secs,
+            "podFallbacks": crate::trainer_pod::fallbacks(&gpus, &spec, &choice, steps.unwrap_or(1)),
         });
         usd
     } else {

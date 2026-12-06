@@ -2618,7 +2618,12 @@ async fn mock_runpod_state() -> Value {
 async fn runpod_training_runs_against_the_mock() {
     use crate::training::{self, DatasetItem, State};
     let _guard = MOCK_PORT.lock().await;
-    let _mock = start_mock_runpod(&["--orphan"]).await;
+    let _mock = start_mock_runpod(&[
+        "--orphan",
+        "--full",
+        "NVIDIA RTX A5000|COMMUNITY,NVIDIA RTX A5000|SECURE",
+    ])
+    .await;
     let tmp = tempfile::tempdir().unwrap();
     let pkg = runpod_package();
     let spec = pod_trainer(&pkg, "ai-toolkit:sdxl");
@@ -2712,6 +2717,12 @@ async fn runpod_training_runs_against_the_mock() {
         .find(|g| g.id == "NVIDIA GeForce RTX 4090")
         .unwrap();
     assert!(g.live && g.usd_per_hr["COMMUNITY"] == 0.34);
+    assert_eq!(g.availability.as_deref(), Some("LOW"));
+    let a40 = offers.iter().find(|g| g.id == "NVIDIA A40").unwrap();
+    assert!(
+        !a40.usd_per_hr.contains_key("COMMUNITY"),
+        "not offered there"
+    );
 
     // 1. Success (the slow mock trainer takes a few seconds, so its steps show up).
     let ok = row("slow", 0.34, 1.5);
@@ -2814,6 +2825,92 @@ async fn runpod_training_runs_against_the_mock() {
         .unwrap_err();
     assert!(e.contains("cost limit"), "{e}");
     assert_eq!(get(&dear).request["podTerminated"], true);
+
+    // 4b. No capacity for the chosen GPU: the next fallback is used and shown on the row.
+    let with_choice = |id: &str, gpu: &str, cloud: &str, max_usd: f64| {
+        let choice = crate::trainer_pod::PodChoice {
+            gpu: gpu.into(),
+            cloud: cloud.into(),
+            max_usd,
+        };
+        let mut t = get(id);
+        t.request["pod"] = serde_json::to_value(&choice).unwrap();
+        t.request["gpuName"] = serde_json::json!("RTX A5000");
+        t.request["podFallbacks"] =
+            serde_json::to_value(crate::trainer_pod::fallbacks(&offers, &spec, &choice, 500))
+                .unwrap();
+        crate::db::save_training(&db.lock().unwrap(), &t).unwrap();
+        t.request["podFallbacks"].clone()
+    };
+    let fb = row("mara_tw", 0.17, 1.5);
+    let list = with_choice(&fb, "NVIDIA RTX A5000", "COMMUNITY", 1.5);
+    let list = list.as_array().unwrap().clone();
+    assert!(
+        list.iter().all(|o| o["gpu"] != "NVIDIA GeForce RTX 3090"),
+        "out of stock: {list:?}"
+    );
+    assert!(
+        list.windows(2)
+            .all(|w| w[0]["usd"].as_f64() <= w[1]["usd"].as_f64()),
+        "cheapest first"
+    );
+    crate::trainer_pod::run(&cx, &pkg, &spec, RUNPOD_KEY, &fb, Some(items()), &secrets)
+        .await
+        .unwrap();
+    let done = get(&fb);
+    assert_eq!(done.state, "succeeded", "{done:?}");
+    let at = list
+        .iter()
+        .position(|o| o["gpu"] != "NVIDIA RTX A5000")
+        .unwrap();
+    let to = &list[at];
+    assert_eq!(done.request["podFallback"]["from"], "RTX A5000");
+    assert_eq!(done.request["podFallback"]["to"], to["gpuName"]);
+    assert_eq!(done.request["usdPerHr"], to["usdPerHr"]);
+    assert_eq!(done.request["pod"]["gpu"], to["gpu"]);
+    let st = mock_runpod_state().await;
+    let mut refused = vec![serde_json::json!({ "gpu": "NVIDIA RTX A5000", "cloud": "COMMUNITY" })];
+    refused.extend(
+        list[..at]
+            .iter()
+            .map(|o| serde_json::json!({ "gpu": o["gpu"], "cloud": o["cloud"] })),
+    );
+    assert_eq!(st["refused"], Value::Array(refused));
+    assert_eq!(
+        st["created"].as_array().unwrap().last().unwrap()["gpu"],
+        to["gpu"]
+    );
+
+    // 4c. Every free fallback is above the cost limit: no pod, the cheapest one is named.
+    let tight = row("mara_tw", 0.17, 0.05);
+    with_choice(&tight, "NVIDIA RTX A5000", "COMMUNITY", 0.05);
+    let created = st["created"].as_array().unwrap().len();
+    let e = crate::trainer_pod::run(
+        &cx,
+        &pkg,
+        &spec,
+        RUNPOD_KEY,
+        &tight,
+        Some(items()),
+        &secrets,
+    )
+    .await
+    .unwrap_err();
+    assert!(e.contains("raise the limit"), "{e}");
+    let st = mock_runpod_state().await;
+    assert_eq!(st["created"].as_array().unwrap().len(), created);
+
+    // 4d. Any other create error is not retried on another GPU.
+    let odd = row("mara_tw", 0.17, 1.5);
+    with_choice(&odd, "NVIDIA Nope", "COMMUNITY", 1.5);
+    let refused = st["refused"].as_array().unwrap().len();
+    let e = crate::trainer_pod::run(&cx, &pkg, &spec, RUNPOD_KEY, &odd, Some(items()), &secrets)
+        .await
+        .unwrap_err();
+    assert!(e.contains("unknown GPU"), "{e}");
+    let st = mock_runpod_state().await;
+    assert_eq!(st["created"].as_array().unwrap().len(), created);
+    assert_eq!(st["refused"].as_array().unwrap().len(), refused);
 
     // 5. "Ecru crashes" mid-training (the future is dropped, the pod keeps running), then resumes.
     let crash = row("slow", 0.34, 1.5);
@@ -3034,8 +3131,8 @@ async fn runpod_training_runs_against_the_mock() {
     );
 }
 
-/// Paid, needs `~/.ecru-secrets/runpod.key`: a real SDXL LoRA on the cheapest 24 GB GPU, deleted
-/// afterwards. Expected about 0.15–0.25 USD and 40–60 min (docs/providers/runpod.md).
+/// Paid, needs `~/.ecru-secrets/runpod.key`: a real SDXL LoRA on the cheapest 24 GB GPU (secure, with
+/// the live fallbacks), deleted afterwards. First run (2026-12-06): A40 secure, 18.5 min, 0.1822 USD.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "paid: rents a RunPod GPU (needs ~/.ecru-secrets/runpod.key)"]
 async fn real_runpod_sdxl_training() {
@@ -3083,6 +3180,30 @@ async fn real_runpod_sdxl_training() {
     let images =
         crate::trainer_local::converted(images, &["png".into(), "jpg".into()], ffmpeg.as_deref())
             .unwrap();
+    // Free catalog GET: live prices, stock and the fallbacks a capacity error moves on to.
+    let api = pkg.training.as_ref().unwrap()["pod_api"].clone();
+    let (_, text) = catalog::fetch(
+        &no_redirect,
+        &pkg,
+        Some(&key),
+        "GET",
+        api["gpus_live"]["url"].as_str().unwrap(),
+        None,
+    )
+    .await
+    .unwrap();
+    let live: Value = serde_json::from_str(&text).unwrap();
+    let offers = crate::trainer_pod::offers(&api, &spec, Some(&live));
+    let choice = crate::trainer_pod::PodChoice {
+        gpu: "NVIDIA RTX A5000".into(),
+        cloud: "SECURE".into(),
+        max_usd: 1.0,
+    };
+    let per_hr = offers
+        .iter()
+        .find(|g| g.id == choice.gpu)
+        .and_then(|g| g.usd_per_hr.get("SECURE").copied())
+        .unwrap_or(0.27);
     let id = uuid::Uuid::new_v4().to_string();
     let t = crate::db::Training {
         id: id.clone(),
@@ -3095,9 +3216,11 @@ async fn real_runpod_sdxl_training() {
         state: State::Uploading.as_str().into(),
         request: serde_json::json!({
             "steps": 1000,
-            "pod": { "gpu": "NVIDIA RTX A5000", "cloud": "COMMUNITY", "maxUsd": 1.0 },
-            "usdPerHr": 0.16,
+            "pod": choice,
+            "gpuName": "RTX A5000",
+            "usdPerHr": per_hr,
             "maxUsd": 1.0,
+            "podFallbacks": crate::trainer_pod::fallbacks(&offers, &spec, &choice, 1000),
             "baseModel": starter("sdxl-base")
         }),
         estimate_usd: None,

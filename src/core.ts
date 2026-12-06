@@ -608,6 +608,8 @@ export interface GpuOffer {
   usdPerHr: Partial<Record<"SECURE" | "COMMUNITY", number>>;
   speed: number;
   live: boolean;
+  /** Stock right now from the live list (per GPU, not per cloud); null without it. */
+  availability: "NONE" | "LOW" | "MEDIUM" | "HIGH" | null;
 }
 
 export interface PodOffers {

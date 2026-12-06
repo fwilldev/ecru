@@ -2,6 +2,7 @@
 // Mock RunPod (REST v2 shapes) for tests and the smoke: created pods run the real agent.py from their
 // env with scripts/mock-ai-toolkit as trainer; /proxy/<pod>/… stands in for the pod's proxy URL.
 // Usage: node scripts/mock-runpod.mjs [--port 8785] [--key K] [--boot-ms 600] [--orphan]
+//          [--full "NVIDIA RTX A5000|COMMUNITY,…"]  (creates there answer RunPod's capacity 400)
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
@@ -23,23 +24,33 @@ const POD_DATA = "/workspace/ecru";
 
 /** id → { pod, agentPort, child, dir, scoped } */
 const pods = new Map();
-const state = { created: [], deleted: [] };
+const state = { created: [], deleted: [], refused: [] };
 let n = 0;
 
+// Real catalog shape (include=AVAILABILITY&product=POD, 2026-12-06): per-cloud flags decide, the
+// price of a cloud the GPU is not offered on is still set (A40 community).
 const GPUS = [
-  ["NVIDIA RTX A5000", "RTX A5000", 24, 0.29, 0.17],
-  ["NVIDIA GeForce RTX 3090", "RTX 3090", 24, 0.46, 0.22],
-  ["NVIDIA GeForce RTX 4090", "RTX 4090", 24, 0.69, 0.34],
-  ["NVIDIA RTX A6000", "RTX A6000", 48, 0.49, 0.33],
-  ["NVIDIA L40S", "L40S", 48, 0.86, 0.79],
-].map(([id, name, memory, secure, community]) => ({
+  ["NVIDIA RTX A5000", "RTX A5000", 24, 0.29, 0.17, true, "LOW"],
+  ["NVIDIA GeForce RTX 3090", "RTX 3090", 24, 0.46, 0.22, true, "NONE"],
+  ["NVIDIA GeForce RTX 4090", "RTX 4090", 24, 0.69, 0.34, true, "LOW"],
+  ["NVIDIA RTX A6000", "RTX A6000", 48, 0.49, 0.33, true, "LOW"],
+  ["NVIDIA A40", "A40", 48, 0.59, 0.35, false, "MEDIUM"],
+  ["NVIDIA L40S", "L40S", 48, 0.86, 0.79, true, "LOW"],
+].map(([id, name, memory, secure, community, onCommunity, availability]) => ({
   id,
   name,
+  manufacturer: "NVIDIA",
   memory,
   secure: true,
-  community: true,
-  price: { secure, community, serverless: null },
+  community: onCommunity,
+  price: { secure, community, serverless: 1.22 },
+  maxCount: { secure: 8, community: onCommunity ? 4 : 0 },
+  availability,
+  cudaVersions: [{ version: "12.8", available: availability !== "NONE" }],
 }));
+const full = new Set((arg("--full") ?? "").split(",").filter(Boolean));
+const CAPACITY =
+  "There are no longer any instances available with the requested specifications. Please refresh and try again.";
 
 if (process.argv.includes("--orphan"))
   pods.set("orphan1", {
@@ -166,7 +177,15 @@ const server = createServer(async (req, res) => {
   }
   if (auth !== `Bearer ${key}`)
     return json(res, 401, { detail: "missing bearer token", status: 401, title: "Unauthorized" });
-  if (p === "/v2/catalog/gpus" && req.method === "GET") return json(res, 200, { gpus: GPUS });
+  if (p === "/v2/catalog/gpus" && req.method === "GET") {
+    if (url.searchParams.has("product") && url.searchParams.get("include") !== "AVAILABILITY")
+      return json(res, 400, {
+        detail: "product filters are valid only with include=AVAILABILITY",
+        status: 400,
+        title: "Bad Request",
+      });
+    return json(res, 200, { gpus: GPUS });
+  }
   if (p === "/v2/pods" && req.method === "GET")
     return json(res, 200, { pods: [...pods.values()].map((e) => e.pod) });
   if (p === "/v2/pods" && req.method === "POST") {
@@ -175,6 +194,11 @@ const server = createServer(async (req, res) => {
       return json(res, 400, { detail: "name, image and gpu.id are required" });
     const gpu = GPUS.find((g) => g.id === body.gpu.id);
     if (!gpu) return json(res, 400, { detail: `unknown GPU ${body.gpu.id}` });
+    const cloud = body.cloud ?? "SECURE";
+    if (full.has(`${gpu.id}|${cloud}`) || (cloud === "COMMUNITY" && !gpu.community)) {
+      state.refused.push({ gpu: gpu.id, cloud });
+      return json(res, 400, { detail: CAPACITY, status: 400, title: "Bad Request" });
+    }
     const id = `mockpod${++n}${Math.random().toString(36).slice(2, 6)}`;
     const cost = body.cloud === "COMMUNITY" ? gpu.price.community : gpu.price.secure;
     const pod = {

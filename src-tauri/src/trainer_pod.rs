@@ -58,6 +58,60 @@ pub struct GpuOffer {
     pub speed: f64,
     /// Prices from the provider's live list (else the package's list prices).
     pub live: bool,
+    /// Stock right now (NONE, LOW, MEDIUM, HIGH) when the live list says; per GPU, not per cloud.
+    pub availability: Option<String>,
+}
+
+/// One GPU and cloud a run may fall back to when its choice has no capacity.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PodOption {
+    pub gpu: String,
+    pub gpu_name: String,
+    pub cloud: String,
+    pub usd_per_hr: f64,
+    pub estimate_secs: u64,
+    pub usd: f64,
+}
+
+/// Fallbacks for a capacity error, cheapest estimate first (ties: secure first): every other GPU of
+/// the offers (all fit the trainer's memory) that is not out of stock. A secure choice stays secure
+/// (the dataset holds a person's pictures); a community choice may also go secure. Options above the
+/// cost limit are kept so the run can name the cheapest one when it gives up.
+pub fn fallbacks(
+    gpus: &[GpuOffer],
+    spec: &Value,
+    choice: &PodChoice,
+    steps: u64,
+) -> Vec<PodOption> {
+    let clouds: &[&str] = if choice.cloud == "SECURE" {
+        &["SECURE"]
+    } else {
+        &["COMMUNITY", "SECURE"]
+    };
+    let mut out: Vec<PodOption> = gpus
+        .iter()
+        .filter(|g| g.availability.as_deref() != Some("NONE"))
+        .flat_map(|g| clouds.iter().map(move |c| (g, *c)))
+        .filter(|(g, c)| !(g.id == choice.gpu && *c == choice.cloud))
+        .filter_map(|(g, c)| {
+            let (estimate_secs, usd) = estimate(spec, g, c, steps)?;
+            Some(PodOption {
+                gpu: g.id.clone(),
+                gpu_name: g.name.clone(),
+                cloud: c.to_owned(),
+                usd_per_hr: g.usd_per_hr[c],
+                estimate_secs,
+                usd,
+            })
+        })
+        .collect();
+    out.sort_by(|a, b| {
+        a.usd
+            .total_cmp(&b.usd)
+            .then((a.cloud != "SECURE").cmp(&(b.cloud != "SECURE")))
+    });
+    out
 }
 
 /// GPUs with enough memory for the trainer; `live` (the provider's price list) replaces list prices.
@@ -65,9 +119,11 @@ pub fn offers(api: &Value, spec: &Value, live: Option<&Value>) -> Vec<GpuOffer> 
     let min = spec["pod"]["min_vram_gb"].as_u64().unwrap_or(0);
     let gl = &api["gpus_live"];
     let live_items: Vec<&Value> = live
-        .and_then(|v| match gl["items"].as_str() {
-            Some(p) => v.pointer(p),
-            None => Some(v),
+        .and_then(|v| {
+            gl["items"]
+                .as_str()
+                .and_then(|p| v.pointer(p))
+                .or(v.is_array().then_some(v))
         })
         .and_then(Value::as_array)
         .map(|l| l.iter().collect())
@@ -92,14 +148,13 @@ pub fn offers(api: &Value, spec: &Value, live: Option<&Value>) -> Vec<GpuOffer> 
                     .and_then(Value::as_str)
                     == Some(id.as_str())
             });
+            let at = |x: &Value, key: &str| gl[key].as_str().and_then(|p| x.pointer(p)).cloned();
             if let Some(x) = hit {
                 for (cloud, key) in [("SECURE", "secure"), ("COMMUNITY", "community")] {
-                    match gl[key]
-                        .as_str()
-                        .and_then(|p| x.pointer(p))
-                        .and_then(Value::as_f64)
-                    {
-                        Some(p) if p > 0.0 => {
+                    let offered =
+                        at(x, &format!("{key}_ok")).and_then(|v| v.as_bool()) != Some(false);
+                    match at(x, key).and_then(|v| v.as_f64()) {
+                        Some(p) if p > 0.0 && offered => {
                             usd.insert(cloud.into(), p);
                         }
                         _ => {
@@ -115,6 +170,9 @@ pub fn offers(api: &Value, spec: &Value, live: Option<&Value>) -> Vec<GpuOffer> 
                 usd_per_hr: usd,
                 speed: g["speed"].as_f64().unwrap_or(1.0),
                 live: hit.is_some(),
+                availability: hit
+                    .and_then(|x| at(x, "availability"))
+                    .and_then(|v| v.as_str().map(str::to_owned)),
             }
         })
         .collect()
@@ -434,7 +492,7 @@ async fn drive(
     let row = db::training(&cx.db.lock().unwrap(), id)
         .map_err(|e| e.to_string())?
         .ok_or("training not found")?;
-    let per_hr = row.request["usdPerHr"].as_f64().ok_or("no GPU price")?;
+    let mut per_hr = row.request["usdPerHr"].as_f64().ok_or("no GPU price")?;
     let max_usd = row.request["maxUsd"].as_f64().ok_or("no cost limit")?;
     let mut token = db::settings(&cx.db.lock().unwrap())
         .ok()
@@ -470,36 +528,104 @@ async fn drive(
                 .cloned()
                 .collect();
             let secrets = secrets.as_slice();
-            let env = pod_env(
-                pod_api,
-                spec,
-                &agent,
-                &token,
-                max_seconds(per_hr, max_usd),
-                secrets,
-                &fetch,
-            );
             let prefix = pod_api["name_prefix"].as_str().unwrap_or("ecru-train-");
             let name = format!("{prefix}{}", &id[..id.len().min(8)]);
-            let body = create_body(pod_api, spec, &choice, &name, env);
             let url = pod_api["create"]["url"].as_str().unwrap_or_default();
-            let (status, v) = api(cx, pkg, key, "POST", url, Some(&body)).await?;
-            let pod = v
-                .pointer(pod_api["create"]["id"].as_str().unwrap_or("/id"))
-                .and_then(Value::as_str)
-                .filter(|_| status < 300)
-                .ok_or_else(|| {
-                    format!(
-                        "the pod was not created (HTTP {status}): {}",
-                        v["detail"]
-                            .as_str()
-                            .or(v["error"].as_str())
-                            .or(v["title"].as_str())
-                            .unwrap_or("no reason given")
-                    )
-                })?
-                .to_owned();
-            log::info!("training {id}: pod {pod} created ({})", choice.gpu);
+            let capacity = pod_api["create"]["capacity_error"].as_str();
+            let first = PodOption {
+                gpu: choice.gpu.clone(),
+                gpu_name: row.request["gpuName"]
+                    .as_str()
+                    .unwrap_or(&choice.gpu)
+                    .to_owned(),
+                cloud: choice.cloud.clone(),
+                usd_per_hr: per_hr,
+                estimate_secs: row.request["estimateSecs"].as_u64().unwrap_or(0),
+                usd: 0.0,
+            };
+            let rest: Vec<PodOption> =
+                serde_json::from_value(row.request["podFallbacks"].clone()).unwrap_or_default();
+            let mut over: Option<PodOption> = None;
+            let mut created = None;
+            for opt in std::iter::once(first.clone()).chain(rest) {
+                if cancelled(cx, id) {
+                    return Ok(());
+                }
+                if opt.usd > max_usd + 1e-9 {
+                    over.get_or_insert(opt);
+                    continue;
+                }
+                let env = pod_env(
+                    pod_api,
+                    spec,
+                    &agent,
+                    &token,
+                    max_seconds(opt.usd_per_hr, max_usd),
+                    secrets,
+                    &fetch,
+                );
+                let c = PodChoice {
+                    gpu: opt.gpu.clone(),
+                    cloud: opt.cloud.clone(),
+                    max_usd,
+                };
+                let body = create_body(pod_api, spec, &c, &name, env);
+                let (status, v) = api(cx, pkg, key, "POST", url, Some(&body)).await?;
+                let pod = v
+                    .pointer(pod_api["create"]["id"].as_str().unwrap_or("/id"))
+                    .and_then(Value::as_str)
+                    .filter(|_| status < 300);
+                if let Some(pod) = pod {
+                    created = Some((pod.to_owned(), opt));
+                    break;
+                }
+                if status >= 400 && capacity.is_some_and(|m| v.to_string().contains(m)) {
+                    log::warn!("training {id}: no {} {} free right now", opt.gpu, opt.cloud);
+                    continue;
+                }
+                return Err(format!(
+                    "the pod was not created (HTTP {status}): {}",
+                    v["detail"]
+                        .as_str()
+                        .or(v["error"].as_str())
+                        .or(v["title"].as_str())
+                        .unwrap_or("no reason given")
+                ));
+            }
+            let Some((pod, used)) = created else {
+                return Err(match over {
+                    Some(o) => format!(
+                        "no GPU is free right now within the cost limit of {max_usd:.2} USD; the next free one, {} ({}), would cost about {:.2} USD: raise the limit or try again later",
+                        o.gpu_name,
+                        o.cloud.to_lowercase(),
+                        o.usd
+                    ),
+                    None => "no GPU with enough memory is free right now; try again later".into(),
+                });
+            };
+            if used != first {
+                per_hr = used.usd_per_hr;
+                update_request(cx, id, |r| {
+                    r["podFallback"] = json!({
+                        "from": first.gpu_name,
+                        "fromCloud": first.cloud,
+                        "to": used.gpu_name,
+                        "cloud": used.cloud,
+                        "usdPerHr": used.usd_per_hr,
+                        "usd": used.usd,
+                    });
+                    r["pod"]["gpu"] = json!(used.gpu);
+                    r["pod"]["cloud"] = json!(used.cloud);
+                    r["gpuName"] = json!(used.gpu_name);
+                    r["usdPerHr"] = json!(used.usd_per_hr);
+                    r["estimateSecs"] = json!(used.estimate_secs);
+                });
+            }
+            log::info!(
+                "training {id}: pod {pod} created ({} {})",
+                used.gpu,
+                used.cloud
+            );
             let started = now();
             update_request(cx, id, |r| {
                 r["podId"] = json!(pod);
@@ -976,6 +1102,92 @@ mod tests {
         );
         let l = gpus.iter().find(|g| g.id == "NVIDIA L40S").unwrap();
         assert!(!l.live && l.usd_per_hr["SECURE"] > 0.0, "list price kept");
+    }
+
+    fn real_catalog() -> Value {
+        let text = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../providers/runpod/fixtures/raw/catalog-gpus-availability.json"),
+        )
+        .unwrap();
+        serde_json::from_str(&text).unwrap()
+    }
+
+    #[test]
+    fn the_real_catalog_gives_availability_and_drops_clouds_not_offered() {
+        let t = package_training();
+        let sdxl = trainer(&t, "ai-toolkit:sdxl");
+        let live = real_catalog();
+        let gpus = offers(&t["pod_api"], &sdxl, Some(&live));
+        let a40 = gpus.iter().find(|g| g.id == "NVIDIA A40").unwrap();
+        assert!(a40.live);
+        assert_eq!(a40.availability.as_deref(), Some("MEDIUM"));
+        assert_eq!(a40.usd_per_hr["SECURE"], 0.59);
+        assert!(
+            !a40.usd_per_hr.contains_key("COMMUNITY"),
+            "community: false despite a price"
+        );
+        let g3090 = gpus
+            .iter()
+            .find(|g| g.id == "NVIDIA GeForce RTX 3090")
+            .unwrap();
+        assert_eq!(g3090.availability.as_deref(), Some("NONE"));
+        // A top-level array (seen once in the wild) reads the same.
+        let bare = live["gpus"].clone();
+        assert_eq!(offers(&t["pod_api"], &sdxl, Some(&bare)), gpus);
+        assert!(gpus.iter().all(|g| g.live));
+    }
+
+    fn names(l: &[PodOption]) -> Vec<String> {
+        l.iter()
+            .map(|o| format!("{} {}", o.gpu_name, o.cloud))
+            .collect()
+    }
+
+    #[test]
+    fn fallbacks_go_cheapest_first_skip_sold_out_and_keep_a_secure_choice_secure() {
+        let t = package_training();
+        let sdxl = trainer(&t, "ai-toolkit:sdxl");
+        let gpus = offers(&t["pod_api"], &sdxl, Some(&real_catalog()));
+        let pick = |gpu: &str, cloud: &str| PodChoice {
+            gpu: gpu.into(),
+            cloud: cloud.into(),
+            max_usd: 5.0,
+        };
+        let secure = fallbacks(&gpus, &sdxl, &pick("NVIDIA RTX A5000", "SECURE"), 2000);
+        assert_eq!(
+            names(&secure),
+            [
+                "A40 SECURE",
+                "RTX 4090 SECURE",
+                "RTX A6000 SECURE",
+                "L40S SECURE",
+                "RTX 5090 SECURE"
+            ]
+        );
+        assert_eq!(secure[0].usd, 0.5299, "3233 s at 0.59 USD/h");
+        let community = fallbacks(
+            &gpus,
+            &sdxl,
+            &pick("NVIDIA GeForce RTX 4090", "COMMUNITY"),
+            2000,
+        );
+        assert_eq!(
+            names(&community)[..3],
+            [
+                "RTX A5000 COMMUNITY",
+                "RTX A5000 SECURE",
+                "RTX A6000 COMMUNITY"
+            ]
+        );
+        assert!(names(&community).contains(&"RTX 4090 SECURE".to_owned()));
+        assert!(!names(&community).iter().any(|n| n.starts_with("RTX 3090")));
+        assert!(!names(&community).contains(&"A40 COMMUNITY".to_owned()));
+        // Same estimate in both clouds: secure first.
+        let mut tie = gpus[0].clone();
+        tie.usd_per_hr = BTreeMap::from([("SECURE".into(), 0.3), ("COMMUNITY".into(), 0.3)]);
+        let l = fallbacks(&[tie], &sdxl, &pick("other", "COMMUNITY"), 2000);
+        assert_eq!(l[0].cloud, "SECURE");
     }
 
     #[test]

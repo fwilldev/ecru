@@ -1094,6 +1094,7 @@
     "leftoversTitle": "Rented GPUs still running",
     "leftoversBody": "These pods were started by Ecru but no training uses them any more (Ecru was closed or crashed). They cost money until deleted.",
     "leftoverMeta": "{{provider}} · {{price}}/h",
+    "podFallback": "{{from}} not available, using {{to}} ({{cloud}}, {{price}}/h)",
     "podDelete": "Delete pod",
     "podDeleteFailed": "Could not delete the pod",
     "leftoversToast_one": "{{count}} rented GPU from Ecru is still running",
@@ -1156,6 +1157,14 @@
     "podLoading": "Loading GPUs and prices…",
     "podGpu": "GPU",
     "podGpuOption": "{{name}} · {{vram}} GB · {{price}}/h",
+    "podGpuOptionStock": "{{name}} · {{vram}} GB · {{price}}/h · {{stock}}",
+    "podStock": {
+      "NONE": "sold out",
+      "LOW": "few free",
+      "MEDIUM": "available",
+      "HIGH": "available"
+    },
+    "podFallbackHint": "If this GPU has no free machine at start, Ecru takes the next cheapest free one with enough memory within your limit (a Secure choice stays Secure).",
     "podCloud": "Cloud",
     "cloud": {
       "SECURE": "Secure",
