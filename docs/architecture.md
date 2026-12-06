@@ -214,6 +214,33 @@ training_start (trainer with `local`) → trainer_local::run: dataset dir, confi
 - **Commands:** `local_list`, `local_set`, `local_test` (`/system_stats` + `/object_info`), `local_check` (tool folder + `--version`), `workflow_save`.
 - **Tests:** `comfyui::tests`, `trainer_local::tests`, `e2e::comfyui_templates_run_through_the_real_router`, `e2e::local_training_runs_against_the_mock_ai_toolkit`, ignored `e2e::real_comfyui_remote`; `src/catalog/workflow.test.ts`, `workflow-import.test.ts`; 6 router fixtures; real-window smoke Phase 8 steps; a real ComfyUI 0.47.0 run (Phase 8 report).
 
+## Percent progress, more templates, mask brush, RunPod training (Phase 8b)
+
+Facts: [`docs/providers/comfyui-local.md`](providers/comfyui-local.md) (websocket, templates, downloads, mask, VRAM presets), [`docs/providers/runpod.md`](providers/runpod.md). Package formats: [`adding-a-provider.md`](adding-a-provider.md) › Rented-GPU trainers, Progress fields, workflow `models`/`mask`.
+
+```
+jobs::watch: first a plain GET (the router's long poll answers only at the end), then per source:
+  ComfyUI  → comfy_ws::Hub (one socket per URL, clientId = local.clientId = router env COMFYUI_CLIENT_ID)
+             → progressInfo {fraction, step, total, node}; else /queue → progressInfo {queue}
+  provider.yaml progress → GET ?debug=true&wait_secs=5 → trace_progress (last poll body) → {fraction|queue}
+  else     → long poll as before
+training rows: request.progress {step,total[,fraction]} | {queue} | {phase: pod|boot|upload|start}
+frontend: src/data/progress.ts progressView → card (percent bar), Inspector, job list, training row bar
+
+training_start (trainer with `pod`) → trainer_pod::run
+  POST create → GET until running + agent → PUT /dataset chunks, PUT /config, POST /start → GET /status
+  → GET /result (Range) → LoRA; finish(): DELETE pod (retried) on every exit, podTerminated, token cleared
+  resume(): unfinished → run(None) (cost guard counts closed time), finished-but-alive → finish()
+  pod_offers / pod_orphans / pod_terminate (Ecru-prefixed names only)
+```
+
+- **One progress model**: the core sends only real numbers (websocket steps, a provider's own percent or queue position, trainer steps); the frontend renders them through one function, so card, Inspector and training row agree. New crate: `tokio-tungstenite` (+ `futures-util`).
+- **Rented GPU without provider code**: the pod API (URLs, pointers, GPUs, list prices) lives in training.yaml `pod_api`; the agent is a file of the package; the account key goes only to `hosts`, the pod gets a random agent token (app.db settings, not the row) and optional secrets the trainer asks for.
+- **Guarantees**: delete on success, error, Stop, cost limit (Ecru) and after a restart; the agent deletes its own pod after the limit's runtime + 10 min or 45 min idle; leftover pods (Ecru prefix, no unfinished run) → toast at start + "Rented GPUs still running" on the LoRAs page.
+- **Templates**: Wan 2.2 14B I2V, Qwen-Image, Qwen-Image-Edit, inpaint; `models:` with Hugging Face pages per template, `model_page_open` opens only URLs from templates. Mask slot (`media.mask`) for ComfyUI and cloud models with a mask field.
+- **VRAM presets**: `vram_gb` per local preset, Settings › Local GPU memory + `local_vram_detect` (nvidia-smi), refused in `training_start`.
+- **Tests**: `comfy_ws::tests`, `trainer_pod::tests`, `jobs::tests::provider_progress_comes_only_from_real_fields`, template download tests, `e2e::comfyui_templates_run_through_the_real_router` (websocket steps), `e2e::runpod_training_runs_against_the_mock`, `e2e::mock_provider_end_to_end_through_the_real_router` (trace percent), ignored `e2e::real_runpod_sdxl_training`; smoke Phase 8b steps.
+
 ## Studio (Phase 4)
 
 ### Job flow
@@ -274,4 +301,4 @@ The Phase 1e prototype rendered every asset as a React Flow node plus an SVG thr
 
 ## Status
 
-Phase 1a: repo scaffold, pinned sidecar binary, i18n shell, CI. Phase 1b: Rust core basics (above). Phase 1c: build and update pipeline for dev test builds (`docs/release-dev.md`, `docs/signing-setup.md`). Phase 1d: design system and app shell. Phase 1e: Studio prototype on sample data (above). Phase 2: SpicyAPI router spec (`providers/spicyapi/`, `docs/providers/spicyapi.md`). Phase 3: provider packages, catalog layer, mock provider, Settings › Providers (above; `docs/providers/openrouter.md`). Phase 3b: SpicyAPI content levels by its own policy, real OpenRouter image and video runs, `llm.yaml` for Phase 5. Phase 4: Studio on live router data (above). Phase 5: prompt AI, presets, references, Character Studio (above). Phase 6: NanoGPT media (router spec + catalog), balances, exact edit prices (above). Phase 7: LoRA library, Composer LoRAs (SpicyAPI uploads, fal links), fal package, character LoRA wizard with data-driven training (above). Phase 8: local generation on ComfyUI (templates, LoRA loaders, workflow import, Settings › Local), local LoRA training with ai-toolkit, local prompt AI polish (above).
+Phase 1a: repo scaffold, pinned sidecar binary, i18n shell, CI. Phase 1b: Rust core basics (above). Phase 1c: build and update pipeline for dev test builds (`docs/release-dev.md`, `docs/signing-setup.md`). Phase 1d: design system and app shell. Phase 1e: Studio prototype on sample data (above). Phase 2: SpicyAPI router spec (`providers/spicyapi/`, `docs/providers/spicyapi.md`). Phase 3: provider packages, catalog layer, mock provider, Settings › Providers (above; `docs/providers/openrouter.md`). Phase 3b: SpicyAPI content levels by its own policy, real OpenRouter image and video runs, `llm.yaml` for Phase 5. Phase 4: Studio on live router data (above). Phase 5: prompt AI, presets, references, Character Studio (above). Phase 6: NanoGPT media (router spec + catalog), balances, exact edit prices (above). Phase 7: LoRA library, Composer LoRAs (SpicyAPI uploads, fal links), fal package, character LoRA wizard with data-driven training (above). Phase 8: local generation on ComfyUI (templates, LoRA loaders, workflow import, Settings › Local), local LoRA training with ai-toolkit, local prompt AI polish (above). Phase 8b: percent progress (ComfyUI websocket, provider fields), Wan 14B / Qwen-Image / inpaint templates with a mask brush, model download links, VRAM presets, RunPod training (above).

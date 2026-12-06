@@ -168,7 +168,11 @@ export function MaskEditor({
               height={size.h}
               aria-label={t("mask.canvas")}
               onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId);
+                try {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                } catch {
+                  // Synthetic or already-released pointers cannot be captured; drawing still works.
+                }
                 drawing.current = true;
                 setStrokes((s) => [...s, { erase, size: brush, points: [point(e)] }]);
               }}

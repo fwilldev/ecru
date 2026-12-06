@@ -576,7 +576,9 @@ pub fn watch(app: AppHandle, id: String) {
     crate::tray::update(&app);
     tauri::async_runtime::spawn(async move {
         let core = app.state::<Core>();
-        let mut path = format!("/v1/jobs/{}?wait_secs=50", library::encode(&id));
+        // The router's long poll answers only when the job finishes, so the first look is a plain
+        // GET: jobs with a progress source are then polled briefly, the rest long-polled.
+        let mut path = format!("/v1/jobs/{}", library::encode(&id));
         let mut last: Option<(Phase, Value)> = None;
         let mut errors = 0u32;
         // How progress is read, decided on the first running poll: ComfyUI (websocket steps, else
@@ -603,17 +605,33 @@ pub fn watch(app: AppHandle, id: String) {
             let phase = Phase::of(&job);
             if phase == Phase::Running {
                 if source.is_none() {
-                    let s = progress_source(&core, &id, &job).await;
-                    path = match &s {
-                        Source::Local { .. } => {
-                            format!("/v1/jobs/{}?wait_secs=2", library::encode(&id))
+                    match progress_source(&core, &id, &job).await {
+                        Some(s) => {
+                            path = match &s {
+                                Source::Local { .. } => {
+                                    format!("/v1/jobs/{}?wait_secs=2", library::encode(&id))
+                                }
+                                Source::Trace(_) => format!(
+                                    "/v1/jobs/{}?wait_secs=5&debug=true",
+                                    library::encode(&id)
+                                ),
+                                Source::Router => {
+                                    format!("/v1/jobs/{}?wait_secs=50", library::encode(&id))
+                                }
+                            };
+                            log::info!(
+                                "job {id}: progress from {}",
+                                match &s {
+                                    Source::Local { .. } => "the ComfyUI websocket",
+                                    Source::Trace(_) => "the provider's status",
+                                    Source::Router => "the router",
+                                }
+                            );
+                            source = Some(s);
                         }
-                        Source::Trace(_) => {
-                            format!("/v1/jobs/{}?wait_secs=5&debug=true", library::encode(&id))
-                        }
-                        Source::Router => path,
-                    };
-                    source = Some(s);
+                        // A ComfyUI job before the router queued it: ask again shortly.
+                        None => path = format!("/v1/jobs/{}?wait_secs=1", library::encode(&id)),
+                    }
                 }
                 match &source {
                     Some(Source::Local { conn, pid, graph }) => {
@@ -696,18 +714,25 @@ enum Source {
     Router,
 }
 
-async fn progress_source(core: &Core, id: &str, job: &Value) -> Source {
-    if let Some((conn, pid)) = local_prompt(core, id).await {
-        return Source::Local {
+/// `None` while a ComfyUI job has no prompt id yet (the router has not queued it at the server).
+async fn progress_source(core: &Core, id: &str, job: &Value) -> Option<Source> {
+    let Ok(pkg) = core.package(job["provider"].as_str().unwrap_or_default()) else {
+        return Some(Source::Router);
+    };
+    if let Ok(Some(conn)) = crate::comfyui::conn(core, &pkg) {
+        let path = format!("/v1/jobs/{}?debug=true", library::encode(id));
+        let dbg = router(core, reqwest::Method::GET, &path, None).await.ok()?;
+        return crate::comfyui::prompt_id(&dbg).map(|pid| Source::Local {
             conn,
             pid,
             graph: job["input"].clone(),
-        };
+        });
     }
-    core.package(job["provider"].as_str().unwrap_or_default())
-        .ok()
-        .and_then(|p| p.manifest.and_then(|m| m.progress))
-        .map_or(Source::Router, Source::Trace)
+    Some(
+        pkg.manifest
+            .and_then(|m| m.progress)
+            .map_or(Source::Router, Source::Trace),
+    )
 }
 
 /// The shared progress shape from the provider's own status body (only real fields: a percent

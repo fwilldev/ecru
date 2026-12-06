@@ -278,6 +278,64 @@ trainers:
 
 Placeholders: `{{dataset_dir}}` (images + same-name `.txt` captions, trigger word first), `{{output_dir}}`, `{{config}}`, `{{name}}` (file-safe trigger word), `{{trigger_word}}`, `{{steps}}`, `{{device}}` (`mps` on macOS, else `cuda:0`). Stop kills the process. Test a new trainer against a stand-in program the way `e2e::local_training_runs_against_the_mock_ai_toolkit` uses `scripts/mock-ai-toolkit/run.py`.
 
+`vram_gb: 12` on a local trainer is the GPU memory the preset needs: with less entered or detected in Settings › Local the wizard marks it ("use RunPod") and the start is refused.
+
+A status `queue: /queue_position` pointer (provider trainers) shows the queue position as progress while a run waits.
+
+### Rented-GPU trainers (`pod`)
+
+A trainer with `pod` runs on a GPU rented through the package's top-level `pod_api` (bundled: `providers/runpod/`, facts: [`docs/providers/runpod.md`](providers/runpod.md)). The package ships `agent.py` (standard-library Python): Ecru creates the pod with it base64-encoded in the env, sends dataset and config to it through the provider's HTTP proxy (`agent_url`, with a random per-run token), reads its progress, downloads the result and **always deletes the pod** (success, error, Stop, the cost limit confirmed in the wizard, after a restart).
+
+```yaml
+pod_api:
+  create: { url: https://api.acme-gpu.example/v2/pods, id: /id } # POST, body built by Ecru
+  get:
+    {
+      url: "https://api.acme-gpu.example/v2/pods/{{pod_id}}",
+      status: /status,
+      running: [RUNNING],
+      dead: [EXITED, ERROR, TERMINATED],
+      cost_per_hr: /cost,
+    }
+  terminate: { url: "https://api.acme-gpu.example/v2/pods/{{pod_id}}" } # DELETE; 2xx or 404 = gone
+  list: { url: https://api.acme-gpu.example/v2/pods, items: /pods, id: /id, name: /name }
+  gpus_live: {
+      url: https://api.acme-gpu.example/v2/catalog/gpus,
+      items: /gpus,
+      id: /id,
+      secure: /price/secure,
+      community: /price/community,
+    } # optional
+  agent_url: "https://{{pod_id}}-8000.proxy.acme-gpu.example"
+  agent_port: 8000
+  name_prefix: ecru-train- # cleanup only touches pods with this prefix
+  clouds: [SECURE, COMMUNITY]
+  gpus: [{ id: GPU-24, name: GPU 24, vram_gb: 24, usd_per_hr: { SECURE: 0.5 }, speed: 1 }]
+trainers:
+  - id: acme/sdxl
+    name: SDXL LoRA (rented)
+    base_family: sdxl
+    min_images: 4
+    steps: { default: 2000, min: 250, max: 8000 }
+    pod:
+      image: ostris/aitoolkit:latest
+      disk_gb: 60
+      min_vram_gb: 24 # smaller GPUs are not offered
+      default_gpu: GPU-24
+      seconds_per_step: 0.7 # on a speed-1 GPU; estimate = steps × this ÷ speed + overhead, at $/h
+      overhead_min: 15
+      config: sdxl.yaml # filled with the pod's paths like a local config
+      workdir: /app/ai-toolkit
+      output: "{{output_dir}}/{{name}}/{{name}}.safetensors"
+      images: [png, jpg, jpeg]
+      env_keys: [HF_TOKEN] # optional secrets (provider.yaml auth.optional_env) passed into the pod
+      needs_env: [HF_TOKEN] # … and those the run cannot start without
+```
+
+Every `pod_api` URL except `agent_url` takes the key and must be on a `hosts` entry. Test it the way `e2e::runpod_training_runs_against_the_mock` drives `scripts/mock-runpod.mjs`, which runs the real agent.
+
+provider.yaml `auth.optional_env` lists further secrets the key store keeps for the package (shown as "optional" in Settings › Providers); they are never sent as the provider key.
+
 ## ComfyUI workflow templates (`workflows/`, `local.api: comfyui`)
 
 A package with `local: { api: comfyui, url_env: COMFYUI_URL, default_url: http://127.0.0.1:8188 }` gets its models from `workflows/<id>.yaml` + an API-format graph, typed by the server's `/object_info` ([`config/schemas/workflow.schema.json`](../config/schemas/workflow.schema.json); bundled: `providers/comfyui-local/`, facts: [`docs/providers/comfyui-local.md`](providers/comfyui-local.md)). Its `router.toml` reads the URL from `{{env.COMFYUI_URL}}`, which Settings › Local sets (the router restarts on a change).
@@ -312,9 +370,34 @@ lora: # one LoraLoader per LoRA after these outputs; without clip: LoraLoaderMod
   max: 4
 ```
 
+List the model files with their official download pages; the Composer names the ones the server lacks with size, folder and an "Open download page" link (nothing is downloaded automatically):
+
+```yaml
+models:
+  - file: sd_xl_base_1.0.safetensors
+    folder: checkpoints # checkpoints, diffusion_models, text_encoders, vae, loras, clip_vision
+    url: https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/sd_xl_base_1.0.safetensors
+    bytes: 6938078334
+    input: ckpt_name # installed = the server lists the file for this input (alternatives share an input)
+    note: license or gating hint # optional
+```
+
+A media field named `mask` takes a black/white mask painted in the Composer (white = repaint), e.g. `mask: { to: "11.inputs.image" }` into a LoadImageMask with channel `red`. With `client_env: COMFYUI_CLIENT_ID` in `local` (and `client_id = "{{env.COMFYUI_CLIENT_ID}}"` in the router spec's submit body) Ecru shows the sampler steps as percent from ComfyUI's websocket.
+
 Well-known field names become Composer controls (`prompt`, `negative_prompt`, `aspect_ratio`, `duration`, `seed`), the rest is listed under Advanced; combo inputs get the server's choices and the first installed file as default. Run `cargo test comfyui` (the bundled templates must load without errors) and add the template's node classes to the mock if you use new ones (`scripts/mock-comfyui.mjs` derives `/object_info` from the templates, so usually nothing to do), then regenerate `fixtures/raw/object_info.json` and the snapshots.
 
 Users import their own workflows in **Settings › Local › Import workflow** (API format; the editor format is refused with the export hint). Ecru suggests the mapping from the wiring, the user corrects it, and the template is saved to `<app data>/providers/<package>/workflows/` — a folder with only `workflows/` adds templates to the bundled package instead of replacing it.
+
+## Progress fields (`progress`, optional)
+
+The router reports only status text. When a provider's job status carries a real number, point at it and Ecru reads it from the router's poll trace (cards, Inspector):
+
+```yaml
+progress: { fraction: /progress } # 0–100 by default; `max: 1` for 0–1; a list of pointers tries each
+# or: progress: { queue: /queue_position }
+```
+
+Declare only fields the provider really fills (OpenRouter video `progress`, NanoGPT's documented `progress`, fal's `queue_position`); no number is shown otherwise.
 
 ## Overrides
 

@@ -9,5 +9,6 @@ Provider packages: one folder per provider, discovered automatically. Adding a p
 | `mock`             | `router.toml`                                     | declarative, `node scripts/mock-provider.mjs`        | `dev_only`: debug builds and tests, no code                              |
 | `comfyui-local`    | `router.toml` (copy of the built-in ComfyUI spec) | `workflows/` templates + the server's `/object_info` | `docs/providers/comfyui-local.md`; mock: `node scripts/mock-comfyui.mjs` |
 | `local-ai-toolkit` | none (trainer only)                               | none                                                 | local LoRA training (`training.yaml` `local`), bundled only              |
+| `runpod`           | none (trainer only)                               | none                                                 | `docs/providers/runpod.md`; mock: `node scripts/mock-runpod.mjs`         |
 
 Checks: `pnpm check:specs` (pinned router `spec check` + replay of the top-level `fixtures/*.json`, also for built-in specs), `cargo test` (schemas, extraction snapshots in `fixtures/snapshots/`, mock end-to-end) and `pnpm test` (translation snapshots in `src/catalog/__snapshots__/`). `fixtures/raw/` holds real provider responses; each package documents their origin in `fixtures/README.md`.

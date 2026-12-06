@@ -203,6 +203,7 @@ async fn run(live: Arc<Live>, conn: Conn, client_id: String) {
         match connect(&conn, &client_id).await {
             Ok(mut ws) => {
                 backoff = 1;
+                log::info!("ComfyUI websocket connected to {}", conn.url);
                 loop {
                     let next = tokio::time::timeout(Duration::from_secs(5), ws.next()).await;
                     match next {

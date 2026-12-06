@@ -618,7 +618,7 @@ mod tests {
                 &http,
                 pkg,
                 None,
-                "DELETE",
+                "PUT",
                 "https://api.spicyapi.ai/x",
                 None
             )

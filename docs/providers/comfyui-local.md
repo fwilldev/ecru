@@ -1,8 +1,9 @@
 # Local generation: ComfyUI, local LoRA training, local prompt AI
 
-Phase 8. Package `providers/comfyui-local/` (workflow templates on a ComfyUI server the user runs),
-`providers/local-ai-toolkit/` (LoRA training on this computer), and the existing `ollama/` and
-`lmstudio/` text packages. Facts checked on 2026-12-05.
+Phase 8 (Phase 8b additions marked). Package `providers/comfyui-local/` (workflow templates on a
+ComfyUI server the user runs), `providers/local-ai-toolkit/` (LoRA training on this computer), and the
+existing `ollama/` and `lmstudio/` text packages. Facts checked on 2026-12-05 and 2026-12-06 (8b).
+Rented-GPU training: [`runpod.md`](runpod.md).
 
 ## How it fits together
 
@@ -18,8 +19,9 @@ frontend: schema.ts → CatalogModel (Composer group "Local · ComfyUI", price "
           buildInput → renderWorkflow: controls → <node>.inputs.<name>, random seed, s → frames,
           {{asset:…}} into LoadImage, one LoraLoader per LoRA ({{lora:<id>}} as lora_name)
 core: loras::resolve → server file name (listed by the server, or copied into the LoRA folder)
-router: POST {url}/prompt {prompt: graph} → poll /history/{id} → /view?… → library (0 USD)
-core: while running, GET {url}/queue → "Running on ComfyUI" / "Queued · position n";
+router: POST {url}/prompt {prompt: graph, client_id: COMFYUI_CLIENT_ID} → poll /history/{id} → /view → library
+core: while running, websocket {url}/ws?clientId=<Ecru's id> → percent from the sampler steps (8b);
+      before the first step or without the socket: GET {url}/queue → "Running" / "Queued · position n";
       Cancel → router cancel + POST /queue {delete} or POST /interrupt {prompt_id}
 ```
 
@@ -31,17 +33,17 @@ Without a URL, or while the server does not answer, the package contributes no m
 Checked with `ai-media-router spec show comfyui` and live runs of the router against
 `scripts/mock-comfyui.mjs` and a real ComfyUI 0.47.0.
 
-| Topic     | Router v0.1.0                                                                                                                                                                                                                                                                                                                                                         |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spec      | Built in as `comfyui` (`providers/comfyui.toml`): `base_url = "{{env.COMFYUI_URL}}"`, `fixed_cost = 0`, `[auth] bearer COMFYUI_TOKEN optional = true`. Ecru ships a copy as `providers/comfyui-local/router.toml` (only `key`/`name` changed) so the package id is the router key and our fixtures replay.                                                            |
-| Env       | `COMFYUI_URL` comes from the process env, which the router reads once at start (see architecture › key precedence). Ecru passes the Settings URL and **restarts the router transparently** when it changes (`comfyui::apply_env`, covered by `e2e::comfyui_templates_run_through_the_real_router`). Without the variable a job fails at "rendering url".              |
-| Token     | Sent as `Authorization: Bearer <COMFYUI_TOKEN>` only when set (fixtures `t2i-image` with, the others without); traces show `<COMFYUI_TOKEN>`. ComfyUI itself has no auth; the token is for a reverse proxy.                                                                                                                                                           |
-| Input     | `input` is passed through as `{"prompt": input}` to `POST /prompt`, no client id. `{{asset:…}}` anywhere (Ecru: LoadImage `image`) is uploaded with multipart `POST /upload/image` field `image`; `/name` replaces the placeholder (cached 30 days).                                                                                                                  |
-| Outputs   | `/*/outputs/*/{images,gifs,videos,audio}/*[type=output]`, downloaded through `/view?filename=&subfolder=&type=`. Covers SaveImage, core SaveVideo/SaveWEBM/SaveAnimatedWEBP (all report `images` + `animated`), VideoHelperSuite `VHS_VideoCombine` (`gifs`); PreviewImage (`type: temp`) is skipped. Fixtures: `t2i-image`, `t2v-savevideo`, `video-vhs-combine`.    |
-| Progress  | None. Until ComfyUI writes its history the job's `progress` reads "provider returned an empty response; still running". Ecru hides that and shows the queue position from `GET /queue` instead (no step percent: that needs the websocket, see Questions in the Phase 8 report).                                                                                      |
-| Cancel    | `POST /v1/jobs/{id}/cancel` only stops the router's polling. Ecru reads the prompt id from the job's debug trace (`trace[step=submit].response.body.prompt_id`) and removes it from the queue or interrupts it.                                                                                                                                                       |
-| Errors    | `[errors]` pointers + hints: validation (`Value not in list: ckpt_name: …` + "put it into the matching ComfyUI/models/ folder"), missing node ("install the custom node pack …"), execution error (`KSampler; Allocation on device` + "GPU ran out of memory"), editor format ("has no class_type"). Server down: "tcp connect error: Connection refused", retryable. |
-| Preflight | Works (fixed $0, "2 step(s) rendered"); budgets admit the jobs without an estimate.                                                                                                                                                                                                                                                                                   |
+| Topic     | Router v0.1.0                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spec      | Built in as `comfyui` (`providers/comfyui.toml`): `base_url = "{{env.COMFYUI_URL}}"`, `fixed_cost = 0`, `[auth] bearer COMFYUI_TOKEN optional = true`. Ecru ships a copy as `providers/comfyui-local/router.toml` (only `key`/`name` changed) so the package id is the router key and our fixtures replay.                                                                                                                                                                          |
+| Env       | `COMFYUI_URL` comes from the process env, which the router reads once at start (see architecture › key precedence). Ecru passes the Settings URL and **restarts the router transparently** when it changes (`comfyui::apply_env`, covered by `e2e::comfyui_templates_run_through_the_real_router`). Without the variable a job fails at "rendering url".                                                                                                                            |
+| Token     | Sent as `Authorization: Bearer <COMFYUI_TOKEN>` only when set (fixtures `t2i-image` with, the others without); traces show `<COMFYUI_TOKEN>`. ComfyUI itself has no auth; the token is for a reverse proxy.                                                                                                                                                                                                                                                                         |
+| Input     | `input` is passed through as `{"prompt": input}` to `POST /prompt`, no client id. `{{asset:…}}` anywhere (Ecru: LoadImage `image`) is uploaded with multipart `POST /upload/image` field `image`; `/name` replaces the placeholder (cached 30 days).                                                                                                                                                                                                                                |
+| Outputs   | `/*/outputs/*/{images,gifs,videos,audio}/*[type=output]`, downloaded through `/view?filename=&subfolder=&type=`. Covers SaveImage, core SaveVideo/SaveWEBM/SaveAnimatedWEBP (all report `images` + `animated`), VideoHelperSuite `VHS_VideoCombine` (`gifs`); PreviewImage (`type: temp`) is skipped. Fixtures: `t2i-image`, `t2v-savevideo`, `video-vhs-combine`.                                                                                                                  |
+| Progress  | The router itself reports none (until ComfyUI writes its history the job's `progress` reads "provider returned an empty response; still running"). **8b:** our spec copy sends `client_id = "{{env.COMFYUI_CLIENT_ID}}"` with each prompt (the router renders env in bodies; `spec check` replays the fixtures with it), Ecru sets that env to its per-install id (`local.clientId`) and reads the steps from the websocket (`comfy_ws.rs`); the queue position stays the fallback. |
+| Cancel    | `POST /v1/jobs/{id}/cancel` only stops the router's polling. Ecru reads the prompt id from the job's debug trace (`trace[step=submit].response.body.prompt_id`) and removes it from the queue or interrupts it.                                                                                                                                                                                                                                                                     |
+| Errors    | `[errors]` pointers + hints: validation (`Value not in list: ckpt_name: …` + "put it into the matching ComfyUI/models/ folder"), missing node ("install the custom node pack …"), execution error (`KSampler; Allocation on device` + "GPU ran out of memory"), editor format ("has no class_type"). Server down: "tcp connect error: Connection refused", retryable.                                                                                                               |
+| Preflight | Works (fixed $0, "2 step(s) rendered"); budgets admit the jobs without an estimate.                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## ComfyUI HTTP API (current source)
 
@@ -56,7 +58,8 @@ ComfyUI master @ `5df1b045` (version 0.47.0, 2026-12-05):
 - **`GET /queue`** `{queue_running: [[number, prompt_id, prompt, extra, outputs]], queue_pending: […]}` (pending unsorted); **`POST /queue`** `{delete: [ids]}` / `{clear: true}`; **`POST /interrupt`** `{prompt_id}` interrupts only that prompt when it runs (since 0.3.57, PR #9607; older servers stop whatever runs, so Ecru sends it only while the prompt is the running one).
 - **`POST /upload/image`** multipart `image` (+ `subfolder`, `type`, `overwrite`) → `{name, subfolder, type}`; **`GET /view?filename=&subfolder=&type=`**.
 - **`GET /system_stats`** `{system: {os, ram_total, ram_free, comfyui_version, python_version, pytorch_version, embedded_python, argv}, devices: [{name, type, index, vram_total, vram_free, torch_vram_total, torch_vram_free}]}`.
-- **Websocket `/ws?clientId=`**: `progress {value, max, prompt_id, node}`, `progress_state`, `status` and `execution_interrupted` are broadcast to every socket when the prompt has no client id; `executing`, `executed`, `execution_*` are then not sent at all.
+- **Websocket `/ws?clientId=`**: `progress {value, max, prompt_id, node}`, `progress_state`, `status` and `execution_interrupted` are broadcast to every socket when the prompt has no client id; `executing`, `executed`, `execution_*` are then not sent at all. With a `client_id` everything goes to that one socket (a second socket with the same id replaces the first). Binary frames are previews.
+- **8b, Ecru's websocket client** (`src-tauri/src/comfy_ws.rs`, crate `tokio-tungstenite`): one socket per server URL, opened when a local job runs, closed after a minute without jobs, reconnect with backoff 1…30 s, the optional token as `Authorization: Bearer` (same as the router; also through a proxy, `wss://` for https URLs). Overall percent = (finished sampler nodes + current node's value/max) ÷ the graph's samplers (`KSampler*`/`SamplerCustom*`, not `*Select`), so the two Wan 14B experts count as halves; an extra stepping node (upscaler) widens the total instead of passing 100 %. `progress_state` (newer servers) is read too. Until the first step or while the socket is down the card shows the queue position.
 - **Auth/network**: none built in; `--listen [IP]` (bare = all interfaces), `--port` (8188), `--tls-keyfile/--tls-certfile`, `--enable-cors-header` (native clients without `Origin` pass the origin check). Every route also exists under `/api/…`.
 - **LoRA files**: `lora_name` values are paths relative to `models/loras` with the **OS separator** (`sub\x.safetensors` on Windows); validation compares strings, so Ecru uses the server's names verbatim. The file list cache is invalidated by the folder's mtime: a file copied into `models/loras` is seen by the next `/object_info` or `/prompt` without a restart (`folder_paths.get_filename_list`).
 - **Editor vs API format**: the editor file has top-level `nodes` + `links` (+ `version`, `last_node_id`, often subgraphs); API format is an object of node ids with `class_type` and `inputs`. Export in the current frontend: **File → Export (API)** (older frontends: Workflow → Export (API)); dev mode is no longer needed (ComfyUI_frontend `src/constants/coreMenuCommands.ts`, <https://docs.comfy.org/development/api-development/workflow-api-format>).
@@ -67,17 +70,50 @@ Core nodes only, after the official templates (<https://github.com/Comfy-Org/wor
 <https://comfyanonymous.github.io/ComfyUI_examples/>). All node classes exist on ComfyUI 0.47.0
 (`fixtures/raw/object_info-comfyui-0.47.json`).
 
-| Template                       | Graph                                                                                                                                                                                    | Models (ComfyUI `models/…`)                                                                                                                                          | LoRA point                          |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `sd15-t2i`, `sdxl-t2i`         | `checkpoint-t2i.json`: CheckpointLoaderSimple → CLIPTextEncode ×2 → EmptyLatentImage → KSampler → VAEDecode → SaveImage                                                                  | `checkpoints/v1-5-pruned-emaonly-fp16.safetensors` (<https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive>), `sd_xl_base_1.0.safetensors`                  | LoraLoader on `4` (MODEL 0, CLIP 1) |
-| `checkpoint-i2i`               | LoadImage → VAEEncode → KSampler (denoise 0.6)                                                                                                                                           | any SD 1.5 / SDXL checkpoint                                                                                                                                         | LoraLoader on `4`                   |
-| `flux-dev-t2i`                 | UNETLoader + DualCLIPLoader (flux) + VAELoader, FluxGuidance 3.5, ConditioningZeroOut, EmptySD3LatentImage, KSampler cfg 1                                                               | `diffusion_models/flux1-dev.safetensors`, `text_encoders/clip_l` + `t5xxl_fp16`, `vae/ae.safetensors`                                                                | LoraLoader on `46`/`47`             |
-| `z-image-turbo-t2i`            | UNETLoader + CLIPLoader (lumina2) + VAELoader, ModelSamplingAuraFlow (shift 3), 8 steps cfg 1 res_multistep (ComfyUI's default workflow)                                                 | `diffusion_models/z_image_turbo_bf16`, `text_encoders/qwen_3_4b`, `vae/ae` (<https://huggingface.co/Comfy-Org/z_image_turbo>)                                        | LoraLoaderModelOnly on `28`         |
-| `wan22-5b-t2v`, `wan22-5b-i2v` | UNETLoader + CLIPLoader (wan) + VAELoader, ModelSamplingSD3 (shift 8), Wan22ImageToVideoLatent, KSampler uni_pc cfg 5, CreateVideo 24 fps, SaveVideo; i2v adds LoadImage → `start_image` | `diffusion_models/wan2.2_ti2v_5B_fp16`, `vae/wan2.2_vae` (<https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged>), `text_encoders/umt5_xxl_fp8_e4m3fn_scaled` | LoraLoaderModelOnly on `37`         |
+| Template                       | Graph                                                                                                                                                                                                                                                                                                                                                        | Models (ComfyUI `models/…`)                                                                                                                                          | LoRA point                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `sd15-t2i`, `sdxl-t2i`         | `checkpoint-t2i.json`: CheckpointLoaderSimple → CLIPTextEncode ×2 → EmptyLatentImage → KSampler → VAEDecode → SaveImage                                                                                                                                                                                                                                      | `checkpoints/v1-5-pruned-emaonly-fp16.safetensors` (<https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive>), `sd_xl_base_1.0.safetensors`                  | LoraLoader on `4` (MODEL 0, CLIP 1)           |
+| `checkpoint-i2i`               | LoadImage → VAEEncode → KSampler (denoise 0.6)                                                                                                                                                                                                                                                                                                               | any SD 1.5 / SDXL checkpoint                                                                                                                                         | LoraLoader on `4`                             |
+| `flux-dev-t2i`                 | UNETLoader + DualCLIPLoader (flux) + VAELoader, FluxGuidance 3.5, ConditioningZeroOut, EmptySD3LatentImage, KSampler cfg 1                                                                                                                                                                                                                                   | `diffusion_models/flux1-dev.safetensors`, `text_encoders/clip_l` + `t5xxl_fp16`, `vae/ae.safetensors`                                                                | LoraLoader on `46`/`47`                       |
+| `z-image-turbo-t2i`            | UNETLoader + CLIPLoader (lumina2) + VAELoader, ModelSamplingAuraFlow (shift 3), 8 steps cfg 1 res_multistep (ComfyUI's default workflow)                                                                                                                                                                                                                     | `diffusion_models/z_image_turbo_bf16`, `text_encoders/qwen_3_4b`, `vae/ae` (<https://huggingface.co/Comfy-Org/z_image_turbo>)                                        | LoraLoaderModelOnly on `28`                   |
+| `wan22-5b-t2v`, `wan22-5b-i2v` | UNETLoader + CLIPLoader (wan) + VAELoader, ModelSamplingSD3 (shift 8), Wan22ImageToVideoLatent, KSampler uni_pc cfg 5, CreateVideo 24 fps, SaveVideo; i2v adds LoadImage → `start_image`                                                                                                                                                                     | `diffusion_models/wan2.2_ti2v_5B_fp16`, `vae/wan2.2_vae` (<https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged>), `text_encoders/umt5_xxl_fp8_e4m3fn_scaled` | LoraLoaderModelOnly on `37`                   |
+| **8b** `wan22-14b-i2v`         | UNETLoader ×2 (high/low noise) + CLIPLoader (wan) + VAELoader (wan_2.1), WanImageToVideo 832×480, ModelSamplingSD3 shift 8 ×2, KSamplerAdvanced high 0→switch (leftover noise) + low switch→end, 20 steps cfg 3.5 euler/simple, CreateVideo 16 fps (official template, flat 2025-08 path without speed LoRAs; the current one uses shift 5 on its LoRA path) | `diffusion_models/wan2.2_i2v_{high,low}_noise_14B_fp8_scaled` (14.3 GB each), `text_encoders/umt5_xxl_fp8_e4m3fn_scaled`, `vae/wan_2.1_vae`                          | none (a Wan 14B LoRA must patch both experts) |
+| **8b** `qwen-image-t2i`        | UNETLoader (fp8) + CLIPLoader (qwen_image) + VAELoader, ModelSamplingAuraFlow 3.1, EmptySD3LatentImage 1328², KSampler 20 steps cfg 4 euler/simple (official `image_qwen_image`)                                                                                                                                                                             | `diffusion_models/qwen_image_fp8_e4m3fn` (20.4 GB), `text_encoders/qwen_2.5_vl_7b_fp8_scaled`, `vae/qwen_image_vae` (<https://huggingface.co/Comfy-Org/Qwen-Image>)  | LoraLoaderModelOnly on `37`                   |
+| **8b** `qwen-image-edit`       | Qwen-Image-Edit 2509: LoadImage → FluxKontextImageScale → VAEEncode + TextEncodeQwenImageEditPlus ×2 (image1), ModelSamplingAuraFlow 3 → CFGNorm → KSampler 20 steps cfg 4 (official `image_qwen_image_edit_2509`, Lightning off)                                                                                                                            | `diffusion_models/qwen_image_edit_2509_fp8_e4m3fn` (<https://huggingface.co/Comfy-Org/Qwen-Image-Edit>) + the Qwen text encoder and VAE                              | LoraLoaderModelOnly on `37`                   |
+| **8b** `checkpoint-inpaint`    | CheckpointLoaderSimple, LoadImage (picture) + **LoadImageMask channel red** (the mask painted in the Composer, white = repaint), InpaintModelConditioning (noise_mask on) → KSampler 25 steps                                                                                                                                                                | any SD 1.5 / SDXL checkpoint, or `checkpoints/512-inpainting-ema` (SD 2.x inpainting, ComfyUI's example, <https://huggingface.co/Comfy-Org/stable-diffusion-2.1>)    | LoraLoader on `4`                             |
 
-- Duration (Wan): frames = 24 × seconds + 1 (1–5 s → 25…121, the 4k+1 lengths Wan needs).
+- Duration (Wan): frames = 24 × seconds + 1 (1–5 s → 25…121, the 4k+1 lengths Wan needs); Wan 14B: 16 × seconds + 1.
+- **8b, inputs of the new nodes** checked in ComfyUI master: `TextEncodeQwenImageEditPlus` (clip, prompt, vae, image1–3, `comfy_extras/nodes_qwen.py`), `CFGNorm` (model, strength, `nodes_cfg.py`), `FluxKontextImageScale` (image, `nodes_flux.py`), `WanImageToVideo` (positive, negative, vae, width, height, length step 4, batch_size, start_image, `nodes_wan.py`), `InpaintModelConditioning` (… pixels, mask, noise_mask) and `LoadImageMask` (image, channel) in `nodes.py`. They are not in the trimmed real 0.47.0 fixture (checked against the mock only); the first real run with these templates is on your server.
+- **8b, inpaint choice:** InpaintModelConditioning works with inpainting and normal checkpoints (noise_mask keeps the rest untouched; with a normal checkpoint lower Denoise to ≈ 0.8); VAEEncodeForInpaint greys the masked area and works badly with normal models. A separate black/white mask (LoadImageMask, red channel) instead of the alpha channel because the Composer paints it on top of any library picture. SD 1.5 inpainting exists only as a pickle `.ckpt` (not offered); FLUX.1 Fill would fit the same node later (`Comfy-Org/Flux-1-Dev` has an ungated `flux1-fill-dev`).
 - SaveVideo gets `format`, `codec` and `format.codec` (the DynamicCombo since 0.44.0, the flat inputs before); the real 0.47.0 validation accepts the graph (only the absent model files were reported).
-- Not shipped: **inpaint** (the official template needs an SD 2.x inpainting checkpoint and a mask in the image's alpha channel; the Composer has no mask editor), **LTX-Video** (core-only template exists but is more complex than Wan 5B), **Wan 14B** (two-model high/low noise setup).
+- Not shipped: **LTX-Video / LTX-2**, **FLUX.1 Fill** (possible with the same inpaint wiring).
+
+### Model files and download links (8b)
+
+Every template lists its files in `models:` (file, folder, official Hugging Face page, bytes, the input
+that selects it; checked with `HEAD` on 2026-12-06: all 19 pages answer 200 and every size matches
+`x-linked-size`). The Composer names the files the server does not list — name, size, `models/<folder>`
+and **Open download page** (system browser via `model_page_open`, the URL comes from the template, never
+from the frontend). Several files for one input are alternatives (one installed one is enough). Nothing
+is downloaded automatically. Generate stays blocked only when a model input has no file at all; a
+missing recommended file with another file installed is a note (you may run your own variant).
+
+Repos (renamed by Comfy-Org since Phase 8, old names redirect): `Comfy-Org/stable-diffusion-1.5`,
+`Comfy-Org/stable-diffusion-2.1`, `Comfy-Org/Flux-1-Dev` (ungated mirror; the FLUX.1 [dev] non-commercial
+license still applies), `comfyanonymous/flux_text_encoders`, `Comfy-Org/Z-Image-Turbo`, `Comfy-Org/Wan-2.2`,
+`Comfy-Org/Qwen-Image`, `Comfy-Org/Qwen-Image-Edit`, `stabilityai/stable-diffusion-xl-base-1.0`.
+
+### Mask brush (8b)
+
+A model with a `mask` media field (ComfyUI templates with `media.mask`, cloud models whose schema has a
+mask field, e.g. NanoGPT's `flux-lora/inpainting` `maskDataUrl`) gets a **Mask** slot after its picture
+slot. The brush (`src/features/composer/MaskEditor.tsx`) paints over the picture at its own pixel size
+(paint/erase, brush size 4–256 px, clear); **Use mask** writes a black/white PNG (white = repaint), which
+is imported like a dropped file and goes into the job as `{{asset:<id>}}` (ComfyUI: uploaded into
+LoadImageMask; cloud: whatever the router's upload does for that provider). The strokes are kept per
+picture for this session. Pickers never drop pictures into the mask slot; Generate is blocked until a
+required mask is painted.
+
 - A server that lacks a template's node classes or model files still lists it; the Composer names what is missing ("lacks these nodes: …", "no model file for: unet_name") and blocks Generate.
 
 ## LoRAs on ComfyUI
@@ -145,7 +181,21 @@ needs the accepted Hugging Face license and `huggingface-cli login`. In Settings
 the clone, Python = `venv/bin/python` (Windows `venv\Scripts\python.exe`), Check prints the version.
 Time and VRAM are not documented officially; community numbers: FLUX.1 dev ≈ 1–2 h for 1,500 steps on
 a 24 GB card, SDXL less. A remote run over the tailnet (ai-toolkit's UI API) is not built: the API is
-internal and unversioned.
+internal and unversioned; heavy runs go to RunPod instead ([`runpod.md`](runpod.md)).
+
+**8b, presets by GPU memory.** ai-toolkit states no minimum VRAM per model (the README's old "at least
+24GB" line for FLUX.1 is gone, <https://github.com/ostris/ai-toolkit/blob/main/README.md>); the only
+figures are config names (`train_lora_flux_24gb.yaml`, `train_lora_qwen_image_24gb.yaml`,
+`train_lora_wan22_14b_24gb.yaml`, `…qwen_image_edit…_32gb.yaml`). Low-VRAM keys
+(`toolkit/config_modules.py`, `extensions_built_in/diffusion_models/ui.tsx`): `model.quantize`,
+`model.qtype` (`qfloat8`, `uint4|<ARA>`, `uint3|<ARA>`), `model.quantize_te`, `model.low_vram`,
+`model.layer_offloading` (+ percents, experimental), `train.gradient_checkpointing`,
+`train.cache_text_embeddings` / `train.unload_text_encoder`; the UI defaults Z-Image Turbo to
+`low_vram` + `qfloat8` and SDXL to no quantization. Ecru's presets carry `vram_gb` (SDXL 12, Z-Image
+Turbo 16, FLUX.1 dev 24 — the last two not reachable on 12 GB without unverified tricks). Settings ›
+Local has **GPU memory (GB)** with **Detect** (`nvidia-smi --query-gpu=name,memory.total`); the wizard
+marks presets that need more ("needs ≥ 24 GB GPU memory · use RunPod"), picks a fitting one first, and
+the core refuses a start that does not fit.
 
 ## Local prompt AI (Ollama, LM Studio)
 
@@ -162,6 +212,13 @@ internal and unversioned.
 
 ## Tests
 
+- 8b: `comfy_ws::tests` (steps → percent, two experts, `progress_state`, numeric node ids, extra
+  stepper, ws URLs), `comfyui::tests::every_template_lists_its_model_files_with_a_download_page`,
+  `missing_model_files_are_named_with_their_download`, `nvidia_smi_lines_give_name_and_gigabytes`,
+  `training::tests::local_presets_need_their_gpu_memory`, the e2e checks step progress over the
+  websocket through the real router; `src/catalog/workflow.test.ts` (new templates, downloads, mask
+  slots), `src/features/composer/mask.test.ts`, `src/data/progress.test.ts`; smoke `smoke progress`,
+  `smoke missing models`, `smoke inpaint`.
 - Rust: `comfyui::tests` (format detection, both combo forms, template checks, entries from
   `/object_info` incl. the real 0.47.0 fixture, defaults written into the graph, router env,
   URL normalization, queue positions, LoRA name matching and copies, import round trip + overlay),

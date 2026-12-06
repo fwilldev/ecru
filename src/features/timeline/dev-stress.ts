@@ -590,6 +590,8 @@ async function smokePhase8(
     })}`,
   );
 
+  await smokePhase8b(log, until);
+
   await core.localSet("comfyui-local", "http://127.0.0.1:9", "");
   await live.loadCatalog(false);
   await healthy();
@@ -603,4 +605,189 @@ async function smokePhase8(
   );
   if (local().length || getState().catalogError?.includes("ComfyUI"))
     throw new Error("local models still offered");
+}
+
+/**
+ * Phase 8b in the real window: percent progress of a ComfyUI job from the websocket (mock streams
+ * steps), the missing-model note with download links (Wan 2.2 14B on the mock lacks its experts), an
+ * inpaint job with a mask painted in the Composer's mask editor, and a LoRA training on the mock
+ * RunPod (a user package in the profile points the runpod package at scripts/mock-runpod.mjs).
+ */
+async function smokePhase8b(
+  log: (line: string) => Promise<unknown>,
+  until: (what: string, ok: () => boolean, ms?: number) => Promise<void>,
+) {
+  const store = await import("../../data/store");
+  const { actions, getState, catalogOf, live } = store;
+  const core = await import("../../core");
+  const { navigate } = await import("../../shell/routes");
+  const { podEstimate } = await import("../../characters/dataset");
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const local = (id: string) =>
+    catalogOf(getState()).find((m) => m.provider === "comfyui-local" && m.model === id);
+  const done = () => getState().assets.filter((a) => a.status === "done");
+
+  // 1. Percent progress on the card while ComfyUI samples (40 steps × the mock's step time).
+  navigate("studio");
+  const sd = local("sd15-t2i");
+  if (!sd) throw new Error("sd15-t2i missing");
+  actions.setModality("image");
+  actions.setTask("t2i");
+  actions.setModel(sd.name);
+  actions.composer({
+    prompt: "a lighthouse, progress smoke test",
+    count: 1,
+    loras: [],
+    values: { ...getState().composer.values, steps: 40 },
+  });
+  const before = done().length;
+  actions.generate();
+  const fractions: number[] = [];
+  const texts = new Set<string>();
+  const end = Date.now() + 90_000;
+  while (done().length <= before && Date.now() < end) {
+    const run = getState().assets.find((a) => a.status === "running");
+    if (run && getState().selected !== run.id) actions.select(run.id, true);
+    if (run?.progress !== undefined) fractions.push(run.progress);
+    for (const el of document.querySelectorAll(
+      ".card-th-running:not(.is-indeterminate) .card-pct, .insp-placeholder .card-pct, .insp-placeholder .t-mono",
+    ))
+      if (el.textContent) texts.add(el.textContent);
+    await wait(150);
+  }
+  void log(
+    `smoke progress ${JSON.stringify({
+      seen: fractions.length,
+      max: Math.max(0, ...fractions),
+      rising: fractions.every((f, i) => i === 0 || f >= (fractions[i - 1] ?? 0)),
+      shown: [...texts].filter((x) => /%|step/.test(x)).slice(0, 6),
+    })}`,
+  );
+  if (!fractions.some((f) => f > 0 && f < 1)) throw new Error("no percent progress");
+
+  // 2. Missing model files with their download page (no automatic download, the link is not opened).
+  const wan = local("wan22-14b-i2v");
+  if (!wan) throw new Error("wan22-14b-i2v missing");
+  actions.setModality("video");
+  actions.setTask("i2v");
+  actions.setModel(wan.name);
+  await wait(600);
+  const rows = [...document.querySelectorAll(".local-downloads li")];
+  void log(
+    `smoke missing models ${JSON.stringify({
+      files: rows.map((r) => r.querySelector(".t-mono")?.textContent),
+      meta: rows[0]?.querySelector(".t-meta")?.textContent,
+      buttons: rows.filter((r) => r.querySelector("button")?.textContent === "Open download page")
+        .length,
+      blocker: store.blockerOf(getState()),
+    })}`,
+  );
+  if (rows.length !== 2) throw new Error("missing-model note not shown");
+
+  // 3. Inpaint: a picture, a mask painted in the editor, the job through ComfyUI.
+  const inpaint = local("checkpoint-inpaint");
+  if (!inpaint) throw new Error("checkpoint-inpaint missing");
+  actions.setModality("image");
+  actions.setTask("edit");
+  actions.setModel(inpaint.name);
+  const pic = done().find((a) => a.kind === "image" && a.provider === "mock");
+  if (!pic) throw new Error("no picture for inpaint");
+  actions.setSlot(0, pic.id);
+  actions.composer({ prompt: "a red door, inpaint smoke test" });
+  await wait(500);
+  const blockedBefore = store.blockerOf(getState());
+  document.querySelector<HTMLButtonElement>('.slot button[aria-label="Paint the mask"]')?.click();
+  await until("mask canvas", () => !!document.querySelector(".mask-canvas"), 10_000);
+  const canvas = document.querySelector<HTMLCanvasElement>(".mask-canvas");
+  if (!canvas) throw new Error("no mask canvas");
+  const r = canvas.getBoundingClientRect();
+  const at = (fx: number, fy: number) => ({
+    clientX: r.left + r.width * fx,
+    clientY: r.top + r.height * fy,
+    pointerId: 1,
+    bubbles: true,
+  });
+  canvas.dispatchEvent(new PointerEvent("pointerdown", at(0.3, 0.3)));
+  for (let i = 1; i <= 10; i++)
+    canvas.dispatchEvent(new PointerEvent("pointermove", at(0.3 + i * 0.04, 0.3 + i * 0.03)));
+  canvas.dispatchEvent(new PointerEvent("pointerup", at(0.7, 0.6)));
+  await wait(200);
+  [...document.querySelectorAll<HTMLButtonElement>(".dialog button")]
+    .find((b) => b.textContent?.trim() === "Use mask")
+    ?.click();
+  await until("mask in its slot", () => !!getState().composer.slots[1], 15_000);
+  const maskAsset = getState().assets.find((a) => a.id === getState().composer.slots[1]);
+  const input = store.composedInput(getState(), inpaint) as Record<
+    string,
+    { inputs: Record<string, unknown> }
+  >;
+  const beforeInpaint = done().length;
+  actions.generate();
+  await until("inpaint job", () => done().length > beforeInpaint, 90_000);
+  const made = done().at(-1);
+  void log(
+    `smoke inpaint ${JSON.stringify({
+      blockedBefore,
+      mask: { mime: maskAsset?.file.format, w: maskAsset?.width, h: maskAsset?.height },
+      picture: { w: pic.width, h: pic.height },
+      graph: { image: input["10"]?.inputs.image, mask: input["11"]?.inputs.image },
+      job: { provider: made?.provider, model: made?.model, prompt: made?.prompt },
+    })}`,
+  );
+
+  // 4. RunPod (mock): live GPU prices, a confirmed run with progress, the LoRA, the pod deleted.
+  const trainers = await core.trainersList();
+  const pod = trainers.find((x) => x.provider === "runpod" && x.spec.id === "runpod/sdxl");
+  if (!pod?.keySet) throw new Error("runpod trainer not ready");
+  const offers = await core.podOffers("runpod", "runpod/sdxl");
+  const gpu = offers.gpus.find((g) => g.id === offers.defaultGpu);
+  if (!gpu) throw new Error("no default GPU");
+  const est = podEstimate(pod.spec, gpu, "COMMUNITY", 500);
+  if (!est) throw new Error("no estimate");
+  const pics = done()
+    .filter((a) => a.kind === "image")
+    .slice(0, 4);
+  while (pics.length < 4 && pics[0]) pics.push(pics[0]);
+  const run = await core.trainingStart({
+    characterId: null,
+    provider: "runpod",
+    trainer: "runpod/sdxl",
+    name: "RunPod smoke LoRA",
+    triggerWord: "slow",
+    steps: 500,
+    images: pics.map((a) => ({ assetId: a.id, caption: "a picture" })),
+    confirmedUsd: est.usd,
+    pod: { gpu: gpu.id, cloud: "COMMUNITY", maxUsd: 1.5 },
+  });
+  navigate("loras");
+  const lines = new Set<string>();
+  let row = run;
+  const stop = Date.now() + 120_000;
+  while (Date.now() < stop) {
+    await live.loadTrainings();
+    row = getState().trainings.find((t) => t.id === run.id) ?? row;
+    for (const p of document.querySelectorAll(".training-progress p")) {
+      if (p.textContent) lines.add(p.textContent);
+    }
+    if (["succeeded", "failed", "cancelled"].includes(row.state)) break;
+    await wait(400);
+  }
+  await live.loadLoras();
+  void log(
+    `smoke runpod ${JSON.stringify({
+      gpu: gpu.name,
+      live: gpu.live,
+      perHour: gpu.usdPerHr.COMMUNITY,
+      estimate: est.usd,
+      state: row.state,
+      error: row.error,
+      podTerminated: row.request.podTerminated,
+      costUsd: row.request.costUsd,
+      progress: [...lines].slice(0, 6),
+      lora: getState().loras.some((l) => l.id === row.loraId),
+    })}`,
+  );
+  if (row.state !== "succeeded" || row.request.podTerminated !== true)
+    throw new Error("runpod training did not finish cleanly");
+  navigate("studio");
 }

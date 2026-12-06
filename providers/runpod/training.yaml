@@ -84,6 +84,8 @@ trainers:
     base_family: sdxl
     docs: https://github.com/ostris/ai-toolkit
     min_images: 4
+    # The agent's /status is cheap; every 5 s keeps the step line fresh.
+    poll_secs: 5
     steps: { default: 2000, min: 250, max: 8000 }
     pod:
       image: ostris/aitoolkit:latest
@@ -103,6 +105,8 @@ trainers:
     base_family: flux.1
     docs: https://github.com/ostris/ai-toolkit/blob/main/config/examples/train_lora_flux_24gb.yaml
     min_images: 4
+    # The agent's /status is cheap; every 5 s keeps the step line fresh.
+    poll_secs: 5
     steps: { default: 1500, min: 250, max: 6000 }
     pod:
       image: ostris/aitoolkit:latest
@@ -125,6 +129,8 @@ trainers:
     base_family: z-image
     docs: https://github.com/ostris/ai-toolkit
     min_images: 4
+    # The agent's /status is cheap; every 5 s keeps the step line fresh.
+    poll_secs: 5
     steps: { default: 1500, min: 250, max: 6000 }
     pod:
       image: ostris/aitoolkit:latest
