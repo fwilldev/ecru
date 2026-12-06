@@ -77,7 +77,13 @@ export interface ProviderInfo {
   /** provider.yaml declares a balance request (`providerBalance`). */
   balance: boolean;
   /** provider.yaml `lora`: local LoRA files go through the router's upload. */
-  lora?: { upload: boolean; upload_ttl_secs?: number } | null;
+  lora?: {
+    upload: boolean;
+    upload_ttl_secs?: number;
+    import?: { url: string; result: string } | null;
+  } | null;
+  /** provider.yaml `references`: larger reference images go as a downscaled JPEG. */
+  references?: { max_inline_bytes: number } | null;
   /** training.yaml: LoRA trainers. */
   training?: { trainers: TrainerSpec[] } | null;
   overrides: Override[];
@@ -225,6 +231,7 @@ export interface RouterAsset {
   created_at: number;
   status: string;
   rating: number | null;
+  review_notes?: string;
   preview: string | null;
   width: number | null;
   height: number | null;
@@ -259,6 +266,8 @@ export interface LibraryItem {
   refs: Thread[];
   /** LoRAs the job used (Phase 7). */
   loras?: JobLora[];
+  /** Router collections holding the asset (Phase 9). */
+  collections?: string[];
   createdAt: number;
 }
 
@@ -293,6 +302,8 @@ export interface Preflight {
   ready: boolean;
   estimateUsd: number | null;
   problems: string[];
+  /** References sent as a downscaled JPEG (provider inline size limit). */
+  downscaled?: { assetId: string; longSide: number }[];
 }
 
 export interface BudgetView {
@@ -345,6 +356,91 @@ export const assetsDelete = (ids: string[]) => invoke<null>("assets_delete", { i
 export const assetsRate = (ids: string[], rating: number) =>
   invoke<null>("assets_rate", { ids, rating });
 export const assetReveal = (id: string) => invoke<null>("asset_reveal", { id });
+
+/* Library organisation (Phase 9): shapes mirror src-tauri/src/organize.rs. */
+export type ReviewStatus = "draft" | "approved" | "rejected";
+export const assetUpdate = (id: string, patch: { tags?: string[]; notes?: string }) =>
+  invoke<RouterAsset>("asset_update", { id, tags: patch.tags ?? null, notes: patch.notes ?? null });
+export const assetsTag = (ids: string[], add: string[], remove: string[]) =>
+  invoke<RouterAsset[]>("assets_tag", { ids, add, remove });
+export const assetsReview = (
+  ids: string[],
+  patch: { status?: ReviewStatus; rating?: number; notes?: string },
+) =>
+  invoke<RouterAsset[]>("assets_review", {
+    ids,
+    status: patch.status ?? null,
+    rating: patch.rating ?? null,
+    notes: patch.notes ?? null,
+  });
+export const collectionAssets = (name: string, ids: string[], add: boolean) =>
+  invoke<null>("collection_assets", { name, ids, add });
+export const collectionRename = (from: string, to: string) =>
+  invoke<null>("collection_rename", { from, to });
+export const collectionDelete = (name: string) => invoke<null>("collection_delete", { name });
+export const assetsSearch = (query: string, collection: string | null) =>
+  invoke<string[]>("assets_search", { query, collection });
+export interface SimilarResult {
+  source: "router" | "local";
+  items: { id: string; score: number }[];
+}
+export const assetsSimilar = (id: string | null, query: string | null) =>
+  invoke<SimilarResult>("assets_similar", { id, query, collection: null });
+export const assetsExportZip = (ids: string[]) => invoke<string>("assets_export_zip", { ids });
+
+/* Media tools and chains (Phase 9): src-tauri/src/{tools,chains}.rs. */
+export type MediaOp = "extract_frame" | "reframe" | "trim" | "concat" | "overlay" | "mux_audio";
+export const mediaTool = (op: MediaOp, params: Record<string, unknown>, project: string | null) =>
+  invoke<LibraryItem>("media_tool", { req: { op, params, project } });
+
+export interface ChainStep {
+  label: string;
+  kind: "generate" | "edit";
+  provider?: string | null;
+  model?: string | null;
+  op?: MediaOp | null;
+  input: Record<string, unknown>;
+  estimatedCostUsd?: number | null;
+  roles?: Record<string, string>;
+}
+export interface ChainStepState {
+  state: "pending" | "running" | "done" | "failed" | "cancelled";
+  jobId: string | null;
+  assetIds: string[];
+  frameId: string | null;
+  costUsd: number | null;
+  error: string | null;
+}
+export interface Chain {
+  id: string;
+  name: string;
+  steps: ChainStep[];
+  updatedAt: string;
+}
+export interface ChainRun {
+  id: string;
+  chainId: string | null;
+  name: string;
+  project: string | null;
+  state: "running" | "done" | "failed" | "cancelled" | "interrupted";
+  steps: ChainStep[];
+  states: ChainStepState[];
+  createdAt: string;
+}
+export const chainsList = () => invoke<Chain[]>("chains_list");
+export const chainSave = (chain: { id?: string; name: string; steps: ChainStep[] }) =>
+  invoke<string>("chain_save", { chain });
+export const chainDelete = (id: string) => invoke<null>("chain_delete", { id });
+export const chainRuns = () => invoke<ChainRun[]>("chain_runs");
+export const chainStart = (
+  chain: { id?: string; name: string; steps: ChainStep[] },
+  project: string | null,
+) => invoke<ChainRun>("chain_start", { chain, project });
+export const chainCancel = (id: string) => invoke<null>("chain_cancel", { id });
+export const chainResume = (id: string) => invoke<ChainRun>("chain_resume", { id });
+export const chainRunDelete = (id: string) => invoke<null>("chain_run_delete", { id });
+export const onChainEvent = (cb: (r: ChainRun) => void): Promise<UnlistenFn> =>
+  listen<ChainRun>("chain-event", (e) => cb(e.payload));
 export const projectsList = () => invoke<ProjectInfo[]>("projects_list");
 export const projectCreate = (name: string) => invoke<null>("project_create", { name });
 export const providersFolderOpen = () => invoke<string>("providers_folder_open");
@@ -537,6 +633,14 @@ export type LoraEdit = Pick<
 export const lorasList = () => invoke<Lora[]>("loras_list");
 export const loraAddUrl = (url: string, meta: NewLora) =>
   invoke<Lora>("lora_add_url", { url, meta });
+/** A gated link with a one-time token: imported by `provider` (provider.yaml `lora.import`) or
+ * downloaded by the core. The token is never stored. */
+export const loraAddPrivate = (
+  url: string,
+  token: string,
+  provider: string | null,
+  meta: NewLora,
+) => invoke<Lora>("lora_add_private", { url, token, provider, meta });
 export const loraAddRef = (provider: string, reference: string, meta: NewLora) =>
   invoke<Lora>("lora_add_ref", { provider, reference, meta });
 export const loraUpdate = (id: string, edit: LoraEdit) => invoke<Lora>("lora_update", { id, edit });

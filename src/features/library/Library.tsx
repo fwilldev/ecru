@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { TKey } from "../../i18n";
 import {
   Check,
+  CheckCheck,
   EyeOff,
   FileArchive,
   FolderPlus,
   Images,
+  LayoutGrid,
+  ListChecks,
+  Pencil,
+  Plus,
   Search,
+  Sparkles,
+  Star,
   Tag as TagIcon,
   Trash2,
   TriangleAlert,
@@ -24,92 +30,162 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
   ContextMenuTrigger,
+  Dialog,
   EmptyState,
+  IconButton,
   Input,
   Kbd,
   ScrollArea,
   Section,
+  Segmented,
   Select,
   Switch,
   cx,
-  toast,
 } from "../../components";
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
 import { actions, useStudio } from "../../data/store";
-import { settingSet } from "../../core";
+import { assetsSearch, settingSet } from "../../core";
 import { inTauri } from "../../shell/window-controls";
 import { SETTING_BLUR_EXPLICIT } from "../settings/Providers";
 import { navigate } from "../../shell/routes";
 import { useShortcut } from "../../shortcuts/registry";
 import { Inspector } from "../inspector/Inspector";
 import { AssetMenuItems } from "../timeline/Timeline";
-
-type Sort = "newest" | "oldest" | "cost";
+import {
+  EMPTY_FILTER,
+  activeFilters,
+  counted,
+  filterAssets,
+  parseTags,
+  type LibraryFilter,
+  type ReviewState,
+  type Sort,
+} from "./filter";
+import { gridLayout, inWindow, lassoHits, masonryLayout, range, type Box } from "./layout";
+import { Review } from "./Review";
 
 const toggle = <T,>(list: T[], v: T) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+
+const REVIEW: ReviewState[] = ["draft", "approved", "rejected"];
+const SORTS: Sort[] = ["newest", "oldest", "cost", "rating"];
+const TOP_TAGS = 24;
+
+type View = "grid" | "masonry";
+const VIEW_KEY = "ecru.library.view";
+
+function isEditable(t: EventTarget | null) {
+  return (
+    t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
+  );
+}
 
 export function LibraryPage() {
   const { t } = useTranslation();
   const assets = useStudio((s) => s.assets);
   const selected = useStudio((s) => s.selected);
   const inspector = useStudio((s) => s.inspector);
-  const [query, setQuery] = useState("");
-  const [kinds, setKinds] = useState<string[]>([]);
-  const [providers, setProviders] = useState<string[]>([]);
-  const [content, setContent] = useState<ContentLevel[]>([]);
-  const [collection, setCollection] = useState<string | null>(null);
-  const [sort, setSort] = useState<Sort>("newest");
+  const similar = useStudio((s) => s.similar);
+  const projects = useStudio((s) => s.projects);
+  const live = useStudio((s) => s.scenario) === "live";
   const blur = useStudio((s) => s.blurExplicit);
-  const setBlur = (on: boolean) => {
-    void actions.setContentSetting("blurExplicit", on);
-    if (inTauri) void settingSet(SETTING_BLUR_EXPLICIT, String(on)).catch(() => undefined);
-  };
+  const [f, setF] = useState<LibraryFilter>(EMPTY_FILTER);
+  const patch = (p: Partial<LibraryFilter>) => setF((x) => ({ ...x, ...p }));
+  const [sort, setSort] = useState<Sort>("newest");
+  const [view, setView] = useState<View>(
+    () => (globalThis.localStorage?.getItem(VIEW_KEY) as View | null) ?? "grid",
+  );
+  const [found, setFound] = useState<{ q: string; ids: Set<string> } | null>(null);
+  const hits = found && found.q === f.query.trim() ? found.ids : null;
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [picked, setPicked] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [menuTarget, setMenuTarget] = useState<Asset | null>(null);
+  const [dialog, setDialog] = useState<null | "tags" | "collect" | "delete" | "newCollection">(
+    null,
+  );
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [dropping, setDropping] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState<string[] | null>(null);
 
-  const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const out = assets.filter(
-      (a) =>
-        (!kinds.length || kinds.includes(a.kind)) &&
-        (!providers.length || providers.includes(a.provider)) &&
-        (!content.length || content.includes(a.content)) &&
-        (!collection || a.collections.includes(collection)) &&
-        (!q || `${a.prompt} ${a.modelName} ${a.tags.join(" ")} ${a.id}`.toLowerCase().includes(q)),
-    );
-    const by: Record<Sort, (a: Asset, b: Asset) => number> = {
-      newest: (a, b) => b.createdAt - a.createdAt,
-      oldest: (a, b) => a.createdAt - b.createdAt,
-      cost: (a, b) => b.cost - a.cost,
+  const setBlur = (on: boolean) => {
+    void actions.setContentSetting("blurExplicit", on);
+    if (inTauri) void settingSet(SETTING_BLUR_EXPLICIT, String(on)).catch(() => undefined);
+  };
+  const changeView = (v: View) => {
+    setView(v);
+    globalThis.localStorage?.setItem(VIEW_KEY, v);
+  };
+
+  // The router's full-text search (whole words, also review notes) next to the local text match.
+  useEffect(() => {
+    const q = f.query.trim();
+    if (!q || !live) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      assetsSearch(q, null)
+        .then((ids) => !stale && setFound({ q, ids: new Set(ids) }))
+        .catch(() => undefined);
+    }, 250);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
     };
-    return out.sort(by[sort]);
-  }, [assets, query, kinds, providers, content, collection, sort]);
+  }, [f.query, live]);
 
+  const list = useMemo(
+    () => filterAssets(assets, f, sort, hits, similar?.ids ?? null),
+    [assets, f, sort, hits, similar],
+  );
+  const listIds = useMemo(() => list.map((a) => a.id), [list]);
+
+  const collections = useMemo(
+    () =>
+      [...new Set([...projects.map((p) => p.name), ...assets.flatMap((a) => a.collections)])].sort(
+        (a, b) => a.localeCompare(b),
+      ),
+    [projects, assets],
+  );
+  const facets = useMemo(
+    () => ({
+      providers: counted(assets.map((a) => a.provider)),
+      models: counted(assets.map((a) => a.modelName)).slice(0, 12),
+      tags: counted(assets.flatMap((a) => a.tags)).slice(0, TOP_TAGS),
+    }),
+    [assets],
+  );
   const count = (pred: (a: Asset) => boolean) => assets.filter(pred).length;
-  const collections = [...new Set(assets.flatMap((a) => a.collections))].sort();
   const pickedSet = new Set(picked);
   const pickedBytes = assets
     .filter((a) => pickedSet.has(a.id))
     .reduce((s, a) => s + a.file.size, 0);
+  const pickedDone = picked.filter((id) => assets.find((a) => a.id === id)?.status === "done");
 
   const step = (dir: -1 | 1) => {
     const i = list.findIndex((a) => a.id === selected);
     const next = list[Math.max(0, Math.min(list.length - 1, i + dir))];
     if (next) actions.select(next.id, true);
   };
-  useShortcut("timeline.prev", () => step(-1), inspector);
-  useShortcut("timeline.next", () => step(1), inspector);
-  useShortcut("asset.close", () => setPicked([]), !inspector && picked.length > 0);
+  useShortcut("timeline.prev", () => step(-1), inspector && !reviewing);
+  useShortcut("timeline.next", () => step(1), inspector && !reviewing);
+  useShortcut("asset.close", () => setPicked([]), !inspector && !reviewing && picked.length > 0);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (reviewing || inspector || isEditable(e.target)) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        setPicked(listIds);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [listIds, reviewing, inspector]);
 
   const click = (e: MouseEvent, a: Asset) => {
     if (e.shiftKey && anchor) {
-      const ids = list.map((x) => x.id);
-      const [from, to] = [ids.indexOf(anchor), ids.indexOf(a.id)].sort((x, y) => x - y);
-      setPicked([...new Set([...picked, ...ids.slice(from, (to ?? 0) + 1)])]);
+      setPicked([...new Set([...picked, ...range(listIds, anchor, a.id)])]);
       return;
     }
     if (e.metaKey || e.ctrlKey || picked.length) {
@@ -117,15 +193,13 @@ export function LibraryPage() {
       setAnchor(a.id);
       return;
     }
+    setAnchor(a.id);
     if (blur && a.content === "explicit" && !revealed.has(a.id)) {
       setRevealed(new Set(revealed).add(a.id));
       return;
     }
     actions.select(a.id, true);
   };
-
-  const soon = (key: TKey) =>
-    toast({ tone: "info", title: t(key), description: t("prototype.notWired") });
 
   if (!assets.length) {
     return (
@@ -142,31 +216,68 @@ export function LibraryPage() {
     );
   }
 
+  const filters = activeFilters(f);
+  const similarTo = similar ? assets.find((a) => a.id === similar.to) : undefined;
+
   return (
     <div className="library">
       <ScrollArea className="lib-side">
-        <Section label={t("library.collections")}>
+        <Section
+          label={t("library.collections")}
+          aux={
+            <IconButton
+              size="sm"
+              label={t("library.newCollection")}
+              icon={<Plus />}
+              onClick={() => setDialog("newCollection")}
+            />
+          }
+        >
           <div className="facets">
             <button
               type="button"
               className="facet"
-              aria-pressed={!collection}
-              onClick={() => setCollection(null)}
+              aria-pressed={!f.collection}
+              onClick={() => patch({ collection: null })}
             >
               <span>{t("library.allAssets")}</span>
               <span className="t-mono">{assets.length}</span>
             </button>
             {collections.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className="facet"
-                aria-pressed={collection === c}
-                onClick={() => setCollection(c)}
-              >
-                <span>{c}</span>
-                <span className="t-mono">{count((a) => a.collections.includes(c))}</span>
-              </button>
+              <ContextMenu key={c}>
+                <ContextMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="facet"
+                    aria-pressed={f.collection === c}
+                    onClick={() => patch({ collection: f.collection === c ? null : c })}
+                  >
+                    <span className="facet-name">{c}</span>
+                    <span className="t-mono">{count((a) => a.collections.includes(c))}</span>
+                  </button>
+                </ContextMenuTrigger>
+                <ContextMenuContent>
+                  <ContextMenuItem icon={<Pencil />} onSelect={() => setRenaming(c)}>
+                    {t("library.renameCollection")}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    icon={<ListChecks />}
+                    onSelect={() =>
+                      setReviewing(
+                        assets
+                          .filter((a) => a.collections.includes(c) && a.status === "done")
+                          .map((a) => a.id),
+                      )
+                    }
+                  >
+                    {t("review.start")}
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem icon={<Trash2 />} danger onSelect={() => setDropping(c)}>
+                    {t("library.deleteCollection")}
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              </ContextMenu>
             ))}
           </div>
         </Section>
@@ -174,35 +285,118 @@ export function LibraryPage() {
           {(["image", "video"] as const).map((k) => (
             <FacetCheck
               key={k}
-              checked={kinds.includes(k)}
-              onChange={() => setKinds(toggle(kinds, k))}
+              checked={f.kinds.includes(k)}
+              onChange={() => patch({ kinds: toggle(f.kinds, k) })}
               label={t(`library.kind.${k}`)}
               n={count((a) => a.kind === k)}
             />
           ))}
         </Section>
+        <Section label={t("review.title")}>
+          {REVIEW.map((r) => (
+            <FacetCheck
+              key={r}
+              checked={f.review.includes(r)}
+              onChange={() => patch({ review: toggle(f.review, r) })}
+              label={t(`review.status.${r}`)}
+              n={count((a) => (a.reviewStatus ?? "draft") === r)}
+            />
+          ))}
+          <div className="facet-row">
+            <span className="t-meta fg-2">{t("library.minRating")}</span>
+            <Select
+              compact
+              aria-label={t("library.minRating")}
+              value={String(f.minRating)}
+              onValueChange={(v) => patch({ minRating: Number(v) })}
+              options={[0, 1, 2, 3, 4, 5].map((n) => ({
+                value: String(n),
+                label: n ? t("library.stars", { count: n }) : t("library.anyRating"),
+              }))}
+            />
+          </div>
+        </Section>
         <Section label={t("timeline.filter.provider")}>
-          {[...new Set(assets.map((a) => a.provider))].map((p) => (
+          {facets.providers.map(([p, n]) => (
             <FacetCheck
               key={p}
-              checked={providers.includes(p)}
-              onChange={() => setProviders(toggle(providers, p))}
+              checked={f.providers.includes(p)}
+              onChange={() => patch({ providers: toggle(f.providers, p) })}
               label={PROVIDERS[p] ?? p}
-              n={count((a) => a.provider === p)}
+              n={n}
+            />
+          ))}
+        </Section>
+        <Section label={t("timeline.filter.model")} collapsible defaultOpen={false}>
+          {facets.models.map(([m, n]) => (
+            <FacetCheck
+              key={m}
+              checked={f.models.includes(m)}
+              onChange={() => patch({ models: toggle(f.models, m) })}
+              label={m}
+              n={n}
             />
           ))}
         </Section>
         <Section label={t("timeline.filter.content")}>
-          {(["filtered", "permissive", "explicit"] as const).map((c) => (
+          {(["filtered", "permissive", "explicit"] as ContentLevel[]).map((c) => (
             <FacetCheck
               key={c}
-              checked={content.includes(c)}
-              onChange={() => setContent(toggle(content, c))}
+              checked={f.content.includes(c)}
+              onChange={() => patch({ content: toggle(f.content, c) })}
               label={<ContentLabel level={c} />}
               n={count((a) => a.content === c)}
             />
           ))}
         </Section>
+        {facets.tags.length > 0 && (
+          <Section label={t("library.tags")}>
+            <div className="chips">
+              {facets.tags.map(([tag, n]) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className="chip"
+                  aria-pressed={f.tags.includes(tag)}
+                  onClick={() => patch({ tags: toggle(f.tags, tag) })}
+                >
+                  {tag}
+                  <span className="t-mono fg-3">{n}</span>
+                </button>
+              ))}
+            </div>
+          </Section>
+        )}
+        <Section label={t("library.date")}>
+          <div className="date-range">
+            <input
+              type="date"
+              className="input-native"
+              aria-label={t("library.from")}
+              value={f.from}
+              onChange={(e) => patch({ from: e.target.value })}
+            />
+            <input
+              type="date"
+              className="input-native"
+              aria-label={t("library.to")}
+              value={f.to}
+              onChange={(e) => patch({ to: e.target.value })}
+            />
+          </div>
+        </Section>
+        {filters > 0 && (
+          <div className="lib-side-foot">
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<X />}
+              onClick={() => setF({ ...f, ...EMPTY_FILTER, query: f.query })}
+            >
+              {t("library.clearFilters", { count: filters })}
+            </Button>
+          </div>
+        )}
       </ScrollArea>
 
       <div className="lib-main">
@@ -211,21 +405,37 @@ export function LibraryPage() {
           <span className="t-mono fg-3">
             {t("library.count", { n: list.length, total: assets.length })}
           </span>
+          {similar && (
+            <span className="chip is-active">
+              <Sparkles aria-hidden />
+              {t(similar.source === "router" ? "library.similarTo" : "library.similarToLocal", {
+                name: similarTo?.modelName ?? similar.to,
+              })}
+              <button
+                type="button"
+                className="input-clear"
+                aria-label={t("library.clearSimilar")}
+                onClick={actions.clearSimilar}
+              >
+                <X aria-hidden />
+              </button>
+            </span>
+          )}
           <span className="spacer" />
           <Input
             className="lib-search"
             icon={<Search aria-hidden />}
             placeholder={t("library.search")}
             aria-label={t("library.search")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            value={f.query}
+            onChange={(e) => patch({ query: e.target.value })}
             trailing={
-              query && (
+              f.query && (
                 <button
                   type="button"
                   className="input-clear"
                   aria-label={t("library.clearSearch")}
-                  onClick={() => setQuery("")}
+                  onClick={() => patch({ query: "" })}
                 >
                   <X aria-hidden />
                 </button>
@@ -237,11 +447,37 @@ export function LibraryPage() {
             aria-label={t("library.sort")}
             value={sort}
             onValueChange={(v) => setSort(v as Sort)}
-            options={(["newest", "oldest", "cost"] as const).map((s) => ({
-              value: s,
-              label: t(`library.sortBy.${s}`),
-            }))}
+            options={SORTS.map((s) => ({ value: s, label: t(`library.sortBy.${s}`) }))}
           />
+          <Segmented
+            aria-label={t("library.view")}
+            value={view}
+            onValueChange={(v) => v && changeView(v as View)}
+            options={[
+              { value: "grid", label: t("library.grid") },
+              { value: "masonry", label: t("library.masonry") },
+            ]}
+          />
+          <IconButton
+            label={t("library.selectAll")}
+            icon={<CheckCheck />}
+            onClick={() => setPicked(listIds)}
+          />
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<ListChecks />}
+            disabled={!list.some((a) => a.status === "done")}
+            onClick={() =>
+              setReviewing(
+                pickedDone.length
+                  ? pickedDone
+                  : list.filter((a) => a.status === "done").map((a) => a.id),
+              )
+            }
+          >
+            {t("review.start")}
+          </Button>
           <Switch checked={blur} onCheckedChange={setBlur} label={t("library.blurExplicit")} />
         </div>
 
@@ -257,76 +493,25 @@ export function LibraryPage() {
         ) : (
           <ContextMenu>
             <ContextMenuTrigger asChild>
-              <VirtualGrid
+              <VirtualTiles
                 items={list}
-                render={(a) => {
-                  const hidden = blur && a.content === "explicit" && !revealed.has(a.id);
-                  const thumb = mediaOf(a).thumb;
-                  return (
-                    <div
-                      key={a.id}
-                      className={cx(
-                        "tile",
-                        pickedSet.has(a.id) && "is-picked",
-                        selected === a.id && "is-current",
-                        hidden && "is-blurred",
-                      )}
-                      onClick={(e) => click(e, a)}
-                      onContextMenu={() => setMenuTarget(a)}
-                    >
-                      <div className="tile-media">
-                        {a.status === "done" && thumb ? (
-                          <img src={thumb} alt="" loading="lazy" decoding="async" />
-                        ) : (
-                          <div className={cx("tile-placeholder", `is-${a.status}`)}>
-                            {a.status === "failed" ? <TriangleAlert aria-hidden /> : null}
-                            <span className="t-label">
-                              {t(
-                                a.status === "failed"
-                                  ? "timeline.failed"
-                                  : a.status === "running"
-                                    ? "timeline.running"
-                                    : "composer.video",
-                              )}
-                            </span>
-                          </div>
-                        )}
-                        {hidden && (
-                          <span className="tile-reveal t-label">
-                            <EyeOff aria-hidden />
-                            {t("library.reveal")}
-                          </span>
-                        )}
-                        {a.kind === "video" && a.status === "done" && (
-                          <span className="card-badge t-mono">
-                            {t("timeline.seconds", { n: a.duration?.toFixed(1) })}
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          className="tile-check"
-                          role="checkbox"
-                          aria-checked={pickedSet.has(a.id)}
-                          aria-label={t("library.select", { id: a.id })}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPicked(toggle(picked, a.id));
-                            setAnchor(a.id);
-                          }}
-                        >
-                          {pickedSet.has(a.id) && <Check aria-hidden />}
-                        </button>
-                      </div>
-                      <div className="tile-cap">
-                        <span className="tile-name">{a.modelName}</span>
-                        <span className="t-mono">
-                          {a.provider === "local" ? t("timeline.local") : formatUsd(a.cost)}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                }}
+                masonry={view === "masonry"}
+                onLasso={(ids, add) => setPicked(add ? [...new Set([...picked, ...ids])] : ids)}
                 className={cx("lib-scroll", picked.length > 0 && "is-picking")}
+                render={(a) => (
+                  <Tile
+                    a={a}
+                    picked={pickedSet.has(a.id)}
+                    current={selected === a.id}
+                    hidden={blur && a.content === "explicit" && !revealed.has(a.id)}
+                    onClick={(e) => click(e, a)}
+                    onMenu={() => setMenuTarget(a)}
+                    onCheck={() => {
+                      setPicked(toggle(picked, a.id));
+                      setAnchor(a.id);
+                    }}
+                  />
+                )}
               />
             </ContextMenuTrigger>
             <ContextMenuContent>
@@ -348,19 +533,15 @@ export function LibraryPage() {
               {t("library.size", { mb: (pickedBytes / 1e6).toFixed(1) })}
             </span>
             <span className="tl-sep" />
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<TagIcon />}
-              onClick={() => soon("library.addTags")}
-            >
+            <Button size="sm" variant="ghost" icon={<TagIcon />} onClick={() => setDialog("tags")}>
               {t("library.addTags")}
             </Button>
             <Button
               size="sm"
               variant="ghost"
               icon={<FolderPlus />}
-              onClick={() => soon("library.addToCollection")}
+              disabled={!pickedDone.length}
+              onClick={() => setDialog("collect")}
             >
               {t("library.addToCollection")}
             </Button>
@@ -368,19 +549,26 @@ export function LibraryPage() {
               size="sm"
               variant="ghost"
               icon={<FileArchive />}
-              onClick={() => soon("library.exportZip")}
+              disabled={!pickedDone.length}
+              onClick={() => void actions.exportZip(pickedDone)}
             >
               {t("library.exportZip")}
             </Button>
             <Button
               size="sm"
               variant="ghost"
+              icon={<Star />}
+              disabled={!pickedDone.length}
+              onClick={() => setReviewing(pickedDone)}
+            >
+              {t("review.start")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
               className="is-danger"
               icon={<Trash2 />}
-              onClick={() => {
-                actions.remove(picked);
-                setPicked([]);
-              }}
+              onClick={() => setDialog("delete")}
             >
               {t("actions.delete")}
             </Button>
@@ -392,32 +580,195 @@ export function LibraryPage() {
           </div>
         )}
 
-        {inspector && selected && <Inspector list={list} onStep={step} />}
+        {inspector && selected && !reviewing && <Inspector list={list} onStep={step} />}
+        {reviewing && reviewing.length > 0 && (
+          <Review ids={reviewing} onClose={() => setReviewing(null)} />
+        )}
+      </div>
+
+      {dialog === "tags" && (
+        <TagDialog
+          open
+          onOpenChange={(o) => !o && setDialog(null)}
+          assets={assets.filter((a) => pickedSet.has(a.id))}
+          onApply={(add, remove) => {
+            void actions.tagMany(pickedDone, add, remove);
+            setDialog(null);
+          }}
+        />
+      )}
+      {(dialog === "collect" || dialog === "newCollection") && (
+        <NameDialog
+          open
+          onOpenChange={(o) => !o && setDialog(null)}
+          title={t(dialog === "collect" ? "library.addToCollection" : "library.newCollection")}
+          description={
+            dialog === "collect"
+              ? t("library.collectBody", { count: pickedDone.length })
+              : t("library.newCollectionBody")
+          }
+          suggestions={collections}
+          submit={t(dialog === "collect" ? "library.add" : "library.create")}
+          onSubmit={(name) => {
+            if (dialog === "collect" || pickedDone.length)
+              void actions.collect(pickedDone, name, true);
+            else void actions.createProject(name);
+            setDialog(null);
+          }}
+        />
+      )}
+      {renaming !== null && (
+        <NameDialog
+          open
+          onOpenChange={(o) => !o && setRenaming(null)}
+          title={t("library.renameCollection")}
+          description={t("library.renameBody")}
+          initial={renaming ?? ""}
+          submit={t("library.rename")}
+          onSubmit={(name) => {
+            if (renaming) void actions.renameCollection(renaming, name);
+            setRenaming(null);
+          }}
+        />
+      )}
+      <Confirm
+        open={dropping !== null}
+        onOpenChange={(o) => !o && setDropping(null)}
+        title={t("library.deleteCollectionTitle", { name: dropping ?? "" })}
+        body={t("library.deleteCollectionBody")}
+        confirm={t("library.deleteCollection")}
+        onConfirm={() => {
+          if (dropping) void actions.deleteCollection(dropping);
+          if (f.collection === dropping) patch({ collection: null });
+          setDropping(null);
+        }}
+      />
+      <Confirm
+        open={dialog === "delete"}
+        onOpenChange={(o) => !o && setDialog(null)}
+        title={t("library.deleteTitle", { count: picked.length })}
+        body={t("library.deleteBody")}
+        confirm={t("actions.delete")}
+        onConfirm={() => {
+          actions.remove(picked);
+          setPicked([]);
+          setDialog(null);
+        }}
+      />
+    </div>
+  );
+}
+
+function Tile({
+  a,
+  picked,
+  current,
+  hidden,
+  onClick,
+  onMenu,
+  onCheck,
+}: {
+  a: Asset;
+  picked: boolean;
+  current: boolean;
+  hidden: boolean;
+  onClick: (e: MouseEvent) => void;
+  onMenu: () => void;
+  onCheck: () => void;
+}) {
+  const { t } = useTranslation();
+  const thumb = mediaOf(a).thumb;
+  return (
+    <div
+      className={cx("tile", picked && "is-picked", current && "is-current", hidden && "is-blurred")}
+      data-tile={a.id}
+      onClick={onClick}
+      onContextMenu={onMenu}
+    >
+      <div className="tile-media">
+        {a.status === "done" && thumb ? (
+          <img src={thumb} alt="" loading="lazy" decoding="async" draggable={false} />
+        ) : (
+          <div className={cx("tile-placeholder", `is-${a.status}`)}>
+            {a.status === "failed" ? <TriangleAlert aria-hidden /> : null}
+            <span className="t-label">
+              {t(
+                a.status === "failed"
+                  ? "timeline.failed"
+                  : a.status === "running"
+                    ? "timeline.running"
+                    : "composer.video",
+              )}
+            </span>
+          </div>
+        )}
+        {hidden && (
+          <span className="tile-reveal t-label">
+            <EyeOff aria-hidden />
+            {t("library.reveal")}
+          </span>
+        )}
+        {a.kind === "video" && a.status === "done" && (
+          <span className="card-badge t-mono">
+            {t("timeline.seconds", { n: a.duration?.toFixed(1) })}
+          </span>
+        )}
+        {a.reviewStatus && a.reviewStatus !== "draft" && (
+          <span className={cx("tile-review t-label", `is-${a.reviewStatus}`)}>
+            {t(`review.status.${a.reviewStatus}`)}
+          </span>
+        )}
+        <button
+          type="button"
+          className="tile-check"
+          role="checkbox"
+          aria-checked={picked}
+          aria-label={t("library.select", { id: a.id })}
+          onClick={(e) => {
+            e.stopPropagation();
+            onCheck();
+          }}
+        >
+          {picked && <Check aria-hidden />}
+        </button>
+      </div>
+      <div className="tile-cap">
+        <span className="tile-name">{a.modelName}</span>
+        {a.rating > 0 && (
+          <span className="t-mono">{t("library.ratingShort", { n: a.rating })}</span>
+        )}
+        <span className="t-mono">
+          {a.provider === "local" ? t("timeline.local") : formatUsd(a.cost)}
+        </span>
       </div>
     </div>
   );
 }
 
-const TILE_MIN = 200;
-const GAP = 12;
-const CAPTION_H = 36;
-const OVERSCAN_ROWS = 2;
-
 /**
- * Square tiles in a grid, only the rows in view (plus a little overscan) are mounted, so thumbnails
- * off-screen are released and thousands of assets cost a few dozen DOM nodes.
+ * Tiles positioned from `layout.ts`; only those inside the scroll window (plus a screen of overscan)
+ * are mounted, so thousands of assets cost a few dozen DOM nodes and thumbnails off-screen are
+ * released. Dragging on the empty area draws a lasso that selects by geometry.
  */
-function VirtualGrid<T extends { id: string }>({
+function VirtualTiles({
   items,
+  masonry,
   render,
+  onLasso,
   className,
 }: {
-  items: T[];
-  render: (item: T) => ReactNode;
+  items: Asset[];
+  masonry: boolean;
+  render: (item: Asset) => ReactNode;
+  onLasso: (ids: string[], add: boolean) => void;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0, top: 0 });
+  const [lasso, setLasso] = useState<null | {
+    a: { x: number; y: number };
+    b: { x: number; y: number };
+  }>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -427,40 +778,80 @@ function VirtualGrid<T extends { id: string }>({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const inner = Math.max(0, box.w - GAP * 2);
-  const cols = Math.max(1, Math.floor((inner + GAP) / (TILE_MIN + GAP)));
-  const tileW = (inner - GAP * (cols - 1)) / cols;
-  const rowH = tileW + CAPTION_H + GAP;
-  const rows = Math.ceil(items.length / cols);
-  const first = Math.max(0, Math.floor(box.top / rowH) - OVERSCAN_ROWS);
-  const last = Math.min(rows, Math.ceil((box.top + box.h) / rowH) + OVERSCAN_ROWS);
-  const shown = box.w ? items.slice(first * cols, last * cols) : [];
+  const layout = useMemo(
+    () =>
+      masonry
+        ? masonryLayout(
+            items.map((a) => a.aspect ?? (a.width && a.height ? a.width / a.height : 1)),
+            box.w,
+          )
+        : gridLayout(items.length, box.w),
+    [items, masonry, box.w],
+  );
+  const shown = box.w ? inWindow(layout.boxes, box.top - box.h, box.top + box.h * 2) : [];
+
+  const point = (e: { clientX: number; clientY: number }) => {
+    const el = ref.current;
+    const r = el?.getBoundingClientRect();
+    return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) + (el?.scrollTop ?? 0) };
+  };
+  const down = (e: MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest(".tile")) return;
+    const start = point(e);
+    const add = e.shiftKey || e.metaKey || e.ctrlKey;
+    setLasso({ a: start, b: start });
+    const move = (ev: globalThis.MouseEvent) => setLasso({ a: start, b: point(ev) });
+    const up = (ev: globalThis.MouseEvent) => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+      const end = point(ev);
+      setLasso(null);
+      if (Math.abs(end.x - start.x) + Math.abs(end.y - start.y) < 4) return;
+      onLasso(
+        lassoHits(layout.boxes, start, end).flatMap((i) => items[i]?.id ?? []),
+        add,
+      );
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+  };
+
   return (
     <div
       ref={ref}
       className={className}
+      onMouseDown={down}
       onScroll={(e) => {
         const top = e.currentTarget.scrollTop;
-        setBox((b) => (Math.abs(b.top - top) < rowH / 4 ? b : { ...b, top }));
+        setBox((b) => (Math.abs(b.top - top) < b.h / 4 ? b : { ...b, top }));
       }}
     >
-      <div className="vgrid" style={{ height: rows * rowH + GAP }}>
-        {shown.map((item, i) => {
-          const n = first * cols + i;
+      <div className="vgrid" style={{ height: layout.height }}>
+        {shown.map((i) => {
+          const item = items[i];
+          const b: Box | undefined = layout.boxes[i];
+          if (!item || !b) return null;
           return (
             <div
               key={item.id}
               className="vgrid-cell"
-              style={{
-                width: tileW,
-                height: tileW + CAPTION_H,
-                transform: `translate(${GAP + (n % cols) * (tileW + GAP)}px, ${GAP + Math.floor(n / cols) * rowH}px)`,
-              }}
+              style={{ width: b.w, height: b.h, transform: `translate(${b.x}px, ${b.y}px)` }}
             >
               {render(item)}
             </div>
           );
         })}
+        {lasso && (
+          <div
+            className="lasso"
+            style={{
+              left: Math.min(lasso.a.x, lasso.b.x),
+              top: Math.min(lasso.a.y, lasso.b.y),
+              width: Math.abs(lasso.a.x - lasso.b.x),
+              height: Math.abs(lasso.a.y - lasso.b.y),
+            }}
+          />
+        )}
       </div>
     </div>
   );
@@ -482,5 +873,161 @@ function FacetCheck({
       <Checkbox checked={checked} onCheckedChange={onChange} label={label} />
       <span className="t-mono fg-3">{n}</span>
     </div>
+  );
+}
+
+function TagDialog({
+  open,
+  onOpenChange,
+  assets,
+  onApply,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  assets: Asset[];
+  onApply: (add: string[], remove: string[]) => void;
+}) {
+  const { t } = useTranslation();
+  const [text, setText] = useState("");
+  const [remove, setRemove] = useState<string[]>([]);
+  const present = counted(assets.flatMap((a) => a.tags));
+  const add = parseTags(text);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("library.addTags")}
+      description={t("library.tagsBody", { count: assets.length })}
+      footer={
+        <Button disabled={!add.length && !remove.length} onClick={() => onApply(add, remove)}>
+          {t("library.apply")}
+        </Button>
+      }
+    >
+      <Input
+        autoFocus
+        aria-label={t("library.addTags")}
+        placeholder={t("library.tagsPlaceholder")}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (add.length || remove.length)) onApply(add, remove);
+        }}
+      />
+      {present.length > 0 && (
+        <>
+          <p className="t-meta fg-3">{t("library.removeTags")}</p>
+          <div className="chips">
+            {present.map(([tag, n]) => (
+              <button
+                key={tag}
+                type="button"
+                className={cx("chip", remove.includes(tag) && "is-struck")}
+                aria-pressed={remove.includes(tag)}
+                onClick={() => setRemove(toggle(remove, tag))}
+              >
+                {tag}
+                <span className="t-mono fg-3">{n}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </Dialog>
+  );
+}
+
+function NameDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  initial = "",
+  suggestions = [],
+  submit,
+  onSubmit,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  title: string;
+  description: string;
+  initial?: string;
+  suggestions?: string[];
+  submit: string;
+  onSubmit: (name: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(initial);
+  const ok = name.trim().length > 0 && name.trim().length <= 80;
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      description={description}
+      footer={
+        <Button disabled={!ok} onClick={() => onSubmit(name.trim())}>
+          {submit}
+        </Button>
+      }
+    >
+      <Input
+        autoFocus
+        aria-label={t("library.collectionName")}
+        placeholder={t("library.collectionName")}
+        value={name}
+        maxLength={80}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && ok) onSubmit(name.trim());
+        }}
+      />
+      {suggestions.length > 0 && (
+        <div className="chips">
+          {suggestions.map((s) => (
+            <button key={s} type="button" className="chip" onClick={() => onSubmit(s)}>
+              <LayoutGrid aria-hidden />
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+export function Confirm({
+  open,
+  onOpenChange,
+  title,
+  body,
+  confirm,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  title: string;
+  body: string;
+  confirm: string;
+  onConfirm: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      description={body}
+      footer={
+        <>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button variant="danger" onClick={onConfirm}>
+            {confirm}
+          </Button>
+        </>
+      }
+    />
   );
 }

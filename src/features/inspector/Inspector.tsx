@@ -11,8 +11,10 @@ import type { TKey } from "../../i18n";
 import {
   ChevronLeft,
   ChevronRight,
+  Clapperboard,
   Copy,
   Download,
+  Eraser,
   EyeOff,
   Film,
   FolderOpen,
@@ -22,6 +24,7 @@ import {
   Play,
   Repeat,
   Shuffle,
+  Sparkles,
   Star,
   StepBack,
   StepForward,
@@ -47,6 +50,7 @@ import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
 import { actions, presetsOf, useProgress, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
+import { parseTags } from "../library/filter";
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 const bytes = (n: number) =>
@@ -112,14 +116,46 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
             {t("actions.useAsRef")}
           </Button>
           {a.kind === "video" ? (
-            <Button icon={<Film />} disabled={!done} onClick={() => actions.extractLastFrame(a.id)}>
-              {t("actions.extractLastFrame")}
-            </Button>
+            <>
+              <Button
+                icon={<Film />}
+                disabled={!done}
+                onClick={() => actions.extractLastFrame(a.id)}
+              >
+                {t("actions.extractLastFrame")}
+              </Button>
+              <Button
+                icon={<Clapperboard />}
+                disabled={!done}
+                onClick={() => void actions.continueClip(a.id)}
+              >
+                {t("actions.continueClip")}
+              </Button>
+            </>
           ) : (
-            <Button icon={<Maximize2 />} disabled={!done} onClick={() => actions.upscale(a.id)}>
-              {t("actions.upscale")}
-            </Button>
+            <>
+              <Button icon={<Maximize2 />} disabled={!done} onClick={() => actions.upscale(a.id)}>
+                {t("actions.upscale")}
+              </Button>
+              <Button
+                icon={<Eraser />}
+                disabled={!done}
+                onClick={() => actions.openTool("bg_remove", [a.id])}
+              >
+                {t("actions.removeBackground")}
+              </Button>
+            </>
           )}
+          <Button
+            icon={<Sparkles />}
+            disabled={!done}
+            onClick={() => {
+              actions.closeInspector();
+              void actions.findSimilar(a.id);
+            }}
+          >
+            {t("actions.findSimilar")}
+          </Button>
         </div>
         <IconButton
           label={t("actions.download")}
@@ -470,7 +506,21 @@ function Kv({ rows }: { rows: [string, ReactNode, boolean?][] }) {
 function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
   const { t } = useTranslation();
   const presets = useStudio(presetsOf);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(a.notes ?? "");
+  const [noteOf, setNoteOf] = useState(`${a.id}|${a.notes ?? ""}`);
+  const [newTag, setNewTag] = useState("");
+  if (noteOf !== `${a.id}|${a.notes ?? ""}`) {
+    setNoteOf(`${a.id}|${a.notes ?? ""}`);
+    setNote(a.notes ?? "");
+  }
+  const saveNote = () => {
+    if (note !== (a.notes ?? "")) void actions.setAssetMeta(a.id, { notes: note });
+  };
+  const addTags = () => {
+    const add = parseTags(newTag).filter((x) => !a.tags.includes(x));
+    if (add.length) void actions.setAssetMeta(a.id, { tags: [...a.tags, ...add] });
+    setNewTag("");
+  };
   const params = Object.entries(a.input).filter(
     ([k, v]) =>
       k !== "prompt" &&
@@ -686,18 +736,36 @@ function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
             ],
             [
               t("inspector.tags"),
-              a.tags.length ? (
-                <span key="t" className="chips">
-                  {a.tags.map((tag) => (
-                    <span key={tag} className="chip">
-                      {tag}
-                    </span>
-                  ))}
-                </span>
-              ) : (
-                t("inspector.none")
-              ),
+              <span key="t" className="chips insp-tags">
+                {a.tags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className="chip"
+                    aria-label={t("inspector.removeTag", { tag })}
+                    onClick={() =>
+                      void actions.setAssetMeta(a.id, { tags: a.tags.filter((x) => x !== tag) })
+                    }
+                  >
+                    {tag}
+                    <X aria-hidden />
+                  </button>
+                ))}
+                <input
+                  className="input-native insp-tag-input"
+                  aria-label={t("inspector.addTag")}
+                  placeholder={t("inspector.addTag")}
+                  value={newTag}
+                  disabled={a.status !== "done"}
+                  onChange={(e) => setNewTag(e.target.value)}
+                  onBlur={addTags}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") addTags();
+                  }}
+                />
+              </span>,
             ],
+            [t("review.title"), t(`review.status.${a.reviewStatus ?? "draft"}`)],
             [t("inspector.collections"), a.collections.join(" · ") || t("inspector.none")],
           ]}
         />
@@ -706,7 +774,9 @@ function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
           placeholder={t("inspector.notePlaceholder")}
           aria-label={t("inspector.notes")}
           value={note}
+          disabled={a.status !== "done"}
           onChange={(e) => setNote(e.target.value)}
+          onBlur={saveNote}
         />
       </Section>
     </aside>

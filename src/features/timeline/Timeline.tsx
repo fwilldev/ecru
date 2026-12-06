@@ -16,6 +16,7 @@ import {
   Clapperboard,
   Copy,
   Download,
+  Eraser,
   Film,
   FolderOpen,
   ImagePlus,
@@ -31,6 +32,7 @@ import {
   Spline,
   Trash2,
   TriangleAlert,
+  Wrench,
 } from "lucide-react";
 import {
   ReactFlow,
@@ -699,12 +701,33 @@ export function AssetMenuItems({
       >
         {t("actions.extractLastFrame")}
       </Item>
-      <Item
-        icon={<Maximize2 />}
-        disabled={!done || a.kind !== "image"}
-        onSelect={() => actions.upscale(a.id)}
-      >
-        {t("actions.upscale")}
+      {a.kind === "video" ? (
+        <Item
+          icon={<Clapperboard />}
+          disabled={!done}
+          onSelect={() => void actions.continueClip(a.id)}
+        >
+          {t("actions.continueClip")}
+        </Item>
+      ) : (
+        <>
+          <Item icon={<Maximize2 />} disabled={!done} onSelect={() => actions.upscale(a.id)}>
+            {t("actions.upscale")}
+          </Item>
+          <Item
+            icon={<Eraser />}
+            disabled={!done}
+            onSelect={() => actions.openTool("bg_remove", [a.id])}
+          >
+            {t("actions.removeBackground")}
+          </Item>
+        </>
+      )}
+      <Item icon={<Wrench />} disabled={!done} onSelect={() => actions.openTool("", [a.id])}>
+        {t("actions.openInTools")}
+      </Item>
+      <Item icon={<Sparkles />} disabled={!done} onSelect={() => void actions.findSimilar(a.id)}>
+        {t("actions.findSimilar")}
       </Item>
       <Separator />
       <Item icon={<Download />} disabled={!done} onSelect={soon("actions.download")}>

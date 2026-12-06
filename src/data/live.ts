@@ -84,7 +84,11 @@ export function toAsset(item: LibraryItem, catalog: CatalogModel[], project: str
     provider: imported ? "local" : (job?.provider ?? "local"),
     model: job?.model ?? "import",
     modelName: model?.name ?? job?.model ?? a?.prompt ?? item.id,
-    task: imported ? "import" : taskOf(model, video, refs),
+    task: imported
+      ? "import"
+      : job?.provider === "local" && !model
+        ? "extract"
+        : taskOf(model, video, refs),
     content,
     prompt: imported ? "" : prompt,
     negative:
@@ -119,7 +123,9 @@ export function toAsset(item: LibraryItem, catalog: CatalogModel[], project: str
     retryable: job?.retryable,
     rating: a?.rating ?? 0,
     tags: a?.tags ? a.tags.split(/\s+/).filter(Boolean) : [],
-    collections: project ? [project] : [],
+    collections: item.collections ?? (project ? [project] : []),
+    notes: a?.description ?? "",
+    reviewStatus: (a?.status as Asset["reviewStatus"]) ?? "draft",
     media: a
       ? {
           // Without ffmpeg there is no preview; a video file cannot stand in for a thumbnail.

@@ -7,7 +7,17 @@ import { toast } from "../components";
 import {
   assetImport,
   assetsDelete,
-  assetsRate,
+  assetUpdate,
+  assetsExportZip,
+  assetsReview,
+  assetsSimilar,
+  assetsTag,
+  collectionAssets,
+  collectionDelete,
+  collectionRename,
+  mediaTool,
+  type MediaOp,
+  type RouterAsset,
   budgetsGet,
   charactersList,
   jobCancel,
@@ -95,7 +105,19 @@ export type LoadState = "idle" | "loading" | "ready" | "error";
 export interface PreflightState {
   state: "idle" | "checking" | "ok" | "skipped" | "blocked";
   message?: string;
+  /** References the core sends as a downscaled JPEG (provider inline size limit). */
+  downscaled?: { assetId: string; longSide: number }[];
 }
+
+/** Providers that import private LoRA links server-side (provider.yaml `lora.import`). */
+export const loraImporters = (): { id: string; name: string }[] =>
+  (fullCatalog?.providers ?? [])
+    .filter((p) => p.lora?.import && p.keys.some((k) => k.set))
+    .map((p) => ({ id: p.id, name: p.name }));
+
+/** provider.yaml `references.max_inline_bytes` of a provider, when it declares one. */
+export const inlineLimit = (provider: string): number | null =>
+  fullCatalog?.providers.find((p) => p.id === provider)?.references?.max_inline_bytes ?? null;
 
 export interface Slot {
   /** `mask`: a black/white mask painted in the Composer over the image slot (white = repaint). */
@@ -164,6 +186,10 @@ interface State {
   loraUsage: Record<string, string[]>;
   trainers: TrainerInfo[];
   trainings: Training[];
+  /** Library "Find similar": the asset (or text) and the result ids, best first. */
+  similar: { to: string; source: "router" | "local"; ids: string[] } | null;
+  /** A tool opened from a context menu or the Inspector, pre-filled (Tools page). */
+  toolRequest: ToolRequest | null;
 }
 
 /** Leftover rented pods are looked for once per app start. */
@@ -313,8 +339,19 @@ let state: State = {
   loraUsage: {},
   trainers: [],
   trainings: [],
+  similar: null,
+  toolRequest: null,
 };
 const listeners = new Set<() => void>();
+
+export interface ToolRequest {
+  /** A media op (`extract_frame`, …) or a provider task (`upscale`, `bg_remove`, `lipsync`). */
+  tool: string;
+  assetIds: string[];
+  options?: Record<string, unknown>;
+  /** Changes on every request so the Tools page re-applies it. */
+  nonce: number;
+}
 
 export const getState = () => state;
 
@@ -891,11 +928,7 @@ export const actions = {
 
   extractLastFrame(id: string) {
     if (state.scenario === "live") {
-      toast({
-        tone: "info",
-        title: t("actions.extractLastFrame"),
-        description: t("jobs.toolsLater"),
-      });
+      actions.openTool("extract_frame", [id], { at: "last" });
       return;
     }
     const a = findAsset(id);
@@ -920,20 +953,7 @@ export const actions = {
 
   upscale(id: string) {
     if (state.scenario === "live") {
-      const a = findAsset(id);
-      if (!a || a.kind !== "image" || a.status !== "done") return;
-      if (!catalog().some((m) => m.tasks.includes("upscale"))) {
-        toast({ tone: "warn", title: t("jobs.noUpscaler") });
-        return;
-      }
-      set({
-        composer: withModel(
-          { ...state.composer, modality: "image", task: "upscale", slots: [] },
-          catalog(),
-        ),
-      });
-      actions.setSlot(0, id);
-      toast({ tone: "info", title: t("jobs.upscaleLoaded") });
+      actions.openTool("upscale", [id]);
       return;
     }
     const a = findAsset(id);
@@ -982,7 +1002,202 @@ export const actions = {
   update(id: string, patch: Partial<Pick<Asset, "rating" | "tags" | "collections">>) {
     set((s) => ({ assets: s.assets.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
     if (state.scenario === "live" && patch.rating)
-      void assetsRate([id], patch.rating).catch(() => undefined);
+      void assetsReview([id], { rating: patch.rating }).catch((e: unknown) =>
+        toast({ tone: "err", title: t("library.saveFailed"), description: String(e) }),
+      );
+  },
+
+  /** Tags and notes of one asset, stored in the router (PATCH). */
+  async setAssetMeta(id: string, patch: { tags?: string[]; notes?: string }) {
+    const local = { ...patch };
+    set((s) => ({ assets: s.assets.map((a) => (a.id === id ? { ...a, ...local } : a)) }));
+    if (state.scenario !== "live") return;
+    try {
+      applyRouterAssets([await assetUpdate(id, patch)]);
+    } catch (e) {
+      toast({ tone: "err", title: t("library.saveFailed"), description: String(e) });
+    }
+  },
+
+  async tagMany(ids: string[], add: string[], remove: string[]) {
+    const merge = (tags: string[]) => [
+      ...new Set([...tags.filter((x) => !remove.includes(x)), ...add]),
+    ];
+    set((s) => ({
+      assets: s.assets.map((a) => (ids.includes(a.id) ? { ...a, tags: merge(a.tags) } : a)),
+    }));
+    if (state.scenario !== "live") return;
+    try {
+      applyRouterAssets(await assetsTag(ids, add, remove));
+      toast({ tone: "ok", title: t("library.tagged", { count: ids.length }) });
+    } catch (e) {
+      toast({ tone: "err", title: t("library.saveFailed"), description: String(e) });
+    }
+  },
+
+  /** Review state and/or rating of several assets (`/v1/review`). */
+  async review(ids: string[], patch: { status?: Asset["reviewStatus"]; rating?: number }) {
+    set((s) => ({
+      assets: s.assets.map((a) =>
+        ids.includes(a.id)
+          ? {
+              ...a,
+              ...(patch.status ? { reviewStatus: patch.status } : {}),
+              ...(patch.rating ? { rating: patch.rating } : {}),
+            }
+          : a,
+      ),
+    }));
+    if (state.scenario !== "live") return;
+    try {
+      applyRouterAssets(await assetsReview(ids, patch));
+    } catch (e) {
+      toast({ tone: "err", title: t("library.saveFailed"), description: String(e) });
+    }
+  },
+
+  async collect(ids: string[], name: string, add: boolean) {
+    const n = name.trim();
+    set((s) => ({
+      assets: s.assets.map((a) =>
+        ids.includes(a.id)
+          ? {
+              ...a,
+              collections: add
+                ? [...new Set([...a.collections, n])]
+                : a.collections.filter((c) => c !== n),
+            }
+          : a,
+      ),
+    }));
+    if (state.scenario !== "live") return;
+    try {
+      await collectionAssets(n, ids, add);
+      set({ projects: await projectsList() });
+      toast({
+        tone: "ok",
+        title: t(add ? "library.collected" : "library.uncollected", { count: ids.length, name: n }),
+      });
+    } catch (e) {
+      toast({ tone: "err", title: t("library.saveFailed"), description: String(e) });
+    }
+  },
+
+  async renameCollection(from: string, to: string) {
+    const n = to.trim();
+    if (!n || n === from) return;
+    try {
+      if (state.scenario === "live") await collectionRename(from, n);
+      set((s) => ({
+        assets: s.assets.map((a) => ({
+          ...a,
+          collections: a.collections.map((c) => (c === from ? n : c)),
+        })),
+      }));
+      if (state.scenario === "live") set({ projects: await projectsList() });
+      if (state.project === from) await actions.setProject(n);
+    } catch (e) {
+      toast({ tone: "err", title: t("library.saveFailed"), description: String(e) });
+    }
+  },
+
+  async deleteCollection(name: string) {
+    try {
+      if (state.scenario === "live") await collectionDelete(name);
+      set((s) => ({
+        assets: s.assets.map((a) => ({
+          ...a,
+          collections: a.collections.filter((c) => c !== name),
+        })),
+      }));
+      if (state.scenario === "live") set({ projects: await projectsList() });
+      if (state.project === name) await actions.setProject(null);
+    } catch (e) {
+      toast({ tone: "err", title: t("library.saveFailed"), description: String(e) });
+    }
+  },
+
+  async exportZip(ids: string[]) {
+    if (state.scenario !== "live") {
+      toast({ tone: "info", title: t("library.exportZip"), description: t("prototype.notWired") });
+      return;
+    }
+    try {
+      const path = await assetsExportZip(ids);
+      toast({ tone: "ok", title: t("library.exported", { count: ids.length }), description: path });
+    } catch (e) {
+      toast({ tone: "err", title: t("library.exportFailed"), description: String(e) });
+    }
+  },
+
+  /** Shows the assets most similar to `id` in the Library. */
+  async findSimilar(id: string) {
+    if (state.scenario !== "live") {
+      const a = findAsset(id);
+      const words = new Set(
+        (a?.prompt ?? "")
+          .toLowerCase()
+          .split(/\W+/)
+          .filter((w) => w.length > 2),
+      );
+      const ids = state.assets
+        .filter(
+          (x) =>
+            x.id !== id &&
+            x.prompt
+              .toLowerCase()
+              .split(/\W+/)
+              .some((w) => words.has(w)),
+        )
+        .map((x) => x.id);
+      set({ similar: { to: id, source: "local", ids } });
+      navigate("library");
+      return;
+    }
+    try {
+      const r = await assetsSimilar(id, null);
+      set({ similar: { to: id, source: r.source, ids: r.items.map((x) => x.id) } });
+      navigate("library");
+    } catch (e) {
+      toast({ tone: "err", title: t("library.similarFailed"), description: String(e) });
+    }
+  },
+
+  clearSimilar() {
+    set({ similar: null });
+  },
+
+  /** Opens a tool on the Tools page with these inputs. */
+  openTool(tool: string, assetIds: string[], options?: Record<string, unknown>) {
+    set({ toolRequest: { tool, assetIds, options, nonce: Date.now() } });
+    navigate("tools");
+  },
+
+  /** Runs a media tool; the result joins the library (and the timeline of the project). */
+  async runMediaTool(op: MediaOp, params: Record<string, unknown>): Promise<Asset> {
+    const item = await mediaTool(op, params, state.project);
+    const made = toAsset(item, catalog(), state.project);
+    set((s) => ({ assets: [...s.assets.filter((a) => a.id !== made.id), made] }));
+    return made;
+  },
+
+  /** "Continue clip": the clip's last frame becomes the start image of a new image-to-video job. */
+  async continueClip(id: string) {
+    const a = findAsset(id);
+    if (!a || a.kind !== "video" || a.status !== "done") return;
+    if (state.scenario !== "live") {
+      actions.extractLastFrame(id);
+      return;
+    }
+    try {
+      const frame = await actions.runMediaTool("extract_frame", { asset_id: id, at: "last" });
+      actions.useAsStartFrame(frame.id);
+      if (a.prompt && !state.composer.prompt) actions.composer({ prompt: a.prompt });
+      navigate("studio");
+      toast({ tone: "ok", title: t("tools.continueReady") });
+    } catch (e) {
+      toast({ tone: "err", title: t("tools.failed"), description: toolError(e) });
+    }
   },
 
   async setContentSetting(key: "hideExplicit" | "blurExplicit", on: boolean) {
@@ -994,6 +1209,29 @@ export const actions = {
     void live.loadBudgets();
   },
 };
+
+/** Router assets after a PATCH/review replace the cached copies' organisation fields. */
+function applyRouterAssets(list: RouterAsset[]) {
+  const by = new Map(list.map((a) => [a.id, a]));
+  set((s) => ({
+    assets: s.assets.map((x) => {
+      const a = by.get(x.id);
+      return a
+        ? {
+            ...x,
+            tags: a.tags.split(/\s+/).filter(Boolean),
+            notes: a.description,
+            rating: a.rating ?? 0,
+            reviewStatus: (a.status as Asset["reviewStatus"]) ?? "draft",
+          }
+        : x;
+    }),
+  }));
+}
+
+/** Core errors start with a source (`router:`, `ffmpeg:`); the UI shows the message. */
+export const toolError = (e: unknown) =>
+  String(e instanceof Error ? e.message : e).replace(/^(router|ffmpeg|budget):/, "");
 
 function drop(ids: string[]) {
   const gone = new Set(ids);
@@ -1369,7 +1607,7 @@ export const live = {
       onPreflight?.({ state: "blocked", message });
       throw new PreflightError(message);
     }
-    onPreflight?.({ state: pf.skipped ? "skipped" : "ok" });
+    onPreflight?.({ state: pf.skipped ? "skipped" : "ok", downscaled: pf.downscaled });
     const ids: string[] = [];
     for (let k = 0; k < count; k++) {
       const job = await jobSubmit(req);

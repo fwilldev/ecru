@@ -4,6 +4,7 @@ import { FolderOpen, Layers, Link2, Plus, Upload, Wand2 } from "lucide-react";
 import {
   Badge,
   Button,
+  Checkbox,
   Dialog,
   EmptyState,
   Field,
@@ -18,6 +19,7 @@ import {
   toast,
 } from "../../components";
 import {
+  loraAddPrivate,
   loraAddRef,
   loraAddUrl,
   loraDelete,
@@ -28,7 +30,7 @@ import {
   type LoraEdit,
   type NewLora,
 } from "../../core";
-import { actions, catalogOf, live, lorasOf, useStudio } from "../../data/store";
+import { actions, catalogOf, live, loraImporters, lorasOf, useStudio } from "../../data/store";
 import { PROVIDERS } from "../../data/catalog";
 import { formatBytes, knownFamilies } from "../../loras/loras";
 import { inTauri } from "../../shell/window-controls";
@@ -284,6 +286,9 @@ function AddLoraDialog({
   const { t } = useTranslation();
   const [tab, setTab] = useState(initial);
   const [url, setUrl] = useState("");
+  const [gated, setGated] = useState(false);
+  const [token, setToken] = useState("");
+  const [via, setVia] = useState("local");
   const [file, setFile] = useState<File | null>(null);
   const [provider, setProvider] = useState("spicyapi");
   const [ref, setRef] = useState("");
@@ -310,17 +315,32 @@ function AddLoraDialog({
       return;
     }
     setBusy(true);
-    const p = tab === "url" ? loraAddUrl(url, newMeta()) : loraAddRef(provider, ref, newMeta());
+    const p =
+      tab === "url"
+        ? gated
+          ? loraAddPrivate(url, token, via === "local" ? null : via, newMeta())
+          : loraAddUrl(url, newMeta())
+        : loraAddRef(provider, ref, newMeta());
     p.then(async (l) => {
       await live.loadLoras();
       toast({ tone: "ok", title: t("loras.added"), description: l.name });
       onAdded(l);
     })
       .catch((e: unknown) => setError(String(e instanceof Error ? e.message : e)))
-      .finally(() => setBusy(false));
+      .finally(() => {
+        setBusy(false);
+        // The token is for this one request only.
+        setToken("");
+      });
   };
 
-  const ready = tab === "url" ? !!url.trim() : tab === "file" ? !!file : !!ref.trim();
+  const ready =
+    tab === "url"
+      ? !!url.trim() && (!gated || !!token.trim() || /[?&]token=/.test(url))
+      : tab === "file"
+        ? !!file
+        : !!ref.trim();
+  const importers = loraImporters();
   const fields = <MetaFields meta={meta} onChange={(m) => setMeta({ ...meta, ...m })} />;
 
   return (
@@ -360,6 +380,43 @@ function AddLoraDialog({
                     />
                   )}
                 </Field>
+                <Checkbox checked={gated} onCheckedChange={setGated} label={t("loras.private")} />
+                {gated && (
+                  <>
+                    <Field label={t("loras.token")} hint={t("loras.tokenHint")}>
+                      {(id) => (
+                        <Input
+                          id={id}
+                          mono
+                          type="password"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={token}
+                          onChange={(e) => setToken(e.target.value)}
+                        />
+                      )}
+                    </Field>
+                    <Field
+                      label={t("loras.via")}
+                      hint={t(via === "local" ? "loras.viaLocalHint" : "loras.viaProviderHint")}
+                    >
+                      {() => (
+                        <Select
+                          aria-label={t("loras.via")}
+                          value={via}
+                          onValueChange={setVia}
+                          options={[
+                            { value: "local", label: t("loras.viaLocal") },
+                            ...importers.map((p) => ({
+                              value: p.id,
+                              label: t("loras.viaProvider", { name: p.name }),
+                            })),
+                          ]}
+                        />
+                      )}
+                    </Field>
+                  </>
+                )}
                 {fields}
               </div>
             ),

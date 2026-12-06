@@ -48,6 +48,10 @@ export interface Asset {
   rating: number;
   tags: string[];
   collections: string[];
+  /** Router `description` (PATCH); searched like the prompt. */
+  notes?: string;
+  /** Router review gate: draft (default), approved, rejected. */
+  reviewStatus?: "draft" | "approved" | "rejected";
   /** Router assets: `media://` URLs. Sample assets use the bundled placeholder art instead. */
   media?: { thumb: string; full: string; video?: string };
   /** Exact width / height when known; cards and tiles use it instead of `ratio`. */

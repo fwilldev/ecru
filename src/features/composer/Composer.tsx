@@ -48,8 +48,10 @@ import {
   budgetLeft,
   catalogOf,
   composedInput,
+  currentModel,
   findAsset,
   getState,
+  inlineLimit,
   live as liveData,
   offersFor,
   presetsOf,
@@ -605,6 +607,8 @@ function PreflightLine({
   else if (preflight.state === "skipped") text = t("composer.preflightSkipped");
   else if (preflight.state === "ok") text = t("composer.preflightPassed");
   else text = t("composer.preflightReady");
+  if (!blocked && preflight.downscaled?.length)
+    text += ` · ${t("composer.downscaled", { count: preflight.downscaled.length, px: preflight.downscaled[0]?.longSide ?? 2048 })}`;
   return (
     <div className={cx("preflight t-meta", blocked && "is-blocked")} title={text}>
       {blocked ? <CircleAlert aria-hidden /> : <Check aria-hidden />}
@@ -670,6 +674,9 @@ function RefSlot({ slot, index, assetId }: { slot: Slot; index: number; assetId:
   const [over, setOver] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const wantsVideo = slot.role === "video";
+  const provider = useStudio((s) => currentModel(s)?.provider ?? "");
+  const limit = inlineLimit(provider);
+  const shrinks = !!asset && asset.kind === "image" && limit !== null && asset.file.size > limit;
 
   const accept = (e: DragEvent) => {
     const types = e.dataTransfer.types;
@@ -748,6 +755,15 @@ function RefSlot({ slot, index, assetId }: { slot: Slot; index: number; assetId:
         />
       </div>
       <span className="slot-label t-label">{t(`roles.${slot.role}`)}</span>
+      {shrinks && (
+        <Tooltip
+          content={t("composer.downscaledHint", { mb: ((limit ?? 0) / 1048576).toFixed(0) })}
+        >
+          <span className="slot-note t-mono" tabIndex={0}>
+            {t("composer.sentAsJpeg", { px: 2048 })}
+          </span>
+        </Tooltip>
+      )}
     </div>
   );
 }

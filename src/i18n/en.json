@@ -160,7 +160,8 @@
     "sortBy": {
       "newest": "Newest first",
       "oldest": "Oldest first",
-      "cost": "Most expensive"
+      "cost": "Most expensive",
+      "rating": "Best rated"
     },
     "blurExplicit": "Blur explicit results",
     "noMatchTitle": "Nothing found",
@@ -176,11 +177,145 @@
     "clear": "Clear",
     "size": "{{mb}} MB",
     "loading": "Loading…",
-    "revealAll": "Explicit results are blurred (Settings › Content)"
+    "revealAll": "Explicit results are blurred (Settings › Content)",
+    "add": "Add",
+    "apply": "Apply",
+    "anyRating": "Any rating",
+    "clearFilters_one": "Clear {{count}} filter",
+    "clearFilters_other": "Clear {{count}} filters",
+    "clearSimilar": "Show all again",
+    "collectBody_one": "Add {{count}} asset to a collection. A new name creates the collection.",
+    "collectBody_other": "Add {{count}} assets to a collection. A new name creates the collection.",
+    "collectionName": "Collection name",
+    "collected_one": "{{count}} asset added to {{name}}",
+    "collected_other": "{{count}} assets added to {{name}}",
+    "uncollected_one": "{{count}} asset removed from {{name}}",
+    "uncollected_other": "{{count}} assets removed from {{name}}",
+    "create": "Create",
+    "date": "Date",
+    "from": "From",
+    "to": "To",
+    "deleteBody": "The files are removed from the library. Threads to their results stay.",
+    "deleteTitle_one": "Delete {{count}} asset?",
+    "deleteTitle_other": "Delete {{count}} assets?",
+    "deleteCollection": "Delete collection",
+    "deleteCollectionTitle": "Delete collection {{name}}?",
+    "deleteCollectionBody": "Its assets stay in the library and in other collections.",
+    "exported_one": "{{count}} asset exported as ZIP",
+    "exported_other": "{{count}} assets exported as ZIP",
+    "exportFailed": "Export failed",
+    "grid": "Grid",
+    "masonry": "Masonry",
+    "view": "Layout",
+    "minRating": "Minimum rating",
+    "newCollection": "New collection",
+    "newCollectionBody": "With assets selected they go into the new collection; without, it starts empty as a project.",
+    "ratingShort": "{{n}}★",
+    "removeTags": "Click a tag to remove it from the selection:",
+    "rename": "Rename",
+    "renameBody": "Assets move to the new name; a project budget moves along.",
+    "renameCollection": "Rename collection",
+    "saveFailed": "Could not save the change",
+    "selectAll": "Select all",
+    "similarFailed": "Could not find similar assets",
+    "similarTo": "Similar to {{name}}",
+    "similarToLocal": "Similar to {{name}} (word overlap)",
+    "stars_one": "{{count}} star or more",
+    "stars_other": "{{count}} stars or more",
+    "tagged_one": "Tags saved for {{count}} asset",
+    "tagged_other": "Tags saved for {{count}} assets",
+    "tags": "Tags",
+    "tagsBody_one": "Tags for {{count}} asset, separated by commas.",
+    "tagsBody_other": "Tags for {{count}} assets, separated by commas.",
+    "tagsPlaceholder": "hero shot, night, keep"
   },
   "tools": {
-    "emptyTitle": "No tools yet",
-    "emptyBody": "Extract frames, trim, reframe and upscale. Each tool takes assets in and puts a new asset on the timeline."
+    "local": "Local · ffmpeg",
+    "provider": "Provider tools",
+    "providerBody": "A catalog model for this task; the result lands in the current project with a thread to its input.",
+    "noProviderTools": "No provider with a key offers a tool task (upscale, background removal, lip sync).",
+    "noProviderTool": "No provider offers {{task}} yet.",
+    "noModels": "No model for this tool",
+    "addClip": "Add clip",
+    "aspect": "Aspect ratio",
+    "choose": "Choose",
+    "clear": "Remove",
+    "up": "Up",
+    "nothingFits": "No asset fits this input.",
+    "done": "{{tool}} finished",
+    "failed": "Tool failed",
+    "continueReady": "Last frame is the start image; write the prompt and generate.",
+    "frameAt": "Frame",
+    "at": {
+      "first": "First",
+      "last": "Last",
+      "time": "At time"
+    },
+    "seconds": "Seconds",
+    "secondsValue": "{{n}} s",
+    "mode": "Mode",
+    "modes": {
+      "crop": "Crop",
+      "pad": "Pad"
+    },
+    "start": "Start",
+    "end": "End",
+    "trimPick": "Pick a video to trim.",
+    "overlay": {
+      "x": "Left",
+      "y": "Top",
+      "width": "Width"
+    },
+    "free": "Runs locally, free.",
+    "run": "Run",
+    "model": "Model",
+    "inputField": "Input · {{field}}",
+    "inspect": "Open in Inspector",
+    "result": "Result",
+    "priceQuote": "{{price}} (quote)",
+    "priceEstimate": "≈ {{price}}",
+    "priceUnknown": "Price unknown",
+    "pick": {
+      "image": "An image",
+      "video": "A video",
+      "visual": "An image or a video",
+      "sound": "A video whose sound is used",
+      "audio": "An audio file"
+    },
+    "param": {
+      "asset_id": "Input",
+      "asset_ids": "Clips in order",
+      "base_asset_id": "Base",
+      "overlay_asset_id": "Overlay image",
+      "video_asset_id": "Video",
+      "audio_asset_id": "Sound from"
+    },
+    "op": {
+      "extract_frame": {
+        "title": "Extract frame",
+        "body": "Takes the first, last or any frame of a video as an image."
+      },
+      "reframe": {
+        "title": "Reframe",
+        "body": "Changes the aspect ratio by cropping (centered) or padding with black bars."
+      },
+      "trim": {
+        "title": "Trim",
+        "body": "Cuts a clip to the part between start and end."
+      },
+      "concat": {
+        "title": "Concat clips",
+        "body": "Joins two or more clips; the first clip's size wins, the others are letterboxed."
+      },
+      "overlay": {
+        "title": "Overlay",
+        "body": "Draws an image (a logo or packshot, PNG transparency kept) onto an image or video."
+      },
+      "mux_audio": {
+        "title": "Mux audio",
+        "body": "Puts the sound of another clip under a video, cut or padded to its length."
+      }
+    }
   },
   "references": {
     "emptyTitle": "No references yet",
@@ -288,7 +423,15 @@
       "providerRef": "provider"
     },
     "rowMeta": "{{family}} · {{source}}",
-    "rowMetaWords": "{{family}} · {{source}} · {{words}}"
+    "rowMetaWords": "{{family}} · {{source}} · {{words}}",
+    "private": "Private or gated link (one-time token)",
+    "token": "Access token",
+    "tokenHint": "Hugging Face access token or Civitai API key. Used for this request only, never saved or logged.",
+    "via": "Fetched by",
+    "viaLocal": "This computer (download into Ecru)",
+    "viaLocalHint": "Ecru downloads the file once; it then works like an added file.",
+    "viaProvider": "{{name}} (server-side import)",
+    "viaProviderHint": "The provider fetches the file itself; its reference is valid for one day, then add the link again."
   },
   "settings": {
     "providers": "Providers",
@@ -520,7 +663,9 @@
     "request": "{{price}}/req"
   },
   "units": {
-    "seconds": "{{n}} s"
+    "seconds": "{{n}} s",
+    "px": "px",
+    "s": "s"
   },
   "roles": {
     "first": "Start frame",
@@ -768,7 +913,11 @@
     "localDownloads": "Model files this template expects that the server does not list (put them into ComfyUI/models/<folder>, then refresh):",
     "localDownloadMeta": "{{size}} · models/{{folder}}",
     "localDownloadOpen": "Open download page",
-    "localDownloadFailed": "Could not open the download page"
+    "localDownloadFailed": "Could not open the download page",
+    "downscaled_one": "{{count}} reference sent as {{px}} px JPEG",
+    "downscaled_other": "{{count}} references sent as {{px}} px JPEG",
+    "downscaledHint": "This provider takes reference images inline up to {{mb}} MB; Ecru sends a downscaled JPEG instead.",
+    "sentAsJpeg": "sent as {{px}} px JPEG"
   },
   "jobs": {
     "localRunning": "Running on ComfyUI",
@@ -809,7 +958,11 @@
     "upscale": "Upscale",
     "download": "Download",
     "showInFolder": "Show in folder",
-    "delete": "Delete"
+    "delete": "Delete",
+    "continueClip": "Continue clip",
+    "findSimilar": "Find similar",
+    "openInTools": "Open in Tools",
+    "removeBackground": "Remove background"
   },
   "timeline": {
     "meta_one": "{{count}} asset · {{cost}}",
@@ -934,7 +1087,9 @@
     "lineage": "Lineage",
     "blurred": "Explicit result · hidden by your Settings",
     "reveal": "Show",
-    "costEstimated": "{{cost}} (estimate)"
+    "costEstimated": "{{cost}} (estimate)",
+    "addTag": "Add tag",
+    "removeTag": "Remove tag {{tag}}"
   },
   "providers": {
     "refresh": "Refresh",
@@ -1328,5 +1483,76 @@
     "notGated": "not gated",
     "license": "license {{license}}",
     "save": "Save base model"
+  },
+  "review": {
+    "title": "Review",
+    "start": "Review",
+    "compare": "Compare",
+    "keep": "Keep",
+    "reject": "Reject",
+    "next": "Next",
+    "prev": "Previous",
+    "keys": "1–5 rate · K keep · X reject · U undo · ←/→ step · Esc close",
+    "progress": "{{n}} of {{total}} · {{done}} reviewed",
+    "status": {
+      "draft": "Draft",
+      "approved": "Kept",
+      "rejected": "Rejected"
+    }
+  },
+  "chains": {
+    "title": "Chains",
+    "nav": "Chain builder",
+    "body": "Steps run one after another; each uses an earlier result. Every result lands in the project with threads.",
+    "name": "Chain name",
+    "untitled": "Untitled chain",
+    "starter": "Start from template",
+    "step": "Step {{n}}",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "addStep": "Add generation",
+    "addConcat": "Add concat",
+    "removeStep": "Remove step",
+    "input": "Input",
+    "join": "Clips to join",
+    "fromText": "Text only",
+    "fromStep": "Result of step {{n}}",
+    "fromLastFrame": "Last frame of step {{n}}",
+    "pickModel": "Pick a model",
+    "run": "Run chain",
+    "save": "Save",
+    "saved": "Saved chains",
+    "saveFailed": "Could not save the chain",
+    "startFailed": "Could not start the chain",
+    "delete": "Delete chain",
+    "total": "≈ {{price}} in total",
+    "totalUnknown": "Total unknown (a step has no price)",
+    "estimate": "≈ {{price}}",
+    "spent": "{{price}} spent",
+    "runs": "Runs",
+    "noRuns": "No runs yet",
+    "noRunsBody": "Run a chain to see each step with its result and cost.",
+    "cancel": "Cancel",
+    "resume": "Resume",
+    "deleteRun": "Remove run",
+    "actionFailed": "That did not work",
+    "state": {
+      "pending": "Waiting",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "interrupted": "Interrupted"
+    },
+    "error": {
+      "empty": "Add a step.",
+      "model": "Step {{n}}: pick a model.",
+      "order": "Step {{n}} can only use earlier steps.",
+      "lastFrame": "Step {{n}}: a last frame needs a video step.",
+      "task": "Step {{n}}: this model does not take that input.",
+      "prompt": "Step {{n}} needs a prompt.",
+      "concatTwo": "Step {{n}}: pick at least two clips.",
+      "concatVideos": "Step {{n}}: only earlier video steps can be joined."
+    }
   }
 }

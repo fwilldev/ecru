@@ -298,6 +298,8 @@ pub struct ProviderInfo {
     pub balance: bool,
     /// provider.yaml `lora`: LoRA upload policy.
     pub lora: Option<LoraPolicy>,
+    /// provider.yaml `references`: inline size limit for reference images.
+    pub references: Option<ReferencePolicy>,
     pub overrides: Vec<Value>,
     pub content: Option<String>,
     pub llm: Option<Value>,
@@ -341,6 +343,7 @@ impl Package {
             quote: self.catalog.as_ref().and_then(|c| c.quote.clone()),
             balance: m.is_some_and(|m| m.balance.is_some()),
             lora: m.and_then(|m| m.lora.clone()),
+            references: m.and_then(|m| m.references.clone()),
             overrides: self.overrides.clone(),
             content: m.and_then(|m| m.content.clone()),
             llm: self.llm.clone(),
