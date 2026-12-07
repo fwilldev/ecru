@@ -1,7 +1,7 @@
 #!/bin/sh
 # First-run onboarding smoke in the real Tauri window (debug build, fresh isolated profile, no keys):
 # onboarding shows, Skip closes it for good, it re-opens, RunPod's "Create account" resolves to the
-# partner link with its label and to the plain link with "Show partner links" off, a made-up key typed
+# partner link with its label, a made-up key typed
 # into the UI fails the free check, a real SpicyAPI key (SMOKE_SPICYAPI_KEY_FILE, written into this
 # throwaway profile's file key store, never printed) passes it with one free balance request, and a
 # second start on the same profile keeps onboarding closed. Links are logged, not opened.

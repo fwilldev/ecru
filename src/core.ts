@@ -69,7 +69,7 @@ export interface ProviderInfo {
   /** `key`, `none` or `account` (reserved). */
   auth: string | null;
   keys: KeyStatus[];
-  /** Resolved by the core: `affiliate` = labelled partner link (id set, "Show partner links" on). */
+  /** Resolved by the core: `affiliate` = labelled partner link (package flag and id set). */
   signup: { url: string; affiliate: boolean } | null;
   /** One of the required providers: listed first in onboarding. */
   required?: boolean;
@@ -458,6 +458,7 @@ export const onChainEvent = (cb: (r: ChainRun) => void): Promise<UnlistenFn> =>
 export const projectsList = () => invoke<ProjectInfo[]>("projects_list");
 export const projectCreate = (name: string) => invoke<null>("project_create", { name });
 export const providersFolderOpen = () => invoke<string>("providers_folder_open");
+export const aboutOpen = (link: "repo" | "website") => invoke<null>("about_open", { link });
 export const trayLabels = (labels: TrayLabels) => invoke<null>("tray_labels", { labels });
 
 /** Sends a dropped or picked file's bytes; the core imports it into the router library. */

@@ -1099,7 +1099,10 @@
     "openFailed": "Link could not be opened",
     "keyFailed": "Key could not be changed",
     "settingFailed": "Setting could not be saved",
-    "defaultModel": { "image": "Default image model", "video": "Default video model" },
+    "defaultModel": {
+      "image": "Default image model",
+      "video": "Default video model"
+    },
     "defaultHint": "Reset Composer switches to it",
     "noDefault": "None (first model)",
     "userPackage": "your package",
@@ -1567,11 +1570,8 @@
     }
   },
   "partner": {
-    "section": "Partner links",
     "label": "Partner link",
-    "disclosure": "We earn a commission, at no extra cost to you.",
-    "toggleTitle": "Show partner links",
-    "toggleBody": "Some \"Create account\" links are partner links: the provider pays Ecru's maintainer a commission when you sign up through them. They appear only in Settings and onboarding and are always labelled, and their providers are marked Recommended and listed first. Model order and prices never depend on it. Off: plain links, no Recommended marks. Ecru never tracks you."
+    "disclosure": "We earn a commission, at no extra cost to you."
   },
   "onboarding": {
     "brand": "ECRU",
@@ -1660,12 +1660,25 @@
       "prefill": "Pre-fill a first prompt in the Composer",
       "examplePrompt": "A small ceramic teapot on a wooden table, soft morning light, 35mm photo",
       "noAutoRun": "Pick the cheapest model in the Composer before you generate; the price shows before the start.",
-      "finish": "Open the Studio"
+      "finish": "Open the Studio",
+      "terms": "Ecru is free software you use with your own provider accounts:"
     },
     "setUpProvider": "Set up a provider",
     "openSettings": "Open Settings"
   },
   "blur": {
     "reveal": "Show this result"
+  },
+  "footer": {
+    "partnerNote": "Some provider sign-up links are partner links. Ecru may earn a commission; prices and model order are not affected.",
+    "version": "Ecru {{version}}",
+    "github": "GitHub",
+    "website": "willsoftwaresolutions.de",
+    "license": "MIT licence",
+    "openFailed": "Could not open the link"
+  },
+  "terms": {
+    "title": "Terms & disclaimer",
+    "link": "Terms & disclaimer"
   }
 }

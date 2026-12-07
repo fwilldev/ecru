@@ -1,7 +1,8 @@
 //! Partner links: `config/affiliates.yaml` holds the affiliate id per provider, separate from the
 //! packages so forks can replace or delete them. An id is filled into `{{affiliate_id}}` of a
-//! package's `signup.url` only when the package says `affiliate: true` and the user leaves
-//! "Show partner links" on; otherwise the placeholder is stripped and the plain link is used.
+//! package's `signup.url` only when the package says `affiliate: true`; otherwise the placeholder
+//! is stripped and the plain link is used. Partner links are always on (no user switch; an old
+//! `partnerLinks.show` value in app.db is ignored).
 //! The UI marks a provider with a resolved partner link "Recommended" and lists it first in
 //! Settings and onboarding; model order and prices never see it.
 
@@ -14,9 +15,6 @@ use crate::providers::Signup;
 const FILE: &str = include_str!("../../config/affiliates.yaml");
 const SCHEMA: &str = include_str!("../../config/schemas/affiliates.schema.json");
 const PLACEHOLDER: &str = "{{affiliate_id}}";
-
-/// app.db setting; anything but `false` keeps partner links on (the default).
-pub const SETTING_SHOW: &str = "partnerLinks.show";
 
 pub type Affiliates = BTreeMap<String, String>;
 
@@ -46,18 +44,14 @@ pub fn parse(text: &str) -> Result<Affiliates, String> {
         .collect())
 }
 
-pub fn show(settings: &BTreeMap<String, String>) -> bool {
-    settings.get(SETTING_SHOW).is_none_or(|v| v != "false")
-}
-
 /// The link the UI opens and whether it is labelled as a partner link.
-pub fn resolve(provider: &str, signup: &Signup, show: bool) -> Signup {
-    resolve_with(&BUNDLED, provider, signup, show)
+pub fn resolve(provider: &str, signup: &Signup) -> Signup {
+    resolve_with(&BUNDLED, provider, signup)
 }
 
-pub fn resolve_with(ids: &Affiliates, provider: &str, signup: &Signup, show: bool) -> Signup {
+pub fn resolve_with(ids: &Affiliates, provider: &str, signup: &Signup) -> Signup {
     match ids.get(provider) {
-        Some(id) if signup.affiliate && show && signup.url.contains(PLACEHOLDER) => Signup {
+        Some(id) if signup.affiliate && signup.url.contains(PLACEHOLDER) => Signup {
             url: signup.url.replace(PLACEHOLDER, id),
             affiliate: true,
         },
@@ -139,21 +133,17 @@ mod tests {
     }
 
     #[test]
-    fn fills_the_id_only_for_affiliate_packages_with_partner_links_on() {
+    fn fills_the_id_only_for_affiliate_packages() {
         let s = signup("https://acme.test/?ref={{affiliate_id}}", true);
-        let on = resolve_with(&ids(), "acme", &s, true);
+        let on = resolve_with(&ids(), "acme", &s);
         assert_eq!(on.url, "https://acme.test/?ref=abc123");
         assert!(on.affiliate);
 
-        let off = resolve_with(&ids(), "acme", &s, false);
-        assert_eq!(off.url, "https://acme.test/");
-        assert!(!off.affiliate);
-
-        let not_affiliate = resolve_with(&ids(), "acme", &signup(&s.url, false), true);
+        let not_affiliate = resolve_with(&ids(), "acme", &signup(&s.url, false));
         assert_eq!(not_affiliate.url, "https://acme.test/");
         assert!(!not_affiliate.affiliate);
 
-        let no_id = resolve_with(&ids(), "other", &s, true);
+        let no_id = resolve_with(&ids(), "other", &s);
         assert_eq!(no_id.url, "https://acme.test/");
         assert!(!no_id.affiliate);
     }
@@ -161,7 +151,7 @@ mod tests {
     #[test]
     fn a_link_without_placeholder_is_never_labelled() {
         let s = signup("https://acme.test/register", true);
-        let r = resolve_with(&ids(), "acme", &s, true);
+        let r = resolve_with(&ids(), "acme", &s);
         assert_eq!(r.url, "https://acme.test/register");
         assert!(!r.affiliate);
     }
@@ -224,15 +214,12 @@ mod tests {
                 "https://x.test/?lang=en&fpr=abc123",
             ),
         ] {
-            assert_eq!(
-                resolve_with(&ids(), "acme", &signup(input, true), true).url,
-                want
-            );
+            assert_eq!(resolve_with(&ids(), "acme", &signup(input, true)).url, want);
         }
     }
 
     #[test]
-    fn runpod_package_uses_the_partner_link_only_when_on() {
+    fn bundled_partner_links_are_always_on() {
         let reg = crate::providers::Registry::discover(
             &crate::providers::tests::repo_providers(),
             std::path::Path::new("/none"),
@@ -240,48 +227,32 @@ mod tests {
             &|_| Err("not checked".into()),
         );
         let runpod = reg.get("runpod").unwrap();
-        let on = runpod.info(&[], true).signup.unwrap();
+        let on = runpod.info(&[]).signup.unwrap();
         assert_eq!(
             on.url,
             "https://console.runpod.io/signup?ref=oivzn8ov&skip_onboarding=1"
         );
         assert!(on.affiliate);
-        let off = runpod.info(&[], false).signup.unwrap();
-        assert_eq!(
-            off.url,
-            "https://console.runpod.io/signup?skip_onboarding=1"
-        );
-        assert!(!off.affiliate);
         let comet = reg.get("cometapi").unwrap();
-        let on = comet.info(&[], true).signup.unwrap();
+        let on = comet.info(&[]).signup.unwrap();
         assert_eq!(on.url, "https://www.cometapi.com/?ref=wss");
         assert!(on.affiliate);
-        let off = comet.info(&[], false).signup.unwrap();
-        assert_eq!(off.url, "https://www.cometapi.com/");
-        assert!(!off.affiliate);
         let nano = reg.get("nanogpt").unwrap();
-        let on = nano.info(&[], true).signup.unwrap();
+        let on = nano.info(&[]).signup.unwrap();
         assert_eq!(on.url, "https://nano-gpt.com/r/bwcMYpjq");
         assert!(on.affiliate);
-        let off = nano.info(&[], false).signup.unwrap();
-        assert_eq!(off.url, "https://nano-gpt.com/");
-        assert!(!off.affiliate);
         // A resolved partner link is what marks a provider "Recommended" (onboarding and Settings).
         let novita = reg.get("novita").unwrap();
-        let on = novita.info(&[], true).signup.unwrap();
+        let on = novita.info(&[]).signup.unwrap();
         assert_eq!(
             on.url,
             "https://novita.ai/?ref=yjuwyza&utm_source=affiliate"
         );
         assert!(on.affiliate);
-        let off = novita.info(&[], false).signup.unwrap();
-        assert_eq!(off.url, "https://novita.ai/");
-        assert!(!off.affiliate);
         let no_id = resolve_with(
             &Affiliates::new(),
             "novita",
             novita.manifest.as_ref().unwrap().signup.as_ref().unwrap(),
-            true,
         );
         assert_eq!(no_id.url, "https://novita.ai/");
         assert!(!no_id.affiliate);
@@ -291,20 +262,10 @@ mod tests {
             .iter()
             .filter(|p| !["runpod", "cometapi", "nanogpt", "novita"].contains(&p.id.as_str()))
         {
-            if let Some(s) = p.info(&[], true).signup {
+            if let Some(s) = p.info(&[]).signup {
                 assert!(!s.affiliate, "{}", p.id);
                 assert!(!s.url.contains("affiliate_id"), "{}", p.id);
             }
         }
-    }
-
-    #[test]
-    fn partner_links_default_on() {
-        let mut s = BTreeMap::new();
-        assert!(show(&s));
-        s.insert(SETTING_SHOW.to_owned(), "true".to_owned());
-        assert!(show(&s));
-        s.insert(SETTING_SHOW.to_owned(), "false".to_owned());
-        assert!(!show(&s));
     }
 }

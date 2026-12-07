@@ -35,7 +35,7 @@ import { SETTING_BLUR_ALL, actions, blurAllOf, live } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
 import { isRecommended, openOnboarding, recommendedFirst } from "../onboarding/state";
 import { isLocal, localStatus, type LocalStatus } from "./local-status";
-import { CreateAccount, PartnerLinksSection } from "./PartnerLinks";
+import { CreateAccount } from "./PartnerLinks";
 
 /** Comfort settings, both off by default (blur: `SETTING_BLUR_ALL`). Nothing is gated. */
 export const SETTING_HIDE_EXPLICIT = "catalog.hideExplicit";
@@ -148,7 +148,6 @@ export function ProvidersSection() {
         </div>
       </Section>
       <ContentSettings />
-      <PartnerLinksSection onChanged={() => load(false)} />
     </>
   );
 }

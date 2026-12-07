@@ -77,10 +77,6 @@ impl Core {
         self.registry.read().unwrap().clone()
     }
 
-    fn show_partner_links(&self) -> bool {
-        db::settings(&self.db.lock().unwrap()).map_or(true, |s| affiliates::show(&s))
-    }
-
     fn engines(&self) -> Arc<engines::Engines> {
         self.engines.read().unwrap().clone()
     }
@@ -153,12 +149,11 @@ fn discover(paths: &Paths) -> providers::Registry {
 #[tauri::command]
 fn providers_list(core: State<Core>) -> Result<Vec<providers::ProviderInfo>, String> {
     let stored: Vec<String> = core.keys.env()?.into_iter().map(|(k, _)| k).collect();
-    let show = core.show_partner_links();
     Ok(core
         .registry()
         .packages
         .iter()
-        .map(|p| p.info(&stored, show))
+        .map(|p| p.info(&stored))
         .collect())
 }
 
@@ -329,7 +324,7 @@ fn provider_open(app: AppHandle, provider: String, link: String) -> Result<(), S
         "signup" => m
             .signup
             .as_ref()
-            .map(|s| affiliates::resolve(&provider, s, core.show_partner_links()).url),
+            .map(|s| affiliates::resolve(&provider, s).url),
         "docs" => Some(m.docs.clone()),
         "terms" => m.terms.clone(),
         _ => None,
@@ -399,6 +394,20 @@ fn providers_folder_open(app: AppHandle) -> Result<String, String> {
         .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(|e| e.to_string())?;
     Ok(dir.to_string_lossy().into_owned())
+}
+
+/// Settings footer links; fixed URLs so the frontend never passes one to the opener.
+#[tauri::command]
+fn about_open(app: AppHandle, link: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let url = match link.as_str() {
+        "repo" => "https://github.com/fwilldev/ecru",
+        "website" => "https://willsoftwaresolutions.de",
+        _ => return Err(format!("unknown link {link}")),
+    };
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -795,6 +804,7 @@ pub fn run() {
             settings_get,
             setting_set,
             providers_folder_open,
+            about_open,
             dev_stress,
             dev_smoke,
             dev_smoke_onboarding,

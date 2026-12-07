@@ -335,8 +335,7 @@ pub struct ProviderInfo {
 }
 
 impl Package {
-    /// `show_partner`: the "Show partner links" setting (`affiliates::show`).
-    pub fn info(&self, stored: &[String], show_partner: bool) -> ProviderInfo {
+    pub fn info(&self, stored: &[String]) -> ProviderInfo {
         let m = self.manifest.as_ref();
         ProviderInfo {
             id: self.id.clone(),
@@ -358,7 +357,7 @@ impl Package {
                 .collect(),
             signup: m
                 .and_then(|m| m.signup.as_ref())
-                .map(|s| crate::affiliates::resolve(&self.id, s, show_partner)),
+                .map(|s| crate::affiliates::resolve(&self.id, s)),
             required: m.is_some_and(|m| m.required),
             untested: m.is_some_and(|m| m.untested),
             dev_only: m.is_some_and(|m| m.dev_only),

@@ -1,12 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
-import { providerKeyCheck, providersList, settingSet, settingsGet } from "../../core";
-import { SETTING_PARTNER_LINKS } from "../settings/PartnerLinks";
+import { providerKeyCheck, providersList, settingsGet } from "../../core";
 import { SETTING_ONBOARDING_DONE, closeOnboarding, openOnboarding } from "./state";
 
 /**
  * Debug builds only: `ECRU_SMOKE=onboarding` (scripts/smoke-onboarding.sh) drives onboarding in the
  * real window on a fresh profile and logs each check. The first run checks show, skip, re-open, the
- * partner link on and off, a key typed into the UI and a free key check; a second run on the same
+ * partner link, a key typed into the UI and a free key check; a second run on the same
  * profile checks that onboarding stays closed. Keys never pass through here: the script writes the
  * real key into the profile's file key store.
  */
@@ -58,17 +57,6 @@ export async function runOnboardingSmoke() {
     button(runpod, "Create account")?.click();
     void log(`smoke onboarding providers ${JSON.stringify({ order, partner })}`);
     await sleep(500);
-
-    await settingSet(SETTING_PARTNER_LINKS, "false");
-    closeOnboarding();
-    await sleep(300);
-    openOnboarding("providers");
-    const plain = await until("RunPod card again", () => card("RunPod (rented GPU)"));
-    const labelled = plain.textContent?.includes("Partner link") ?? true;
-    button(plain, "Create account")?.click();
-    void log(`smoke onboarding partner-off ${JSON.stringify({ labelled })}`);
-    await sleep(500);
-    await settingSet(SETTING_PARTNER_LINKS, "true");
 
     // A made-up key typed into the UI: stored, then the free check reports it invalid.
     const or = await until("OpenRouter card", () => card("OpenRouter"));

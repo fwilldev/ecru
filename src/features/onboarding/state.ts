@@ -25,7 +25,7 @@ export const prevStep = (s: Step): Step | null => STEPS[STEPS.indexOf(s) - 1] ??
 
 /**
  * "Recommended": the provider supports Ecru through a partner link, i.e. `config/affiliates.yaml`
- * has its id and "Show partner links" is on (the core resolves both into `signup.affiliate`).
+ * has its id and the package is an affiliate one (the core resolves both into `signup.affiliate`).
  */
 export const isRecommended = (p: ProviderInfo) => !!p.signup?.affiliate;
 

@@ -3,21 +3,36 @@ import { useTranslation } from "react-i18next";
 import { FileArchive } from "lucide-react";
 import { Badge, Button, PanelHeader, ScrollArea, Section, toast } from "../components";
 import { AboutSection } from "../features/about/About";
+import { TermsDialog } from "../features/about/Terms";
 import { BudgetsSection } from "../features/settings/Budgets";
 import { LocalSection } from "../features/settings/Local";
 import { PromptAiSection } from "../features/settings/PromptAi";
 import { ProvidersSection } from "../features/settings/Providers";
-import { exportDiagnostics, ffmpegStatus, type FfmpegStatus } from "../core";
+import {
+  aboutOpen,
+  appInfo,
+  exportDiagnostics,
+  ffmpegStatus,
+  type AppInfo,
+  type FfmpegStatus,
+} from "../core";
 import { inTauri } from "./window-controls";
 
 export function SettingsPage() {
   const { t } = useTranslation();
   const [ffmpeg, setFfmpeg] = useState<FfmpegStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [info, setInfo] = useState<AppInfo | null>(null);
 
   useEffect(() => {
-    if (inTauri) ffmpegStatus().then(setFfmpeg, () => undefined);
+    if (!inTauri) return;
+    ffmpegStatus().then(setFfmpeg, () => undefined);
+    appInfo().then(setInfo, () => undefined);
   }, []);
+  const open = (link: "repo" | "website") => () =>
+    aboutOpen(link).catch((e: unknown) =>
+      toast({ tone: "err", title: t("footer.openFailed"), description: String(e) }),
+    );
 
   const found = !!(ffmpeg?.ffmpeg && ffmpeg.ffprobe);
   const os =
@@ -79,6 +94,38 @@ export function SettingsPage() {
             </div>
           </Section>
           <AboutSection />
+          <footer className="settings-foot t-meta fg-3">
+            <p>{t("footer.partnerNote")}</p>
+            <p className="settings-foot-links">
+              {info && (
+                <span className="t-mono">{t("footer.version", { version: info.version })}</span>
+              )}
+              <button
+                type="button"
+                className="text-link"
+                disabled={!inTauri}
+                onClick={open("repo")}
+              >
+                {t("footer.github")}
+              </button>
+              <button
+                type="button"
+                className="text-link"
+                disabled={!inTauri}
+                onClick={open("website")}
+              >
+                {t("footer.website")}
+              </button>
+              <span>{t("footer.license")}</span>
+              <TermsDialog
+                trigger={
+                  <button type="button" className="text-link">
+                    {t("terms.link")}
+                  </button>
+                }
+              />
+            </p>
+          </footer>
         </div>
       </ScrollArea>
     </div>

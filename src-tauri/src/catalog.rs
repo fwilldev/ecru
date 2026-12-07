@@ -640,11 +640,11 @@ mod tests {
         let nano = reg.get("nanogpt").unwrap();
         assert!(nano.errors.is_empty(), "{:?}", nano.errors);
         assert_eq!(nano.catalog_kind, CatalogKind::Script);
-        let info = nano.info(&[], true);
+        let info = nano.info(&[]);
         assert!(info.balance);
         assert_eq!(info.quote.unwrap().as_array().unwrap().len(), 2);
-        assert!(reg.get("spicyapi").unwrap().info(&[], true).balance);
-        assert!(!reg.get("openrouter").unwrap().info(&[], true).balance);
+        assert!(reg.get("spicyapi").unwrap().info(&[]).balance);
+        assert!(!reg.get("openrouter").unwrap().info(&[]).balance);
     }
 
     #[test]
@@ -664,7 +664,7 @@ mod tests {
         let reg = registry();
         let novita = reg.get("novita").unwrap();
         assert!(novita.errors.is_empty(), "{:?}", novita.errors);
-        assert!(novita.info(&[], true).balance);
+        assert!(novita.info(&[]).balance);
         let spec = novita.manifest.as_ref().unwrap().balance.as_ref().unwrap();
         // Documented example (docs.novita.ai "Get User Balance", fixtures/raw/balance.md).
         let body = serde_json::json!({

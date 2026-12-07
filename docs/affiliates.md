@@ -7,13 +7,14 @@ Date checked: 2026-12-06. Only public pages were read; nothing was signed up for
 - Partner links appear only in **Settings › Providers** and in the **first-run onboarding**, never next to
   generated content and never next to explicit/NSFW-capable models.
 - Each one is labelled "Partner link — we earn a commission, at no extra cost to you".
-- A global switch, **Show partner links**, turns them all off. With it off, or with no id configured, the
-  plain sign-up URL is used.
+- Partner links are always on (the former **Show partner links** switch was removed on 2026-12-07; an
+  old stored value is ignored). With no id configured, the plain sign-up URL is used. A short note at the
+  bottom of Settings discloses that some sign-up links are partner links.
 - Affiliate ids live only in `config/affiliates.yaml` and are filled into `{{affiliate_id}}` of a package's
   `signup.url` when the package sets `affiliate: true`. Forks replace or delete them.
 - Ecru does no tracking of its own: no analytics, no click counting. The provider's own link is opened in
   the browser and that is all.
-- A provider with a resolved partner link (id set, package `affiliate: true`, "Show partner links" on)
+- A provider with a resolved partner link (id set, package `affiliate: true`)
   is marked **Recommended** and listed first in Settings › Providers and onboarding; the disclosure
   says so. Model order, prices and the "cheapest" pick never depend on it.
 
@@ -92,7 +93,7 @@ Not recommended now: AI/ML API (program in flux; the Partner Program needs reque
 
 Use the same pitch everywhere: "Ecru is an open-source (MIT) desktop app for AI image/video generation;
 users bring their own API keys. Partner links appear only in Settings and first-run onboarding,
-labelled 'Partner link — we earn a commission, at no extra cost to you', with a global off switch;
+labelled 'Partner link — we earn a commission, at no extra cost to you', and disclosed in Settings;
 no tracking, no paid ads, no coupon sites."
 
 Then, for each program:

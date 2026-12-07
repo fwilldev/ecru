@@ -86,7 +86,7 @@ acme:
   affiliate_id: abc123
 ```
 
-Ecru fills the id in only when `affiliate: true`, an id is set and the user keeps **Show partner links** on; the button is then labelled as a partner link. Otherwise the placeholder is stripped: its query parameter or fragment is dropped, and a path-style link falls back to the site's root. A user package in the app data folder can declare `signup` like any other; ids still come only from the bundled `config/affiliates.yaml`. A package with a resolved partner link is marked "Recommended" and listed first in Settings › Providers and onboarding; model order and prices never use partner status. Programs and how to join: [`affiliates.md`](affiliates.md).
+Ecru fills the id in only when `affiliate: true`, and an id is set; the button is then labelled as a partner link. Otherwise the placeholder is stripped: its query parameter or fragment is dropped, and a path-style link falls back to the site's root. A user package in the app data folder can declare `signup` like any other; ids still come only from the bundled `config/affiliates.yaml`. A package with a resolved partner link is marked "Recommended" and listed first in Settings › Providers and onboarding; model order and prices never use partner status. Programs and how to join: [`affiliates.md`](affiliates.md).
 
 ### 2. `router.toml`
 

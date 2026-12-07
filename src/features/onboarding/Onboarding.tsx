@@ -42,6 +42,7 @@ import {
 import { navigate } from "../../shell/routes";
 import { inTauri } from "../../shell/window-controls";
 import { CreateAccount } from "../settings/PartnerLinks";
+import { TermsDialog } from "../about/Terms";
 import { ContentSettings, KeyRow } from "../settings/Providers";
 import {
   STEPS,
@@ -209,6 +210,16 @@ function StepBody({
           />
           <p className="t-mono fg-3">{t("onboarding.done.examplePrompt")}</p>
           <p className="fg-3">{t("onboarding.done.noAutoRun")}</p>
+          <p className="fg-3 onb-terms">
+            {t("onboarding.done.terms")}
+            <TermsDialog
+              trigger={
+                <button type="button" className="text-link">
+                  {t("terms.link")}
+                </button>
+              }
+            />
+          </p>
         </div>
       );
   }

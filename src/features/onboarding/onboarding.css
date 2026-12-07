@@ -157,6 +157,11 @@
   flex-direction: column;
   gap: var(--sp-3);
 }
+.onb-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
 .onb-foot {
   display: flex;
   justify-content: space-between;
