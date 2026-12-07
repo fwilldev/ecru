@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogState, LibraryItem, ProviderInfo, RouterAsset, RouterJob } from "../core";
 import { SAMPLE_CATALOG } from "./catalog";
-import { jobCost, toAsset } from "./live";
+import { jobCost, statusOf, toAsset } from "./live";
 
 const pages: LibraryItem[] = [];
 const calls: { offset: number; limit: number; refresh: boolean }[] = [];
@@ -218,5 +218,15 @@ describe("provider state in the Studio (A1)", () => {
     finishOld([nano(false)]);
     await old;
     expect(getState()).toMatchObject({ catalogState: "ready", hasProvider: true });
+  });
+});
+
+describe("statusOf", () => {
+  it("is running only while the router still works on the job", () => {
+    expect(statusOf(true, "done")).toBe("done");
+    expect(statusOf(false, "running")).toBe("running");
+    expect(statusOf(false, "waiting")).toBe("running");
+    expect(statusOf(false, "failed")).toBe("failed");
+    expect(statusOf(false, "done")).toBe("failed");
   });
 });

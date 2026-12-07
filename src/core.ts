@@ -367,6 +367,7 @@ export const budgetsGet = (project: string | null) =>
 export const budgetSet = (scope: string, usd: number | null) =>
   invoke<null>("budget_set", { scope, usd });
 export const assetsDelete = (ids: string[]) => invoke<null>("assets_delete", { ids });
+export const jobsDismiss = (ids: string[]) => invoke<null>("jobs_dismiss", { ids });
 export const assetsRate = (ids: string[], rating: number) =>
   invoke<null>("assets_rate", { ids, rating });
 export const assetReveal = (id: string) => invoke<null>("asset_reveal", { id });

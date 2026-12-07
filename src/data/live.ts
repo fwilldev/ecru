@@ -47,6 +47,12 @@ function taskOf(model: CatalogModel | undefined, video: boolean, refs: AssetRef[
   return want.find((t) => model?.tasks.includes(t)) ?? want[0] ?? "t2i";
 }
 
+/** Only a job still in the router's queue is running; one done without output did not succeed. */
+export function statusOf(hasAsset: boolean, jobStatus?: string): Asset["status"] {
+  if (hasAsset) return "done";
+  return jobStatus === "failed" || jobStatus === "done" ? "failed" : "running";
+}
+
 export function toAsset(item: LibraryItem, catalog: CatalogModel[], project: string | null): Asset {
   const { asset: a, job } = item;
   const model = job
@@ -73,7 +79,7 @@ export function toAsset(item: LibraryItem, catalog: CatalogModel[], project: str
   const negative = model?.controls.find((c) => c.kind === "negative")?.field;
   const width = a?.width ?? 0;
   const height = a?.height ?? 0;
-  const status = a ? "done" : job?.status === "failed" ? "failed" : "running";
+  const status = statusOf(!!a, job?.status);
   const imported = !job && !!a;
   const content: ContentLevel = model?.content ?? "filtered";
   return {

@@ -224,6 +224,7 @@ async fn mock_provider_end_to_end_through_the_real_router() {
         jobs["jobs"].as_array().unwrap(),
         Some("e2e project"),
         &Default::default(),
+        &Default::default(),
     );
     assert_eq!(items.len(), 1, "{items:?}");
     assert_eq!(items[0].id, asset);
@@ -343,6 +344,7 @@ async fn real_openrouter_image() {
         assets["assets"].as_array().unwrap(),
         list["jobs"].as_array().unwrap(),
         Some("Phase 4 real run"),
+        &Default::default(),
         &Default::default(),
     );
     assert_eq!(items.len(), 1);
@@ -1449,7 +1451,9 @@ async fn loras_resolve_through_the_real_router() {
         .unwrap();
     let list = assets["assets"].as_array().unwrap();
     assert_eq!(list.len(), 1, "{assets}");
-    assert!(crate::library::merge(list, &[], None, &Default::default()).is_empty());
+    assert!(
+        crate::library::merge(list, &[], None, &Default::default(), &Default::default()).is_empty()
+    );
 
     // The cache runs out and the router lost its copy: imported and uploaded again.
     let asset = crate::db::lora(&db.lock().unwrap(), &lid)

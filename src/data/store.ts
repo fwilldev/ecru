@@ -32,6 +32,7 @@ import {
   budgetsGet,
   charactersList,
   jobCancel,
+  jobsDismiss,
   jobPreflight,
   jobRetry,
   jobSubmit,
@@ -1073,7 +1074,12 @@ export const actions = {
     if (state.scenario === "live") {
       const assets = ids.filter((id) => findAsset(id)?.status === "done");
       const jobsOnly = ids.filter((id) => !assets.includes(id));
-      void assetsDelete(assets)
+      // A failed cancel (the job just finished) must not keep the item.
+      const cancels = jobsOnly
+        .filter((id) => findAsset(id)?.status === "running")
+        .map((id) => jobCancel(findAsset(id)?.jobId || id).catch(() => null));
+      void Promise.all(cancels)
+        .then(() => Promise.all([assetsDelete(assets), jobsDismiss(jobsOnly)]))
         .then(() => drop([...assets, ...jobsOnly]))
         .catch((e: unknown) =>
           toast({ tone: "err", title: t("jobs.deleteFailed"), description: String(e) }),
@@ -1807,7 +1813,9 @@ export const live = {
     set((s) => {
       const prev = s.assets.find((a) => a.id === e.id);
       const merged = prev ? { ...next, refs: prev.refs } : next;
-      if (e.phase === "cancelled") return { assets: s.assets.filter((a) => a.id !== e.id) };
+      // A job done without outputs has nothing to show (and is not running).
+      if (e.phase === "cancelled" || e.phase === "done")
+        return { assets: s.assets.filter((a) => a.id !== e.id) };
       return {
         assets: prev ? s.assets.map((a) => (a.id === e.id ? merged : a)) : [...s.assets, merged],
       };

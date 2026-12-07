@@ -821,6 +821,7 @@ pub fn run() {
             jobs::budget_set,
             library::library_page,
             library::assets_delete,
+            library::jobs_dismiss,
             library::assets_rate,
             library::asset_reveal,
             library::asset_import,

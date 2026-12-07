@@ -1,6 +1,9 @@
 //! `app.db`: Ecru's own SQLite database. The router's database is never touched directly.
 
-use std::{collections::BTreeMap, path::Path};
+use std::{
+    collections::{BTreeMap, HashSet},
+    path::Path,
+};
 
 use rusqlite::Connection;
 
@@ -180,6 +183,12 @@ const MIGRATIONS: &[&str] = &[
         created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
         updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );",
+    // Fix ghost jobs: router v0.1.0 cannot delete a job, so the jobs removed from the timeline are
+    // remembered here and left out of the library (library::merge).
+    "CREATE TABLE dismissed_jobs (
+        job_id TEXT PRIMARY KEY,
+        at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
@@ -267,6 +276,22 @@ pub fn roles(conn: &Connection) -> rusqlite::Result<Roles> {
 pub struct Project {
     pub name: String,
     pub budget_usd: Option<f64>,
+}
+
+pub fn dismiss_jobs(conn: &Connection, ids: &[String]) -> rusqlite::Result<()> {
+    for id in ids {
+        conn.execute(
+            "INSERT OR IGNORE INTO dismissed_jobs (job_id) VALUES (?1)",
+            [id],
+        )?;
+    }
+    Ok(())
+}
+
+pub fn dismissed_jobs(conn: &Connection) -> rusqlite::Result<HashSet<String>> {
+    conn.prepare("SELECT job_id FROM dismissed_jobs")?
+        .query_map([], |r| r.get(0))?
+        .collect()
 }
 
 pub fn projects(conn: &Connection) -> rusqlite::Result<Vec<Project>> {
@@ -1200,6 +1225,18 @@ mod tests {
         let all = trainings(&conn).unwrap();
         assert_eq!((all.len(), all[0].state.as_str()), (1, "succeeded"));
         assert_eq!(all[0].request["request_id"], "r1");
+    }
+
+    #[test]
+    fn dismissed_jobs_are_remembered_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("app.db")).unwrap();
+        dismiss_jobs(&conn, &["j1".into(), "j2".into()]).unwrap();
+        dismiss_jobs(&conn, &["j1".into()]).unwrap();
+        assert_eq!(
+            dismissed_jobs(&conn).unwrap(),
+            HashSet::from(["j1".into(), "j2".into()])
+        );
     }
 
     #[test]

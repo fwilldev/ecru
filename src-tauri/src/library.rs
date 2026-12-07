@@ -3,7 +3,10 @@
 //! `/v1/assets` or `/v1/jobs` (only `limit`, newest first), so the core loads each list once per refresh
 //! and pages from memory; metadata only, the media stay behind `media://`.
 
-use std::{collections::HashMap, sync::Mutex};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Mutex,
+};
 
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -198,12 +201,15 @@ fn ms(v: &Value) -> i64 {
     v["created_at"].as_i64().unwrap_or(0) * 1000
 }
 
-/// Merges router assets and jobs (both newest first) into timeline items, newest first.
+/// Merges router assets and jobs (both newest first) into timeline items, newest first. A job
+/// without outputs becomes an item of its own unless it was dismissed or is done (its outputs were
+/// deleted; it would otherwise come back as a running ghost).
 pub fn merge(
     assets: &[Value],
     jobs: &[Value],
     project: Option<&str>,
     roles: &db::Roles,
+    dismissed: &HashSet<String>,
 ) -> Vec<Item> {
     let by_id: HashMap<&str, &Value> = jobs
         .iter()
@@ -235,7 +241,9 @@ pub fn merge(
         });
         if empty
             && ours
+            && j["status"] != "done"
             && let Some(id) = j["id"].as_str()
+            && !dismissed.contains(id)
         {
             items.push(Item {
                 id: id.to_owned(),
@@ -362,11 +370,12 @@ async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
         None,
     )
     .await?;
-    let (roles, used) = {
+    let (roles, used, dismissed) = {
         let conn = core.db.lock().unwrap();
         (
             db::roles(&conn).map_err(|e| e.to_string())?,
             db::job_loras(&conn).map_err(|e| e.to_string())?,
+            db::dismissed_jobs(&conn).map_err(|e| e.to_string())?,
         )
     };
     let empty = Vec::new();
@@ -375,6 +384,7 @@ async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
         list["jobs"].as_array().unwrap_or(&empty),
         project,
         &roles,
+        &dismissed,
     );
     attach_loras(&mut items, &used);
     crate::svg::decorate_items(core, &mut items);
@@ -428,9 +438,20 @@ pub async fn library_page(
     })
 }
 
+/// Deletes assets and dismisses their jobs, so a job left without outputs never reappears.
 #[tauri::command]
 pub async fn assets_delete(app: AppHandle, ids: Vec<String>) -> Result<(), String> {
     let core = app.state::<Core>();
+    let jobs_of: Vec<String> = core
+        .library
+        .0
+        .lock()
+        .unwrap()
+        .iter()
+        .flat_map(|c| &c.items)
+        .filter(|i| ids.contains(&i.id))
+        .filter_map(|i| i.asset.as_ref()?["job_id"].as_str().map(str::to_owned))
+        .collect();
     for id in &ids {
         jobs::router(
             &core,
@@ -441,6 +462,16 @@ pub async fn assets_delete(app: AppHandle, ids: Vec<String>) -> Result<(), Strin
         .await?;
         core.media.forget(id);
     }
+    core.library.remove(&ids);
+    db::dismiss_jobs(&core.db.lock().unwrap(), &jobs_of).map_err(|e| e.to_string())
+}
+
+/// Removes job-only items (running or failed). Router v0.1.0 has no job delete, so the dismissal is
+/// kept in app.db; a running job is cancelled by the caller first.
+#[tauri::command]
+pub fn jobs_dismiss(app: AppHandle, ids: Vec<String>) -> Result<(), String> {
+    let core = app.state::<Core>();
+    db::dismiss_jobs(&core.db.lock().unwrap(), &ids).map_err(|e| e.to_string())?;
     core.library.remove(&ids);
     Ok(())
 }
@@ -662,7 +693,7 @@ mod tests {
                     "assets": [{ "id": "out1" }], "trace": { "big": true } }),
             json!({ "id": "j1", "status": "done", "created_at": 90, "input": {}, "assets": [{ "id": "src1" }] }),
         ];
-        let all = merge(&assets, &jobs, None, &roles());
+        let all = merge(&assets, &jobs, None, &roles(), &HashSet::new());
         let ids: Vec<&str> = all.iter().map(|i| i.id.as_str()).collect();
         assert_eq!(ids, ["j3", "jx", "out1", "src1", "imp1"]);
         let out1 = &all[2];
@@ -687,9 +718,26 @@ mod tests {
             slot_field: Some("frame_images".into()),
         };
         r.1.insert("j2".into(), vec![first.clone()]);
-        let p = merge(&assets, &jobs, Some("p"), &r);
+        let p = merge(&assets, &jobs, Some("p"), &r, &HashSet::new());
         assert!(p.iter().any(|i| i.id == "j3") && !p.iter().any(|i| i.id == "jx"));
         assert_eq!(p.iter().find(|i| i.id == "out1").unwrap().refs, vec![first]);
+    }
+
+    #[test]
+    fn skips_dismissed_and_done_jobs_without_outputs() {
+        let jobs = vec![
+            json!({ "id": "run", "status": "running", "created_at": 5, "assets": [] }),
+            json!({ "id": "wait", "status": "waiting", "created_at": 4, "assets": [] }),
+            json!({ "id": "fail", "status": "failed", "created_at": 3, "assets": [] }),
+            json!({ "id": "gone", "status": "done", "created_at": 2, "assets": [] }),
+            json!({ "id": "bin", "status": "failed", "created_at": 1, "assets": [] }),
+        ];
+        let dismissed = HashSet::from(["bin".to_owned()]);
+        let ids: Vec<String> = merge(&[], &jobs, None, &roles(), &dismissed)
+            .into_iter()
+            .map(|i| i.id)
+            .collect();
+        assert_eq!(ids, ["run", "wait", "fail"]);
     }
 
     #[test]
