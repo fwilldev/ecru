@@ -1261,8 +1261,12 @@ export const actions = {
     }
   },
 
-  reveal(id: string) {
-    set((s) => ({ revealed: new Set(s.revealed).add(id) }));
+  toggleReveal(id: string) {
+    set((s) => {
+      const revealed = new Set(s.revealed);
+      if (!revealed.delete(id)) revealed.add(id);
+      return { revealed };
+    });
   },
 
   async setContentSetting(key: "hideExplicit" | "blurAll", on: boolean) {

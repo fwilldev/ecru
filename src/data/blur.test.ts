@@ -11,11 +11,18 @@ describe("blur all results (B6)", () => {
 
   it("reveals per item for the session and blurs everything again after a toggle", async () => {
     await actions.setContentSetting("blurAll", true);
-    actions.reveal("a1");
+    actions.toggleReveal("a1");
     expect(getState().revealed.has("a1")).toBe(true);
     expect(getState().revealed.has("a2")).toBe(false);
     await actions.setContentSetting("blurAll", false);
     await actions.setContentSetting("blurAll", true);
     expect(getState().revealed.size).toBe(0);
+  });
+
+  it("blurs a revealed item again on a second toggle", () => {
+    actions.toggleReveal("a3");
+    expect(getState().revealed.has("a3")).toBe(true);
+    actions.toggleReveal("a3");
+    expect(getState().revealed.has("a3")).toBe(false);
   });
 });

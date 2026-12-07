@@ -141,7 +141,7 @@ function ReviewMedia({ a }: { a: Asset }) {
   const hidden = useBlurred(a.id);
   return (
     <figure className={cx("review-media", hidden && "is-blurred")}>
-      {hidden && <Reveal id={a.id} />}
+      <Reveal id={a.id} />
       {a.kind === "video" && m.video ? (
         <video src={m.video} poster={m.thumb || undefined} controls loop autoPlay muted />
       ) : (

@@ -1980,6 +1980,17 @@ span.chip {
   width: 14px;
   height: 14px;
 }
+/* Revealed items keep the toggle out of the way until their media is hovered or it is focused. */
+.reveal-eye.is-revealed {
+  opacity: 0;
+}
+:hover > .reveal-eye.is-revealed,
+.reveal-eye.is-revealed:focus-visible {
+  opacity: 1;
+}
+.ref-cell {
+  position: relative;
+}
 .insp-blurred {
   position: relative;
   overflow: hidden;

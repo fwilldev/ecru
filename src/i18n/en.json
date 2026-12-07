@@ -1667,7 +1667,8 @@
     "openSettings": "Open Settings"
   },
   "blur": {
-    "reveal": "Show this result"
+    "reveal": "Show this result",
+    "hide": "Blur again"
   },
   "appearance": {
     "title": "Appearance",

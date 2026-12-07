@@ -411,7 +411,7 @@ function TrimScrubber({
   if (!video) return <p className="t-meta fg-3">{t("tools.trimPick")}</p>;
   return (
     <div className={cx("trim", hidden && "is-blurred")}>
-      {hidden && <Reveal id={video.id} />}
+      <Reveal id={video.id} />
       <video
         ref={ref}
         src={mediaOf(video).video}
@@ -688,7 +688,7 @@ function Thumb({ a, large, inButton }: { a: Asset; large?: boolean; inButton?: b
   const hidden = useBlurred(a.id);
   return (
     <div className={cx("tool-thumb", large && "is-large", hidden && "is-blurred")}>
-      {hidden && !inButton && <Reveal id={a.id} />}
+      {!inButton && <Reveal id={a.id} />}
       {large && a.kind === "video" && m.video ? (
         <video src={m.video} poster={m.thumb || undefined} controls loop muted />
       ) : m.thumb ? (

@@ -736,7 +736,7 @@ function Tile({
             </span>
           </div>
         )}
-        {hidden && <Reveal id={a.id} />}
+        {a.status === "done" && <Reveal id={a.id} />}
         {a.kind === "video" && a.status === "done" && (
           <span className="card-badge t-mono">
             {t("timeline.seconds", { n: a.duration?.toFixed(1) })}

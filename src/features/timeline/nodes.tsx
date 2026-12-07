@@ -85,7 +85,7 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
         {full && hover && media.video && (
           <video src={media.video} autoPlay muted loop playsInline />
         )}
-        {blurred && full && <Reveal id={a.id} />}
+        {full && a.status === "done" && <Reveal id={a.id} />}
         {full && a.kind === "video" && (
           <span className="card-badge t-mono">
             {t("timeline.seconds", { n: a.duration?.toFixed(1) })}

@@ -46,6 +46,7 @@ import {
   toast,
 } from "../../components";
 import { assetReveal } from "../../core";
+import { Reveal } from "../library/Reveal";
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
 import { actions, presetsOf, useBlurred, useProgress, useStudio } from "../../data/store";
@@ -200,7 +201,7 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
         {blurred && a.status === "done" ? (
           <div className="insp-placeholder insp-blurred">
             {mediaOf(a).thumb && <img src={mediaOf(a).thumb} alt="" draggable={false} />}
-            <Button size="sm" icon={<Eye />} onClick={() => actions.reveal(a.id)}>
+            <Button size="sm" icon={<Eye />} onClick={() => actions.toggleReveal(a.id)}>
               {t("blur.reveal")}
             </Button>
           </div>
@@ -306,6 +307,7 @@ function ImageStage({ asset }: { asset: Asset }) {
             transform: `translate(${pan.x}px, ${pan.y}px)`,
           }}
         />
+        <Reveal id={asset.id} />
       </div>
       <div className="transport">
         <span className="t-mono fg-3">
@@ -397,6 +399,7 @@ function VideoStage({ asset }: { asset: Asset }) {
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
         />
+        <Reveal id={asset.id} />
       </div>
       <div className="player">
         <div
@@ -597,21 +600,24 @@ function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
             {a.refs.map((r) => {
               const src = assets.find((x) => x.id === r.assetId);
               return (
-                <button
-                  key={`${r.assetId}-${r.role}`}
-                  type="button"
-                  className="ref"
-                  disabled={!src}
-                  onClick={() => actions.select(r.assetId, true)}
-                >
-                  <span
-                    className={cx("ref-im", blurAll && !revealed.has(r.assetId) && "is-blurred")}
+                // The eye toggle sits beside the button: a button cannot nest another.
+                <div key={`${r.assetId}-${r.role}`} className="ref-cell">
+                  <button
+                    type="button"
+                    className="ref"
+                    disabled={!src}
+                    onClick={() => actions.select(r.assetId, true)}
                   >
-                    {src && <img src={mediaOf(src).thumb} alt="" />}
-                  </span>
-                  <span className="t-label">{t(`roles.${r.role}`)}</span>
-                  <span className="t-mono fg-3">{src ? r.assetId : t("inspector.deleted")}</span>
-                </button>
+                    <span
+                      className={cx("ref-im", blurAll && !revealed.has(r.assetId) && "is-blurred")}
+                    >
+                      {src && <img src={mediaOf(src).thumb} alt="" />}
+                    </span>
+                    <span className="t-label">{t(`roles.${r.role}`)}</span>
+                    <span className="t-mono fg-3">{src ? r.assetId : t("inspector.deleted")}</span>
+                  </button>
+                  {src && <Reveal id={r.assetId} />}
+                </div>
               );
             })}
           </div>
