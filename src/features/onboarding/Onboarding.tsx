@@ -57,6 +57,7 @@ import {
   useOnboarding,
   type Step,
 } from "./state";
+import { Welcome } from "./Welcome";
 import "./onboarding.css";
 
 const markDone = () => settingSet(SETTING_ONBOARDING_DONE, "true").catch(() => undefined);
@@ -123,12 +124,18 @@ export function Onboarding() {
               <IconButton label={t("onboarding.skip")} icon={<X />} size="sm" onClick={skip} />
             </div>
             <div className="onb-body" key={step}>
-              <p className="t-label fg-3">
-                {t("onboarding.stepOf", { n: index + 1, total: STEPS.length })}
-              </p>
-              <D.Title className="t-big onb-title">{t(`onboarding.${step}.title`)}</D.Title>
-              <p className="onb-lead fg-2">{t(`onboarding.${step}.lead`)}</p>
-              <StepBody step={step} prefill={prefill} onPrefill={setPrefill} />
+              {step === "welcome" ? (
+                <Welcome />
+              ) : (
+                <>
+                  <p className="t-label fg-3">
+                    {t("onboarding.stepOf", { n: index + 1, total: STEPS.length })}
+                  </p>
+                  <D.Title className="t-big onb-title">{t(`onboarding.${step}.title`)}</D.Title>
+                  <p className="onb-lead fg-2">{t(`onboarding.${step}.lead`)}</p>
+                  <StepBody step={step} prefill={prefill} onPrefill={setPrefill} />
+                </>
+              )}
             </div>
             <footer className="onb-foot">
               <Button variant="ghost" onClick={skip}>
@@ -170,16 +177,7 @@ function StepBody({
   const { t } = useTranslation();
   switch (step) {
     case "welcome":
-      return (
-        <ul className="onb-facts">
-          {(["byok", "local", "telemetry"] as const).map((k) => (
-            <li key={k}>
-              <p className="t-strong">{t(`onboarding.welcome.${k}Title`)}</p>
-              <p className="fg-2">{t(`onboarding.welcome.${k}Body`)}</p>
-            </li>
-          ))}
-        </ul>
-      );
+      return null;
     case "providers":
       return <ProvidersStep />;
     case "promptAi":

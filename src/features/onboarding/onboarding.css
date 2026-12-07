@@ -168,9 +168,131 @@
   display: flex;
   gap: var(--sp-2);
 }
+
+/* Welcome (step 1): brand entrance, played once per visit of the step; no loops. */
+.onb-welcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.onb-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  color: var(--fg);
+}
+.onb-brand-mark {
+  height: 72px;
+  width: auto;
+  flex: none;
+  animation: onb-rise 640ms var(--ease-out) both;
+}
+.onb-brand-mark .mm-corner {
+  animation: onb-fade 360ms var(--ease-out) both;
+  animation-delay: 420ms;
+}
+.onb-brand-mark .mm-corner:nth-of-type(3) {
+  animation-delay: 500ms;
+}
+.onb-brand-mark .mm-corner:nth-of-type(4) {
+  animation-delay: 580ms;
+}
+.onb-brand-word {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 700;
+  font-stretch: var(--stretch-expanded);
+  letter-spacing: 0.14em;
+  text-box: trim-both cap alphabetic;
+  animation: onb-wipe 560ms var(--ease-out) both;
+  animation-delay: 240ms;
+}
+.onb-claim,
+.onb-claim-lead,
+.onb-welcome-facts li {
+  animation: onb-up 420ms var(--ease-out) both;
+}
+.onb-claim {
+  max-width: 22ch;
+  animation-delay: 520ms;
+}
+.onb-claim-lead {
+  animation-delay: 600ms;
+}
+.onb-welcome-facts li {
+  animation-delay: calc(700ms + var(--i, 0) * 90ms);
+}
+.onb-icon {
+  width: 32px;
+  height: 32px;
+  margin-bottom: var(--sp-1);
+  color: var(--fg);
+}
+.onb-icon > * {
+  stroke-dasharray: 1;
+  animation: onb-draw 700ms var(--ease-out) both;
+}
+.onb-welcome-facts li .onb-icon > * {
+  animation-delay: calc(820ms + var(--i, 0) * 90ms);
+}
+@keyframes onb-rise {
+  from {
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(8px);
+  }
+  to {
+    clip-path: inset(0);
+    transform: none;
+  }
+}
+@keyframes onb-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-6px);
+  }
+  to {
+    clip-path: inset(0 -0.2em 0 0);
+    transform: none;
+  }
+}
+@keyframes onb-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes onb-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes onb-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .onb,
-  .onb-body {
+  .onb-body,
+  .onb-brand-mark,
+  .onb-brand-mark .mm-corner,
+  .onb-brand-word,
+  .onb-claim,
+  .onb-claim-lead,
+  .onb-welcome-facts li,
+  .onb-icon > * {
     animation: none;
   }
 }

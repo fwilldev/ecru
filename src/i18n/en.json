@@ -1581,8 +1581,8 @@
     "palette": "Open setup guide",
     "welcome": {
       "nav": "Welcome",
-      "title": "Welcome to Ecru",
-      "lead": "A studio for image and video generation with the providers you choose. A few steps, each one skippable.",
+      "title": "An AI image and video generation studio.",
+      "lead": "Welcome to Ecru. Generate with the providers you choose; a few setup steps follow, each one skippable.",
       "byokTitle": "Your own keys",
       "byokBody": "You bring API keys from the providers you use. They stay in your system's key store and are never shown again.",
       "localTitle": "Local first",

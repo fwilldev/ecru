@@ -1934,3 +1934,12 @@ span.chip {
 .insp-blurred .btn {
   position: relative;
 }
+/* Library tiles keep the duration badge top right. */
+.tile-media .reveal-eye {
+  top: 50%;
+  right: auto;
+  left: 50%;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+}

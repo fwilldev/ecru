@@ -207,10 +207,13 @@ describe("Onboarding", () => {
   it("is skippable from the first step and remembers it", async () => {
     mount();
     act(() => openOnboarding("welcome"));
-    expect(await screen.findByText("Welcome to Ecru")).toBeTruthy();
+    expect(await screen.findByText("An AI image and video generation studio.")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Ecru" })).toBeTruthy();
     const [skip] = screen.getAllByRole("button", { name: "Skip setup" }) as [HTMLElement];
     fireEvent.click(skip);
-    await waitFor(() => expect(screen.queryByText("Welcome to Ecru")).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByText("An AI image and video generation studio.")).toBeNull(),
+    );
     expect(settingSet).toHaveBeenCalledWith(SETTING_ONBOARDING_DONE, "true");
   });
 
