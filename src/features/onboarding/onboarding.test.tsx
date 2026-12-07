@@ -21,6 +21,7 @@ import {
   nextStep,
   onboardingOrder,
   openOnboarding,
+  recommendedFirst,
   prevStep,
 } from "./state";
 
@@ -49,7 +50,7 @@ const provider = (id: string, extra: Partial<ProviderInfo> = {}): ProviderInfo =
 const PACKAGES = [
   provider("runpod", { name: "RunPod", capabilities: ["image"] }),
   provider("openrouter", { name: "OpenRouter", required: true }),
-  provider("atlascloud", { name: "Atlas Cloud", untested: true }),
+  provider("atlascloud", { name: "Atlas Cloud" }),
   provider("spicyapi", { name: "SpicyAPI", required: true, content: "permissive" }),
   provider("nanogpt", { name: "NanoGPT", required: true }),
   provider("comfyui-local", { name: "ComfyUI", auth: "none", keys: [] }),
@@ -87,14 +88,30 @@ describe("first-run state machine", () => {
   });
 });
 
-describe("neutrality: affiliate status never changes order or recommendations", () => {
-  it("lists required providers first, then alphabetically, whatever the affiliate flags", () => {
+describe("partner status: recommended providers first, model order untouched", () => {
+  it("lists recommended providers first, then required ones, then alphabetically", () => {
     const want = ["nanogpt", "openrouter", "spicyapi", "atlascloud", "runpod"];
     expect(onboardingOrder(PACKAGES).map((p) => p.id)).toEqual(want);
-    for (const ps of flips(PACKAGES)) {
-      expect(onboardingOrder(ps).map((p) => p.id)).toEqual(want);
-      expect(onboardingOrder([...ps].reverse()).map((p) => p.id)).toEqual(want);
-    }
+    const partner = (ids: string[]) =>
+      PACKAGES.map((p) => ({
+        ...p,
+        signup: p.signup && { ...p.signup, affiliate: ids.includes(p.id) },
+      }));
+    expect(onboardingOrder(partner(["runpod"])).map((p) => p.id)).toEqual([
+      "runpod",
+      "nanogpt",
+      "openrouter",
+      "spicyapi",
+      "atlascloud",
+    ]);
+    // Any future id in config/affiliates.yaml counts the same way.
+    expect(onboardingOrder(partner(["runpod", "atlascloud", "spicyapi"])).map((p) => p.id)).toEqual(
+      ["spicyapi", "atlascloud", "runpod", "nanogpt", "openrouter"],
+    );
+    expect(recommendedFirst(partner(["runpod"])).map((p) => p.id)).toEqual([
+      "runpod",
+      ...PACKAGES.filter((p) => p.id !== "runpod").map((p) => p.id),
+    ]);
   });
 
   it("keeps model order, prices and the cheapest offer independent of affiliate flags", async () => {
@@ -196,15 +213,18 @@ describe("Onboarding", () => {
     expect(settingSet).toHaveBeenCalledWith(SETTING_ONBOARDING_DONE, "true");
   });
 
-  it("lists providers neutrally with a labelled partner link and checks a new key for free", async () => {
+  it("puts recommended providers first with a labelled partner link and checks a new key for free", async () => {
     mount();
     act(() => openOnboarding("welcome"));
     fireEvent.click(await screen.findByRole("button", { name: "Next" }));
     const cards = await screen.findAllByRole("article");
-    const [spicyCard, runpodCard] = cards as [HTMLElement, HTMLElement];
-    expect(cards.map((c) => c.getAttribute("aria-label"))).toEqual(["SpicyAPI", "RunPod"]);
+    const [runpodCard, spicyCard] = cards as [HTMLElement, HTMLElement];
+    expect(cards.map((c) => c.getAttribute("aria-label"))).toEqual(["RunPod", "SpicyAPI"]);
 
     const runpod = within(runpodCard);
+    expect(runpod.getByText("Recommended")).toBeTruthy();
+    expect(within(spicyCard).queryByText("Recommended")).toBeNull();
+    expect(screen.queryByText(/Untested/)).toBeNull();
     expect(runpod.getByText("Partner link")).toBeTruthy();
     expect(runpod.getByText(/commission, at no extra cost/)).toBeTruthy();
     fireEvent.click(runpod.getByRole("button", { name: "Create account" }));

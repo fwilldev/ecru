@@ -24,14 +24,25 @@ export const nextStep = (s: Step): Step | null => STEPS[STEPS.indexOf(s) + 1] ??
 export const prevStep = (s: Step): Step | null => STEPS[STEPS.indexOf(s) - 1] ?? null;
 
 /**
- * Providers in onboarding: the required ones first, then the rest, each group alphabetically by
- * name. Affiliate status is deliberately not an input (neutrality; tested).
+ * "Recommended": the provider supports Ecru through a partner link, i.e. `config/affiliates.yaml`
+ * has its id and "Show partner links" is on (the core resolves both into `signup.affiliate`).
+ */
+export const isRecommended = (p: ProviderInfo) => !!p.signup?.affiliate;
+
+/** Recommended providers first, the rest keep their order (Settings › Providers). */
+export const recommendedFirst = (providers: ProviderInfo[]) =>
+  [...providers].sort((a, b) => Number(isRecommended(b)) - Number(isRecommended(a)));
+
+/**
+ * Providers in onboarding: recommended ones first, then the required ones, then the rest, each
+ * group alphabetically by name. Model order and prices never see partner status (tested).
  */
 export function onboardingOrder(providers: ProviderInfo[]): ProviderInfo[] {
   return providers
     .filter((p) => p.auth === "key" && !p.errors.length && !p.devOnly)
     .sort(
       (a, b) =>
+        Number(isRecommended(b)) - Number(isRecommended(a)) ||
         Number(!!b.required) - Number(!!a.required) ||
         a.name.localeCompare(b.name, "en", { sensitivity: "base" }) ||
         a.id.localeCompare(b.id),

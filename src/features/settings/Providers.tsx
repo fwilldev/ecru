@@ -30,7 +30,7 @@ import { formatUsd } from "../../catalog/price";
 import type { CatalogModel } from "../../catalog/types";
 import { SETTING_BLUR_ALL, actions, blurAllOf, live } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
-import { openOnboarding } from "../onboarding/state";
+import { isRecommended, openOnboarding, recommendedFirst } from "../onboarding/state";
 import { isLocal, localStatus, type LocalStatus } from "./local-status";
 import { CreateAccount, PartnerLinksSection } from "./PartnerLinks";
 
@@ -110,7 +110,7 @@ export function ProvidersSection() {
           />
         ) : (
           <div className={cx("pv-list", busy && "is-busy")} aria-busy={busy || undefined}>
-            {catalog.providers.map((p) => (
+            {recommendedFirst(catalog.providers).map((p) => (
               <ProviderCard
                 key={p.id}
                 p={p}
@@ -191,7 +191,7 @@ function ProviderCard({
           </p>
         </div>
         <div className="pv-badges">
-          {p.untested && <Badge tone="info">{t("providers.untested")}</Badge>}
+          {isRecommended(p) && <Badge tone="info">{t("providers.recommended")}</Badge>}
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
       </header>

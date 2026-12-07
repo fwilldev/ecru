@@ -73,8 +73,6 @@ export interface ProviderInfo {
   signup: { url: string; affiliate: boolean } | null;
   /** One of the required providers: listed first in onboarding. */
   required?: boolean;
-  /** Built from public docs without a real key. */
-  untested?: boolean;
   /** A free key check exists (`providerKeyCheck`). */
   keyCheck?: boolean;
   /** Debug builds only (the mock provider). */

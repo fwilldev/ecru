@@ -175,6 +175,23 @@ describe("Settings › Providers", () => {
   });
 });
 
+describe("Settings › Providers recommended (B2)", () => {
+  it("lists providers with a partner link first with a Recommended badge", async () => {
+    const partner = { ...nano, signup: { url: "https://nano.test/?ref=x", affiliate: true } };
+    vi.mocked(providersList).mockResolvedValueOnce([spicy, partner]);
+    render(
+      <TooltipProvider>
+        <ProvidersSection />
+      </TooltipProvider>,
+    );
+    await screen.findByRole("article", { name: "SpicyAPI" });
+    const cards = screen.getAllByRole("article");
+    expect(cards.map((c) => c.getAttribute("aria-label"))).toEqual(["NanoGPT", "SpicyAPI"]);
+    expect(within(cards[0] as HTMLElement).getByText("Recommended")).toBeTruthy();
+    expect(within(cards[1] as HTMLElement).queryByText("Recommended")).toBeNull();
+  });
+});
+
 describe("Settings › Providers loading and local status", () => {
   it("shows skeletons while the list loads instead of the empty state (A7)", async () => {
     let resolve: (v: ProviderInfo[]) => void = () => undefined;

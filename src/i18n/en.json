@@ -1140,7 +1140,7 @@
     "keyStored": "Key saved",
     "keyRemoved": "Key removed",
     "keyOptional": "optional",
-    "untested": "Untested with a real key"
+    "recommended": "Recommended"
   },
   "tray": {
     "show": "Show Ecru",
@@ -1562,7 +1562,7 @@
     "label": "Partner link",
     "disclosure": "We earn a commission, at no extra cost to you.",
     "toggleTitle": "Show partner links",
-    "toggleBody": "Some \"Create account\" links are partner links: the provider pays Ecru's maintainer a commission when you sign up through them. They appear only in Settings and onboarding and are always labelled. Off: plain links. Ecru never tracks you; partner status never changes model order, prices or recommendations."
+    "toggleBody": "Some \"Create account\" links are partner links: the provider pays Ecru's maintainer a commission when you sign up through them. They appear only in Settings and onboarding and are always labelled, and their providers are marked Recommended and listed first. Model order and prices never depend on it. Off: plain links, no Recommended marks. Ecru never tracks you."
   },
   "onboarding": {
     "brand": "ECRU",
@@ -1593,7 +1593,7 @@
       "nav": "Providers",
       "title": "Add a provider",
       "lead": "Add a key for at least one provider to start generating. You can add more later in Settings › Providers.",
-      "order": "The required providers come first, then the rest alphabetically. Partner status never changes this order.",
+      "order": "Recommended providers support Ecru through partner links and come first, then the core providers, then the rest alphabetically.",
       "required": "Core",
       "content": {
         "filtered": "Content: the provider filters requests by its own policy.",

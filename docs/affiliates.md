@@ -13,8 +13,9 @@ Date checked: 2026-12-06. Only public pages were read; nothing was signed up for
   `signup.url` when the package sets `affiliate: true`. Forks replace or delete them.
 - Ecru does no tracking of its own: no analytics, no click counting. The provider's own link is opened in
   the browser and that is all.
-- Affiliate status never affects model order, the "cheapest" pick, recommendations or the order of
-  providers in onboarding.
+- A provider with a resolved partner link (id set, package `affiliate: true`, "Show partner links" on)
+  is marked **Recommended** and listed first in Settings › Providers and onboarding; the disclosure
+  says so. Model order, prices and the "cheapest" pick never depend on it.
 
 Legend: **V** = verified on the provider's own page today; **U** = unverified (third-party, or the
 page could not be read); **✗ earlier** = the earlier research table was wrong.

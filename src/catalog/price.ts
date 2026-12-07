@@ -91,7 +91,7 @@ export const formatUsd = (v: number) => (v !== 0 && Math.abs(v) < 0.1 ? usd3 : u
 
 /**
  * Offers by list price, cheapest first (model picker, tools, starter chains). Only the price is an
- * input: affiliate status never reaches the catalog (neutrality, tested in onboarding.test.tsx).
+ * input: partner status never reaches the catalog (tested in onboarding.test.tsx).
  */
 export const cheapestFirst = <T extends { priceHint?: { usd: number } | null }>(list: T[]): T[] =>
   [...list].sort((a, b) => (a.priceHint?.usd ?? Infinity) - (b.priceHint?.usd ?? Infinity));

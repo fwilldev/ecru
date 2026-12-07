@@ -2,7 +2,8 @@
 //! packages so forks can replace or delete them. An id is filled into `{{affiliate_id}}` of a
 //! package's `signup.url` only when the package says `affiliate: true` and the user leaves
 //! "Show partner links" on; otherwise the placeholder is stripped and the plain link is used.
-//! Affiliate status is never read anywhere else (model order, prices, onboarding order).
+//! The UI marks a provider with a resolved partner link "Recommended" and lists it first in
+//! Settings and onboarding; model order and prices never see it.
 
 use std::{collections::BTreeMap, sync::LazyLock};
 

@@ -40,6 +40,7 @@ import {
   closeOnboarding,
   firstRun,
   goToStep,
+  isRecommended,
   nextStep,
   onboardingOrder,
   openOnboarding,
@@ -263,7 +264,7 @@ function ProviderCard({ p, onChanged }: { p: ProviderInfo; onChanged: () => Prom
         </div>
         <div className="pv-badges">
           {p.required && <Tag>{t("onboarding.providers.required")}</Tag>}
-          {p.untested && <Badge tone="info">{t("providers.untested")}</Badge>}
+          {isRecommended(p) && <Badge tone="info">{t("providers.recommended")}</Badge>}
           {hasKey && <Badge tone="ok">{t("providers.keySaved")}</Badge>}
         </div>
       </header>
