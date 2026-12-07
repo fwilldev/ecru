@@ -14,7 +14,7 @@ import {
 } from "@xyflow/react";
 import type { ImageRole } from "../../catalog/types";
 import { formatUsd } from "../../catalog/price";
-import { Tooltip, cx } from "../../components";
+import { Tooltip, cx, useFresh, useSettled } from "../../components";
 import { ASSET_MIME, mediaOf, type Asset } from "../../data/assets";
 import { useBlurred, useProgress } from "../../data/store";
 import { Reveal } from "../library/Reveal";
@@ -42,6 +42,8 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
   const a = data.asset;
   const media = mediaOf(a);
   const blurred = useBlurred(a.id) && a.status === "done";
+  const fresh = useFresh(a.createdAt);
+  const [settled, clearSettled] = useSettled(a.id, a.status);
   const handles = (
     <>
       <Handle type="target" position={Position.Left} style={handleStyle} isConnectable={false} />
@@ -79,9 +81,7 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
   } else {
     thumb = (
       <div className="card-th">
-        {media.thumb && (
-          <img src={media.thumb} alt="" draggable={false} decoding="async" loading="lazy" />
-        )}
+        {media.thumb && <Thumb src={media.thumb} fade={settled === "done"} />}
         {full && hover && media.video && (
           <video src={media.video} autoPlay muted loop playsInline />
         )}
@@ -103,6 +103,9 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
         selected && "is-selected",
         full && "nopan",
         blurred && "is-blurred",
+        fresh && "is-new",
+        settled && "is-settled",
+        settled === "done" && "is-finished",
       )}
       data-asset={a.id}
       data-kind={a.kind}
@@ -110,6 +113,9 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
       onDragStart={drag}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
+      onAnimationEnd={(e) => {
+        if (e.animationName === "ecru-flash" || settled === "failed") clearSettled();
+      }}
     >
       {handles}
       {thumb}
@@ -147,6 +153,24 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
   );
 });
 
+/** With `fade`, the image stays hidden until decoded and then fades in instead of popping in. */
+function Thumb({ src, fade }: { src: string; fade: boolean }) {
+  const [phase, setPhase] = useState<"wait" | "in" | undefined>(fade ? "wait" : undefined);
+  const show = () => setPhase((p) => (p === "wait" ? "in" : p));
+  return (
+    <img
+      src={src}
+      alt=""
+      draggable={false}
+      decoding="async"
+      loading="lazy"
+      data-fade={phase}
+      onLoad={show}
+      onError={show}
+    />
+  );
+}
+
 function RunningThumb({ asset, label }: { asset: Asset; label: boolean }) {
   const { t } = useTranslation();
   const pct = Math.round(useProgress(asset.id, asset.progress ?? -1) * 100);
@@ -170,7 +194,7 @@ function RunningThumb({ asset, label }: { asset: Asset; label: boolean }) {
       <span className="card-pct t-mono" title={asset.progressText}>
         {t("timeline.percent", { n: pct })}
       </span>
-      <span className="card-progress" style={{ width: `${pct}%` }} />
+      <span className="card-progress" style={{ transform: `scaleX(${pct / 100})` }} />
     </div>
   );
 }

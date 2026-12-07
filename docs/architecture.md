@@ -324,6 +324,10 @@ The Phase 1e prototype rendered every asset as a React Flow node plus an SVG thr
 - **Library** grid is virtualized (only visible rows plus two are mounted).
 - **Stress checks:** `?stress=N` (2,000 / 5,000 sample assets), `scripts/stress-timeline.mjs` (Playwright WebKit, node count at minimum zoom, RSS trend, fails on a crash, more than `MAX_NODES` nodes or growing memory) and `scripts/stress-tauri.sh` (the real Tauri window, debug build, `ECRU_STRESS`).
 
+### Motion
+
+Tokens, keyframes, list and finish animations, the reduced-motion rule and the "no per-frame transitions on the canvas" rule: [`motion.md`](motion.md).
+
 ### Settings additions
 
 - **Open providers folder** opens `<app data>/providers` (created if missing) in Finder/Explorer.

@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   Check,
@@ -38,8 +46,10 @@ import {
   Section,
   Segmented,
   Select,
+  STAGGER_MAX,
   Switch,
   cx,
+  useFresh,
 } from "../../components";
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
@@ -673,9 +683,16 @@ function Tile({
 }) {
   const { t } = useTranslation();
   const thumb = mediaOf(a).thumb;
+  const fresh = useFresh(a.createdAt);
   return (
     <div
-      className={cx("tile", picked && "is-picked", current && "is-current", hidden && "is-blurred")}
+      className={cx(
+        "tile",
+        picked && "is-picked",
+        current && "is-current",
+        hidden && "is-blurred",
+        fresh && "is-new",
+      )}
       data-tile={a.id}
       onClick={onClick}
       onContextMenu={onMenu}
@@ -779,6 +796,14 @@ function VirtualTiles({
     [items, masonry, box.w],
   );
   const shown = box.w ? inWindow(layout.boxes, box.top - box.h, box.top + box.h * 2) : [];
+  // Stagger only the first tiles of the initial mount; tiles recycled while scrolling never animate.
+  const [intro, setIntro] = useState(true);
+  const ready = box.w > 0;
+  useEffect(() => {
+    if (!ready) return;
+    const id = setTimeout(() => setIntro(false), 400);
+    return () => clearTimeout(id);
+  }, [ready]);
 
   const point = (e: { clientX: number; clientY: number }) => {
     const el = ref.current;
@@ -831,15 +856,21 @@ function VirtualTiles({
       }}
     >
       <div className="vgrid" style={{ height: layout.height }}>
-        {shown.map((i) => {
+        {shown.map((i, n) => {
           const item = items[i];
           const b: Box | undefined = layout.boxes[i];
           if (!item || !b) return null;
+          const enter = intro && n < STAGGER_MAX;
           return (
             <div
               key={item.id}
-              className="vgrid-cell"
-              style={{ width: b.w, height: b.h, transform: `translate(${b.x}px, ${b.y}px)` }}
+              className={cx("vgrid-cell", enter && "is-enter")}
+              style={{
+                width: b.w,
+                height: b.h,
+                transform: `translate(${b.x}px, ${b.y}px)`,
+                ...(enter && ({ "--i": n } as CSSProperties)),
+              }}
             >
               {render(item)}
             </div>

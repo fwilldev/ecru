@@ -114,7 +114,7 @@ export function ProvidersSection() {
             body={t(inTauri ? "settings.noProvidersBody" : "settings.desktopOnly")}
           />
         ) : (
-          <div className={cx("pv-list", busy && "is-busy")} aria-busy={busy || undefined}>
+          <div className={cx("pv-list stagger", busy && "is-busy")} aria-busy={busy || undefined}>
             {recommendedFirst(catalog.providers).map((p) => (
               <ProviderCard
                 key={p.id}

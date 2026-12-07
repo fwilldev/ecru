@@ -5,7 +5,7 @@ import { estimateCost } from "../catalog/price";
 import type { CatalogModel, ImageRole, Modality, Task } from "../catalog/types";
 import { SETTING_LAST_MODEL, defaultModel, defaultModelKey, restoreLast } from "./defaults";
 import { BG_DIM, SETTING_BG, SETTING_BG_DIM, backgroundOf, type Background } from "./appearance";
-import { toast } from "../components";
+import { markFinished, toast } from "../components";
 import {
   assetImport,
   assetsDelete,
@@ -1742,6 +1742,7 @@ export const live = {
     if (!ours) return;
     if (e.phase === "done" && e.items.length) {
       const made = e.items.map((it: LibraryItem) => toAsset(it, catalog(), state.project));
+      markFinished(made.map((m) => m.id));
       set((s) => ({
         assets: [
           ...s.assets.filter((a) => a.id !== e.id && !made.some((m) => m.id === a.id)),

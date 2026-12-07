@@ -130,7 +130,7 @@ export function LorasPage() {
       {importing && (
         <div className="lora-progress t-mono t-meta" role="status">
           {t("loras.importing", { name: importing.name, pct: Math.round(importing.share * 100) })}
-          <span style={{ width: `${importing.share * 100}%` }} />
+          <span style={{ transform: `scaleX(${importing.share})` }} />
         </div>
       )}
       {loras.length === 0 ? (

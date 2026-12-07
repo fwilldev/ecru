@@ -87,9 +87,11 @@
   position: absolute;
   left: 0;
   bottom: -1px;
+  width: 100%;
   height: 2px;
   background: var(--fg);
-  transition: width var(--dur-base) var(--ease-out);
+  transform-origin: left;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .loras-split {
   flex: 1;
@@ -311,7 +313,8 @@
   display: block;
   height: 100%;
   background: var(--fg);
-  transition: width var(--dur-base) var(--ease-out);
+  transform-origin: left;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .wizard-grid .wizard-wide {
   grid-column: 1 / -1;
@@ -325,4 +328,7 @@
 .wizard-base > :first-child {
   flex: 1;
   min-width: 0;
+}
+.training-row > svg:first-child:not(.spin) {
+  animation: ecru-fade-in var(--dur-fast) var(--ease-out);
 }

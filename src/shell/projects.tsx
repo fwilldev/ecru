@@ -104,7 +104,7 @@ export function JobsMenu() {
         </button>
       }
     >
-      <div className="jobs-pop">
+      <div className="jobs-pop stagger">
         <div className="t-label">{t("jobs.title")}</div>
         {jobs
           .slice()
