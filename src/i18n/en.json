@@ -458,7 +458,7 @@
         }
       }
     },
-    "contentNote": "Ratings only describe what a model can do. Nothing is locked, and each provider's terms of use apply.",
+    "contentNote": "Labels are best effort and can be wrong: filtering can happen at the provider and in the model itself. Nothing is locked, and each provider's terms of use apply.",
     "providersFolder": "Your provider packages",
     "providersFolderBody": "Add your own provider as a folder here, then press Refresh. See docs/adding-a-provider.md.",
     "openProvidersFolder": "Open providers folder",
@@ -1597,9 +1597,9 @@
       "order": "Recommended providers support Ecru through partner links and come first, then the core providers, then the rest alphabetically.",
       "required": "Core",
       "content": {
-        "filtered": "Content: the provider filters requests by its own policy.",
-        "permissive": "Content: the provider does not filter; each model is as restricted as it is itself.",
-        "explicit": "Content: explicit models are offered and labelled."
+        "filtered": "Content: the provider filters requests and results; models may filter too.",
+        "permissive": "Content: often uncensored output, but the provider or a model may still filter.",
+        "explicit": "Content: offers abliterated or explicit models, labelled as such."
       }
     },
     "check": {
@@ -1639,11 +1639,11 @@
     "content": {
       "nav": "Content",
       "title": "Content labels",
-      "lead": "Every model carries a label so you know what to expect. Labels inform; they never block.",
-      "filtered": "The provider filters requests and results.",
-      "permissive": "Few restrictions; the model decides what it renders.",
-      "explicit": "Can produce explicit adult content.",
-      "noGate": "There is no age gate. Characters are always adults. Two comfort settings, both off by default:"
+      "lead": "Every model carries a label so you know what to expect. Filtering can happen at the provider or inference service and in the model itself. Labels inform; they never block.",
+      "filtered": "The provider or the model filters requests and results.",
+      "permissive": "Unclear. These models often produce uncensored output, nudity for example (Seedream is one), but filters may still apply.",
+      "explicit": "Abliterated models and models known to produce explicit content.",
+      "noGate": "There is no age gate. Everything you make stays on this computer and belongs to you. Two comfort settings, both off by default:"
     },
     "done": {
       "nav": "Done",

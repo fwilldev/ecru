@@ -241,6 +241,15 @@ describe("Onboarding", () => {
     expect(live.loadCatalog).toHaveBeenCalledWith(true);
   });
 
+  it("explains content labels without the characters line (B4, B5)", async () => {
+    mount();
+    act(() => openOnboarding("content"));
+    expect(await screen.findByText(/provider or inference service and in the model/)).toBeTruthy();
+    expect(screen.getByText(/stays on this computer and belongs to you/)).toBeTruthy();
+    expect(screen.getByText(/best effort and can be wrong/)).toBeTruthy();
+    expect(screen.queryByText(/Characters are always adults/)).toBeNull();
+  });
+
   it("navigates every step from the keyboard-reachable rail and finishes in the Studio", async () => {
     mount();
     act(() => openOnboarding("welcome"));
