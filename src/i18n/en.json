@@ -1241,6 +1241,8 @@
     "noModel": "No model",
     "noModels": "No usable model for this step. Store a key for a provider with edit models (e.g. SpicyAPI, OpenRouter).",
     "suitable": "multi-ref",
+    "recommended": "Recommended",
+    "allModels": "All models",
     "variants": "Variants",
     "generate": "Generate",
     "generateMore": "Generate more",

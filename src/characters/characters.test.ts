@@ -9,6 +9,8 @@ import {
   characterModels,
   fillFromCharacter,
   portraitModels,
+  recommendedFirst,
+  recommendedRank,
   viewPrompt,
 } from "./characters";
 
@@ -110,5 +112,30 @@ describe("wizard", () => {
     };
     expect(characterModels([named])[0]?.suitable).toBe(true);
     expect(portraitModels(SAMPLE_CATALOG).every((m) => m.tasks.includes("t2i"))).toBe(true);
+  });
+});
+
+describe("recommended character models", () => {
+  const m = (name: string, model = name.toLowerCase()) => ({ name, model }) as CatalogModel;
+
+  it("ranks Fabian's picks in order, whatever the provider prefix", () => {
+    expect(recommendedRank(m("ByteDance Seed: Seedream 5.5"))).toBe(0);
+    expect(recommendedRank(m(" Seedream 5.0 Pro"))).toBe(1);
+    expect(recommendedRank(m("Black Forest Labs: FLUX.2 Pro"))).toBe(2);
+    expect(recommendedRank(m("Kling 2.6 Pro"))).toBe(3);
+    expect(recommendedRank(m("Google: Nano Banana Pro (Gemini 3 Pro Image)"))).toBe(4);
+    expect(recommendedRank(m("Seedream 5.0 Lite"))).toBe(-1);
+    expect(recommendedRank(m("Google: Nano Banana 2"))).toBe(-1);
+    expect(recommendedRank(m("PixelWave"))).toBe(-1);
+  });
+
+  it("puts recommended models first and keeps the rest in order", () => {
+    const list = [m("PixelWave"), m("Nano Banana Pro"), m("Atomix XL"), m("Seedream 5.5")];
+    expect(recommendedFirst(list, (x) => x).map((x) => x.name)).toEqual([
+      "Seedream 5.5",
+      "Nano Banana Pro",
+      "PixelWave",
+      "Atomix XL",
+    ]);
   });
 });

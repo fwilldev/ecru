@@ -397,6 +397,16 @@ button.prompt-llm:hover {
   align-items: center;
   gap: var(--sp-2);
 }
+.char-model-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Wider than the trigger: model names plus provider and price need the room. */
+.char-model-pop {
+  width: max(var(--radix-popover-trigger-width), 440px);
+}
 .char-desc {
   margin: 0 0 var(--sp-4);
   max-width: 72ch;

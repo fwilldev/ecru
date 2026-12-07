@@ -64,15 +64,38 @@ export function characterModels(catalog: CatalogModel[]) {
     );
 }
 
+/** Families recommended for characters, in this order (Fabian's pick, 07.12.). */
+const RECOMMENDED = [
+  /seedream[\s-]*5\.5/i,
+  /seedream[\s-]*5(\.0)?[\s-]*pro/i,
+  /\bflux/i,
+  /\bkling/i,
+  /nano[\s-]*banana[\s-]*pro/i,
+];
+
+/** Position in the recommended list, or -1. Matches name and model id, so provider prefixes do not matter. */
+export const recommendedRank = (m: Pick<CatalogModel, "name" | "model">) =>
+  RECOMMENDED.findIndex((re) => re.test(`${m.name} ${m.model}`));
+
+/** Recommended models first, in list order; everything else keeps its order (stable sort). */
+export function recommendedFirst<T>(list: T[], model: (x: T) => CatalogModel): T[] {
+  const rank = (x: T) => {
+    const r = recommendedRank(model(x));
+    return r < 0 ? RECOMMENDED.length : r;
+  };
+  return [...list].sort((a, b) => rank(a) - rank(b));
+}
+
 /** Text-to-image models for the face step; edit models that also do T2I come first (same look). */
 export function portraitModels(catalog: CatalogModel[]) {
-  return catalog
+  const list = catalog
     .filter((m) => m.modality === "image" && m.tasks.includes("t2i"))
     .sort(
       (a, b) =>
         Number(b.tasks.includes("edit")) - Number(a.tasks.includes("edit")) ||
         (a.priceHint?.usd ?? Infinity) - (b.priceHint?.usd ?? Infinity),
     );
+  return recommendedFirst(list, (m) => m);
 }
 
 interface SlotLike {

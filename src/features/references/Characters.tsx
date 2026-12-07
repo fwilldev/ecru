@@ -1,13 +1,25 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Check, GraduationCap, RefreshCw, UserRoundPlus, Wand2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  GraduationCap,
+  RefreshCw,
+  Search,
+  UserRoundPlus,
+  Wand2,
+  X,
+} from "lucide-react";
+import { Command } from "cmdk";
+import { Popover as P } from "radix-ui";
 import {
   Badge,
   Button,
   EmptyState,
   PanelHeader,
   ScrollArea,
-  Select,
+  modelFilter,
   toast,
 } from "../../components";
 import { characterDelete, characterSave, type Character } from "../../core";
@@ -21,6 +33,8 @@ import {
   anchorsFor,
   characterModels,
   portraitModels,
+  recommendedFirst,
+  recommendedRank,
   viewPrompt,
   type View,
 } from "../../characters/characters";
@@ -86,29 +100,71 @@ export function ModelChoice({
   label: string;
 }) {
   const { t } = useTranslation();
-  return (
-    <Select
-      aria-label={label}
-      value={value ? offerKey(value) : undefined}
-      placeholder={t("characters.noModel")}
-      onValueChange={(k) => {
-        const m = models.find((x) => offerKey(x) === k);
-        if (m) onChange(m);
+  const [open, setOpen] = useState(false);
+  const recommended = models.filter((m) => recommendedRank(m) >= 0);
+  const rest = models.filter((m) => recommendedRank(m) < 0);
+  const row = (m: CatalogModel) => (
+    <span className="char-model-opt">
+      {m.name}
+      <span className="fg-3 t-mono">
+        {PROVIDERS[m.provider] ?? m.provider}
+        {m.priceHint ? ` · ${formatUsd(m.priceHint.usd)}` : ""}
+      </span>
+      {suitable?.(m) && <Badge tone="ok">{t("characters.suitable")}</Badge>}
+    </span>
+  );
+  const item = (m: CatalogModel) => (
+    <Command.Item
+      key={offerKey(m)}
+      value={offerKey(m)}
+      keywords={[m.name, PROVIDERS[m.provider] ?? m.provider, m.family ?? ""]}
+      className="menu-item"
+      onSelect={() => {
+        onChange(m);
+        setOpen(false);
       }}
-      options={models.map((m) => ({
-        value: offerKey(m),
-        label: (
-          <span className="char-model-opt">
-            {m.name}
-            <span className="fg-3 t-mono">
-              {PROVIDERS[m.provider] ?? m.provider}
-              {m.priceHint ? ` · ${formatUsd(m.priceHint.usd)}` : ""}
-            </span>
-            {suitable?.(m) && <Badge tone="ok">{t("characters.suitable")}</Badge>}
-          </span>
-        ),
-      }))}
-    />
+    >
+      <span className="menu-check">
+        {value && offerKey(value) === offerKey(m) && <Check aria-hidden />}
+      </span>
+      {row(m)}
+    </Command.Item>
+  );
+  return (
+    <P.Root open={open} onOpenChange={setOpen}>
+      <P.Trigger className="select-trigger" aria-label={label}>
+        <span className="char-model-value">{value ? row(value) : t("characters.noModel")}</span>
+        <ChevronDown aria-hidden />
+      </P.Trigger>
+      <P.Portal>
+        <P.Content
+          className="popover cmd-popover char-model-pop"
+          sideOffset={4}
+          align="start"
+          collisionPadding={8}
+          style={{ padding: 0 }}
+        >
+          {/* Catalogs list hundreds of image models: search by name, provider or family. */}
+          <Command className="cmd" loop filter={modelFilter}>
+            <div className="cmd-input">
+              <Search aria-hidden />
+              <Command.Input placeholder={t("picker.search")} />
+            </div>
+            <Command.List className="cmd-list">
+              <Command.Empty className="cmd-empty">{t("picker.noMatch")}</Command.Empty>
+              {recommended.length > 0 && (
+                <Command.Group heading={t("characters.recommended")}>
+                  {recommended.map(item)}
+                </Command.Group>
+              )}
+              <Command.Group heading={recommended.length ? t("characters.allModels") : undefined}>
+                {rest.map(item)}
+              </Command.Group>
+            </Command.List>
+          </Command>
+        </P.Content>
+      </P.Portal>
+    </P.Root>
   );
 }
 
@@ -176,7 +232,7 @@ export function CharacterDetail({
   const { t } = useTranslation();
   const ch = useStudio((s) => s.characters.find((c) => c.id === id));
   const catalog = useStudio(catalogOf);
-  const editModels = characterModels(catalog);
+  const editModels = recommendedFirst(characterModels(catalog), (x) => x.model);
   const faceModels = portraitModels(catalog);
   const [model, setModel] = useState<CatalogModel | undefined>(editModels[0]?.model);
   const [faceModel, setFaceModel] = useState<CatalogModel | undefined>(faceModels[0]);

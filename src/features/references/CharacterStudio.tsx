@@ -24,6 +24,7 @@ import { inTauri } from "../../shell/window-controls";
 import {
   EXTRA_VIEWS,
   characterModels,
+  recommendedFirst,
   portraitModels,
   viewPrompt,
   type View,
@@ -51,7 +52,8 @@ export function CharacterStudio({
 }) {
   const { t } = useTranslation();
   const catalog = useStudio(catalogOf);
-  const edit = characterModels(catalog);
+  // Recommended families first, so they are also the default choice.
+  const edit = recommendedFirst(characterModels(catalog), (x) => x.model);
   const portraits = portraitModels(catalog);
 
   const [step, setStep] = useState<StepId>("describe");
