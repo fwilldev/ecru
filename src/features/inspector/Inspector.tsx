@@ -24,6 +24,7 @@ import {
   Play,
   Repeat,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Star,
   StepBack,
@@ -52,6 +53,7 @@ import { PROVIDERS } from "../../data/catalog";
 import { actions, presetsOf, useBlurred, useProgress, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 import { parseTags } from "../library/filter";
+import { openEditor } from "../editor/Editor";
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 const bytes = (n: number) =>
@@ -133,6 +135,14 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
             </>
           ) : (
             <>
+              <Button
+                icon={<SlidersHorizontal />}
+                shortcut="asset.adjust"
+                disabled={!done}
+                onClick={() => void openEditor(a.id)}
+              >
+                {t("actions.adjust")}
+              </Button>
               <Button icon={<Maximize2 />} disabled={!done} onClick={() => actions.upscale(a.id)}>
                 {t("actions.upscale")}
               </Button>

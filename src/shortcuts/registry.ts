@@ -37,6 +37,7 @@ export const SHORTCUTS = {
   "composer.toggle": { keys: "[", group: "studio" },
   "asset.inspect": { keys: "i", group: "studio" },
   "asset.useAsRef": { keys: "r", group: "studio" },
+  "asset.adjust": { keys: "e", group: "studio" },
   "asset.close": { keys: "escape", group: "studio" },
   "timeline.prev": { keys: "arrowleft", group: "timeline" },
   "timeline.next": { keys: "arrowright", group: "timeline" },

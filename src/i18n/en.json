@@ -97,6 +97,7 @@
       "asset": {
         "inspect": "Open Inspector for the selection",
         "useAsRef": "Use selection as reference",
+        "adjust": "Adjust the selected image",
         "close": "Close Inspector"
       },
       "timeline": {
@@ -974,7 +975,8 @@
     "continueClip": "Continue clip",
     "findSimilar": "Find similar",
     "openInTools": "Open in Tools",
-    "removeBackground": "Remove background"
+    "removeBackground": "Remove background",
+    "adjust": "Adjust"
   },
   "timeline": {
     "meta_one": "{{count}} asset · {{cost}}",
@@ -1707,5 +1709,87 @@
   "terms": {
     "title": "Terms & disclaimer",
     "link": "Terms & disclaimer"
+  },
+  "editor": {
+    "title": "Adjust image",
+    "preview": "Edited preview",
+    "size": "{{w}} × {{h}} px",
+    "crop": "Crop and straighten",
+    "rotateLeft": "Rotate left",
+    "rotateRight": "Rotate right",
+    "flipH": "Flip horizontally",
+    "flipV": "Flip vertically",
+    "undo": "Undo (⌘Z / Ctrl+Z)",
+    "redo": "Redo (⇧⌘Z / Ctrl+Shift+Z)",
+    "compare": "Hold to see the original (\\)",
+    "split": "Before/after split",
+    "before": "Before",
+    "resetAll": "Reset all",
+    "reset": "Reset",
+    "resetHint": "Double-click to reset",
+    "save": "Save as new image",
+    "saved": "Saved as a new image",
+    "saveFailed": "Could not save the image",
+    "assetName": "Adjusted: {{name}}",
+    "loadFailed": "Could not open the image",
+    "noWebgl": "The editor needs WebGL 2, which this system does not offer.",
+    "downscaled": "Large image: editing and saving at {{w}} × {{h}} px (original {{ow}} × {{oh}} px).",
+    "reopened": "Reopened from the original with the saved adjustments. Saving creates another new image.",
+    "aspect": "Aspect ratio",
+    "straighten": "Straighten",
+    "resetCrop": "Reset crop",
+    "doneCrop": "Done",
+    "presetsTitle": "Presets",
+    "discardTitle": "Discard your changes?",
+    "discardBody": "The adjustments are not saved. The original image stays as it is either way.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard",
+    "aspects": {
+      "free": "Free",
+      "original": "Original",
+      "1x1": "1:1",
+      "4x5": "4:5",
+      "3x2": "3:2",
+      "16x9": "16:9",
+      "9x16": "9:16"
+    },
+    "groups": {
+      "light": "Light",
+      "color": "Colour",
+      "detail": "Detail",
+      "effects": "Effects"
+    },
+    "adjust": {
+      "exposure": "Exposure",
+      "brightness": "Brightness",
+      "contrast": "Contrast",
+      "highlights": "Highlights",
+      "shadows": "Shadows",
+      "whites": "Whites",
+      "blacks": "Blacks",
+      "temperature": "Temperature",
+      "tint": "Tint",
+      "saturation": "Saturation",
+      "vibrance": "Vibrance",
+      "sharpness": "Sharpness",
+      "vignette": "Vignette",
+      "vignetteMidpoint": "Vignette midpoint",
+      "vignetteFeather": "Vignette feather",
+      "grain": "Grain",
+      "grainSize": "Grain size"
+    },
+    "presets": {
+      "neutral": "Neutral",
+      "warm": "Warm",
+      "cool": "Cool",
+      "vivid": "Vivid",
+      "matte": "Matte",
+      "faded": "Faded",
+      "golden": "Golden",
+      "cinematic": "Cinematic",
+      "film": "Film",
+      "mono": "Mono",
+      "noir": "High-contrast B&W"
+    }
   }
 }

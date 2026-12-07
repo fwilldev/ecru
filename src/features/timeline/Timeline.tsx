@@ -30,6 +30,7 @@ import {
   RotateCw,
   Scan,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Spline,
   Trash2,
@@ -71,6 +72,7 @@ import { assetReveal } from "../../core";
 import { actions, findAsset, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 import { Inspector } from "../inspector/Inspector";
+import { openEditor } from "../editor/Editor";
 import { studioView } from "../studio/view";
 import {
   BREAK_W,
@@ -799,6 +801,14 @@ export function AssetMenuItems({
         </Item>
       ) : (
         <>
+          <Item
+            icon={<SlidersHorizontal />}
+            shortcut="asset.adjust"
+            disabled={!done}
+            onSelect={() => void openEditor(a.id)}
+          >
+            {t("actions.adjust")}
+          </Item>
           <Item icon={<Maximize2 />} disabled={!done} onSelect={() => actions.upscale(a.id)}>
             {t("actions.upscale")}
           </Item>
