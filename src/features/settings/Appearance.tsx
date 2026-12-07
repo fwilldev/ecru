@@ -47,7 +47,7 @@ export function AppearanceSection() {
   );
 }
 
-/** One fixed layer behind the app: image, navy dim, static grain. Nothing here repaints on pan or zoom. */
+/** One composited layer behind the app: image, navy dim, static grain tile (shell.css). */
 export function AppBackground() {
   const { on, dim } = useStudio((s) => s.background);
   if (!on) return null;
@@ -56,19 +56,6 @@ export function AppBackground() {
       className="app-bg"
       aria-hidden
       style={{ backgroundImage: `url(${monolith})`, "--bg-dim": dim / 100 } as CSSProperties}
-    >
-      <svg className="app-bg-grain" width="100%" height="100%">
-        <filter id="app-bg-grain">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.9"
-            numOctaves="2"
-            stitchTiles="stitch"
-          />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#app-bg-grain)" />
-      </svg>
-    </div>
+    />
   );
 }
