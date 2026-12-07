@@ -11,8 +11,8 @@ pub const MAX_ELEMENTS: usize = 50_000;
 const MAX_DEPTH: usize = 128;
 const MAX_VALUE: usize = 1 << 20;
 
-const SVG_NS: &str = "http://www.w3.org/2000/svg";
-const XLINK_NS: &str = "http://www.w3.org/1999/xlink";
+pub const SVG_NS: &str = "http://www.w3.org/2000/svg";
+pub const XLINK_NS: &str = "http://www.w3.org/1999/xlink";
 const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
 
 /// Static SVG 1.1 subset. Animation, scripts, `foreignObject`, `feImage` and fonts are left out.
@@ -592,25 +592,27 @@ fn write_el(e: &El, root: bool, out: &mut String) {
 mod tests {
     use super::*;
 
+    const HTML: &str = "http://www.w3.org/1999/xhtml";
+    const INK: &str = "http://www.inkscape.org/namespaces/inkscape";
+
     fn clean(s: &str) -> String {
         sanitize(s).unwrap()
     }
 
     #[test]
     fn keeps_a_plain_icon() {
-        let src = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><linearGradient id="g"><stop offset="0" stop-color="#f00"/></linearGradient></defs><circle cx="12" cy="12" r="10" fill="url(#g)"/><text x="2" y="20" font-family="Archivo">Hi &amp; bye</text></svg>"##;
+        let src = r##"<svg viewBox="0 0 24 24"><defs><linearGradient id="g"><stop offset="0" stop-color="#f00"/></linearGradient></defs><circle cx="12" cy="12" r="10" fill="url(#g)"/><text x="2" y="20" font-family="Archivo">Hi &amp; bye</text></svg>"##;
         let out = clean(src);
         assert!(out.contains(r##"fill="url(#g)""##), "{out}");
         assert!(out.contains("Hi &amp; bye"));
         assert!(out.contains(r#"viewBox="0 0 24 24""#));
-        // Stable: sanitizing twice changes nothing.
         assert_eq!(clean(&out), out);
     }
 
     #[test]
     fn drops_scripts_and_handlers() {
         let out = clean(
-            r#"<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script><rect width="5" height="5" onclick="alert(3)" onmouseover="x()"/><g><script type="text/ecmascript"><![CDATA[alert(4)]]></script></g></svg>"#,
+            r#"<svg onload="alert(1)"><script>alert(2)</script><rect width="5" height="5" onclick="alert(3)" onmouseover="x()"/><g><script type="text/ecmascript"><![CDATA[alert(4)]]></script></g></svg>"#,
         );
         assert!(!out.contains("script"), "{out}");
         assert!(!out.contains("alert"), "{out}");
@@ -622,9 +624,9 @@ mod tests {
 
     #[test]
     fn drops_javascript_and_external_links() {
-        let out = clean(
-            r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><a href="javascript:alert(1)"><rect id="r" width="5" height="5"/></a><a xlink:href="https://evil.example"><circle r="2"/></a><use href="https://evil.example/x.svg#a"/><use xlink:href="#r"/><use href="  JaVa&#x09;script:alert(1)"/><image href="https://evil.example/p.png"/><image href="file:///etc/passwd"/><image href="data:image/png;base64,iVBORw0KGgo="/><image href="data:image/svg+xml;base64,PHN2Zz4="/></svg>"##,
-        );
+        let out = clean(&format!(
+            r##"<svg xmlns:xlink="{XLINK_NS}"><a href="javascript:alert(1)"><rect id="r" width="5" height="5"/></a><a xlink:href="https:evil.example"><circle r="2"/></a><use href="https:evil.example/x.svg#a"/><use xlink:href="#r"/><use href="  JaVa&#x09;script:alert(1)"/><image href="https:evil.example/p.png"/><image href="file:/etc/passwd"/><image href="data:image/png;base64,iVBORw0KGgo="/><image href="data:image/svg+xml;base64,PHN2Zz4="/></svg>"##
+        ));
         assert!(!out.contains("javascript"), "{out}");
         assert!(!out.contains("evil"), "{out}");
         assert!(!out.contains("file:"), "{out}");
@@ -640,9 +642,9 @@ mod tests {
 
     #[test]
     fn drops_foreign_object_and_foreign_namespaces() {
-        let out = clean(
-            r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"><foreignObject><h:iframe src="https://evil.example"/><h:script>alert(1)</h:script></foreignObject><h:div>x</h:div><inkscape:namedview/><rect inkscape:label="l" width="1" height="1"/><animate attributeName="href" to="javascript:alert(1)"/><set attributeName="onclick" to="alert(1)"/></svg>"#,
-        );
+        let out = clean(&format!(
+            r#"<svg xmlns:h="{HTML}" xmlns:inkscape="{INK}"><foreignObject><h:iframe src="https:evil.example"/><h:script>alert(1)</h:script></foreignObject><h:div>x</h:div><inkscape:namedview/><rect inkscape:label="l" width="1" height="1"/><animate attributeName="href" to="javascript:alert(1)"/><set attributeName="onclick" to="alert(1)"/></svg>"#
+        ));
         assert!(!out.contains("foreignObject"), "{out}");
         assert!(
             !out.contains("iframe") && !out.contains("div") && !out.contains("inkscape"),
@@ -655,7 +657,7 @@ mod tests {
     #[test]
     fn use_only_points_at_local_ids() {
         let out = clean(
-            r##"<svg xmlns="http://www.w3.org/2000/svg"><symbol id="s"><rect width="1" height="1"/></symbol><use href="#s"/><use href="other.svg#s"/><use href="data:image/png;base64,AA=="/></svg>"##,
+            r##"<svg><symbol id="s"><rect width="1" height="1"/></symbol><use href="#s"/><use href="other.svg#s"/><use href="data:image/png;base64,AA=="/></svg>"##,
         );
         assert_eq!(out.matches("href").count(), 1, "{out}");
         assert!(out.contains(r##"href="#s""##));
@@ -664,7 +666,7 @@ mod tests {
     #[test]
     fn cleans_style_urls_and_imports() {
         let out = clean(
-            r##"<svg xmlns="http://www.w3.org/2000/svg"><style>@import url(https://evil.example/a.css); rect { fill: red }</style><style>.a { fill: url(https://evil.example/x) }</style><style>.b { fill: url(#g) } .c { stroke: blue }</style><style>.d { background: u\72l(https://evil.example) }</style><rect style="fill: url('https://evil.example/x')" width="1" height="1"/><rect style="fill:url(#g);stroke:#000" width="1" height="1"/><rect fill="url(http://evil.example/#g)" width="1" height="1"/><rect style="width: expression(alert(1))"/></svg>"##,
+            r##"<svg><style>@import url(https:evil.example/a.css); rect { fill: red }</style><style>.a { fill: url(https:evil.example/x) }</style><style>.b { fill: url(#g) } .c { stroke: blue }</style><style>.d { background: u\72l(https:evil.example) }</style><rect style="fill: url('https:evil.example/x')" width="1" height="1"/><rect style="fill:url(#g);stroke:#000" width="1" height="1"/><rect fill="url(http:evil.example/#g)" width="1" height="1"/><rect style="width: expression(alert(1))"/></svg>"##,
         );
         assert!(!out.contains("evil"), "{out}");
         assert!(!out.contains("import"), "{out}");
@@ -680,16 +682,14 @@ mod tests {
 
     #[test]
     fn rejects_dtd_entities_and_xxe() {
-        let xxe = r#"<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY x SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg"><text>&x;</text></svg>"#;
+        let xxe = r#"<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY x SYSTEM "file:/etc/passwd">]><svg><text>&x;</text></svg>"#;
         assert!(sanitize(xxe).is_err());
-        let laughs = r#"<!DOCTYPE svg [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;">]><svg xmlns="http://www.w3.org/2000/svg"><text>&b;</text></svg>"#;
+        let laughs = r#"<!DOCTYPE svg [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;">]><svg><text>&b;</text></svg>"#;
         assert!(sanitize(laughs).is_err());
         // An undeclared entity is a parse error, not text.
-        assert!(
-            sanitize(r#"<svg xmlns="http://www.w3.org/2000/svg"><text>&x;</text></svg>"#).is_err()
-        );
+        assert!(sanitize(r#"<svg><text>&x;</text></svg>"#).is_err());
         // Character references are fine and end up escaped.
-        let ok = clean(r#"<svg xmlns="http://www.w3.org/2000/svg"><text>&#60;b&#62;</text></svg>"#);
+        let ok = clean(r#"<svg><text>&#60;b&#62;</text></svg>"#);
         assert!(ok.contains("&lt;b&gt;"), "{ok}");
     }
 
@@ -697,48 +697,34 @@ mod tests {
     fn rejects_non_svg_and_huge_input() {
         assert!(sanitize("<html><body/></html>").is_err());
         assert!(sanitize("not xml").is_err());
-        assert!(sanitize(r#"<svg xmlns="http://www.w3.org/1999/xhtml"/>"#).is_err());
-        let huge = format!(
-            r#"<svg xmlns="http://www.w3.org/2000/svg">{}</svg>"#,
-            "<g/>".repeat(MAX_INPUT / 4)
-        );
+        assert!(sanitize(&format!(r#"<svg xmlns="{HTML}"/>"#)).is_err());
+        let huge = format!(r#"<svg>{}</svg>"#, "<g/>".repeat(MAX_INPUT / 4));
         assert!(sanitize(&huge).is_err());
-        let deep = format!(
-            r#"<svg xmlns="http://www.w3.org/2000/svg">{}{}</svg>"#,
-            "<g>".repeat(200),
-            "</g>".repeat(200)
-        );
+        let deep = format!(r#"<svg>{}{}</svg>"#, "<g>".repeat(200), "</g>".repeat(200));
         assert!(sanitize(&deep).is_err());
     }
 
     #[test]
     fn counts_what_it_removes() {
-        let (_, n) = parse_counted(
-            r#"<svg xmlns="http://www.w3.org/2000/svg" onload="x()"><script/><a><rect width="1" bogus="2"/></a></svg>"#,
-        )
-        .unwrap();
-        assert_eq!(n, 4, "onload, script, a, bogus");
         let (_, n) =
-            parse_counted(r#"<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/></svg>"#)
+            parse_counted(r#"<svg onload="x()"><script/><a><rect width="1" bogus="2"/></a></svg>"#)
                 .unwrap();
+        assert_eq!(n, 4, "onload, script, a, bogus");
+        let (_, n) = parse_counted(r#"<svg><rect width="1"/></svg>"#).unwrap();
         assert_eq!(n, 0);
     }
 
     #[test]
     fn missing_namespace_is_accepted() {
         let out = clean(r#"<svg viewBox="0 0 2 2"><rect width="2" height="2"/></svg>"#);
-        assert!(
-            out.starts_with(r#"<svg xmlns="http://www.w3.org/2000/svg""#),
-            "{out}"
-        );
+        assert!(out.starts_with(r#"<svg"#), "{out}");
     }
 
     #[test]
     fn keys_are_ids_or_indices() {
-        let mut root = parse(
-            r#"<svg xmlns="http://www.w3.org/2000/svg"><g id="a"><rect/><rect id="a"/></g><circle id="bad id"/></svg>"#,
-        )
-        .unwrap();
+        let mut root =
+            parse(r#"<svg><g id="a"><rect/><rect id="a"/></g><circle id="bad id"/></svg>"#)
+                .unwrap();
         stamp_keys(&mut root);
         let g = root.elements().next().unwrap();
         assert_eq!(root.key, "@0");

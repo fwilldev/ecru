@@ -257,8 +257,6 @@ pub fn parse_style(s: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/* Colours */
-
 const COLOR_PROPS: &[&str] = &[
     "fill",
     "stroke",
@@ -451,8 +449,6 @@ fn recolor(e: &mut El, map: &BTreeMap<String, String>) {
     }
 }
 
-/* Lists for the editor */
-
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct TextInfo {
@@ -574,7 +570,7 @@ pub fn outline(root: &El, selected: &[String]) -> String {
                 }
                 out.push_str(&format!("key {key}: "));
                 let mut s = sanitize::serialize(e);
-                s = s.replacen(" xmlns=\"http://www.w3.org/2000/svg\"", "", 1);
+                s = s.replacen(&format!(" xmlns=\"{}\"", sanitize::SVG_NS), "", 1);
                 out.push_str(&s);
             }
         }
@@ -604,7 +600,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    const DOC: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><style>.a { fill: #FF0000 } .b{stroke:blue !important}</style><defs><linearGradient id="g"><stop offset="0" stop-color="rgb(255, 0, 0)"/><stop offset="1" style="stop-color:#00f"/></linearGradient></defs><rect id="bg" width="100" height="100" fill="#fff"/><circle cx="50" cy="50" r="20" fill="red" style="stroke:#000;stroke-width:2"/><text id="t" x="10" y="90" style="font-family:Arial;font-size:12px">Hello <tspan>world</tspan></text><g><path d="M0 0L10 10" fill="url(#g)"/></g></svg>"##;
+    const DOC: &str = r##"<svg viewBox="0 0 100 100"><style>.a { fill: #FF0000 } .b{stroke:blue !important}</style><defs><linearGradient id="g"><stop offset="0" stop-color="rgb(255, 0, 0)"/><stop offset="1" style="stop-color:#00f"/></linearGradient></defs><rect id="bg" width="100" height="100" fill="#fff"/><circle cx="50" cy="50" r="20" fill="red" style="stroke:#000;stroke-width:2"/><text id="t" x="10" y="90" style="font-family:Arial;font-size:12px">Hello <tspan>world</tspan></text><g><path d="M0 0L10 10" fill="url(#g)"/></g></svg>"##;
 
     fn doc() -> El {
         sanitize::parse(DOC).unwrap()

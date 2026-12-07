@@ -1,4 +1,3 @@
-/* SVG studio (Tools › Vector). */
 .svg-studio {
   display: grid;
   grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);

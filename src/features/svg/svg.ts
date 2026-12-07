@@ -80,7 +80,6 @@ export function vectorModels(catalog: CatalogModel[]) {
   );
 }
 
-/** Before/after numbers for the diff summary of a whole-file edit. */
 export function diffSummary(before: SvgDoc, after: SvgDoc) {
   return {
     elements: [before.info.elements, after.info.elements] as const,

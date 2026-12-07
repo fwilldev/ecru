@@ -35,8 +35,6 @@ const EXPORT_MAX: u32 = 8192;
 /// Vectorizer input is scaled down to this long side: detail beyond it only adds paths.
 const TRACE_MAX: u32 = 1024;
 
-/* Rendering */
-
 /// System fonts, loaded once (texts render with what the machine has).
 fn fonts() -> Arc<usvg::fontdb::Database> {
     static DB: OnceLock<Arc<usvg::fontdb::Database>> = OnceLock::new();
@@ -90,8 +88,6 @@ fn data_url(png: &[u8]) -> String {
         base64::engine::general_purpose::STANDARD.encode(png)
     )
 }
-
-/* Documents */
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -153,8 +149,6 @@ fn check_text(code: &str) -> Result<(El, bool), String> {
     tree(&sanitize::serialize(&root))?;
     Ok((root, dropped > 0))
 }
-
-/* Storage: files in the router library, metadata in app.db */
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
@@ -407,8 +401,6 @@ async fn asset_file(core: &Core, id: &str) -> Result<(Vec<u8>, Value), String> {
     Ok((bytes, a))
 }
 
-/* media:// for SVG assets */
-
 fn status(code: StatusCode) -> Response<Vec<u8>> {
     Response::builder().status(code).body(Vec::new()).unwrap()
 }
@@ -467,8 +459,6 @@ pub async fn serve(endpoint: &str, id: &str, file: &Path, root: &Path) -> Respon
     }
 }
 
-/* Click-to-select: hit-testing in usvg, never in the DOM */
-
 /// Topmost element whose bounding box contains `(x, y)` (fractions of the rendered size).
 pub fn hit(root: &El, x: f64, y: f64) -> Result<Option<String>, String> {
     fn stamp(e: &mut El) {
@@ -511,8 +501,6 @@ pub fn hit(root: &El, x: f64, y: f64) -> Result<Option<String>, String> {
     walk(t.root(), "", px, py, &mut best);
     Ok(best)
 }
-
-/* Vectorize */
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -560,13 +548,14 @@ pub fn trace_config(t: &Trace) -> Result<vtracer::Config, String> {
 
 /// Decodes a raster (PNG, JPEG, WebP, GIF) through usvg's image support and traces it.
 pub fn vectorize(bytes: &[u8], mime: &str, t: &Trace) -> Result<String, String> {
+    const NS: &str = sanitize::SVG_NS;
     let cfg = trace_config(t)?;
     let href = format!(
         "data:{mime};base64,{}",
         base64::engine::general_purpose::STANDARD.encode(bytes)
     );
     let probe = tree(&format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><image href="{href}"/></svg>"#
+        r#"<svg xmlns="{NS}" width="1" height="1"><image href="{href}"/></svg>"#
     ))?;
     let size = probe
         .root()
@@ -587,7 +576,7 @@ pub fn vectorize(bytes: &[u8], mime: &str, t: &Trace) -> Result<String, String> 
         (size.width() as u32, size.height() as u32)
     };
     let t = tree(&format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><image width="{w}" height="{h}" preserveAspectRatio="none" href="{href}"/></svg>"#
+        r#"<svg xmlns="{NS}" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><image width="{w}" height="{h}" preserveAspectRatio="none" href="{href}"/></svg>"#
     ))?;
     let pix = render(&t, w, h)?;
     let pixels = pix
@@ -608,8 +597,6 @@ pub fn vectorize(bytes: &[u8], mime: &str, t: &Trace) -> Result<String, String> 
         .map_err(|e| format!("vectorizer: {e}"))
 }
 
-/* Export */
-
 /// Markup for export: sanitized, optionally with every text turned into paths (system fonts).
 pub fn export_svg(root: &El, text_to_paths: bool) -> Result<String, String> {
     let code = sanitize::serialize(root);
@@ -619,8 +606,6 @@ pub fn export_svg(root: &El, text_to_paths: bool) -> Result<String, String> {
     let flat = tree(&code)?.to_string(&usvg::WriteOptions::default());
     sanitize::sanitize(&flat)
 }
-
-/* Commands */
 
 async fn open_asset(core: &Core, id: &str) -> Result<El, String> {
     let (bytes, _) = asset_file(core, id).await?;
@@ -803,7 +788,7 @@ pub async fn svg_export(app: AppHandle, req: ExportRequest) -> Result<String, St
 mod tests {
     use super::*;
 
-    const ICON: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect id="bg" width="100" height="50" fill="#0b1b3a"/><circle cx="25" cy="25" r="10" fill="#f3ead8"/><g id="grp"><rect x="60" y="10" width="20" height="20" fill="red"/></g></svg>"##;
+    const ICON: &str = r##"<svg viewBox="0 0 100 50"><rect id="bg" width="100" height="50" fill="#0b1b3a"/><circle cx="25" cy="25" r="10" fill="#f3ead8"/><g id="grp"><rect x="60" y="10" width="20" height="20" fill="red"/></g></svg>"##;
 
     #[test]
     fn renders_and_describes() {
@@ -815,9 +800,7 @@ mod tests {
         assert_eq!(d.info.elements, 5);
         assert!(d.preview.starts_with("data:image/png;base64,"));
         assert_eq!(d.palette.len(), 3);
-        let (_, dirty) =
-            check_text(r#"<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>"#)
-                .unwrap();
+        let (_, dirty) = check_text(r#"<svg><script>x</script></svg>"#).unwrap();
         assert!(dirty);
     }
 
@@ -839,8 +822,7 @@ mod tests {
 
     #[test]
     fn vectorizes_a_raster() {
-        // 16×16: left half navy, right half cream, as a PNG made by resvg itself.
-        let src = r##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="8" height="16" fill="#0b1b3a"/><rect x="8" width="8" height="16" fill="#f3ead8"/></svg>"##;
+        let src = r##"<svg width="16" height="16"><rect width="8" height="16" fill="#0b1b3a"/><rect x="8" width="8" height="16" fill="#f3ead8"/></svg>"##;
         let png = png(src, 16).unwrap();
         for preset in ["logo", "illustration", "lineart"] {
             let t = Trace {
@@ -875,7 +857,7 @@ mod tests {
     #[test]
     fn exports_text_as_paths() {
         let root = sanitize::parse(
-            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 50"><text x="10" y="40" font-size="30">Ecru</text></svg>"#,
+            r#"<svg viewBox="0 0 200 50"><text x="10" y="40" font-size="30">Ecru</text></svg>"#,
         )
         .unwrap();
         let plain = export_svg(&root, false).unwrap();
@@ -912,9 +894,12 @@ mod tests {
         assert_eq!(a["width"], 64);
         assert!(a["preview"].is_string());
 
-        // Provider output typed image/svg+xml is sanitized in place when adopted.
         let file = dir.path().join("out.bin");
-        std::fs::write(&file, r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" onload="x()"><rect width="4" height="4"/></svg>"#).unwrap();
+        std::fs::write(
+            &file,
+            r#"<svg width="4" height="4" onload="x()"><rect width="4" height="4"/></svg>"#,
+        )
+        .unwrap();
         let out = json!({ "id": "m1", "path": file, "mime": MIME });
         let r = adopt(&conn, &out, "model").unwrap();
         assert_eq!(r.width, 4.0);

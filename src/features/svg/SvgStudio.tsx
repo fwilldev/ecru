@@ -79,7 +79,6 @@ type Mode = "create" | "model" | "vectorize" | "import";
 /** The working document: what the editor shows, what it was loaded from, and the session undo stack. */
 interface Work {
   doc: SvgDoc;
-  /** Last loaded or saved state, for before/after. */
   original: SvgDoc;
   history: SvgDoc[];
   /** Asset this version came from (thread `edit` on save); null for a new drawing. */
@@ -126,7 +125,6 @@ function runChat(
   };
 }
 
-/** Token and cost line shown before an LLM run. */
 function useEstimate(messages: LlmMessage[] | null, budget: number) {
   const { t } = useTranslation();
   const choices = useAi((s) => s.choices);
@@ -243,8 +241,6 @@ export function SvgStudio({
     </div>
   );
 }
-
-/* Sources */
 
 function CreatePanel({ onResult }: { onResult: (doc: SvgDoc, prompt: string) => void }) {
   const { t } = useTranslation();
@@ -489,8 +485,6 @@ function ImportPanel({ onDone }: { onDone: (assetId: string) => void }) {
     </div>
   );
 }
-
-/* Editor */
 
 function Editor({ work, setWork }: { work: Work; setWork: (w: Work | null) => void }) {
   const { t } = useTranslation();

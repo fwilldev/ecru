@@ -14,13 +14,13 @@ const CREATE: &str = include_str!("../../../src/prompt-ai/prompts/svg.create.md"
 const EDIT: &str = include_str!("../../../src/prompt-ai/prompts/svg.edit.md");
 const OPS: &str = include_str!("../../../src/prompt-ai/prompts/svg.ops.md");
 
-const ICON: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect id="bg" width="64" height="64" fill="#ffffff"/><path id="hull" d="M8 40 L56 40 L48 52 L16 52 Z" fill="#d62828"/><path id="sail" d="M32 8 L32 38 L14 38 Z" fill="#1d4ed8"/><line x1="32" y1="8" x2="32" y2="40" stroke="#222222" stroke-width="2"/></svg>"##;
-const LOGO: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80"><circle cx="40" cy="40" r="28" fill="#7c2d12"/><text id="name" x="80" y="50" font-family="Georgia, serif" font-size="28" fill="#1c1917">Ember &amp; Oak</text></svg>"##;
-const SHAPE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f3ead8"/><circle id="dot" cx="50" cy="50" r="30" fill="#0b1b3a"/></svg>"##;
+const ICON: &str = r##"<svg viewBox="0 0 64 64"><rect id="bg" width="64" height="64" fill="#ffffff"/><path id="hull" d="M8 40 L56 40 L48 52 L16 52 Z" fill="#d62828"/><path id="sail" d="M32 8 L32 38 L14 38 Z" fill="#1d4ed8"/><line x1="32" y1="8" x2="32" y2="40" stroke="#222222" stroke-width="2"/></svg>"##;
+const LOGO: &str = r##"<svg viewBox="0 0 240 80"><circle cx="40" cy="40" r="28" fill="#7c2d12"/><text id="name" x="80" y="50" font-family="Georgia, serif" font-size="28" fill="#1c1917">Ember &amp; Oak</text></svg>"##;
+const SHAPE: &str = r##"<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#f3ead8"/><circle id="dot" cx="50" cy="50" r="30" fill="#0b1b3a"/></svg>"##;
 
 fn large() -> String {
     let mut s = String::from(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 460"><text id="title" x="10" y="30" font-size="24" font-family="Arial">Summer Sale</text><g id="grid">"##,
+        r##"<svg viewBox="0 0 420 460"><text id="title" x="10" y="30" font-size="24" font-family="Arial">Summer Sale</text><g id="grid">"##,
     );
     for i in 0..400 {
         let (x, y) = (15 + (i % 20) * 20, 55 + (i / 20) * 20);
