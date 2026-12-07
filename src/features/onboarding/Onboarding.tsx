@@ -29,7 +29,16 @@ import {
 import { formatUsd } from "../../catalog/price";
 import { actions, live } from "../../data/store";
 import { TASKS } from "../../prompt-ai/prompts";
-import { aiState, loadAi, loadModels, setChoice, useAi } from "../../prompt-ai/state";
+import {
+  RECOMMENDED_MODEL,
+  aiState,
+  choiceFor,
+  loadAi,
+  loadModels,
+  setChoice,
+  suggestedModel,
+  useAi,
+} from "../../prompt-ai/state";
 import { navigate } from "../../shell/routes";
 import { inTauri } from "../../shell/window-controls";
 import { CreateAccount } from "../settings/PartnerLinks";
@@ -303,38 +312,71 @@ function KeyCheckLine({
   return supported ? null : <p className="fg-3 t-meta">{t("onboarding.check.unsupported")}</p>;
 }
 
+/** Enhance, Shots and Characters share the model picked here; Describe keeps a vision model. */
+const TEXT_TASKS = TASKS.filter((task) => task !== "describe");
+
+/** Every task to the provider, each with its suggested model (DeepSeek V4.1 Flash when listed). */
+async function chooseProvider(id: string) {
+  const p = aiState().providers.find((x) => x.id === id);
+  if (!p) return;
+  const list = await loadModels(id).catch(() => undefined);
+  await Promise.all(TASKS.map((task) => setChoice(task, id, suggestedModel(task, p, list))));
+}
+
 function PromptAiStep() {
   const { t } = useTranslation();
   const providers = useAi((s) => s.providers);
   const choices = useAi((s) => s.choices);
   const models = useAi((s) => s.models);
   const [probe, setProbe] = useState<Record<string, "ok" | "off">>({});
+  const choice = choiceFor("enhance", { choices, providers, models });
+  const current = choice?.providerId;
+  const listed = current ? models[current] : undefined;
+
+  const saveFailed = (e: unknown) =>
+    toast({ tone: "err", title: t("promptAi.saveFailed"), description: String(e) });
+
   useEffect(() => {
     if (!inTauri) return;
     void loadAi()
-      .then(() =>
-        Promise.all(
-          aiState()
-            .providers.filter((p) => p.local)
+      .then(() => {
+        const s = aiState();
+        // A key from step 2 preselects its provider (Settings' fallback); saved so every action uses it.
+        const pick = s.choices.length ? null : choiceFor("enhance", s);
+        return Promise.all([
+          pick && chooseProvider(pick.providerId),
+          ...s.providers
+            .filter((p) => p.local)
             .map((p) =>
               loadModels(p.id, true).then(
-                () => setProbe((s) => ({ ...s, [p.id]: "ok" })),
-                () => setProbe((s) => ({ ...s, [p.id]: "off" })),
+                () => setProbe((x) => ({ ...x, [p.id]: "ok" })),
+                () => setProbe((x) => ({ ...x, [p.id]: "off" })),
               ),
             ),
-        ),
-      )
+        ]);
+      })
       .catch(() => undefined);
   }, []);
-  const ready = providers.filter((p) => p.keySet && (!p.local || probe[p.id] === "ok"));
-  const current = choices.find((c) => c.task === "enhance")?.providerId;
-  const useFor = (id: string) => {
-    const p = providers.find((x) => x.id === id);
-    const model = (p?.local && models[id]?.[0]?.id) || p?.defaultModel || "";
-    Promise.all(TASKS.map((task) => setChoice(task, id, model))).catch((e: unknown) =>
-      toast({ tone: "err", title: t("promptAi.saveFailed"), description: String(e) }),
-    );
-  };
+
+  useEffect(() => {
+    if (current && !listed) void loadModels(current).catch(() => undefined);
+  }, [current, listed]);
+
+  const usable = (p: (typeof providers)[number]) => p.keySet && (!p.local || probe[p.id] === "ok");
+  const modelOptions = [
+    ...(choice && !listed?.some((m) => m.id === choice.model)
+      ? [{ value: choice.model, label: choice.model }]
+      : []),
+    ...(listed ?? []).map((m) => ({
+      value: m.id,
+      label: (
+        <span className="ai-model-opt">
+          {m.name}
+          {m.id === RECOMMENDED_MODEL && <Tag>{t("promptAi.recommended")}</Tag>}
+        </span>
+      ),
+    })),
+  ];
   return (
     <>
       <div className="settings-row">
@@ -347,10 +389,39 @@ function PromptAiStep() {
           aria-label={t("onboarding.promptAi.default")}
           value={current}
           placeholder={t("promptAi.noProviderShort")}
-          options={ready.map((p) => ({ value: p.id, label: p.name }))}
-          onValueChange={useFor}
+          options={providers.map((p) => ({
+            value: p.id,
+            disabled: !usable(p),
+            label: usable(p)
+              ? p.name
+              : t(p.local ? "onboarding.promptAi.notRunning" : "onboarding.promptAi.needsKey", {
+                  name: p.name,
+                }),
+          }))}
+          onValueChange={(id) => void chooseProvider(id).catch(saveFailed)}
         />
       </div>
+      <div className="settings-row">
+        <div>
+          <p className="t-strong">{t("onboarding.promptAi.model")}</p>
+          <p className="fg-3 t-meta">{t("onboarding.promptAi.modelHint")}</p>
+        </div>
+        <Select
+          compact
+          aria-label={t("onboarding.promptAi.model")}
+          value={choice?.model || undefined}
+          placeholder={t("promptAi.pickModel")}
+          disabled={!choice}
+          options={modelOptions}
+          onValueChange={(model) =>
+            current &&
+            void Promise.all(TEXT_TASKS.map((task) => setChoice(task, current, model))).catch(
+              saveFailed,
+            )
+          }
+        />
+      </div>
+      <p className="fg-3 t-meta">{t("onboarding.promptAi.refusals")}</p>
       <div className="t-label ai-sub">{t("onboarding.promptAi.local")}</div>
       <ul className="onb-checks">
         {providers

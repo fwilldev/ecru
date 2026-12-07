@@ -820,7 +820,8 @@
       "enhance_image": "Enhance (image)",
       "enhance_video": "Enhance (video)",
       "shots": "Shot list"
-    }
+    },
+    "recommended": "Recommended"
   },
   "composer": {
     "reset": "Reset Composer",
@@ -1618,11 +1619,16 @@
     "promptAi": {
       "nav": "Prompt AI",
       "title": "Prompt AI",
-      "lead": "A text model improves prompts, describes images and plans shots. Pick one for all tasks; fine-tune per task in Settings › Prompt AI.",
-      "default": "Default text provider",
-      "defaultHint": "Providers with a stored key and local servers that answer.",
+      "lead": "A text model improves prompts, describes images and plans shots. Every provider with text models works, and so do Ollama and LM Studio on this computer.",
+      "default": "Text provider",
+      "defaultHint": "A provider whose key you saved in the previous step is already selected.",
       "local": "Local servers",
-      "localHint": "Not running. Start Ollama or LM Studio and open this step again to use it."
+      "localHint": "Not running. Start Ollama or LM Studio and open this step again to use it.",
+      "needsKey": "{{name}} · needs a key",
+      "notRunning": "{{name}} · not running",
+      "model": "Text model",
+      "modelHint": "Used to enhance prompts, plan shots and write characters. Describe keeps a model that reads images. Fine-tune per task in Settings › Prompt AI.",
+      "refusals": "Some text models refuse explicit prompts. If that happens, pick an abliterated or uncensored model; its name usually says so."
     },
     "local": {
       "nav": "Local tools",

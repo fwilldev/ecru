@@ -1,9 +1,16 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye } from "lucide-react";
-import { Select, toast } from "../../components";
+import { Select, Tag, toast } from "../../components";
 import type { PromptTask } from "../../prompt-ai/prompts";
-import { choiceFor, loadModels, setChoice, useAi } from "../../prompt-ai/state";
+import {
+  RECOMMENDED_MODEL,
+  choiceFor,
+  loadModels,
+  setChoice,
+  suggestedModel,
+  useAi,
+} from "../../prompt-ai/state";
 
 /** Provider + model for one prompt-AI task (Settings › Prompt AI and the Composer's quick switcher). */
 export function TaskChoice({ task, compact }: { task: PromptTask; compact?: boolean }) {
@@ -40,6 +47,7 @@ export function TaskChoice({ task, compact }: { task: PromptTask; compact?: bool
         <span className="ai-model-opt">
           {m.name}
           {m.vision && <Eye aria-label={t("promptAi.vision")} />}
+          {m.id === RECOMMENDED_MODEL && <Tag>{t("promptAi.recommended")}</Tag>}
         </span>
       ),
     })),
@@ -55,7 +63,7 @@ export function TaskChoice({ task, compact }: { task: PromptTask; compact?: bool
         options={ready.map((p) => ({ value: p.id, label: p.name }))}
         onValueChange={(id) => {
           const p = providers.find((x) => x.id === id);
-          void save(id, p?.defaultModel ?? "");
+          if (p) void save(id, suggestedModel(task, p, listed[id]));
         }}
       />
       <Select

@@ -62,11 +62,30 @@ export async function loadModels(providerId: string, force = false): Promise<Llm
   return models;
 }
 
+/** DeepSeek V4.1 Flash: OpenRouter and NanoGPT both list it under this id (checked 2026-12-07). */
+export const RECOMMENDED_MODEL = "deepseek/deepseek-v4.1-flash";
+
+/**
+ * Model to suggest for a task: DeepSeek V4.1 Flash when the provider's loaded list has it (not for
+ * Describe: it reads no images), else the package's default. For a local server whose list is
+ * loaded, an installed model replaces a default that is not pulled (a vision one for Describe).
+ */
+export function suggestedModel(
+  task: PromptTask,
+  p: Pick<LlmProvider, "defaultModel" | "local">,
+  listed?: LlmModel[],
+): string {
+  if (task !== "describe" && listed?.some((m) => m.id === RECOMMENDED_MODEL))
+    return RECOMMENDED_MODEL;
+  if (!p.local || !listed?.length || listed.some((m) => m.id === p.defaultModel))
+    return p.defaultModel ?? "";
+  const installed = (task === "describe" && listed.find((m) => m.vision)) || listed[0];
+  return installed?.id ?? p.defaultModel ?? "";
+}
+
 /**
  * Provider and model for a task: the saved choice, else the first remote provider with a key and a
- * suggested model (remote first: a local server may not be running), else the first local one. For
- * a local server whose model list is loaded, an installed model replaces a suggestion that is not
- * pulled (a vision model for Describe).
+ * suggested model (remote first: a local server may not be running), else the first local one.
  */
 export function choiceFor(
   task: PromptTask,
@@ -77,11 +96,7 @@ export function choiceFor(
   const ready = s.providers.filter((p) => p.keySet && p.defaultModel);
   const pick = ready.find((p) => !p.local) ?? ready[0];
   if (!pick) return null;
-  const listed = pick.local ? s.models?.[pick.id] : undefined;
-  if (!listed?.length || listed.some((m) => m.id === pick.defaultModel))
-    return { providerId: pick.id, model: pick.defaultModel ?? "" };
-  const installed = (task === "describe" && listed.find((m) => m.vision)) || listed[0];
-  return { providerId: pick.id, model: installed?.id ?? pick.defaultModel ?? "" };
+  return { providerId: pick.id, model: suggestedModel(task, pick, s.models?.[pick.id]) };
 }
 
 export async function setChoice(task: PromptTask, providerId: string, model: string) {

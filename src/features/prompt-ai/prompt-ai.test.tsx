@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../i18n";
 import { TooltipProvider } from "../../components";
 import type { LlmProvider } from "../../core";
-import { choiceFor, loadAi } from "../../prompt-ai/state";
+import { RECOMMENDED_MODEL, choiceFor, loadAi, suggestedModel } from "../../prompt-ai/state";
 import { TaskChoice } from "./TaskChoice";
 
 const provider = (p: Partial<LlmProvider>): LlmProvider => ({
@@ -66,6 +66,22 @@ describe("prompt AI provider/model choice", () => {
       providerId: "ollama",
       model: "qwen3-vl:8b",
     });
+  });
+
+  it("recommends DeepSeek V4.1 Flash for text tasks when the provider lists it (B3)", () => {
+    const nano = provider({ id: "nanogpt", name: "NanoGPT" });
+    const listed = [
+      { id: "qwen/qwen3.7-flash", name: "Qwen3.7 Flash", vision: true },
+      { id: RECOMMENDED_MODEL, name: "DeepSeek V4.1 Flash", vision: null },
+    ];
+    const s = { choices: [], providers: [nano], models: { nanogpt: listed } };
+    expect(choiceFor("enhance", s)).toEqual({ providerId: "nanogpt", model: RECOMMENDED_MODEL });
+    expect(choiceFor("shots", s)).toEqual({ providerId: "nanogpt", model: RECOMMENDED_MODEL });
+    // Describe needs images; DeepSeek reads none.
+    expect(choiceFor("describe", s)?.model).toBe("qwen/qwen3.7-flash");
+    // Not offered (or list not loaded): the package's cheap default.
+    expect(suggestedModel("enhance", nano, listed.slice(0, 1))).toBe("qwen/qwen3.7-flash");
+    expect(suggestedModel("enhance", nano)).toBe("qwen/qwen3.7-flash");
   });
 
   it("renders without a render loop once providers are loaded (choice computed outside the store selector)", async () => {

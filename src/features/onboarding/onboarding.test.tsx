@@ -162,7 +162,8 @@ vi.mock("../../data/store", () => ({
   actions: { composer: vi.fn(), setContentSetting: vi.fn(async () => undefined) },
   live: { loadCatalog: vi.fn(async () => undefined) },
 }));
-vi.mock("../../prompt-ai/state", () => ({
+vi.mock("../../prompt-ai/state", async (orig) => ({
+  ...(await orig<typeof import("../../prompt-ai/state")>()),
   aiState: () => ({ providers: [] }),
   loadAi: vi.fn(async () => undefined),
   loadModels: vi.fn(async () => []),
