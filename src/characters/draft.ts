@@ -142,7 +142,7 @@ export function parseDraft(raw: string | null | undefined): Draft | null {
   };
 }
 
-/** New results go first; a single result is the obvious pick (the face is always chosen by hand). */
+/** The face is always picked by hand; for other slots a lone result is the obvious pick. */
 export function landResults(d: Draft, slot: string, ids: string[]): Draft {
   const old = d.candidates[slot] ?? [];
   const added = ids.filter((id) => !old.includes(id));
