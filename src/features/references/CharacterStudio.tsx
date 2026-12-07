@@ -7,13 +7,17 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import { Dialog as D } from "radix-ui";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronLeft,
   ChevronRight,
+  Maximize2,
   Plus,
+  RotateCcw,
   Save,
   Sparkles,
   Trash2,
@@ -24,6 +28,7 @@ import {
 import {
   Button,
   Checkbox,
+  Dialog,
   IconButton,
   Input,
   PanelHeader,
@@ -31,12 +36,14 @@ import {
   Segmented,
   Switch,
   Textarea,
+  Tooltip,
   cx,
   toast,
   useIndicator,
 } from "../../components";
 import { characterSave, type Character } from "../../core";
 import type { CatalogModel } from "../../catalog/types";
+import { offerKey } from "../../data/catalog";
 import { catalogOf, live, useStudio } from "../../data/store";
 import { runAi } from "../../prompt-ai/state";
 import type { AiAction, AiContext } from "../../prompt-ai/prompts";
@@ -73,23 +80,31 @@ import {
 } from "../../characters/fields";
 import { runSampleAi } from "../../characters/sample-ai";
 import { runStep, type Step } from "../../characters/studio";
+import {
+  STEPS,
+  draftKey,
+  freshDraft,
+  getDraft,
+  landResults,
+  putDraft,
+  rememberCount,
+  resumePending,
+  updateDraft,
+  useDraft,
+  type Draft,
+  type OutfitDraft,
+  type StepId,
+} from "../../characters/draft";
+import { AiModelLine } from "../prompt-ai/TaskChoice";
 import { CostLine, ModelChoice, overBudget } from "./Characters";
-import { thumbOf } from "./common";
-
-const STEPS = ["describe", "face", "body", "outfit", "save"] as const;
-type StepId = (typeof STEPS)[number];
+import { fullOf, thumbOf } from "./common";
 
 /** Image slots: base views by name, outfit shots as `o:<outfit key>:<side>`. */
 type Slot = string;
 const outfitSlot = (key: string, side: OutfitSide) => `o:${key}:${side}`;
 
-interface OutfitDraft {
-  key: string;
-  name: string;
-  prompt: string;
-  /** Side and back shots too, not only the front. */
-  sides: boolean;
-}
+/** `<draft key>|<slot>` of generations this session awaits itself (the rest resume from the library). */
+const awaiting = new Set<string>();
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
@@ -102,7 +117,7 @@ const now = () => Date.now();
 const newKey = () => Math.random().toString(36).slice(2, 10);
 
 /** Studio state of a saved character: its fields, outfits and chosen views. */
-function fromCharacter(c: Character | undefined) {
+function fromCharacter(c: Character | undefined): Draft {
   const spec = c ? parseCharacter(c.description) : { fields: emptyFields(), outfits: [] };
   const outfits: OutfitDraft[] = spec.outfits.map((o) => ({ ...o, key: o.name, sides: false }));
   const chosen: Record<Slot, string> = {};
@@ -118,19 +133,31 @@ function fromCharacter(c: Character | undefined) {
     chosen[outfitSlot(d.key, o.side)] = img.assetId;
   }
   const candidates = Object.fromEntries(Object.entries(chosen).map(([k, v]) => [k, [v]]));
-  return { fields: spec.fields, outfits, chosen, candidates };
+  return freshDraft({
+    fields: spec.fields,
+    outfits,
+    activeOutfit: outfits[0]?.key ?? "",
+    chosen,
+    candidates,
+    extras: OPTIONAL_VIEWS.filter((v) => chosen[v]),
+    name: c?.name ?? "",
+  });
 }
 
 /**
  * Character Studio: element fields → face (pick one of several portraits) → body front, side and back
  * → outfits (optional) → save as a reference set. Every generation runs through the Composer's
- * preflight/budget/job path. With `character` it edits that character.
+ * preflight/budget/job path. With `character` it edits that character. The work in progress lives
+ * in the draft store (per character, "new" for a new one), so it survives navigation and restarts.
  */
 export function CharacterStudio({
+  characterId,
   character,
   onClose,
   onSaved,
 }: {
+  /** Draft key; the character itself may still be loading. */
+  characterId?: string;
   character?: Character;
   onClose: () => void;
   onSaved: (id: string) => void;
@@ -140,24 +167,54 @@ export function CharacterStudio({
   // Recommended families first, so they are also the default choice.
   const edit = recommendedFirst(characterModels(catalog), (x) => x.model);
   const portraits = portraitModels(catalog);
-  const [init] = useState(() => fromCharacter(character));
+  const key = draftKey(characterId);
+  const [init] = useState(() => getDraft(key) ?? fromCharacter(character));
+  const d = useDraft(key) ?? init;
+  /** User edits: mark the draft dirty (Start over then asks first). */
+  const patch = (fn: (x: Draft) => Draft) =>
+    putDraft(key, { ...fn(getDraft(key) ?? init), dirty: true });
+  const setter =
+    <K extends keyof Draft>(k: K) =>
+    (v: SetStateAction<Draft[K]>) =>
+      patch((x) => ({
+        ...x,
+        [k]: typeof v === "function" ? (v as (p: Draft[K]) => Draft[K])(x[k]) : v,
+      }));
 
-  const [step, setStep] = useState<StepId>("describe");
+  const { step, fields, outfits, activeOutfit, count, underwear, draft, extras } = d;
+  const { candidates, chosen, name, pending: busy } = d;
+  const setStep = setter("step");
+  const setFields = setter("fields");
+  const setActiveOutfit = setter("activeOutfit");
+  const setUnderwear = setter("underwear");
+  const setDraft = setter("draft");
+  const setExtras = setter("extras");
+  const setName = setter("name");
+  const setChosen = setter("chosen");
+  const setCount = (n: number) => {
+    rememberCount(n);
+    setter("count")(n);
+  };
+  const faceModel = portraits.find((m) => offerKey(m) === d.faceModel) ?? portraits[0];
+  const editModel = edit.find((x) => offerKey(x.model) === d.editModel)?.model ?? edit[0]?.model;
+  const setFaceModel = (m: CatalogModel) => setter("faceModel")(offerKey(m));
+  const setEditModel = (m: CatalogModel) => setter("editModel")(offerKey(m));
+
   const [dir, setDir] = useState(1);
-  const [fields, setFields] = useState<Fields>(init.fields);
-  const [outfits, setOutfits] = useState<OutfitDraft[]>(init.outfits);
-  const [activeOutfit, setActiveOutfit] = useState(init.outfits[0]?.key ?? "");
-  const [faceModel, setFaceModel] = useState<CatalogModel | undefined>(portraits[0]);
-  const [editModel, setEditModel] = useState<CatalogModel | undefined>(edit[0]?.model);
-  const [count, setCount] = useState(2);
-  const [underwear, setUnderwear] = useState(false);
-  const [draft, setDraft] = useState(true);
-  const [extras, setExtras] = useState<View[]>(OPTIONAL_VIEWS.filter((v) => init.chosen[v]));
-  const [candidates, setCandidates] = useState<Record<Slot, string[]>>(init.candidates);
-  const [chosen, setChosen] = useState<Record<Slot, string>>(init.chosen);
-  const [busy, setBusy] = useState<Record<Slot, { since: number; n: number }>>({});
-  const [name, setName] = useState(character?.name ?? "");
   const [saving, setSaving] = useState(false);
+  const [zoom, setZoom] = useState<Slot | null>(null);
+  const [zoomId, setZoomId] = useState<string>("");
+
+  // Generations from before a restart: their results land once the library has them.
+  const assets = useStudio((s) => s.assets);
+  const library = useStudio((s) => s.library);
+  const hasPending = Object.keys(busy).length > 0;
+  useEffect(() => {
+    if (!hasPending) return;
+    updateDraft(key, (x) =>
+      resumePending(x, assets, library === "ready", (slot) => awaiting.has(`${key}|${slot}`)),
+    );
+  }, [assets, library, key, hasPending]);
 
   const who = characterText(fields);
   const outfit = outfits.find((o) => o.key === activeOutfit);
@@ -207,24 +264,45 @@ export function CharacterStudio({
       return;
     }
     const since = now();
-    setBusy((b) => ({ ...b, ...Object.fromEntries(list.map((s) => [s, { since, n: count }])) }));
+    patch((x) => ({
+      ...x,
+      pending: {
+        ...x.pending,
+        ...Object.fromEntries(list.map((s) => [s, { since, n: count, jobs: [] }])),
+      },
+    }));
+    // Results go to the store, not to this component: they land even when the studio is closed.
+    // Only into the draft that started them (Start over drops the pending entry).
+    const ours = (x: Draft, slot: Slot) => x.pending[slot]?.since === since;
     await Promise.all(
-      list.map((slot, i) =>
-        runStep(steps[i] as Step)
-          .then(
-            (made) => {
-              const ids = made.map((a) => a.id);
-              setCandidates((c) => ({ ...c, [slot]: [...ids, ...(c[slot] ?? [])] }));
-              // A single result is the obvious pick; the face is always chosen by hand.
-              if (ids[0] && slot !== "face")
-                setChosen((c) => (c[slot] ? c : { ...c, [slot]: ids[0] as string }));
-            },
-            fail(t("characters.generateFailed")),
-          )
-          .finally(() =>
-            setBusy((b) => Object.fromEntries(Object.entries(b).filter(([k]) => k !== slot))),
+      list.map((slot, i) => {
+        const tag = `${key}|${slot}`;
+        awaiting.add(tag);
+        return runStep(steps[i] as Step, (jobs) =>
+          updateDraft(key, (x) =>
+            ours(x, slot)
+              ? { ...x, pending: { ...x.pending, [slot]: { since, n: count, jobs } } }
+              : x,
           ),
-      ),
+        )
+          .then(
+            (made) =>
+              updateDraft(key, (x) =>
+                ours(x, slot)
+                  ? landResults(
+                      x,
+                      slot,
+                      made.map((a) => a.id),
+                    )
+                  : x,
+              ),
+            (e: unknown) => {
+              updateDraft(key, (x) => (ours(x, slot) ? landResults(x, slot, []) : x));
+              fail(t("characters.generateFailed"))(e);
+            },
+          )
+          .finally(() => awaiting.delete(tag));
+      }),
     );
   };
 
@@ -259,6 +337,7 @@ export function CharacterStudio({
     })
       .then(
         async (c) => {
+          putDraft(key, null);
           await live.loadReferences();
           toast({ tone: "ok", title: t("characters.saved", { name: c.name }) });
           onSaved(c.id);
@@ -284,22 +363,51 @@ export function CharacterStudio({
   };
 
   const addOutfit = () => {
-    const key = newKey();
-    setOutfits((l) => [
-      ...l,
-      { key, name: t("characters.newOutfit", { n: l.length + 1 }), prompt: "", sides: false },
-    ]);
-    setActiveOutfit(key);
+    const k = newKey();
+    patch((x) => ({
+      ...x,
+      outfits: [
+        ...x.outfits,
+        {
+          key: k,
+          name: t("characters.newOutfit", { n: x.outfits.length + 1 }),
+          prompt: "",
+          sides: false,
+        },
+      ],
+      activeOutfit: k,
+    }));
   };
-  const patchOutfit = (key: string, patch: Partial<OutfitDraft>) =>
-    setOutfits((l) => l.map((o) => (o.key === key ? { ...o, ...patch } : o)));
-  const removeOutfit = (key: string) => {
-    setOutfits((l) => l.filter((o) => o.key !== key));
-    setChosen((c) =>
-      Object.fromEntries(Object.entries(c).filter(([k]) => !k.startsWith(`o:${key}:`))),
-    );
-    if (activeOutfit === key) setActiveOutfit(outfits.find((o) => o.key !== key)?.key ?? "");
+  const patchOutfit = (k: string, change: Partial<OutfitDraft>) =>
+    patch((x) => ({
+      ...x,
+      outfits: x.outfits.map((o) => (o.key === k ? { ...o, ...change } : o)),
+    }));
+  const removeOutfit = (k: string) =>
+    patch((x) => ({
+      ...x,
+      outfits: x.outfits.filter((o) => o.key !== k),
+      chosen: Object.fromEntries(
+        Object.entries(x.chosen).filter(([s]) => !s.startsWith(`o:${k}:`)),
+      ),
+      activeOutfit:
+        x.activeOutfit === k ? (x.outfits.find((o) => o.key !== k)?.key ?? "") : x.activeOutfit,
+    }));
+
+  /** Back to an empty draft (a new character) or to the saved character. */
+  const startOver = () => {
+    putDraft(key, fromCharacter(character));
+    setDir(-1);
   };
+
+  const openZoom = (slot: Slot, id: string) => {
+    setZoom(slot);
+    setZoomId(id);
+  };
+  // The chosen image may be missing from the list (older drafts): it is shown anyway.
+  const zoomList = zoom
+    ? [...new Set([...(candidates[zoom] ?? []), ...(chosen[zoom] ? [chosen[zoom]] : [])])]
+    : [];
 
   /** Slots the action bar's Generate makes on this step. */
   const barSlots: Slot[] =
@@ -338,6 +446,7 @@ export function CharacterStudio({
     chosen: chosen[slot],
     busy: busy[slot],
     onChoose: (id: string) => choose(slot, id),
+    onZoom: (id: string) => openZoom(slot, id),
   });
 
   return (
@@ -347,9 +456,14 @@ export function CharacterStudio({
           character ? t("characters.editTitle", { name: character.name }) : t("characters.studio")
         }
         actions={
-          <Button size="sm" variant="ghost" icon={<X />} onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
+          <>
+            <StartOver dirty={d.dirty} editing={!!character} onConfirm={startOver} />
+            <Tooltip content={t("characters.closeHint")}>
+              <Button size="sm" variant="ghost" icon={<X />} onClick={onClose}>
+                {t("common.close")}
+              </Button>
+            </Tooltip>
+          </>
         }
       />
       <div className="cs-main">
@@ -534,8 +648,21 @@ export function CharacterStudio({
           chosen={chosen}
           extras={extras}
           outfits={outfits}
+          onZoom={(slot) => chosen[slot] && openZoom(slot, chosen[slot])}
         />
       </div>
+      <Lightbox
+        open={!!zoom}
+        list={zoomList}
+        id={zoomId}
+        chosen={zoom ? chosen[zoom] : undefined}
+        onMove={setZoomId}
+        onPick={(id) => {
+          if (zoom) choose(zoom, id);
+          setZoom(null);
+        }}
+        onClose={() => setZoom(null)}
+      />
       <div className="cs-bar">
         <Button
           icon={<ArrowLeft />}
@@ -562,7 +689,15 @@ export function CharacterStudio({
               onValueChange={(v) => setCount(Number(v))}
               options={["1", "2", "3", "4"].map((v) => ({ value: v, label: `×${v}` }))}
             />
-            <Switch label={t("characters.draftShort")} checked={draft} onCheckedChange={setDraft} />
+            <Tooltip content={t("characters.draftHint")}>
+              <span>
+                <Switch
+                  label={t("characters.draftShort")}
+                  checked={draft}
+                  onCheckedChange={setDraft}
+                />
+              </span>
+            </Tooltip>
             <CostLine step={barCost} />
           </div>
         ) : (
@@ -700,6 +835,7 @@ function Sheet({
   chosen,
   extras,
   outfits,
+  onZoom,
 }: {
   name: string;
   who: string;
@@ -707,14 +843,27 @@ function Sheet({
   chosen: Record<Slot, string>;
   extras: View[];
   outfits: OutfitDraft[];
+  onZoom: (slot: Slot) => void;
 }) {
   const { t } = useTranslation();
-  const slot = (id: string | undefined, label: string, portrait?: boolean) => (
-    <figure className={cx("cs-sheet-slot", portrait && "is-portrait", !id && "is-empty")}>
-      {id && <img key={id} src={thumbOf(id)} alt="" />}
-      <figcaption className="t-micro t-mono">{label}</figcaption>
-    </figure>
-  );
+  const slot = (key: Slot, label: string, portrait?: boolean) => {
+    const id = chosen[key];
+    return (
+      <figure className={cx("cs-sheet-slot", portrait && "is-portrait", !id && "is-empty")}>
+        {id && (
+          <button
+            type="button"
+            className="cs-sheet-zoom"
+            aria-label={t("characters.zoomOf", { view: label })}
+            onClick={() => onZoom(key)}
+          >
+            <img key={id} src={thumbOf(id)} alt="" />
+          </button>
+        )}
+        <figcaption className="t-micro t-mono">{label}</figcaption>
+      </figure>
+    );
+  };
   const dressed = outfits.filter((o) => OUTFIT_SIDES.some((s) => chosen[outfitSlot(o.key, s)]));
   return (
     <aside className="cs-sheet" aria-label={t("characters.sheet")}>
@@ -724,13 +873,13 @@ function Sheet({
             <span className="t-label fg-3">{t("characters.sheet")}</span>
             <span className="t-panel">{name.trim() || t("characters.unnamed")}</span>
           </div>
-          {slot(chosen.face, t("views.face"), true)}
+          {slot("face", t("views.face"), true)}
           <span className="t-label fg-3">{t("characters.turnaround")}</span>
           <div className="cs-sheet-row">
-            {slot(chosen.body, t("characters.front"))}
+            {slot("body", t("characters.front"))}
             {TURN_VIEWS.map((v) => (
               <span key={v} className="cs-sheet-cell">
-                {slot(chosen[v], t(`views.${v}`))}
+                {slot(v, t(`views.${v}`))}
               </span>
             ))}
           </div>
@@ -738,7 +887,7 @@ function Sheet({
             <div className="cs-sheet-row">
               {extras.map((v) => (
                 <span key={v} className="cs-sheet-cell">
-                  {slot(chosen[v], t(`views.${v}`))}
+                  {slot(v, t(`views.${v}`))}
                 </span>
               ))}
             </div>
@@ -751,7 +900,7 @@ function Sheet({
                 {OUTFIT_SIDES.filter((s) => chosen[outfitSlot(o.key, s)]).map((s) => (
                   <span key={s} className="cs-sheet-cell">
                     {slot(
-                      chosen[outfitSlot(o.key, s)],
+                      outfitSlot(o.key, s),
                       t(s === "front" ? "characters.front" : `views.${s}`),
                     )}
                   </span>
@@ -1015,6 +1164,7 @@ function DescribeStep({
           {t("characters.suggest")}
         </Button>
       </StepHead>
+      <AiModelLine task="character" label={t("characters.aiLine")} />
       {(ideas.length > 0 || busy === "suggest") && (
         <div className="cs-ideas">
           {busy === "suggest"
@@ -1103,10 +1253,11 @@ interface GalleryProps {
   chosen: string | undefined;
   busy: { since: number; n: number } | undefined;
   onChoose: (id: string) => void;
+  onZoom: (id: string) => void;
   large?: boolean;
 }
 
-function Gallery({ slot, candidates, chosen, busy, onChoose, large }: GalleryProps) {
+function Gallery({ slot, candidates, chosen, busy, onChoose, onZoom, large }: GalleryProps) {
   const { t } = useTranslation();
   return (
     <div className={cx("cs-gallery", large && "is-large", slot === "face" && "is-square")}>
@@ -1115,20 +1266,36 @@ function Gallery({ slot, candidates, chosen, busy, onChoose, large }: GalleryPro
           <Pending key={`p${i}`} since={busy.since} i={i} />
         ))}
       {candidates.map((id) => (
-        <button
-          key={id}
-          type="button"
-          className={cx("cs-cand", chosen === id && "is-chosen")}
-          aria-pressed={chosen === id}
-          aria-label={t("characters.choose")}
-          onClick={() => onChoose(id)}
-        >
-          <img src={thumbOf(id)} alt="" />
-          <span className="cs-cand-mark t-label">
-            <Check aria-hidden />
-            {t("characters.chosen")}
-          </span>
-        </button>
+        <div key={id} className="cs-cand-wrap">
+          <button
+            type="button"
+            className={cx("cs-cand", chosen === id && "is-chosen")}
+            aria-pressed={chosen === id}
+            aria-label={t("characters.choose")}
+            onClick={() => onChoose(id)}
+            onKeyDown={(e) => {
+              // Space looks (like Quick Look), Enter chooses.
+              if (e.key !== " ") return;
+              e.preventDefault();
+              onZoom(id);
+            }}
+            // WebKit activates buttons on Space keyup: without this Space would also choose.
+            onKeyUp={(e) => e.key === " " && e.preventDefault()}
+          >
+            <img src={thumbOf(id)} alt="" />
+            <span className="cs-cand-mark t-label">
+              <Check aria-hidden />
+              {t("characters.chosen")}
+            </span>
+          </button>
+          <IconButton
+            size="sm"
+            className="cs-cand-zoom"
+            label={t("characters.zoom")}
+            icon={<Maximize2 />}
+            onClick={() => onZoom(id)}
+          />
+        </div>
       ))}
       {!busy && !candidates.length && (
         <div className="cs-cand is-empty">
@@ -1158,5 +1325,127 @@ function Pending({ since, i }: { since: number; i: number }) {
         {t("characters.elapsed", { s: Math.max(0, Math.round((now - since) / 1000)) })}
       </span>
     </div>
+  );
+}
+
+/** Confirms before throwing away work; without changes it starts over at once. */
+function StartOver({
+  dirty,
+  editing,
+  onConfirm,
+}: {
+  dirty: boolean;
+  editing: boolean;
+  onConfirm: () => void;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const label = t(editing ? "characters.revert" : "characters.startOver");
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button size="sm" variant="ghost" icon={<RotateCcw />} disabled={!dirty}>
+          {label}
+        </Button>
+      }
+      title={label}
+      description={t(editing ? "characters.revertConfirm" : "characters.startOverConfirm")}
+      footer={
+        <>
+          <Button onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              setOpen(false);
+              onConfirm();
+            }}
+          >
+            {t("characters.discardDraft")}
+          </Button>
+        </>
+      }
+    />
+  );
+}
+
+/** Full-size view of a slot's candidates: arrows step, Esc closes, "Use this" picks. */
+function Lightbox({
+  open,
+  list,
+  id,
+  chosen,
+  onMove,
+  onPick,
+  onClose,
+}: {
+  open: boolean;
+  list: string[];
+  id: string;
+  chosen: string | undefined;
+  onMove: (id: string) => void;
+  onPick: (id: string) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const i = Math.max(0, list.indexOf(id));
+  const move = (by: number) => {
+    const next = list[(i + by + list.length) % list.length];
+    if (next) onMove(next);
+  };
+  const src = id ? fullOf(id) : undefined;
+  return (
+    <D.Root open={open} onOpenChange={(o) => !o && onClose()}>
+      <D.Portal>
+        <D.Overlay className="dialog-scrim" />
+        <D.Content
+          className="dialog cs-lightbox"
+          aria-describedby={undefined}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+              e.preventDefault();
+              move(e.key === "ArrowRight" ? 1 : -1);
+            }
+          }}
+        >
+          <div className="dialog-head">
+            <div>
+              <D.Title className="t-panel">{t("characters.lightbox")}</D.Title>
+              <span className="t-mono t-meta fg-3">
+                {t("characters.lightboxCount", { i: i + 1, n: list.length })}
+              </span>
+            </div>
+            <D.Close asChild>
+              <IconButton label={t("common.close")} icon={<X />} size="sm" />
+            </D.Close>
+          </div>
+          <div className="stage cs-lightbox-stage">{src && <img key={id} src={src} alt="" />}</div>
+          <div className="dialog-foot">
+            <IconButton
+              label={t("characters.prevImage")}
+              icon={<ChevronLeft />}
+              disabled={list.length < 2}
+              onClick={() => move(-1)}
+            />
+            <IconButton
+              label={t("characters.nextImage")}
+              icon={<ChevronRight />}
+              disabled={list.length < 2}
+              onClick={() => move(1)}
+            />
+            <span className="cs-lightbox-gap" />
+            <Button
+              variant="primary"
+              icon={<Check />}
+              disabled={chosen === id}
+              onClick={() => onPick(id)}
+            >
+              {t(chosen === id ? "characters.chosen" : "characters.useThis")}
+            </Button>
+          </div>
+        </D.Content>
+      </D.Portal>
+    </D.Root>
   );
 }

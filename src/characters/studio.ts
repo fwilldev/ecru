@@ -67,9 +67,10 @@ function threads(s: Step, input: Record<string, unknown>) {
 
 /**
  * Runs one wizard step through the same preflight, budget and job path as the Composer and waits
- * for the results. Sample scenarios fake the result with placeholder art.
+ * for the results. `onJobs` gets the job ids once submitted. Sample scenarios fake the result with
+ * placeholder art.
  */
-export async function runStep(s: Step): Promise<Asset[]> {
+export async function runStep(s: Step, onJobs?: (ids: string[]) => void): Promise<Asset[]> {
   const input = stepInput(s);
   if (getState().scenario !== "live") {
     await new Promise((r) => setTimeout(r, 900));
@@ -109,6 +110,7 @@ export async function runStep(s: Step): Promise<Asset[]> {
     threads: threads(s, input),
   };
   const ids = await live.run(req, s.count);
+  onJobs?.(ids);
   const results = await Promise.all(ids.map(awaitJob));
   return results.flat().filter((a) => a.kind === "image");
 }

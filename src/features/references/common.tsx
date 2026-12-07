@@ -14,6 +14,13 @@ export function thumbOf(id: string): string | undefined {
   return a ? mediaOf(a).thumb : undefined;
 }
 
+/** Full-resolution URL, for the lightbox. */
+export function fullOf(id: string): string | undefined {
+  if (getState().scenario === "live") return mediaUrl("asset", id);
+  const a = findAsset(id);
+  return a ? mediaOf(a).full : undefined;
+}
+
 export function Thumb({
   id,
   label,

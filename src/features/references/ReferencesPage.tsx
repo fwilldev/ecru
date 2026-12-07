@@ -36,6 +36,7 @@ import {
 import { inTauri } from "../../shell/window-controls";
 import { CharacterDetail, CharactersTab } from "./Characters";
 import { CharacterStudio } from "./CharacterStudio";
+import { draftKey, useDraft } from "../../characters/draft";
 import { LoraWizard } from "./LoraWizard";
 import { AddImages, Thumb } from "./common";
 import { takeTab, type RefTab } from "./tab";
@@ -58,10 +59,29 @@ type View =
   | { kind: "character"; id: string }
   | { kind: "lora"; id: string };
 
+// Leaving the page (or the app) and coming back reopens what was open, e.g. a character in progress.
+const VIEW_KEY = "ecru.references.view";
+function lastView(): View {
+  try {
+    const v = JSON.parse(globalThis.localStorage?.getItem(VIEW_KEY) ?? "") as View;
+    return ["tabs", "studio", "character", "lora"].includes(v.kind) ? v : { kind: "tabs" };
+  } catch {
+    return { kind: "tabs" };
+  }
+}
+
 export function ReferencesPage() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<RefTab>(() => takeTab() ?? "characters");
-  const [view, setView] = useState<View>({ kind: "tabs" });
+  // An explicit tab request (e.g. Presets from the Composer) wins over the remembered view.
+  const [view, setViewState] = useState<View>(() =>
+    tab === "characters" ? lastView() : { kind: "tabs" },
+  );
+  const setView = (v: View) => {
+    globalThis.localStorage?.setItem(VIEW_KEY, JSON.stringify(v));
+    setViewState(v);
+  };
+  const newDraft = useDraft(draftKey());
   const [editing, setEditing] = useState<Reference | "new" | null>(null);
   const [presetEdit, setPresetEdit] = useState<Preset | "new" | null>(null);
   const characters = useStudio((s) => s.characters);
@@ -74,6 +94,9 @@ export function ReferencesPage() {
   if (view.kind === "studio")
     return (
       <CharacterStudio
+        // Remount once the character has loaded (after a restart), so its fields fill the studio.
+        key={`${view.id ?? "new"}:${characters.some((c) => c.id === view.id)}`}
+        characterId={view.id}
         character={characters.find((c) => c.id === view.id)}
         onClose={() => setView(view.id ? { kind: "character", id: view.id } : { kind: "tabs" })}
         onSaved={(id) => setView({ kind: "character", id })}
@@ -105,7 +128,7 @@ export function ReferencesPage() {
         icon={<UserRoundPlus />}
         onClick={() => setView({ kind: "studio" })}
       >
-        {t("characters.new")}
+        {t(newDraft?.dirty ? "characters.continueDraft" : "characters.new")}
       </Button>
     ) : tab === "references" ? (
       <Button variant="primary" size="sm" icon={<Plus />} onClick={() => setEditing("new")}>
