@@ -386,6 +386,7 @@
   background: var(--bg-1);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-ctl);
+  box-shadow: var(--shadow-pop);
   animation: ecru-fade-in var(--dur-fast) var(--ease-out);
 }
 .menu {
@@ -434,11 +435,11 @@
 .menu-item[data-state="open"] {
   background: var(--bg-2);
 }
-.menu-item[data-disabled] {
+.menu-item[data-disabled]:not([data-disabled="false"]) {
   color: var(--fg-disabled);
   cursor: not-allowed;
 }
-.menu-item[data-disabled] > svg {
+.menu-item[data-disabled]:not([data-disabled="false"]) > svg {
   color: var(--fg-disabled);
 }
 .menu-item.is-danger {
@@ -1142,6 +1143,12 @@
 .model-main[data-state="open"],
 .model-main.is-hover {
   background: var(--fg-a04);
+}
+.model-main.is-static {
+  cursor: default;
+}
+.model-main.is-static:hover {
+  background: none;
 }
 .model-main:focus-visible {
   outline-offset: -2px;

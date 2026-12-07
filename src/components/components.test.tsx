@@ -8,7 +8,10 @@ import {
   EmptyState,
   Input,
   Kbd,
+  ModelPicker,
   Segmented,
+  modelFilter,
+  type ModelOption,
   Switch,
   TooltipProvider,
 } from ".";
@@ -103,5 +106,55 @@ describe("components", () => {
   it("Kbd renders one key cap per part", () => {
     const { container } = render(<Kbd keys="mod+shift+k" />);
     expect(container.querySelectorAll("kbd")).toHaveLength(3);
+  });
+});
+
+describe("ModelPicker search", () => {
+  const model = (name: string, family: string): ModelOption => ({
+    id: name,
+    name,
+    family,
+    mark: family.slice(0, 3).toUpperCase(),
+    sub: family,
+    providers: [],
+  });
+  const models = [
+    model("FLUX.1 Krea", "Krea"),
+    model("Flux Pro", "Krea"),
+    model("Krea 1", "Other"),
+    model("Wan 2.5", "Wan"),
+  ];
+
+  it("matches the model name as a plain substring, never the family", () => {
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    Element.prototype.scrollIntoView ??= () => undefined;
+    const onValueChange = vi.fn();
+    render(<ModelPicker models={models} defaultOpen onValueChange={onValueChange} />);
+    const search = screen.getByRole("combobox");
+    fireEvent.change(search, { target: { value: "KREA" } });
+    const names = () =>
+      screen.getAllByRole("option").map((o) => o.querySelector(".menu-text")?.textContent);
+    expect(names()).toEqual([
+      "FLUX.1 Krea",
+      "Krea 1",
+    ]);
+    fireEvent.change(search, { target: { value: "wn" } });
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    fireEvent.change(search, { target: { value: "2.5" } });
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    // Enabled items are not marked disabled (A2: cmdk writes data-disabled="false").
+    expect(screen.getByRole("option").getAttribute("aria-disabled")).toBe("false");
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(onValueChange).toHaveBeenCalledWith("Wan 2.5");
+  });
+
+  it("modelFilter is case-insensitive and empty search keeps everything", () => {
+    expect(modelFilter("Krea 1", "")).toBe(1);
+    expect(modelFilter("Krea 1", " kREa ")).toBe(1);
+    expect(modelFilter("Flux Pro", "krea")).toBe(0);
   });
 });

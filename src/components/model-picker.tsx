@@ -37,6 +37,12 @@ interface ModelPickerProps {
   defaultOpen?: boolean;
 }
 
+/** cmdk filter: case-insensitive substring of the model name (fuzzy scoring matched unrelated models). */
+export const modelFilter = (value: string, search: string, keywords?: string[]) => {
+  const q = search.trim().toLowerCase();
+  return !q || [value, ...(keywords ?? [])].some((s) => s.toLowerCase().includes(q)) ? 1 : 0;
+};
+
 /** Model card with family-grouped search and a per-provider price list. Shell only: data comes from props. */
 export function ModelPicker({
   models,
@@ -82,7 +88,7 @@ export function ModelPicker({
     const err = state === "error";
     return (
       <div className="model-card" data-invalid={err || undefined}>
-        <div className="model-main" aria-disabled>
+        <div className="model-main is-static">
           <span className="model-mark">
             {err ? <CircleAlert aria-hidden /> : <PlugZap aria-hidden />}
           </span>
@@ -125,7 +131,7 @@ export function ModelPicker({
             collisionPadding={8}
             style={{ width: "var(--radix-popover-trigger-width)", padding: 0 }}
           >
-            <Command className="cmd" loop>
+            <Command className="cmd" loop filter={modelFilter}>
               <div className="cmd-input">
                 <Search aria-hidden />
                 <Command.Input placeholder={t("picker.search")} />
@@ -139,7 +145,8 @@ export function ModelPicker({
                       .map((m) => (
                         <Command.Item
                           key={m.id}
-                          value={`${m.name} ${m.family} ${m.id}`}
+                          value={m.id}
+                          keywords={[m.name]}
                           className="menu-item"
                           onSelect={() => {
                             onValueChange?.(m.id);
