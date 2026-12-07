@@ -491,6 +491,8 @@ export interface LlmModel {
   id: string;
   name: string;
   vision: boolean | null;
+  /** USD per prompt and per completion token, when the provider lists prices. */
+  price?: [number, number] | null;
 }
 
 export type LlmPart = { type: "text"; text: string } | { type: "image"; assetId: string };

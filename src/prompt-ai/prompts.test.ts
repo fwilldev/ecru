@@ -21,6 +21,9 @@ describe("system prompts", () => {
       "enhance.image",
       "enhance.video",
       "shots",
+      "svg.create",
+      "svg.edit",
+      "svg.ops",
     ]);
     for (const id of PROMPT_IDS) expect(DEFAULT_PROMPTS[id], id).toMatch(/in English/);
   });

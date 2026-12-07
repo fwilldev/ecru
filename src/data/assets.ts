@@ -3,7 +3,7 @@ import { estimateCost } from "../catalog/price";
 import type { CatalogModel, ContentLevel, ImageRole, Task } from "../catalog/types";
 import { CAMERA_PRESETS, FILTER_PRESETS, SAMPLE_CATALOG, STYLE_PRESETS } from "./catalog";
 
-export type AssetKind = "image" | "video";
+export type AssetKind = "image" | "video" | "svg";
 export type AssetStatus = "done" | "running" | "failed";
 export type Ratio = "16x9" | "9x16" | "1x1" | "3x4";
 

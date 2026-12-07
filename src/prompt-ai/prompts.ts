@@ -16,7 +16,8 @@ export const PROMPT_IDS = Object.keys(DEFAULT_PROMPTS).sort();
 
 /** Tasks with their own provider/model choice in Settings › Prompt AI. */
 export const TASKS = ["enhance", "describe", "shots", "character"] as const;
-export type PromptTask = (typeof TASKS)[number];
+/** `svg`: the SVG studio's own choice, set there rather than in Settings. */
+export type PromptTask = (typeof TASKS)[number] | "svg";
 
 /**
  * Same rule as `ADULT_RULE` in src-tauri/src/llm.rs. Appended to every character system prompt here and

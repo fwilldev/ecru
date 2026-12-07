@@ -10,6 +10,7 @@ import {
   Layers,
   Link2,
   Music,
+  PenTool,
   Play,
   Scissors,
   Search,
@@ -54,6 +55,8 @@ import { inTauri } from "../../shell/window-controls";
 import { inspect } from "./inspect";
 import { Advanced, Controls } from "../composer/controls";
 import { Chains } from "./Chains";
+import { SvgStudio } from "../svg/SvgStudio";
+import { vectorModels } from "../svg/svg";
 import {
   ASPECTS,
   DEFAULT_FORM,
@@ -78,7 +81,11 @@ const ICONS: Record<MediaOp, ReactNode> = {
   mux_audio: <Music />,
 };
 
-type Pick = { kind: "media"; id: MediaOp } | { kind: "provider"; task: Task } | { kind: "chains" };
+type Pick =
+  | { kind: "media"; id: MediaOp }
+  | { kind: "provider"; task: Task }
+  | { kind: "chains" }
+  | { kind: "svg" };
 
 export function ToolsPage() {
   const { t } = useTranslation();
@@ -114,10 +121,16 @@ export function ToolsPage() {
             : "reframe";
     const media = MEDIA_TOOLS.some((m) => m.id === tool);
     const provider = tools.some((x) => x.task === tool);
+    const svg = tool === "svg" || tool === "vectorize";
     if (media) setPick({ kind: "media", id: tool as MediaOp });
     else if (provider) setPick({ kind: "provider", task: tool as Task });
-    if (media || provider)
-      setPrefill({ ids: request.assetIds, options: request.options, nonce: request.nonce });
+    else if (svg) setPick({ kind: "svg" });
+    if (media || provider || svg)
+      setPrefill({
+        ids: request.assetIds,
+        options: svg ? { svgTool: tool } : request.options,
+        nonce: request.nonce,
+      });
     else setMissingTool({ task: tool as Task, nonce: request.nonce });
   }
   useEffect(() => {
@@ -170,6 +183,19 @@ export function ToolsPage() {
           </div>
           {!tools.length && <p className="t-meta fg-3 tool-hint">{t("tools.noProviderTools")}</p>}
         </Section>
+        <Section label={t("tools.vector")}>
+          <div className="facets">
+            <button
+              type="button"
+              className="facet tool-nav"
+              aria-pressed={pick.kind === "svg"}
+              onClick={() => setPick({ kind: "svg" })}
+            >
+              <PenTool />
+              <span>{t("tools.vectorNav")}</span>
+            </button>
+          </div>
+        </Section>
         <Section label={t("chains.title")}>
           <div className="facets">
             <button
@@ -203,6 +229,18 @@ export function ToolsPage() {
           />
         )}
         {pick.kind === "chains" && <Chains />}
+        {pick.kind === "svg" && (
+          <SvgStudio
+            key={prefill?.nonce ?? 0}
+            prefill={
+              typeof prefill?.options?.svgTool === "string"
+                ? { ids: prefill.ids, tool: prefill.options.svgTool }
+                : null
+            }
+            pickImage={(id, onChange) => <AssetPick kind="image" id={id} onChange={onChange} />}
+            modelTool={<ProviderTool task="t2i" models={vectorModels(catalog)} prefill={null} />}
+          />
+        )}
       </div>
     </div>
   );

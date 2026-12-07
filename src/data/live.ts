@@ -78,7 +78,7 @@ export function toAsset(item: LibraryItem, catalog: CatalogModel[], project: str
   const content: ContentLevel = model?.content ?? "filtered";
   return {
     id: item.id,
-    kind: video ? "video" : "image",
+    kind: a?.mime === "image/svg+xml" ? "svg" : video ? "video" : "image",
     status,
     createdAt: item.createdAt,
     provider: imported ? "local" : (job?.provider ?? "local"),

@@ -1265,6 +1265,13 @@ export const actions = {
     return made;
   },
 
+  /** A library item made by the core outside a job (SVG studio), added without a reload. */
+  addItem(item: LibraryItem): Asset {
+    const made = toAsset(item, catalog(), state.project);
+    set((s) => ({ assets: [...s.assets.filter((a) => a.id !== made.id), made] }));
+    return made;
+  },
+
   /** "Continue clip": the clip's last frame becomes the start image of a new image-to-video job. */
   async continueClip(id: string) {
     const a = findAsset(id);

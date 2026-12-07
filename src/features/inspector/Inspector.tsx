@@ -21,6 +21,7 @@ import {
   ImagePlus,
   Maximize2,
   Pause,
+  PenTool,
   Play,
   Repeat,
   Shuffle,
@@ -138,20 +139,31 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
               <Button
                 icon={<SlidersHorizontal />}
                 shortcut="asset.adjust"
-                disabled={!done}
+                disabled={!done || a.kind === "svg"}
                 onClick={() => void openEditor(a.id)}
               >
                 {t("actions.adjust")}
               </Button>
-              <Button icon={<Maximize2 />} disabled={!done} onClick={() => actions.upscale(a.id)}>
+              <Button
+                icon={<Maximize2 />}
+                disabled={!done || a.kind === "svg"}
+                onClick={() => actions.upscale(a.id)}
+              >
                 {t("actions.upscale")}
               </Button>
               <Button
                 icon={<Eraser />}
-                disabled={!done}
+                disabled={!done || a.kind === "svg"}
                 onClick={() => actions.openTool("bg_remove", [a.id])}
               >
                 {t("actions.removeBackground")}
+              </Button>
+              <Button
+                icon={<PenTool />}
+                disabled={!done}
+                onClick={() => actions.openTool(a.kind === "svg" ? "svg" : "vectorize", [a.id])}
+              >
+                {t(a.kind === "svg" ? "actions.editVector" : "actions.vectorize")}
               </Button>
             </>
           )}

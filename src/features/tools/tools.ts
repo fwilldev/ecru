@@ -8,6 +8,7 @@ import { assetRef, buildInput, type Values } from "../../catalog/input";
 import { cheapestFirst } from "../../catalog/price";
 import type { CatalogModel, Task } from "../../catalog/types";
 import type { MediaOp } from "../../core";
+import type { AssetKind } from "../../data/assets";
 
 export type InputKind = "image" | "video" | "audio" | "visual" | "sound";
 
@@ -68,8 +69,8 @@ export function providerTools(catalog: CatalogModel[]): { task: Task; models: Ca
 }
 
 /** Does an asset of this kind fit the input? */
-export function accepts(kind: InputKind, asset: { kind: "image" | "video"; hasAudio?: boolean }) {
-  if (kind === "visual") return true;
+export function accepts(kind: InputKind, asset: { kind: AssetKind; hasAudio?: boolean }) {
+  if (kind === "visual") return asset.kind !== "svg";
   if (kind === "sound") return asset.kind === "video";
   return kind === asset.kind;
 }

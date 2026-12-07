@@ -326,7 +326,9 @@
         "title": "Mux audio",
         "body": "Puts the sound of another clip under a video, cut or padded to its length."
       }
-    }
+    },
+    "vector": "Vector",
+    "vectorNav": "Vector studio"
   },
   "references": {
     "emptyTitle": "No references yet",
@@ -831,7 +833,10 @@
       "describe_video": "Describe image (video prompt)",
       "enhance_image": "Enhance (image)",
       "enhance_video": "Enhance (video)",
-      "shots": "Shot list"
+      "shots": "Shot list",
+      "svg_create": "SVG: draw",
+      "svg_edit": "SVG: edit whole file",
+      "svg_ops": "SVG: edit operations (large files)"
     },
     "recommended": "Recommended"
   },
@@ -976,7 +981,9 @@
     "findSimilar": "Find similar",
     "openInTools": "Open in Tools",
     "removeBackground": "Remove background",
-    "adjust": "Adjust"
+    "adjust": "Adjust",
+    "vectorize": "Vectorize",
+    "editVector": "Edit vector"
   },
   "timeline": {
     "meta_one": "{{count}} asset · {{cost}}",
@@ -1791,5 +1798,129 @@
       "mono": "Mono",
       "noir": "High-contrast B&W"
     }
+  },
+  "svg": {
+    "title": "Vector studio",
+    "body": "Draw SVGs with a text model or a vector model, vectorize images, import files, then edit colours, texts and elements. Every SVG is sanitized before it is stored or shown.",
+    "mode": {
+      "create": "Text model",
+      "model": "Vector model",
+      "vectorize": "Vectorize",
+      "import": "Import"
+    },
+    "modelHint": "Image models that return SVG (Recraft Vector, Ideogram Vector). The result lands in the library as a vector asset; open it with Edit vector.",
+    "openFailed": "Could not open the SVG",
+    "loading": "Opening…",
+    "emptyTitle": "No vector open",
+    "emptyBody": "Create, vectorize or import an SVG, or open one from the Inspector with Edit vector.",
+    "cleaned": "Unsafe parts were removed (scripts, handlers, external links or unsupported elements).",
+    "cleanedShort": "Sanitized",
+    "invalid": "The answer is not a usable SVG",
+    "model": "Text model",
+    "idea": "What to draw",
+    "ideaPlaceholder": "A minimal paper boat icon in navy and cream",
+    "style": "Style",
+    "styles": {
+      "none": "Free",
+      "icon": "Flat icon",
+      "logo": "Logo",
+      "lineart": "Line art",
+      "illustration": "Illustration"
+    },
+    "create": "Draw SVG",
+    "writing": "Writing… {{kb}} KB",
+    "estimate": "About {{input}} tokens in, up to {{output}} out",
+    "estimateCost": "About {{input}} tokens in, up to {{output}} out · at most {{usd}}",
+    "vectorized": "Vectorized into a new SVG asset",
+    "vectorizeFailed": "Vectorizing failed",
+    "source": "Image",
+    "preset": "Preset",
+    "presetHint": {
+      "logo": "Flat colour: few colours, clean shapes. For logos, icons and flat graphics.",
+      "illustration": "More colours and gentler speckle filtering. For illustrations and posters.",
+      "lineart": "Black and white. For line art, scans and sketches."
+    },
+    "presets": {
+      "logo": "Logo / flat colour",
+      "illustration": "Illustration",
+      "lineart": "B&W / line art"
+    },
+    "colors": "Colours",
+    "speckle": "Filter speckle",
+    "speckleHint": "Spots smaller than this many pixels are dropped.",
+    "curves": "Curves",
+    "curve": {
+      "spline": "Smooth",
+      "polygon": "Polygon",
+      "pixel": "Pixel"
+    },
+    "vectorize": "Vectorize",
+    "local": "Runs locally with VTracer, free.",
+    "notSvg": "Pick an .svg file",
+    "imported": "SVG imported",
+    "importFailed": "Import failed",
+    "dropHint": "Drop an .svg file here. It is sanitized before it is stored.",
+    "pickFile": "Choose file",
+    "rejected_one": "{{count}} change was rejected",
+    "rejected_other": "{{count}} changes were rejected",
+    "editFailed": "Edit failed",
+    "savedPrompt": "Vector",
+    "saved": "Saved as a new asset",
+    "saveFailed": "Could not save",
+    "info": "{{w}} × {{h}} · {{n}} elements · {{kb}} KB",
+    "before": "Before",
+    "after": "After",
+    "undo": "Undo",
+    "save": "Save to library",
+    "saveVersion": "Save as new version",
+    "previewAlt": "SVG preview",
+    "pickHint": "Click the preview to select an element; Shift-click adds to the selection.",
+    "tab": {
+      "palette": "Palette",
+      "text": "Text",
+      "elements": "Elements",
+      "ai": "AI edit",
+      "export": "Export"
+    },
+    "noColors": "No fill or stroke colours found.",
+    "uses_one": "Used {{count}} time",
+    "uses_other": "Used {{count}} times",
+    "recolor": "Recolour {{color}}",
+    "swap": "Swap colours",
+    "swapHint": "Pick two swatches by their code, then swap them everywhere.",
+    "noTexts": "No text elements.",
+    "fontNote": "Fonts must be installed where the SVG is viewed. Export with Text to paths to make the text independent of fonts.",
+    "text": "Text",
+    "font": "Font family",
+    "fontSize": "Size",
+    "fontWeight": "Weight",
+    "attr": {
+      "width": "Width",
+      "height": "Height",
+      "viewBox": "viewBox"
+    },
+    "auto": "auto",
+    "tag": "<{{name}}>",
+    "show": "Show",
+    "hide": "Hide",
+    "delete": "Delete",
+    "instruction": "Instruction",
+    "instructionPlaceholder": "Replace the font with Archivo, make the circle a rounded square, flatter style…",
+    "modeWhole": "Small file: the whole SVG goes to the model",
+    "modeOps": "Large file: outline in, JSON operations out",
+    "selectedKey": "Selected {{key}}",
+    "applyAi": "Apply",
+    "opsSummary": "{{applied}} operations applied, {{rejected}} rejected",
+    "diffSummary": "Elements {{e0}} → {{e1}} · colours {{c0}} → {{c1}} · {{k0}} → {{k1}} KB",
+    "formatSvg": "SVG",
+    "formatPng": "PNG",
+    "pngWidth": "Width in pixels",
+    "pngHint": "Height follows the aspect ratio, up to 8192 px.",
+    "textToPaths": "Text to paths (uses the fonts on this machine)",
+    "export": "Export",
+    "exportHint": "Saved to the Downloads folder.",
+    "exportName": "ecru-vector",
+    "exported": "Exported",
+    "exportFailed": "Export failed"
   }
 }
