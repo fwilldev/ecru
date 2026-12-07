@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { QuoteSpec } from "../core";
 import type { CatalogModel } from "../catalog/types";
-import { blockerOf, getState, quoteOf } from "./store";
+import { blockerOf, getState, promptRequired, quoteOf } from "./store";
 
 const fetches: { url: string; body: unknown }[] = [];
 vi.mock("../core", async (orig) => ({
@@ -70,5 +70,43 @@ describe("quotes and balances", () => {
     expect(blockerOf({ ...s, balances: { nanogpt: 0.05 } })).toBe("balance");
     expect(blockerOf({ ...s, balances: { nanogpt: 0.06 } })).toBeNull();
     expect(blockerOf({ ...s, balances: {} })).toBeNull();
+  });
+});
+
+describe("prompt requirement (A4)", () => {
+  const video = (required?: string[], promptField?: string | null): CatalogModel => ({
+    ...model,
+    modality: "video",
+    tasks: ["t2v", "i2v"],
+    required,
+    promptField,
+  });
+
+  it("needs a prompt unless the task starts from an input and the schema leaves it optional", () => {
+    expect(promptRequired(video(["prompt"]), "i2v")).toBe(true);
+    expect(promptRequired(video([]), "i2v")).toBe(false);
+    expect(promptRequired(video([]), "t2v")).toBe(true);
+    expect(promptRequired(video(undefined), "i2v")).toBe(true);
+    expect(promptRequired(video([], null), "t2v")).toBe(false);
+    expect(promptRequired(video(["prompt"]), "upscale")).toBe(false);
+    expect(promptRequired(video(["text"], "text"), "i2v")).toBe(true);
+  });
+
+  it("blocks Generate on an empty or blank prompt", () => {
+    const s = {
+      ...getState(),
+      scenario: "live" as const,
+      catalog: [model],
+      budgets: [],
+      balances: {},
+      composer: {
+        ...getState().composer,
+        offer: "nanogpt:minimax-h3/image-edit",
+        task: "t2i" as const,
+        count: 1,
+      },
+    };
+    expect(blockerOf({ ...s, composer: { ...s.composer, prompt: " " } })).toBe("needsPrompt");
+    expect(blockerOf({ ...s, composer: { ...s.composer, prompt: "a cat" } })).toBeNull();
   });
 });

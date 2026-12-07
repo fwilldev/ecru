@@ -145,7 +145,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
   useShortcut(
     "generate",
     actions.generate,
-    scenario !== "noProvider" && !catalogFailed && hasProvider,
+    scenario !== "noProvider" && !catalogFailed && hasProvider && blocker !== "needsPrompt",
   );
 
   if (scenario === "noProvider" || (isLive && catalogState === "ready" && !hasProvider)) {
@@ -465,7 +465,8 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
           shortcut="generate"
           className="generate"
           loading={submitting}
-          disabled={submitting}
+          disabled={submitting || blocker === "needsPrompt"}
+          aria-describedby="composer-preflight"
           onClick={actions.generate}
         >
           {t(submitting ? "composer.submitting" : "composer.generate")}
@@ -614,7 +615,11 @@ function PreflightLine({
   if (!blocked && preflight.downscaled?.length)
     text += ` · ${t("composer.downscaled", { count: preflight.downscaled.length, px: preflight.downscaled[0]?.longSide ?? 2048 })}`;
   return (
-    <div className={cx("preflight t-meta", blocked && "is-blocked")} title={text}>
+    <div
+      id="composer-preflight"
+      className={cx("preflight t-meta", blocked && "is-blocked")}
+      title={text}
+    >
       {blocked ? <CircleAlert aria-hidden /> : <Check aria-hidden />}
       <span className="preflight-text">{text}</span>
     </div>

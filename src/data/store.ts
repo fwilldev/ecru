@@ -420,6 +420,16 @@ export function budgetLeft(s: State): number | null {
   return Math.min(...s.budgets.map((b) => b.limitUsd - b.spentUsd));
 }
 
+/**
+ * Whether Generate needs a prompt. Only tasks that start from an input may skip it, and only when the
+ * model's schema leaves the prompt field optional (NanoGPT video models list it as required).
+ */
+export function promptRequired(m: CatalogModel | undefined, task: Task): boolean {
+  if (task === "upscale" || m?.promptField === null) return false;
+  if (!m?.required || !NEEDS_INPUT.includes(task)) return true;
+  return m.required.includes(m.promptField ?? "prompt");
+}
+
 /** What keeps Generate from running, if anything (the router's preflight runs on submit). */
 export function blockerOf(s: State): Blocker | null {
   const c = s.composer;
@@ -430,8 +440,7 @@ export function blockerOf(s: State): Blocker | null {
   if (maskAt >= 0 && m?.media.mask?.required && !c.slots[maskAt]) return "needsMask";
   if (m?.workflow && (m.workflow.missingNodes.length || m.workflow.missingModels.length))
     return "localMissing";
-  const promptless = c.task === "upscale" || m?.promptField === null;
-  if (!c.prompt.trim() && !promptless) return "needsPrompt";
+  if (!c.prompt.trim() && promptRequired(m, c.task)) return "needsPrompt";
   const left = budgetLeft(s);
   const est = s.scenario === "live" ? jobEstimate(s) : null;
   if (left !== null && (left <= 0 || (est !== null && est * c.count > left + 1e-9)))
