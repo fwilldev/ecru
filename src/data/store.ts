@@ -430,7 +430,10 @@ export function promptRequired(m: CatalogModel | undefined, task: Task): boolean
   return m.required.includes(m.promptField ?? "prompt");
 }
 
-/** What keeps Generate from running, if anything (the router's preflight runs on submit). */
+/**
+ * What keeps Generate from running, if anything: the one source for the button, ⌘↵, the palette and
+ * the line under the button. The router's preflight runs on submit and is not part of it.
+ */
 export function blockerOf(s: State): Blocker | null {
   const c = s.composer;
   if (!catalogOf(s).some((m) => offerKey(m) === c.offer)) return "noModel";

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { QuoteSpec } from "../core";
-import type { CatalogModel } from "../catalog/types";
+import type { CatalogModel, Task } from "../catalog/types";
 import { blockerOf, getState, promptRequired, quoteOf } from "./store";
 
 const fetches: { url: string; body: unknown }[] = [];
@@ -108,5 +108,60 @@ describe("prompt requirement (A4)", () => {
     };
     expect(blockerOf({ ...s, composer: { ...s.composer, prompt: " " } })).toBe("needsPrompt");
     expect(blockerOf({ ...s, composer: { ...s.composer, prompt: "a cat" } })).toBeNull();
+  });
+});
+
+describe("every pre-generate check is a blocker", () => {
+  const base = {
+    ...getState(),
+    scenario: "live" as const,
+    catalog: [model],
+    budgets: [],
+    balances: {},
+    composer: {
+      ...getState().composer,
+      offer: "nanogpt:minimax-h3/image-edit",
+      prompt: "a cat",
+      task: "t2i" as Task,
+      slots: [] as (string | null)[],
+      count: 1,
+    },
+  };
+  type S = typeof base;
+  const withModel = (m: Partial<CatalogModel>, c: Partial<S["composer"]> = {}): S => ({
+    ...base,
+    catalog: [{ ...model, ...m }],
+    composer: { ...base.composer, ...c },
+  });
+
+  it("names the reason for each check", () => {
+    expect(blockerOf(base)).toBeNull();
+    expect(blockerOf({ ...base, composer: { ...base.composer, offer: "x:y" } })).toBe("noModel");
+    expect(blockerOf(withModel({}, { task: "edit" }))).toBe("needsInput");
+    expect(
+      blockerOf(
+        withModel(
+          {
+            media: {
+              images: [{ field: "image", max: 1 }],
+              mask: { field: "mask", required: true },
+            },
+          },
+          { task: "edit", slots: ["a1", null] },
+        ),
+      ),
+    ).toBe("needsMask");
+    expect(
+      blockerOf(
+        withModel({
+          workflow: { missingNodes: ["KSamplerX"], missingModels: [] } as never,
+        }),
+      ),
+    ).toBe("localMissing");
+    expect(blockerOf({ ...base, composer: { ...base.composer, prompt: "" } })).toBe("needsPrompt");
+    expect(blockerOf({ ...base, budgets: [{ scope: "global", limitUsd: 1, spentUsd: 1 }] })).toBe(
+      "budget",
+    );
+    expect(blockerOf({ ...base, balances: { nanogpt: 0.01 } })).toBe("balance");
   });
 });

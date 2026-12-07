@@ -145,7 +145,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
   useShortcut(
     "generate",
     actions.generate,
-    scenario !== "noProvider" && !catalogFailed && hasProvider && blocker !== "needsPrompt",
+    scenario !== "noProvider" && !catalogFailed && hasProvider && !blocker,
   );
 
   if (scenario === "noProvider" || (isLive && catalogState === "ready" && !hasProvider)) {
@@ -465,7 +465,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
           shortcut="generate"
           className="generate"
           loading={submitting}
-          disabled={submitting || blocker === "needsPrompt"}
+          disabled={submitting || !!blocker}
           aria-describedby="composer-preflight"
           onClick={actions.generate}
         >

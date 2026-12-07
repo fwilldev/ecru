@@ -25,7 +25,7 @@ import {
 import { Command } from "cmdk";
 import { Kbd, toast } from "../components";
 import { exportDiagnostics } from "../core";
-import { actions, getState, type Scenario } from "../data/store";
+import { actions, blockerOf, getState, useStudio, type Scenario } from "../data/store";
 import { openOnboarding } from "../features/onboarding/state";
 import { studioView } from "../features/studio/view";
 import type { ShortcutId } from "../shortcuts/registry";
@@ -48,6 +48,7 @@ interface Props {
 
 export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
   const { t } = useTranslation();
+  const blocker = useStudio(blockerOf);
 
   const run = (fn: () => void) => () => {
     onOpenChange(false);
@@ -60,20 +61,26 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
     label: string,
     fn: () => void,
     shortcut?: ShortcutId,
+    blocked?: string,
   ) => (
     <Command.Item
       key={value}
       value={value}
       keywords={[label]}
       className="menu-item"
+      disabled={!!blocked}
       onSelect={run(fn)}
     >
       {icon}
       <span className="menu-text">{label}</span>
-      {shortcut && (
-        <span className="menu-aux">
-          <Kbd shortcut={shortcut} />
-        </span>
+      {blocked ? (
+        <span className="menu-aux t-meta">{blocked}</span>
+      ) : (
+        shortcut && (
+          <span className="menu-aux">
+            <Kbd shortcut={shortcut} />
+          </span>
+        )
       )}
     </Command.Item>
   );
@@ -144,6 +151,7 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
             t("shortcuts.actions.generate"),
             inStudio(actions.generate),
             "generate",
+            blocker ? t(`composer.blocker.${blocker}`) : undefined,
           )}
           {item(
             "composer-toggle",
