@@ -56,6 +56,7 @@ balance:
   method: GET # or POST
   value: /data/usd # JSON Pointer to the USD balance (number or decimal string)
   header: x-api-key # optional: another key header than auth.header for this route, no prefix
+  divisor: 10000 # optional: the value is in smaller units (Novita: 1/10000 USD)
 ```
 
 Optional: a free **key check** for onboarding's "Add key" when there is no balance request: a GET that answers 2xx only with a valid key (e.g. a models or key-info route). Never point it at a paid route.
@@ -66,7 +67,7 @@ key_check: { url: https://api.acme.example/v1/models } # host must be in `hosts`
 
 Optional flags: `required: true` lists the package first in onboarding (reserved for Ecru's required providers); `untested: true` marks a package built from public docs without a real key. The app does not show it; keep the list below current.
 
-Packages untested with a real key: `cometapi`, `wavespeed`.
+Packages untested with a real key: `cometapi`, `novita`, `wavespeed`.
 
 #### Sign-up and partner links (`signup`)
 
@@ -212,8 +213,25 @@ Only if neither form fits (e.g. OpenRouter's capability lists and NanoGPT's UI p
 - **Order:** `x-ui.order` descending when present, else key order.
 - **Prompt:** the field `prompt` (or an `x-ui.primary` text field). Models without one get no prompt.
 - **Media slots:** string or array fields with `format: uri`, `contentMediaType`, `x-ui.widget: upload|multi-upload` or a URL-like name. Kind from the MIME type or name (`image`, `video`, `audio`, `mask`); image role from the name (`last`/`end` → last frame, `reference`, `style`, `first`/`start`, else first frame for video and reference for images).
-- **Common controls:** `aspect*` enum → aspect ratio; `resolution`/`size` enum → resolution; numeric `*duration*` → duration (min, max, step, enum options); boolean `generate_audio`/`audio` → audio; `seed`; `negative_prompt`; `camera*` enum → camera.
+- **Common controls:** `aspect*` or `ratio` enum → aspect ratio; `resolution`/`size` enum → resolution; numeric `*duration*` → duration (min, max, step, enum options); boolean `generate_audio`/`audio` → audio; `seed`; `negative_prompt`; `camera*` enum → camera.
 - **LoRA:** an array field named `*lora*` with `{url|path|id, scale|weight|strength}` items becomes `LoraSupport` (next section).
+- **Item templates (`x-ecru`):** for APIs that want wrapped items instead of flat fields. On a media field, `item` is the shape of one entry (`{{url}}`, `{{role}}`), `roles` the image role per position and `roleValues` the provider's word for each role; on the prompt, `item` holds `{{text}}`. `field` sends the values to another input field, and items that share one array field are joined, prompt first. MiniMax H3 on Novita (`providers/novita/catalog.yaml`) takes `content: [{type: text, text}, {type: image_url, image_url: {url}, role: first_frame}]`:
+
+  ```yaml
+  prompt:
+    type: string
+    x-ecru: { field: content, item: { type: text, text: "{{text}}" } }
+  frames:
+    type: array
+    maxItems: 2
+    items: { type: string, format: uri }
+    x-ecru:
+      field: content
+      item: { type: image_url, image_url: { url: "{{url}}" }, role: "{{role}}" }
+      roles: [first, last]
+      roleValues: { first: first_frame, last: last_frame }
+  ```
+
 - **Everything else** goes unchanged to Advanced. `if`/`then`/`else`/`allOf`/`oneOf`/`anyOf` are passed through for validation.
 - **Pricing:** `pricing[].variant` is `field=value;…` (URL-encoded) or a bare value when one field selects the tier; variant fields come from `x-pricing.variantFields` or `x-ui.affects_price`. A price-affecting field outside the table marks the estimate as a lower bound. `x-pricing.references` (`{base, each, included}`) prices reference images per output image: `base` replaces the tier price once a reference is given, `each` is added per reference beyond `included`.
 - **Content level** (per provider and model): 1. override `content`; 2. the provider's own marking: an explicit flag, `spicy`/`uncensored`/`nsfw`/`explicit` as a word in id, name or tags, then its mapped `policy` label; 3. a safety switch in the schema (`enable_safety_checker`, …) means filtered; 4. `content` in `provider.yaml` (the package default, e.g. `permissive` for a provider that does not filter itself, like SpicyAPI), else filtered. Labels never gate anything.
@@ -533,7 +551,7 @@ default_model: gpt-6-luna
 
 Local servers need no key: `providers/ollama/` (`http://localhost:11434/v1`) and `providers/lmstudio/` (`http://localhost:1234/v1`) are bundled. Any other keyless OpenAI-compatible server can be added in **Settings › Prompt AI › Custom endpoint** (name + base URL, stored in `app.db`); a server that needs a key gets a package like the one above in `<app data>/providers/`.
 
-Bundled: `providers/{openrouter,spicyapi,nanogpt,openai,ollama,lmstudio}/llm.yaml`. Real model list samples for the tests are in `fixtures/raw/llm-models.json`.
+Bundled: `providers/{openrouter,spicyapi,nanogpt,novita,openai,ollama,lmstudio}/llm.yaml`. Real model list samples for the tests are in `fixtures/raw/llm-models.json`.
 
 ## Before you open a pull request (built-in packages)
 
