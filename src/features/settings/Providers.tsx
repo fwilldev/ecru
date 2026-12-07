@@ -6,8 +6,10 @@ import {
   Button,
   ContentLabel,
   EmptyState,
+  Field,
   Input,
   Section,
+  Select,
   Skeleton,
   Switch,
   cx,
@@ -27,7 +29,8 @@ import {
 } from "../../core";
 import { loadCatalog, type Catalog } from "../../catalog/load";
 import { formatUsd } from "../../catalog/price";
-import type { CatalogModel } from "../../catalog/types";
+import type { CatalogModel, Modality } from "../../catalog/types";
+import { defaultModelKey } from "../../data/defaults";
 import { SETTING_BLUR_ALL, actions, blurAllOf, live } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
 import { isRecommended, openOnboarding, recommendedFirst } from "../onboarding/state";
@@ -44,6 +47,7 @@ export function ProvidersSection() {
   const { t } = useTranslation();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [busy, setBusy] = useState(inTauri);
+  const [settings, setSettings] = useState<Record<string, string>>({});
 
   /** After a key change (or a rescan) catalogs that need the key must load again. */
   const load = (rescan: boolean) => {
@@ -60,6 +64,7 @@ export function ProvidersSection() {
 
   useEffect(() => {
     if (!inTauri) return;
+    settingsGet().then(setSettings, () => undefined);
     loadCatalog(false)
       .then(setCatalog, fail(t("providers.loadFailed")))
       .finally(() => setBusy(false));
@@ -116,6 +121,13 @@ export function ProvidersSection() {
                 p={p}
                 state={catalog.states.find((s) => s.provider === p.id)}
                 models={catalog.models.filter((m) => m.provider === p.id)}
+                settings={settings}
+                onDefault={(modality, model) => {
+                  setSettings((v) => ({ ...v, [defaultModelKey(p.id, modality)]: model }));
+                  actions
+                    .setDefaultModel(p.id, modality, model)
+                    .catch(fail(t("providers.settingFailed")));
+                }}
                 onChanged={() => load(false)}
               />
             ))}
@@ -145,11 +157,15 @@ function ProviderCard({
   p,
   state,
   models,
+  settings,
+  onDefault,
   onChanged,
 }: {
   p: ProviderInfo;
   state?: CatalogState;
   models: CatalogModel[];
+  settings: Record<string, string>;
+  onDefault: (modality: Modality, model: string) => void;
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
@@ -242,6 +258,8 @@ function ProviderCard({
         )}
       </dl>
 
+      <DefaultModels p={p} models={models} settings={settings} onDefault={onDefault} />
+
       <div className="pv-actions">
         {needsKey && <CreateAccount p={p} />}
         {p.docs && (
@@ -280,6 +298,53 @@ function ProviderCard({
     </article>
   );
 }
+
+const NO_DEFAULT = "__none";
+
+/** Default model per modality the provider offers; the Composer's reset switches to it. */
+function DefaultModels({
+  p,
+  models,
+  settings,
+  onDefault,
+}: {
+  p: ProviderInfo;
+  models: CatalogModel[];
+  settings: Record<string, string>;
+  onDefault: (modality: Modality, model: string) => void;
+}) {
+  const { t } = useTranslation();
+  const modalities = MODALITIES.filter((mod) => models.some((m) => m.modality === mod));
+  if (!modalities.length) return null;
+  return (
+    <div className="pv-defaults">
+      {modalities.map((mod) => (
+        <Field
+          key={mod}
+          label={t(`providers.defaultModel.${mod}`)}
+          hint={t("providers.defaultHint")}
+        >
+          {(id) => (
+            <Select
+              id={id}
+              aria-label={t(`providers.defaultModel.${mod}`)}
+              value={settings[defaultModelKey(p.id, mod)] || NO_DEFAULT}
+              onValueChange={(v) => onDefault(mod, v === NO_DEFAULT ? "" : v)}
+              options={[
+                { value: NO_DEFAULT, label: t("providers.noDefault") },
+                ...models
+                  .filter((m) => m.modality === mod)
+                  .map((m) => ({ value: m.model, label: m.name })),
+              ]}
+            />
+          )}
+        </Field>
+      ))}
+    </div>
+  );
+}
+
+const MODALITIES = ["image", "video"] as const;
 
 /** provider.yaml `balance`, fetched by the core with the key; the Composer warns against it. */
 function Balance({ id }: { id: string }) {

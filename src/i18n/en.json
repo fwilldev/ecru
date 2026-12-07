@@ -1096,6 +1096,9 @@
     "openFailed": "Link could not be opened",
     "keyFailed": "Key could not be changed",
     "settingFailed": "Setting could not be saved",
+    "defaultModel": { "image": "Default image model", "video": "Default video model" },
+    "defaultHint": "Reset Composer switches to it",
+    "noDefault": "None (first model)",
     "userPackage": "your package",
     "status": {
       "ready": "Ready",

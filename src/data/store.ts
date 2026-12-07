@@ -2,7 +2,8 @@ import { useSyncExternalStore } from "react";
 import { buildInput, defaultValues, type Values } from "../catalog/input";
 import { loadCatalog, modelPrice, quotePrice, visibleModels, type Catalog } from "../catalog/load";
 import { estimateCost } from "../catalog/price";
-import type { CatalogModel, ImageRole, Task } from "../catalog/types";
+import type { CatalogModel, ImageRole, Modality, Task } from "../catalog/types";
+import { SETTING_LAST_MODEL, defaultModel, defaultModelKey, restoreLast } from "./defaults";
 import { toast } from "../components";
 import {
   assetImport,
@@ -262,6 +263,12 @@ function withOffer(c: ComposerState, m: CatalogModel): ComposerState {
     slots,
     loras: keepFor(c.loras, loraLibrary, m),
   };
+}
+
+/** A fresh Composer on exactly this offer (restored last model, provider default). */
+function composerOn(m: CatalogModel, task: Task): ComposerState {
+  const modality = m.modality === "video" ? "video" : "image";
+  return withOffer({ ...liveComposer([]), modality, task, modelName: m.name }, m);
 }
 
 function liveComposer(catalog: CatalogModel[]): ComposerState {
@@ -571,9 +578,27 @@ export const actions = {
     trackSampleJobs();
   },
 
+  /** Back to the provider's default model (Settings › Providers), else the first model. */
   resetComposer() {
     if (state.scenario !== "live") return actions.setScenario(state.scenario);
-    set({ composer: liveComposer(catalog()), quote: null, preflight: { state: "idle" } });
+    const providers = [
+      currentModel(state)?.provider ?? "",
+      ...(fullCatalog?.providers.filter(usableMedia).map((p) => p.id) ?? []),
+    ];
+    const d = defaultModel(catalog(), composerSettings, providers, state.composer.modality);
+    set({
+      composer: d && d.tasks[0] ? composerOn(d, d.tasks[0]) : liveComposer(catalog()),
+      quote: null,
+      preflight: { state: "idle" },
+    });
+    remember();
+  },
+
+  /** Settings › Providers: default model of a provider per modality; "" clears it. */
+  async setDefaultModel(provider: string, modality: Modality, model: string) {
+    const key = defaultModelKey(provider, modality);
+    composerSettings = { ...composerSettings, [key]: model };
+    await settingSet(key, model);
   },
 
   /** Live mode: reload catalog and library from the core (Retry buttons, Refresh). */
@@ -619,19 +644,23 @@ export const actions = {
     if (c.modality === modality) return;
     const task = tasksFor(catalog(), modality)[0] ?? (modality === "image" ? "t2i" : "t2v");
     set({ composer: withModel({ ...c, modality, task, slots: [] }, catalog()) });
+    remember();
   },
 
   setTask(task: Task) {
     set({ composer: withModel({ ...state.composer, task }, catalog()) });
+    remember();
   },
 
   setModel(name: string) {
     set({ composer: withModel(state.composer, catalog(), name) });
+    remember();
   },
 
   setOffer(key: string) {
     const m = catalog().find((o) => offerKey(o) === key);
     if (m) set({ composer: withOffer(state.composer, m) });
+    remember();
   },
 
   async importDropped(file: File, index: number) {
@@ -1285,6 +1314,24 @@ function drop(ids: string[]) {
 /** Items per `library_page` call; the timeline renders as pages arrive. */
 export const PAGE_SIZE = 500;
 let fullCatalog: Catalog | null = null;
+/** Settings the Composer reads: last model and provider defaults (`./defaults`). */
+let composerSettings: Record<string, string> = {};
+
+/** The model the Composer had before the restart, while it is still offered. */
+function restored(models: CatalogModel[]): ComposerState | null {
+  const r = restoreLast(models, composerSettings[SETTING_LAST_MODEL]);
+  return r && r.model.modality !== "audio" ? composerOn(r.model, r.task) : null;
+}
+
+/** Saves the Composer's model so it survives restarts (live only). */
+function remember() {
+  const c = state.composer;
+  if (state.scenario !== "live" || !inTauri || !c.offer) return;
+  const value = JSON.stringify({ modality: c.modality, task: c.task, offer: c.offer });
+  if (composerSettings[SETTING_LAST_MODEL] === value) return;
+  composerSettings = { ...composerSettings, [SETTING_LAST_MODEL]: value };
+  void settingSet(SETTING_LAST_MODEL, value).catch(() => undefined);
+}
 let started = false;
 let libraryRun = 0;
 let catalogRun = 0;
@@ -1373,6 +1420,7 @@ export const live = {
       }).catch(() => undefined);
     }
     const settings = (await settingsGet().catch(() => null)) ?? {};
+    composerSettings = settings;
     set({
       hideExplicit: settings["catalog.hideExplicit"] === "true",
       blurAll: blurAllOf(settings),
@@ -1501,7 +1549,9 @@ export const live = {
     const keep = models.some((m) => offerKey(m) === state.composer.offer);
     set((s) => ({
       catalog: models,
-      composer: keep ? s.composer : withModel(liveComposer(models), models, undefined),
+      composer: keep
+        ? s.composer
+        : (restored(models) ?? withModel(liveComposer(models), models, undefined)),
       assets: s.assets.map((a) => {
         const m = models.find((x) => x.provider === a.provider && x.model === a.model);
         return m ? { ...a, modelName: m.name, content: m.content } : a;
