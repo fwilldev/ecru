@@ -23,8 +23,8 @@ export function loraFileName(lora: Lora): string {
 export function loraProblem(lora: Lora, model: CatalogModel): LoraProblem | null {
   const s = model.lora;
   if (!s) return "family";
-  const fam = lora.baseFamily.trim().toLowerCase();
-  if (fam && s.baseFamilies.length && !s.baseFamilies.some((f) => f.toLowerCase() === fam))
+  const fam = normFamily(lora.baseFamily);
+  if (fam && s.baseFamilies.length && !s.baseFamilies.some((f) => normFamily(f) === fam))
     return "family";
   if (s.source.includes("server_file")) {
     if (lora.sourceKind === "providerRef")
@@ -78,9 +78,58 @@ export function pickable(loras: Lora[], model: CatalogModel) {
     );
 }
 
-/** Base families known from the catalog's LoRA models, for the library's family field. */
-export function knownFamilies(models: CatalogModel[]): string[] {
-  return [...new Set(models.flatMap((m) => m.lora?.baseFamilies ?? []))].sort();
+/** Spellings of the same base model seen in packages and on model hubs. */
+const ALIASES: Record<string, string> = {
+  "sdxl-1.0": "sdxl",
+  "sdxl1.0": "sdxl",
+  "sdxl 1.0": "sdxl",
+  "sd-xl": "sdxl",
+  sd15: "sd1.5",
+  "sd-1.5": "sd1.5",
+  "sd 1.5": "sd1.5",
+  "sd_1.5": "sd1.5",
+  "flux-1": "flux.1",
+  flux1: "flux.1",
+  "flux.1-dev": "flux.1",
+  "flux-2": "flux.2",
+  flux2: "flux.2",
+  "wan-2.1": "wan2.1",
+  "wan-2.2": "wan2.2",
+};
+
+/** Lower-case base family with known aliases folded ("SDXL-1.0" → "sdxl"). */
+export const normFamily = (f: string) => {
+  const k = f.trim().toLowerCase();
+  return ALIASES[k] ?? k;
+};
+
+/** Most used base models first; the rest follow alphabetically. */
+const COMMON = [
+  "flux.1",
+  "sdxl",
+  "sd1.5",
+  "pony",
+  "illustrious",
+  "z-image",
+  "qwen-image",
+  "wan2.2",
+];
+const rank = (f: string) => (COMMON.includes(f) ? COMMON.indexOf(f) : COMMON.length);
+
+/**
+ * Base families for the library's family field: LoRA bases of the catalog's models, the families of
+ * local (ComfyUI) templates, and `extra` (trainers, engine architectures, families already in the
+ * library). Deduplicated after `normFamily`, common ones first.
+ */
+export function knownFamilies(models: CatalogModel[], extra: string[] = []): string[] {
+  const all = [
+    ...models.flatMap((m) => m.lora?.baseFamilies ?? []),
+    ...models.flatMap((m) => (m.workflow && m.family ? [m.family] : [])),
+    ...extra,
+  ];
+  return [...new Set(all.map(normFamily).filter(Boolean))].sort(
+    (a, b) => rank(a) - rank(b) || a.localeCompare(b),
+  );
 }
 
 /** A LoRA in the Composer: library id, the name for display, strength. */

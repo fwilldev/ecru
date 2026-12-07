@@ -162,6 +162,30 @@ describe("job input", () => {
     expect(url.loras).toEqual([{ url: "{{lora:a}}", scale: 0.5 }]);
   });
 
+  it("merges families from every source, folds aliases, common ones first", () => {
+    const local = {
+      ...model(),
+      lora: undefined,
+      family: "SD1.5",
+      workflow: {} as CatalogModel["workflow"],
+    };
+    expect(
+      knownFamilies(
+        [model({ baseFamilies: ["z-image", "SDXL-1.0"] }), local],
+        ["wan2.2", "chroma", "sdxl", ""],
+      ),
+    ).toEqual(["sdxl", "sd1.5", "z-image", "wan2.2", "chroma"]);
+  });
+
+  it("matches LoRA families through aliases", () => {
+    expect(
+      loraProblem(lora({ baseFamily: "FLUX-1" }), model({ baseFamilies: ["flux.1"] })),
+    ).toBeNull();
+    expect(loraProblem(lora({ baseFamily: "sdxl" }), model({ baseFamilies: ["flux.1"] }))).toBe(
+      "family",
+    );
+  });
+
   it("lists known families", () => {
     expect(knownFamilies([model(), model({ baseFamilies: ["z-image", "flux.1"] })])).toEqual([
       "flux.1",

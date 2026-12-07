@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Checkbox,
+  Combobox,
   Dialog,
   EmptyState,
   Field,
@@ -19,6 +20,7 @@ import {
   toast,
 } from "../../components";
 import {
+  enginesList,
   loraAddPrivate,
   loraAddRef,
   loraAddUrl,
@@ -204,6 +206,26 @@ export function LorasPage() {
   );
 }
 
+/** Base families from every loaded source: catalogs, trainers, engine architectures, the library. */
+function useFamilies() {
+  const catalog = useStudio(catalogOf);
+  const trainers = useStudio((s) => s.trainers);
+  const loras = useStudio(lorasOf);
+  const [archs, setArchs] = useState<string[]>([]);
+  useEffect(() => {
+    if (!inTauri) return;
+    enginesList().then(
+      (e) => setArchs(e.architectures.map((a) => a.baseFamily)),
+      () => undefined,
+    );
+  }, []);
+  return knownFamilies(catalog, [
+    ...trainers.map((x) => x.spec.base_family),
+    ...archs,
+    ...loras.map((l) => l.baseFamily),
+  ]);
+}
+
 function MetaFields({
   meta,
   onChange,
@@ -212,7 +234,7 @@ function MetaFields({
   onChange: (m: Partial<{ name: string; family: string; triggers: string; scale: number }>) => void;
 }) {
   const { t } = useTranslation();
-  const families = knownFamilies(useStudio(catalogOf));
+  const families = useFamilies();
   return (
     <>
       <Field label={t("loras.name")}>
@@ -227,21 +249,14 @@ function MetaFields({
       </Field>
       <Field label={t("loras.baseFamily")} hint={t("loras.baseFamilyHint")}>
         {(id) => (
-          <>
-            <Input
-              id={id}
-              mono
-              list="lora-families"
-              value={meta.family}
-              placeholder="flux.1"
-              onChange={(e) => onChange({ family: e.target.value })}
-            />
-            <datalist id="lora-families">
-              {families.map((f) => (
-                <option key={f} value={f} />
-              ))}
-            </datalist>
-          </>
+          <Combobox
+            id={id}
+            mono
+            value={meta.family}
+            placeholder="flux.1"
+            options={families}
+            onValueChange={(family) => onChange({ family })}
+          />
         )}
       </Field>
       <Field label={t("loras.triggerWords")} hint={t("loras.triggerHint")}>

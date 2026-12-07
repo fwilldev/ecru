@@ -1320,3 +1320,6 @@
 .panel-head .choice {
   white-space: nowrap;
 }
+.combobox {
+  min-width: 0;
+}
