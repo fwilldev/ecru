@@ -15,7 +15,7 @@ import {
   Copy,
   Download,
   Eraser,
-  EyeOff,
+  Eye,
   Film,
   FolderOpen,
   ImagePlus,
@@ -48,7 +48,7 @@ import {
 import { assetReveal } from "../../core";
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
-import { actions, presetsOf, useProgress, useStudio } from "../../data/store";
+import { actions, presetsOf, useBlurred, useProgress, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 import { parseTags } from "../library/filter";
 
@@ -66,12 +66,10 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
   const { t } = useTranslation();
   const selected = useStudio((s) => s.selected);
   const assets = useStudio((s) => s.assets);
-  const blurSetting = useStudio((s) => s.blurExplicit);
-  const [revealed, setRevealed] = useState<string | null>(null);
   const a = assets.find((x) => x.id === selected);
+  const blurred = useBlurred(a?.id ?? "");
   useShortcut("asset.close", actions.closeInspector);
   if (!a) return null;
-  const blurred = blurSetting && a.content === "explicit" && revealed !== a.id;
   const index = list.findIndex((x) => x.id === a.id);
   const done = a.status === "done";
   const soon = (key: TKey) => () =>
@@ -201,10 +199,9 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
       >
         {blurred && a.status === "done" ? (
           <div className="insp-placeholder insp-blurred">
-            <EyeOff aria-hidden />
-            <span className="t-meta">{t("inspector.blurred")}</span>
-            <Button size="sm" onClick={() => setRevealed(a.id)}>
-              {t("inspector.reveal")}
+            {mediaOf(a).thumb && <img src={mediaOf(a).thumb} alt="" draggable={false} />}
+            <Button size="sm" icon={<Eye />} onClick={() => actions.reveal(a.id)}>
+              {t("blur.reveal")}
             </Button>
           </div>
         ) : a.status === "running" ? (
@@ -504,6 +501,8 @@ function Kv({ rows }: { rows: [string, ReactNode, boolean?][] }) {
 }
 
 function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
+  const blurAll = useStudio((s) => s.blurAll);
+  const revealed = useStudio((s) => s.revealed);
   const { t } = useTranslation();
   const presets = useStudio(presetsOf);
   const [note, setNote] = useState(a.notes ?? "");
@@ -605,7 +604,11 @@ function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
                   disabled={!src}
                   onClick={() => actions.select(r.assetId, true)}
                 >
-                  <span className="ref-im">{src && <img src={mediaOf(src).thumb} alt="" />}</span>
+                  <span
+                    className={cx("ref-im", blurAll && !revealed.has(r.assetId) && "is-blurred")}
+                  >
+                    {src && <img src={mediaOf(src).thumb} alt="" />}
+                  </span>
                   <span className="t-label">{t(`roles.${r.role}`)}</span>
                   <span className="t-mono fg-3">{src ? r.assetId : t("inspector.deleted")}</span>
                 </button>

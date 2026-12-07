@@ -46,8 +46,10 @@ import {
   catalogOf,
   live,
   toolError,
+  useBlurred,
   useStudio,
 } from "../../data/store";
+import { Reveal } from "../library/Reveal";
 import { inTauri } from "../../shell/window-controls";
 import { inspect } from "./inspect";
 import { Advanced, Controls } from "../composer/controls";
@@ -400,6 +402,7 @@ function TrimScrubber({
 }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLVideoElement>(null);
+  const hidden = useBlurred(video?.id ?? "");
   const duration = video?.duration ?? 0;
   const end = f.end || duration;
   const seek = (s: number) => {
@@ -407,7 +410,8 @@ function TrimScrubber({
   };
   if (!video) return <p className="t-meta fg-3">{t("tools.trimPick")}</p>;
   return (
-    <div className="trim">
+    <div className={cx("trim", hidden && "is-blurred")}>
+      {hidden && <Reveal id={video.id} />}
       <video
         ref={ref}
         src={mediaOf(video).video}
@@ -640,14 +644,13 @@ function ProviderTool({
 
 function Result({ asset, running }: { asset: Asset | null; running?: boolean }) {
   const { t } = useTranslation();
-  const blur = useStudio((s) => s.blurExplicit);
   if (!asset && !running) return null;
   return (
     <div className="tool-result">
       <span className="t-label">{t("tools.result")}</span>
       {asset ? (
         <>
-          <Thumb a={asset} blur={blur} large />
+          <Thumb a={asset} large />
           <div className="tool-row">
             <Button size="sm" variant="ghost" icon={<Search />} onClick={() => inspect(asset.id)}>
               {t("tools.inspect")}
@@ -679,11 +682,13 @@ function Result({ asset, running }: { asset: Asset | null; running?: boolean }) 
   );
 }
 
-function Thumb({ a, blur, large }: { a: Asset; blur: boolean; large?: boolean }) {
+/** `inButton`: inside a picker cell, which is a button itself; blurred without an eye button. */
+function Thumb({ a, large, inButton }: { a: Asset; large?: boolean; inButton?: boolean }) {
   const m = mediaOf(a);
-  const hidden = blur && a.content === "explicit";
+  const hidden = useBlurred(a.id);
   return (
     <div className={cx("tool-thumb", large && "is-large", hidden && "is-blurred")}>
+      {hidden && !inButton && <Reveal id={a.id} />}
       {large && a.kind === "video" && m.video ? (
         <video src={m.video} poster={m.thumb || undefined} controls loop muted />
       ) : m.thumb ? (
@@ -708,7 +713,6 @@ function AssetPick({
 }) {
   const { t } = useTranslation();
   const assets = useStudio((s) => s.assets);
-  const blur = useStudio((s) => s.blurExplicit);
   const [open, setOpen] = useState(false);
   const a = assets.find((x) => x.id === id);
   const drop = (e: DragEvent) => {
@@ -724,7 +728,7 @@ function AssetPick({
     >
       {a ? (
         <>
-          <Thumb a={a} blur={blur} />
+          <Thumb a={a} />
           <span className="asset-pick-name">
             <span>{a.modelName}</span>
             <span className="t-mono fg-3">{a.id}</span>
@@ -766,7 +770,6 @@ function AssetList({
 }) {
   const { t } = useTranslation();
   const assets = useStudio((s) => s.assets);
-  const blur = useStudio((s) => s.blurExplicit);
   const [open, setOpen] = useState(false);
   const move = (i: number, d: -1 | 1) => {
     const next = [...ids];
@@ -785,7 +788,7 @@ function AssetList({
         return (
           <div key={`${id}-${i}`} className="asset-pick">
             <span className="t-mono fg-3">{i + 1}</span>
-            {a && <Thumb a={a} blur={blur} />}
+            {a && <Thumb a={a} />}
             <span className="asset-pick-name">
               <span>{a?.modelName ?? id}</span>
               <span className="t-mono fg-3">
@@ -835,7 +838,6 @@ function AssetPicker({
 }) {
   const { t } = useTranslation();
   const assets = useStudio((s) => s.assets);
-  const blur = useStudio((s) => s.blurExplicit);
   const [q, setQ] = useState("");
   const list = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -869,7 +871,7 @@ function AssetPicker({
           <div className="picker-grid">
             {list.map((a) => (
               <button key={a.id} type="button" className="picker-cell" onClick={() => onPick(a.id)}>
-                <Thumb a={a} blur={blur} />
+                <Thumb a={a} inButton />
                 <span className="t-mono fg-3">{a.modelName}</span>
               </button>
             ))}

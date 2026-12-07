@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import {
   Check,
   CheckCheck,
-  EyeOff,
   FileArchive,
   FolderPlus,
   Images,
@@ -44,10 +43,10 @@ import {
 } from "../../components";
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
-import { actions, useStudio } from "../../data/store";
+import { SETTING_BLUR_ALL, actions, useStudio } from "../../data/store";
 import { assetsSearch, settingSet } from "../../core";
 import { inTauri } from "../../shell/window-controls";
-import { SETTING_BLUR_EXPLICIT } from "../settings/Providers";
+import { Reveal } from "./Reveal";
 import { navigate } from "../../shell/routes";
 import { useShortcut } from "../../shortcuts/registry";
 import { Inspector } from "../inspector/Inspector";
@@ -89,7 +88,8 @@ export function LibraryPage() {
   const similar = useStudio((s) => s.similar);
   const projects = useStudio((s) => s.projects);
   const live = useStudio((s) => s.scenario) === "live";
-  const blur = useStudio((s) => s.blurExplicit);
+  const blur = useStudio((s) => s.blurAll);
+  const revealed = useStudio((s) => s.revealed);
   const [f, setF] = useState<LibraryFilter>(EMPTY_FILTER);
   const patch = (p: Partial<LibraryFilter>) => setF((x) => ({ ...x, ...p }));
   const [sort, setSort] = useState<Sort>("newest");
@@ -98,7 +98,6 @@ export function LibraryPage() {
   );
   const [found, setFound] = useState<{ q: string; ids: Set<string> } | null>(null);
   const hits = found && found.q === f.query.trim() ? found.ids : null;
-  const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [picked, setPicked] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [menuTarget, setMenuTarget] = useState<Asset | null>(null);
@@ -110,8 +109,8 @@ export function LibraryPage() {
   const [reviewing, setReviewing] = useState<string[] | null>(null);
 
   const setBlur = (on: boolean) => {
-    void actions.setContentSetting("blurExplicit", on);
-    if (inTauri) void settingSet(SETTING_BLUR_EXPLICIT, String(on)).catch(() => undefined);
+    void actions.setContentSetting("blurAll", on);
+    if (inTauri) void settingSet(SETTING_BLUR_ALL, String(on)).catch(() => undefined);
   };
   const changeView = (v: View) => {
     setView(v);
@@ -194,10 +193,6 @@ export function LibraryPage() {
       return;
     }
     setAnchor(a.id);
-    if (blur && a.content === "explicit" && !revealed.has(a.id)) {
-      setRevealed(new Set(revealed).add(a.id));
-      return;
-    }
     actions.select(a.id, true);
   };
 
@@ -478,7 +473,7 @@ export function LibraryPage() {
           >
             {t("review.start")}
           </Button>
-          <Switch checked={blur} onCheckedChange={setBlur} label={t("library.blurExplicit")} />
+          <Switch checked={blur} onCheckedChange={setBlur} label={t("library.blurAll")} />
         </div>
 
         {list.length === 0 ? (
@@ -503,7 +498,7 @@ export function LibraryPage() {
                     a={a}
                     picked={pickedSet.has(a.id)}
                     current={selected === a.id}
-                    hidden={blur && a.content === "explicit" && !revealed.has(a.id)}
+                    hidden={blur && a.status === "done" && !revealed.has(a.id)}
                     onClick={(e) => click(e, a)}
                     onMenu={() => setMenuTarget(a)}
                     onCheck={() => {
@@ -702,12 +697,7 @@ function Tile({
             </span>
           </div>
         )}
-        {hidden && (
-          <span className="tile-reveal t-label">
-            <EyeOff aria-hidden />
-            {t("library.reveal")}
-          </span>
-        )}
+        {hidden && <Reveal id={a.id} />}
         {a.kind === "video" && a.status === "done" && (
           <span className="card-badge t-mono">
             {t("timeline.seconds", { n: a.duration?.toFixed(1) })}

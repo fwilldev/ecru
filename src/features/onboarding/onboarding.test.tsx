@@ -140,6 +140,8 @@ describe("neutrality: affiliate status never changes order or recommendations", 
 
 vi.mock("../../shell/window-controls", () => ({ inTauri: true }));
 vi.mock("../../data/store", () => ({
+  SETTING_BLUR_ALL: "library.blurAll",
+  blurAllOf: () => false,
   actions: { composer: vi.fn(), setContentSetting: vi.fn(async () => undefined) },
   live: { loadCatalog: vi.fn(async () => undefined) },
 }));

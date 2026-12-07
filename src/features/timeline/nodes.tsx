@@ -16,7 +16,8 @@ import type { ImageRole } from "../../catalog/types";
 import { formatUsd } from "../../catalog/price";
 import { Tooltip, cx } from "../../components";
 import { ASSET_MIME, mediaOf, type Asset } from "../../data/assets";
-import { useProgress, useStudio } from "../../data/store";
+import { useBlurred, useProgress } from "../../data/store";
+import { Reveal } from "../library/Reveal";
 import { THUMB_H } from "./layout";
 
 export type AssetNode = Node<{ asset: Asset }, "asset">;
@@ -40,7 +41,7 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
   const [hover, setHover] = useState(false);
   const a = data.asset;
   const media = mediaOf(a);
-  const blurred = useStudio((s) => s.blurExplicit) && a.content === "explicit";
+  const blurred = useBlurred(a.id) && a.status === "done";
   const handles = (
     <>
       <Handle type="target" position={Position.Left} style={handleStyle} isConnectable={false} />
@@ -84,6 +85,7 @@ export const AssetCard = memo(function AssetCard({ data, selected }: NodeProps<A
         {full && hover && media.video && (
           <video src={media.video} autoPlay muted loop playsInline />
         )}
+        {blurred && full && <Reveal id={a.id} />}
         {full && a.kind === "video" && (
           <span className="card-badge t-mono">
             {t("timeline.seconds", { n: a.duration?.toFixed(1) })}

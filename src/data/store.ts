@@ -165,7 +165,10 @@ interface State {
   library: LoadState;
   libraryError: string | null;
   hideExplicit: boolean;
-  blurExplicit: boolean;
+  /** "Blur all results": every result thumbnail and preview, whatever its content label. */
+  blurAll: boolean;
+  /** Results revealed with their eye button; session only. */
+  revealed: ReadonlySet<string>;
   /** Current project (router collection); null = all assets. */
   project: string | null;
   projects: ProjectInfo[];
@@ -324,7 +327,8 @@ let state: State = {
   library: initialScenario === "live" ? "idle" : "ready",
   libraryError: null,
   hideExplicit: false,
-  blurExplicit: false,
+  blurAll: false,
+  revealed: new Set(),
   project: null,
   projects: [],
   budgets: [],
@@ -354,6 +358,15 @@ export interface ToolRequest {
 }
 
 export const getState = () => state;
+
+/** app.db; replaces `library.blurExplicit` (explicit results only), whose value still counts until the first change. */
+export const SETTING_BLUR_ALL = "library.blurAll";
+const SETTING_BLUR_LEGACY = "library.blurExplicit";
+export const blurAllOf = (settings: Record<string, string>) =>
+  (settings[SETTING_BLUR_ALL] ?? settings[SETTING_BLUR_LEGACY]) === "true";
+
+/** Whether a result's thumbnail and preview are blurred right now. */
+export const useBlurred = (id: string) => useStudio((s) => s.blurAll && !s.revealed.has(id));
 
 function set(patch: Partial<State> | ((s: State) => Partial<State>)) {
   state = { ...state, ...(typeof patch === "function" ? patch(state) : patch) };
@@ -1212,8 +1225,12 @@ export const actions = {
     }
   },
 
-  async setContentSetting(key: "hideExplicit" | "blurExplicit", on: boolean) {
-    set(key === "hideExplicit" ? { hideExplicit: on } : { blurExplicit: on });
+  reveal(id: string) {
+    set((s) => ({ revealed: new Set(s.revealed).add(id) }));
+  },
+
+  async setContentSetting(key: "hideExplicit" | "blurAll", on: boolean) {
+    set(key === "hideExplicit" ? { hideExplicit: on } : { blurAll: on, revealed: new Set() });
     if (key === "hideExplicit" && state.scenario === "live") live.applyCatalog();
   },
 
@@ -1355,7 +1372,7 @@ export const live = {
     const settings = (await settingsGet().catch(() => null)) ?? {};
     set({
       hideExplicit: settings["catalog.hideExplicit"] === "true",
-      blurExplicit: settings["library.blurExplicit"] === "true",
+      blurAll: blurAllOf(settings),
       project: settings["project.current"] || null,
     });
     void projectsList()

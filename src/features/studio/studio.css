@@ -582,10 +582,6 @@ span.chip {
   bottom: var(--sp-4);
   padding: var(--sp-1) var(--sp-2);
 }
-.card.is-blurred .card-th img,
-.card.is-blurred .card-th video {
-  filter: blur(14px) saturate(0.6);
-}
 .card-th-running.is-indeterminate .card-progress {
   width: 30%;
   animation: tl-indeterminate 1.6s var(--ease-out) infinite;
@@ -1302,22 +1298,7 @@ span.chip {
   object-fit: contain;
 }
 .tile.is-blurred img {
-  filter: blur(18px);
   transform: scale(1.15);
-}
-.tile-reveal {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  color: var(--fg);
-}
-.tile-reveal svg {
-  width: var(--icon);
-  height: var(--icon);
 }
 .tile-placeholder {
   position: absolute;
@@ -1655,6 +1636,7 @@ span.chip {
   grid-template-columns: 1fr 1fr;
 }
 .review-media {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
@@ -1667,10 +1649,6 @@ span.chip {
   min-height: 0;
   width: 100%;
   object-fit: contain;
-}
-.review-media.is-blurred img,
-.review-media.is-blurred video {
-  filter: blur(24px);
 }
 .review-media figcaption {
   text-align: center;
@@ -1752,6 +1730,7 @@ span.chip {
   padding: 0 var(--sp-6) var(--sp-6);
 }
 .tool-thumb {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
@@ -1781,10 +1760,6 @@ span.chip {
   width: 100%;
   height: 160px;
   border-style: dashed;
-}
-.tool-thumb.is-blurred img,
-.tool-thumb.is-blurred video {
-  filter: blur(16px);
 }
 .asset-pick {
   display: flex;
@@ -1847,6 +1822,7 @@ span.chip {
   font-size: 10px;
 }
 .trim {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
@@ -1909,4 +1885,52 @@ span.chip {
 .chain-error {
   flex-basis: 100%;
   color: var(--err);
+}
+
+/* "Blur all results" (Settings › Content): a CSS filter on the already decoded thumbnail. */
+.is-blurred img,
+.is-blurred video {
+  filter: blur(16px) saturate(0.6);
+}
+.reveal-eye {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-1);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+  background: var(--bg-0-a70);
+  color: var(--fg);
+  cursor: pointer;
+}
+.reveal-eye:hover {
+  background: var(--bg-2);
+}
+.reveal-eye:focus-visible {
+  outline: 1px solid var(--fg);
+  outline-offset: 2px;
+}
+.reveal-eye svg {
+  width: 14px;
+  height: 14px;
+}
+.insp-blurred {
+  position: relative;
+  overflow: hidden;
+}
+.insp-blurred img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: blur(32px) saturate(0.6);
+}
+.insp-blurred .btn {
+  position: relative;
 }

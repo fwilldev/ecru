@@ -28,15 +28,14 @@ import {
 import { loadCatalog, type Catalog } from "../../catalog/load";
 import { formatUsd } from "../../catalog/price";
 import type { CatalogModel } from "../../catalog/types";
-import { actions, live } from "../../data/store";
+import { SETTING_BLUR_ALL, actions, blurAllOf, live } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
 import { openOnboarding } from "../onboarding/state";
 import { isLocal, localStatus, type LocalStatus } from "./local-status";
 import { CreateAccount, PartnerLinksSection } from "./PartnerLinks";
 
-/** Comfort settings, both off by default. Labels stay visible; nothing is gated. */
+/** Comfort settings, both off by default (blur: `SETTING_BLUR_ALL`). Nothing is gated. */
 export const SETTING_HIDE_EXPLICIT = "catalog.hideExplicit";
-export const SETTING_BLUR_EXPLICIT = "library.blurExplicit";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err) });
@@ -399,28 +398,28 @@ export function ContentSettings() {
   }, []);
   const toggle = (key: string, on: boolean) => {
     setValues((v) => ({ ...v, [key]: String(on) }));
-    void actions.setContentSetting(
-      key === SETTING_HIDE_EXPLICIT ? "hideExplicit" : "blurExplicit",
-      on,
-    );
+    void actions.setContentSetting(key === SETTING_HIDE_EXPLICIT ? "hideExplicit" : "blurAll", on);
     settingSet(key, String(on)).catch(fail(t("providers.settingFailed")));
   };
   return (
     <Section label={t("settings.content")}>
-      {([SETTING_HIDE_EXPLICIT, SETTING_BLUR_EXPLICIT] as const).map((key) => (
-        <div key={key} className="settings-row">
-          <div>
-            <p className="t-strong">{t(`settings.contentToggle.${key}.title`)}</p>
-            <p className="fg-2">{t(`settings.contentToggle.${key}.body`)}</p>
+      {([SETTING_HIDE_EXPLICIT, SETTING_BLUR_ALL] as const).map((key) => {
+        const on = key === SETTING_BLUR_ALL ? blurAllOf(values) : values[key] === "true";
+        return (
+          <div key={key} className="settings-row">
+            <div>
+              <p className="t-strong">{t(`settings.contentToggle.${key}.title`)}</p>
+              <p className="fg-2">{t(`settings.contentToggle.${key}.body`)}</p>
+            </div>
+            <Switch
+              checked={on}
+              disabled={!inTauri}
+              onCheckedChange={(v) => toggle(key, v)}
+              label={t(on ? "common.on" : "common.off")}
+            />
           </div>
-          <Switch
-            checked={values[key] === "true"}
-            disabled={!inTauri}
-            onCheckedChange={(on) => toggle(key, on)}
-            label={t(values[key] === "true" ? "common.on" : "common.off")}
-          />
-        </div>
-      ))}
+        );
+      })}
       <p className="fg-3">{t("settings.contentNote")}</p>
     </Section>
   );

@@ -163,10 +163,9 @@
       "cost": "Most expensive",
       "rating": "Best rated"
     },
-    "blurExplicit": "Blur explicit results",
+    "blurAll": "Blur all results",
     "noMatchTitle": "Nothing found",
     "noMatchBody": "Try another search or clear the filters.",
-    "reveal": "Explicit · click to reveal",
     "select": "Select {{id}}",
     "bulk": "Selection actions",
     "selected_one": "{{count}} selected",
@@ -177,7 +176,6 @@
     "clear": "Clear",
     "size": "{{mb}} MB",
     "loading": "Loading…",
-    "revealAll": "Explicit results are blurred (Settings › Content)",
     "add": "Add",
     "apply": "Apply",
     "anyRating": "Any rating",
@@ -454,9 +452,9 @@
         }
       },
       "library": {
-        "blurExplicit": {
-          "title": "Blur explicit results",
-          "body": "Blur explicit results in the Timeline, the Library and the Inspector until you choose to show them."
+        "blurAll": {
+          "title": "Blur all results",
+          "body": "Blur every image and video result in the Timeline, the Library, Review, the Inspector and Tools, whatever its content label. The eye button on a result shows it until you restart Ecru."
         }
       }
     },
@@ -1085,8 +1083,6 @@
     "started": "Started",
     "finished": "Finished",
     "lineage": "Lineage",
-    "blurred": "Explicit result · hidden by your Settings",
-    "reveal": "Show",
     "costEstimated": "{{cost}} (estimate)",
     "addTag": "Add tag",
     "removeTag": "Remove tag {{tag}}"
@@ -1654,5 +1650,8 @@
     },
     "setUpProvider": "Set up a provider",
     "openSettings": "Open Settings"
+  },
+  "blur": {
+    "reveal": "Show this result"
   }
 }

@@ -95,6 +95,8 @@ const ollama: ProviderInfo = {
 vi.mock("../../shell/window-controls", () => ({ inTauri: true }));
 // The real store starts the live data layer on import when inTauri is true.
 vi.mock("../../data/store", () => ({
+  SETTING_BLUR_ALL: "library.blurAll",
+  blurAllOf: () => false,
   actions: { setContentSetting: vi.fn(async () => undefined) },
   live: { loadCatalog: vi.fn(async () => undefined) },
 }));

@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Check, ChevronLeft, ChevronRight, Columns2, Star, X } from "lucide-react";
 import { Button, IconButton, Kbd, cx } from "../../components";
 import { mediaOf, type Asset } from "../../data/assets";
-import { actions, useStudio } from "../../data/store";
+import { actions, useBlurred, useStudio } from "../../data/store";
+import { Reveal } from "./Reveal";
 
 /**
  * Review mode: a fast keyboard pass over a selection or collection. 1–5 rate, K keeps (approved), X
@@ -14,7 +15,6 @@ import { actions, useStudio } from "../../data/store";
 export function Review({ ids, onClose }: { ids: string[]; onClose: () => void }) {
   const { t } = useTranslation();
   const assets = useStudio((s) => s.assets);
-  const blur = useStudio((s) => s.blurExplicit);
   const [i, setI] = useState(0);
   const [compare, setCompare] = useState(false);
   const list = ids.flatMap((id) => assets.find((a) => a.id === id) ?? []);
@@ -73,8 +73,8 @@ export function Review({ ids, onClose }: { ids: string[]; onClose: () => void })
         <IconButton label={t("common.close")} icon={<X />} onClick={onClose} />
       </div>
       <div className={cx("review-stage", b && b.id !== a.id && "is-compare")}>
-        <ReviewMedia a={a} blur={blur} />
-        {b && b.id !== a.id && <ReviewMedia a={b} blur={blur} />}
+        <ReviewMedia a={a} />
+        {b && b.id !== a.id && <ReviewMedia a={b} />}
       </div>
       <div className="review-foot">
         <IconButton
@@ -135,12 +135,13 @@ export function Review({ ids, onClose }: { ids: string[]; onClose: () => void })
   );
 }
 
-function ReviewMedia({ a, blur }: { a: Asset; blur: boolean }) {
+function ReviewMedia({ a }: { a: Asset }) {
   const { t } = useTranslation();
   const m = mediaOf(a);
-  const hidden = blur && a.content === "explicit";
+  const hidden = useBlurred(a.id);
   return (
     <figure className={cx("review-media", hidden && "is-blurred")}>
+      {hidden && <Reveal id={a.id} />}
       {a.kind === "video" && m.video ? (
         <video src={m.video} poster={m.thumb || undefined} controls loop autoPlay muted />
       ) : (
