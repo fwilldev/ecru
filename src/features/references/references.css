@@ -90,10 +90,14 @@ button.prompt-llm:hover {
   border-color: var(--line-strong);
   color: var(--fg);
 }
+/* Wider than the default popover: the 360px body overflowed it onto the composer, unbacked. */
+.popover.ai-switcher {
+  width: auto;
+}
 .ai-switcher-body {
   display: grid;
   gap: var(--sp-3);
-  width: 360px;
+  width: min(360px, calc(100vw - 48px));
 }
 .ai-switcher-row {
   display: grid;

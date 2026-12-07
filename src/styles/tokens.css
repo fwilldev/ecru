@@ -27,6 +27,8 @@
   --fg-a88: rgb(252 241 208 / 0.88);
   /* Navy scrim behind dialogs. */
   --scrim: rgb(1 7 54 / 0.72);
+  /* Lifts menus and popovers off the panels they cover. */
+  --shadow-pop: 0 8px 24px rgb(1 7 54 / 0.6);
   /* Navy steps: inspector overlay, controls on media, played part of the scrub bar. */
   --bg-0-a97: rgb(1 7 54 / 0.97);
   --bg-0-a70: rgb(1 7 54 / 0.7);
