@@ -246,8 +246,19 @@ mod tests {
             "https://console.runpod.io/signup?skip_onboarding=1"
         );
         assert!(!off.affiliate);
+        let comet = reg.get("cometapi").unwrap();
+        let on = comet.info(&[], true).signup.unwrap();
+        assert_eq!(on.url, "https://www.cometapi.com/?ref=wss");
+        assert!(on.affiliate);
+        let off = comet.info(&[], false).signup.unwrap();
+        assert_eq!(off.url, "https://www.cometapi.com/");
+        assert!(!off.affiliate);
         // Every other bundled package has no id yet: plain, unlabelled links.
-        for p in reg.packages.iter().filter(|p| p.id != "runpod") {
+        for p in reg
+            .packages
+            .iter()
+            .filter(|p| p.id != "runpod" && p.id != "cometapi")
+        {
             if let Some(s) = p.info(&[], true).signup {
                 assert!(!s.affiliate, "{}", p.id);
                 assert!(!s.url.contains("affiliate_id"), "{}", p.id);

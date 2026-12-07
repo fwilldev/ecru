@@ -16,8 +16,9 @@ auth:
 hosts: [api.cometapi.com]
 # No balance or key-check route works with the API key alone (the stats route needs a separate
 # personal access token), so onboarding cannot check the key for free.
+# Partner link (Fabian 2026-12-07, Tolt `?ref=`): the id comes from config/affiliates.yaml.
 signup:
-  url: https://www.cometapi.com/console/sign-up
-  affiliate: false
+  url: https://www.cometapi.com/?ref={{affiliate_id}}
+  affiliate: true
 router_spec: builtin
 untested: true

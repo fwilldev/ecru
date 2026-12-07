@@ -102,6 +102,7 @@ Then, for each program:
    - Config: `cometapi: { affiliate_id: "<code>" }`.
    - `signup.url`: `https://www.cometapi.com/?ref={{affiliate_id}}` if the portal link uses `?ref=`. Otherwise mirror the portal link exactly.
    - Set `affiliate: true` in `providers/cometapi/provider.yaml` (package added in Phase 10, untested with a real key).
+   - Done (Fabian, 2026-12-07): id `wss`, portal link `https://www.cometapi.com/?ref=wss`, so `signup.url` is `https://www.cometapi.com/?ref={{affiliate_id}}`.
 2. **RunPod**
    - Nothing to apply for: the id `oivzn8ov` is already set.
    - Done (Fabian, 2026-12-06): `signup.url` is `https://console.runpod.io/signup?ref={{affiliate_id}}&skip_onboarding=1`, the link RunPod documents for app integrations.
