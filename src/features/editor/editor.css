@@ -1,0 +1,236 @@
+/* Image editor overlay (feedback G). Below popovers so its Select and tooltips stay on top. */
+.editor {
+  position: fixed;
+  inset: var(--topbar-h) 0 0 0;
+  z-index: calc(var(--z-popover) - 1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: var(--panel-head-h) minmax(0, 1fr);
+  background: var(--bg-0-a97);
+  outline: none;
+  animation: ecru-fade-in var(--dur-base) var(--ease-out);
+}
+.editor .ed-panel {
+  --slide: var(--slide-panel);
+  animation: ecru-slide-in var(--dur-slow) var(--ease-emphasized);
+}
+
+.ed-head {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: 0 var(--sp-2) 0 var(--sp-4);
+  background: var(--bg-0);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ed-size {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ed-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--sp-1);
+  background: var(--line);
+}
+.ed-grow {
+  flex: 1;
+}
+
+.ed-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: var(--sp-6);
+}
+.ed-canvas {
+  position: relative;
+  animation: ecru-scale-in var(--dur-slow) var(--ease-emphasized);
+}
+.ed-canvas canvas {
+  display: block;
+  box-shadow: var(--shadow-pop);
+}
+.ed-canvas.is-loading canvas {
+  position: absolute;
+  opacity: 0;
+}
+.ed-canvas:not(.is-loading) canvas {
+  animation: ecru-fade-in var(--dur-slow) var(--ease-out);
+}
+
+.ed-badge {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  padding: 2px var(--sp-2);
+  background: var(--glass-0);
+  border: 1px solid var(--line-strong);
+  color: var(--fg);
+  animation: ecru-fade-in var(--dur-fast) var(--ease-out);
+}
+
+.ed-split {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid var(--fg);
+}
+.ed-split-grip {
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  width: 15px;
+  height: 40px;
+  translate: 0 -50%;
+  background: var(--fg);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.ed-split-label {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  padding: 2px var(--sp-2);
+  background: var(--glass-0);
+  color: var(--fg);
+}
+
+.ed-crop {
+  position: absolute;
+  border: 1px solid var(--fg);
+  box-shadow: 0 0 0 100vmax var(--bg-0-a70);
+  cursor: move;
+  touch-action: none;
+  background-image:
+    linear-gradient(var(--fg-a32), var(--fg-a32)), linear-gradient(var(--fg-a32), var(--fg-a32)),
+    linear-gradient(var(--fg-a32), var(--fg-a32)), linear-gradient(var(--fg-a32), var(--fg-a32));
+  background-size:
+    1px 100%,
+    1px 100%,
+    100% 1px,
+    100% 1px;
+  background-position:
+    33.33% 0,
+    66.67% 0,
+    0 33.33%,
+    0 66.67%;
+  background-repeat: no-repeat;
+}
+.ed-crop-h {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--fg);
+}
+.ed-crop-nw {
+  top: -7px;
+  left: -7px;
+  cursor: nwse-resize;
+}
+.ed-crop-ne {
+  top: -7px;
+  right: -7px;
+  cursor: nesw-resize;
+}
+.ed-crop-sw {
+  bottom: -7px;
+  left: -7px;
+  cursor: nesw-resize;
+}
+.ed-crop-se {
+  right: -7px;
+  bottom: -7px;
+  cursor: nwse-resize;
+}
+
+.ed-panel {
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg-0);
+  border-left: 1px solid var(--line);
+}
+.ed-notice {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--warn);
+  border-bottom: 1px solid var(--line);
+}
+.ed-slider {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-1) 0;
+}
+.ed-field {
+  display: grid;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-3);
+}
+.ed-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.ed-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-2);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.ed-link:hover:not(:disabled) {
+  color: var(--fg);
+}
+.ed-link:disabled {
+  color: var(--fg-disabled);
+  cursor: default;
+}
+
+.ed-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.ed-preset {
+  display: grid;
+  gap: var(--sp-1);
+  justify-items: center;
+  padding: var(--sp-1);
+  border: 1px solid var(--line);
+  background: var(--bg-1);
+  color: var(--fg-2);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.ed-preset img {
+  display: block;
+  width: 100%;
+  height: 56px;
+  object-fit: cover;
+  animation: ecru-fade-in var(--dur-slow) var(--ease-out);
+}
+.ed-preset:hover:not(:disabled) {
+  color: var(--fg);
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+}
+.ed-preset:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.ed-preset.is-on {
+  color: var(--fg);
+  border-color: var(--fg);
+}
