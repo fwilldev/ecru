@@ -52,7 +52,7 @@ describe("workflow import", () => {
     const manifest = manifestOf({ name: " My img2img ", family: "sd1.5", ...s });
     expect(manifest).toMatchObject({
       name: "My img2img",
-      tasks: ["i2i"],
+      tasks: ["edit"],
       family: "sd1.5",
       media: { image: { to: "10.inputs.image", role: "reference" } },
       lora: { model: ["4", 0], clip: ["4", 1], max: 4 },

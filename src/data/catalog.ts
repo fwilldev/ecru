@@ -51,7 +51,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
       name: "Seedream 4",
       family: "Seedream",
       modality: "image",
-      tasks: ["t2i", "i2i", "edit"],
+      tasks: ["t2i", "edit"],
       controls: [
         aspect(["1:1", "3:4", "4:3", "16:9", "9:16"]),
         { kind: "resolution", field: "size", options: ["1K", "2K", "4K"], default: "2K" },
@@ -93,7 +93,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
       name: "Flux Kontext Pro",
       family: "Flux",
       modality: "image",
-      tasks: ["edit", "i2i"],
+      tasks: ["edit"],
       controls: [aspect(["1:1", "16:9", "9:16", "3:4"]), seed],
       extra: { guidance_scale: { type: "number", minimum: 1, maximum: 10, default: 3.5 } },
       media: { images: [{ field: "image_url", max: 1, roles: ["reference"] }] },
@@ -108,7 +108,7 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
       name: "Z-Image Turbo",
       family: "Z-Image",
       modality: "image",
-      tasks: ["t2i", "i2i"],
+      tasks: ["t2i", "edit"],
       controls: [aspect(["1:1", "3:4", "16:9", "9:16"], "3:4"), seed, negative],
       extra: {
         num_inference_steps: { type: "integer", minimum: 4, maximum: 12, default: 8 },

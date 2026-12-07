@@ -230,8 +230,11 @@ export const catalogOf = (s: Pick<State, "scenario" | "catalog">): CatalogModel[
       ? NO_CATALOG
       : SAMPLE_CATALOG;
 
+/** Offers for a task; prompt-less tools (background removers, colorizers, …) after the real editors. */
 export const offersFor = (catalog: CatalogModel[], modality: string, task: Task) =>
-  catalog.filter((m) => m.modality === modality && m.tasks.includes(task));
+  catalog
+    .filter((m) => m.modality === modality && m.tasks.includes(task))
+    .sort((a, b) => Number(a.promptField === null) - Number(b.promptField === null));
 
 export const tasksFor = (catalog: CatalogModel[], modality: string) => [
   ...new Set(catalog.filter((m) => m.modality === modality).flatMap((m) => m.tasks)),
@@ -382,7 +385,7 @@ export function useStudio<T>(selector: (s: State) => T): T {
   return useSyncExternalStore(subscribe, () => selector(state));
 }
 
-const NEEDS_INPUT: Task[] = ["i2i", "edit", "i2v", "v2v", "upscale", "lipsync", "bg_remove"];
+const NEEDS_INPUT: Task[] = ["edit", "i2v", "v2v", "upscale", "lipsync", "bg_remove"];
 export type Blocker =
   "noModel" | "needsInput" | "needsMask" | "needsPrompt" | "budget" | "balance" | "localMissing";
 

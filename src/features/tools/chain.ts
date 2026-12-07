@@ -38,7 +38,7 @@ const PLACEHOLDER = "@chain-source";
 
 /** The model's task for this step: image-to-video / edit when it gets an input, else text-to-x. */
 export function stepTask(m: CatalogModel, withInput: boolean): Task | undefined {
-  const want: Task[] = withInput ? ["i2v", "edit", "i2i", "r2v"] : ["t2i", "t2v"];
+  const want: Task[] = withInput ? ["i2v", "edit", "r2v"] : ["t2i", "t2v"];
   return want.find((t) => m.tasks.includes(t));
 }
 

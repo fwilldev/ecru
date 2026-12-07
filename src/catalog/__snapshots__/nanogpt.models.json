@@ -2752,7 +2752,7 @@
     "family": "bria",
     "modality": "image",
     "tasks": [
-      "i2i"
+      "edit"
     ],
     "controls": [
       {

@@ -146,7 +146,7 @@ export function manifestOf(opts: {
   return {
     name: opts.name.trim(),
     modality: opts.modality,
-    tasks: [video ? (image ? "i2v" : "t2v") : image ? "i2i" : "t2i"],
+    tasks: [video ? (image ? "i2v" : "t2v") : image ? "edit" : "t2i"],
     ...(opts.family?.trim() ? { family: opts.family.trim() } : {}),
     inputs,
     ...(image

@@ -363,6 +363,6 @@ describe("Composer slots for a mask model", () => {
       { role: "mask", field: "mask" },
     ]);
     expect(slots.filter(takesImage)).toHaveLength(1);
-    expect(slotsOf(model("checkpoint-i2i"), "i2i").some((s) => s.role === "mask")).toBe(false);
+    expect(slotsOf(model("checkpoint-i2i"), "edit").some((s) => s.role === "mask")).toBe(false);
   });
 });

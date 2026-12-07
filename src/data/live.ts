@@ -42,7 +42,7 @@ function taskOf(model: CatalogModel | undefined, video: boolean, refs: AssetRef[
       ? ["i2v", "v2v", "r2v", "extend"]
       : ["t2v"]
     : hasRef
-      ? ["edit", "i2i", "upscale"]
+      ? ["edit", "upscale"]
       : ["t2i"];
   return want.find((t) => model?.tasks.includes(t)) ?? want[0] ?? "t2i";
 }

@@ -83,7 +83,8 @@ export interface Override {
   match: string | string[];
   name?: string;
   family?: string;
-  tasks?: Task[];
+  /** Provider task names or `Task`s, mapped like a catalog entry's. */
+  tasks?: string[];
   content?: ContentLevel;
   controls?: Control[];
   media?: Partial<MediaSlots>;
@@ -95,7 +96,9 @@ export interface Override {
 
 const TASKS: Record<string, Task> = {
   "text-to-image": "t2i",
-  "image-to-image": "i2i",
+  // Image in, prompt, image out is one task for the user: providers split it into i2i and edit.
+  "image-to-image": "edit",
+  i2i: "edit",
   "image-edit": "edit",
   edit: "edit",
   "text-to-video": "t2v",
@@ -114,6 +117,8 @@ const TASKS: Record<string, Task> = {
   "image-matting": "bg_remove",
 };
 for (const t of Object.values(TASKS)) TASKS[t] = t;
+
+const tasksOf = (names: string[]): Task[] => [...new Set(names.flatMap((t) => TASKS[t] ?? []))];
 
 const MODALITIES: Modality[] = ["image", "video", "audio"];
 const UNITS: Record<string, PriceUnit> = {
@@ -375,7 +380,7 @@ export function applyOverrides(model: CatalogModel, overrides: Override[]): Cata
     };
     if (o.name) m.name = o.name;
     if (o.family) m.family = o.family;
-    if (o.tasks) m.tasks = o.tasks;
+    if (o.tasks) m.tasks = tasksOf(o.tasks);
     if (o.content) m.content = o.content;
     if (o.lora === null) delete m.lora;
     else if (o.lora) m.lora = { ...m.lora, ...o.lora } as LoraSupport;
@@ -470,7 +475,7 @@ export function toCatalogModel(
   const refPrice = schema["x-pricing"]?.references;
   if (pricing && refPrice) pricing.references = withFields(refPrice, media);
   const cheapest = pricing?.tiers.reduce((a, b) => (b.usd < a.usd ? b : a));
-  const tasks = [...new Set(entry.tasks.flatMap((t) => TASKS[t] ?? []))];
+  const tasks = tasksOf(entry.tasks);
 
   const model: CatalogModel = {
     provider,

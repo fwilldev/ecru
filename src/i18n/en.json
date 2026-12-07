@@ -644,7 +644,6 @@
   },
   "tasks": {
     "t2i": "T2I",
-    "i2i": "I2I",
     "edit": "Edit",
     "t2v": "T2V",
     "i2v": "I2V",

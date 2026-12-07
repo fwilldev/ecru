@@ -367,7 +367,7 @@ export function sampleAssets(
     let task: Task;
     if (!parent) task = rnd() < 0.68 ? "t2i" : "t2v";
     else if (parent.kind === "video") task = "v2v";
-    else task = pick(rnd, ["i2v", "i2v", "edit", "i2i", "upscale"] as Task[]);
+    else task = pick(rnd, ["i2v", "i2v", "edit", "upscale"] as Task[]);
     const offers = offersFor(task, catalog);
     const model = pick(rnd, offers);
     const theme = parent?.theme ?? pick(rnd, THEMES);

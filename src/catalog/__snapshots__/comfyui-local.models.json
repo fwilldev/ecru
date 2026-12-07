@@ -6,7 +6,7 @@
     "family": "sd1.5",
     "modality": "image",
     "tasks": [
-      "i2i"
+      "edit"
     ],
     "controls": [
       {

@@ -165,7 +165,7 @@
     "family": "flux-lora",
     "modality": "image",
     "tasks": [
-      "i2i"
+      "edit"
     ],
     "controls": [
       {

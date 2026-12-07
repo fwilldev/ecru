@@ -47,7 +47,7 @@ describe("auto-fill reference slots from a character set", () => {
   });
 
   it("one slot gets the face; style and video slots keep their content", () => {
-    expect(fillFromCharacter([{ role: "reference" }], set, "i2i")).toEqual(["f"]);
+    expect(fillFromCharacter([{ role: "reference" }], set, "edit")).toEqual(["f"]);
     expect(
       fillFromCharacter(
         [{ role: "style" }, { role: "video" }, { role: "reference" }],

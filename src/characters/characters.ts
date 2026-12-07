@@ -47,15 +47,10 @@ const MULTI_REF =
 
 export const maxRefs = (m: CatalogModel) => (m.media.images ?? []).reduce((n, s) => n + s.max, 0);
 
-/** Image models that take reference images (edit or image-to-image), for Character Studio. */
+/** Image models that take reference images (edit), for Character Studio. */
 export function characterModels(catalog: CatalogModel[]) {
   return catalog
-    .filter(
-      (m) =>
-        m.modality === "image" &&
-        (m.tasks.includes("edit") || m.tasks.includes("i2i")) &&
-        maxRefs(m) > 0,
-    )
+    .filter((m) => m.modality === "image" && m.tasks.includes("edit") && maxRefs(m) > 0)
     .map((m) => ({
       model: m,
       refs: maxRefs(m),

@@ -7,7 +7,7 @@
     "modality": "image",
     "tasks": [
       "t2i",
-      "i2i"
+      "edit"
     ],
     "controls": [
       {

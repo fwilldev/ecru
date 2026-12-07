@@ -6,7 +6,7 @@
     "family": "black-forest-labs/flux-3-image",
     "modality": "image",
     "tasks": [
-      "i2i"
+      "edit"
     ],
     "controls": [],
     "extra": {
@@ -233,7 +233,7 @@
     "family": "ideogram/4.6",
     "modality": "image",
     "tasks": [
-      "i2i"
+      "edit"
     ],
     "controls": [
       {
@@ -695,7 +695,7 @@
     "family": "minimax/h3-image-open-lora",
     "modality": "image",
     "tasks": [
-      "i2i"
+      "edit"
     ],
     "controls": [
       {
@@ -1120,7 +1120,7 @@
     "family": "black-forest-labs/flux-3-klein-base-lora",
     "modality": "image",
     "tasks": [
-      "i2i"
+      "edit"
     ],
     "controls": [
       {
@@ -1794,7 +1794,7 @@
     "family": "alibaba/qwen-image-spicy-edit",
     "modality": "image",
     "tasks": [
-      "i2i"
+      "edit"
     ],
     "controls": [
       {
@@ -3329,7 +3329,7 @@
     "family": "spicyapi/face-swap-pro-v1",
     "modality": "image",
     "tasks": [
-      "i2i"
+      "edit"
     ],
     "controls": [],
     "extra": {
@@ -3749,7 +3749,7 @@
     "family": "alibaba/qwen-image-2512-lora",
     "modality": "image",
     "tasks": [
-      "i2i"
+      "edit"
     ],
     "controls": [
       {

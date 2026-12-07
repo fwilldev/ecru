@@ -54,7 +54,7 @@ export const mediaTool = (id: MediaOp): MediaToolDef =>
 export const ASPECTS = ["9:16", "1:1", "4:5", "16:9", "21:9"] as const;
 
 /** Tasks that make something new from a prompt; everything else in the catalog is a tool. */
-const GENERATION: Task[] = ["t2i", "i2i", "edit", "t2v", "i2v", "r2v", "v2v", "extend"];
+const GENERATION: Task[] = ["t2i", "edit", "t2v", "i2v", "r2v", "v2v", "extend"];
 
 export const isToolTask = (t: Task) => !GENERATION.includes(t);
 
