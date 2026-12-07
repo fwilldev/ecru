@@ -4,14 +4,18 @@ import type { CharacterImage } from "../core";
 /** Views of a character set, in the order the wizard makes them. */
 export const VIEWS = ["face", "body", "three_quarter", "side", "back", "profile"] as const;
 export type View = (typeof VIEWS)[number];
-/** Views made in step 4 from the chosen face and body. */
+/** Views made from the chosen face and body: side and back belong to the body step, the rest are optional extras. */
 export const EXTRA_VIEWS: View[] = ["three_quarter", "side", "back", "profile"];
+export const TURN_VIEWS: View[] = ["side", "back"];
+export const OPTIONAL_VIEWS: View[] = ["three_quarter", "profile"];
 
 /** Short form of the adult rule, part of every wizard generation prompt. */
 export const ADULT_PROMPT = "The person is a clearly adult man or woman, at least 21 years old.";
 
 export interface ViewOptions {
   underwear?: boolean;
+  /** Outfit shots (body, side, back): this clothing replaces the base clothing. */
+  outfit?: string;
 }
 
 /** Generation prompt for one view. Face and body come first; the others repeat the anchors. */
@@ -32,6 +36,20 @@ export function viewPrompt(view: View, description: string, o: ViewOptions = {})
     back: `Full-body studio photo, back view (seen from behind), of ${same}, ${studio}.`,
     profile: `Close-up studio portrait in profile (head turned 90 degrees, facing left), of ${same}. Head and shoulders, ${studio}.`,
   };
+  const wear = o.outfit?.trim().replace(/\.$/, "");
+  if (wear) {
+    const angle =
+      view === "side"
+        ? "side view (body turned 90 degrees, facing left)"
+        : view === "back"
+          ? "back view (seen from behind)"
+          : "front view";
+    const anchor =
+      view === "body"
+        ? "the same person as in the reference images (identical face, hair, skin tone and build; the clothing changes)"
+        : same;
+    return `Full-body studio photo, ${angle}, of ${anchor}: ${who}. Standing straight, arms relaxed at the sides, wearing ${wear}, whole body from head to feet in frame, ${studio}. ${ADULT_PROMPT}`;
+  }
   return `${parts[view]} ${ADULT_PROMPT}`;
 }
 

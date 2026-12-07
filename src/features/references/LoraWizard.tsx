@@ -61,6 +61,7 @@ import {
 import { AddBaseModel } from "./AddBaseModel";
 import { ModelChoice } from "./Characters";
 import { Thumb } from "./common";
+import { characterText, parseCharacter } from "../../characters/fields";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
@@ -96,7 +97,11 @@ export function LoraWizard({ character, onBack }: { character: Character; onBack
     .map((v) => character.images.find((i) => i.view === v)?.assetId)
     .filter((x): x is string => !!x);
   const steps: Step[] = model
-    ? datasetPrompts(character.description, groups, count).map((prompt, i) => ({
+    ? datasetPrompts(
+        characterText(parseCharacter(character.description).fields),
+        groups,
+        count,
+      ).map((prompt, i) => ({
         view: i % 6 === 5 ? "face" : "body",
         model,
         prompt,

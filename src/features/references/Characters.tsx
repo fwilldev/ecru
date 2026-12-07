@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   GraduationCap,
+  Pencil,
   RefreshCw,
   Search,
   UserRoundPlus,
@@ -39,6 +40,13 @@ import {
   type View,
 } from "../../characters/characters";
 import { runStep, stepEstimate, stepInput, type Step } from "../../characters/studio";
+import {
+  FIELDS,
+  OUTFIT_SIDES,
+  characterText,
+  parseCharacter,
+  parseOutfitView,
+} from "../../characters/fields";
 import { DeleteButton } from "./ReferencesPage";
 import { Thumb, thumbOf } from "./common";
 
@@ -224,10 +232,12 @@ export function CharacterDetail({
   id,
   onBack,
   onTrain,
+  onEdit,
 }: {
   id: string;
   onBack: () => void;
   onTrain: () => void;
+  onEdit: () => void;
 }) {
   const { t } = useTranslation();
   const ch = useStudio((s) => s.characters.find((c) => c.id === id));
@@ -252,13 +262,14 @@ export function CharacterDetail({
       </div>
     );
 
+  const spec = parseCharacter(ch.description);
   const stepFor = (view: View): Step | null => {
     const m = view === "face" ? faceModel : model;
     return m
       ? {
           view,
           model: m,
-          prompt: viewPrompt(view, ch.description),
+          prompt: viewPrompt(view, characterText(spec.fields)),
           refs: anchorsFor(view, ch.images),
           count: 1,
         }
@@ -283,6 +294,18 @@ export function CharacterDetail({
       .finally(() => setBusy(null));
   };
 
+  const shots = ch.images.flatMap((i) => {
+    const o = parseOutfitView(i.view);
+    return o ? [{ ...o, view: i.view, assetId: i.assetId }] : [];
+  });
+  const outfits = [
+    ...new Set([...spec.outfits.map((o) => o.name), ...shots.map((s) => s.name)]),
+  ].map((name) => ({
+    name,
+    prompt: spec.outfits.find((o) => o.name === name)?.prompt ?? "",
+    images: OUTFIT_SIDES.flatMap((side) => shots.filter((s) => s.name === name && s.side === side)),
+  }));
+
   const keep = (c: Character, view: View, assetId: string) =>
     characterSave({
       id: c.id,
@@ -301,6 +324,9 @@ export function CharacterDetail({
           <>
             <Button size="sm" variant="ghost" icon={<ArrowLeft />} onClick={onBack}>
               {t("characters.back")}
+            </Button>
+            <Button size="sm" icon={<Pencil />} onClick={onEdit}>
+              {t("characters.editInStudio")}
             </Button>
             <Button size="sm" icon={<GraduationCap />} onClick={onTrain}>
               {t("characters.trainLora")}
@@ -327,7 +353,14 @@ export function CharacterDetail({
       />
       <ScrollArea className="page-body">
         <div className="refs-col">
-          <p className="fg-2 char-desc">{ch.description}</p>
+          <dl className="char-fields">
+            {FIELDS.filter((k) => spec.fields[k].trim()).map((k) => (
+              <div key={k}>
+                <dt className="t-label fg-3">{t(`characters.field.${k}`)}</dt>
+                <dd className="fg-2">{spec.fields[k]}</dd>
+              </div>
+            ))}
+          </dl>
           {loras.length > 0 && (
             <div className="char-loras">
               <span className="t-label">{t("characters.loras")}</span>
@@ -413,6 +446,29 @@ export function CharacterDetail({
               );
             })}
           </div>
+          {outfits.length > 0 && (
+            <div className="char-outfits">
+              <span className="t-label">{t("characters.outfits")}</span>
+              {outfits.map((o) => (
+                <div key={o.name} className="char-outfit">
+                  <div>
+                    <p className="t-strong">{o.name}</p>
+                    <p className="fg-2 t-meta">{o.prompt}</p>
+                  </div>
+                  <div className="char-outfit-views">
+                    {o.images.map((i) => (
+                      <figure key={i.view} className="char-outfit-view">
+                        <Thumb id={i.assetId} />
+                        <figcaption className="t-micro t-mono fg-3">
+                          {t(i.side === "front" ? "characters.front" : `views.${i.side}`)}
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </ScrollArea>
     </div>

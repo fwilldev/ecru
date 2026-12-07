@@ -38,12 +38,20 @@ export interface AiContext {
   model?: Pick<CatalogModel, "name" | "family"> | null;
   /** Library asset to describe (Describe image). */
   imageAssetId?: string;
-  /** Character Studio: the user's idea or description. */
+  /** Character Studio: the user's idea or the character's fields. */
   note?: string;
+  /** Character Studio: the field to suggest values for (`Hair`, `Outfit`, …). */
+  field?: string;
 }
 
 export type AiAction =
-  "enhance" | "describe" | "shots" | "characterExpand" | "characterSuggest" | "characterCaption";
+  | "enhance"
+  | "describe"
+  | "shots"
+  | "characterExpand"
+  | "characterSuggest"
+  | "characterField"
+  | "characterCaption";
 
 /** Which task's provider/model an action uses and which system prompt file. */
 export function promptIdOf(action: AiAction, modality: "image" | "video"): string {
@@ -58,6 +66,8 @@ export function promptIdOf(action: AiAction, modality: "image" | "video"): strin
       return "character.expand";
     case "characterSuggest":
       return "character.suggest";
+    case "characterField":
+      return "character.field";
     case "characterCaption":
       return "character.caption";
   }
@@ -65,7 +75,7 @@ export function promptIdOf(action: AiAction, modality: "image" | "video"): strin
 
 /** Captions need a vision model, so they run on the Describe choice (the adult rule still applies). */
 export const taskOf = (action: AiAction): PromptTask =>
-  action === "characterExpand" || action === "characterSuggest"
+  action === "characterExpand" || action === "characterSuggest" || action === "characterField"
     ? "character"
     : action === "characterCaption"
       ? "describe"
@@ -104,7 +114,10 @@ export function buildMessages(
       ];
       break;
     case "characterExpand":
-      user = `Description: ${ctx.note?.trim() || ctx.prompt.trim()}`;
+      user = `Character fields:\n${ctx.note?.trim() || ctx.prompt.trim()}`;
+      break;
+    case "characterField":
+      user = `Field: ${ctx.field ?? "General"}\nCharacter so far:\n${ctx.note?.trim() || "(nothing yet)"}`;
       break;
     case "characterSuggest":
       user = `Idea: ${ctx.note?.trim() || "anything"}`;

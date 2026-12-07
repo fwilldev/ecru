@@ -15,6 +15,7 @@ describe("system prompts", () => {
     expect(PROMPT_IDS).toEqual([
       "character.caption",
       "character.expand",
+      "character.field",
       "character.suggest",
       "describe.image",
       "describe.video",
@@ -63,6 +64,16 @@ describe("messages", () => {
       { type: "text", text: "Describe this image." },
       { type: "image", assetId: "a1" },
     ]);
+  });
+
+  it("field suggestions name the field and send the character so far", () => {
+    const m = buildMessages(
+      "characterField",
+      { prompt: "", modality: "image", field: "Hair", note: "Face: oval" },
+      {},
+    );
+    expect(m[0]?.content).toContain(ADULT_RULE);
+    expect(m[1]?.content).toBe("Field: Hair\nCharacter so far:\nFace: oval");
   });
 
   it("keys never appear: messages carry only text and asset ids", () => {

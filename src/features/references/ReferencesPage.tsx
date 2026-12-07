@@ -54,7 +54,7 @@ const fail = (title: string) => (err: unknown) =>
 
 type View =
   | { kind: "tabs" }
-  | { kind: "studio" }
+  | { kind: "studio"; id?: string }
   | { kind: "character"; id: string }
   | { kind: "lora"; id: string };
 
@@ -74,7 +74,8 @@ export function ReferencesPage() {
   if (view.kind === "studio")
     return (
       <CharacterStudio
-        onClose={() => setView({ kind: "tabs" })}
+        character={characters.find((c) => c.id === view.id)}
+        onClose={() => setView(view.id ? { kind: "character", id: view.id } : { kind: "tabs" })}
         onSaved={(id) => setView({ kind: "character", id })}
       />
     );
@@ -84,6 +85,7 @@ export function ReferencesPage() {
         id={view.id}
         onBack={() => setView({ kind: "tabs" })}
         onTrain={() => setView({ kind: "lora", id: view.id })}
+        onEdit={() => setView({ kind: "studio", id: view.id })}
       />
     );
   const trainee = view.kind === "lora" ? characters.find((c) => c.id === view.id) : undefined;

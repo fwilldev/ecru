@@ -1,10 +1,30 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Check, Save, Sparkles, Users, WandSparkles, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Plus,
+  Save,
+  Sparkles,
+  Trash2,
+  Users,
+  WandSparkles,
+  X,
+} from "lucide-react";
 import {
   Button,
   Checkbox,
-  Field,
+  IconButton,
   Input,
   PanelHeader,
   ScrollArea,
@@ -13,40 +33,105 @@ import {
   Textarea,
   cx,
   toast,
+  useIndicator,
 } from "../../components";
-import { characterSave } from "../../core";
+import { characterSave, type Character } from "../../core";
 import type { CatalogModel } from "../../catalog/types";
-import type { Asset } from "../../data/assets";
 import { catalogOf, live, useStudio } from "../../data/store";
-import { parseSuggestions } from "../../prompt-ai/prompts";
 import { runAi } from "../../prompt-ai/state";
+import type { AiAction, AiContext } from "../../prompt-ai/prompts";
 import { inTauri } from "../../shell/window-controls";
 import {
-  EXTRA_VIEWS,
+  OPTIONAL_VIEWS,
+  TURN_VIEWS,
   characterModels,
   recommendedFirst,
   portraitModels,
   viewPrompt,
   type View,
 } from "../../characters/characters";
+import {
+  FIELDS,
+  OUTFIT_SIDES,
+  characterText,
+  emptyFields,
+  fieldLabel,
+  fieldsForAi,
+  insertSuggestion,
+  outfitName,
+  outfitView,
+  parseCharacter,
+  parseExpand,
+  parseFieldSuggestions,
+  parseIdeas,
+  parseOutfitView,
+  serializeCharacter,
+  type CharacterIdea,
+  type FieldKey,
+  type Fields,
+  type OutfitSide,
+} from "../../characters/fields";
+import { runSampleAi } from "../../characters/sample-ai";
 import { runStep, type Step } from "../../characters/studio";
 import { CostLine, ModelChoice, overBudget } from "./Characters";
 import { thumbOf } from "./common";
 
-const STEPS = ["describe", "face", "body", "views", "save"] as const;
+const STEPS = ["describe", "face", "body", "outfit", "save"] as const;
 type StepId = (typeof STEPS)[number];
+
+/** Image slots: base views by name, outfit shots as `o:<outfit key>:<side>`. */
+type Slot = string;
+const outfitSlot = (key: string, side: OutfitSide) => `o:${key}:${side}`;
+
+interface OutfitDraft {
+  key: string;
+  name: string;
+  prompt: string;
+  /** Side and back shots too, not only the front. */
+  sides: boolean;
+}
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
 
+/** The desktop app's prompt AI; canned answers in the browser (sample scenario). */
+const ai = (action: AiAction, ctx: AiContext, h: Parameters<typeof runAi>[2]) =>
+  inTauri ? runAi(action, ctx, h) : runSampleAi(action, ctx, h);
+
+const now = () => Date.now();
+const newKey = () => Math.random().toString(36).slice(2, 10);
+
+/** Studio state of a saved character: its fields, outfits and chosen views. */
+function fromCharacter(c: Character | undefined) {
+  const spec = c ? parseCharacter(c.description) : { fields: emptyFields(), outfits: [] };
+  const outfits: OutfitDraft[] = spec.outfits.map((o) => ({ ...o, key: o.name, sides: false }));
+  const chosen: Record<Slot, string> = {};
+  for (const img of c?.images ?? []) {
+    const o = parseOutfitView(img.view);
+    if (!o) {
+      chosen[img.view] = img.assetId;
+      continue;
+    }
+    let d = outfits.find((x) => x.name === o.name);
+    if (!d) outfits.push((d = { key: o.name, name: o.name, prompt: "", sides: false }));
+    if (o.side !== "front") d.sides = true;
+    chosen[outfitSlot(d.key, o.side)] = img.assetId;
+  }
+  const candidates = Object.fromEntries(Object.entries(chosen).map(([k, v]) => [k, [v]]));
+  return { fields: spec.fields, outfits, chosen, candidates };
+}
+
 /**
- * Character Studio: description → face (pick one of several portraits) → full body → remaining views
- * → save as a reference set. Every generation runs through the Composer's preflight/budget/job path.
+ * Character Studio: element fields → face (pick one of several portraits) → body front, side and back
+ * → outfits (optional) → save as a reference set. Every generation runs through the Composer's
+ * preflight/budget/job path. With `character` it edits that character.
  */
 export function CharacterStudio({
+  character,
   onClose,
   onSaved,
 }: {
+  character?: Character;
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
@@ -55,68 +140,123 @@ export function CharacterStudio({
   // Recommended families first, so they are also the default choice.
   const edit = recommendedFirst(characterModels(catalog), (x) => x.model);
   const portraits = portraitModels(catalog);
+  const [init] = useState(() => fromCharacter(character));
 
   const [step, setStep] = useState<StepId>("describe");
-  const [description, setDescription] = useState("");
+  const [dir, setDir] = useState(1);
+  const [fields, setFields] = useState<Fields>(init.fields);
+  const [outfits, setOutfits] = useState<OutfitDraft[]>(init.outfits);
+  const [activeOutfit, setActiveOutfit] = useState(init.outfits[0]?.key ?? "");
   const [faceModel, setFaceModel] = useState<CatalogModel | undefined>(portraits[0]);
   const [editModel, setEditModel] = useState<CatalogModel | undefined>(edit[0]?.model);
-  const [faceCount, setFaceCount] = useState(2);
+  const [count, setCount] = useState(2);
   const [underwear, setUnderwear] = useState(false);
   const [draft, setDraft] = useState(true);
-  const [views, setViews] = useState<View[]>(EXTRA_VIEWS);
-  const [candidates, setCandidates] = useState<Partial<Record<View, Asset[]>>>({});
-  const [chosen, setChosen] = useState<Partial<Record<View, string>>>({});
-  const [busy, setBusy] = useState<View[]>([]);
-  const [name, setName] = useState("");
+  const [extras, setExtras] = useState<View[]>(OPTIONAL_VIEWS.filter((v) => init.chosen[v]));
+  const [candidates, setCandidates] = useState<Record<Slot, string[]>>(init.candidates);
+  const [chosen, setChosen] = useState<Record<Slot, string>>(init.chosen);
+  const [busy, setBusy] = useState<Record<Slot, { since: number; n: number }>>({});
+  const [name, setName] = useState(character?.name ?? "");
   const [saving, setSaving] = useState(false);
 
-  const anchors = (view: View) =>
-    view === "face" ? [] : view === "body" ? [chosen.face] : [chosen.face, chosen.body];
+  const who = characterText(fields);
+  const outfit = outfits.find((o) => o.key === activeOutfit);
 
-  const stepOf = (view: View): Step | null => {
-    const model = view === "face" ? faceModel : editModel;
-    const refs = anchors(view).filter((x): x is string => !!x);
-    if (!model || refs.length !== anchors(view).length) return null;
+  /** What one slot needs: the view it is shot as, its references, prompt and model. */
+  const slotSpec = (slot: Slot) => {
+    const o = /^o:(.+):(front|side|back)$/.exec(slot);
+    if (o) {
+      const d = outfits.find((x) => x.key === o[1]);
+      const side = o[2] as OutfitSide;
+      const view: View = side === "front" ? "body" : side;
+      const refs = [
+        chosen.face,
+        side === "front" ? chosen.body : chosen[outfitSlot(o[1] ?? "", "front")],
+      ];
+      return {
+        view,
+        refs,
+        model: editModel,
+        prompt: viewPrompt(view, who, { outfit: d?.prompt ?? "" }),
+      };
+    }
+    const view = slot as View;
+    const refs =
+      view === "face" ? [] : view === "body" ? [chosen.face] : [chosen.face, chosen.body];
     return {
       view,
-      model,
-      prompt: viewPrompt(view, description, { underwear }),
       refs,
-      count: view === "face" ? faceCount : view === "body" ? 2 : 1,
-      draft,
+      model: view === "face" ? faceModel : editModel,
+      prompt: viewPrompt(view, who, { underwear }),
     };
   };
 
-  const generate = async (list: View[]) => {
+  const stepOf = (slot: Slot): Step | null => {
+    const s = slotSpec(slot);
+    const refs = s.refs.filter((x): x is string => !!x);
+    if (!s.model || refs.length !== s.refs.length) return null;
+    return { view: s.view, model: s.model, prompt: s.prompt, refs, count, draft };
+  };
+
+  const generate = async (slots: Slot[]) => {
+    const list = slots.filter((s) => !busy[s]);
     const steps = list.map(stepOf);
-    if (steps.some((s) => !s)) return;
+    if (!list.length || steps.some((s) => !s)) return;
     if (steps.some((s) => s && overBudget(s))) {
       toast({ tone: "warn", title: t("composer.blocker.budget") });
       return;
     }
-    setBusy((b) => [...b, ...list]);
+    const since = now();
+    setBusy((b) => ({ ...b, ...Object.fromEntries(list.map((s) => [s, { since, n: count }])) }));
     await Promise.all(
-      list.map((view, i) =>
+      list.map((slot, i) =>
         runStep(steps[i] as Step)
           .then(
             (made) => {
-              setCandidates((c) => ({ ...c, [view]: [...made, ...(c[view] ?? [])] }));
-              if (made[0] && (view !== "face" || made.length === 1))
-                setChosen((c) => ({ ...c, [view]: c[view] ?? made[0]?.id }));
+              const ids = made.map((a) => a.id);
+              setCandidates((c) => ({ ...c, [slot]: [...ids, ...(c[slot] ?? [])] }));
+              // A single result is the obvious pick; the face is always chosen by hand.
+              if (ids[0] && slot !== "face")
+                setChosen((c) => (c[slot] ? c : { ...c, [slot]: ids[0] as string }));
             },
             fail(t("characters.generateFailed")),
           )
-          .finally(() => setBusy((b) => b.filter((x) => x !== view))),
+          .finally(() =>
+            setBusy((b) => Object.fromEntries(Object.entries(b).filter(([k]) => k !== slot))),
+          ),
       ),
     );
   };
 
+  const choose = (slot: Slot, id: string) =>
+    setChosen((c) => {
+      const next = { ...c, [slot]: id };
+      // A new face invalidates the body made from the old one.
+      if (slot === "face" && c.face !== id) delete next.body;
+      return next;
+    });
+
+  const outfitsToSave = outfits.filter((o) => outfitName(o.name));
+  const names = outfitsToSave.map((o) => outfitName(o.name).toLowerCase());
+  const duplicate = names.some((n, i) => names.indexOf(n) !== i);
+
   const save = () => {
     setSaving(true);
-    const images = (["face", "body", ...EXTRA_VIEWS] as View[])
+    const base = (["face", "body", ...TURN_VIEWS, ...extras] as Slot[])
       .filter((v) => chosen[v])
       .map((v) => ({ view: v, assetId: chosen[v] as string }));
-    characterSave({ id: null, name: name.trim(), description: description.trim(), images })
+    const dressed = outfitsToSave.flatMap((o) =>
+      OUTFIT_SIDES.filter((s) => chosen[outfitSlot(o.key, s)]).map((s) => ({
+        view: outfitView(o.name, s),
+        assetId: chosen[outfitSlot(o.key, s)] as string,
+      })),
+    );
+    characterSave({
+      id: character?.id ?? null,
+      name: name.trim(),
+      description: serializeCharacter({ fields, outfits: outfitsToSave }),
+      images: [...base, ...dressed],
+    })
       .then(
         async (c) => {
           await live.loadReferences();
@@ -128,250 +268,584 @@ export function CharacterStudio({
       .finally(() => setSaving(false));
   };
 
+  const filled = FIELDS.filter((k) => fields[k].trim()).length;
+  const ready: Record<StepId, boolean> = {
+    describe: filled > 0,
+    face: !!chosen.face,
+    body: !!chosen.body,
+    outfit: true,
+    save: true,
+  };
   const index = STEPS.indexOf(step);
-  const canNext =
-    step === "describe"
-      ? !!description.trim()
-      : step === "face"
-        ? !!chosen.face
-        : step === "body"
-          ? !!chosen.body
-          : true;
+  const reachable = (i: number) => STEPS.slice(0, i).every((s) => ready[s]);
+  const go = (to: StepId) => {
+    setDir(STEPS.indexOf(to) >= index ? 1 : -1);
+    setStep(to);
+  };
+
+  const addOutfit = () => {
+    const key = newKey();
+    setOutfits((l) => [
+      ...l,
+      { key, name: t("characters.newOutfit", { n: l.length + 1 }), prompt: "", sides: false },
+    ]);
+    setActiveOutfit(key);
+  };
+  const patchOutfit = (key: string, patch: Partial<OutfitDraft>) =>
+    setOutfits((l) => l.map((o) => (o.key === key ? { ...o, ...patch } : o)));
+  const removeOutfit = (key: string) => {
+    setOutfits((l) => l.filter((o) => o.key !== key));
+    setChosen((c) =>
+      Object.fromEntries(Object.entries(c).filter(([k]) => !k.startsWith(`o:${key}:`))),
+    );
+    if (activeOutfit === key) setActiveOutfit(outfits.find((o) => o.key !== key)?.key ?? "");
+  };
+
+  /** Slots the action bar's Generate makes on this step. */
+  const barSlots: Slot[] =
+    step === "face"
+      ? ["face"]
+      : step === "body"
+        ? chosen.body
+          ? [...TURN_VIEWS, ...extras]
+          : ["body"]
+        : step === "outfit" && outfit
+          ? chosen[outfitSlot(outfit.key, "front")] && outfit.sides
+            ? [outfitSlot(outfit.key, "side"), outfitSlot(outfit.key, "back")]
+            : [outfitSlot(outfit.key, "front")]
+          : [];
+  const barStep = barSlots[0] ? stepOf(barSlots[0]) : null;
+  const barCost = barStep && { ...barStep, count: count * barSlots.length };
+  const barBusy = barSlots.some((s) => busy[s]);
+  const barLabel =
+    step === "body"
+      ? chosen.body
+        ? t("characters.generateTurn", { count: barSlots.length })
+        : t("characters.generateFront")
+      : step === "outfit" && outfit && chosen[outfitSlot(outfit.key, "front")] && outfit.sides
+        ? t("characters.generateTurn", { count: 2 })
+        : t(
+            candidates[barSlots[0] ?? ""]?.length
+              ? "characters.generateMore"
+              : "characters.generate",
+          );
+  const barDisabled =
+    !barStep || (step === "outfit" && !outfit?.prompt.trim()) || barSlots.every((s) => busy[s]);
+
+  const slotProps = (slot: Slot) => ({
+    slot,
+    candidates: candidates[slot] ?? [],
+    chosen: chosen[slot],
+    busy: busy[slot],
+    onChoose: (id: string) => choose(slot, id),
+  });
 
   return (
-    <div className="page studio-wizard">
+    <div className="page cs">
       <PanelHeader
-        title={t("characters.studio")}
+        title={
+          character ? t("characters.editTitle", { name: character.name }) : t("characters.studio")
+        }
         actions={
           <Button size="sm" variant="ghost" icon={<X />} onClick={onClose}>
             {t("common.cancel")}
           </Button>
         }
       />
-      <ol className="wizard-steps" aria-label={t("characters.steps")}>
-        {STEPS.map((s, i) => (
-          <li key={s} className={cx(i === index && "is-current", i < index && "is-done")}>
-            <span className="t-mono">{i + 1}</span>
-            {t(`characters.step.${s}`)}
-          </li>
-        ))}
-      </ol>
-      <ScrollArea className="page-body">
-        <div className="wizard-body">
-          <div className="wizard-top">
-            <p className="fg-3 t-meta">{t("characters.adultOnly")}</p>
-            {step !== "describe" && step !== "save" && (
-              <Switch label={t("characters.draft")} checked={draft} onCheckedChange={setDraft} />
+      <div className="cs-main">
+        <Rail
+          step={step}
+          ready={ready}
+          reachable={reachable}
+          onGo={go}
+          filled={filled}
+          chosen={chosen}
+          outfits={outfits}
+        />
+        <ScrollArea className="cs-scroll">
+          <div
+            key={step}
+            className="cs-stage"
+            style={{ "--slide": `calc(${dir} * var(--slide-panel))` } as CSSProperties}
+          >
+            <div className="cs-adult">
+              <span className="t-meta fg-3">{t("characters.adultOnly")}</span>
+            </div>
+            {step === "describe" && <DescribeStep fields={fields} onChange={setFields} />}
+
+            {step === "face" && (
+              <section className="cs-step">
+                <StepHead n={2} title={t("characters.faceTitle")} body={t("characters.faceBody")} />
+                <Gallery {...slotProps("face")} large />
+              </section>
             )}
-          </div>
-          {step === "describe" && <DescribeStep value={description} onChange={setDescription} />}
 
-          {step === "face" && (
-            <ViewStep
-              title={t("characters.faceTitle")}
-              body={t("characters.faceBody")}
-              view="face"
-              models={portraits}
-              model={faceModel}
-              onModel={setFaceModel}
-              step={stepOf("face")}
-              busy={busy.includes("face")}
-              candidates={candidates.face ?? []}
-              chosen={chosen.face}
-              onChoose={(id) => setChosen((c) => ({ ...c, face: id, body: undefined }))}
-              onGenerate={() => void generate(["face"])}
-              extra={
-                <Field label={t("characters.variants")}>
-                  {() => (
-                    <Segmented
-                      mono
-                      aria-label={t("characters.variants")}
-                      value={String(faceCount)}
-                      onValueChange={(v) => setFaceCount(Number(v))}
-                      options={["1", "2", "3", "4"].map((v) => ({ value: v, label: v }))}
-                    />
-                  )}
-                </Field>
-              }
-            />
-          )}
-
-          {step === "body" && (
-            <ViewStep
-              title={t("characters.bodyTitle")}
-              body={t("characters.bodyBody")}
-              view="body"
-              models={edit.map((x) => x.model)}
-              suitable={(m) => !!edit.find((x) => x.model === m)?.suitable}
-              model={editModel}
-              onModel={setEditModel}
-              step={stepOf("body")}
-              busy={busy.includes("body")}
-              candidates={candidates.body ?? []}
-              chosen={chosen.body}
-              onChoose={(id) => setChosen((c) => ({ ...c, body: id }))}
-              onGenerate={() => void generate(["body"])}
-              extra={
-                <Switch
-                  label={t("characters.underwear")}
-                  checked={underwear}
-                  onCheckedChange={setUnderwear}
-                />
-              }
-            />
-          )}
-
-          {step === "views" && (
-            <section className="wizard-step">
-              <h2 className="t-panel">{t("characters.viewsTitle")}</h2>
-              <p className="fg-2">{t("characters.viewsBody")}</p>
-              <div className="wizard-controls">
-                <ModelChoice
-                  label={t("characters.editModel")}
-                  models={edit.map((x) => x.model)}
-                  suitable={(m) => !!edit.find((x) => x.model === m)?.suitable}
-                  value={editModel}
-                  onChange={setEditModel}
-                />
-                <div className="wizard-checks">
-                  {EXTRA_VIEWS.map((v) => (
-                    <Checkbox
+            {step === "body" && (
+              <section className="cs-step">
+                <StepHead n={3} title={t("characters.bodyTitle")} body={t("characters.bodyBody")}>
+                  <Switch
+                    label={t("characters.underwear")}
+                    checked={underwear}
+                    onCheckedChange={setUnderwear}
+                  />
+                </StepHead>
+                <div className="cs-turn">
+                  {(["body", ...TURN_VIEWS] as View[]).map((v) => (
+                    <ViewColumn
                       key={v}
-                      label={t(`views.${v}`)}
-                      checked={views.includes(v)}
-                      onCheckedChange={(on) =>
-                        setViews(on ? [...views, v] : views.filter((x) => x !== v))
-                      }
+                      label={t(v === "body" ? "characters.front" : `views.${v}`)}
+                      locked={v !== "body" && !chosen.body}
+                      lockedHint={t("characters.needFront")}
+                      onGenerate={() => void generate([v])}
+                      canGenerate={!!stepOf(v)}
+                      {...slotProps(v)}
                     />
                   ))}
                 </div>
-                <Button
-                  variant="primary"
-                  icon={<WandSparkles />}
-                  loading={busy.some((v) => views.includes(v))}
-                  disabled={!views.length || !stepOf("side")}
-                  onClick={() => void generate(views.filter((v) => !busy.includes(v)))}
-                >
-                  {t("characters.generateViews", { count: views.length })}
-                </Button>
-                <CostLine
-                  step={stepOf("side") && { ...(stepOf("side") as Step), count: views.length }}
-                />
-              </div>
-              <div className="wizard-views">
-                {EXTRA_VIEWS.map((v) => (
-                  <div key={v} className="wizard-view">
-                    <span className="t-label">{t(`views.${v}`)}</span>
-                    <Candidates
-                      list={candidates[v] ?? []}
-                      chosen={chosen[v]}
-                      busy={busy.includes(v)}
-                      onChoose={(id) => setChosen((c) => ({ ...c, [v]: id }))}
-                    />
-                    {(candidates[v]?.length ?? 0) > 0 && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={busy.includes(v)}
-                        onClick={() => void generate([v])}
-                      >
-                        {t("characters.regenerate")}
-                      </Button>
-                    )}
+                <div className="cs-extras">
+                  <span className="t-label">{t("characters.extras")}</span>
+                  <span className="t-meta fg-3">{t("characters.extrasHint")}</span>
+                  <div className="cs-extras-checks">
+                    {OPTIONAL_VIEWS.map((v) => (
+                      <Checkbox
+                        key={v}
+                        label={t(`views.${v}`)}
+                        checked={extras.includes(v)}
+                        onCheckedChange={(on) =>
+                          setExtras(on ? [...extras, v] : extras.filter((x) => x !== v))
+                        }
+                      />
+                    ))}
                   </div>
-                ))}
-              </div>
-            </section>
-          )}
+                </div>
+                {extras.length > 0 && (
+                  <div className="cs-turn">
+                    {extras.map((v) => (
+                      <ViewColumn
+                        key={v}
+                        label={t(`views.${v}`)}
+                        locked={!chosen.body}
+                        lockedHint={t("characters.needFront")}
+                        onGenerate={() => void generate([v])}
+                        canGenerate={!!stepOf(v)}
+                        {...slotProps(v)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
 
-          {step === "save" && (
-            <section className="wizard-step">
-              <h2 className="t-panel">{t("characters.saveTitle")}</h2>
-              <p className="fg-2">{t("characters.saveBody")}</p>
-              <Field label={t("characters.name")} hint={t("characters.nameHint")}>
-                {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} />}
-              </Field>
-              <div className="wizard-summary">
-                {(["face", "body", ...EXTRA_VIEWS] as View[])
-                  .filter((v) => chosen[v])
-                  .map((v) => (
-                    <figure key={v} className="ref-thumb">
-                      <img src={thumbOf(chosen[v] as string)} alt="" />
-                      <figcaption className="t-label">{t(`views.${v}`)}</figcaption>
-                    </figure>
-                  ))}
-              </div>
-            </section>
-          )}
-        </div>
-      </ScrollArea>
-      <div className="wizard-foot">
+            {step === "outfit" && (
+              <section className="cs-step">
+                <StepHead
+                  n={4}
+                  title={t("characters.outfitTitle")}
+                  body={t("characters.outfitBody")}
+                />
+                <OutfitTabs
+                  outfits={outfits}
+                  active={activeOutfit}
+                  chosen={chosen}
+                  onPick={setActiveOutfit}
+                  onAdd={addOutfit}
+                />
+                {outfit ? (
+                  <div key={outfit.key} className="cs-outfit">
+                    <div className="cs-outfit-head">
+                      <Input
+                        aria-label={t("characters.outfitName")}
+                        value={outfit.name}
+                        onChange={(e) => patchOutfit(outfit.key, { name: e.target.value })}
+                      />
+                      <Switch
+                        label={t("characters.outfitSides")}
+                        checked={outfit.sides}
+                        onCheckedChange={(on) => patchOutfit(outfit.key, { sides: on })}
+                      />
+                      <IconButton
+                        label={t("characters.removeOutfit")}
+                        icon={<Trash2 />}
+                        onClick={() => removeOutfit(outfit.key)}
+                      />
+                    </div>
+                    <FieldCard
+                      field="outfit"
+                      label={t("characters.field.outfit")}
+                      placeholder={t("characters.fieldHint.outfit")}
+                      value={outfit.prompt}
+                      onChange={(v) => patchOutfit(outfit.key, { prompt: v })}
+                      context={() =>
+                        `${fieldsForAi(fields)}\nOutfit: ${outfit.prompt || "(empty)"}`
+                      }
+                      wide
+                    />
+                    <div className="cs-turn">
+                      {(outfit.sides ? OUTFIT_SIDES : (["front"] as const)).map((s) => {
+                        const slot = outfitSlot(outfit.key, s);
+                        return (
+                          <ViewColumn
+                            key={slot}
+                            label={t(s === "front" ? "characters.front" : `views.${s}`)}
+                            locked={s !== "front" && !chosen[outfitSlot(outfit.key, "front")]}
+                            lockedHint={t("characters.needFront")}
+                            onGenerate={() => void generate([slot])}
+                            canGenerate={!!stepOf(slot) && !!outfit.prompt.trim()}
+                            {...slotProps(slot)}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="cs-empty-outfit">
+                    <p className="fg-2">{t("characters.noOutfits")}</p>
+                    <Button icon={<Plus />} onClick={addOutfit}>
+                      {t("characters.addOutfit")}
+                    </Button>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {step === "save" && (
+              <section className="cs-step">
+                <StepHead n={5} title={t("characters.saveTitle")} body={t("characters.saveBody")} />
+                <div className="cs-name">
+                  <label className="t-label" htmlFor="cs-name">
+                    {t("characters.name")}
+                  </label>
+                  <Input
+                    id="cs-name"
+                    value={name}
+                    placeholder={t("characters.nameHint")}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </div>
+                {duplicate && <p className="t-meta err-text">{t("characters.duplicateOutfits")}</p>}
+              </section>
+            )}
+          </div>
+        </ScrollArea>
+        <Sheet
+          name={name}
+          who={filled ? who : ""}
+          prompt={barSlots[0] ? slotSpec(barSlots[0]).prompt : ""}
+          chosen={chosen}
+          extras={extras}
+          outfits={outfits}
+        />
+      </div>
+      <div className="cs-bar">
         <Button
           icon={<ArrowLeft />}
           disabled={index === 0}
-          onClick={() => setStep(STEPS[index - 1] ?? "describe")}
+          onClick={() => go(STEPS[index - 1] ?? "describe")}
         >
           {t("characters.backStep")}
         </Button>
-        {step === "save" ? (
-          <Button
-            variant="primary"
-            icon={<Save />}
-            loading={saving}
-            disabled={!inTauri || !name.trim() || !chosen.face}
-            onClick={save}
-          >
-            {t("characters.saveAction")}
-          </Button>
+        {barSlots.length > 0 ? (
+          <div className="cs-bar-gen">
+            <ModelChoice
+              label={step === "face" ? t("characters.portraitModel") : t("characters.editModel")}
+              models={step === "face" ? portraits : edit.map((x) => x.model)}
+              suitable={
+                step === "face" ? undefined : (m) => !!edit.find((x) => x.model === m)?.suitable
+              }
+              value={step === "face" ? faceModel : editModel}
+              onChange={step === "face" ? setFaceModel : setEditModel}
+            />
+            <Segmented
+              mono
+              aria-label={t("characters.variants")}
+              value={String(count)}
+              onValueChange={(v) => setCount(Number(v))}
+              options={["1", "2", "3", "4"].map((v) => ({ value: v, label: `×${v}` }))}
+            />
+            <Switch label={t("characters.draftShort")} checked={draft} onCheckedChange={setDraft} />
+            <CostLine step={barCost} />
+          </div>
         ) : (
-          <Button
-            variant="primary"
-            icon={<ArrowRight />}
-            disabled={!canNext}
-            onClick={() => setStep(STEPS[index + 1] ?? "save")}
-          >
-            {t(
-              step === "views" && !EXTRA_VIEWS.some((v) => chosen[v])
-                ? "characters.skip"
-                : "characters.next",
-            )}
-          </Button>
+          <span className="cs-bar-gen" />
         )}
+        <div className="cs-bar-end">
+          {barSlots.length > 0 && (
+            <Button
+              variant={ready[step] && step !== "outfit" ? "secondary" : "primary"}
+              icon={<WandSparkles />}
+              loading={barBusy}
+              disabled={barDisabled}
+              onClick={() => void generate(barSlots)}
+            >
+              {barLabel}
+            </Button>
+          )}
+          {step === "save" ? (
+            <Button
+              variant="primary"
+              icon={<Save />}
+              loading={saving}
+              disabled={!inTauri || !name.trim() || !chosen.face || duplicate}
+              onClick={save}
+            >
+              {t("characters.saveAction")}
+            </Button>
+          ) : (
+            <Button
+              variant={ready[step] && (step !== "outfit" || !outfit) ? "primary" : "secondary"}
+              icon={<ArrowRight />}
+              disabled={!ready[step]}
+              onClick={() => go(STEPS[index + 1] ?? "save")}
+            >
+              {t(step === "outfit" && !outfits.length ? "characters.skip" : "characters.next")}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-function DescribeStep({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const { t } = useTranslation();
-  const [busy, setBusy] = useState<"expand" | "suggest" | null>(null);
-  const [suggestions, setSuggestions] = useState<{ name: string; description: string }[]>([]);
-  const cancel = useRef<() => void>(undefined);
-  useEffect(() => () => cancel.current?.(), []);
+function StepHead({
+  n,
+  title,
+  body,
+  children,
+}: {
+  n: number;
+  title: string;
+  body: string;
+  children?: ReactNode;
+}) {
+  return (
+    <header className="cs-head">
+      <span className="cs-head-n t-mono">{String(n).padStart(2, "0")}</span>
+      <div>
+        <h2 className="t-page">{title}</h2>
+        <p className="fg-2">{body}</p>
+      </div>
+      {children && <div className="cs-head-aux">{children}</div>}
+    </header>
+  );
+}
 
-  const run = (kind: "expand" | "suggest") => {
-    if (!inTauri) {
-      toast({ tone: "info", title: t("promptAi.desktopOnly") });
-      return;
-    }
-    const before = value;
-    setBusy(kind);
-    if (kind === "suggest") setSuggestions([]);
-    cancel.current = runAi(
-      kind === "expand" ? "characterExpand" : "characterSuggest",
-      { prompt: "", modality: "image", note: value },
+function Rail({
+  step,
+  ready,
+  reachable,
+  onGo,
+  filled,
+  chosen,
+  outfits,
+}: {
+  step: StepId;
+  ready: Record<StepId, boolean>;
+  reachable: (i: number) => boolean;
+  onGo: (s: StepId) => void;
+  filled: number;
+  chosen: Record<Slot, string>;
+  outfits: OutfitDraft[];
+}) {
+  const { t } = useTranslation();
+  const ind = useIndicator<HTMLOListElement>('[aria-current="step"]');
+  const thumbs: Record<StepId, string[]> = {
+    describe: [],
+    face: [chosen.face].filter((x): x is string => !!x),
+    body: ["body", ...TURN_VIEWS].map((v) => chosen[v]).filter((x): x is string => !!x),
+    outfit: outfits.map((o) => chosen[outfitSlot(o.key, "front")]).filter((x): x is string => !!x),
+    save: [],
+  };
+  const index = STEPS.indexOf(step);
+  return (
+    <nav className="cs-rail" aria-label={t("characters.steps")}>
+      <ol ref={ind} className="ind ind-fill">
+        {STEPS.map((s, i) => {
+          const state = i === index ? "current" : i < index && ready[s] ? "done" : "next";
+          return (
+            <li key={s} aria-current={i === index ? "step" : undefined} data-state={state}>
+              <button type="button" disabled={!reachable(i)} onClick={() => onGo(s)}>
+                <span className="cs-rail-n t-mono">
+                  {state === "done" ? <Check aria-hidden /> : i + 1}
+                </span>
+                <span className="cs-rail-label">
+                  {t(`characters.step.${s}`)}
+                  <span className="t-meta fg-3">
+                    {s === "describe"
+                      ? t("characters.fieldsFilled", { count: filled, total: FIELDS.length })
+                      : s === "outfit"
+                        ? t("characters.outfitCount", { count: outfits.length })
+                        : t(`characters.stepHint.${s}`)}
+                  </span>
+                </span>
+              </button>
+              {thumbs[s].length > 0 && (
+                <span className="cs-rail-thumbs">
+                  {thumbs[s].slice(0, 4).map((id) => (
+                    <img key={id} src={thumbOf(id)} alt="" />
+                  ))}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+function Sheet({
+  name,
+  who,
+  prompt,
+  chosen,
+  extras,
+  outfits,
+}: {
+  name: string;
+  who: string;
+  prompt: string;
+  chosen: Record<Slot, string>;
+  extras: View[];
+  outfits: OutfitDraft[];
+}) {
+  const { t } = useTranslation();
+  const slot = (id: string | undefined, label: string, portrait?: boolean) => (
+    <figure className={cx("cs-sheet-slot", portrait && "is-portrait", !id && "is-empty")}>
+      {id && <img key={id} src={thumbOf(id)} alt="" />}
+      <figcaption className="t-micro t-mono">{label}</figcaption>
+    </figure>
+  );
+  const dressed = outfits.filter((o) => OUTFIT_SIDES.some((s) => chosen[outfitSlot(o.key, s)]));
+  return (
+    <aside className="cs-sheet" aria-label={t("characters.sheet")}>
+      <ScrollArea className="cs-sheet-scroll">
+        <div className="cs-sheet-body">
+          <div className="cs-sheet-title">
+            <span className="t-label fg-3">{t("characters.sheet")}</span>
+            <span className="t-panel">{name.trim() || t("characters.unnamed")}</span>
+          </div>
+          {slot(chosen.face, t("views.face"), true)}
+          <span className="t-label fg-3">{t("characters.turnaround")}</span>
+          <div className="cs-sheet-row">
+            {slot(chosen.body, t("characters.front"))}
+            {TURN_VIEWS.map((v) => (
+              <span key={v} className="cs-sheet-cell">
+                {slot(chosen[v], t(`views.${v}`))}
+              </span>
+            ))}
+          </div>
+          {extras.length > 0 && (
+            <div className="cs-sheet-row">
+              {extras.map((v) => (
+                <span key={v} className="cs-sheet-cell">
+                  {slot(chosen[v], t(`views.${v}`))}
+                </span>
+              ))}
+            </div>
+          )}
+          {dressed.length > 0 && <span className="t-label fg-3">{t("characters.outfits")}</span>}
+          {dressed.map((o) => (
+            <div key={o.key} className="cs-sheet-outfit">
+              <span className="t-meta fg-2">{outfitName(o.name)}</span>
+              <div className="cs-sheet-row">
+                {OUTFIT_SIDES.filter((s) => chosen[outfitSlot(o.key, s)]).map((s) => (
+                  <span key={s} className="cs-sheet-cell">
+                    {slot(
+                      chosen[outfitSlot(o.key, s)],
+                      t(s === "front" ? "characters.front" : `views.${s}`),
+                    )}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+          <details className="cs-sheet-prompt" open={!!who}>
+            <summary className="t-label">
+              <ChevronRight aria-hidden />
+              {t("characters.promptPreview")}
+            </summary>
+            <p className="t-mono t-meta fg-2">{who || t("characters.promptEmpty")}</p>
+            {prompt && who && <p className="t-mono t-meta fg-3">{prompt}</p>}
+          </details>
+        </div>
+      </ScrollArea>
+    </aside>
+  );
+}
+
+function OutfitTabs({
+  outfits,
+  active,
+  chosen,
+  onPick,
+  onAdd,
+}: {
+  outfits: OutfitDraft[];
+  active: string;
+  chosen: Record<Slot, string>;
+  onPick: (key: string) => void;
+  onAdd: () => void;
+}) {
+  const { t } = useTranslation();
+  const ind = useIndicator<HTMLDivElement>('[aria-pressed="true"]', true);
+  return (
+    <div className="cs-outfit-tabs">
+      <div ref={ind} className="ind ind-line cs-outfit-list">
+        {outfits.map((o) => {
+          const front = chosen[outfitSlot(o.key, "front")];
+          return (
+            <button
+              key={o.key}
+              type="button"
+              aria-pressed={o.key === active}
+              className="cs-outfit-tab"
+              onClick={() => onPick(o.key)}
+            >
+              {front ? <img src={thumbOf(front)} alt="" /> : <span className="cs-outfit-dot" />}
+              {outfitName(o.name) || t("characters.unnamed")}
+            </button>
+          );
+        })}
+      </div>
+      <Button size="sm" variant="ghost" icon={<Plus />} onClick={onAdd}>
+        {t("characters.addOutfit")}
+      </Button>
+    </div>
+  );
+}
+
+/** Streams prompt-AI field suggestions; complete lines become chips as they arrive. */
+function useSuggestions() {
+  const [chips, setChips] = useState<{ text: string; leaving?: boolean }[]>([]);
+  const [busy, setBusy] = useState(false);
+  const cancel = useRef<() => void>(undefined);
+  const { t } = useTranslation();
+  useEffect(() => () => cancel.current?.(), []);
+  const show = (list: string[]) =>
+    setChips((prev) => {
+      const kept = prev.filter((c) => list.includes(c.text));
+      return [
+        ...kept,
+        ...list.filter((s) => !kept.some((c) => c.text === s)).map((text) => ({ text })),
+      ];
+    });
+  const run = (field: string, note: string) => {
+    cancel.current?.();
+    setBusy(true);
+    setChips([]);
+    cancel.current = ai(
+      "characterField",
+      { prompt: "", modality: "image", field, note },
       {
-        onText: (text) => {
-          if (kind === "expand") onChange(text);
-          else setSuggestions(parseSuggestions(text));
-        },
+        onText: (text) => show(parseFieldSuggestions(text.slice(0, text.lastIndexOf("\n") + 1))),
         onDone: (text) => {
-          setBusy(null);
-          if (kind === "expand" && !text) onChange(before);
+          setBusy(false);
+          const list = parseFieldSuggestions(text);
+          show(list);
+          if (!list.length) toast({ tone: "warn", title: t("promptAi.empty") });
         },
         onError: (e) => {
-          setBusy(null);
-          if (kind === "expand") onChange(before);
+          setBusy(false);
           toast({
             tone: "err",
             title: t("promptAi.failed"),
@@ -381,24 +855,153 @@ function DescribeStep({ value, onChange }: { value: string; onChange: (v: string
       },
     );
   };
+  /** Chips leave with a short exit animation (the timeout keeps reduced motion working). */
+  const drop = (text?: string) => {
+    setChips((l) =>
+      l.map((c) => (text === undefined || c.text === text ? { ...c, leaving: true } : c)),
+    );
+    setTimeout(() => setChips((l) => l.filter((c) => !c.leaving)), 160);
+  };
+  return { chips, busy, run, drop };
+}
 
+function FieldCard({
+  field,
+  label,
+  placeholder,
+  value,
+  onChange,
+  context,
+  optional,
+  wide,
+  locked,
+}: {
+  field: FieldKey | "outfit";
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
+  /** What the prompt AI knows about the character, read when Suggest is pressed. */
+  context: () => string;
+  optional?: boolean;
+  wide?: boolean;
+  locked?: boolean;
+}) {
+  const { t } = useTranslation();
+  const s = useSuggestions();
+  const id = `cs-field-${field}`;
   return (
-    <section className="wizard-step">
-      <h2 className="t-panel">{t("characters.describeTitle")}</h2>
-      <p className="fg-2">{t("characters.describeBody")}</p>
+    <div className={cx("cs-field", wide && "is-wide", locked && "is-locked")}>
+      <div className="cs-field-head">
+        <label className="t-label" htmlFor={id}>
+          {label}
+        </label>
+        {optional && <span className="t-micro fg-3">{t("characters.optional")}</span>}
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<Sparkles />}
+          loading={s.busy}
+          disabled={locked}
+          aria-label={t("characters.suggestFor", { field: label })}
+          onClick={() => s.run(fieldLabel(field), context())}
+        >
+          {t("characters.suggestField")}
+        </Button>
+      </div>
       <Textarea
-        className="wizard-desc"
-        aria-label={t("characters.description")}
-        placeholder={t("characters.descriptionPlaceholder")}
+        id={id}
+        className="cs-field-input"
+        placeholder={placeholder}
         value={value}
-        readOnly={busy === "expand"}
+        readOnly={locked}
         onChange={(e) => onChange(e.target.value)}
       />
-      <div className="wizard-controls">
+      {s.chips.length > 0 && (
+        <div className="cs-chips">
+          {s.chips.map((c) => (
+            <button
+              key={c.text}
+              type="button"
+              className={cx("cs-chip", c.leaving && "is-leaving")}
+              onClick={() => {
+                onChange(insertSuggestion(value, c.text));
+                s.drop(c.text);
+              }}
+            >
+              <Plus aria-hidden />
+              {c.text}
+            </button>
+          ))}
+          {!s.busy && (
+            <IconButton
+              size="sm"
+              label={t("characters.dismiss")}
+              icon={<X />}
+              onClick={() => s.drop()}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DescribeStep({
+  fields,
+  onChange,
+}: {
+  fields: Fields;
+  onChange: Dispatch<SetStateAction<Fields>>;
+}) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState<"expand" | "suggest" | null>(null);
+  const [ideas, setIdeas] = useState<CharacterIdea[]>([]);
+  const cancel = useRef<() => void>(undefined);
+  useEffect(() => () => cancel.current?.(), []);
+  const filled = FIELDS.some((k) => fields[k].trim());
+
+  const run = (kind: "expand" | "suggest") => {
+    setBusy(kind);
+    if (kind === "suggest") setIdeas([]);
+    const onError = (e: string) => {
+      setBusy(null);
+      toast({
+        tone: "err",
+        title: t("promptAi.failed"),
+        description: e === "noProvider" ? t("promptAi.noProviderBody") : e,
+      });
+    };
+    cancel.current = ai(
+      kind === "expand" ? "characterExpand" : "characterSuggest",
+      { prompt: "", modality: "image", note: filled ? fieldsForAi(fields) : "" },
+      {
+        onText: () => undefined,
+        onDone: (text) => {
+          setBusy(null);
+          if (kind === "expand") {
+            const got = parseExpand(text);
+            if (!Object.keys(got).length) toast({ tone: "warn", title: t("promptAi.empty") });
+            // Fields the AI left empty keep what the user wrote.
+            else onChange((f) => ({ ...f, ...got }));
+          } else {
+            const list = parseIdeas(text);
+            setIdeas(list);
+            if (!list.length) toast({ tone: "warn", title: t("promptAi.empty") });
+          }
+        },
+        onError,
+      },
+    );
+  };
+
+  return (
+    <section className="cs-step">
+      <StepHead n={1} title={t("characters.describeTitle")} body={t("characters.describeBody")}>
         <Button
           icon={<Sparkles />}
           loading={busy === "expand"}
-          disabled={!value.trim() || !!busy}
+          disabled={!filled || !!busy}
           onClick={() => run("expand")}
         >
           {t("characters.expand")}
@@ -411,106 +1014,149 @@ function DescribeStep({ value, onChange }: { value: string; onChange: (v: string
         >
           {t("characters.suggest")}
         </Button>
-      </div>
-      {suggestions.length > 0 && (
-        <ul className="ref-list">
-          {suggestions.map((s) => (
-            <li key={s.name} className="ref-row">
-              <div className="ref-info">
-                <p className="t-strong">{s.name}</p>
-                <p className="fg-2 t-meta">{s.description}</p>
-              </div>
-              <Button size="sm" onClick={() => onChange(s.description)}>
-                {t("characters.useSuggestion")}
-              </Button>
-            </li>
-          ))}
-        </ul>
+      </StepHead>
+      {(ideas.length > 0 || busy === "suggest") && (
+        <div className="cs-ideas">
+          {busy === "suggest"
+            ? [0, 1, 2, 3].map((i) => <span key={i} className="cs-idea skeleton" />)
+            : ideas.map((idea) => (
+                <button
+                  key={idea.name}
+                  type="button"
+                  className="cs-idea"
+                  onClick={() => {
+                    onChange({ ...emptyFields(), ...idea.fields });
+                    setIdeas([]);
+                  }}
+                >
+                  <span className="t-strong">{idea.name}</span>
+                  <span className="t-meta fg-2">
+                    {[idea.fields.general, idea.fields.hair].filter(Boolean).join(" · ")}
+                  </span>
+                  <span className="cs-idea-use t-label">{t("characters.useSuggestion")}</span>
+                </button>
+              ))}
+        </div>
       )}
+      <div className="cs-fields">
+        {FIELDS.map((k) => (
+          <FieldCard
+            key={k}
+            field={k}
+            label={t(`characters.field.${k}`)}
+            placeholder={t(`characters.fieldHint.${k}`)}
+            value={fields[k]}
+            onChange={(v) => onChange((f) => ({ ...f, [k]: v }))}
+            context={() => fieldsForAi(fields)}
+            optional={k === "features" || k === "general"}
+            wide={k === "general"}
+            locked={busy === "expand"}
+          />
+        ))}
+      </div>
     </section>
   );
 }
 
-function ViewStep(p: {
-  title: string;
-  body: string;
-  view: View;
-  models: CatalogModel[];
-  suitable?: (m: CatalogModel) => boolean;
-  model: CatalogModel | undefined;
-  onModel: (m: CatalogModel) => void;
-  step: Step | null;
-  busy: boolean;
-  candidates: Asset[];
-  chosen: string | undefined;
-  onChoose: (id: string) => void;
+function ViewColumn({
+  label,
+  locked,
+  lockedHint,
+  onGenerate,
+  canGenerate,
+  ...g
+}: {
+  label: string;
+  locked: boolean;
+  lockedHint: string;
   onGenerate: () => void;
-  extra?: React.ReactNode;
-}) {
+  canGenerate: boolean;
+} & GalleryProps) {
   const { t } = useTranslation();
   return (
-    <section className="wizard-step">
-      <h2 className="t-panel">{p.title}</h2>
-      <p className="fg-2">{p.body}</p>
-      <div className="wizard-controls">
-        <ModelChoice
-          label={t("characters.model")}
-          models={p.models}
-          suitable={p.suitable}
-          value={p.model}
-          onChange={p.onModel}
-        />
-        {p.extra}
+    <div className={cx("cs-col", locked && "is-locked")}>
+      <div className="cs-col-head">
+        <span className="t-label">{label}</span>
+        {g.chosen && <Check aria-hidden className="cs-col-ok" />}
         <Button
-          variant="primary"
+          size="sm"
+          variant="ghost"
           icon={<WandSparkles />}
-          loading={p.busy}
-          disabled={!p.step}
-          onClick={p.onGenerate}
+          disabled={locked || !canGenerate || !!g.busy}
+          onClick={onGenerate}
         >
-          {t(p.candidates.length ? "characters.generateMore" : "characters.generate")}
+          {t(g.candidates.length ? "characters.generateMore" : "characters.generate")}
         </Button>
-        <CostLine step={p.step} />
       </div>
-      {!p.models.length && <p className="t-meta warn-text">{t("characters.noModels")}</p>}
-      <Candidates list={p.candidates} chosen={p.chosen} busy={p.busy} onChoose={p.onChoose} large />
-    </section>
+      {locked && !g.candidates.length ? (
+        <div className="cs-locked t-meta fg-3">{lockedHint}</div>
+      ) : (
+        <Gallery {...g} />
+      )}
+    </div>
   );
 }
 
-function Candidates({
-  list,
-  chosen,
-  busy,
-  onChoose,
-  large,
-}: {
-  list: Asset[];
+interface GalleryProps {
+  slot: Slot;
+  candidates: string[];
   chosen: string | undefined;
-  busy: boolean;
+  busy: { since: number; n: number } | undefined;
   onChoose: (id: string) => void;
   large?: boolean;
-}) {
+}
+
+function Gallery({ slot, candidates, chosen, busy, onChoose, large }: GalleryProps) {
   const { t } = useTranslation();
   return (
-    <div className={cx("wizard-candidates", large && "is-large")}>
-      {busy && (
-        <div className="wizard-candidate is-running" aria-label={t("characters.generating")} />
-      )}
-      {list.map((a) => (
+    <div className={cx("cs-gallery", large && "is-large", slot === "face" && "is-square")}>
+      {busy &&
+        Array.from({ length: busy.n }, (_, i) => (
+          <Pending key={`p${i}`} since={busy.since} i={i} />
+        ))}
+      {candidates.map((id) => (
         <button
-          key={a.id}
+          key={id}
           type="button"
-          className={cx("wizard-candidate", chosen === a.id && "is-chosen")}
-          aria-pressed={chosen === a.id}
+          className={cx("cs-cand", chosen === id && "is-chosen")}
+          aria-pressed={chosen === id}
           aria-label={t("characters.choose")}
-          onClick={() => onChoose(a.id)}
+          onClick={() => onChoose(id)}
         >
-          <img src={thumbOf(a.id)} alt="" />
-          {chosen === a.id && <Check aria-hidden />}
+          <img src={thumbOf(id)} alt="" />
+          <span className="cs-cand-mark t-label">
+            <Check aria-hidden />
+            {t("characters.chosen")}
+          </span>
         </button>
       ))}
-      {!busy && !list.length && <div className="wizard-candidate is-empty" />}
+      {!busy && !candidates.length && (
+        <div className="cs-cand is-empty">
+          <WandSparkles aria-hidden />
+          <span className="t-meta fg-3">{t("characters.emptyGallery")}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A candidate still being generated: shimmer plus elapsed seconds. */
+function Pending({ since, i }: { since: number; i: number }) {
+  const { t } = useTranslation();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div
+      className="cs-cand is-running skeleton"
+      style={{ "--i": i } as CSSProperties}
+      aria-label={t("characters.generating")}
+    >
+      <span className="cs-cand-time t-mono t-meta">
+        {t("characters.elapsed", { s: Math.max(0, Math.round((now - since) / 1000)) })}
+      </span>
     </div>
   );
 }
