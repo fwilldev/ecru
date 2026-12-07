@@ -10,6 +10,8 @@ import { SettingsPage } from "./shell/settings-page";
 import { ShortcutsDialog } from "./shell/shortcuts-dialog";
 import { TopBar } from "./shell/topbar";
 import { Onboarding, useFirstRun } from "./features/onboarding/Onboarding";
+import { AppBackground } from "./features/settings/Appearance";
+import { useStudio } from "./data/store";
 
 // Dev-only route; the import is dropped from production bundles.
 const DevComponents = import.meta.env.DEV
@@ -30,6 +32,7 @@ export default function App() {
   const route = useRoute();
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
+  const bg = useStudio((s) => s.background.on);
 
   useFirstRun();
   useShortcut("palette", () => setPalette((o) => !o));
@@ -45,7 +48,8 @@ export default function App() {
   return (
     <TooltipProvider>
       <Toaster>
-        <div className="app">
+        <AppBackground />
+        <div className="app" data-bg={bg || undefined}>
           <TopBar route={route} onPalette={() => setPalette(true)} />
           <main className="app-main">
             <Suspense>

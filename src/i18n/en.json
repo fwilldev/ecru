@@ -1669,6 +1669,14 @@
   "blur": {
     "reveal": "Show this result"
   },
+  "appearance": {
+    "title": "Appearance",
+    "background": "Background image",
+    "backgroundBody": "A dimmed image behind the whole app. Off: the plain navy background.",
+    "dim": "Background dim",
+    "dimBody": "How much navy covers the image. Higher keeps text calmer.",
+    "percent": "{{value}}%"
+  },
   "footer": {
     "partnerNote": "Some provider sign-up links are partner links. Ecru may earn a commission; prices and model order are not affected.",
     "version": "Ecru {{version}}",

@@ -448,4 +448,80 @@
   margin: 0;
   padding-left: var(--sp-4);
 }
+.appearance-dim {
+  width: 240px;
+  flex: none;
+}
 
+/* Optional app background (Settings › Appearance). Off: no element, no rule below applies. */
+.app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  contain: strict;
+  background-color: var(--bg-0);
+  background-size: cover;
+  background-position: 68% center;
+  background-repeat: no-repeat;
+}
+.app-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bg-0);
+  opacity: var(--bg-dim);
+}
+.app-bg-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+}
+/* Text never sits on the bare image: static chrome gets blurred glass, canvas overlays that move
+   with pan/zoom get plain glass (no backdrop-filter there). */
+.app[data-bg] .topbar,
+.app[data-bg] .panel-head,
+.app[data-bg] .lib-head {
+  background: var(--glass-0);
+  backdrop-filter: var(--glass-blur);
+}
+.app[data-bg] .composer,
+.app[data-bg] .lib-side {
+  background: var(--glass-1);
+  backdrop-filter: var(--glass-blur);
+}
+.app[data-bg] .tl-view {
+  background: transparent;
+}
+.app[data-bg] .tl-defs,
+.app[data-bg] .tl-gutter,
+.app[data-bg] .tl-day,
+.app[data-bg] .tl-break,
+.app[data-bg] .tl-view > .empty,
+.app[data-bg] .lib-main .empty {
+  background: var(--glass-0);
+}
+/* Pages without their own panels (Settings, Tools, References, LoRAs). */
+.app[data-bg] .page {
+  background: var(--glass-0);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app[data-bg] .topbar,
+  .app[data-bg] .panel-head,
+  .app[data-bg] .lib-head,
+  .app[data-bg] .tl-defs,
+  .app[data-bg] .tl-gutter,
+  .app[data-bg] .tl-day,
+  .app[data-bg] .tl-break,
+  .app[data-bg] .tl-view > .empty,
+  .app[data-bg] .lib-main .empty,
+  .app[data-bg] .page {
+    background: var(--bg-0);
+    backdrop-filter: none;
+  }
+  .app[data-bg] .composer,
+  .app[data-bg] .lib-side {
+    background: var(--bg-1);
+    backdrop-filter: none;
+  }
+}

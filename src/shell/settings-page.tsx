@@ -4,6 +4,7 @@ import { FileArchive } from "lucide-react";
 import { Badge, Button, PanelHeader, ScrollArea, Section, toast } from "../components";
 import { AboutSection } from "../features/about/About";
 import { TermsDialog } from "../features/about/Terms";
+import { AppearanceSection } from "../features/settings/Appearance";
 import { BudgetsSection } from "../features/settings/Budgets";
 import { LocalSection } from "../features/settings/Local";
 import { PromptAiSection } from "../features/settings/PromptAi";
@@ -58,6 +59,7 @@ export function SettingsPage() {
           <PromptAiSection />
           <LocalSection />
           <BudgetsSection />
+          <AppearanceSection />
           <Section label={t("settings.media")}>
             <div className="settings-row">
               <div>

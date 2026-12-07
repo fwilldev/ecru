@@ -162,6 +162,8 @@ interface SliderProps {
   id?: string;
   value: number;
   onValueChange?: (v: number) => void;
+  /** Once per drag or key press, for saving. */
+  onValueCommit?: (v: number) => void;
   min?: number;
   max?: number;
   step?: number;
@@ -170,13 +172,21 @@ interface SliderProps {
   format?: (v: number) => string;
 }
 
-export function Slider({ value, onValueChange, format = String, id, ...rest }: SliderProps) {
+export function Slider({
+  value,
+  onValueChange,
+  onValueCommit,
+  format = String,
+  id,
+  ...rest
+}: SliderProps) {
   return (
     <div className="slider-row">
       <RSlider.Root
         className="slider"
         value={[value]}
         onValueChange={(v) => onValueChange?.(v[0] ?? value)}
+        onValueCommit={(v) => onValueCommit?.(v[0] ?? value)}
         {...rest}
       >
         <RSlider.Track className="slider-track">

@@ -4,6 +4,7 @@ import { loadCatalog, modelPrice, quotePrice, visibleModels, type Catalog } from
 import { estimateCost } from "../catalog/price";
 import type { CatalogModel, ImageRole, Modality, Task } from "../catalog/types";
 import { SETTING_LAST_MODEL, defaultModel, defaultModelKey, restoreLast } from "./defaults";
+import { BG_DIM, SETTING_BG, SETTING_BG_DIM, backgroundOf, type Background } from "./appearance";
 import { toast } from "../components";
 import {
   assetImport,
@@ -170,6 +171,8 @@ interface State {
   blurAll: boolean;
   /** Results revealed with their eye button; session only. */
   revealed: ReadonlySet<string>;
+  /** Settings › Appearance: optional image behind the whole app. */
+  background: Background;
   /** Current project (router collection); null = all assets. */
   project: string | null;
   projects: ProjectInfo[];
@@ -339,6 +342,7 @@ let state: State = {
   hideExplicit: false,
   blurAll: false,
   revealed: new Set(),
+  background: { on: false, dim: BG_DIM.default },
   project: null,
   projects: [],
   budgets: [],
@@ -1266,6 +1270,19 @@ export const actions = {
     if (key === "hideExplicit" && state.scenario === "live") live.applyCatalog();
   },
 
+  /** `persist: false` while a slider is dragged; the commit saves. */
+  setBackground(patch: Partial<Background>, persist = true) {
+    set((s) => ({ background: { ...s.background, ...patch } }));
+    if (!persist || !inTauri) return;
+    const { on, dim } = state.background;
+    void Promise.all([
+      settingSet(SETTING_BG, String(on)),
+      settingSet(SETTING_BG_DIM, String(dim)),
+    ]).catch((e: unknown) =>
+      toast({ tone: "err", title: t("providers.settingFailed"), description: String(e) }),
+    );
+  },
+
   refreshBudgets() {
     void live.loadBudgets();
   },
@@ -1424,6 +1441,7 @@ export const live = {
     set({
       hideExplicit: settings["catalog.hideExplicit"] === "true",
       blurAll: blurAllOf(settings),
+      background: backgroundOf(settings),
       project: settings["project.current"] || null,
     });
     void projectsList()
