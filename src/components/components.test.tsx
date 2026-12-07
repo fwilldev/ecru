@@ -155,3 +155,52 @@ describe("ModelPicker search", () => {
     expect(modelFilter("Flux Pro", "krea")).toBe(0);
   });
 });
+
+describe("ModelPicker providers", () => {
+  const offer = (provider: string) => ({
+    id: `${provider}:m`,
+    name: provider,
+    provider,
+    price: "$0.03/img",
+    content: "filtered" as const,
+  });
+  const model = (name: string, providers: string[]): ModelOption => ({
+    id: name,
+    name,
+    family: "Seedream",
+    mark: "SEE",
+    sub: "Seedream",
+    providers: providers.map(offer),
+  });
+  const models = [
+    model("Seedream 5.5", ["SpicyAPI", "NanoGPT", "OpenRouter"]),
+    model("Seedream 5.0 Lite", ["NanoGPT"]),
+    model("Seedream 4.5", ["SpicyAPI", "OpenRouter"]),
+  ];
+
+  it("filters by provider and shows each row's providers", () => {
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    Element.prototype.scrollIntoView ??= () => undefined;
+    render(<ModelPicker models={models} value="Seedream 5.5" provider="NanoGPT:m" defaultOpen />);
+    const rows = () =>
+      screen
+        .getAllByRole("option")
+        .map((o) => [o.querySelector(".menu-text")?.textContent, o.lastElementChild?.textContent]);
+    expect(rows()).toEqual([
+      ["Seedream 5.5", "SpicyAPI +2"],
+      ["Seedream 5.0 Lite", "NanoGPT"],
+      ["Seedream 4.5", "SpicyAPI · OpenRouter"],
+    ]);
+    fireEvent.click(screen.getByRole("radio", { name: "OpenRouter" }));
+    expect(rows().map((r) => r[0])).toEqual(["Seedream 5.5", "Seedream 4.5"]);
+    // The card says which provider runs the model and offers the others.
+    expect(screen.getByText("Seedream · on NanoGPT")).toBeTruthy();
+    expect(
+      screen.getAllByRole("radio", { name: /SpicyAPI|NanoGPT|OpenRouter/ }).length,
+    ).toBeGreaterThan(3);
+  });
+});

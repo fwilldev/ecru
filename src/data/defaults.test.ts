@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_CATALOG } from "./catalog";
-import { SETTING_LAST_MODEL, defaultModel, defaultModelKey, restoreLast } from "./defaults";
+import {
+  SETTING_LAST_MODEL,
+  SETTING_PROVIDER_CHOICE,
+  defaultModel,
+  defaultModelKey,
+  preferredOffer,
+  restoreLast,
+} from "./defaults";
 
 describe("composer defaults", () => {
   it("restores the last offer while it is in the catalog", () => {
@@ -46,5 +53,25 @@ describe("composer defaults", () => {
         "image",
       ),
     ).toBeNull();
+  });
+
+  it("runs a merged model on the picked provider, else a default provider, else the cheapest", () => {
+    const seedream = SAMPLE_CATALOG.filter((m) => m.name === "Seedream 4");
+    const pick = (settings: Record<string, string>, providers: string[] = []) =>
+      preferredOffer(seedream, "image:seedream 4", settings, providers)?.provider;
+    expect(pick({})).toBe("spicyapi"); // 0.03 beats 0.032 and 0.035
+    const nanoDefault = { [defaultModelKey("nanogpt", "image")]: "anything" };
+    expect(pick(nanoDefault, ["spicyapi", "nanogpt"])).toBe("nanogpt");
+    // A default for the other modality, or for a provider without the model, does not count.
+    expect(pick({ [defaultModelKey("nanogpt", "video")]: "x" }, ["nanogpt"])).toBe("spicyapi");
+    expect(pick({ [defaultModelKey("local", "image")]: "x" }, ["local"])).toBe("spicyapi");
+    const chosen = JSON.stringify({ "image:seedream 4": "openrouter" });
+    expect(pick({ ...nanoDefault, [SETTING_PROVIDER_CHOICE]: chosen }, ["nanogpt"])).toBe(
+      "openrouter",
+    );
+    // A remembered provider that no longer offers the model falls through.
+    const gone = JSON.stringify({ "image:seedream 4": "fal" });
+    expect(pick({ [SETTING_PROVIDER_CHOICE]: gone })).toBe("spicyapi");
+    expect(pick({ [SETTING_PROVIDER_CHOICE]: "{broken" })).toBe("spicyapi");
   });
 });

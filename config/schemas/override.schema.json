@@ -26,6 +26,11 @@
     "name": {
       "type": "string"
     },
+    "canonical": {
+      "description": "Model name used to merge this entry with other providers' offers of the same model when the name heuristic misses it (e.g. \"Z-Image Turbo\"). Display and grouping only; the router still gets the provider's id.",
+      "type": "string",
+      "minLength": 1
+    },
     "family": {
       "type": "string"
     },

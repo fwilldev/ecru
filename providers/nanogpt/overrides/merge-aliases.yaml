@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Same model as OpenRouter's "Gemini Omni 1.1 Flash" (src/catalog/merge.ts); only the word order differs.
+match: video:google/gemini-omni-flash/v1.1
+canonical: Gemini Omni 1.1 Flash

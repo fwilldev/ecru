@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# The image endpoints of Wan 2.7; NanoGPT calls them "WAN 2.7 Image (Pro)".
+match: alibaba/wan-2.7/*
+canonical: Wan 2.7 Image

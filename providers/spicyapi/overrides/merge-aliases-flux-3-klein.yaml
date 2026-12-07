@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# BFL's FLUX.3 line is "FLUX.3 Image" and "FLUX.3 Image Klein" (NanoGPT, OpenRouter); SpicyAPI drops "Image".
+match: black-forest-labs/flux-3-klein/*
+canonical: FLUX.3 Image Klein

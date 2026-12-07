@@ -109,7 +109,9 @@ export interface CatalogModel {
   /** Exactly the id the router receives as `model`. */
   model: string;
   name: string;
-  /** Groups duplicates across providers, e.g. "kling". */
+  /** Name the cross-provider merge uses instead of `name` (override `canonical`); see `merge.ts`. */
+  canonical?: string;
+  /** Picker group heading, e.g. "kling". */
   family?: string;
   modality: Modality;
   tasks: Task[];

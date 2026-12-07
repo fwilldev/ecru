@@ -5700,6 +5700,38 @@
       }
     },
     {
+      "canonical": "FLUX.3 Image Klein Base",
+      "match": "black-forest-labs/flux-3-klein-base/*"
+    },
+    {
+      "canonical": "FLUX.3 Image Klein",
+      "match": "black-forest-labs/flux-3-klein/*"
+    },
+    {
+      "canonical": "Muse Image",
+      "match": "meta/muse-image-1.0/*"
+    },
+    {
+      "canonical": "Topaz Astra Video",
+      "match": "topaz/astra/upscale"
+    },
+    {
+      "canonical": "Topaz Starlight Video",
+      "match": "topaz/starlight/upscale"
+    },
+    {
+      "canonical": "Wan 2.7 Image Pro",
+      "match": "alibaba/wan-2.7-pro/*"
+    },
+    {
+      "canonical": "Wan 2.7 Image",
+      "match": "alibaba/wan-2.7/*"
+    },
+    {
+      "canonical": "Z-Image Turbo",
+      "match": "alibaba/z-image-turbo/*"
+    },
+    {
       "match": "minimax/h3-image-open-lora/edit",
       "reference_price": {
         "each": 0.012,

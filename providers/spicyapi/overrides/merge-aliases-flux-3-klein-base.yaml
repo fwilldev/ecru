@@ -1,0 +1,3 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: black-forest-labs/flux-3-klein-base/*
+canonical: FLUX.3 Image Klein Base

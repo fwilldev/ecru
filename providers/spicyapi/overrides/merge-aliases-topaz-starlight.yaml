@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Topaz's generative video upscaler; NanoGPT: "Topaz Starlight Video Upscale" (upscale-generative).
+match: topaz/starlight/upscale
+canonical: Topaz Starlight Video

@@ -55,3 +55,28 @@ describe("Generate follows the blocker (one source)", () => {
     );
   });
 });
+
+describe("merged models", () => {
+  it("lists one entry per model, switches its provider and remembers the choice", () => {
+    act(() => actions.setScenario("sample"));
+    act(() => actions.setModality("image"));
+    act(() => actions.setTask("t2i"));
+    act(() => actions.setModel("image:seedream 4"));
+    // Cheapest offer by default.
+    expect(getState().composer.offer).toBe("spicyapi:seedream-4");
+    act(() => actions.setOffer("openrouter:bytedance/seedream-4.0"));
+    expect(getState().composer).toMatchObject({
+      modelKey: "image:seedream 4",
+      offer: "openrouter:bytedance/seedream-4.0",
+    });
+    // Another model and back, and another task of the same model: the choice sticks.
+    act(() => actions.setModel("image:flux 1.1 pro"));
+    act(() => actions.setModel("image:seedream 4"));
+    expect(getState().composer.offer).toBe("openrouter:bytedance/seedream-4.0");
+    act(() => actions.setTask("edit"));
+    expect(getState().composer.offer).toBe("openrouter:bytedance/seedream-4.0");
+    // The timeline fixture still picks by an offer's name.
+    act(() => actions.setModel("Flux Kontext Pro"));
+    expect(getState().composer.modelKey).toBe("image:flux kontext pro");
+  });
+});

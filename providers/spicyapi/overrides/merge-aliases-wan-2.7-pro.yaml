@@ -1,0 +1,3 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: alibaba/wan-2.7-pro/*
+canonical: Wan 2.7 Image Pro

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_CATALOG, findOffer } from "../data/catalog";
-import { buildInput, defaultValues, type ComposeRequest } from "./input";
+import { buildInput, carryValues, defaultValues, type ComposeRequest } from "./input";
 import { estimateCost, formatUsd, fromPrice } from "./price";
 import type { CatalogModel } from "./types";
 
@@ -157,5 +157,28 @@ describe("model picker from price", () => {
     };
     expect(fromPrice([unpriced, local])).toBeNull();
     expect(fromPrice([unpriced, ...seedream.slice(1)])).toEqual({ unit: "image", usd: 0.032 });
+  });
+});
+
+describe("carryValues (provider switch of one model)", () => {
+  it("moves common controls to the new provider's fields when it accepts the value", () => {
+    const from = offer("spicyapi:wan-2.5");
+    const to: CatalogModel = {
+      ...from,
+      provider: "other",
+      controls: [
+        { kind: "aspect_ratio", field: "ratio", options: ["16:9", "9:16"] },
+        { kind: "resolution", field: "size", options: ["720p"], default: "720p" },
+        { kind: "duration", field: "seconds", min: 5, max: 10, options: [5, 10] },
+      ],
+      extra: { shift: { type: "number" } },
+    };
+    const values = { aspect_ratio: "9:16", resolution: "1080p", duration: 7, shift: 3, seed: 42 };
+    expect(carryValues(values, from, to)).toEqual({
+      ratio: "9:16",
+      size: "720p", // 1080p is not offered: the default
+      seconds: 5, // 7 is not an option: the default
+      shift: 3,
+    });
   });
 });

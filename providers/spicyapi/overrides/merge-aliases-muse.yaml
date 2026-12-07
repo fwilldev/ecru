@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Meta has one Muse Image; NanoGPT and OpenRouter list it without the version.
+match: meta/muse-image-1.0/*
+canonical: Muse Image

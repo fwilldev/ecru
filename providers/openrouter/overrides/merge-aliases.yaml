@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# BFL's video model; SpicyAPI and NanoGPT list it as "FLUX 3" / "FLUX.3" (src/catalog/merge.ts).
+match: video:black-forest-labs/flux-3-video
+canonical: FLUX.3

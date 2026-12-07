@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import type { Task } from "../../catalog/types";
+import { groupOffers } from "../../catalog/merge";
 import { cheapestFirst, estimateCost, formatUsd, fromPrice } from "../../catalog/price";
 import { modelPageOpen } from "../../core";
 import { formatBytes } from "../../loras/loras";
@@ -96,19 +97,16 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
     onPrompt: (prompt) => actions.composer({ prompt }),
   });
 
-  const options: ModelOption[] = (() => {
-    const offers = offersFor(catalog, c.modality, c.task);
-    const names = [...new Set(offers.map((m) => m.name))];
-    return names.map((name) => {
-      const list = offers.filter((m) => m.name === name);
-      const sorted = cheapestFirst(list);
-      const first = sorted[0];
-      const from = fromPrice(list);
+  const options: ModelOption[] = groupOffers(offersFor(catalog, c.modality, c.task), c.task).map(
+    (g) => {
+      const sorted = cheapestFirst(g.offers);
+      const from = fromPrice(g.offers);
       // ComfyUI templates are grouped together; their own family (sd1.5, flux.1, …) filters LoRAs.
-      const family = first?.workflow ? t("composer.localGroup") : (first?.family ?? name);
+      const family = g.offers[0]?.workflow ? t("composer.localGroup") : g.family;
+      const twice = (m: CatalogModel) => sorted.filter((x) => x.provider === m.provider).length > 1;
       return {
-        id: name,
-        name,
+        id: g.key,
+        name: g.name,
         family,
         mark: family
           .replace(/[^a-z]/gi, "")
@@ -116,25 +114,32 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
           .toUpperCase(),
         sub: t("composer.modelSub", {
           family,
-          tasks: (first?.tasks ?? []).map((k) => t(`tasks.${k}`)).join(" / "),
+          tasks: [...new Set(g.offers.flatMap((m) => m.tasks))]
+            .map((k) => t(`tasks.${k}`))
+            .join(" / "),
         }),
         from: from
           ? t("picker.from", { price: t(`price.${from.unit}`, { price: formatUsd(from.usd) }) })
           : undefined,
-        providers: sorted.map((m, i) => ({
-          id: offerKey(m),
-          name: PROVIDERS[m.provider] ?? m.provider,
-          price: m.workflow
-            ? t("composer.localPrice")
-            : m.priceHint
-              ? t(`price.${m.priceHint.unit}`, { price: formatUsd(m.priceHint.usd) })
-              : "",
-          content: m.content,
-          cheapest: i === 0 && sorted.length > 1,
-        })),
+        providers: sorted.map((m, i) => {
+          const provider = PROVIDERS[m.provider] ?? m.provider;
+          return {
+            id: offerKey(m),
+            provider,
+            // One provider with two endpoints of the model (NanoGPT): the id tells them apart.
+            name: twice(m) ? t("picker.providerOffer", { provider, model: m.model }) : provider,
+            price: m.workflow
+              ? t("composer.localPrice")
+              : m.priceHint
+                ? t(`price.${m.priceHint.unit}`, { price: formatUsd(m.priceHint.usd) })
+                : "",
+            content: m.content,
+            cheapest: i === 0 && sorted.length > 1,
+          };
+        }),
       };
-    });
-  })();
+    },
+  );
 
   const input = model ? (isLive ? composedInput(getState(), model) : c.values) : null;
   const estimate = model && input ? estimateCost(model, input, c.count) : null;
@@ -245,7 +250,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
         >
           <ModelPicker
             models={options}
-            value={c.modelName}
+            value={c.modelKey}
             onValueChange={actions.setModel}
             provider={c.offer}
             onProviderChange={actions.setOffer}

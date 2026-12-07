@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Same model as other providers' entries, named differently (src/catalog/merge.ts). The id says turbo.
+match: alibaba/z-image-turbo/*
+canonical: Z-Image Turbo

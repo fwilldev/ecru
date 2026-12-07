@@ -5,10 +5,13 @@ import { Command } from "cmdk";
 import { Popover as P, RadioGroup } from "radix-ui";
 import { Button } from "./button";
 import { ContentLabel, Skeleton, Tag, type ContentLevel } from "./display";
+import { Segmented } from "./fields";
 
 export interface ProviderOffer {
   id: string;
   name: string;
+  /** Provider display name for the picker's filter and rows; defaults to `name`. */
+  provider?: string;
   /** Already formatted with currency and unit, e.g. "$0.050/s". */
   price: string;
   content: ContentLevel;
@@ -45,7 +48,13 @@ export const modelFilter = (value: string, search: string, keywords?: string[]) 
   return !q || [value, ...(keywords ?? [])].some((s) => s.toLowerCase().includes(q)) ? 1 : 0;
 };
 
-/** Model card with family-grouped search and a per-provider price list. Shell only: data comes from props. */
+const providersOf = (m: ModelOption) => [...new Set(m.providers.map((p) => p.provider ?? p.name))];
+const ALL = "";
+
+/**
+ * Model card with family-grouped search, a provider filter and a per-provider price list that
+ * switches the provider of the selected model. Shell only: data comes from props.
+ */
 export function ModelPicker({
   models,
   value,
@@ -59,8 +68,13 @@ export function ModelPicker({
 }: ModelPickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen ?? false);
+  const [only, setOnly] = useState(ALL);
   const model = models.find((m) => m.id === value);
-  const families = [...new Set(models.map((m) => m.family))];
+  const running = model?.providers.find((p) => p.id === provider);
+  const allProviders = [...new Set(models.flatMap(providersOf))];
+  const filter = allProviders.includes(only) ? only : ALL;
+  const shown = filter ? models.filter((m) => providersOf(m).includes(filter)) : models;
+  const families = [...new Set(shown.map((m) => m.family))];
 
   if (state === "loading") {
     return (
@@ -121,7 +135,16 @@ export function ModelPicker({
           <span className="model-mark">{model?.mark}</span>
           <div>
             <span className="name t-strong">{model?.name ?? t("picker.choose")}</span>
-            {model && <span className="sub">{model.sub}</span>}
+            {model && (
+              <span className="sub">
+                {running
+                  ? t("picker.subOn", {
+                      sub: model.sub,
+                      provider: running.provider ?? running.name,
+                    })
+                  : model.sub}
+              </span>
+            )}
           </div>
           <ChevronsUpDown aria-hidden />
         </P.Trigger>
@@ -138,11 +161,25 @@ export function ModelPicker({
                 <Search aria-hidden />
                 <Command.Input placeholder={t("picker.search")} />
               </div>
+              {allProviders.length > 1 && (
+                <div className="cmd-filter">
+                  <Segmented
+                    mono
+                    aria-label={t("picker.filter")}
+                    value={filter}
+                    onValueChange={setOnly}
+                    options={[
+                      { value: ALL, label: t("picker.allProviders") },
+                      ...allProviders.map((p) => ({ value: p, label: p })),
+                    ]}
+                  />
+                </div>
+              )}
               <Command.List className="cmd-list">
                 <Command.Empty className="cmd-empty">{t("picker.noMatch")}</Command.Empty>
                 {families.map((f) => (
                   <Command.Group key={f} heading={f}>
-                    {models
+                    {shown
                       .filter((m) => m.family === f)
                       .map((m) => (
                         <Command.Item
@@ -157,9 +194,7 @@ export function ModelPicker({
                         >
                           <span className="menu-text">{m.name}</span>
                           {m.from && <span className="menu-aux t-mono">{m.from}</span>}
-                          <span className="menu-aux t-mono">
-                            {t("picker.providerCount", { count: m.providers.length })}
-                          </span>
+                          <ProviderNames names={providersOf(m)} />
                         </Command.Item>
                       ))}
                   </Command.Group>
@@ -190,5 +225,21 @@ export function ModelPicker({
         </RadioGroup.Root>
       )}
     </div>
+  );
+}
+
+/** The providers of a picker row: all names up to two, else the first and how many more. */
+function ProviderNames({ names }: { names: string[] }) {
+  const { t } = useTranslation();
+  const [first = "", ...rest] = names;
+  return (
+    <span
+      className="menu-aux t-mono"
+      title={t("picker.providerCount", { count: names.length, names: names.join(", ") })}
+    >
+      {names.length <= 2
+        ? names.join(" · ")
+        : t("picker.providerMore", { first, count: rest.length })}
+    </span>
   );
 }

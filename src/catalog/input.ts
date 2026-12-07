@@ -43,6 +43,43 @@ export function defaultValues(model: CatalogModel): Values {
   return v;
 }
 
+/** Whether a control takes `v` (an option it lists, a duration in range). */
+function accepts(c: Control, v: string | number | boolean): boolean {
+  switch (c.kind) {
+    case "aspect_ratio":
+    case "resolution":
+      return c.options.includes(String(v));
+    case "duration": {
+      const n = Number(v);
+      return n >= c.min && n <= c.max && (!c.options || c.options.includes(n));
+    }
+    case "audio":
+      return typeof v === "boolean";
+    default:
+      return true;
+  }
+}
+
+/**
+ * Values after switching from one provider's offer of a model to another's: each common control's
+ * value moves to the new provider's field when it accepts it, Advanced fields stay where the new
+ * offer has them, everything else takes the new offer's default.
+ */
+export function carryValues(
+  values: Values,
+  from: CatalogModel | undefined,
+  to: CatalogModel,
+): Values {
+  const out: Values = { ...defaultValues(to) };
+  for (const [k, v] of Object.entries(values)) if (k in to.extra) out[k] = v;
+  for (const c of to.controls) {
+    const old = from?.controls.find((x) => x.kind === c.kind)?.field ?? c.field;
+    const v = old === undefined ? undefined : values[old];
+    if (c.field && v !== undefined && accepts(c, v)) out[c.field] = v;
+  }
+  return out;
+}
+
 /** Fills `{{name}}` placeholders in an item template's strings. */
 function fill(v: unknown, vars: Record<string, string>): unknown {
   return typeof v === "string"

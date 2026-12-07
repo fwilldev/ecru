@@ -82,6 +82,8 @@ export interface CatalogEntry {
 export interface Override {
   match: string | string[];
   name?: string;
+  /** Same model as other providers' entries with this name (`merge.ts`), when the heuristic misses it. */
+  canonical?: string;
   family?: string;
   /** Provider task names or `Task`s, mapped like a catalog entry's. */
   tasks?: string[];
@@ -379,6 +381,7 @@ export function applyOverrides(model: CatalogModel, overrides: Override[]): Cata
       controls: [...m.controls.filter((c) => !kinds.includes(c.kind)), ...(o.controls ?? [])],
     };
     if (o.name) m.name = o.name;
+    if (o.canonical) m.canonical = o.canonical;
     if (o.family) m.family = o.family;
     if (o.tasks) m.tasks = tasksOf(o.tasks);
     if (o.content) m.content = o.content;

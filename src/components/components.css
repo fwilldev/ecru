@@ -1393,6 +1393,12 @@
 .cmd-input input::placeholder {
   color: var(--fg-3);
 }
+/* Provider filter above the model list; scrolls sideways when there are many providers. */
+.cmd-filter {
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
 .cmd-list {
   max-height: 320px;
   overflow: auto;

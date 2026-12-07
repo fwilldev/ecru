@@ -1,9 +1,18 @@
 import { useSyncExternalStore } from "react";
-import { buildInput, defaultValues, type Values } from "../catalog/input";
+import { buildInput, carryValues, defaultValues, type Values } from "../catalog/input";
 import { loadCatalog, modelPrice, quotePrice, visibleModels, type Catalog } from "../catalog/load";
 import { estimateCost } from "../catalog/price";
 import type { CatalogModel, ImageRole, Modality, Task } from "../catalog/types";
-import { SETTING_LAST_MODEL, defaultModel, defaultModelKey, restoreLast } from "./defaults";
+import {
+  SETTING_LAST_MODEL,
+  SETTING_PROVIDER_CHOICE,
+  defaultModel,
+  defaultModelKey,
+  preferredOffer,
+  providerChoices,
+  restoreLast,
+} from "./defaults";
+import { groupOffers, modelKey } from "../catalog/merge";
 import { BG_DIM, SETTING_BG, SETTING_BG_DIM, backgroundOf, type Background } from "./appearance";
 import { markFinished, toast } from "../components";
 import {
@@ -133,8 +142,8 @@ export const takesImage = (s: Slot) => s.role !== "video" && s.role !== "mask";
 export interface ComposerState {
   modality: "image" | "video";
   task: Task;
-  /** Model group across providers (same display name). */
-  modelName: string;
+  /** The model across providers (`merge.ts` `modelKey`); `offer` is one of its offers. */
+  modelKey: string;
   /** Selected provider offer, `provider:model`. */
   offer: string;
   prompt: string;
@@ -199,6 +208,11 @@ interface State {
   toolRequest: ToolRequest | null;
 }
 
+// Declared before `state`, whose initial Composer already reads them.
+let fullCatalog: Catalog | null = null;
+/** Settings the Composer reads: last model, provider defaults and choices (`./defaults`). */
+let composerSettings: Record<string, string> = {};
+
 /** Leftover rented pods are looked for once per app start. */
 let leftoversChecked = false;
 
@@ -244,25 +258,31 @@ export const tasksFor = (catalog: CatalogModel[], modality: string) => [
   ...new Set(catalog.filter((m) => m.modality === modality).flatMap((m) => m.tasks)),
 ];
 
-const price = (m: CatalogModel) => m.priceHint?.usd ?? Infinity;
+/** Usable media providers in package order (the order defaults are searched in). */
+const providerOrder = () =>
+  fullCatalog ? fullCatalog.providers.filter(usableMedia).map((p) => p.id) : [];
 
-/** Picks a model group (or keeps the current one) and its cheapest offer for the task. */
-function withModel(c: ComposerState, catalog: CatalogModel[], name?: string): ComposerState {
-  const offers = offersFor(catalog, c.modality, c.task);
-  const target =
-    name ?? (offers.some((m) => m.name === c.modelName) ? c.modelName : offers[0]?.name);
-  const cheapest = offers.filter((m) => m.name === target).sort((a, b) => price(a) - price(b))[0];
-  if (!cheapest) return { ...c, modelName: "", offer: "", slots: [] };
-  return withOffer({ ...c, modelName: cheapest.name }, cheapest);
+/** Picks a model (or keeps the current one) and its preferred offer for the task (`preferredOffer`). */
+function withModel(c: ComposerState, catalog: CatalogModel[], key?: string): ComposerState {
+  const groups = groupOffers(offersFor(catalog, c.modality, c.task), c.task);
+  const target = key ?? (groups.some((g) => g.key === c.modelKey) ? c.modelKey : groups[0]?.key);
+  // An offer's own name works too (the timeline's dev fixture picks models by name).
+  const group =
+    groups.find((g) => g.key === target) ??
+    groups.find((g) => g.offers.some((m) => m.name === target));
+  const offer = group && preferredOffer(group.offers, group.key, composerSettings, providerOrder());
+  if (!group || !offer) return { ...c, modelKey: "", offer: "", slots: [] };
+  return withOffer({ ...c, modelKey: group.key }, offer);
 }
 
-function withOffer(c: ComposerState, m: CatalogModel): ComposerState {
+/** `from`: the offer being replaced by another provider's offer of the same model (`carryValues`). */
+function withOffer(c: ComposerState, m: CatalogModel, from?: CatalogModel): ComposerState {
   const slots = slotsOf(m, c.task).map((_, i) => c.slots[i] ?? null);
   const keep = Object.fromEntries(Object.entries(c.values).filter(([k]) => k in m.extra));
   return {
     ...c,
     offer: offerKey(m),
-    values: { ...defaultValues(m), ...keep },
+    values: from ? carryValues(c.values, from, m) : { ...defaultValues(m), ...keep },
     slots,
     loras: keepFor(c.loras, loraLibrary, m),
   };
@@ -271,14 +291,14 @@ function withOffer(c: ComposerState, m: CatalogModel): ComposerState {
 /** A fresh Composer on exactly this offer (restored last model, provider default). */
 function composerOn(m: CatalogModel, task: Task): ComposerState {
   const modality = m.modality === "video" ? "video" : "image";
-  return withOffer({ ...liveComposer([]), modality, task, modelName: m.name }, m);
+  return withOffer({ ...liveComposer([]), modality, task, modelKey: modelKey(m, task) }, m);
 }
 
 function liveComposer(catalog: CatalogModel[]): ComposerState {
   const base: ComposerState = {
     modality: "image",
     task: "t2i",
-    modelName: "",
+    modelKey: "",
     offer: "",
     prompt: "",
     values: {},
@@ -295,7 +315,7 @@ function initialComposer(catalog: CatalogModel[], assets: Asset[]): ComposerStat
     {
       modality: "video",
       task: "i2v",
-      modelName: "Wan 2.5",
+      modelKey: "video:wan 2.5",
       offer: "",
       prompt:
         "Slow push-in on the courier under a flickering neon sign, rain sheeting off the awning, reflections pooling on wet asphalt.",
@@ -656,14 +676,17 @@ export const actions = {
     remember();
   },
 
-  setModel(name: string) {
-    set({ composer: withModel(state.composer, catalog(), name) });
+  setModel(key: string) {
+    set({ composer: withModel(state.composer, catalog(), key) });
     remember();
   },
 
+  /** Switches the provider of the current model; the choice is remembered per model. */
   setOffer(key: string) {
     const m = catalog().find((o) => offerKey(o) === key);
-    if (m) set({ composer: withOffer(state.composer, m) });
+    if (!m) return;
+    set({ composer: withOffer(state.composer, m, currentModel(state)) });
+    rememberProvider(state.composer.modelKey, m.provider);
     remember();
   },
 
@@ -903,7 +926,7 @@ export const actions = {
       c = withModel(
         { ...c, modality: "video", task: "i2v", slots: [] },
         catalog(),
-        withFirst?.name,
+        withFirst && modelKey(withFirst, "i2v"),
       );
       model = catalog().find((m) => offerKey(m) === c.offer);
     }
@@ -933,7 +956,7 @@ export const actions = {
       ...state.composer,
       modality: model.modality === "video" ? "video" : "image",
       task: a.task,
-      modelName: model.name,
+      modelKey: modelKey(model, a.task),
       prompt: a.prompt,
       camera: a.presets.find((p) => categoryOf(p) === "camera"),
       filter: a.presets.find((p) => categoryOf(p) === "filter"),
@@ -1334,9 +1357,6 @@ function drop(ids: string[]) {
 
 /** Items per `library_page` call; the timeline renders as pages arrive. */
 export const PAGE_SIZE = 500;
-let fullCatalog: Catalog | null = null;
-/** Settings the Composer reads: last model and provider defaults (`./defaults`). */
-let composerSettings: Record<string, string> = {};
 
 /** The model the Composer had before the restart, while it is still offered. */
 function restored(models: CatalogModel[]): ComposerState | null {
@@ -1352,6 +1372,14 @@ function remember() {
   if (composerSettings[SETTING_LAST_MODEL] === value) return;
   composerSettings = { ...composerSettings, [SETTING_LAST_MODEL]: value };
   void settingSet(SETTING_LAST_MODEL, value).catch(() => undefined);
+}
+/** Remembers the provider picked for a merged model (in memory everywhere, saved when live). */
+function rememberProvider(key: string, provider: string) {
+  if (!key || providerChoices(composerSettings)[key] === provider) return;
+  const value = JSON.stringify({ ...providerChoices(composerSettings), [key]: provider });
+  composerSettings = { ...composerSettings, [SETTING_PROVIDER_CHOICE]: value };
+  if (state.scenario === "live" && inTauri)
+    void settingSet(SETTING_PROVIDER_CHOICE, value).catch(() => undefined);
 }
 let started = false;
 let libraryRun = 0;

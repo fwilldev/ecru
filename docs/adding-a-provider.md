@@ -497,6 +497,7 @@ content: permissive # beats every other rule
 controls: # replaces the generic control of the same kind; the field leaves Advanced
   - { kind: camera, field: camera_move, presets: [orbit, dolly_in] }
 hide: [line_weight] # drop from Advanced
+canonical: Acme Sketch 2 # merge with other providers' "Acme Sketch 2" in the model picker (see below)
 reference_price: # charge for reference images the price table misses, per output image
   each: 0.009 # per reference beyond `included` (default 0); `base` replaces the tier price
 lora: # merged into the detected LoraSupport (a model without one needs all fields); null removes it
@@ -506,6 +507,10 @@ lora: # merged into the detected LoraSupport (a model without one needs all fiel
   source: [url]
   baseFamilies: [acme-sketch]
 ```
+
+### One model across providers (`canonical`)
+
+The Composer's model picker shows one entry per model with all providers that offer it (`src/catalog/merge.ts`). It matches names after removing spelling noise: case and punctuation, `V4` = `4.0`, OpenRouter's `Maker: ` prefix, SpicyAPI's ` · Text to Image` part, NanoGPT's `[dev]` brackets, trailing words that repeat the picked task (`Edit`, `Image-to-Video`, `Video Extend`) and a few maker names (`MiniMax`, `ByteDance`, …). Every other word counts, so `Pro`, `Lite`, `Flash`, `LoRA`, `Base`, `Spicy` and `Preview` keep models apart. When a package names a model differently in a way the heuristic cannot see (SpicyAPI's `Z-Image` is Z-Image Turbo), an override sets `canonical:` to the other providers' name; the router still gets the package's own id. Only merge what is really the same model.
 
 ## Text models for the prompt AI (`llm.yaml`, optional)
 
