@@ -7,13 +7,11 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { Dialog as D } from "radix-ui";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
-  ChevronLeft,
   ChevronRight,
   Maximize2,
   Plus,
@@ -97,7 +95,7 @@ import {
 } from "../../characters/draft";
 import { AiModelLine } from "../prompt-ai/TaskChoice";
 import { CostLine, ModelChoice, overBudget } from "./Characters";
-import { fullOf, thumbOf } from "./common";
+import { Lightbox, thumbOf } from "./common";
 
 /** Image slots: base views by name, outfit shots as `o:<outfit key>:<side>`. */
 type Slot = string;
@@ -557,6 +555,7 @@ export function CharacterStudio({
                   title={t("characters.outfitTitle")}
                   body={t("characters.outfitBody")}
                 />
+                <AiModelLine task="character" label={t("characters.aiLine")} />
                 <OutfitTabs
                   outfits={outfits}
                   active={activeOutfit}
@@ -1367,85 +1366,5 @@ function StartOver({
         </>
       }
     />
-  );
-}
-
-/** Full-size view of a slot's candidates: arrows step, Esc closes, "Use this" picks. */
-function Lightbox({
-  open,
-  list,
-  id,
-  chosen,
-  onMove,
-  onPick,
-  onClose,
-}: {
-  open: boolean;
-  list: string[];
-  id: string;
-  chosen: string | undefined;
-  onMove: (id: string) => void;
-  onPick: (id: string) => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const i = Math.max(0, list.indexOf(id));
-  const move = (by: number) => {
-    const next = list[(i + by + list.length) % list.length];
-    if (next) onMove(next);
-  };
-  const src = id ? fullOf(id) : undefined;
-  return (
-    <D.Root open={open} onOpenChange={(o) => !o && onClose()}>
-      <D.Portal>
-        <D.Overlay className="dialog-scrim" />
-        <D.Content
-          className="dialog cs-lightbox"
-          aria-describedby={undefined}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-              e.preventDefault();
-              move(e.key === "ArrowRight" ? 1 : -1);
-            }
-          }}
-        >
-          <div className="dialog-head">
-            <div>
-              <D.Title className="t-panel">{t("characters.lightbox")}</D.Title>
-              <span className="t-mono t-meta fg-3">
-                {t("characters.lightboxCount", { i: i + 1, n: list.length })}
-              </span>
-            </div>
-            <D.Close asChild>
-              <IconButton label={t("common.close")} icon={<X />} size="sm" />
-            </D.Close>
-          </div>
-          <div className="stage cs-lightbox-stage">{src && <img key={id} src={src} alt="" />}</div>
-          <div className="dialog-foot">
-            <IconButton
-              label={t("characters.prevImage")}
-              icon={<ChevronLeft />}
-              disabled={list.length < 2}
-              onClick={() => move(-1)}
-            />
-            <IconButton
-              label={t("characters.nextImage")}
-              icon={<ChevronRight />}
-              disabled={list.length < 2}
-              onClick={() => move(1)}
-            />
-            <span className="cs-lightbox-gap" />
-            <Button
-              variant="primary"
-              icon={<Check />}
-              disabled={chosen === id}
-              onClick={() => onPick(id)}
-            >
-              {t(chosen === id ? "characters.chosen" : "characters.useThis")}
-            </Button>
-          </div>
-        </D.Content>
-      </D.Portal>
-    </D.Root>
   );
 }

@@ -1,7 +1,8 @@
 import { useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ImagePlus, Upload } from "lucide-react";
-import { Button, Dialog, cx, toast } from "../../components";
+import { Check, ChevronLeft, ChevronRight, ImagePlus, Upload, X } from "lucide-react";
+import { Dialog as D } from "radix-ui";
+import { Button, Dialog, IconButton, cx, toast } from "../../components";
 import { assetImport, mediaUrl } from "../../core";
 import { mediaOf } from "../../data/assets";
 import { findAsset, getState, useStudio } from "../../data/store";
@@ -183,5 +184,87 @@ export function AssetPicker({
         </div>
       )}
     </Dialog>
+  );
+}
+
+/** Full-size view: arrows step through `list`, Esc closes; with `onPick`, "Use this" picks. */
+export function Lightbox({
+  open,
+  list,
+  id,
+  chosen,
+  onMove,
+  onPick,
+  onClose,
+}: {
+  open: boolean;
+  list: string[];
+  id: string;
+  chosen?: string;
+  onMove: (id: string) => void;
+  onPick?: (id: string) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const i = Math.max(0, list.indexOf(id));
+  const move = (by: number) => {
+    const next = list[(i + by + list.length) % list.length];
+    if (next) onMove(next);
+  };
+  const src = id ? fullOf(id) : undefined;
+  return (
+    <D.Root open={open} onOpenChange={(o) => !o && onClose()}>
+      <D.Portal>
+        <D.Overlay className="dialog-scrim" />
+        <D.Content
+          className="dialog cs-lightbox"
+          aria-describedby={undefined}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+              e.preventDefault();
+              move(e.key === "ArrowRight" ? 1 : -1);
+            }
+          }}
+        >
+          <div className="dialog-head">
+            <div>
+              <D.Title className="t-panel">{t("characters.lightbox")}</D.Title>
+              <span className="t-mono t-meta fg-3">
+                {t("characters.lightboxCount", { i: i + 1, n: list.length })}
+              </span>
+            </div>
+            <D.Close asChild>
+              <IconButton label={t("common.close")} icon={<X />} size="sm" />
+            </D.Close>
+          </div>
+          <div className="stage cs-lightbox-stage">{src && <img key={id} src={src} alt="" />}</div>
+          <div className="dialog-foot">
+            <IconButton
+              label={t("characters.prevImage")}
+              icon={<ChevronLeft />}
+              disabled={list.length < 2}
+              onClick={() => move(-1)}
+            />
+            <IconButton
+              label={t("characters.nextImage")}
+              icon={<ChevronRight />}
+              disabled={list.length < 2}
+              onClick={() => move(1)}
+            />
+            <span className="cs-lightbox-gap" />
+            {onPick && (
+              <Button
+                variant="primary"
+                icon={<Check />}
+                disabled={chosen === id}
+                onClick={() => onPick(id)}
+              >
+                {t(chosen === id ? "characters.chosen" : "characters.useThis")}
+              </Button>
+            )}
+          </div>
+        </D.Content>
+      </D.Portal>
+    </D.Root>
   );
 }

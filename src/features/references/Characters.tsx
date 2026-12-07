@@ -48,7 +48,7 @@ import {
   parseOutfitView,
 } from "../../characters/fields";
 import { DeleteButton } from "./ReferencesPage";
-import { Thumb, thumbOf } from "./common";
+import { Lightbox, Thumb, thumbOf } from "./common";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
@@ -249,6 +249,8 @@ export function CharacterDetail({
   const [busy, setBusy] = useState<View | null>(null);
   const [pending, setPending] = useState<{ view: View; asset: Asset } | null>(null);
   const loras = useStudio((s) => s.loras).filter((l) => l.characterId === id);
+  // The id stays while the lightbox closes, so the image does not vanish mid-animation.
+  const [zoom, setZoom] = useState({ open: false, id: "" });
 
   if (!ch)
     return (
@@ -305,6 +307,22 @@ export function CharacterDetail({
     prompt: spec.outfits.find((o) => o.name === name)?.prompt ?? "",
     images: OUTFIT_SIDES.flatMap((side) => shots.filter((s) => s.name === name && s.side === side)),
   }));
+
+  // Lightbox order: the views as shown, then the outfits.
+  const gallery = [
+    ...VIEWS.flatMap((v) => ch.images.filter((i) => i.view === v).map((i) => i.assetId)),
+    ...outfits.flatMap((o) => o.images.map((i) => i.assetId)),
+  ];
+  const zoomThumb = (assetId: string, label: string) => (
+    <button
+      type="button"
+      className="char-zoom"
+      aria-label={t("characters.zoomOf", { view: label })}
+      onClick={() => setZoom({ open: true, id: assetId })}
+    >
+      <Thumb id={assetId} />
+    </button>
+  );
 
   const keep = (c: Character, view: View, assetId: string) =>
     characterSave({
@@ -405,7 +423,7 @@ export function CharacterDetail({
                       <img src={thumbOf(pending.asset.id)} alt="" />
                     </figure>
                   ) : img ? (
-                    <Thumb id={img.assetId} />
+                    zoomThumb(img.assetId, t(`views.${view}`))
                   ) : (
                     <span className="ref-thumb ref-thumb-missing" />
                   )}
@@ -458,7 +476,10 @@ export function CharacterDetail({
                   <div className="char-outfit-views">
                     {o.images.map((i) => (
                       <figure key={i.view} className="char-outfit-view">
-                        <Thumb id={i.assetId} />
+                        {zoomThumb(
+                          i.assetId,
+                          `${o.name} ${t(i.side === "front" ? "characters.front" : `views.${i.side}`)}`,
+                        )}
                         <figcaption className="t-micro t-mono fg-3">
                           {t(i.side === "front" ? "characters.front" : `views.${i.side}`)}
                         </figcaption>
@@ -471,6 +492,13 @@ export function CharacterDetail({
           )}
         </div>
       </ScrollArea>
+      <Lightbox
+        open={zoom.open}
+        list={gallery}
+        id={zoom.id}
+        onMove={(id) => setZoom({ open: true, id })}
+        onClose={() => setZoom((z) => ({ ...z, open: false }))}
+      />
     </div>
   );
 }
