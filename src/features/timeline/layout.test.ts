@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { sampleAssets, type Asset, type AssetRef } from "../../data/assets";
-import { BREAK_W, PX_PER_MIN, cardWidth, layoutTimeline, lineageOf, timeToX } from "./layout";
+import {
+  BREAK_W,
+  PX_PER_MIN,
+  cardWidth,
+  clampTimeScale,
+  layoutTimeline,
+  lineageOf,
+  remapX,
+  timeToX,
+} from "./layout";
 
 const MIN = 60_000;
 const asset = (id: string, minute: number, refs: [string, AssetRef["role"]][] = []): Asset =>
@@ -51,6 +60,40 @@ describe("timeline layout", () => {
     expect(l.segments).toHaveLength(2);
     expect(timeToX(l.segments, 1 * MIN)).toBe(PX_PER_MIN);
     expect(timeToX(l.segments, 300 * MIN)).toBeUndefined();
+  });
+
+  it("stretches time, not breaks or cards, with the time scale", () => {
+    const list = [asset("a", 0), asset("b", 2), asset("c", 600)];
+    const l = layoutTimeline(list, 3);
+    expect(l.placed.get("b")?.x).toBe(6 * PX_PER_MIN);
+    expect(l.placed.get("c")?.x).toBe(6 * PX_PER_MIN + BREAK_W);
+    expect(l.placed.get("a")?.w).toBe(layoutTimeline(list).placed.get("a")?.w);
+    expect(timeToX(l.segments, 1 * MIN, l.pxPerMin)).toBe(3 * PX_PER_MIN);
+  });
+
+  it("spreads crowded cards into fewer lanes when time is stretched", () => {
+    const list = [asset("a", 0), asset("b", 1), asset("c", 2)];
+    expect(layoutTimeline(list).lanes).toBe(3);
+    expect(layoutTimeline(list, 4).lanes).toBe(1);
+  });
+
+  it("keeps a point's time when remapping x to another time scale", () => {
+    const list = [asset("a", 0), asset("b", 4), asset("c", 600), asset("d", 604)];
+    const one = layoutTimeline(list);
+    const two = layoutTimeline(list, 2);
+    // Minute 1 in the first segment, minute 602 in the second.
+    expect(remapX(one, two, PX_PER_MIN)).toBe(2 * PX_PER_MIN);
+    const c1 = one.placed.get("c")?.x ?? 0;
+    const c2 = two.placed.get("c")?.x ?? 0;
+    expect(remapX(one, two, c1 + 2 * PX_PER_MIN)).toBe(c2 + 4 * PX_PER_MIN);
+    // Inside the fixed-width break the offset from the segment end is kept.
+    expect(remapX(one, two, 4 * PX_PER_MIN + 10)).toBe(8 * PX_PER_MIN + 10);
+  });
+
+  it("clamps the time scale and falls back to 1", () => {
+    expect(clampTimeScale(100)).toBe(16);
+    expect(clampTimeScale(0)).toBe(0.25);
+    expect(clampTimeScale(Number.NaN)).toBe(1);
   });
 
   it("creates one thread per reference, with its role, only between visible assets", () => {

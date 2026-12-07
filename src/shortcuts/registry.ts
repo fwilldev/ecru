@@ -47,6 +47,9 @@ export const SHORTCUTS = {
   "timeline.fit": { keys: "shift+1", group: "timeline" },
   "timeline.zoomSelection": { keys: "shift+2", group: "timeline" },
   "timeline.legend": { keys: "l", group: "timeline" },
+  // "," and "." are unshifted on both US and German layouts.
+  "timeline.timeIn": { keys: ".", group: "timeline" },
+  "timeline.timeOut": { keys: ",", group: "timeline" },
 } as const satisfies Record<string, { keys: string; alt?: string; group: ShortcutGroup }>;
 
 export type ShortcutId = keyof typeof SHORTCUTS;

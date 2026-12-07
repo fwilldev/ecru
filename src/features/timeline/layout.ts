@@ -7,6 +7,11 @@ export const CARD_H = THUMB_H + META_H;
 export const LANE_H = 160;
 export const MIN_CARD_W = 136;
 export const PX_PER_MIN = 56;
+/** Time-axis stretch on top of PX_PER_MIN; 1 is the original spacing. Cards keep their size. */
+export const MIN_TIME_SCALE = 0.25;
+export const MAX_TIME_SCALE = 16;
+export const clampTimeScale = (s: number) =>
+  Number.isFinite(s) ? Math.min(MAX_TIME_SCALE, Math.max(MIN_TIME_SCALE, s)) : 1;
 /** Pauses longer than this collapse into a break of BREAK_W, so a weekend is not a kilometre of grid. */
 export const BREAK_AFTER_MIN = 10;
 export const BREAK_W = 120;
@@ -42,6 +47,7 @@ export interface Layout {
   segments: Segment[];
   threads: Thread[];
   width: number;
+  pxPerMin: number;
 }
 
 export const cardWidth = (a: Pick<Asset, "ratio" | "aspect">) =>
@@ -54,7 +60,8 @@ export const cardWidth = (a: Pick<Asset, "ratio" | "aspect">) =>
  * Time runs left to right, lanes are assigned greedily: a derived asset tries its first source's
  * lane, then the nearest free lane around it, so lineage chains stay together and threads stay short.
  */
-export function layoutTimeline(assets: Asset[]): Layout {
+export function layoutTimeline(assets: Asset[], timeScale = 1): Layout {
+  const pxPerMin = PX_PER_MIN * timeScale;
   const sorted = [...assets].sort((a, b) => a.createdAt - b.createdAt);
   const placed = new Map<string, Placed>();
   const laneEnd: number[] = [];
@@ -66,7 +73,7 @@ export function layoutTimeline(assets: Asset[]): Layout {
     if (prevT === undefined) {
       segments.push({ x0: 0, t0: a.createdAt, t1: a.createdAt });
     } else {
-      const dx = ((a.createdAt - prevT) / 60_000) * PX_PER_MIN;
+      const dx = ((a.createdAt - prevT) / 60_000) * pxPerMin;
       if (a.createdAt - prevT > BREAK_AFTER_MIN * 60_000) {
         x += BREAK_W;
         segments.push({ x0: x, t0: a.createdAt, t1: a.createdAt });
@@ -121,17 +128,35 @@ export function layoutTimeline(assets: Asset[]): Layout {
     segments,
     threads,
     width,
+    pxPerMin,
   };
 }
 
 /** Flow x of a timestamp, or undefined inside a collapsed break. */
-export function timeToX(segments: Segment[], t: number): number | undefined {
+export function timeToX(segments: Segment[], t: number, pxPerMin = PX_PER_MIN): number | undefined {
   for (const s of segments) {
     if (t >= s.t0 - 30 * 60_000 && t <= s.t1 + 30 * 60_000) {
-      return s.x0 + ((t - s.t0) / 60_000) * PX_PER_MIN;
+      return s.x0 + ((t - s.t0) / 60_000) * pxPerMin;
     }
   }
   return undefined;
+}
+
+/**
+ * Where flow x of `from` lands in `to`, the same assets laid out at another time scale. Inside a
+ * segment the time stays put; inside a break (fixed width) the offset from the segment end does.
+ */
+export function remapX(from: Layout, to: Layout, x: number): number {
+  const ratio = to.pxPerMin / from.pxPerMin;
+  if (from.segments.length !== to.segments.length) return x * ratio;
+  let i = 0;
+  while (i + 1 < from.segments.length && (from.segments[i + 1] as Segment).x0 <= x) i++;
+  const a = from.segments[i];
+  const b = to.segments[i];
+  if (!a || !b) return x * ratio;
+  const aEnd = a.x0 + ((a.t1 - a.t0) / 60_000) * from.pxPerMin;
+  if (x <= aEnd || i + 1 === from.segments.length) return b.x0 + (x - a.x0) * ratio;
+  return b.x0 + ((b.t1 - b.t0) / 60_000) * to.pxPerMin + (x - aEnd);
 }
 
 /** The asset itself plus every ancestor and descendant. */

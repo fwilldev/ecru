@@ -2,6 +2,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -18,6 +19,7 @@ import {
   Download,
   Eraser,
   Film,
+  FoldHorizontal,
   FolderOpen,
   ImagePlus,
   Maximize,
@@ -32,6 +34,7 @@ import {
   Spline,
   Trash2,
   TriangleAlert,
+  UnfoldHorizontal,
   Wrench,
 } from "lucide-react";
 import {
@@ -73,11 +76,15 @@ import {
   BREAK_W,
   CARD_H,
   LANE_H,
-  PX_PER_MIN,
+  MAX_TIME_SCALE,
+  MIN_TIME_SCALE,
   THUMB_H,
+  clampTimeScale,
   layoutTimeline,
   lineageOf,
+  remapX,
   timeToX,
+  type Layout,
 } from "./layout";
 import {
   LOD_AGGREGATE,
@@ -109,6 +116,12 @@ const nodeCache = new WeakMap<Asset, AssetNode>();
 
 const pass = (list: string[], v: string) => !list.length || list.includes(v);
 
+// ponytail: per-project time scale in localStorage, like the composer panel state, until app.db holds UI state.
+const scaleKey = (project: string | null) => `ecru.timeScale.${project ?? ""}`;
+const readScale = (key: string) => clampTimeScale(Number(localStorage.getItem(key) ?? 1));
+/** Buttons and keys step along powers of √2, so stepping back always lands on 1× again. */
+const stepScale = (v: number, dir: -1 | 1) => 2 ** ((Math.round(Math.log2(v) * 2) + dir) / 2);
+
 export function Timeline({
   composerOpen,
   onOpenComposer,
@@ -136,6 +149,7 @@ function TimelineInner({
   const assets = useStudio((s) => s.assets);
   const selected = useStudio((s) => s.selected);
   const inspector = useStudio((s) => s.inspector);
+  const project = useStudio((s) => s.project);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [lineageOnly, setLineageOnly] = useState(false);
   const [legend, setLegend] = useState(true);
@@ -162,8 +176,14 @@ function TimelineInner({
 
   // Finished jobs and edits replace asset objects; only re-layout when the set of assets changes.
   const structure = useMemo(() => visible.map((a) => a.id).join(), [visible]);
+  const storeKey = scaleKey(project);
+  const [scaleState, setScaleState] = useState<{ key: string; value: number }>();
+  const timeScale = useMemo(
+    () => (scaleState?.key === storeKey ? scaleState.value : readScale(storeKey)),
+    [scaleState, storeKey],
+  );
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const layout = useMemo(() => layoutTimeline(visible), [structure]);
+  const layout = useMemo(() => layoutTimeline(visible, timeScale), [structure, timeScale]);
   const ordered = useMemo(() => {
     const byId = new Map(visible.map((a) => [a.id, a]));
     return layout.order.map((id) => byId.get(id)).filter((a): a is Asset => !!a);
@@ -307,6 +327,66 @@ function TimelineInner({
     }
   };
 
+  // A time-scale change re-lays out once; the viewport then moves so the anchor's time stays under it.
+  const anchor = useRef<{ from: Layout; sx: number } | null>(null);
+  const layoutRef = useRef(layout);
+  useLayoutEffect(() => {
+    layoutRef.current = layout;
+    const a = anchor.current;
+    if (!a || a.from === layout) return;
+    anchor.current = null;
+    const { x, y, zoom } = rf.getViewport();
+    const fx = remapX(a.from, layout, (a.sx - x) / zoom);
+    void rf.setViewport({ x: a.sx - fx * zoom, y, zoom });
+  }, [layout, rf]);
+  const setTimeScale = useCallback(
+    (next: number, sx: number) => {
+      const value = clampTimeScale(next);
+      if (value === timeScale) return;
+      anchor.current = { from: anchor.current?.from ?? layoutRef.current, sx };
+      localStorage.setItem(storeKey, String(value));
+      setScaleState({ key: storeKey, value });
+    },
+    [timeScale, storeKey],
+  );
+  const stepTime = useCallback(
+    (dir: -1 | 1) => setTimeScale(stepScale(timeScale, dir), viewW / 2),
+    [setTimeScale, timeScale, viewW],
+  );
+
+  // Option/Alt + wheel (or pinch) stretches time under the cursor; coalesced to one relayout per frame.
+  const scaleRef = useRef({ set: setTimeScale, value: timeScale });
+  useEffect(() => {
+    scaleRef.current = { set: setTimeScale, value: timeScale };
+  }, [setTimeScale, timeScale]);
+  useEffect(() => {
+    const el = view.current;
+    if (!el) return;
+    let factor = 1;
+    let sx = 0;
+    let frame = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.altKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const d = e.deltaY || e.deltaX;
+      const k = e.deltaMode === 1 ? 0.05 : e.ctrlKey ? 0.01 : 0.002;
+      factor *= Math.exp(-d * k);
+      sx = e.clientX - el.getBoundingClientRect().left - GUTTER_W;
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        const { set, value } = scaleRef.current;
+        set(value * factor, sx);
+        factor = 1;
+      });
+    };
+    el.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel, { capture: true });
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
   const fit = useCallback(
     () => void rf.setViewport(fitViewport(layout, viewW, viewH), { duration: 200 }),
     [rf, layout, viewW, viewH],
@@ -364,6 +444,8 @@ function TimelineInner({
   useShortcut("timeline.zoomIn", () => void rf.zoomIn({ duration: 120 }), !inspector);
   useShortcut("timeline.zoomOut", () => void rf.zoomOut({ duration: 120 }), !inspector);
   useShortcut("timeline.fit", fit, !inspector);
+  useShortcut("timeline.timeIn", () => stepTime(1), !inspector);
+  useShortcut("timeline.timeOut", () => stepTime(-1), !inspector);
   useShortcut("timeline.zoomSelection", zoomSelection, !inspector);
   useShortcut("timeline.legend", () => setLegend((l) => !l), !inspector);
   useShortcut(
@@ -616,7 +698,13 @@ function TimelineInner({
               viewH={viewH}
               label={t("timeline.overview")}
             />
-            <ZoomBar onFit={fit} onSelection={zoomSelection} hasSelection={!!selected} />
+            <ZoomBar
+              onFit={fit}
+              onSelection={zoomSelection}
+              hasSelection={!!selected}
+              timeScale={timeScale}
+              onTimeStep={stepTime}
+            />
           </>
         )}
         {inspector && selected && <Inspector list={ordered} onStep={step} />}
@@ -812,8 +900,13 @@ function useSize(ref: RefObject<HTMLElement | null>) {
 }
 
 const transformSel = (s: ViewportStore) => s.transform;
-const INTERVALS = [1, 2, 5, 10, 15, 30, 60, 120, 240, 480];
+const INTERVALS = [0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 240, 480];
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const secFmt = new Intl.DateTimeFormat(undefined, {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
 const dateFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
 /** Time axis in mono: scaled ticks per segment, collapsed pauses as breaks, "now" marker. */
@@ -847,7 +940,9 @@ const AxisMarks = memo(function AxisMarks({
     return () => clearInterval(id);
   }, []);
   const items = useMemo(() => {
-    const minutes = INTERVALS.find((m) => m * PX_PER_MIN * zoom >= 96) ?? 480;
+    const ppm = layout.pxPerMin;
+    const minutes = INTERVALS.find((m) => m * ppm * zoom >= 96) ?? 480;
+    const fmt = minutes < 1 ? secFmt : timeFmt;
     const step = minutes * 60_000;
     const w = Math.max(1, width);
     // Window of three screens around the current one, in zoomed flow px.
@@ -889,28 +984,28 @@ const AxisMarks = memo(function AxisMarks({
       );
     });
     const ticks: ReactNode[] = [];
-    const pad = ((BREAK_W / 2 - 8) * 60_000) / PX_PER_MIN;
+    const pad = ((BREAK_W / 2 - 8) * 60_000) / ppm;
     layout.segments.forEach((seg, i) => {
       const segLo = at(seg.x0 - BREAK_W);
-      const segHi = at(seg.x0 + ((seg.t1 - seg.t0) / 60_000) * PX_PER_MIN + BREAK_W);
+      const segHi = at(seg.x0 + ((seg.t1 - seg.t0) / 60_000) * ppm + BREAK_W);
       if (segHi < lo || segLo > hi) return;
       const from = i === 0 ? seg.t0 - 10 * 60_000 : seg.t0 - pad;
       const to = i === layout.segments.length - 1 ? seg.t1 + 30 * 60_000 : seg.t1 + pad;
       for (let tt = Math.ceil(from / step) * step; tt <= to; tt += step) {
-        const zx = at(seg.x0 + ((tt - seg.t0) / 60_000) * PX_PER_MIN);
+        const zx = at(seg.x0 + ((tt - seg.t0) / 60_000) * ppm);
         if (!inside(zx)) continue;
         ticks.push(<span key={`t${i}-${tt}`} className="tl-tick" style={{ left: zx }} />);
         if (reserved.some(([l, r]) => zx + 32 > l && zx - 32 < r)) continue;
         ticks.push(
           <span key={`l${i}-${tt}`} className="tl-tick-label" style={{ left: zx }}>
-            {timeFmt.format(tt)}
+            {fmt.format(tt)}
           </span>,
         );
       }
     });
     return [...ticks, ...marks];
   }, [layout, zoom, bucket, width, t]);
-  const nowX = timeToX(layout.segments.slice(-1), now);
+  const nowX = timeToX(layout.segments.slice(-1), now, layout.pxPerMin);
   const nowZx = nowX === undefined ? undefined : nowX * zoom;
   const style = { transform: `translateX(${offset}px)` };
   return (
@@ -992,10 +1087,14 @@ function ZoomBar({
   onFit,
   onSelection,
   hasSelection,
+  timeScale,
+  onTimeStep,
 }: {
   onFit: () => void;
   onSelection: () => void;
   hasSelection: boolean;
+  timeScale: number;
+  onTimeStep: (dir: -1 | 1) => void;
 }) {
   const { t } = useTranslation();
   const rf = useReactFlow();
@@ -1018,6 +1117,26 @@ function ZoomBar({
         shortcut="timeline.zoomIn"
         icon={<Plus />}
         onClick={() => void rf.zoomIn({ duration: 120 })}
+      />
+      <span className="tl-sep" />
+      <IconButton
+        size="sm"
+        label={t("timeline.timeOut")}
+        shortcut="timeline.timeOut"
+        icon={<FoldHorizontal />}
+        disabled={timeScale <= MIN_TIME_SCALE}
+        onClick={() => onTimeStep(-1)}
+      />
+      <span className="t-mono tl-zoom-value" title={t("timeline.timeScaleHint")}>
+        {t("timeline.timeScaleValue", { n: Math.round(timeScale * 100) / 100 })}
+      </span>
+      <IconButton
+        size="sm"
+        label={t("timeline.timeIn")}
+        shortcut="timeline.timeIn"
+        icon={<UnfoldHorizontal />}
+        disabled={timeScale >= MAX_TIME_SCALE}
+        onClick={() => onTimeStep(1)}
       />
       <span className="tl-sep" />
       <IconButton

@@ -107,7 +107,9 @@
         "zoomOut": "Zoom out",
         "fit": "Fit all",
         "zoomSelection": "Zoom to selection",
-        "legend": "Show or hide the thread legend"
+        "legend": "Show or hide the thread legend",
+        "timeIn": "Stretch the time axis (also ⌥/Alt + scroll)",
+        "timeOut": "Compress the time axis (also ⌥/Alt + scroll)"
       }
     }
   },
@@ -991,6 +993,10 @@
     "zoomSelection": "Zoom to selection",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
+    "timeIn": "Stretch time axis",
+    "timeOut": "Compress time axis",
+    "timeScaleValue": "{{n}}×",
+    "timeScaleHint": "Time scale: how far apart the minutes are. ⌥/Alt + scroll changes it under the cursor.",
     "breakHint": "Pause in between, collapsed",
     "gapHours": "+{{n}} h",
     "gapShort": "pause",
