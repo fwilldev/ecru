@@ -9,6 +9,7 @@ import { platform } from "../shortcuts/registry";
 import { JobsMenu, ProjectMenu } from "./projects";
 import { TABS, navigate, type Route } from "./routes";
 import { WindowControls, inTauri } from "./window-controls";
+import { MonolithMark } from "./mark";
 
 const ROUTER_TONE: Record<RouterState, Tone | undefined> = {
   healthy: "ok",
@@ -59,7 +60,8 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
   return (
     <header className="topbar" data-platform={platform} data-tauri-drag-region>
       <div className="wordmark" data-tauri-drag-region>
-        {t("app.wordmark")}
+        <MonolithMark className="wordmark-mark" />
+        <span className="wordmark-text">{t("app.wordmark")}</span>
       </div>
 
       <ProjectMenu />

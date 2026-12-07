@@ -32,12 +32,33 @@
   padding-right: 0;
 }
 .wordmark {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 100%;
   font-family: var(--font-display);
   font-size: 15px;
-  line-height: var(--lh-base);
+  line-height: 1;
   font-weight: 700;
   font-stretch: var(--stretch-expanded);
   letter-spacing: 0.14em;
+}
+/* Mouse events fall through to the drag region (data-tauri-drag-region is not inherited). */
+.wordmark > * {
+  pointer-events: none;
+}
+/*
+ * The caps' box, not the line box, is centred: with descender room below, "ECRU" sat high next to
+ * the traffic lights. The trailing letter-spacing is trimmed so the mark-to-text gap stays even.
+ */
+.wordmark-text {
+  text-box: trim-both cap alphabetic;
+  margin-right: -0.14em;
+}
+.wordmark-mark {
+  height: 20px;
+  width: auto;
+  flex: none;
 }
 .project {
   display: flex;
