@@ -253,11 +253,18 @@ mod tests {
         let off = comet.info(&[], false).signup.unwrap();
         assert_eq!(off.url, "https://www.cometapi.com/");
         assert!(!off.affiliate);
+        let nano = reg.get("nanogpt").unwrap();
+        let on = nano.info(&[], true).signup.unwrap();
+        assert_eq!(on.url, "https://nano-gpt.com/r/bwcMYpjq");
+        assert!(on.affiliate);
+        let off = nano.info(&[], false).signup.unwrap();
+        assert_eq!(off.url, "https://nano-gpt.com/");
+        assert!(!off.affiliate);
         // Every other bundled package has no id yet: plain, unlabelled links.
         for p in reg
             .packages
             .iter()
-            .filter(|p| p.id != "runpod" && p.id != "cometapi")
+            .filter(|p| !["runpod", "cometapi", "nanogpt"].contains(&p.id.as_str()))
         {
             if let Some(s) = p.info(&[], true).signup {
                 assert!(!s.affiliate, "{}", p.id);

@@ -120,6 +120,7 @@ Then, for each program:
    - Config: `nanogpt: { affiliate_id: "<redeemCode>" }`.
    - `signup.url`: likely `https://nano-gpt.com/invite/{{affiliate_id}}`. Confirm it against the returned `url`.
    - Set `affiliate: true` in `providers/nanogpt/provider.yaml`.
+   - Done (Fabian, 2026-12-07): redeem code `bwcMYpjq`, link `https://nano-gpt.com/r/bwcMYpjq` (path `/r/`, not `/invite/`), status active, no expiry. Referred users get 5% off eligible usage (not TEE/Private Mode, not provider-selection pricing).
 5. **WaveSpeedAI**
    - Join at <https://wavespeedai.tolt.io> (instant).
    - Config: `wavespeed: { affiliate_id: "<code>" }`.

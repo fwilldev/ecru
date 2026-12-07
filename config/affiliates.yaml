@@ -7,11 +7,11 @@ runpod:
   affiliate_id: oivzn8ov
 cometapi:
   affiliate_id: wss
+nanogpt:
+  affiliate_id: bwcMYpjq
 # Prepared, not joined yet, in the order of docs/affiliates.md › Ranked recommendation. Paste the id,
 # match `signup.url` in the package's provider.yaml to the program's link and set `affiliate: true`.
 # novita:
-#   affiliate_id: ""
-# nanogpt:
 #   affiliate_id: ""
 # wavespeed:
 #   affiliate_id: ""

@@ -18,9 +18,11 @@ balance:
   header: x-api-key # the documented auth of this route
 # Listed first in onboarding (one of the three required providers).
 required: true
+# Partner link (Fabian 2026-12-07): referral link `/r/<redeemCode>`, no expiry; the id comes from
+# config/affiliates.yaml. Without an id or with partner links off it falls back to the site root.
 signup:
-  url: https://nano-gpt.com
-  affiliate: false
+  url: https://nano-gpt.com/r/{{affiliate_id}}
+  affiliate: true
 router_spec: router.toml
 # Video status: `progress` (0–100) is in the documented schema but nullable and absent from real
 # answers so far; it shows only when NanoGPT fills it (docs/providers/nanogpt.md).
