@@ -377,6 +377,7 @@ async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
         &roles,
     );
     attach_loras(&mut items, &used);
+    crate::svg::decorate_items(core, &mut items);
     let listed = jobs::router(core, reqwest::Method::GET, "/v1/collections", None).await?;
     let mut members = Vec::new();
     for c in listed["collections"].as_array().into_iter().flatten() {
@@ -501,6 +502,9 @@ pub async fn asset_import(
         .filter(|e| e.len() <= 5 && e.chars().all(|c| c.is_ascii_alphanumeric()))
         .unwrap_or("bin")
         .to_ascii_lowercase();
+    if ext == "svg" {
+        return crate::svg::import_bytes(&core, bytes, &name).await;
+    }
     let path = std::env::temp_dir().join(format!("ecru-import-{}.{ext}", uuid::Uuid::new_v4()));
     tokio::fs::write(&path, bytes)
         .await

@@ -167,6 +167,19 @@ const MIGRATIONS: &[&str] = &[
         created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
         updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );",
+    // Feedback H: SVG assets (files in the router library) with their size and origin (svg/mod.rs).
+    "CREATE TABLE svg_assets (
+        id TEXT PRIMARY KEY,
+        asset_id TEXT NOT NULL UNIQUE,
+        width REAL NOT NULL,
+        height REAL NOT NULL,
+        view_box TEXT,
+        elements INTEGER NOT NULL,
+        source TEXT NOT NULL,
+        parent_asset_id TEXT,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";

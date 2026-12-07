@@ -4045,3 +4045,63 @@ async fn real_chain_run() {
     check_chain(&http, &base, &run).await;
     router.stop().await;
 }
+
+/// Paid, manual only (about 0.08 USD, Recraft's list price for V4 Vector; SpicyAPI lists the same model
+/// at 0.12 USD): a vector model through OpenRouter's image route. The output arrives typed
+/// `image/svg+xml`, is stored by the router as `.bin`, and must come out of `svg::adopt` sanitized.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: needs OPENROUTER_API_KEY and costs about 0.08 USD"]
+async fn real_openrouter_vector() {
+    use crate::jobs::{self, JobRequest, Phase};
+    let expected_cost_usd = 0.08;
+    let tmp = tempfile::tempdir().unwrap();
+    let (router, base) = real_router(tmp.path()).await;
+    let http = reqwest::Client::new();
+    let json = |r: reqwest::Response| async move { r.json::<Value>().await.unwrap() };
+    let req = JobRequest {
+        provider: "openrouter".into(),
+        model: "image:recraft/recraft-v4-vector".into(),
+        input: serde_json::json!({ "prompt": "flat icon of a paper boat", "output_format": "svg" })
+            .as_object()
+            .unwrap()
+            .clone(),
+        estimated_cost_usd: Some(expected_cost_usd),
+        project: Some("Vector real run".into()),
+        threads: vec![],
+        loras: vec![],
+    };
+    let started = Instant::now();
+    let job = json(
+        http.post(format!("{base}/v1/jobs"))
+            .json(&jobs::router_body(&req, true))
+            .send()
+            .await
+            .unwrap(),
+    )
+    .await;
+    let id = job["id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{job}"))
+        .to_owned();
+    let mut done = Value::Null;
+    while started.elapsed() < Duration::from_secs(180) {
+        done = json(
+            http.get(format!("{base}/v1/jobs/{id}?wait_secs=20"))
+                .send()
+                .await
+                .unwrap(),
+        )
+        .await;
+        if Phase::of(&done).finished() {
+            break;
+        }
+    }
+    assert_eq!(Phase::of(&done), Phase::Done, "{done}");
+    println!("vector run: cost {} {}", done["cost"], done["cost_unit"]);
+    let asset = &done["assets"][0];
+    assert!(crate::svg::is_svg(asset), "{asset}");
+    let conn = crate::db::open(&tmp.path().join("app.db")).unwrap();
+    let row = crate::svg::adopt(&conn, asset, "model").unwrap();
+    println!("vector run: {}x{}", row.width, row.height);
+    router.stop().await;
+}

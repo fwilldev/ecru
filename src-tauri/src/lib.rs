@@ -20,6 +20,7 @@ mod organize;
 mod providers;
 mod references;
 mod sidecar;
+mod svg;
 mod tools;
 mod trainer_local;
 mod trainer_pod;
@@ -836,6 +837,15 @@ pub fn run() {
             organize::assets_similar,
             organize::assets_export_zip,
             tools::media_tool,
+            svg::svg_check,
+            svg::svg_open,
+            svg::svg_apply,
+            svg::svg_apply_answer,
+            svg::svg_outline,
+            svg::svg_hit,
+            svg::svg_save,
+            svg::svg_vectorize,
+            svg::svg_export,
             chains::chains_list,
             chains::chain_save,
             chains::chain_delete,

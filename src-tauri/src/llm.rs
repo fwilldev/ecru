@@ -170,6 +170,16 @@ pub struct LlmModel {
     pub name: String,
     /// From the model list, a manual flag, or `None` when unknown.
     pub vision: Option<bool>,
+    /// USD per prompt and per completion token, when the list says (OpenRouter `pricing`).
+    pub price: Option<[f64; 2]>,
+}
+
+fn price_of(it: &Value) -> Option<[f64; 2]> {
+    let num = |p: &str| match it.pointer(p)? {
+        Value::String(s) => s.parse::<f64>().ok(),
+        v => v.as_f64(),
+    };
+    Some([num("/pricing/prompt")?, num("/pricing/completion")?])
 }
 
 fn vision_of(v: &Value) -> Option<bool> {
@@ -210,7 +220,13 @@ pub fn parse_models(def: &ModelsDef, body: &Value, default_model: Option<&str>) 
                     .find_map(|p| it.pointer(p).and_then(vision_of)),
             }
             .or_else(|| (Some(id.as_str()) == default_model).then_some(true));
-            Some(LlmModel { id, name, vision })
+            let price = price_of(it);
+            Some(LlmModel {
+                id,
+                name,
+                vision,
+                price,
+            })
         })
         .collect();
     out.sort_by_key(|m| (m.name.to_lowercase(), m.id.clone()));
@@ -926,7 +942,7 @@ mod tests {
 
         let or = def(json!({ "url": "https://x/models" }));
         let body = json!({ "data": [
-            { "id": "q/flash", "name": "Qwen Flash", "architecture": { "input_modalities": ["text", "image"] } },
+            { "id": "q/flash", "name": "Qwen Flash", "architecture": { "input_modalities": ["text", "image"] }, "pricing": { "prompt": "0.0000001", "completion": "0.0000004" } },
             { "id": "t/text", "name": "Text Only", "architecture": { "input_modalities": ["text"] } },
             { "id": "n/nano", "capabilities": { "vision": true } }
         ]});
@@ -937,17 +953,20 @@ mod tests {
                 LlmModel {
                     id: "n/nano".into(),
                     name: "n/nano".into(),
-                    vision: Some(true)
+                    vision: Some(true),
+                    price: None
                 },
                 LlmModel {
                     id: "q/flash".into(),
                     name: "Qwen Flash".into(),
-                    vision: Some(true)
+                    vision: Some(true),
+                    price: Some([0.0000001, 0.0000004])
                 },
                 LlmModel {
                     id: "t/text".into(),
                     name: "Text Only".into(),
-                    vision: Some(false)
+                    vision: Some(false),
+                    price: None
                 },
             ]
         );

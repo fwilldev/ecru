@@ -214,6 +214,9 @@ pub async fn handle(
         Ok(l) => l,
         Err(code) => return status(code),
     };
+    if crate::svg::is_svg_file(&l.file, &l.mime) {
+        return crate::svg::serve(endpoint, &id, &l.file, &media.root).await;
+    }
     let (path, mime) = match endpoint {
         "preview" => match l.preview {
             Some(p) => (p, "image/jpeg".to_owned()),

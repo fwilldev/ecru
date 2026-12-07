@@ -903,6 +903,7 @@ fn finished_items(core: &Core, job: &Value) -> Vec<library::Item> {
     drop(conn);
     let mut items = library::items_of_job(job, &threads);
     library::attach_loras(&mut items, &used);
+    crate::svg::decorate_items(core, &mut items);
     core.library.upsert(&items);
     items
 }
