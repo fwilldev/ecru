@@ -1943,3 +1943,9 @@ span.chip {
   height: 32px;
   transform: translate(-50%, -50%);
 }
+.lora-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}

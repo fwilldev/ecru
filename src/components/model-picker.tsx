@@ -22,6 +22,8 @@ export interface ModelOption {
   /** Two- or three-letter family mark. */
   mark: string;
   sub: string;
+  /** Lowest known price across its offers, formatted ("from $0.004/img"); omitted when unknown. */
+  from?: string;
   providers: ProviderOffer[];
 }
 
@@ -154,6 +156,7 @@ export function ModelPicker({
                           }}
                         >
                           <span className="menu-text">{m.name}</span>
+                          {m.from && <span className="menu-aux t-mono">{m.from}</span>}
                           <span className="menu-aux t-mono">
                             {t("picker.providerCount", { count: m.providers.length })}
                           </span>

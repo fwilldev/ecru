@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import type { Task } from "../../catalog/types";
-import { cheapestFirst, estimateCost, formatUsd } from "../../catalog/price";
+import { cheapestFirst, estimateCost, formatUsd, fromPrice } from "../../catalog/price";
 import { modelPageOpen } from "../../core";
 import { formatBytes } from "../../loras/loras";
 import type { CatalogModel } from "../../catalog/types";
@@ -103,6 +103,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
       const list = offers.filter((m) => m.name === name);
       const sorted = cheapestFirst(list);
       const first = sorted[0];
+      const from = fromPrice(list);
       // ComfyUI templates are grouped together; their own family (sd1.5, flux.1, …) filters LoRAs.
       const family = first?.workflow ? t("composer.localGroup") : (first?.family ?? name);
       return {
@@ -117,6 +118,9 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
           family,
           tasks: (first?.tasks ?? []).map((k) => t(`tasks.${k}`)).join(" / "),
         }),
+        from: from
+          ? t("picker.from", { price: t(`price.${from.unit}`, { price: formatUsd(from.usd) }) })
+          : undefined,
         providers: sorted.map((m, i) => ({
           id: offerKey(m),
           name: PROVIDERS[m.provider] ?? m.provider,

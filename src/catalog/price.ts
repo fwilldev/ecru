@@ -95,3 +95,7 @@ export const formatUsd = (v: number) => (v !== 0 && Math.abs(v) < 0.1 ? usd3 : u
  */
 export const cheapestFirst = <T extends { priceHint?: { usd: number } | null }>(list: T[]): T[] =>
   [...list].sort((a, b) => (a.priceHint?.usd ?? Infinity) - (b.priceHint?.usd ?? Infinity));
+
+/** Model picker "from" price: the cheapest published price of a model's offers; local templates have none. */
+export const fromPrice = (offers: CatalogModel[]) =>
+  cheapestFirst(offers.filter((m) => !m.workflow && m.priceHint))[0]?.priceHint ?? null;

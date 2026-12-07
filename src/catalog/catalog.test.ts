@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { findOffer } from "../data/catalog";
+import { SAMPLE_CATALOG, findOffer } from "../data/catalog";
 import { buildInput, defaultValues, type ComposeRequest } from "./input";
-import { estimateCost, formatUsd } from "./price";
+import { estimateCost, formatUsd, fromPrice } from "./price";
 import type { CatalogModel } from "./types";
 
 const offer = (key: string) => findOffer(key) as CatalogModel;
@@ -140,5 +140,22 @@ describe("cost estimate", () => {
   it("returns null without a price hint", () => {
     const rest = { ...offer("spicyapi:seedream-4"), priceHint: undefined };
     expect(estimateCost(rest, {})).toBeNull();
+  });
+});
+
+describe("model picker from price", () => {
+  it("takes the cheapest offer's price and skips unpriced and local offers", () => {
+    const seedream = SAMPLE_CATALOG.filter((m) => m.name === "Seedream 4");
+    expect(fromPrice(seedream)).toEqual({ unit: "image", usd: 0.03 });
+    const [first] = seedream;
+    if (!first) throw new Error("sample missing");
+    const unpriced = { ...first, priceHint: undefined };
+    const local = {
+      ...first,
+      priceHint: { unit: "image" as const, usd: 0 },
+      workflow: {} as CatalogModel["workflow"],
+    };
+    expect(fromPrice([unpriced, local])).toBeNull();
+    expect(fromPrice([unpriced, ...seedream.slice(1)])).toEqual({ unit: "image", usd: 0.032 });
   });
 });

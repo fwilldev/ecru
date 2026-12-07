@@ -1,7 +1,16 @@
 import { useTranslation } from "react-i18next";
 import { Layers, Plus, TriangleAlert, X } from "lucide-react";
 import type { CatalogModel } from "../../catalog/types";
-import { IconButton, Popover, Section, Slider, Switch, Tooltip, cx } from "../../components";
+import {
+  Button,
+  IconButton,
+  Popover,
+  Section,
+  Slider,
+  Switch,
+  Tooltip,
+  cx,
+} from "../../components";
 import type { Lora } from "../../core";
 import { actions, lorasOf, useStudio } from "../../data/store";
 import {
@@ -48,12 +57,11 @@ export function LoraSection({ model }: { model: CatalogModel }) {
   const range = scaleRange(support);
   const full = c.loras.length >= support.max;
   const families = support.baseFamilies.join(", ") || t("composer.anyFamily");
+  const choices = pickable(library, model);
+  const fitting = choices.some((x) => !x.problem);
 
   return (
     <Section
-      collapsible
-      defaultOpen={c.loras.length > 0}
-      key={`lora-${c.offer}-${c.loras.length > 0}`}
       label={t("composer.loras")}
       aux={
         <>
@@ -80,7 +88,7 @@ export function LoraSection({ model }: { model: CatalogModel }) {
                   </button>
                 </div>
               )}
-              {pickable(library, model).map(({ lora, problem }) => {
+              {choices.map(({ lora, problem }) => {
                 const used = c.loras.some((x) => x.id === lora.id);
                 return (
                   <button
@@ -110,12 +118,22 @@ export function LoraSection({ model }: { model: CatalogModel }) {
         </>
       }
     >
-      <Switch
-        checked={c.autoTrigger}
-        onCheckedChange={(autoTrigger) => actions.composer({ autoTrigger })}
-        label={t("composer.autoTrigger")}
-      />
-      {c.loras.length === 0 ? (
+      <p className="fg-3 t-meta">{t("composer.loraIntro", { family: families })}</p>
+      {(fitting || c.loras.length > 0) && (
+        <Switch
+          checked={c.autoTrigger}
+          onCheckedChange={(autoTrigger) => actions.composer({ autoTrigger })}
+          label={t("composer.autoTrigger")}
+        />
+      )}
+      {c.loras.length === 0 && !fitting ? (
+        <div className="lora-empty">
+          <p className="t-meta fg-2">{t("composer.noFittingLoras")}</p>
+          <Button size="sm" variant="ghost" icon={<Layers />} onClick={() => navigate("loras")}>
+            {t("composer.openLoras")}
+          </Button>
+        </div>
+      ) : c.loras.length === 0 ? (
         <p className="fg-3 t-meta">{t("composer.noLoras")}</p>
       ) : (
         <div className="loras">
