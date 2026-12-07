@@ -15,6 +15,11 @@ export const clampTimeScale = (s: number) =>
 /** Pauses longer than this collapse into a break of BREAK_W, so a weekend is not a kilometre of grid. */
 export const BREAK_AFTER_MIN = 10;
 export const BREAK_W = 120;
+/**
+ * Breaks follow the time scale (within 0.5–4×): sessions of a few far-apart generations are almost
+ * all breaks, so a fixed width made the time-scale buttons look dead.
+ */
+export const breakWidth = (timeScale: number) => BREAK_W * Math.min(4, Math.max(0.5, timeScale));
 const GAP = 24;
 
 export interface Placed {
@@ -48,6 +53,7 @@ export interface Layout {
   threads: Thread[];
   width: number;
   pxPerMin: number;
+  breakW: number;
 }
 
 export const cardWidth = (a: Pick<Asset, "ratio" | "aspect">) =>
@@ -62,6 +68,7 @@ export const cardWidth = (a: Pick<Asset, "ratio" | "aspect">) =>
  */
 export function layoutTimeline(assets: Asset[], timeScale = 1): Layout {
   const pxPerMin = PX_PER_MIN * timeScale;
+  const breakW = breakWidth(timeScale);
   const sorted = [...assets].sort((a, b) => a.createdAt - b.createdAt);
   const placed = new Map<string, Placed>();
   const laneEnd: number[] = [];
@@ -75,7 +82,7 @@ export function layoutTimeline(assets: Asset[], timeScale = 1): Layout {
     } else {
       const dx = ((a.createdAt - prevT) / 60_000) * pxPerMin;
       if (a.createdAt - prevT > BREAK_AFTER_MIN * 60_000) {
-        x += BREAK_W;
+        x += breakW;
         segments.push({ x0: x, t0: a.createdAt, t1: a.createdAt });
       } else {
         x += dx;
@@ -129,6 +136,7 @@ export function layoutTimeline(assets: Asset[], timeScale = 1): Layout {
     threads,
     width,
     pxPerMin,
+    breakW,
   };
 }
 
@@ -144,7 +152,7 @@ export function timeToX(segments: Segment[], t: number, pxPerMin = PX_PER_MIN): 
 
 /**
  * Where flow x of `from` lands in `to`, the same assets laid out at another time scale. Inside a
- * segment the time stays put; inside a break (fixed width) the offset from the segment end does.
+ * segment the time stays put; inside a break the offset from the segment end scales with its width.
  */
 export function remapX(from: Layout, to: Layout, x: number): number {
   const ratio = to.pxPerMin / from.pxPerMin;
@@ -156,7 +164,7 @@ export function remapX(from: Layout, to: Layout, x: number): number {
   if (!a || !b) return x * ratio;
   const aEnd = a.x0 + ((a.t1 - a.t0) / 60_000) * from.pxPerMin;
   if (x <= aEnd || i + 1 === from.segments.length) return b.x0 + (x - a.x0) * ratio;
-  return b.x0 + ((b.t1 - b.t0) / 60_000) * to.pxPerMin + (x - aEnd);
+  return b.x0 + ((b.t1 - b.t0) / 60_000) * to.pxPerMin + (x - aEnd) * (to.breakW / from.breakW);
 }
 
 /** The asset itself plus every ancestor and descendant. */

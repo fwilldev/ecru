@@ -62,11 +62,11 @@ describe("timeline layout", () => {
     expect(timeToX(l.segments, 300 * MIN)).toBeUndefined();
   });
 
-  it("stretches time, not breaks or cards, with the time scale", () => {
+  it("stretches time and breaks, not cards, with the time scale", () => {
     const list = [asset("a", 0), asset("b", 2), asset("c", 600)];
     const l = layoutTimeline(list, 3);
     expect(l.placed.get("b")?.x).toBe(6 * PX_PER_MIN);
-    expect(l.placed.get("c")?.x).toBe(6 * PX_PER_MIN + BREAK_W);
+    expect(l.placed.get("c")?.x).toBe(6 * PX_PER_MIN + 3 * BREAK_W);
     expect(l.placed.get("a")?.w).toBe(layoutTimeline(list).placed.get("a")?.w);
     expect(timeToX(l.segments, 1 * MIN, l.pxPerMin)).toBe(3 * PX_PER_MIN);
   });
@@ -86,8 +86,8 @@ describe("timeline layout", () => {
     const c1 = one.placed.get("c")?.x ?? 0;
     const c2 = two.placed.get("c")?.x ?? 0;
     expect(remapX(one, two, c1 + 2 * PX_PER_MIN)).toBe(c2 + 4 * PX_PER_MIN);
-    // Inside the fixed-width break the offset from the segment end is kept.
-    expect(remapX(one, two, 4 * PX_PER_MIN + 10)).toBe(8 * PX_PER_MIN + 10);
+    // Inside a break the offset from the segment end scales with the break width.
+    expect(remapX(one, two, 4 * PX_PER_MIN + 10)).toBe(8 * PX_PER_MIN + 20);
   });
 
   it("clamps the time scale and falls back to 1", () => {

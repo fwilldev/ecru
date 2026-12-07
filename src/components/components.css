@@ -725,6 +725,7 @@
 
 .seg {
   display: flex;
+  flex-wrap: wrap;
   gap: 1px;
   padding: 1px;
   border: 1px solid var(--line-strong);

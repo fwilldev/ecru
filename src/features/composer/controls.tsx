@@ -12,7 +12,14 @@ interface Props {
   onChange: (field: string, value: Values[string]) => void;
 }
 
-const WIDE: Control["kind"][] = ["aspect_ratio", "negative"];
+const WIDE: Control["kind"][] = ["aspect_ratio", "resolution", "negative"];
+
+/** A full-width segmented row holds about this many mono characters; longer sets become a select. */
+const SEG_MAX_CHARS = 44;
+
+function fitsSegmented(options: string[]) {
+  return options.length <= 6 && options.join("").length <= SEG_MAX_CHARS;
+}
 
 /** Renders the model's common controls generically from `controls`; camera lives under Presets. */
 export function Controls({ model, values, onChange }: Props) {
@@ -54,8 +61,8 @@ function ControlField({
       return (
         <Field label={label}>
           {(id) =>
-            // Real catalogs list up to a dozen ratios; past six a segmented row overflows the panel.
-            c.options.length > 6 ? (
+            // Real catalogs list up to a dozen ratios or long names like `landscape_16_9`; those overflow a segmented row.
+            !fitsSegmented(c.options) ? (
               <Select
                 id={id}
                 aria-label={label}

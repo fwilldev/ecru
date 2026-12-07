@@ -75,7 +75,6 @@ import { Inspector } from "../inspector/Inspector";
 import { openEditor } from "../editor/Editor";
 import { studioView } from "../studio/view";
 import {
-  BREAK_W,
   CARD_H,
   LANE_H,
   MAX_TIME_SCALE,
@@ -978,7 +977,7 @@ const AxisMarks = memo(function AxisMarks({
       prevDay = day;
       const next = layout.segments[i + 1];
       if (!next) return;
-      const bx = at(next.x0 - BREAK_W / 2);
+      const bx = at(next.x0 - layout.breakW / 2);
       if (!inside(bx) || !free(bx - 30)) return;
       reserved.push([bx - 30, bx + 30]);
       const hours = Math.round((next.t0 - seg.t1) / 3_600_000);
@@ -994,10 +993,10 @@ const AxisMarks = memo(function AxisMarks({
       );
     });
     const ticks: ReactNode[] = [];
-    const pad = ((BREAK_W / 2 - 8) * 60_000) / ppm;
+    const pad = ((layout.breakW / 2 - 8) * 60_000) / ppm;
     layout.segments.forEach((seg, i) => {
-      const segLo = at(seg.x0 - BREAK_W);
-      const segHi = at(seg.x0 + ((seg.t1 - seg.t0) / 60_000) * ppm + BREAK_W);
+      const segLo = at(seg.x0 - layout.breakW);
+      const segHi = at(seg.x0 + ((seg.t1 - seg.t0) / 60_000) * ppm + layout.breakW);
       if (segHi < lo || segLo > hi) return;
       const from = i === 0 ? seg.t0 - 10 * 60_000 : seg.t0 - pad;
       const to = i === layout.segments.length - 1 ? seg.t1 + 30 * 60_000 : seg.t1 + pad;
