@@ -741,7 +741,7 @@ mod tests {
                 value: Some(long),
             }],
         );
-        let o = outline(&d, &[k.clone()]);
+        let o = outline(&d, std::slice::from_ref(&k));
         assert!(o.contains(&format!("<path key=\"{k}\"")), "{o}");
         assert!(o.contains("…"));
         assert!(o.contains(&format!("key {k}: <path")));

@@ -25,7 +25,9 @@ fn large() -> String {
     for i in 0..400 {
         let (x, y) = (15 + (i % 20) * 20, 55 + (i / 20) * 20);
         let fill = if i % 3 == 0 { "#e11d48" } else { "#2563eb" };
-        s.push_str(&format!(r#"<circle cx="{x}" cy="{y}" r="8" fill="{fill}"/>"#));
+        s.push_str(&format!(
+            r#"<circle cx="{x}" cy="{y}" r="8" fill="{fill}"/>"#
+        ));
     }
     s.push_str("</g></svg>");
     s
@@ -34,7 +36,8 @@ fn large() -> String {
 const ICON_HINT: &str = "Style: flat icon, few solid shapes, no gradients, readable at 24 px.";
 const LOGO_HINT: &str =
     "Style: logo, simple geometric marks, at most three colours, any wording as real <text>.";
-const ILLU_HINT: &str = "Style: flat illustration with a small harmonious palette and layered shapes.";
+const ILLU_HINT: &str =
+    "Style: flat illustration with a small harmonious palette and layered shapes.";
 
 fn key() -> String {
     let p = std::path::PathBuf::from(std::env::var("HOME").unwrap())
@@ -109,7 +112,12 @@ async fn chat(
 }
 
 /// Checks an answer the way the app does; returns `(valid, dropped, elements, KB, note)`.
-fn judge(task: &str, input: &str, answer: &str, png: &std::path::Path) -> (bool, usize, usize, f64, String) {
+fn judge(
+    task: &str,
+    input: &str,
+    answer: &str,
+    png: &std::path::Path,
+) -> (bool, usize, usize, f64, String) {
     let (root, dropped, note) = if task == "ops-large" {
         let mut r = sanitize::parse(input).unwrap();
         let ops = match edit::extract_ops(answer) {
@@ -118,7 +126,10 @@ fn judge(task: &str, input: &str, answer: &str, png: &std::path::Path) -> (bool,
         };
         let applied = edit::apply(&mut r, &ops);
         let r = sanitize::parse(&sanitize::serialize(&r)).unwrap();
-        let title = edit::texts(&r).first().map(|t| t.text.clone()).unwrap_or_default();
+        let title = edit::texts(&r)
+            .first()
+            .map(|t| t.text.clone())
+            .unwrap_or_default();
         let red = edit::palette(&r).iter().any(|s| s.color == "#e11d48");
         let note = format!(
             "{} ops applied, {} rejected; title `{title}`; red left: {red}",
@@ -134,16 +145,26 @@ fn judge(task: &str, input: &str, answer: &str, png: &std::path::Path) -> (bool,
             Ok((r, dropped)) => {
                 let note = match task {
                     "recolor" => {
-                        let p: Vec<String> = edit::palette(&r).into_iter().map(|s| s.color).collect();
-                        format!("navy: {}, cream: {}", p.contains(&"#0b1b3a".into()), p.contains(&"#f3ead8".into()))
+                        let p: Vec<String> =
+                            edit::palette(&r).into_iter().map(|s| s.color).collect();
+                        format!(
+                            "navy: {}, cream: {}",
+                            p.contains(&"#0b1b3a".into()),
+                            p.contains(&"#f3ead8".into())
+                        )
                     }
                     "font-swap" => format!(
                         "font: {:?}",
                         edit::texts(&r).first().and_then(|t| t.font_family.clone())
                     ),
                     "shape" => {
-                        let names: Vec<String> = edit::elements(&r).into_iter().map(|e| e.name).collect();
-                        format!("circle left: {}, rects: {}", names.contains(&"circle".into()), names.iter().filter(|n| *n == "rect").count())
+                        let names: Vec<String> =
+                            edit::elements(&r).into_iter().map(|e| e.name).collect();
+                        format!(
+                            "circle left: {}, rects: {}",
+                            names.contains(&"circle".into()),
+                            names.iter().filter(|n| *n == "rect").count()
+                        )
                     }
                     _ => format!("texts: {}", edit::texts(&r).len()),
                 };
@@ -155,7 +176,9 @@ fn judge(task: &str, input: &str, answer: &str, png: &std::path::Path) -> (bool,
     let code = sanitize::serialize(&root);
     let rendered = tree(&code).and_then(|t| {
         let (w, h) = super::fit(t.size(), 384);
-        super::render(&t, w, h)?.encode_png().map_err(|e| e.to_string())
+        super::render(&t, w, h)?
+            .encode_png()
+            .map_err(|e| e.to_string())
     });
     let ok = match rendered {
         Ok(b) => {
@@ -177,17 +200,67 @@ async fn llm_compare() {
     let big = large();
     let big_outline = edit::outline(&sanitize::parse(&big).unwrap(), &[]);
     let tasks: Vec<(&str, &str, String, u32, &str)> = vec![
-        ("icon", CREATE, format!("A paper boat\n\n{ICON_HINT}"), 8000, ""),
-        ("logo-text", CREATE, format!("Logo for a coffee roastery called \"Ember & Oak\"\n\n{LOGO_HINT}"), 8000, ""),
-        ("illustration", CREATE, format!("A lighthouse on a cliff at dusk\n\n{ILLU_HINT}"), 8000, ""),
-        ("recolor", EDIT, format!("Instruction: Recolour it to navy #0b1b3a and cream #f3ead8 only.\n\nSVG:\n{ICON}"), 12000, ICON),
-        ("font-swap", EDIT, format!("Instruction: Replace the font with Archivo.\n\nSVG:\n{LOGO}"), 12000, LOGO),
-        ("shape", EDIT, format!("Instruction: Make the circle a rounded square of the same size.\n\nSVG:\n{SHAPE}"), 12000, SHAPE),
-        ("ops-large", OPS, format!("Instruction: Change the title to \"Spring Sale\" and make every red circle green.\n\nOutline:\n{big_outline}"), 4000, &big),
+        (
+            "icon",
+            CREATE,
+            format!("A paper boat\n\n{ICON_HINT}"),
+            8000,
+            "",
+        ),
+        (
+            "logo-text",
+            CREATE,
+            format!("Logo for a coffee roastery called \"Ember & Oak\"\n\n{LOGO_HINT}"),
+            8000,
+            "",
+        ),
+        (
+            "illustration",
+            CREATE,
+            format!("A lighthouse on a cliff at dusk\n\n{ILLU_HINT}"),
+            8000,
+            "",
+        ),
+        (
+            "recolor",
+            EDIT,
+            format!(
+                "Instruction: Recolour it to navy #0b1b3a and cream #f3ead8 only.\n\nSVG:\n{ICON}"
+            ),
+            12000,
+            ICON,
+        ),
+        (
+            "font-swap",
+            EDIT,
+            format!("Instruction: Replace the font with Archivo.\n\nSVG:\n{LOGO}"),
+            12000,
+            LOGO,
+        ),
+        (
+            "shape",
+            EDIT,
+            format!(
+                "Instruction: Make the circle a rounded square of the same size.\n\nSVG:\n{SHAPE}"
+            ),
+            12000,
+            SHAPE,
+        ),
+        (
+            "ops-large",
+            OPS,
+            format!(
+                "Instruction: Change the title to \"Spring Sale\" and make every red circle green.\n\nOutline:\n{big_outline}"
+            ),
+            4000,
+            &big,
+        ),
     ];
     let dir = std::env::temp_dir().join("ecru-h6");
     std::fs::create_dir_all(&dir).unwrap();
-    println!("| Model | Task | Valid SVG | Sanitizer removed | Elements | KB | Tokens in/out | USD | Check |");
+    println!(
+        "| Model | Task | Valid SVG | Sanitizer removed | Elements | KB | Tokens in/out | USD | Check |"
+    );
     println!("|---|---|---|---|---|---|---|---|---|");
     'outer: for (task, system, user, max, input) in &tasks {
         for model in MODELS {
@@ -212,6 +285,9 @@ async fn llm_compare() {
         }
     }
     let end = usage(&http, &key).await;
-    println!("OpenRouter usage after: {end:.6} USD (this run {:.6})", end - start);
+    println!(
+        "OpenRouter usage after: {end:.6} USD (this run {:.6})",
+        end - start
+    );
     println!("outputs: {}", dir.display());
 }

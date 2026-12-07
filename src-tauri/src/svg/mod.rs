@@ -883,7 +883,7 @@ mod tests {
         let flat = export_svg(&root, true).unwrap();
         assert!(!flat.contains("<text"), "{flat}");
         // Without any system font the text just disappears; with one it becomes paths.
-        if fonts().len() > 0 {
+        if !fonts().is_empty() {
             assert!(flat.contains("<path"), "{flat}");
         }
     }
