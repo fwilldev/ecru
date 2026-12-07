@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { LibraryItem, RouterAsset, RouterJob } from "../core";
+import type { CatalogState, LibraryItem, ProviderInfo, RouterAsset, RouterJob } from "../core";
 import { SAMPLE_CATALOG } from "./catalog";
 import { jobCost, toAsset } from "./live";
 
 const pages: LibraryItem[] = [];
 const calls: { offset: number; limit: number; refresh: boolean }[] = [];
+const providerCalls: (() => Promise<ProviderInfo[]>)[] = [];
+let catalogStates: CatalogState[] = [];
 vi.mock("../core", async (orig) => ({
   ...(await orig<typeof import("../core")>()),
+  providersList: vi.fn(() => providerCalls.shift()?.() ?? Promise.resolve([])),
+  catalogList: vi.fn(async () => catalogStates),
+  providerBalance: vi.fn(async () => null),
   libraryPage: vi.fn(async (_p: string | null, offset: number, limit: number, refresh: boolean) => {
     calls.push({ offset, limit, refresh });
     return { items: pages.slice(offset, offset + limit), total: pages.length };
@@ -162,5 +167,56 @@ describe("library paging", () => {
     expect(s.assets).toHaveLength(1200);
     // Pages come newest first; the timeline keeps oldest first.
     expect(s.assets[0]?.id).toBe("a1199");
+  });
+});
+
+describe("provider state in the Studio (A1)", () => {
+  const nano = (keySet: boolean): ProviderInfo => ({
+    id: "nanogpt",
+    name: "NanoGPT",
+    origin: "builtin",
+    path: "/p/nanogpt",
+    docs: null,
+    terms: null,
+    capabilities: ["image"],
+    auth: "key",
+    keys: [{ name: "NANOGPT_API_KEY", set: keySet }],
+    signup: null,
+    routerSpec: { state: "package" },
+    catalog: "static",
+    quote: null,
+    balance: false,
+    overrides: [],
+    content: null,
+    llm: null,
+    errors: [],
+  });
+
+  beforeEach(() => {
+    providerCalls.length = 0;
+    catalogStates = [];
+  });
+
+  it("turns hasProvider on once a key is saved and the catalog reloads", async () => {
+    const { live, getState } = await import("./store");
+    providerCalls.push(async () => [nano(false)]);
+    await live.loadCatalog(false);
+    expect(getState()).toMatchObject({ catalogState: "ready", hasProvider: false });
+    providerCalls.push(async () => [nano(true)]);
+    await live.loadCatalog(true);
+    expect(getState()).toMatchObject({ catalogState: "ready", hasProvider: true });
+  });
+
+  it("keeps the newest of overlapping loads", async () => {
+    const { live, getState } = await import("./store");
+    let finishOld: (p: ProviderInfo[]) => void = () => undefined;
+    providerCalls.push(() => new Promise((r) => (finishOld = r)));
+    providerCalls.push(async () => [nano(true)]);
+    const old = live.loadCatalog(false);
+    expect(getState().catalogState).toBe("loading");
+    await live.loadCatalog(true);
+    finishOld([nano(false)]);
+    await old;
+    expect(getState()).toMatchObject({ catalogState: "ready", hasProvider: true });
   });
 });

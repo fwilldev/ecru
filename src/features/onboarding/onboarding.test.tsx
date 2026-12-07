@@ -12,6 +12,7 @@ import {
 } from "../../core";
 import { loadCatalog, type CoreApi } from "../../catalog/load";
 import { cheapestFirst } from "../../catalog/price";
+import { live } from "../../data/store";
 import { Onboarding } from "./Onboarding";
 import {
   STEPS,
@@ -140,6 +141,7 @@ describe("neutrality: affiliate status never changes order or recommendations", 
 vi.mock("../../shell/window-controls", () => ({ inTauri: true }));
 vi.mock("../../data/store", () => ({
   actions: { composer: vi.fn(), setContentSetting: vi.fn(async () => undefined) },
+  live: { loadCatalog: vi.fn(async () => undefined) },
 }));
 vi.mock("../../prompt-ai/state", () => ({
   aiState: () => ({ providers: [] }),
@@ -168,6 +170,8 @@ vi.mock("../../core", () => ({
   ffmpegStatus: vi.fn(async () => ({ ffmpeg: null, ffprobe: null, platform: "macos" })),
   localList: vi.fn(async () => []),
   localTest: vi.fn(async () => ({})),
+  localCheck: vi.fn(async () => ""),
+  llmModels: vi.fn(async () => []),
 }));
 
 afterEach(cleanup);
@@ -210,6 +214,8 @@ describe("Onboarding", () => {
     fireEvent.click(spicy.getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/Key works · balance/)).toBeTruthy();
     expect(providerKeyCheck).toHaveBeenCalledWith("spicyapi");
+    // A1: the Studio picks up the new key right away (forced, so catalogs needing it load).
+    expect(live.loadCatalog).toHaveBeenCalledWith(true);
   });
 
   it("navigates every step from the keyboard-reachable rail and finishes in the Studio", async () => {
@@ -222,5 +228,6 @@ describe("Onboarding", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open the Studio" }));
     await waitFor(() => expect(screen.queryByText("You're set")).toBeNull());
     expect(window.location.hash).toBe("#/studio");
+    expect(live.loadCatalog).toHaveBeenCalledWith(false);
   });
 });

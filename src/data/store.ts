@@ -1264,6 +1264,7 @@ export const PAGE_SIZE = 500;
 let fullCatalog: Catalog | null = null;
 let started = false;
 let libraryRun = 0;
+let catalogRun = 0;
 
 /**
  * A media package that can run jobs: valid, with a router spec and a key (or none needed). Text-only
@@ -1439,10 +1440,17 @@ export const live = {
     await live.loadCatalog(false);
   },
 
+  /**
+   * Also called after keys or packages change (onboarding, Settings), so the Studio needs no
+   * restart. Only the newest of overlapping loads lands.
+   */
   async loadCatalog(force: boolean) {
+    const run = ++catalogRun;
     set({ catalogState: "loading" });
     try {
-      fullCatalog = await loadCatalog(force);
+      const loaded = await loadCatalog(force);
+      if (run !== catalogRun) return;
+      fullCatalog = loaded;
       set({
         hasProvider: fullCatalog.providers.some(usableMedia),
         catalogState: "ready",
@@ -1454,6 +1462,7 @@ export const live = {
       live.applyCatalog();
       void live.loadBalances();
     } catch (e) {
+      if (run !== catalogRun) return;
       set({ catalogState: "error", catalogError: String(e), hasProvider: false });
     }
   },

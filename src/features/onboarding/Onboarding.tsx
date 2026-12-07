@@ -27,7 +27,7 @@ import {
   type ProviderInfo,
 } from "../../core";
 import { formatUsd } from "../../catalog/price";
-import { actions } from "../../data/store";
+import { actions, live } from "../../data/store";
 import { TASKS } from "../../prompt-ai/prompts";
 import { aiState, loadAi, loadModels, setChoice, useAi } from "../../prompt-ai/state";
 import { navigate } from "../../shell/routes";
@@ -75,10 +75,11 @@ export function Onboarding() {
   const skip = () => {
     closeOnboarding();
     void markDone();
+    // Keys or local servers may have changed; the Studio must not keep its "no provider" state.
+    void live.loadCatalog(false);
   };
   const finish = () => {
-    closeOnboarding();
-    void markDone();
+    skip();
     navigate("studio");
     if (prefill) actions.composer({ prompt: t("onboarding.done.examplePrompt") });
   };
@@ -243,6 +244,7 @@ function ProviderCard({ p, onChanged }: { p: ProviderInfo; onChanged: () => Prom
 
   const changed = async () => {
     await onChanged();
+    void live.loadCatalog(true);
     setCheck("running");
     setCheck(
       await providerKeyCheck(p.id).catch((e: unknown) => ({
