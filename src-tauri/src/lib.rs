@@ -7,6 +7,7 @@ mod db;
 mod diagnostics;
 #[cfg(test)]
 mod e2e;
+mod editor;
 mod engines;
 mod ffmpeg;
 mod jobs;
@@ -822,6 +823,7 @@ pub fn run() {
             library::assets_rate,
             library::asset_reveal,
             library::asset_import,
+            editor::asset_edit_save,
             library::projects_list,
             library::project_create,
             organize::asset_update,

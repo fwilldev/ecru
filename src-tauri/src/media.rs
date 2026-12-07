@@ -149,6 +149,8 @@ pub async fn serve_file(path: &Path, mime: &str, range: Option<&str>) -> Respons
     let builder = Response::builder()
         .header(header::CONTENT_TYPE, mime)
         .header(header::ACCEPT_RANGES, "bytes")
+        // The image editor reads pixels into WebGL, which needs CORS from the app origin.
+        .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
         .header(header::CACHE_CONTROL, "max-age=31536000, immutable");
     let parsed = match range.map_or(Ok(None), |r| parse_range(r, len)) {
         // A big file without a range still goes out in ranges: the player retries with `Range`.

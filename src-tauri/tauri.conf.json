@@ -20,8 +20,8 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: media: http://media.localhost; media-src 'self' media: http://media.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'",
-      "devCsp": "default-src 'self'; img-src 'self' data: media: http://media.localhost; media-src 'self' media: http://media.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost ws://localhost:1420; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"
+      "csp": "default-src 'self'; img-src 'self' data: media: http://media.localhost; media-src 'self' media: http://media.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost media: http://media.localhost; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'",
+      "devCsp": "default-src 'self'; img-src 'self' data: media: http://media.localhost; media-src 'self' media: http://media.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost media: http://media.localhost ws://localhost:1420; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'"
     }
   },
   "bundle": {
