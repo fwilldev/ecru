@@ -122,6 +122,11 @@
           "type": "string",
           "pattern": "^(/.*)?$"
         },
+        "divisor": {
+          "description": "The value is in smaller units: USD = value / divisor (Novita answers in 1/10000 USD: 10000).",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
         "header": {
           "description": "Header that carries the key for this request when it differs from `auth.header` (sent without prefix), e.g. `x-api-key`.",
           "type": "string",

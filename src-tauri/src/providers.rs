@@ -131,6 +131,8 @@ pub struct Balance {
     pub value: String,
     /// Header for the key when this route wants another one than `auth.header`; no prefix.
     pub header: Option<String>,
+    /// USD = value / divisor, for answers in smaller units.
+    pub divisor: Option<f64>,
 }
 
 /// provider.yaml `key_check`: any 2xx answer means the key works.
@@ -830,6 +832,7 @@ pub(crate) mod tests {
                 "local-ai-toolkit",
                 "mock",
                 "nanogpt",
+                "novita",
                 "ollama",
                 "openai",
                 "openrouter",
@@ -926,6 +929,7 @@ pub(crate) mod tests {
                 "HF_TOKEN",
                 "MOCK_API_KEY",
                 "NANOGPT_API_KEY",
+                "NOVITA_API_KEY",
                 "OPENAI_API_KEY",
                 "OPENROUTER_API_KEY",
                 "RUNPOD_API_KEY",
@@ -937,6 +941,7 @@ pub(crate) mod tests {
             "openrouter",
             "spicyapi",
             "nanogpt",
+            "novita",
             "openai",
             "ollama",
             "lmstudio",

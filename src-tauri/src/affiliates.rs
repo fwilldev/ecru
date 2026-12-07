@@ -68,7 +68,8 @@ pub fn resolve_with(ids: &Affiliates, provider: &str, signup: &Signup, show: boo
     }
 }
 
-/// Drops what still holds `{{affiliate_id}}`: query parameters and the fragment are removed; a
+/// Drops what still holds `{{affiliate_id}}`: query parameters (with the partner link's `utm_*`
+/// tags) and the fragment are removed; a
 /// path-style link (`/r/{{affiliate_id}}`) falls back to the site's root, since the path without
 /// the id rarely exists.
 pub fn plain(url: &str) -> String {
@@ -90,7 +91,7 @@ pub fn plain(url: &str) -> String {
     }
     let kept: Vec<(String, String)> = u
         .query_pairs()
-        .filter(|(_, v)| !v.contains(PLACEHOLDER))
+        .filter(|(k, v)| !v.contains(PLACEHOLDER) && !k.starts_with("utm_"))
         .map(|(k, v)| (k.into_owned(), v.into_owned()))
         .collect();
     if kept.is_empty() {
@@ -184,6 +185,10 @@ mod tests {
                 "https://x.test/join?lang=en&via=ecru-{{affiliate_id}}&utm=a",
                 "https://x.test/join?lang=en&utm=a",
             ),
+            (
+                "https://x.test/?ref={{affiliate_id}}&utm_source=affiliate",
+                "https://x.test/",
+            ),
             ("https://x.test/r/{{affiliate_id}}", "https://x.test/"),
             (
                 "https://x.test/invite/{{affiliate_id}}/signup?x=1",
@@ -261,11 +266,30 @@ mod tests {
         let off = nano.info(&[], false).signup.unwrap();
         assert_eq!(off.url, "https://nano-gpt.com/");
         assert!(!off.affiliate);
+        // A resolved partner link is what marks a provider "Recommended" (onboarding and Settings).
+        let novita = reg.get("novita").unwrap();
+        let on = novita.info(&[], true).signup.unwrap();
+        assert_eq!(
+            on.url,
+            "https://novita.ai/?ref=yjuwyza&utm_source=affiliate"
+        );
+        assert!(on.affiliate);
+        let off = novita.info(&[], false).signup.unwrap();
+        assert_eq!(off.url, "https://novita.ai/");
+        assert!(!off.affiliate);
+        let no_id = resolve_with(
+            &Affiliates::new(),
+            "novita",
+            novita.manifest.as_ref().unwrap().signup.as_ref().unwrap(),
+            true,
+        );
+        assert_eq!(no_id.url, "https://novita.ai/");
+        assert!(!no_id.affiliate);
         // Every other bundled package has no id yet: plain, unlabelled links.
         for p in reg
             .packages
             .iter()
-            .filter(|p| !["runpod", "cometapi", "nanogpt"].contains(&p.id.as_str()))
+            .filter(|p| !["runpod", "cometapi", "nanogpt", "novita"].contains(&p.id.as_str()))
         {
             if let Some(s) = p.info(&[], true).signup {
                 assert!(!s.affiliate, "{}", p.id);

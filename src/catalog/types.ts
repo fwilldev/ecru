@@ -132,6 +132,8 @@ export interface CatalogModel {
   pricing?: Pricing;
   /** Input field of the prompt; `null` when the model takes none (e.g. upscalers). Missing = `prompt`. */
   promptField?: string | null;
+  /** The prompt goes into the array `field` as this item (`{{text}}`), e.g. MiniMax H3's `content`. */
+  promptItem?: { field: string; item: unknown };
   /** Boolean schema switch of the provider's safety filter; turned off, a request counts as permissive. */
   safetyField?: string;
   description?: string;

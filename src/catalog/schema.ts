@@ -37,8 +37,9 @@ export interface JsonSchema {
   contentMediaType?: string | string[];
   "x-ui"?: XUi;
   "x-pricing"?: { variantFields?: string[]; floor?: boolean; references?: ReferencePrice };
-  /** Ecru extension for loaders: wrapping and roles of a media field (see `MediaSlot`). */
-  "x-ecru"?: Pick<MediaSlot, "item" | "roleValues" | "roles">;
+  /** Ecru extension: wrapping and roles of a media field (see `MediaSlot`); on the prompt, an `item`
+   * with `{{text}}`. `field` sends it to another input field; items sharing one array are joined. */
+  "x-ecru"?: Pick<MediaSlot, "item" | "roleValues" | "roles"> & { field?: string };
   [k: string]: unknown;
 }
 
@@ -267,7 +268,7 @@ function loraOf(
 function controlOf(name: string, p: JsonSchema): Control | null {
   const options = strings(p.enum);
   const def = scalar(p.default) ? p.default : undefined;
-  if (/aspect/.test(name) && options.length)
+  if (/aspect|^ratio$/.test(name) && options.length)
     return { kind: "aspect_ratio", field: name, options, default: def as string | undefined };
   if (/^(resolution|size|image_size|output_resolution)$/.test(name) && options.length)
     return { kind: "resolution", field: name, options, default: def as string | undefined };
@@ -417,6 +418,7 @@ export function toCatalogModel(
   const extra: Record<string, InputSpec> = {};
   const media: MediaSlots = {};
   let promptField: string | null = null;
+  let promptItem: CatalogModel["promptItem"];
   let safetyField: string | undefined;
   let lora: LoraSupport | undefined;
 
@@ -432,6 +434,8 @@ export function toCatalogModel(
       (name === "prompt" || (ui.primary && textual))
     ) {
       promptField = name;
+      const x = p["x-ecru"];
+      if (x?.item !== undefined) promptItem = { field: x.field ?? name, item: x.item };
       continue;
     }
     if (kind === "mask") {
@@ -483,6 +487,7 @@ export function toCatalogModel(
     ...(cheapest ? { priceHint: { unit: cheapest.unit, usd: cheapest.usd } } : {}),
     ...(pricing ? { pricing } : {}),
     promptField,
+    ...(promptItem ? { promptItem } : {}),
     ...(safetyField ? { safetyField } : {}),
     ...(entry.description ? { description: entry.description } : {}),
     ...(required.length ? { required } : {}),

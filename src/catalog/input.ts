@@ -43,19 +43,22 @@ export function defaultValues(model: CatalogModel): Values {
   return v;
 }
 
+/** Fills `{{name}}` placeholders in an item template's strings. */
+function fill(v: unknown, vars: Record<string, string>): unknown {
+  return typeof v === "string"
+    ? v.replace(/\{\{(url|role|text)\}\}/g, (m, k: string) => vars[k] ?? m)
+    : Array.isArray(v)
+      ? v.map((x) => fill(x, vars))
+      : v && typeof v === "object"
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x, vars)]))
+        : v;
+}
+
 /** Fills the slot's item template (`{{url}}`, `{{role}}`) or returns the bare reference. */
 function itemOf(slot: MediaSlot, ref: string, role?: ImageRole): unknown {
   if (slot.item === undefined) return ref;
   const roleValue = role ? (slot.roleValues?.[role] ?? role) : "";
-  const fill = (v: unknown): unknown =>
-    typeof v === "string"
-      ? v.replace("{{url}}", ref).replace("{{role}}", roleValue)
-      : Array.isArray(v)
-        ? v.map(fill)
-        : v && typeof v === "object"
-          ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)]))
-          : v;
-  return fill(slot.item);
+  return fill(slot.item, { url: ref, role: roleValue });
 }
 
 function putMedia(
@@ -75,8 +78,14 @@ function putMedia(
     if (list.length < slot.max) list.push(itemOf(slot, r.ref, r.role));
     grouped.set(slot, list);
   }
-  for (const [slot, list] of grouped)
-    input[slot.field] = slot.list || slot.max > 1 ? list : list[0];
+  for (const [slot, list] of grouped) {
+    const prev = input[slot.field];
+    input[slot.field] = Array.isArray(prev)
+      ? [...(prev as unknown[]), ...list]
+      : slot.list || slot.max > 1
+        ? list
+        : list[0];
+  }
 }
 
 /** Builds the `input` object for `POST /v1/jobs` from the generic composer state. */
@@ -87,7 +96,9 @@ export function buildInput(model: CatalogModel, req: ComposeRequest): Record<str
   if (req.camera && !cam) parts.push(snippetRef(req.camera));
   parts.push(...req.snippets.map(snippetRef));
   const promptField = model.promptField === undefined ? "prompt" : model.promptField;
-  if (promptField) input[promptField] = parts.filter(Boolean).join(" ");
+  const text = parts.filter(Boolean).join(" ");
+  if (model.promptItem) input[model.promptItem.field] = [fill(model.promptItem.item, { text })];
+  else if (promptField) input[promptField] = text;
 
   for (const c of model.controls) {
     if (!c.field) continue;

@@ -319,7 +319,7 @@ pub async fn balance(
     if status != 200 {
         return Err(format!("balance: HTTP {status}"));
     }
-    parse_usd(&body, &spec.value)
+    balance_usd(&body, spec)
         .map(Some)
         .ok_or_else(|| format!("balance: no number at {}", spec.value))
 }
@@ -388,6 +388,11 @@ pub fn parse_usd(body: &Value, pointer: &str) -> Option<f64> {
     v.as_f64()
         .or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
         .filter(|n: &f64| n.is_finite())
+}
+
+/// The balance at provider.yaml `balance.value`, divided by `divisor` when the answer uses smaller units.
+pub fn balance_usd(body: &Value, spec: &crate::providers::Balance) -> Option<f64> {
+    parse_usd(body, &spec.value).map(|v| v / spec.divisor.unwrap_or(1.0))
 }
 
 /// Loads one package's catalog: static entries directly, declarative ones from the cache when it
@@ -652,6 +657,21 @@ mod tests {
         assert_eq!(parse_usd(&serde_json::json!({"b": 2.5}), "/b"), Some(2.5));
         assert_eq!(parse_usd(&serde_json::json!({"b": "n/a"}), "/b"), None);
         assert_eq!(parse_usd(&serde_json::json!({}), "/b"), None);
+    }
+
+    #[test]
+    fn novita_balance_is_in_ten_thousandths_of_a_dollar() {
+        let reg = registry();
+        let novita = reg.get("novita").unwrap();
+        assert!(novita.errors.is_empty(), "{:?}", novita.errors);
+        assert!(novita.info(&[], true).balance);
+        let spec = novita.manifest.as_ref().unwrap().balance.as_ref().unwrap();
+        // Documented example (docs.novita.ai "Get User Balance", fixtures/raw/balance.md).
+        let body = serde_json::json!({
+            "availableBalance": "1000000", "cashBalance": "800000", "creditLimit": "200000",
+            "pendingCharges": "0", "outstandingInvoices": "0"
+        });
+        assert_eq!(balance_usd(&body, spec), Some(100.0));
     }
 
     #[tokio::test]
