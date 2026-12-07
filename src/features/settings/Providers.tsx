@@ -8,7 +8,9 @@ import {
   EmptyState,
   Input,
   Section,
+  Skeleton,
   Switch,
+  cx,
   toast,
 } from "../../components";
 import {
@@ -26,9 +28,10 @@ import {
 import { loadCatalog, type Catalog } from "../../catalog/load";
 import { formatUsd } from "../../catalog/price";
 import type { CatalogModel } from "../../catalog/types";
-import { actions } from "../../data/store";
+import { actions, live } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
 import { openOnboarding } from "../onboarding/state";
+import { isLocal, localStatus, type LocalStatus } from "./local-status";
 import { CreateAccount, PartnerLinksSection } from "./PartnerLinks";
 
 /** Comfort settings, both off by default. Labels stay visible; nothing is gated. */
@@ -41,19 +44,26 @@ const fail = (title: string) => (err: unknown) =>
 export function ProvidersSection() {
   const { t } = useTranslation();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(inTauri);
 
-  const load = (force: boolean) => {
+  /** After a key change (or a rescan) catalogs that need the key must load again. */
+  const load = (rescan: boolean) => {
     setBusy(true);
-    (force ? providersRescan().then(() => loadCatalog(true)) : loadCatalog(false))
+    (rescan ? providersRescan() : Promise.resolve())
+      .then(() => loadCatalog(true))
       .then(setCatalog, fail(t("providers.loadFailed")))
-      .finally(() => setBusy(false));
-    // Keys and packages decide which models the Composer offers.
-    actions.reload();
+      .finally(() => {
+        setBusy(false);
+        // Keys and packages decide which models the Composer offers; the cache is fresh by now.
+        void live.loadCatalog(false);
+      });
   };
 
   useEffect(() => {
-    if (inTauri) loadCatalog(false).then(setCatalog, fail(t("providers.loadFailed")));
+    if (!inTauri) return;
+    loadCatalog(false)
+      .then(setCatalog, fail(t("providers.loadFailed")))
+      .finally(() => setBusy(false));
   }, [t]);
 
   return (
@@ -82,7 +92,17 @@ export function ProvidersSection() {
             {t("onboarding.reopen")}
           </Button>
         </div>
-        {!catalog?.providers.length ? (
+        {!catalog && busy ? (
+          <div className="pv-list" aria-busy aria-label={t("providers.loading")}>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="pv-card">
+                <Skeleton text width="30%" />
+                <Skeleton text width="55%" />
+                <Skeleton text width="45%" />
+              </div>
+            ))}
+          </div>
+        ) : !catalog?.providers.length ? (
           <EmptyState
             compact
             icon={<PlugZap />}
@@ -90,7 +110,7 @@ export function ProvidersSection() {
             body={t(inTauri ? "settings.noProvidersBody" : "settings.desktopOnly")}
           />
         ) : (
-          <div className="pv-list">
+          <div className={cx("pv-list", busy && "is-busy")} aria-busy={busy || undefined}>
             {catalog.providers.map((p) => (
               <ProviderCard
                 key={p.id}
@@ -136,11 +156,28 @@ function ProviderCard({
   const { t } = useTranslation();
   const hasKey = p.keys.some((k) => k.set && !k.optional);
   const needsKey = p.auth === "key" && !hasKey;
+  const local = isLocal(p);
+  const [probed, setProbed] = useState<{ of: ProviderInfo; status: LocalStatus } | null>(null);
+  useEffect(() => {
+    if (!local || p.errors.length) return;
+    let alive = true;
+    void localStatus(p).then((status) => alive && setProbed({ of: p, status }));
+    return () => {
+      alive = false;
+    };
+  }, [p, local]);
+  // A rescan hands in a new `p`: its old result no longer counts.
+  const probe = probed?.of === p ? probed.status : "checking";
   const status = p.errors.length
     ? { tone: "err" as const, label: t("providers.status.invalid") }
     : needsKey
       ? { tone: "warn" as const, label: t("providers.status.needsKey") }
-      : { tone: "ok" as const, label: t("providers.status.ready") };
+      : local && probe !== "ready"
+        ? {
+            tone: probe === "checking" || probe === "notSet" ? undefined : ("warn" as const),
+            label: t(`providers.status.${probe}`),
+          }
+        : { tone: "ok" as const, label: t("providers.status.ready") };
   const open = (link: "docs" | "terms") =>
     providerOpen(p.id, link).catch(fail(t("providers.openFailed")));
 

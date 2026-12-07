@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../i18n";
 import { TooltipProvider } from "../../components";
-import { keySet, providerOpen, type ProviderInfo } from "../../core";
+import { keySet, providerOpen, providersList, type ProviderInfo } from "../../core";
+import { live } from "../../data/store";
 import { ProvidersSection } from "./Providers";
+import { isLocal, localStatus } from "./local-status";
 
 const spicy: ProviderInfo = {
   id: "spicyapi",
@@ -52,10 +54,49 @@ const nano: ProviderInfo = {
   llm: null,
 };
 
+const comfy: ProviderInfo = {
+  ...spicy,
+  id: "comfyui-local",
+  name: "ComfyUI (local)",
+  auth: "none",
+  keys: [],
+  signup: null,
+  llm: null,
+  local: { api: "comfyui", urlEnv: "COMFYUI_URL", defaultUrl: "http://127.0.0.1:8188" },
+};
+const lmstudio: ProviderInfo = {
+  ...spicy,
+  id: "lmstudio",
+  name: "LM Studio (local)",
+  capabilities: ["text"],
+  auth: "none",
+  keys: [],
+  signup: null,
+  routerSpec: { state: "none" },
+  llm: {
+    api: "openai",
+    base_url: "http://localhost:1234/v1",
+    models: { url: "http://localhost:1234/v1/models" },
+    default_model: "local",
+  },
+};
+const ollama: ProviderInfo = {
+  ...lmstudio,
+  id: "ollama",
+  name: "Ollama (local)",
+  llm: {
+    api: "openai",
+    base_url: "http://127.0.0.1:11434/v1",
+    models: { url: "http://127.0.0.1:11434/v1/models" },
+    default_model: "llama",
+  },
+};
+
 vi.mock("../../shell/window-controls", () => ({ inTauri: true }));
 // The real store starts the live data layer on import when inTauri is true.
 vi.mock("../../data/store", () => ({
-  actions: { reload: vi.fn(), setContentSetting: vi.fn(async () => undefined) },
+  actions: { setContentSetting: vi.fn(async () => undefined) },
+  live: { loadCatalog: vi.fn(async () => undefined) },
 }));
 vi.mock("../../core", () => ({
   providersList: vi.fn(async () => [spicy, broken, nano]),
@@ -78,6 +119,15 @@ vi.mock("../../core", () => ({
   keyDelete: vi.fn(async () => null),
   settingsGet: vi.fn(async () => ({ "catalog.hideExplicit": "true" })),
   settingSet: vi.fn(async () => null),
+  localList: vi.fn(async () => [{ provider: "comfyui-local", url: "http://127.0.0.1:8188" }]),
+  localTest: vi.fn(async () => {
+    throw new Error("connection refused");
+  }),
+  localCheck: vi.fn(async () => "ok"),
+  llmModels: vi.fn(async (id: string) => {
+    if (id === "ollama") return [{ id: "llama", name: "llama" }];
+    throw new Error("LM Studio is not running");
+  }),
 }));
 
 afterEach(cleanup);
@@ -102,6 +152,8 @@ describe("Settings › Providers", () => {
     });
     fireEvent.click(card.getByRole("button", { name: "Save" }));
     expect(keySet).toHaveBeenCalledWith("SPICYAPI_API_KEY", "sk-spicy-test");
+    // A1: the Studio store reloads its catalog after the key change, no restart needed.
+    await waitFor(() => expect(live.loadCatalog).toHaveBeenCalled());
 
     const mine = within(screen.getByRole("article", { name: "Mine" }));
     expect(mine.getByText("Invalid")).toBeTruthy();
@@ -118,5 +170,70 @@ describe("Settings › Providers", () => {
     const [hide, partner] = await screen.findAllByRole("switch", { name: "On" });
     expect(hide?.getAttribute("aria-checked")).toBe("true");
     expect(partner?.getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("Settings › Providers loading and local status", () => {
+  it("shows skeletons while the list loads instead of the empty state (A7)", async () => {
+    let resolve: (v: ProviderInfo[]) => void = () => undefined;
+    vi.mocked(providersList).mockImplementationOnce(
+      () => new Promise<ProviderInfo[]>((r) => (resolve = r)),
+    );
+    render(
+      <TooltipProvider>
+        <ProvidersSection />
+      </TooltipProvider>,
+    );
+    expect(screen.getByLabelText("Loading providers").getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByText("No provider set up")).toBeNull();
+    resolve([spicy]);
+    expect(await screen.findByRole("article", { name: "SpicyAPI" })).toBeTruthy();
+    expect(screen.queryByLabelText("Loading providers")).toBeNull();
+  });
+
+  it("shows local providers as ready only when they answer (A6)", async () => {
+    vi.mocked(providersList).mockResolvedValueOnce([comfy, lmstudio, ollama]);
+    render(
+      <TooltipProvider>
+        <ProvidersSection />
+      </TooltipProvider>,
+    );
+    const status = async (name: string, label: string) =>
+      expect(
+        await within(await screen.findByRole("article", { name })).findByText(label),
+      ).toBeTruthy();
+    await status("ComfyUI (local)", "Not running");
+    await status("LM Studio (local)", "Not running");
+    await status("Ollama (local)", "Ready");
+  });
+});
+
+describe("localStatus", () => {
+  const api = (over: Partial<Parameters<typeof localStatus>[1]> = {}) => ({
+    llmModels: vi.fn(async () => []),
+    localCheck: vi.fn(async () => "Python 3.12"),
+    localList: vi.fn(async () => []),
+    localTest: vi.fn(async () => ({}) as never),
+    ...over,
+  });
+  const toolkit: ProviderInfo = {
+    ...comfy,
+    id: "local-ai-toolkit",
+    local: { api: "command", urlEnv: "" },
+  };
+
+  it("tells apart not set up, not installed, not running and ready", async () => {
+    expect(isLocal(spicy)).toBe(false);
+    expect(isLocal(lmstudio) && isLocal(comfy)).toBe(true);
+    expect(await localStatus(comfy, api())).toBe("notSet");
+    const row = { provider: "local-ai-toolkit", dir: "/tk", program: "python" } as never;
+    const fails = vi.fn(async () => {
+      throw new Error("no run.py");
+    });
+    expect(await localStatus(toolkit, api({ localList: vi.fn(async () => [row]) }))).toBe("ready");
+    expect(
+      await localStatus(toolkit, api({ localList: vi.fn(async () => [row]), localCheck: fails })),
+    ).toBe("notInstalled");
+    expect(await localStatus(lmstudio, api({ llmModels: fails }))).toBe("notRunning");
   });
 });

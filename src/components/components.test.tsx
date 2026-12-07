@@ -138,10 +138,7 @@ describe("ModelPicker search", () => {
     fireEvent.change(search, { target: { value: "KREA" } });
     const names = () =>
       screen.getAllByRole("option").map((o) => o.querySelector(".menu-text")?.textContent);
-    expect(names()).toEqual([
-      "FLUX.1 Krea",
-      "Krea 1",
-    ]);
+    expect(names()).toEqual(["FLUX.1 Krea", "Krea 1"]);
     fireEvent.change(search, { target: { value: "wn" } });
     expect(screen.queryAllByRole("option")).toHaveLength(0);
     fireEvent.change(search, { target: { value: "2.5" } });

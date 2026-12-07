@@ -1101,8 +1101,13 @@
     "status": {
       "ready": "Ready",
       "needsKey": "Needs key",
-      "invalid": "Invalid"
+      "invalid": "Invalid",
+      "checking": "Checking…",
+      "notRunning": "Not running",
+      "notInstalled": "Not installed",
+      "notSet": "Not set up"
     },
+    "loading": "Loading providers",
     "accountSoon": "Signing in with an account is not supported yet.",
     "routerSpec": "Router spec",
     "spec": {
