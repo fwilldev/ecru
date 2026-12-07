@@ -114,6 +114,7 @@ Then, for each program:
    - Config: `novita: { affiliate_id: "<code>" }`.
    - `signup.url`: mirror the dashboard link with `{{affiliate_id}}` in place of the code. The format is not public.
    - Needs an Ecru `novita` package first: Novita has no public media model list, and its image API is not wired in the router's built-in spec (skipped in Phase 10).
+   - Joined (Fabian, 2026-12-07): code `yjuwyza`, dashboard link `https://novita.ai/?ref=yjuwyza&utm_source=affiliate`, so the package's `signup.url` is `https://novita.ai/?ref={{affiliate_id}}&utm_source=affiliate` with `affiliate: true`. The id is already in `config/affiliates.yaml`; until the package exists nothing uses it. Novita requires a clear affiliate notice (Ecru labels partner links) and its AUP bans sexually explicit content, so the package's content label must be `filtered`.
 4. **NanoGPT**
    - Log in, open <https://nano-gpt.com/invitations> ("Referrals — Earn 10%") and read the terms there.
    - Create a referral link, either there or with `POST /api/invitations/create` and `{"type":"referralLink"}`.
