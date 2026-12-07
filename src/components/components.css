@@ -28,8 +28,46 @@
 @keyframes ecru-scale-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.98);
+    transform: scale(0.97);
   }
+}
+
+/* One-time ring on a just-finished asset; the only effect longer than --dur-slow. */
+@keyframes ecru-flash {
+  from,
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Non-virtualised lists: the first 8 children fade-rise in sequence on mount, later ones appear at once. */
+.stagger > :nth-child(-n + 8) {
+  animation: ecru-rise-in var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+.stagger > :nth-child(2) {
+  --i: 1;
+}
+.stagger > :nth-child(3) {
+  --i: 2;
+}
+.stagger > :nth-child(4) {
+  --i: 3;
+}
+.stagger > :nth-child(5) {
+  --i: 4;
+}
+.stagger > :nth-child(6) {
+  --i: 5;
+}
+.stagger > :nth-child(7) {
+  --i: 6;
+}
+.stagger > :nth-child(8) {
+  --i: 7;
 }
 
 .btn {
@@ -387,7 +425,9 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--r-ctl);
   box-shadow: var(--shadow-pop);
-  animation: ecru-fade-in var(--dur-fast) var(--ease-out);
+  /* Radix sets the origin on the popper wrapper: the side facing the trigger. */
+  transform-origin: var(--radix-popper-transform-origin);
+  animation: ecru-scale-in var(--dur-fast) var(--ease-out);
 }
 .menu {
   padding: var(--sp-1);
@@ -744,7 +784,8 @@
   font-size: var(--text-meta);
   line-height: var(--lh-meta);
   color: var(--fg);
-  animation: ecru-fade-in var(--dur-fast) var(--ease-out);
+  transform-origin: var(--radix-popper-transform-origin);
+  animation: ecru-scale-in var(--dur-fast) var(--ease-out);
 }
 .tooltip .kbd {
   color: var(--fg-2);
@@ -769,7 +810,8 @@
   flex-direction: column;
   background: var(--bg-1);
   border: 1px solid var(--line-strong);
-  transform: translate(-50%, -50%);
+  /* `translate`, not `transform`, so the scale-in keyframes do not override the centering. */
+  translate: -50% -50%;
   animation: ecru-scale-in var(--dur-base) var(--ease-out);
 }
 .dialog-wide {

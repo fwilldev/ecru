@@ -13,13 +13,7 @@
   padding: var(--sp-2) var(--sp-3) var(--sp-3);
   border: 1px solid var(--line);
   background: var(--bg-0);
-  animation: ai-in var(--dur-base) var(--ease-out);
-}
-@keyframes ai-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
+  animation: ecru-rise-in var(--dur-base) var(--ease-out);
 }
 .ai-result-head {
   display: flex;
@@ -47,7 +41,7 @@
   margin-left: 2px;
   vertical-align: -1px;
   background: var(--fg-2);
-  animation: ai-blink 1s steps(2) infinite;
+  animation: ai-blink calc(var(--dur-slow) * 5) steps(2) infinite;
 }
 @keyframes ai-blink {
   50% {
@@ -570,7 +564,7 @@ button.prompt-llm:hover {
 .wizard-candidate.is-running {
   background: repeating-linear-gradient(135deg, var(--bg-0) 0 8px, var(--line-a22) 8px 16px);
   background-size: 200% 200%;
-  animation: wizard-run 1.6s linear infinite;
+  animation: wizard-run calc(var(--dur-slow) * 8) linear infinite;
 }
 @keyframes wizard-run {
   to {

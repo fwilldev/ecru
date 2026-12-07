@@ -104,6 +104,8 @@
   --dur-base: 160ms;
   --dur-slow: 200ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Delay step for list items entering together; at most 8 steps (docs/motion.md). */
+  --stagger: 24ms;
 
   /* Z layers */
   --z-base: 0;
@@ -122,5 +124,6 @@
     --dur-fast: 0ms;
     --dur-base: 0ms;
     --dur-slow: 0ms;
+    --stagger: 0ms;
   }
 }

@@ -10,6 +10,10 @@
   display: flex;
   flex-direction: column;
 }
+/* Page change: each route mounts a new root, which fades and rises once. */
+.app-main > * {
+  animation: ecru-rise-in var(--dur-base) var(--ease-out);
+}
 
 .topbar {
   position: relative;
@@ -263,7 +267,8 @@
   width: min(600px, calc(100vw - var(--sp-12)));
   background: var(--bg-1);
   border: 1px solid var(--line-strong);
-  transform: translateX(-50%);
+  /* `translate`, not `transform`: the rise-in keyframes would drop the centering mid-animation. */
+  translate: -50% 0;
   animation: ecru-rise-in var(--dur-base) var(--ease-out);
 }
 .palette .cmd-input {
