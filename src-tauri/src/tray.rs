@@ -8,6 +8,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use tauri::{
     AppHandle, Manager, Runtime, WindowEvent,
+    image::Image,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
@@ -76,7 +77,12 @@ fn init(app: &AppHandle, l: &Labels) -> tauri::Result<()> {
                 show_main(tray.app_handle());
             }
         });
-    if let Some(icon) = app.default_window_icon() {
+    // macOS: the monochrome Monolith as a template image, so the menu bar tints it for light and
+    // dark mode. Elsewhere the coloured app icon reads better in the tray.
+    if cfg!(target_os = "macos") {
+        let icon = Image::from_bytes(include_bytes!("../icons/tray-template.png"))?;
+        builder = builder.icon(icon).icon_as_template(true);
+    } else if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
     builder.build(app)?;
