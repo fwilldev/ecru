@@ -1,0 +1,62 @@
+{
+  "source": "Documented request/response of POST /openai/v1/images/generations (https://docs.novita.ai/api-reference/model-apis-ming-image-txt2img, 2026-12-07) with `response_format: url` (`url` valid 24 h per the docs; the docs' example shows only `b64_json`). Not a real run: no key yet.",
+  "model": "ming-image-0.1-design",
+  "input": {
+    "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+    "size": "1024x1024"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.novita.ai/openai/v1/images/generations",
+        "headers": {
+          "authorization": "Bearer <NOVITA_API_KEY>"
+        },
+        "body": {
+          "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+          "size": "1024x1024",
+          "model": "ming-image-0.1-design",
+          "response_format": "url"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "created": 1796640000,
+          "data": [
+            {
+              "url": "https://novita-results.example.com/ming/fixture.png?Expires=1796700000&Signature=REDACTED"
+            }
+          ],
+          "output_format": "png",
+          "size": null,
+          "usage": {
+            "input_tokens": 0,
+            "input_tokens_details": {
+              "image_tokens": 0,
+              "text_tokens": 0
+            },
+            "output_tokens": 16384,
+            "total_tokens": 16384,
+            "output_tokens_details": {
+              "image_tokens": 16384,
+              "text_tokens": 0
+            }
+          },
+          "model": "ming-image-0.1-design",
+          "id": "fixture0000000000000000000001"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": [
+      "https://novita-results.example.com/ming/fixture.png?Expires=1796700000&Signature=REDACTED"
+    ]
+  }
+}

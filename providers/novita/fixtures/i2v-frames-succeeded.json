@@ -1,0 +1,137 @@
+{
+  "source": "Documented shapes of POST /v3/minimax-en/v2/video_generation and GET /v3/minimax-en/v2/query/video_generation/{task_id} (https://docs.novita.ai/api-reference/model-apis-minimax-h3, 2026-12-07). Not a real run: no key yet. Input as Ecru's Composer builds it (src/catalog/input.ts): prompt item, then first and last frame.",
+  "model": "MiniMax-H3",
+  "input": {
+    "content": [
+      {
+        "type": "text",
+        "text": "the lantern swings gently"
+      },
+      {
+        "type": "image_url",
+        "image_url": {
+          "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        },
+        "role": "first_frame"
+      },
+      {
+        "type": "image_url",
+        "image_url": {
+          "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        },
+        "role": "last_frame"
+      }
+    ],
+    "resolution": "768P",
+    "duration": 4,
+    "ratio": "16:9"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.novita.ai/v3/minimax-en/v2/video_generation",
+        "headers": {
+          "authorization": "Bearer <NOVITA_API_KEY>"
+        },
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "the lantern swings gently"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+              },
+              "role": "first_frame"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+              },
+              "role": "last_frame"
+            }
+          ],
+          "resolution": "768P",
+          "duration": 4,
+          "ratio": "16:9",
+          "model": "MiniMax-H3"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "task_id": "100000000000002"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.novita.ai/v3/minimax-en/v2/query/video_generation/100000000000002",
+        "headers": {
+          "authorization": "Bearer <NOVITA_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "task": {
+            "id": "100000000000002",
+            "model": "MiniMax-H3",
+            "task_type": "generation",
+            "resolution": "768P",
+            "status": "running"
+          }
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.novita.ai/v3/minimax-en/v2/query/video_generation/100000000000002",
+        "headers": {
+          "authorization": "Bearer <NOVITA_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "task": {
+            "id": "100000000000002",
+            "model": "MiniMax-H3",
+            "task_type": "generation",
+            "resolution": "768P",
+            "status": "succeeded",
+            "content": {
+              "url": "https://novita-results.example.com/minimax/fixture.mp4?Expires=1796700000&Signature=REDACTED"
+            },
+            "duration": 4,
+            "usage": {
+              "total_seconds": 4,
+              "input_seconds": 0,
+              "output_seconds": 4,
+              "input_image_count": 2
+            },
+            "ratio": "adaptive",
+            "modality": "video"
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": [
+      "https://novita-results.example.com/minimax/fixture.mp4?Expires=1796700000&Signature=REDACTED"
+    ]
+  }
+}

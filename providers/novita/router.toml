@@ -1,0 +1,67 @@
+key = "novita"
+name = "Novita AI"
+catalog = []
+docs = "https://docs.novita.ai"
+model_hint = "Image: `ming-image-0.1-design`; `input` = `prompt`, optional `size` (`1024x1024`, `2048x2048`), `output_format`, `watermark`. Video: `MiniMax-H3` or `MiniMax-H3-Max`; `input` = `content` (a `text` item, optional `image_url` items with `role` `first_frame`/`last_frame`), `resolution`, `duration`, `ratio`."
+base_url = "https://api.novita.ai"
+cost_unit = "USD"
+notes = """
+Ecru spec for router v0.1.0, replacing the router's built-in `novita` spec
+(its top level is the generic /v3/async path, whose models were retired
+Jul-Sep 2026). Images are synchronous: POST /openai/v1/images/generations
+(OpenAI-compatible) with `response_format: url` returns `data[].url` (valid
+24 h); the answer has no price, only tokens (USD 2 per million output tokens).
+MiniMax H3 / H3 Max video is asynchronous (same as the built-in route):
+POST /v3/minimax-en/v2/video_generation -> {task_id}
+-> GET /v3/minimax-en/v2/query/video_generation/{task_id}, `task.status`
+queued/running/succeeded/failed/cancelled, video at `task.content.url`
+(expires; download promptly), failure in `task.error.message`. Billed after
+success by output seconds and resolution; no price in the answer.
+References: data URIs are documented for `content[].image_url.url`, so
+[upload] is `data_uri`. Built from public docs without a key (docs/providers/novita.md).
+"""
+
+[example]
+model = "ming-image-0.1-design"
+input = { prompt = "a red paper lantern on a wooden table, soft window light, photo", size = "1024x1024" }
+
+[auth]
+type = "bearer"
+env = ["NOVITA_API_KEY"]
+
+[auth_check]
+url = "/openapi/v1/billing/balance/detail"
+
+[errors]
+message = ["/error/message", "/message", "/task/error/message"]
+
+[errors.kinds]
+moderation = ["sensitive content", "sexually explicit", "content policy"]
+quota = ["insufficient balance", "not enough balance"]
+
+[submit]
+url = "/openai/v1/images/generations"
+body = { "$merge" = "{{input}}", model = "{{model}}", response_format = "url" }
+outputs = ["/data/*/url"]
+outputs_base64 = ["/data/*/b64_json"]
+output_mime = "image/png"
+
+[upload]
+type = "data_uri"
+usage = "The data: URI goes unchanged into `content[].image_url.url` (MiniMax H3)."
+
+[[route]]
+models = ["MiniMax-H3*"]
+
+[route.submit]
+url = "/v3/minimax-en/v2/video_generation"
+body = { "$merge" = "{{input}}", model = "{{model}}" }
+capture = { id = "/task_id" }
+
+[route.poll]
+url = "/v3/minimax-en/v2/query/video_generation/{{id}}"
+status = "/task/status"
+success = ["succeeded"]
+failure = ["failed", "cancelled"]
+error = "/task/error/message"
+outputs = ["/task/content/url"]

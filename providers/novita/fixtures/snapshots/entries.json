@@ -1,0 +1,263 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "ming-image",
+      "id": "ming-image-0.1-design",
+      "modality": "image",
+      "name": "Ming Image 0.1 Design",
+      "pricing": [
+        {
+          "price": 0.0328,
+          "unit": "per_image",
+          "variant": "size=1024x1024"
+        },
+        {
+          "price": 0.1311,
+          "unit": "per_image",
+          "variant": "size=2048x2048"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "output_format": {
+            "default": "png",
+            "description": "The output image format.",
+            "enum": [
+              "png",
+              "jpeg"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The text description of the image.",
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "Output size; 1k and above.",
+            "enum": [
+              "1024x1024",
+              "2048x2048"
+            ],
+            "type": "string"
+          },
+          "watermark": {
+            "default": false,
+            "description": "Adds the explicit and the implicit digital watermark.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "minimax-h3",
+      "id": "MiniMax-H3",
+      "modality": "video",
+      "name": "MiniMax H3",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=768P"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=2K"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 4,
+            "description": "Seconds.",
+            "maximum": 15,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "frames": {
+            "description": "First frame and optional last frame (JPG, PNG, WEBP; 256–5760 px, at most 30 MB). With frames the aspect ratio follows the image.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "image_url": {
+                  "url": "{{url}}"
+                },
+                "role": "{{role}}",
+                "type": "image_url"
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "prompt": {
+            "description": "Up to 7000 characters.",
+            "maxLength": 7000,
+            "type": "string",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "ratio": {
+            "default": "16:9",
+            "description": "Aspect ratio for text-to-video (image-to-video follows the image).",
+            "enum": [
+              "16:9",
+              "21:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "768P",
+            "enum": [
+              "768P",
+              "2K"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "resolution",
+          "duration"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "minimax-h3",
+      "id": "MiniMax-H3-Max",
+      "modality": "video",
+      "name": "MiniMax H3 Max",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=480P"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=768P"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 5,
+            "description": "Seconds.",
+            "maximum": 15,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "frames": {
+            "description": "First frame and optional last frame (JPG, PNG, WEBP; 256–5760 px, at most 30 MB). With frames the aspect ratio follows the image.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "image_url": {
+                  "url": "{{url}}"
+                },
+                "role": "{{role}}",
+                "type": "image_url"
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "prompt": {
+            "description": "Up to 7000 characters.",
+            "maxLength": 7000,
+            "type": "string",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "ratio": {
+            "default": "16:9",
+            "description": "Aspect ratio for text-to-video (image-to-video follows the image).",
+            "enum": [
+              "16:9",
+              "21:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "480P",
+            "enum": [
+              "480P",
+              "768P"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "resolution",
+          "duration"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

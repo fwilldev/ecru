@@ -1221,6 +1221,119 @@ async fn real_nanogpt_run() {
     router.stop().await;
 }
 
+/// Novita inputs as the Composer builds them (src/catalog/packages.test.ts): Ming text-to-image,
+/// MiniMax H3 Max text-to-video and MiniMax H3 with a first frame, at the cheapest settings.
+fn novita_inputs(frame: &str) -> [(&'static str, Value, f64); 3] {
+    use serde_json::json;
+    let text = |t: &str| json!({ "type": "text", "text": t });
+    [
+        (
+            "ming-image-0.1-design",
+            json!({ "prompt": "a red paper lantern on a wooden table, soft window light, photo", "size": "1024x1024" }),
+            0.0328,
+        ),
+        (
+            "MiniMax-H3-Max",
+            json!({ "content": [text("the lantern flame flickers, slow push-in")], "resolution": "480P", "duration": 5, "ratio": "16:9" }),
+            0.25,
+        ),
+        (
+            "MiniMax-H3",
+            json!({
+                "content": [
+                    text("the lantern swings gently"),
+                    { "type": "image_url", "image_url": { "url": frame }, "role": "first_frame" }
+                ],
+                "resolution": "768P", "duration": 4, "ratio": "16:9"
+            }),
+            0.32,
+        ),
+    ]
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn novita_jobs_preflight_through_the_real_router() {
+    let tmp = tempfile::tempdir().unwrap();
+    // A placeholder key: preflight and data_uri uploads never reach Novita.
+    let (router, base) = router_with(tmp.path(), &[("NOVITA_API_KEY", "novita-test".into())]).await;
+    let http = reqwest::Client::new();
+    let sample = repo_providers().join("../public/sample/img");
+    let asset = import(&http, &base, &sample.join("abstract-amber-1x1.webp")).await;
+    for (model, input, usd) in novita_inputs(&format!("{{{{asset:{asset}}}}}")) {
+        let req = crate::jobs::JobRequest {
+            provider: "novita".into(),
+            model: model.into(),
+            input: input.as_object().unwrap().clone(),
+            estimated_cost_usd: Some(usd),
+            project: None,
+            threads: vec![],
+            loras: vec![],
+        };
+        let pf: Value = http
+            .post(format!("{base}/v1/jobs/preflight"))
+            .json(&crate::jobs::router_body(&req, false))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(pf["ready"], true, "{model}: {pf}");
+        let text = pf.to_string();
+        assert!(!text.contains("novita-test"), "{model}: key in preflight");
+        let want = if model.starts_with("MiniMax") {
+            "/v3/minimax-en/v2/video_generation"
+        } else {
+            "/openai/v1/images/generations"
+        };
+        assert!(text.contains(want), "{model}: {pf}");
+    }
+    router.stop().await;
+}
+
+/// The cheapest Novita image and video (about 0.28 USD: 0.033 + 0.25), run only with Fabian's OK.
+/// `ECRU_TRACE_OUT` keeps the job traces for fixtures (sanitize first).
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "paid: needs NOVITA_API_KEY, about 0.28 USD (Ming 1024x1024 0.033 + H3 Max 480P 5 s 0.25)"]
+async fn real_novita_run() {
+    let tmp = tempfile::tempdir().unwrap();
+    let key = env_key("NOVITA_API_KEY");
+    let (router, base) = router_with(tmp.path(), &[("NOVITA_API_KEY", key)]).await;
+    let http = reqwest::Client::new();
+    // The image-to-video case stays out: it would add 0.32 USD.
+    for (model, input, usd) in novita_inputs("").into_iter().take(2) {
+        let req = crate::jobs::JobRequest {
+            provider: "novita".into(),
+            model: model.into(),
+            input: input.as_object().unwrap().clone(),
+            estimated_cost_usd: Some(usd),
+            project: Some("Novita first run".into()),
+            threads: vec![],
+            loras: vec![],
+        };
+        let done = run_job(&http, &base, &req).await;
+        if let Some(dir) = std::env::var_os("ECRU_TRACE_OUT").map(PathBuf::from) {
+            let id = done["id"].as_str().unwrap();
+            let trace: Value = http
+                .get(format!("{base}/v1/jobs/{id}?debug=true"))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join(format!("{model}.json")), trace.to_string()).unwrap();
+        }
+        assert_eq!(done["status"], "done", "{model}: {done}");
+        println!(
+            "{model}: {} {}",
+            done["assets"][0]["mime"], done["assets"][0]["path"]
+        );
+    }
+    router.stop().await;
+}
+
 /// A tiny valid `.safetensors` file for upload tests (header only, no tensors).
 pub fn tiny_safetensors(path: &Path) {
     let head = br#"{"__metadata__":{"format":"pt"}}"#;

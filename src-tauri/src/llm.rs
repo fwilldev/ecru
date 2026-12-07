@@ -959,6 +959,7 @@ mod tests {
             ("openrouter", "qwen/qwen3.7-flash"),
             ("spicyapi", "xiaomi/mimo-v2.6-flash/chat"),
             ("nanogpt", "qwen/qwen3.7-flash"),
+            ("novita", "qwen/qwen3.8-flash"),
         ] {
             let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../providers")
@@ -983,6 +984,13 @@ mod tests {
             }
             if pkg == "spicyapi" {
                 assert!(models.iter().all(|m| m.id.ends_with("/chat")), "{models:?}");
+            }
+            if pkg == "novita" {
+                // The prompt AI prefers this id for text tasks (src/prompt-ai/state.ts).
+                let ds = models
+                    .iter()
+                    .find(|m| m.id == "deepseek/deepseek-v4.1-flash");
+                assert_eq!(ds.map(|m| m.name.as_str()), Some("DeepSeek V4.1 Flash"));
             }
         }
     }

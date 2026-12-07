@@ -1,0 +1,80 @@
+{
+  "source": "Documented shapes of POST /v3/minimax-en/v2/video_generation and GET /v3/minimax-en/v2/query/video_generation/{task_id} (https://docs.novita.ai/api-reference/model-apis-minimax-h3, 2026-12-07). Not a real run: no key yet. Failure example from section 3.4.",
+  "model": "MiniMax-H3-Max",
+  "input": {
+    "content": [
+      {
+        "type": "text",
+        "text": "the lantern flame flickers, slow push-in"
+      }
+    ],
+    "resolution": "480P",
+    "duration": 5,
+    "ratio": "16:9"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.novita.ai/v3/minimax-en/v2/video_generation",
+        "headers": {
+          "authorization": "Bearer <NOVITA_API_KEY>"
+        },
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "the lantern flame flickers, slow push-in"
+            }
+          ],
+          "resolution": "480P",
+          "duration": 5,
+          "ratio": "16:9",
+          "model": "MiniMax-H3-Max"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "task_id": "100000000000003"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.novita.ai/v3/minimax-en/v2/query/video_generation/100000000000003",
+        "headers": {
+          "authorization": "Bearer <NOVITA_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "task": {
+            "id": "100000000000003",
+            "model": "MiniMax-H3-Max",
+            "task_type": "generation",
+            "resolution": "480P",
+            "status": "failed",
+            "error": {
+              "code": "1026",
+              "message": "video description contains sensitive content"
+            },
+            "duration": 5,
+            "usage": {},
+            "ratio": "16:9",
+            "modality": "video"
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": "video description contains sensitive content"
+  }
+}

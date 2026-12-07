@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Media (router.toml, catalog.yaml) and text models for the prompt AI (llm.yaml).
+# Built from public docs and Novita's free public endpoints without a key: untested with a real key.
+# Facts and sources: docs/providers/novita.md.
+id: novita
+name: Novita AI
+docs: https://docs.novita.ai
+terms: https://novita.ai/legal/terms-of-service
+capabilities: [image, video, text]
+# The acceptable-use policy bans sexually explicit content; MiniMax filters prompts (error 1026).
+content: filtered
+auth:
+  type: key
+  env: [NOVITA_API_KEY]
+hosts: [api.novita.ai]
+# Free: account balance in 1/10000 USD as decimal strings (docs: "Get User Balance"). Shape from
+# the docs only; checked once a key exists (docs/providers/novita.md).
+balance:
+  url: https://api.novita.ai/openapi/v1/billing/balance/detail
+  value: /availableBalance
+  divisor: 10000
+# Partner link (Fabian 2026-12-07, link format from the affiliate dashboard): the id comes from
+# config/affiliates.yaml. Without an id or with partner links off it falls back to the site root.
+signup:
+  url: https://novita.ai/?ref={{affiliate_id}}&utm_source=affiliate
+  affiliate: true
+router_spec: router.toml
+untested: true

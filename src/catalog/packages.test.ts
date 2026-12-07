@@ -67,6 +67,7 @@ describe("schema → CatalogModel snapshots (real fixtures per package)", () => 
       "comfyui-local",
       "fal",
       "mock",
+      "novita",
       "spicyapi",
       "wavespeed",
     ]);
@@ -643,5 +644,89 @@ describe("affiliate-priority packages built from public docs (untested with a re
       estimateCost(seedance, { prompt: "x", resolution: "480p", duration: 5 }, 1)?.totalUsd,
     ).toBe(0.81);
     expect([...comet, ...ws].every((m) => m.content === "filtered")).toBe(true);
+  });
+});
+
+describe("Novita (public docs and price API, untested with a real key)", () => {
+  const novita = models.novita ?? [];
+  const entries = (extracted["../../providers/novita/fixtures/snapshots/entries.json"]?.entries ??
+    []) as CatalogEntry[];
+  const docs = import.meta.glob<string>("../../providers/novita/fixtures/raw/*.md", {
+    eager: true,
+    query: "?raw",
+    import: "default",
+  });
+  const prices = (
+    raw["../../providers/novita/fixtures/raw/prices.json"] as {
+      products: { productId: string; basePrice0: string; pricePrecision: string }[];
+    }
+  ).products;
+  const fixture = import.meta.glob<{ input: unknown }>(
+    "../../providers/novita/fixtures/i2v-frames-succeeded.json",
+    { eager: true, import: "default" },
+  )["../../providers/novita/fixtures/i2v-frames-succeeded.json"] ?? { input: null };
+  const usd = (sku: string) => {
+    const p = prices.find((x) => x.productId === sku);
+    return p ? Number(p.basePrice0) / Number(p.pricePrecision) / 1e4 : NaN;
+  };
+
+  it("sends only fields its docs name", () => {
+    expect(entries.map((e) => e.id)).toEqual([
+      "ming-image-0.1-design",
+      "MiniMax-H3",
+      "MiniMax-H3-Max",
+    ]);
+    const text = Object.values(docs).join("\n");
+    for (const e of entries) {
+      expect(text, e.id).toContain(`\`${e.id}\``);
+      for (const [k, p] of Object.entries(e.schema?.properties ?? {})) {
+        const field = (p["x-ecru"] as { field?: string } | undefined)?.field ?? k;
+        expect(text, `${e.id}.${field}`).toMatch(new RegExp(`(\\*\\*|\`)${field}\\b`));
+      }
+    }
+  });
+
+  it("prices video by output seconds and resolution as the price API lists them", () => {
+    const h3 = find(novita, "MiniMax-H3");
+    const max = find(novita, "MiniMax-H3-Max");
+    const cost = (m: CatalogModel, resolution: string, duration: number) =>
+      estimateCost(m, { resolution, duration }, 1)?.totalUsd;
+    expect(cost(h3, "768P", 4)).toBeCloseTo(4 * usd("MINIMAX_H3_VIDEO_768P_OUTPUT_EN"));
+    expect(cost(h3, "2K", 10)).toBeCloseTo(10 * usd("MINIMAX_H3_VIDEO_2K_OUTPUT_EN"));
+    expect(cost(max, "480P", 5)).toBeCloseTo(5 * usd("MINIMAX_H3_MAX_VIDEO_480P_OUTPUT_EN"));
+    expect(cost(max, "768P", 15)).toBeCloseTo(15 * usd("MINIMAX_H3_MAX_VIDEO_768P_OUTPUT_EN"));
+    expect(find(novita, "ming-image-0.1-design").priceHint).toEqual({ unit: "image", usd: 0.0328 });
+    expect(novita.every((m) => m.content === "filtered")).toBe(true);
+  });
+
+  it("builds MiniMax H3's content array: the router fixture's input from the Composer", () => {
+    const h3 = find(novita, "MiniMax-H3");
+    expect(h3.controls.map((c) => c.kind).sort()).toEqual([
+      "aspect_ratio",
+      "duration",
+      "resolution",
+    ]);
+    expect(h3.media.images).toEqual([
+      expect.objectContaining({ field: "content", max: 2, roles: ["first", "last"] }),
+    ]);
+    const input = buildInput(
+      h3,
+      req({
+        prompt: "the lantern swings gently",
+        values: defaultValues(h3),
+        images: [
+          { assetId: "A", role: "first" },
+          { assetId: "A", role: "last" },
+        ],
+      }),
+    );
+    // The router replay fixture holds the same input with the frames inlined as data URIs.
+    const replay = JSON.stringify(fixture.input).replace(
+      /data:image\/png;base64,[^"]+/g,
+      "{{asset:A}}",
+    );
+    expect(input).toEqual(JSON.parse(replay));
+    // Text-to-video: the prompt alone.
+    expect(buildInput(h3, req({ prompt: "x" })).content).toEqual([{ type: "text", text: "x" }]);
   });
 });

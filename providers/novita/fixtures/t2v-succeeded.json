@@ -1,0 +1,134 @@
+{
+  "source": "Documented shapes of POST /v3/minimax-en/v2/video_generation and GET /v3/minimax-en/v2/query/video_generation/{task_id} (https://docs.novita.ai/api-reference/model-apis-minimax-h3, 2026-12-07). Not a real run: no key yet.",
+  "model": "MiniMax-H3-Max",
+  "input": {
+    "content": [
+      {
+        "type": "text",
+        "text": "the lantern flame flickers, slow push-in"
+      }
+    ],
+    "resolution": "480P",
+    "duration": 5,
+    "ratio": "16:9"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.novita.ai/v3/minimax-en/v2/video_generation",
+        "headers": {
+          "authorization": "Bearer <NOVITA_API_KEY>"
+        },
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "the lantern flame flickers, slow push-in"
+            }
+          ],
+          "resolution": "480P",
+          "duration": 5,
+          "ratio": "16:9",
+          "model": "MiniMax-H3-Max"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "task_id": "100000000000001"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.novita.ai/v3/minimax-en/v2/query/video_generation/100000000000001",
+        "headers": {
+          "authorization": "Bearer <NOVITA_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "task": {
+            "id": "100000000000001",
+            "model": "MiniMax-H3-Max",
+            "task_type": "generation",
+            "resolution": "480P",
+            "status": "queued"
+          }
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.novita.ai/v3/minimax-en/v2/query/video_generation/100000000000001",
+        "headers": {
+          "authorization": "Bearer <NOVITA_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "task": {
+            "id": "100000000000001",
+            "model": "MiniMax-H3-Max",
+            "task_type": "generation",
+            "resolution": "480P",
+            "status": "running"
+          }
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.novita.ai/v3/minimax-en/v2/query/video_generation/100000000000001",
+        "headers": {
+          "authorization": "Bearer <NOVITA_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "task": {
+            "id": "100000000000001",
+            "model": "MiniMax-H3-Max",
+            "task_type": "generation",
+            "resolution": "480P",
+            "status": "succeeded",
+            "created_at": 1796640000,
+            "updated_at": 1796640300,
+            "content": {
+              "url": "https://novita-results.example.com/minimax/fixture.mp4?Expires=1796700000&Signature=REDACTED"
+            },
+            "duration": 5,
+            "usage": {
+              "total_seconds": 5,
+              "input_seconds": 0,
+              "output_seconds": 5,
+              "input_image_count": 0
+            },
+            "ratio": "16:9",
+            "modality": "video"
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": [
+      "https://novita-results.example.com/minimax/fixture.mp4?Expires=1796700000&Signature=REDACTED"
+    ]
+  }
+}
