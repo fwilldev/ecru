@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Search, Settings2 } from "lucide-react";
 import { onRouterStatus, routerStatus, type RouterState, type RouterStatus } from "../core";
-import { IconButton, Kbd, StatusDot, Tooltip, toast, type Tone } from "../components";
+import { IconButton, Kbd, StatusDot, Tooltip, toast, useIndicator, type Tone } from "../components";
 import { spendToday, useStudio } from "../data/store";
 import { UpdateNotice } from "../features/about/About";
 import { platform } from "../shortcuts/registry";
@@ -49,6 +49,7 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
   const { t } = useTranslation();
   const router = useRouterStatus();
   const spend = useStudio(spendToday);
+  const nav = useIndicator<HTMLElement>('[aria-current="page"]', true);
   const routerText = router
     ? t("router.label", {
         state: t(`router.state.${router.state}`),
@@ -66,7 +67,7 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
 
       <ProjectMenu />
 
-      <nav className="tabs" aria-label={t("nav.label")}>
+      <nav ref={nav} className="tabs ind ind-line" aria-label={t("nav.label")}>
         {TABS.map((tab) => (
           <Tooltip key={tab} content={t(`nav.${tab}`)} shortcut={`nav.${tab}`}>
             <a href={`#/${tab}`} className="tab" aria-current={route === tab ? "page" : undefined}>

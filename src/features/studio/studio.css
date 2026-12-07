@@ -20,6 +20,8 @@
   display: flex;
   min-height: 0;
   min-width: 0;
+  --slide: calc(var(--slide-panel) * -1);
+  animation: ecru-slide-in var(--dur-base) var(--ease-emphasized);
 }
 .composer-wrap .composer {
   flex: 1;
@@ -584,7 +586,7 @@ span.chip {
 }
 .card-th-running.is-indeterminate .card-progress {
   width: 30%;
-  animation: tl-indeterminate calc(var(--dur-slow) * 8) var(--ease-out) infinite;
+  animation: tl-indeterminate calc(var(--dur-loop) * 8) var(--ease-out) infinite;
 }
 @keyframes tl-indeterminate {
   from {
@@ -684,10 +686,13 @@ span.chip {
   border: 1px solid var(--line);
   transition:
     opacity var(--dur-base) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
+/* Hover lift is a state change on one card, never per pan/zoom frame. */
 .card:hover {
   border-color: var(--line-strong);
+  transform: translateY(-2px);
 }
 .card.is-selected {
   border-color: var(--fg-3);
@@ -813,7 +818,7 @@ span.chip {
     0 0 0 1px var(--fg),
     0 0 12px var(--fg-a32);
   opacity: 0;
-  animation: ecru-flash calc(var(--dur-slow) * 3) var(--ease-out);
+  animation: ecru-flash calc(var(--dur-slow) * 2) var(--ease-out);
 }
 /* The new state's thumbnail cross-fades in; a finished image waits for its pixels first. */
 .card.is-settled .card-th {
@@ -826,7 +831,10 @@ span.chip {
   animation: ecru-fade-in var(--dur-slow) var(--ease-out);
 }
 .card.is-new {
-  animation: ecru-rise-in var(--dur-base) var(--ease-out);
+  animation: ecru-rise-in var(--dur-base) var(--ease-emphasized);
+}
+.card.is-settled {
+  animation: ecru-settle var(--dur-base) var(--ease-emphasized);
 }
 .card.is-failed {
   border-color: var(--err);
@@ -893,6 +901,10 @@ span.chip {
   grid-template-rows: var(--panel-head-h) minmax(0, 1fr);
   background: var(--bg-0-a97);
   animation: ecru-fade-in var(--dur-base) var(--ease-out);
+}
+/* The data panel slides in from the right edge while the overlay fades. */
+.inspector .insp-data {
+  animation: ecru-slide-in var(--dur-slow) var(--ease-emphasized);
 }
 .insp-head {
   grid-column: span 2;
@@ -1234,6 +1246,10 @@ span.chip {
   background: var(--bg-2);
   color: var(--fg);
 }
+/* The sliding indicator draws the active background in the Library sidebar. */
+.ind > .facet[aria-pressed="true"] {
+  background: transparent;
+}
 .facet .t-mono {
   color: var(--fg-3);
 }
@@ -1290,11 +1306,11 @@ span.chip {
 }
 /* The cell owns the positioning transform, so the tile inside does the enter animation. */
 .vgrid-cell.is-enter > .tile {
-  animation: ecru-rise-in var(--dur-base) var(--ease-out) both;
+  animation: ecru-rise-in var(--dur-base) var(--ease-emphasized) both;
   animation-delay: calc(var(--i) * var(--stagger));
 }
 .tile.is-new {
-  animation: ecru-rise-in var(--dur-base) var(--ease-out);
+  animation: ecru-rise-in var(--dur-base) var(--ease-emphasized);
 }
 .vgrid-cell > .tile {
   height: 100%;
@@ -1314,10 +1330,16 @@ span.chip {
   cursor: pointer;
   outline: 1px solid transparent;
   outline-offset: 2px;
-  transition: outline-color var(--dur-fast) var(--ease-out);
+  transition:
+    outline-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 .tile:hover {
   outline-color: var(--line-strong);
+  transform: translateY(-3px);
+}
+.tile:active {
+  transform: scale(0.98);
 }
 .tile.is-picked {
   outline-color: var(--fg);

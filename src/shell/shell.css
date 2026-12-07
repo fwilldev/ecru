@@ -10,9 +10,10 @@
   display: flex;
   flex-direction: column;
 }
-/* Page change: each route mounts a new root, which fades and rises once. */
+/* Page change: each route mounts a new root (App renders a different component), which fades and rises once. */
 .app-main > * {
-  animation: ecru-rise-in var(--dur-base) var(--ease-out);
+  --rise: var(--rise-page);
+  animation: ecru-rise-in var(--dur-slow) var(--ease-emphasized);
 }
 
 .topbar {
@@ -26,7 +27,10 @@
   background: var(--bg-0);
   border-bottom: 1px solid var(--line);
 }
-/* Room for the native macOS traffic lights (overlay title bar, positioned in tauri.macos.conf.json). */
+/*
+ * Room for the native macOS traffic lights (overlay title bar, tauri.macos.conf.json): close at x 16,
+ * three buttons ~54 px wide, so they end at ~70 px and the mark starts 14 px later.
+ */
 .topbar[data-platform="macos"] {
   padding-left: 84px;
 }
@@ -120,7 +124,6 @@
 }
 .tab[aria-current="page"] {
   color: var(--fg);
-  border-bottom-color: var(--fg);
 }
 .tab:focus-visible {
   outline-offset: -4px;
@@ -269,7 +272,8 @@
   border: 1px solid var(--line-strong);
   /* `translate`, not `transform`: the rise-in keyframes would drop the centering mid-animation. */
   translate: -50% 0;
-  animation: ecru-rise-in var(--dur-base) var(--ease-out);
+  --rise: var(--rise-pop);
+  animation: ecru-rise-in var(--dur-base) var(--ease-emphasized);
 }
 .palette .cmd-input {
   height: 48px;

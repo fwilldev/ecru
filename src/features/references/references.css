@@ -41,7 +41,7 @@
   margin-left: 2px;
   vertical-align: -1px;
   background: var(--fg-2);
-  animation: ai-blink calc(var(--dur-slow) * 5) steps(2) infinite;
+  animation: ai-blink calc(var(--dur-loop) * 5) steps(2) infinite;
 }
 @keyframes ai-blink {
   50% {
@@ -564,7 +564,7 @@ button.prompt-llm:hover {
 .wizard-candidate.is-running {
   background: repeating-linear-gradient(135deg, var(--bg-0) 0 8px, var(--line-a22) 8px 16px);
   background-size: 200% 200%;
-  animation: wizard-run calc(var(--dur-slow) * 8) linear infinite;
+  animation: wizard-run calc(var(--dur-loop) * 8) linear infinite;
 }
 @keyframes wizard-run {
   to {

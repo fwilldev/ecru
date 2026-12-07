@@ -215,7 +215,7 @@
   color: var(--tone, var(--fg-2));
 }
 .training-row .spin {
-  animation: ecru-spin calc(var(--dur-slow) * 5) linear infinite;
+  animation: ecru-spin calc(var(--dur-loop) * 5) linear infinite;
 }
 .training-text {
   flex: 1;

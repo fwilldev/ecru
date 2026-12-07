@@ -6,29 +6,68 @@
   }
 }
 
-@keyframes ecru-pulse {
-  50% {
-    opacity: 0.45;
-  }
-}
-
 @keyframes ecru-fade-in {
   from {
     opacity: 0;
   }
 }
 
+@keyframes ecru-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Distance comes from --rise (tokens.css, list distance by default): one keyframes for page, list and pop. */
 @keyframes ecru-rise-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(var(--rise));
   }
 }
 
 @keyframes ecru-scale-in {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(var(--scale-pop));
+  }
+}
+
+@keyframes ecru-scale-out {
+  to {
+    opacity: 0;
+    transform: scale(var(--scale-pop));
+  }
+}
+
+/* Panels and toasts: --slide is signed (negative = from the left). */
+@keyframes ecru-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide));
+  }
+}
+
+@keyframes ecru-slide-out {
+  to {
+    opacity: 0;
+    transform: translateX(var(--slide));
+  }
+}
+
+/* A job that just settled lands with a short scale, no overshoot. */
+@keyframes ecru-settle {
+  from {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes ecru-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
   }
 }
 
@@ -45,7 +84,7 @@
 
 /* Non-virtualised lists: the first 8 children fade-rise in sequence on mount, later ones appear at once. */
 .stagger > :nth-child(-n + 8) {
-  animation: ecru-rise-in var(--dur-base) var(--ease-out) both;
+  animation: ecru-rise-in var(--dur-base) var(--ease-emphasized) both;
   animation-delay: calc(var(--i, 0) * var(--stagger));
 }
 .stagger > :nth-child(2) {
@@ -88,7 +127,14 @@
   transition:
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+/* Press feedback: a quick dip that springs back on release (ease-out, no overshoot). */
+.btn:active:not(:disabled),
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.95);
+  transition-duration: calc(var(--dur-fast) / 3);
 }
 .btn svg {
   width: var(--icon-sm);
@@ -166,7 +212,7 @@
   cursor: progress;
 }
 .btn .spin {
-  animation: ecru-spin calc(var(--dur-slow) * 5) linear infinite;
+  animation: ecru-spin calc(var(--dur-loop) * 5) linear infinite;
 }
 .btn .kbd-group {
   margin-left: var(--sp-1);
@@ -332,7 +378,7 @@
   font-variant-numeric: tabular-nums;
 }
 .input .spin {
-  animation: ecru-spin calc(var(--dur-slow) * 5) linear infinite;
+  animation: ecru-spin calc(var(--dur-loop) * 5) linear infinite;
 }
 
 .textarea {
@@ -427,7 +473,14 @@
   box-shadow: var(--shadow-pop);
   /* Radix sets the origin on the popper wrapper: the side facing the trigger. */
   transform-origin: var(--radix-popper-transform-origin);
-  animation: ecru-scale-in var(--dur-fast) var(--ease-out);
+  animation: ecru-scale-in var(--dur-fast) var(--ease-emphasized);
+}
+/* Exit: Radix keeps the content mounted until this ends; clicks already go through. */
+.menu[data-state="closed"],
+.popover[data-state="closed"],
+.tooltip[data-state="closed"] {
+  pointer-events: none;
+  animation: ecru-scale-out var(--dur-exit) var(--ease-out) forwards;
 }
 .menu {
   padding: var(--sp-1);
@@ -708,7 +761,6 @@
   color: var(--fg);
 }
 .seg-item[data-state="on"] {
-  background: var(--bg-2);
   color: var(--fg);
 }
 .seg-item:focus-visible {
@@ -758,7 +810,6 @@
 }
 .tabs-trigger[data-state="active"] {
   color: var(--fg);
-  border-bottom-color: var(--fg);
 }
 .tabs-trigger:disabled {
   color: var(--fg-disabled);
@@ -769,6 +820,10 @@
 }
 .tabs-content {
   padding-top: var(--sp-4);
+}
+.tabs-content[data-state="active"],
+.section > [data-state="open"] {
+  animation: ecru-rise-in var(--dur-base) var(--ease-emphasized);
 }
 
 .tooltip {
@@ -785,7 +840,7 @@
   line-height: var(--lh-meta);
   color: var(--fg);
   transform-origin: var(--radix-popper-transform-origin);
-  animation: ecru-scale-in var(--dur-fast) var(--ease-out);
+  animation: ecru-scale-in var(--dur-fast) var(--ease-emphasized);
 }
 .tooltip .kbd {
   color: var(--fg-2);
@@ -798,6 +853,10 @@
   z-index: var(--z-overlay);
   background: var(--scrim);
   animation: ecru-fade-in var(--dur-base) var(--ease-out);
+}
+.dialog-scrim[data-state="closed"] {
+  pointer-events: none;
+  animation: ecru-fade-out var(--dur-exit) var(--ease-out) forwards;
 }
 .dialog {
   position: fixed;
@@ -812,7 +871,11 @@
   border: 1px solid var(--line-strong);
   /* `translate`, not `transform`, so the scale-in keyframes do not override the centering. */
   translate: -50% -50%;
-  animation: ecru-scale-in var(--dur-base) var(--ease-out);
+  animation: ecru-scale-in var(--dur-base) var(--ease-emphasized);
+}
+.dialog[data-state="closed"] {
+  pointer-events: none;
+  animation: ecru-scale-out var(--dur-exit) var(--ease-out) forwards;
 }
 .dialog-wide {
   width: min(720px, calc(100vw - var(--sp-12)));
@@ -872,7 +935,8 @@
   background: var(--bg-1);
   border: 1px solid var(--line-strong);
   border-left: 2px solid var(--tone, var(--fg));
-  animation: ecru-rise-in var(--dur-base) var(--ease-out);
+  --slide: calc(100% + var(--sp-4));
+  animation: ecru-slide-in var(--dur-base) var(--ease-emphasized);
 }
 .toast > svg {
   width: var(--icon);
@@ -895,7 +959,7 @@
   margin-top: -2px;
 }
 .toast[data-state="closed"] {
-  animation: ecru-fade-in var(--dur-fast) var(--ease-out) reverse;
+  animation: ecru-slide-out var(--dur-fast) var(--ease-out) forwards;
 }
 .toast[data-swipe="move"] {
   transform: translateX(var(--radix-toast-swipe-move-x));
@@ -975,9 +1039,19 @@
 }
 
 .skeleton {
+  position: relative;
   display: block;
+  overflow: hidden;
   background: var(--bg-2);
-  animation: ecru-pulse calc(var(--dur-slow) * 8) var(--ease-out) infinite;
+}
+/* Shimmer while a skeleton or a thumbnail waits for data: a band sweeps across, transform only. */
+.skeleton::after,
+:has(> img[data-fade="wait"], > img[data-loading])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--fg-a08), transparent);
+  animation: ecru-shimmer calc(var(--dur-loop) * 7) var(--ease-out) infinite;
 }
 .skeleton-text {
   height: 8px;
@@ -1364,4 +1438,49 @@
 }
 .combobox {
   min-width: 0;
+}
+
+/*
+ * Sliding active indicator (useIndicator in motion.ts): one pseudo element per container, moved and
+ * sized with transform only. `ind-line` draws an underline, `ind-fill` a block behind the item.
+ */
+.ind {
+  position: relative;
+  isolation: isolate;
+}
+.ind::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  opacity: var(--ind-o, 0);
+  transform-origin: 0 0;
+  transform: translate(var(--ind-x, 0), var(--ind-y, 0)) scale(var(--ind-w, 0), var(--ind-h, 0));
+}
+.ind[data-ind="ready"]::before {
+  transition:
+    transform var(--dur-base) var(--ease-emphasized),
+    opacity var(--dur-fast) var(--ease-out);
+}
+.ind-fill::before {
+  background: var(--bg-2);
+}
+.ind-line::before {
+  background: var(--fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No exit animation: Radix sees none and unmounts at once. */
+  .menu[data-state="closed"],
+  .popover[data-state="closed"],
+  .tooltip[data-state="closed"],
+  .dialog-scrim[data-state="closed"],
+  .dialog[data-state="closed"],
+  .toast[data-state="closed"] {
+    animation: none;
+  }
 }

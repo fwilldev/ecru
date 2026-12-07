@@ -11,6 +11,7 @@ import {
   ToggleGroup,
 } from "radix-ui";
 import { cx } from "./button";
+import { useIndicator } from "./motion";
 
 interface FieldProps {
   label?: ReactNode;
@@ -293,10 +294,12 @@ interface SegmentedProps {
 
 /** Single-choice segmented control; never deselects to empty. */
 export function Segmented({ options, mono, onValueChange, ...rest }: SegmentedProps) {
+  const ref = useIndicator<HTMLDivElement>('[data-state="on"]');
   return (
     <ToggleGroup.Root
+      ref={ref}
       type="single"
-      className={cx("seg", mono && "seg-mono")}
+      className={cx("seg ind ind-fill", mono && "seg-mono")}
       onValueChange={(v) => v && onValueChange?.(v)}
       {...rest}
     >
@@ -318,9 +321,10 @@ interface TabsProps {
 }
 
 export function Tabs({ tabs, ...rest }: TabsProps) {
+  const ref = useIndicator<HTMLDivElement>('[data-state="active"]', true);
   return (
     <RTabs.Root {...rest}>
-      <RTabs.List className="tabs-list">
+      <RTabs.List ref={ref} className="tabs-list ind ind-line">
         {tabs.map((t) => (
           <RTabs.Trigger
             key={t.value}

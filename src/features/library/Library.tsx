@@ -50,6 +50,7 @@ import {
   Switch,
   cx,
   useFresh,
+  useIndicator,
 } from "../../components";
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
@@ -83,6 +84,8 @@ const TOP_TAGS = 24;
 
 type View = "grid" | "masonry";
 const VIEW_KEY = "ecru.library.view";
+/** Longer than the intro cascade (--dur-base + 7 × --stagger), so the flag never cuts it off. */
+const INTRO_MS = 1000;
 
 function isEditable(t: EventTarget | null) {
   return (
@@ -102,6 +105,7 @@ export function LibraryPage() {
   const revealed = useStudio((s) => s.revealed);
   const [f, setF] = useState<LibraryFilter>(EMPTY_FILTER);
   const patch = (p: Partial<LibraryFilter>) => setF((x) => ({ ...x, ...p }));
+  const facetInd = useIndicator<HTMLDivElement>('[aria-pressed="true"]');
   const [sort, setSort] = useState<Sort>("newest");
   const [view, setView] = useState<View>(
     () => (globalThis.localStorage?.getItem(VIEW_KEY) as View | null) ?? "grid",
@@ -238,7 +242,7 @@ export function LibraryPage() {
             />
           }
         >
-          <div className="facets">
+          <div ref={facetInd} className="facets ind ind-fill">
             <button
               type="button"
               className="facet"
@@ -664,6 +668,24 @@ export function LibraryPage() {
   );
 }
 
+/** Marks the image as loading until it decodes, so its tile shows the shimmer meanwhile. */
+function TileImg({ src }: { src: string }) {
+  const [loading, setLoading] = useState(true);
+  const done = () => setLoading(false);
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      data-loading={loading || undefined}
+      onLoad={done}
+      onError={done}
+    />
+  );
+}
+
 function Tile({
   a,
   picked,
@@ -699,7 +721,7 @@ function Tile({
     >
       <div className="tile-media">
         {a.status === "done" && thumb ? (
-          <img src={thumb} alt="" loading="lazy" decoding="async" draggable={false} />
+          <TileImg src={thumb} />
         ) : (
           <div className={cx("tile-placeholder", `is-${a.status}`)}>
             {a.status === "failed" ? <TriangleAlert aria-hidden /> : null}
@@ -801,7 +823,7 @@ function VirtualTiles({
   const ready = box.w > 0;
   useEffect(() => {
     if (!ready) return;
-    const id = setTimeout(() => setIntro(false), 400);
+    const id = setTimeout(() => setIntro(false), INTRO_MS);
     return () => clearTimeout(id);
   }, [ready]);
 

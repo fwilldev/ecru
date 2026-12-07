@@ -98,13 +98,24 @@
   --r-0: 0;
   --r-ctl: 2px;
 
-  /* Motion */
-  --dur-fast: 120ms;
-  --dur-base: 160ms;
-  --dur-slow: 200ms;
+  /* Motion (docs/motion.md). Visible on purpose: Fabian 07.12., "motion must be visible". */
+  --dur-exit: 140ms;
+  --dur-fast: 180ms;
+  --dur-base: 260ms;
+  --dur-slow: 380ms;
+  /* Unit for loop periods (spinners, pulses, stripes), independent of the one-shot durations. */
+  --dur-loop: 200ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-  /* Delay step for list items entering together; at most 8 steps (docs/motion.md). */
-  --stagger: 24ms;
+  /* Enter motion and sliding indicators: fast start, long soft landing. */
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  /* Delay step for list items entering together; at most 8 steps. */
+  --stagger: 40ms;
+  /* Enter distances and scales. */
+  --rise-page: 20px;
+  --rise-list: 12px;
+  --rise-pop: 8px;
+  --scale-pop: 0.93;
+  --slide-panel: 32px;
 
   /* Z layers */
   --z-base: 0;
@@ -118,11 +129,28 @@
   --z-tooltip: 900;
 }
 
+/*
+ * Per-element enter distances for ecru-rise-in / ecru-slide-in. Not inherited, so a page's 20 px rise
+ * does not leak into the lists inside it. Initial values match --rise-list and --slide-panel.
+ */
+@property --rise {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 12px;
+}
+@property --slide {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 32px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --dur-exit: 0ms;
     --dur-fast: 0ms;
     --dur-base: 0ms;
     --dur-slow: 0ms;
+    --dur-loop: 0ms;
     --stagger: 0ms;
   }
 }
