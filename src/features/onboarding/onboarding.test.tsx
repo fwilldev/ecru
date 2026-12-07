@@ -21,6 +21,7 @@ import {
   nextStep,
   onboardingOrder,
   openOnboarding,
+  providerMatches,
   recommendedFirst,
   prevStep,
 } from "./state";
@@ -85,6 +86,22 @@ describe("first-run state machine", () => {
     expect(prevStep("providers")).toBe("welcome");
     expect(nextStep("done")).toBeNull();
     expect(prevStep("welcome")).toBeNull();
+  });
+});
+
+describe("provider search", () => {
+  it("matches name, id, capability and tags case-insensitively, keeping order", () => {
+    const ids = (q: string) => PACKAGES.filter((p) => providerMatches(p, q)).map((p) => p.id);
+    expect(ids("")).toHaveLength(PACKAGES.length);
+    expect(ids("  SPICY ")).toEqual(["spicyapi"]);
+    expect(ids("atlas cloud")).toEqual(["atlascloud"]);
+    expect(ids("permissive")).toEqual(["spicyapi"]);
+    expect(providerMatches(provider("x", { capabilities: ["video"] }), "Video")).toBe(true);
+    expect(providerMatches(provider("x", { lora: { upload: true } }), "lora")).toBe(true);
+    expect(
+      providerMatches(provider("x", { local: { api: "comfyui", urlEnv: "U" } }), "local"),
+    ).toBe(true);
+    expect(ids("nothing-like-this")).toEqual([]);
   });
 });
 

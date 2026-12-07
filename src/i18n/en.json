@@ -82,6 +82,7 @@
       "palette": "Open command palette",
       "help": "Show keyboard shortcuts",
       "settings": "Open Settings",
+      "providers": { "search": "Search providers (Settings › Providers)" },
       "nav": {
         "studio": "Go to Studio",
         "library": "Go to Library",
@@ -1158,7 +1159,13 @@
     "keyStored": "Key saved",
     "keyRemoved": "Key removed",
     "keyOptional": "optional",
-    "recommended": "Recommended"
+    "recommended": "Recommended",
+    "search": "Search providers",
+    "searchPlaceholder": "Search by name, id or capability",
+    "searchCount": "{{shown}} of {{total}}",
+    "noMatchTitle": "No provider matches “{{query}}”",
+    "noMatchBody": "Try a name, an id or a capability such as video or lora.",
+    "clearSearch": "Clear search"
   },
   "tray": {
     "show": "Show Ecru",

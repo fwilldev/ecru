@@ -43,7 +43,7 @@ import { navigate } from "../../shell/routes";
 import { inTauri } from "../../shell/window-controls";
 import { CreateAccount } from "../settings/PartnerLinks";
 import { TermsDialog } from "../about/Terms";
-import { ContentSettings, KeyRow } from "../settings/Providers";
+import { ContentSettings, KeyRow, ProviderSearch } from "../settings/Providers";
 import {
   STEPS,
   SETTING_ONBOARDING_DONE,
@@ -101,7 +101,16 @@ export function Onboarding() {
   return (
     <D.Root open={open} onOpenChange={(o) => !o && skip()}>
       <D.Portal>
-        <D.Content className="onb" aria-describedby={undefined}>
+        <D.Content
+          className="onb"
+          aria-describedby={undefined}
+          onEscapeKeyDown={(e) => {
+            // Escape in a filled search field clears it (ProviderSearch) instead of skipping setup.
+            const el = e.target;
+            if (el instanceof HTMLInputElement && el.type === "search" && el.value)
+              e.preventDefault();
+          }}
+        >
           <nav className="onb-rail" aria-label={t("onboarding.steps")}>
             <p className="onb-mark t-label">{t("onboarding.brand")}</p>
             <ol>
@@ -241,11 +250,15 @@ function ProvidersStep() {
   return (
     <>
       <p className="fg-3 t-meta">{t("onboarding.providers.order")}</p>
-      <div className="onb-providers">
-        {onboardingOrder(providers).map((p) => (
-          <ProviderCard key={p.id} p={p} onChanged={reload} />
-        ))}
-      </div>
+      <ProviderSearch providers={onboardingOrder(providers)}>
+        {(shown) => (
+          <div className="onb-providers">
+            {shown.map((p) => (
+              <ProviderCard key={p.id} p={p} onChanged={reload} />
+            ))}
+          </div>
+        )}
+      </ProviderSearch>
     </>
   );
 }

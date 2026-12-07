@@ -27,6 +27,7 @@ export const SHORTCUTS = {
   palette: { keys: "mod+k", group: "general" },
   help: { keys: "?", group: "general" },
   settings: { keys: "mod+,", group: "general" },
+  "providers.search": { keys: "/", alt: "mod+f", group: "general" },
   "nav.studio": { keys: "mod+1", group: "navigation" },
   "nav.library": { keys: "mod+2", group: "navigation" },
   "nav.tools": { keys: "mod+3", group: "navigation" },

@@ -540,3 +540,16 @@
     background: var(--bg-1);
   }
 }
+
+.pv-search {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.pv-search > .input {
+  flex: 1;
+}
+/* Escape and the empty state clear the field; the native WebKit button ignores the tokens. */
+.pv-search input::-webkit-search-cancel-button {
+  appearance: none;
+}

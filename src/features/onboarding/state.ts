@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { ProviderInfo } from "../../core";
+import { isLocal } from "../settings/local-status";
 
 /** app.db; `true` once onboarding was finished or skipped. */
 export const SETTING_ONBOARDING_DONE = "onboarding.done";
@@ -32,6 +33,27 @@ export const isRecommended = (p: ProviderInfo) => !!p.signup?.affiliate;
 /** Recommended providers first, the rest keep their order (Settings › Providers). */
 export const recommendedFirst = (providers: ProviderInfo[]) =>
   [...providers].sort((a, b) => Number(isRecommended(b)) - Number(isRecommended(a)));
+
+/**
+ * Provider search: case-insensitive substring on name, id, capabilities and a few tags ("lora",
+ * "training", "text", "local", the content label, "recommended"). Order is left to the caller.
+ */
+export function providerMatches(p: ProviderInfo, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const tags = [
+    p.name,
+    p.id,
+    ...p.capabilities,
+    p.content ?? "",
+    p.lora ? "lora" : "",
+    p.training ? "training lora" : "",
+    p.llm ? "text" : "",
+    isLocal(p) ? "local" : "",
+    isRecommended(p) ? "recommended" : "",
+  ];
+  return tags.some((s) => s.toLowerCase().includes(q));
+}
 
 /**
  * Providers in onboarding: recommended ones first, then the required ones, then the rest, each

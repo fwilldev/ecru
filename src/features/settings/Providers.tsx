@@ -1,6 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Compass, ExternalLink, FolderOpen, KeyRound, PlugZap, RefreshCw } from "lucide-react";
+import {
+  Compass,
+  ExternalLink,
+  FolderOpen,
+  KeyRound,
+  PlugZap,
+  RefreshCw,
+  Search,
+  SearchX,
+} from "lucide-react";
 import {
   Badge,
   Button,
@@ -8,6 +17,7 @@ import {
   EmptyState,
   Field,
   Input,
+  Kbd,
   Section,
   Select,
   Skeleton,
@@ -33,7 +43,14 @@ import type { CatalogModel, Modality } from "../../catalog/types";
 import { defaultModelKey } from "../../data/defaults";
 import { SETTING_BLUR_ALL, actions, blurAllOf, live } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
-import { isRecommended, openOnboarding, recommendedFirst } from "../onboarding/state";
+import {
+  isRecommended,
+  openOnboarding,
+  providerMatches,
+  recommendedFirst,
+  useOnboarding,
+} from "../onboarding/state";
+import { useShortcut } from "../../shortcuts/registry";
 import { isLocal, localStatus, type LocalStatus } from "./local-status";
 import { CreateAccount } from "./PartnerLinks";
 
@@ -114,24 +131,31 @@ export function ProvidersSection() {
             body={t(inTauri ? "settings.noProvidersBody" : "settings.desktopOnly")}
           />
         ) : (
-          <div className={cx("pv-list stagger", busy && "is-busy")} aria-busy={busy || undefined}>
-            {recommendedFirst(catalog.providers).map((p) => (
-              <ProviderCard
-                key={p.id}
-                p={p}
-                state={catalog.states.find((s) => s.provider === p.id)}
-                models={catalog.models.filter((m) => m.provider === p.id)}
-                settings={settings}
-                onDefault={(modality, model) => {
-                  setSettings((v) => ({ ...v, [defaultModelKey(p.id, modality)]: model }));
-                  actions
-                    .setDefaultModel(p.id, modality, model)
-                    .catch(fail(t("providers.settingFailed")));
-                }}
-                onChanged={() => load(false)}
-              />
-            ))}
-          </div>
+          <ProviderSearch providers={recommendedFirst(catalog.providers)} shortcut>
+            {(shown) => (
+              <div
+                className={cx("pv-list stagger", busy && "is-busy")}
+                aria-busy={busy || undefined}
+              >
+                {shown.map((p) => (
+                  <ProviderCard
+                    key={p.id}
+                    p={p}
+                    state={catalog.states.find((s) => s.provider === p.id)}
+                    models={catalog.models.filter((m) => m.provider === p.id)}
+                    settings={settings}
+                    onDefault={(modality, model) => {
+                      setSettings((v) => ({ ...v, [defaultModelKey(p.id, modality)]: model }));
+                      actions
+                        .setDefaultModel(p.id, modality, model)
+                        .catch(fail(t("providers.settingFailed")));
+                    }}
+                    onChanged={() => load(false)}
+                  />
+                ))}
+              </div>
+            )}
+          </ProviderSearch>
         )}
         <div className="settings-row pv-folder">
           <div>
@@ -148,6 +172,71 @@ export function ProvidersSection() {
         </div>
       </Section>
       <ContentSettings />
+    </>
+  );
+}
+
+/**
+ * Search field above a provider list. Filtering keeps the caller's order, and cards keep their key,
+ * so open details stay open while they match. `shortcut`: `/` or Cmd/Ctrl+F focuses the field.
+ */
+export function ProviderSearch({
+  providers,
+  shortcut,
+  children,
+}: {
+  providers: ProviderInfo[];
+  shortcut?: boolean;
+  children: (shown: ProviderInfo[]) => ReactNode;
+}) {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const onboarding = useOnboarding().open;
+  useShortcut("providers.search", () => input.current?.focus(), !!shortcut && !onboarding);
+  const shown = providers.filter((p) => providerMatches(p, query));
+  const clear = () => {
+    setQuery("");
+    input.current?.focus();
+  };
+  return (
+    <>
+      <div className="pv-search">
+        <Input
+          ref={input}
+          type="search"
+          icon={<Search aria-hidden />}
+          aria-label={t("providers.search")}
+          placeholder={t("providers.searchPlaceholder")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            // Only consume Escape when there is something to clear, so other Escape handlers still run.
+            if (e.key !== "Escape" || !query) return;
+            e.preventDefault();
+            setQuery("");
+          }}
+          trailing={shortcut && !query ? <Kbd shortcut="providers.search" /> : undefined}
+        />
+        <span className="t-mono fg-3" aria-live="polite">
+          {t("providers.searchCount", { shown: shown.length, total: providers.length })}
+        </span>
+      </div>
+      {shown.length ? (
+        children(shown)
+      ) : (
+        <EmptyState
+          compact
+          icon={<SearchX />}
+          title={t("providers.noMatchTitle", { query: query.trim() })}
+          body={t("providers.noMatchBody")}
+          actions={
+            <Button size="sm" variant="ghost" onClick={clear}>
+              {t("providers.clearSearch")}
+            </Button>
+          }
+        />
+      )}
     </>
   );
 }
