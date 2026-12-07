@@ -230,6 +230,10 @@ pub const ATTRIBUTES: &[&str] = &[
     "pointsAtY",
     "pointsAtZ",
     "limitingConeAngle",
+    "pointer-events",
+    "role",
+    "aria-label",
+    "aria-hidden",
 ];
 
 const RASTER: &[&str] = &[

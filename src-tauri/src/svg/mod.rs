@@ -3,6 +3,8 @@
 //! hit-testing for click-to-select), edited with JSON operations (`edit.rs`) and made from images by
 //! VTracer. The WebView only ever sees sanitized SVG through `<img>` (media:// or a PNG data URL).
 
+#[cfg(test)]
+mod compare;
 pub mod edit;
 pub mod sanitize;
 
