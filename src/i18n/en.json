@@ -622,6 +622,8 @@
       "deleteBody": "The files are removed from disk. Threads to other assets stay visible as broken links.",
       "popover": "popover",
       "openPopover": "Open popover",
+      "lightbox": "lightbox",
+      "openLightbox": "Open lightbox",
       "threads": "Threads",
       "popoverBody": "Solid: reference. Dashed: start or end frame. Dotted: style.",
       "toast": "toast",

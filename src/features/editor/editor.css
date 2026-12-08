@@ -1,8 +1,8 @@
-/* Image editor overlay (feedback G). Below popovers so its Select and tooltips stay on top. */
+/* Image editor overlay (feedback G). Below dialogs it opens; popovers and tooltips sit above both. */
 .editor {
   position: fixed;
   inset: var(--topbar-h) 0 0 0;
-  z-index: calc(var(--z-popover) - 1);
+  z-index: calc(var(--z-overlay) - 1);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   grid-template-rows: var(--panel-head-h) minmax(0, 1fr);

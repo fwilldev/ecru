@@ -59,6 +59,8 @@ import {
   type ModelOption,
 } from "../../components";
 import "./components-page.css";
+import { useStudio } from "../../data/store";
+import { Lightbox } from "../references/common";
 
 // Sample catalog data for the overview only; names are props, not UI copy.
 const MODELS: ModelOption[] = [
@@ -123,6 +125,11 @@ export default function ComponentsPage() {
   const [model, setModel] = useState("wan-2.5-i2v");
   const [prov, setProv] = useState("spicy");
   const [dialog, setDialog] = useState(false);
+  const lightboxIds = useStudio((s) => s.assets)
+    .filter((a) => a.kind === "image" && a.status === "done")
+    .slice(0, 3)
+    .map((a) => a.id);
+  const [lightbox, setLightbox] = useState<string | null>(null);
   const [lineage, setLineage] = useState(false);
 
   const st = {
@@ -551,6 +558,18 @@ export default function ComponentsPage() {
                   <span className="fg-2">{t("dev.sample.popoverBody")}</span>
                 </div>
               </Popover>
+            </State>
+            <State label={t("dev.sample.lightbox")}>
+              <Button onClick={() => setLightbox(lightboxIds[0] ?? null)}>
+                {t("dev.sample.openLightbox")}
+              </Button>
+              <Lightbox
+                open={!!lightbox}
+                list={lightboxIds}
+                id={lightbox ?? ""}
+                onMove={setLightbox}
+                onClose={() => setLightbox(null)}
+              />
             </State>
             <State label={t("dev.sample.toast")}>
               <Button

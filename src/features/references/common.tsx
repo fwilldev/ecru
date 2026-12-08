@@ -7,6 +7,7 @@ import { assetImport, mediaUrl } from "../../core";
 import { ASSETS_MIME, ASSET_MIME, mediaOf } from "../../data/assets";
 import { findAsset, getState, useStudio } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
+import { ZoomImage } from "../inspector/ZoomImage";
 
 /** Thumbnail URL of any library asset, also ones outside the current project. */
 export function thumbOf(id: string): string | undefined {
@@ -232,6 +233,11 @@ export function Lightbox({
         <D.Content
           className="dialog cs-lightbox"
           aria-describedby={undefined}
+          // Focus the dialog, not the close button: its tooltip would pop up at the window edge.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus();
+          }}
           onKeyDown={(e) => {
             if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
               e.preventDefault();
@@ -250,7 +256,7 @@ export function Lightbox({
               <IconButton label={t("common.close")} icon={<X />} size="sm" />
             </D.Close>
           </div>
-          <div className="stage cs-lightbox-stage">{src && <img key={id} src={src} alt="" />}</div>
+          <div className="cs-lightbox-body">{src && <ZoomImage key={id} src={src} />}</div>
           <div className="dialog-foot">
             <IconButton
               label={t("characters.prevImage")}

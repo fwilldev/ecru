@@ -121,10 +121,11 @@
   --z-base: 0;
   --z-sticky: 10;
   --z-titlebar: 100;
-  --z-popover: 400;
-  --z-overlay: 500;
-  --z-dialog: 600;
-  --z-palette: 700;
+  --z-overlay: 400;
+  --z-dialog: 500;
+  --z-palette: 600;
+  /* Portalled menus, selects, popovers and comboboxes open from inside dialogs and the palette. */
+  --z-popover: 700;
   --z-toast: 800;
   --z-tooltip: 900;
 }

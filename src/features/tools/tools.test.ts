@@ -185,6 +185,8 @@ describe("upscalers by input media", () => {
     expect(inputKind(video)).toBe("video");
     expect(inputKind(both)).toBe("video");
     expect(inputKind({ ...upscaler, media: {} })).toBe("image");
+    expect(inputKind({ ...upscaler, media: {}, model: "video:x/draft" })).toBe("video");
+    expect(inputKind({ ...upscaler, media: {}, name: "Video Upscaler" })).toBe("video");
     expect(inputKinds([video, upscaler])).toEqual(["image", "video"]);
     expect(inputKinds([upscaler])).toEqual(["image"]);
   });

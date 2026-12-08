@@ -78,6 +78,8 @@ export function inputKind(m: CatalogModel): Modality {
   const video = !!m.media.videos?.length;
   if (video && !image) return "video";
   if (image && !video) return "image";
+  // No slot tells (e.g. SpicyAPI's Seedance draft upscale takes a task id): a video in the id or name wins.
+  if (m.modality !== "video" && /video/i.test(`${m.model} ${m.name}`)) return "video";
   return m.modality;
 }
 

@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent,
-  type ReactNode,
-  type WheelEvent,
-} from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TKey } from "../../i18n";
 import {
@@ -57,6 +50,7 @@ import { actions, presetsOf, useBlurred, useProgress, useStudio } from "../../da
 import { useShortcut } from "../../shortcuts/registry";
 import { parseTags } from "../library/filter";
 import { openEditor } from "../editor/Editor";
+import { ZoomImage } from "./ZoomImage";
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 const bytes = (n: number) =>
@@ -271,91 +265,15 @@ function Progress({ asset }: { asset: Asset }) {
 }
 
 function ImageStage({ asset }: { asset: Asset }) {
-  const { t } = useTranslation();
-  const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  // zoom 0 means "fit"; otherwise CSS px per image px.
-  const [zoom, setZoom] = useState(0);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
-
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(
-      ([e]) => e && setSize({ w: e.contentRect.width, h: e.contentRect.height }),
-    );
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const [natural, setNatural] = useState({ w: asset.width, h: asset.height });
-  const iw = natural.w || 1;
-  const ih = natural.h || 1;
-  const fitScale = size.w ? Math.min(size.w / iw, size.h / ih, 1) : 0;
-  const scale = zoom || fitScale;
-  const set = (z: number) => {
-    setZoom(z);
-    if (!z) setPan({ x: 0, y: 0 });
-  };
-
-  const onWheel = (e: WheelEvent) => {
-    const next = Math.max(fitScale, Math.min(8, scale * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
-    set(next <= fitScale + 1e-3 ? 0 : next);
-  };
-  const onDown = (e: PointerEvent) => {
-    if (!zoom) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
-  };
-  const onMove = (e: PointerEvent) => {
-    const d = drag.current;
-    if (d) setPan({ x: d.px + e.clientX - d.x, y: d.py + e.clientY - d.y });
-  };
-
   return (
-    <>
-      <div
-        ref={box}
-        className={cx("stage", zoom > 0 && "is-zoomed")}
-        onWheel={onWheel}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={() => (drag.current = null)}
-        onClick={(e) => e.target === e.currentTarget && !zoom && actions.closeInspector()}
-      >
-        <img
-          src={mediaOf(asset).full}
-          alt=""
-          draggable={false}
-          className="checker"
-          onDoubleClick={() => set(zoom ? 0 : 1)}
-          onLoad={(e) => {
-            const im = e.currentTarget;
-            if (!asset.width) setNatural({ w: im.naturalWidth, h: im.naturalHeight });
-          }}
-          style={{
-            width: iw * scale,
-            height: ih * scale,
-            transform: `translate(${pan.x}px, ${pan.y}px)`,
-          }}
-        />
-        <Reveal id={asset.id} />
-      </div>
-      <div className="transport">
-        <span className="t-mono fg-3">
-          {t("inspector.dimensions", { w: natural.w, h: natural.h })}
-        </span>
-        <span className="spacer" />
-        <span className="t-mono fg-2">{t("timeline.percent", { n: Math.round(scale * 100) })}</span>
-        <Button size="sm" variant="ghost" aria-pressed={!zoom} onClick={() => set(0)}>
-          {t("inspector.fit")}
-        </Button>
-        <Button size="sm" variant="ghost" aria-pressed={zoom === 1} onClick={() => set(1)}>
-          {t("inspector.actual")}
-        </Button>
-      </div>
-    </>
+    <ZoomImage
+      src={mediaOf(asset).full}
+      width={asset.width}
+      height={asset.height}
+      onBackdrop={actions.closeInspector}
+    >
+      <Reveal id={asset.id} />
+    </ZoomImage>
   );
 }
 
