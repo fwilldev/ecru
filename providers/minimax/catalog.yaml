@@ -1,0 +1,433 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Static: MiniMax's only model list (GET /v1/models, OpenAI-compatible) returns the chat models
+# alone (documented example: MiniMax-M4, M3.1-Flash, M3; fixtures/raw/list-models.md); it is used
+# by llm.yaml. Media models below transcribed from the public API reference and the pricing page
+# (fixtures/raw/*.md, 2026-12-08). Current flagships: MiniMax-H3 (video) and MiniMax-H3-Image;
+# Hailuo 2.3 and image-01 are listed as legacy but still sold. Hailuo-02, the H3 extended models
+# hosted by third parties (Max-Turbo, MG, NC) and reference-to-video are left out.
+# H3 takes the prompt and frames as one `content` array: `x-ecru` maps them (as Novita's H3).
+models:
+  # ---------- images ----------
+  - id: MiniMax-H3-Image
+    name: MiniMax H3 Image
+    family: minimax-h3-image
+    modality: image
+    tasks: [text-to-image]
+    # Billed per token; per-image costs are MiniMax's own examples (1:1, no reference). 4K
+    # includes the limited-time 50 % off for images of 16.6 MP or more (pricing page, 2026-12-08).
+    pricing:
+      - { variant: "1K", unit: per_image, price: 0.02179 }
+      - { variant: "2K", unit: per_image, price: 0.02333 }
+      - { variant: "4K", unit: per_image, price: 0.03439 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [area] }
+      properties:
+        prompt:
+          type: string
+          description: Up to 32000 characters.
+          maxLength: 32000
+        aspect_ratio:
+          type: string
+          description: "`auto` lets prompt enhancement decide."
+          enum: [auto, "1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9"]
+          default: auto
+        area:
+          type: string
+          description: Output area tier (1024², 2048² or 4096² pixels).
+          enum: [1K, 2K, 4K]
+          default: 4K
+        disable_prompt_enhanced:
+          type: boolean
+          description: Use the prompt as written; then the aspect ratio must not be auto.
+          default: false
+        output_format:
+          type: string
+          enum: [jpeg, png, webp]
+          default: jpeg
+  - id: MiniMax-H3-Image-Highspeed
+    name: MiniMax H3 Image Highspeed
+    family: minimax-h3-image
+    modality: image
+    tasks: [text-to-image]
+    pricing:
+      - { variant: "1K", unit: per_image, price: 0.03529 }
+      - { variant: "2K", unit: per_image, price: 0.03622 }
+      - { variant: "4K", unit: per_image, price: 0.06501 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [area] }
+      properties:
+        prompt:
+          type: string
+          description: Up to 32000 characters.
+          maxLength: 32000
+        aspect_ratio:
+          type: string
+          description: "`auto` lets prompt enhancement decide."
+          enum: [auto, "1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9"]
+          default: auto
+        area:
+          type: string
+          description: Output area tier (1024², 2048² or 4096² pixels).
+          enum: [1K, 2K, 4K]
+          default: 4K
+        disable_prompt_enhanced:
+          type: boolean
+          description: Use the prompt as written; then the aspect ratio must not be auto.
+          default: false
+        output_format:
+          type: string
+          enum: [jpeg, png, webp]
+          default: jpeg
+  - id: edit:MiniMax-H3-Image
+    name: MiniMax H3 Image Edit
+    family: minimax-h3-image
+    modality: image
+    tasks: [image-edit]
+    # MiniMax's examples with one 1K reference image; three references at 1K output cost 0.03563,
+    # so each further reference is about 0.0045 (derived from the 1K examples only).
+    pricing:
+      - { variant: "1K", unit: per_image, price: 0.02654 }
+      - { variant: "2K", unit: per_image, price: 0.02658 }
+      - { variant: "4K", unit: per_image, price: 0.03656 }
+    schema:
+      type: object
+      required: [prompt, images]
+      x-pricing:
+        variantFields: [area]
+        references: { each: 0.0045, included: 1 }
+      properties:
+        prompt:
+          type: string
+          description: The edit, up to 32000 characters; refer to images as image 1, image 2, ….
+          maxLength: 32000
+        images:
+          type: array
+          description: 1 to 16 reference images (JPG, PNG, WEBP, HEIC; 128–8192 px).
+          minItems: 1
+          maxItems: 16
+          items: { type: string, format: uri }
+          x-ecru:
+            item: { image_url: "{{url}}" }
+        aspect_ratio:
+          type: string
+          description: "`auto` follows the references and the prompt."
+          enum: [auto, "1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9"]
+          default: auto
+        area:
+          type: string
+          description: Output area tier (1024², 2048² or 4096² pixels).
+          enum: [1K, 2K, 4K]
+          default: 4K
+        output_format:
+          type: string
+          enum: [jpeg, png, webp]
+          default: jpeg
+  - id: image-01
+    name: MiniMax Image-01
+    family: minimax-image-01
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    pricing:
+      - { unit: per_image, price: 0.0035 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: Up to 1500 characters.
+          maxLength: 1500
+        aspect_ratio:
+          type: string
+          enum: ["1:1", "16:9", "4:3", "3:2", "2:3", "3:4", "9:16", "21:9"]
+          default: "1:1"
+        seed: { type: integer }
+        subject_reference:
+          type: array
+          description: Optional character reference (a person's photo) for image-to-image.
+          maxItems: 1
+          items: { type: string, format: uri, contentMediaType: image/* }
+          contentMediaType: image/*
+          x-ecru:
+            item: { type: character, image_file: "{{url}}" }
+        prompt_optimizer:
+          type: boolean
+          default: false
+  # ---------- video: H3 (v2 endpoint) ----------
+  - id: MiniMax-H3
+    name: MiniMax H3
+    family: minimax-h3
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    # Output seconds by resolution; 480P is served by RunningHub (MiniMax-H3-RH price). The first
+    # 5 input images per task are free (frames are at most 2).
+    pricing:
+      - { variant: "480P", unit: per_second, price: 0.038 }
+      - { variant: "768P", unit: per_second, price: 0.08 }
+      - { variant: "2K", unit: per_second, price: 0.13 }
+    schema:
+      type: object
+      required: [prompt, resolution, duration]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        prompt:
+          type: string
+          description: Up to 7000 characters.
+          maxLength: 7000
+          x-ecru:
+            field: content
+            item: { type: text, text: "{{text}}" }
+        frames:
+          type: array
+          description: First frame and optional last frame (JPG, PNG, WEBP; 256–5760 px, at most 30 MB). With frames the aspect ratio follows the image.
+          maxItems: 2
+          items: { type: string, format: uri }
+          x-ecru:
+            field: content
+            item: { type: image_url, image_url: { url: "{{url}}" }, role: "{{role}}" }
+            roles: [first, last]
+            roleValues: { first: first_frame, last: last_frame }
+        resolution:
+          type: string
+          enum: [480P, 768P, 2K]
+          default: 768P
+        duration:
+          type: integer
+          description: Seconds.
+          minimum: 4
+          maximum: 15
+          default: 5
+        ratio:
+          type: string
+          description: Aspect ratio for text-to-video (image-to-video follows the image).
+          enum: ["16:9", "21:9", "4:3", "1:1", "3:4", "9:16"]
+          default: "16:9"
+        generate_audio:
+          type: boolean
+          description: Video with sound (default) or silent.
+          default: true
+  - id: MiniMax-H3-Highspeed
+    name: MiniMax H3 Highspeed
+    family: minimax-h3
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "480P", unit: per_second, price: 0.04 }
+      - { variant: "768P", unit: per_second, price: 0.06 }
+    schema:
+      type: object
+      required: [prompt, resolution, duration]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        prompt:
+          type: string
+          description: Up to 7000 characters.
+          maxLength: 7000
+          x-ecru:
+            field: content
+            item: { type: text, text: "{{text}}" }
+        frames:
+          type: array
+          description: First frame and optional last frame (JPG, PNG, WEBP; 256–5760 px, at most 30 MB). With frames the aspect ratio follows the image.
+          maxItems: 2
+          items: { type: string, format: uri }
+          x-ecru:
+            field: content
+            item: { type: image_url, image_url: { url: "{{url}}" }, role: "{{role}}" }
+            roles: [first, last]
+            roleValues: { first: first_frame, last: last_frame }
+        resolution: { type: string, enum: [480P, 768P], default: 768P }
+        duration:
+          type: integer
+          description: Seconds.
+          minimum: 4
+          maximum: 15
+          default: 5
+        ratio:
+          type: string
+          description: Aspect ratio for text-to-video (image-to-video follows the image).
+          enum: ["16:9", "21:9", "4:3", "1:1", "3:4", "9:16"]
+          default: "16:9"
+        generate_audio:
+          type: boolean
+          description: Video with sound (default) or silent.
+          default: true
+  - id: MiniMax-H3-Lite
+    name: MiniMax H3 Lite
+    family: minimax-h3
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "480P", unit: per_second, price: 0.025 }
+      - { variant: "768P", unit: per_second, price: 0.04 }
+    schema:
+      type: object
+      required: [prompt, resolution, duration]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        prompt:
+          type: string
+          description: Up to 7000 characters.
+          maxLength: 7000
+          x-ecru:
+            field: content
+            item: { type: text, text: "{{text}}" }
+        frames:
+          type: array
+          description: First frame and optional last frame (JPG, PNG, WEBP; 256–5760 px, at most 30 MB). With frames the aspect ratio follows the image.
+          maxItems: 2
+          items: { type: string, format: uri }
+          x-ecru:
+            field: content
+            item: { type: image_url, image_url: { url: "{{url}}" }, role: "{{role}}" }
+            roles: [first, last]
+            roleValues: { first: first_frame, last: last_frame }
+        resolution: { type: string, enum: [480P, 768P], default: 768P }
+        duration:
+          type: integer
+          description: Seconds.
+          minimum: 4
+          maximum: 15
+          default: 5
+        ratio:
+          type: string
+          description: Aspect ratio for text-to-video (image-to-video follows the image).
+          enum: ["16:9", "21:9", "4:3", "1:1", "3:4", "9:16"]
+          default: "16:9"
+        generate_audio:
+          type: boolean
+          description: Video with sound (default) or silent.
+          default: true
+  - id: MiniMax-H3-Max
+    name: MiniMax H3 Max
+    family: minimax-h3
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    # Hosted by fal for MiniMax ("extended model"); the first 2 input images are free.
+    pricing:
+      - { variant: "480P", unit: per_second, price: 0.05 }
+      - { variant: "768P", unit: per_second, price: 0.08 }
+    schema:
+      type: object
+      required: [prompt, resolution, duration]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        prompt:
+          type: string
+          description: Up to 7000 characters.
+          maxLength: 7000
+          x-ecru:
+            field: content
+            item: { type: text, text: "{{text}}" }
+        frames:
+          type: array
+          description: First frame and optional last frame (JPG, PNG, WEBP; 256–5760 px, at most 30 MB). With frames the aspect ratio follows the image.
+          maxItems: 2
+          items: { type: string, format: uri }
+          x-ecru:
+            field: content
+            item: { type: image_url, image_url: { url: "{{url}}" }, role: "{{role}}" }
+            roles: [first, last]
+            roleValues: { first: first_frame, last: last_frame }
+        resolution: { type: string, enum: [480P, 768P], default: 768P }
+        duration: { type: integer, description: Seconds., minimum: 5, maximum: 15, default: 5 }
+        ratio:
+          type: string
+          description: Aspect ratio for text-to-video (image-to-video follows the image).
+          enum: ["16:9", "21:9", "4:3", "1:1", "3:4", "9:16"]
+          default: "16:9"
+        generate_audio:
+          type: boolean
+          description: Video with sound (default) or silent.
+          default: true
+        extra.prompt_expansion_mode:
+          type: string
+          description: Prompt expansion (H3 Max only).
+          enum: [disabled, balanced, quality]
+          default: balanced
+  # ---------- video: Hailuo 2.3 (legacy v1 endpoint) ----------
+  - id: MiniMax-Hailuo-2.3
+    name: MiniMax Hailuo 2.3
+    family: hailuo-2.3
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    # Per video: 768P 6 s / 10 s, 1080P only 6 s.
+    pricing:
+      - { variant: "duration=6;resolution=768P", unit: per_request, price: 0.28 }
+      - { variant: "duration=10;resolution=768P", unit: per_request, price: 0.56 }
+      - { variant: "duration=6;resolution=1080P", unit: per_request, price: 0.49 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [duration, resolution] }
+      properties:
+        prompt:
+          type: string
+          description: Up to 2000 characters; camera moves as [Pan left], [Push in], ….
+          maxLength: 2000
+        first_frame_image:
+          type: string
+          format: uri
+          description: Optional first frame (image-to-video).
+        duration:
+          type: integer
+          description: Seconds; 10 s only at 768P.
+          enum: [6, 10]
+          default: 6
+        resolution:
+          type: string
+          enum: [768P, 1080P]
+          default: 768P
+        prompt_optimizer:
+          type: boolean
+          default: true
+        fast_pretreatment:
+          type: boolean
+          description: Shorter prompt optimization.
+          default: false
+  - id: MiniMax-Hailuo-2.3-Fast
+    name: MiniMax Hailuo 2.3 Fast
+    family: hailuo-2.3
+    modality: video
+    tasks: [image-to-video]
+    pricing:
+      - { variant: "duration=6;resolution=768P", unit: per_request, price: 0.19 }
+      - { variant: "duration=10;resolution=768P", unit: per_request, price: 0.32 }
+      - { variant: "duration=6;resolution=1080P", unit: per_request, price: 0.33 }
+    schema:
+      type: object
+      required: [first_frame_image]
+      x-pricing: { variantFields: [duration, resolution] }
+      properties:
+        prompt:
+          type: string
+          description: Up to 2000 characters; camera moves as [Pan left], [Push in], ….
+          maxLength: 2000
+        first_frame_image:
+          type: string
+          format: uri
+          description: First frame (JPG, PNG, WEBP; under 20 MB).
+        duration:
+          type: integer
+          description: Seconds; 10 s only at 768P.
+          enum: [6, 10]
+          default: 6
+        resolution:
+          type: string
+          enum: [768P, 1080P]
+          default: 768P
+        prompt_optimizer:
+          type: boolean
+          default: true
+        fast_pretreatment:
+          type: boolean
+          description: Shorter prompt optimization.
+          default: false

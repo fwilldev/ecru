@@ -1,0 +1,98 @@
+key = "minimax"
+name = "MiniMax (H3, Hailuo, image-01)"
+catalog = []
+docs = "https://platform.minimax.io/docs/api-reference/api-overview"
+model_hint = "Image: `MiniMax-H3-Image` / `MiniMax-H3-Image-Highspeed` (text-to-image; `input` = `prompt`, optional `aspect_ratio`, `area` 1K/2K/4K, `n`), `edit:MiniMax-H3-Image` (image edit; plus `images: [{image_url}]`), `image-01` (`prompt`, `aspect_ratio`, `seed`, `subject_reference`). Video: `MiniMax-H3`, `MiniMax-H3-Highspeed`, `MiniMax-H3-Lite`, `MiniMax-H3-Max` (`content` array with a `text` item and optional `image_url` items with role `first_frame`/`last_frame`, plus `resolution`, `duration`, `ratio`, `generate_audio`); `MiniMax-Hailuo-2.3` / `MiniMax-Hailuo-2.3-Fast` (`prompt`, `first_frame_image`, `duration`, `resolution`)."
+base_url = "https://api.minimax.io"
+cost_unit = "USD"
+notes = """
+Ecru spec for router v0.1.0, replacing the router's built-in `minimax` spec, which only knows the
+legacy v1 endpoints (Hailuo 2.3/02, image-01). MiniMax's current flagships need other endpoints
+(https://platform.minimax.io/docs/faq/models, 2026-12-08):
+- MiniMax-H3-Image(-Highspeed): synchronous POST /v1/images/generations (text-to-image) and
+  POST /v1/images/edits (`edit:` prefix), `data[].url` with the default `response_format: url`.
+- MiniMax-H3 video: POST /v2/video_generation -> {task_id} -> GET /v2/query/video_generation/{id},
+  `task.status` queued/running/succeeded/failed/cancelled, video at `task.content.url` (expires),
+  failure in `task.error.message`. Same shapes as Novita's MiniMax route.
+- Legacy, unchanged from the built-in spec: POST /v1/video_generation -> GET
+  /v1/query/video_generation?task_id= (Preparing/Queueing/Processing/Success/Fail) -> GET
+  /v1/files/retrieve?file_id= (`file.download_url`); POST /v1/image_generation (`data.image_urls`, 24 h).
+New endpoints answer errors with HTTP 4xx and `error.message`; v1 answers 200 with `base_resp`.
+References: data URIs are documented for every image field, so [upload] is `data_uri`.
+Built from public docs without a key (docs/providers/minimax.md).
+"""
+
+[example]
+model = "MiniMax-H3-Image"
+input = { prompt = "an orange cat asleep on a sunlit windowsill, film texture", aspect_ratio = "16:9", area = "1K" }
+
+[auth]
+type = "bearer"
+env = ["MINIMAX_API_KEY"]
+
+[auth_check]
+url = "/v1/models"
+
+[errors]
+code = "/base_resp/status_code"
+ok = [0]
+message = ["/error/message", "/base_resp/status_msg", "/task/error/message"]
+
+[errors.kinds]
+moderation = ["sensitive content", "content safety"]
+quota = ["insufficient balance", "insufficient credit"]
+
+[submit]
+url = "/v1/images/generations"
+body = { "$merge" = "{{input}}", model = "{{model}}" }
+outputs = ["/data/*/url"]
+
+[upload]
+type = "data_uri"
+usage = "The data: URI goes into `content[].image_url.url` (H3), `images[].image_url` (H3-Image edit), `first_frame_image` or `subject_reference[].image_file` (legacy)."
+
+[[route]]
+strip_prefix = "edit:"
+models = ["edit:*"]
+[route.submit]
+url = "/v1/images/edits"
+body = { "$merge" = "{{input}}", model = "{{model}}" }
+outputs = ["/data/*/url"]
+
+[[route]]
+models = ["image-*"]
+[route.submit]
+url = "/v1/image_generation"
+body = { "$merge" = "{{input}}", model = "{{model}}" }
+outputs = ["/data/image_urls"]
+
+[[route]]
+models = ["MiniMax-H3", "MiniMax-H3-Highspeed", "MiniMax-H3-Lite", "MiniMax-H3-Max", "MiniMax-H3-Max-Turbo", "MiniMax-H3-MG", "MiniMax-H3-NC"]
+[route.submit]
+url = "/v2/video_generation"
+body = { "$merge" = "{{input}}", model = "{{model}}" }
+capture = { id = "/task_id" }
+[route.poll]
+url = "/v2/query/video_generation/{{id}}"
+status = "/task/status"
+success = ["succeeded"]
+failure = ["failed", "cancelled"]
+error = "/task/error/message"
+outputs = ["/task/content/url"]
+
+[[route]]
+models = ["MiniMax-Hailuo-*"]
+[route.submit]
+url = "/v1/video_generation"
+body = { "$merge" = "{{input}}", model = "{{model}}" }
+capture = { id = "/task_id" }
+[route.poll]
+url = "/v1/query/video_generation?task_id={{id}}"
+status = "/status"
+success = ["Success"]
+failure = ["Fail"]
+error = "/base_resp/status_msg"
+capture = { file_id = "/file_id" }
+[route.result]
+url = "/v1/files/retrieve?file_id={{file_id}}"
+outputs = ["/file/download_url"]

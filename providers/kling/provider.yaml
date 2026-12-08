@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (providers/kling.toml there). Ecru uses only its
+# default route, the current path-versioned API (POST /<task>/<model>, GET /tasks?task_ids=<id>) with
+# a Bearer API key; Kling's docs present this as the API for all models. The legacy AK/SK JWT route
+# (`videos/*`, `images/*`) is not used, so its env names are not listed. Catalog: static, transcribed
+# from Kling's public API docs (fixtures/raw/, 2026-12-08); Kling has no model list endpoint.
+# Built without a key: untested with a real key (docs/providers/kling.md).
+id: kling
+name: Kling AI
+docs: https://kling.ai/document-api/guides/get-started/quick-start
+terms: https://kling.ai/document-api/guides/protocols/paid-service
+capabilities: [image, video]
+# Paid-service terms §11: "this Service is automatically filtered by artificial intelligence
+# algorithms"; tasks fail on "the content risk control of the platform" (error 1301).
+content: filtered
+auth:
+  type: key
+  env: [KLING_API_KEY]
+hosts: [api-singapore.klingai.com]
+# Free (docs: "This API is free to call"), 401 on a bad key. start_time/end_time are required; a
+# fixed past window only checks the key (unverified: whether old windows are accepted).
+key_check:
+  url: https://api-singapore.klingai.com/account/costs?start_time=1764547200000&end_time=1765152000000
+# No upload endpoint: frames and reference images go inline ("URL or Base64", at most 30 MB each).
+references: { max_inline_bytes: 31457280 }
+signup:
+  url: https://kling.ai/dev
+  affiliate: false
+router_spec: builtin
+untested: true

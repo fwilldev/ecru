@@ -1,0 +1,73 @@
+{
+  "source": "docs-derived (no Kling key): request and response shapes from https://kling.ai/document-api/api/image/4-0/image-generation.md (raw/image_4-0_image-generation.md, 2026-12-08); ids, URLs and amounts invented",
+  "model": "image-generation/kling-4.0",
+  "input": {
+    "contents": [{ "type": "prompt", "text": "a red fox in snow, watercolor" }],
+    "settings": { "resolution": "2k", "aspect_ratio": "1:1" }
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api-singapore.klingai.com/image-generation/kling-4.0",
+        "body": {
+          "contents": [{ "type": "prompt", "text": "a red fox in snow, watercolor" }],
+          "settings": { "resolution": "2k", "aspect_ratio": "1:1" }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "message": "SUCCEED",
+          "request_id": "req-0001",
+          "data": { "id": "900000000000000001", "status": "submitted", "create_time": 1781080778802, "update_time": 1781080778802 }
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api-singapore.klingai.com/tasks?task_ids=900000000000000001"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "message": "SUCCEED",
+          "request_id": "req-0002",
+          "data": [{ "id": "900000000000000001", "status": "processing", "message": "", "outputs": [] }]
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api-singapore.klingai.com/tasks?task_ids=900000000000000001"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "message": "SUCCEED",
+          "request_id": "req-0003",
+          "data": [
+            {
+              "id": "900000000000000001",
+              "status": "succeeded",
+              "message": "",
+              "outputs": [{ "type": "image", "url": "https://cdn.kling.example/fox.png", "watermark_url": "https://cdn.kling.example/fox-wm.png" }],
+              "billing": [{ "charge_type": "cash", "cash_type": "balance", "amount": "0.063", "currency": "USD", "list_price": "0.063" }]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://cdn.kling.example/fox.png"]
+  }
+}

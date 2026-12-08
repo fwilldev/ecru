@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (`xai`: POST /v1/videos/generations, poll
+# GET /v1/videos/<request_id>; `grok-imagine-image*` → synchronous POST /v1/images/generations;
+# data_uri upload). Catalog: live from GET /v1/image-generation-models and
+# /v1/video-generation-models (key required, no input schemas, no USD prices), completed by
+# overrides/ with schemas and list prices transcribed from docs.grok.com (fixtures/raw/, 2026-12-08).
+# Built without a key: untested with a real key (docs/providers/xai.md).
+id: xai
+name: xAI (Grok Imagine)
+docs: https://docs.grok.com/developers/model-capabilities/imagine
+terms: https://x.ai/legal/terms-of-service
+capabilities: [image, video, text]
+# The API moderates every generation (`respect_moderation`, `invalid_argument` "content blocked by
+# moderation" in the video guide); it is not marketed for adult content.
+content: filtered
+auth:
+  type: key
+  env: [XAI_API_KEY]
+hosts: [api.x.ai]
+# Free GET that answers 2xx only for a valid key (key name, status, ACLs).
+key_check: { url: https://api.x.ai/v1/api-key }
+# The video status carries `progress` 0–100.
+progress: { fraction: /progress }
+# Image inputs up to 25 MiB (developers/models, "Image input models").
+references: { max_inline_bytes: 26214400 }
+signup:
+  url: https://console.x.ai
+  affiliate: false
+router_spec: builtin
+untested: true

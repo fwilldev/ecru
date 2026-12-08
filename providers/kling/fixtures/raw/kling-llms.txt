@@ -1,0 +1,80 @@
+﻿# Kling API Documentation
+
+## Docs
+
+- [Get Started - Quick Start](https://kling.ai/document-api/guides/get-started/quick-start.md): Get Started - Quick Start
+- [Capability Map - Video](https://kling.ai/document-api/guides/capability-map/video.md): Capability Map - Video
+- [Capability Map - Image](https://kling.ai/document-api/guides/capability-map/image.md): Capability Map - Image
+- [Protocols - Privacy Policy of API Service](https://kling.ai/document-api/guides/protocols/privacy-policy.md): Protocols - Privacy Policy of API Service
+- [Protocols - Terms of API Paid Service](https://kling.ai/document-api/guides/protocols/paid-service.md): Protocols - Terms of API Paid Service
+- [Protocols - Service Level Agreement (SLA)](https://kling.ai/document-api/guides/protocols/service-level-agreement.md): Protocols - Service Level Agreement (SLA)
+- [Protocols - Service Level Agreement (SLA) - Previous Version](https://kling.ai/document-api/guides/protocols/service-level-agreement/history/v1.md): Protocols - Service Level Agreement (SLA) - Previous Version
+- [Get Started - Authentication](https://kling.ai/document-api/api/get-started/authentication.md): Get Started - Authentication
+- [Get Started - Error Codes](https://kling.ai/document-api/api/get-started/error-codes.md): Get Started - Error Codes
+- [Get Started - Concurrency Rules](https://kling.ai/document-api/api/get-started/concurrency-rules.md): Get Started - Concurrency Rules
+- [Get Started - Callback Protocol](https://kling.ai/document-api/api/get-started/callbacks.md): Get Started - Callback Protocol
+- [Get Started - Kling Skills](https://kling.ai/document-api/api/get-started/kling-skills.md): Get Started - Kling Skills
+- [User Guide - Kling 4.0 Video User Manual](https://kling.ai/document-api/api/usage-guide/kling-4-0.md): User Guide - Kling 4.0 Video User Manual
+- [User Guide - Kling 4.0 Video Prompt Guide](https://kling.ai/document-api/api/usage-guide/kling-4-0-prompt-guide.md): User Guide - Kling 4.0 Video Prompt Guide
+- [User Guide - Kling Image 4.0 User Manual](https://kling.ai/document-api/api/usage-guide/kling-image-4-0.md): User Guide - Kling Image 4.0 User Manual
+- [User Guide - Kling Image 4.0 Prompt Guide](https://kling.ai/document-api/api/usage-guide/kling-image-4-0-prompt-guide.md): User Guide - Kling Image 4.0 Prompt Guide
+- [Kling 4.0 - Text to Video](https://kling.ai/document-api/api/video/4-0/text-to-video.md): Kling 4.0 - Text to Video
+- [Kling 4.0 - Image to Video](https://kling.ai/document-api/api/video/4-0/image-to-video.md): Kling 4.0 - Image to Video
+- [Kling 4.0 - Omni Video Generation](https://kling.ai/document-api/api/video/4-0/video-omni.md): Kling 4.0 - Omni Video Generation
+- [Kling 4.0 - Element Management](https://kling.ai/document-api/api/video/4-0/elements.md): Kling 4.0 - Element Management
+- [Kling 4.0 - Voice Management](https://kling.ai/document-api/api/video/4-0/voice-customization.md): Kling 4.0 - Voice Management
+- [Kling 4.0 Flash - Text to Video](https://kling.ai/document-api/api/video/4-0-flash/text-to-video.md): Kling 4.0 Flash - Text to Video
+- [Kling 4.0 Flash - Image to Video](https://kling.ai/document-api/api/video/4-0-flash/image-to-video.md): Kling 4.0 Flash - Image to Video
+- [Kling 4.0 Flash - Omni Video Generation](https://kling.ai/document-api/api/video/4-0-flash/video-omni.md): Kling 4.0 Flash - Omni Video Generation
+- [Kling 4.0 Flash - Element Management](https://kling.ai/document-api/api/video/4-0-flash/elements.md): Kling 4.0 Flash - Element Management
+- [Kling 3.0 Turbo - Text to Video](https://kling.ai/document-api/api/video/3-0-turbo/text-to-video.md): Kling 3.0 Turbo - Text to Video
+- [Kling 3.0 Turbo - Image to Video](https://kling.ai/document-api/api/video/3-0-turbo/image-to-video.md): Kling 3.0 Turbo - Image to Video
+- [Kling 3.0 & 3.0 Omni - Text to Video](https://kling.ai/document-api/api/video/3-0-omni/text-to-video.md): Kling 3.0 & 3.0 Omni - Text to Video
+- [Kling 3.0 & 3.0 Omni - Image to Video](https://kling.ai/document-api/api/video/3-0-omni/image-to-video.md): Kling 3.0 & 3.0 Omni - Image to Video
+- [Kling 3.0 & 3.0 Omni - Omni Video Generation](https://kling.ai/document-api/api/video/3-0-omni/video-omni.md): Kling 3.0 & 3.0 Omni - Omni Video Generation
+- [Kling 3.0 & 3.0 Omni - Motion Control](https://kling.ai/document-api/api/video/3-0-omni/motion-control.md): Kling 3.0 & 3.0 Omni - Motion Control
+- [Kling 3.0 & 3.0 Omni - Element Management](https://kling.ai/document-api/api/video/3-0-omni/elements.md): Kling 3.0 & 3.0 Omni - Element Management
+- [Kling 3.0 & 3.0 Omni - Voice Management](https://kling.ai/document-api/api/video/3-0-omni/voice-customization.md): Kling 3.0 & 3.0 Omni - Voice Management
+- [Kling O1 - Video Generation](https://kling.ai/document-api/api/video/o1/video-omni.md): Kling O1 - Video Generation
+- [Kling O1 - Element Management](https://kling.ai/document-api/api/video/o1/elements.md): Kling O1 - Element Management
+- [Kling 2.6 - Text to Video](https://kling.ai/document-api/api/video/2-6/text-to-video.md): Kling 2.6 - Text to Video
+- [Kling 2.6 - Image to Video](https://kling.ai/document-api/api/video/2-6/image-to-video.md): Kling 2.6 - Image to Video
+- [Kling 2.6 - Motion Control](https://kling.ai/document-api/api/video/2-6/motion-control.md): Kling 2.6 - Motion Control
+- [Kling 2.6 - Voice Management](https://kling.ai/document-api/api/video/2-6/voice-customization.md): Kling 2.6 - Voice Management
+- [Kling 2.5 Turbo - Text to Video](https://kling.ai/document-api/api/video/2-5-turbo/text-to-video.md): Kling 2.5 Turbo - Text to Video
+- [Kling 2.5 Turbo - Image to Video](https://kling.ai/document-api/api/video/2-5-turbo/image-to-video.md): Kling 2.5 Turbo - Image to Video
+- [Motion Control - Motion Control 3.0](https://kling.ai/document-api/api/video/motion-control.md): Motion Control - Motion Control 3.0
+- [Motion Control - Motion Control 2.6](https://kling.ai/document-api/api/video/motion-control/2-6.md): Motion Control - Motion Control 2.6
+- [Video - Multi-element Video Editing](https://kling.ai/document-api/api/video/multi-elements.md): Video - Multi-element Video Editing
+- [Avatar](https://kling.ai/document-api/api/video/avatar.md): Avatar
+- [Avatar - TTS](https://kling.ai/document-api/api/video/avatar/text-to-speech.md): Avatar - TTS
+- [Audio Generation - Text to Audio](https://kling.ai/document-api/api/video/audio-generation/text-to-audio.md): Audio Generation - Text to Audio
+- [Audio Generation - Video to Audio](https://kling.ai/document-api/api/video/audio-generation/video-to-audio.md): Audio Generation - Video to Audio
+- [Lip Sync](https://kling.ai/document-api/api/video/lip-sync.md): Lip Sync
+- [Lip Sync - Face Recognition](https://kling.ai/document-api/api/video/lip-sync/face-detection.md): Lip Sync - Face Recognition
+- [Video - Image Recognition](https://kling.ai/document-api/api/video/image-recognition.md): Video - Image Recognition
+- [Kling Image 4.0 - Image Generation](https://kling.ai/document-api/api/image/4-0/image-generation.md): Kling Image 4.0 - Image Generation
+- [Kling Image 4.0 - Long Image Generation](https://kling.ai/document-api/api/image/4-0/long-image-generation.md): Kling Image 4.0 - Long Image Generation
+- [Kling Image 4.0 - Element Management](https://kling.ai/document-api/api/image/4-0/elements.md): Kling Image 4.0 - Element Management
+- [Kling Image 3.0 & 3.0 Omni - Image Generation](https://kling.ai/document-api/api/image/3-0-omni/image-generation.md): Kling Image 3.0 & 3.0 Omni - Image Generation
+- [Kling Image 3.0 & 3.0 Omni - Omni Image Generation](https://kling.ai/document-api/api/image/3-0-omni/image-omni.md): Kling Image 3.0 & 3.0 Omni - Omni Image Generation
+- [Kling Image 3.0 & 3.0 Omni - Element Management](https://kling.ai/document-api/api/image/3-0-omni/elements.md): Kling Image 3.0 & 3.0 Omni - Element Management
+- [Kling Image O1 - Image Generation](https://kling.ai/document-api/api/image/o1/image-generation.md): Kling Image O1 - Image Generation
+- [Kling Image O1 - Element Management](https://kling.ai/document-api/api/image/o1/elements.md): Kling Image O1 - Element Management
+- [General - AI Multi-Shot](https://kling.ai/document-api/api/image/common/subject-completion.md): General - AI Multi-Shot
+- [General - Outpainting](https://kling.ai/document-api/api/image/common/outpainting.md): General - Outpainting
+- [Kling Image 2.1 - Text to Image/Image to Image](https://kling.ai/document-api/api/image/2-1/image-generation.md): Kling Image 2.1 - Text to Image/Image to Image
+- [Kling Image 2.1 - Multi-Image to Image](https://kling.ai/document-api/api/image/2-1/multi-image-to-image.md): Kling Image 2.1 - Multi-Image to Image
+- [Effects - Video Effects](https://kling.ai/document-api/api/effects/video-effects.md): Effects - Video Effects
+- [Solution APIs - AI Apparel Replicator](https://kling.ai/document-api/api/ecommerce-replication/apparel.md): Solution APIs - AI Apparel Replicator
+- [Solution APIs - Goods Studio](https://kling.ai/document-api/api/ecommerce-replication/goods-studio.md): Solution APIs - Goods Studio
+- [Solution APIs - Video Commerce](https://kling.ai/document-api/api/ecommerce-replication/video-commerce.md): Solution APIs - Video Commerce
+- [Solution APIs - Virtual Try-on](https://kling.ai/document-api/api/ecommerce-replication/virtual-try-on.md): Solution APIs - Virtual Try-on
+- [Deduction Query - Balance Deduction Detail](https://kling.ai/document-api/api/assets/billing-deduction/balance.md): Deduction Query - Balance Deduction Detail
+- [Deduction Query - Unit Deduction Detail](https://kling.ai/document-api/api/assets/billing-deduction/package.md): Deduction Query - Unit Deduction Detail
+- [Asset APIs - Account Usage](https://kling.ai/document-api/api/assets/account-usage.md): Asset APIs - Account Usage
+- [Basic APIs Pricing - Video](https://kling.ai/document-api/pricing/base/video.md): Basic APIs Pricing - Video
+- [Basic APIs Pricing - Image](https://kling.ai/document-api/pricing/base/image.md): Basic APIs Pricing - Image
+- [Solution APIs Pricing - Effects](https://kling.ai/document-api/pricing/solutions/effects.md): Solution APIs Pricing - Effects
+- [Solution APIs Pricing - E-Commerce](https://kling.ai/document-api/pricing/solutions/ecommerce.md): Solution APIs Pricing - E-Commerce
+- [API Updates](https://kling.ai/document-api/updates/api.md): API Updates

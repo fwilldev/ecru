@@ -1,0 +1,58 @@
+{
+  "source": "docs-derived (no Kling key): request and response shapes from https://kling.ai/document-api/api/video/4-0/text-to-video.md (raw/video_4-0_text-to-video.md, 2026-12-08); ids, URLs and amounts invented",
+  "model": "text-to-video/kling-4.0",
+  "input": {
+    "prompt": "a girl on a train looks out of the window",
+    "settings": { "resolution": "720p", "aspect_ratio": "16:9", "duration": 5 }
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api-singapore.klingai.com/text-to-video/kling-4.0",
+        "body": {
+          "prompt": "a girl on a train looks out of the window",
+          "settings": { "resolution": "720p", "aspect_ratio": "16:9", "duration": 5 }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "message": "SUCCEED",
+          "request_id": "req-0101",
+          "data": { "id": "900000000000000002", "status": "submitted", "create_time": 1781080778802, "update_time": 1781080778802 }
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api-singapore.klingai.com/tasks?task_ids=900000000000000002"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "message": "SUCCEED",
+          "request_id": "req-0102",
+          "data": [
+            {
+              "id": "900000000000000002",
+              "status": "succeeded",
+              "message": "",
+              "outputs": [{ "type": "video", "id": "v-0001", "url": "https://cdn.kling.example/train.mp4", "watermark_url": "https://cdn.kling.example/train-wm.mp4", "duration": "5.0" }],
+              "usage": { "output_duration": "5" },
+              "billing": [{ "charge_type": "cash", "cash_type": "balance", "amount": "0.785", "currency": "USD", "list_price": "0.785" }]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://cdn.kling.example/train.mp4"]
+  }
+}

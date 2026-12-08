@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Live: xAI's two model lists (key required). They carry ids and modalities but no input schema
+# and no USD price (image `pricing` is in 1e-8 cents per quality/resolution tier), so
+# overrides/ add schema, price, display name and family per documented model. A model the docs
+# do not cover yet gets the prompt-only default and no price.
+sources:
+  - url: https://api.x.ai/v1/image-generation-models
+    items: /models
+    fields: { id: /id }
+    defaults:
+      modality: image
+      tasks: [t2i]
+      schema:
+        type: object
+        required: [prompt]
+        properties:
+          prompt: { type: string }
+  - url: https://api.x.ai/v1/video-generation-models
+    items: /models
+    fields: { id: /id }
+    defaults:
+      modality: video
+      tasks: [t2v]
+      schema:
+        type: object
+        required: [prompt]
+        properties:
+          prompt: { type: string }

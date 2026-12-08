@@ -1,0 +1,1471 @@
+{
+ "text_to_image#gen4_image_turbo": {
+  "title": "gen4_image_turbo",
+  "type": "object",
+  "properties": {
+   "promptText": {
+    "description": "A non-empty string up to 1000 characters (measured in UTF-16 code units). This should describe in detail what should appear in the output.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "seed": {
+    "description": "If unspecified, a random number is chosen. Varying the seed integer is a way to get different results for the same other request parameters. Using the same seed integer for an identical request will produce similar results.",
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 4294967295
+   },
+   "ratio": {
+    "description": "The resolution of the output image.",
+    "type": "string",
+    "enum": [
+     "1024:1024",
+     "1080:1080",
+     "1168:880",
+     "1360:768",
+     "1440:1080",
+     "1080:1440",
+     "1808:768",
+     "1920:1080",
+     "1080:1920",
+     "2112:912",
+     "1280:720",
+     "720:1280",
+     "720:720",
+     "960:720",
+     "720:960",
+     "1680:720"
+    ]
+   },
+   "referenceImages": {
+    "description": "An array of one to three images to be used as references for the generated image output.",
+    "minItems": 1,
+    "maxItems": 3,
+    "type": "array",
+    "items": {
+     "title": "ReferenceImage",
+     "type": "object",
+     "properties": {
+      "uri": {
+       "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+       "example": "https://example.com/image.jpg",
+       "anyOf": [
+        {
+         "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+         "example": "https://example.com/image.jpg",
+         "type": "string",
+         "minLength": 13,
+         "maxLength": 2048,
+         "pattern": "^https:\\/\\/.*"
+        },
+        {
+         "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+         "example": "runway://<token>",
+         "type": "string",
+         "minLength": 13,
+         "maxLength": 5000,
+         "pattern": "^runway:\\/\\/.*"
+        },
+        {
+         "description": "A data URI containing encoded media, up to 5MB.",
+         "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+         "type": "string",
+         "minLength": 13,
+         "maxLength": 5242880,
+         "pattern": "^data:image\\/.*"
+        }
+       ]
+      },
+      "tag": {
+       "description": "A tag to identify the reference image. This is used to reference the image in prompt text. Must be 3-16 characters, start with a letter, and use only letters, digits, and underscores (no hyphens or other punctuation).",
+       "type": "string",
+       "minLength": 3,
+       "maxLength": 16,
+       "pattern": "^[a-zA-Z][a-zA-Z0-9_]+$"
+      }
+     },
+     "required": [
+      "uri"
+     ]
+    }
+   },
+   "contentModeration": {
+    "description": "Settings that affect the behavior of the content moderation system.",
+    "type": "object",
+    "properties": {
+     "publicFigureThreshold": {
+      "description": "When set to `low`, the content moderation system will be less strict about preventing generations that include recognizable public figures.",
+      "type": "string",
+      "enum": [
+       "auto",
+       "low"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "model": {
+    "type": "string",
+    "const": "gen4_image_turbo"
+   }
+  },
+  "required": [
+   "promptText",
+   "ratio",
+   "referenceImages",
+   "model"
+  ]
+ },
+ "text_to_image#gen4_image": {
+  "title": "gen4_image",
+  "type": "object",
+  "properties": {
+   "promptText": {
+    "description": "A non-empty string up to 1000 characters (measured in UTF-16 code units). This should describe in detail what should appear in the output.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "seed": {
+    "description": "If unspecified, a random number is chosen. Varying the seed integer is a way to get different results for the same other request parameters. Using the same seed integer for an identical request will produce similar results.",
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 4294967295
+   },
+   "ratio": {
+    "description": "The resolution of the output image.",
+    "type": "string",
+    "enum": [
+     "1024:1024",
+     "1080:1080",
+     "1168:880",
+     "1360:768",
+     "1440:1080",
+     "1080:1440",
+     "1808:768",
+     "1920:1080",
+     "1080:1920",
+     "2112:912",
+     "1280:720",
+     "720:1280",
+     "720:720",
+     "960:720",
+     "720:960",
+     "1680:720"
+    ]
+   },
+   "referenceImages": {
+    "description": "An array of up to three images to be used as references for the generated image output.",
+    "maxItems": 3,
+    "type": "array",
+    "items": {
+     "title": "ReferenceImage",
+     "type": "object",
+     "properties": {
+      "uri": {
+       "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+       "example": "https://example.com/image.jpg",
+       "anyOf": [
+        {
+         "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+         "example": "https://example.com/image.jpg",
+         "type": "string",
+         "minLength": 13,
+         "maxLength": 2048,
+         "pattern": "^https:\\/\\/.*"
+        },
+        {
+         "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+         "example": "runway://<token>",
+         "type": "string",
+         "minLength": 13,
+         "maxLength": 5000,
+         "pattern": "^runway:\\/\\/.*"
+        },
+        {
+         "description": "A data URI containing encoded media, up to 5MB.",
+         "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+         "type": "string",
+         "minLength": 13,
+         "maxLength": 5242880,
+         "pattern": "^data:image\\/.*"
+        }
+       ]
+      },
+      "tag": {
+       "description": "A tag to identify the reference image. This is used to reference the image in prompt text. Must be 3-16 characters, start with a letter, and use only letters, digits, and underscores (no hyphens or other punctuation).",
+       "type": "string",
+       "minLength": 3,
+       "maxLength": 16,
+       "pattern": "^[a-zA-Z][a-zA-Z0-9_]+$"
+      }
+     },
+     "required": [
+      "uri"
+     ]
+    }
+   },
+   "contentModeration": {
+    "description": "Settings that affect the behavior of the content moderation system.",
+    "type": "object",
+    "properties": {
+     "publicFigureThreshold": {
+      "description": "When set to `low`, the content moderation system will be less strict about preventing generations that include recognizable public figures.",
+      "type": "string",
+      "enum": [
+       "auto",
+       "low"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "model": {
+    "type": "string",
+    "const": "gen4_image"
+   }
+  },
+  "required": [
+   "promptText",
+   "ratio",
+   "model"
+  ]
+ },
+ "text_to_image#gemini_image3_pro": {
+  "title": "gemini_image3_pro",
+  "type": "object",
+  "properties": {
+   "promptText": {
+    "description": "This should describe in detail what should appear in the output.",
+    "type": "string",
+    "minLength": 3,
+    "maxLength": 45000
+   },
+   "ratio": {
+    "description": "The resolution of the output image.",
+    "type": "string",
+    "enum": [
+     "1344:768",
+     "768:1344",
+     "1024:1024",
+     "1184:864",
+     "864:1184",
+     "1536:672",
+     "832:1248",
+     "1248:832",
+     "896:1152",
+     "1152:896",
+     "2048:2048",
+     "1696:2528",
+     "2528:1696",
+     "1792:2400",
+     "2400:1792",
+     "1856:2304",
+     "2304:1856",
+     "1536:2752",
+     "2752:1536",
+     "3168:1344",
+     "4096:4096",
+     "3392:5056",
+     "5056:3392",
+     "3584:4800",
+     "4800:3584",
+     "3712:4608",
+     "4608:3712",
+     "3072:5504",
+     "5504:3072",
+     "6336:2688"
+    ]
+   },
+   "referenceImages": {
+    "description": "An array of up to 14 images to be used as references for the generated image output. Up to five of those images can pass `subject: \"human\"` to maintain character consistency, and up to nine of those images can pass `subject: \"object\"` with high-fidelity images of objects to include in the output.",
+    "maxItems": 14,
+    "type": "array",
+    "items": {
+     "title": "Gemini3ProReferenceImage",
+     "type": "object",
+     "properties": {
+      "uri": {
+       "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+       "example": "https://example.com/image.jpg",
+       "anyOf": [
+        {
+         "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+         "example": "https://example.com/image.jpg",
+         "type": "string",
+         "minLength": 13,
+         "maxLength": 2048,
+         "pattern": "^https:\\/\\/.*"
+        },
+        {
+         "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+         "example": "runway://<token>",
+         "type": "string",
+         "minLength": 13,
+         "maxLength": 5000,
+         "pattern": "^runway:\\/\\/.*"
+        },
+        {
+         "description": "A data URI containing encoded media, up to 5MB.",
+         "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+         "type": "string",
+         "minLength": 13,
+         "maxLength": 5242880,
+         "pattern": "^data:image\\/.*"
+        }
+       ]
+      },
+      "tag": {
+       "description": "A tag to identify the reference image. This is used to reference the image in prompt text. Must be 3-16 characters, start with a letter, and use only letters, digits, and underscores (no hyphens or other punctuation).",
+       "type": "string",
+       "minLength": 3,
+       "maxLength": 16,
+       "pattern": "^[a-zA-Z][a-zA-Z0-9_]+$"
+      },
+      "subject": {
+       "description": "Whether this is a reference of a human subject (for character consistency) or an object that appears in the output.",
+       "default": "object",
+       "type": "string",
+       "enum": [
+        "object",
+        "human"
+       ]
+      }
+     },
+     "required": [
+      "uri"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "outputCount": {
+    "description": "The number of images to generate. Increasing this number will affect the number of credits consumed by the generation. Up to four images can be generated at once.",
+    "type": "number",
+    "enum": [
+     1,
+     4
+    ]
+   },
+   "model": {
+    "type": "string",
+    "const": "gemini_image3_pro"
+   }
+  },
+  "required": [
+   "promptText",
+   "ratio",
+   "model"
+  ],
+  "additionalProperties": false
+ },
+ "image_to_video#gen4.5": {
+  "title": "gen4.5",
+  "type": "object",
+  "properties": {
+   "promptText": {
+    "description": "A non-empty string up to 1000 characters (measured in UTF-16 code units). This should describe in detail what should appear in the output.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "promptImage": {
+    "anyOf": [
+     {
+      "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+      "example": "https://example.com/image.jpg",
+      "anyOf": [
+       {
+        "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+        "example": "https://example.com/image.jpg",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 2048,
+        "pattern": "^https:\\/\\/.*"
+       },
+       {
+        "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+        "example": "runway://<token>",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 5000,
+        "pattern": "^runway:\\/\\/.*"
+       },
+       {
+        "description": "A data URI containing encoded media, up to 5MB.",
+        "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 5242880,
+        "pattern": "^data:image\\/.*"
+       }
+      ]
+     },
+     {
+      "title": "PromptImages",
+      "description": "An array of objects representing images to be used in the output video. Only a `first` frame is supported.",
+      "minItems": 1,
+      "maxItems": 1,
+      "type": "array",
+      "items": {
+       "title": "PromptImage",
+       "x-stainless-variantName": "PromptImage",
+       "type": "object",
+       "properties": {
+        "uri": {
+         "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+         "example": "https://example.com/image.jpg",
+         "anyOf": [
+          {
+           "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+           "example": "https://example.com/image.jpg",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 2048,
+           "pattern": "^https:\\/\\/.*"
+          },
+          {
+           "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+           "example": "runway://<token>",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5000,
+           "pattern": "^runway:\\/\\/.*"
+          },
+          {
+           "description": "A data URI containing encoded media, up to 5MB.",
+           "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5242880,
+           "pattern": "^data:image\\/.*"
+          }
+         ]
+        },
+        "position": {
+         "description": "The position of the image in the output video. \"first\" will use the image as the first frame of the video.",
+         "type": "string",
+         "const": "first"
+        }
+       },
+       "required": [
+        "uri",
+        "position"
+       ],
+       "additionalProperties": false
+      }
+     }
+    ]
+   },
+   "seed": {
+    "description": "If unspecified, a random number is chosen. Varying the seed integer is a way to get different results for the same other request parameters. Using the same seed integer for an identical request will produce similar results.",
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 4294967295
+   },
+   "ratio": {
+    "description": "The resolution of the output video.",
+    "type": "string",
+    "enum": [
+     "1280:720",
+     "720:1280",
+     "1104:832",
+     "960:960",
+     "832:1104",
+     "1584:672"
+    ]
+   },
+   "duration": {
+    "description": "The number of seconds of duration for the output video. Must be an integer from 2 to 10.",
+    "type": "integer",
+    "minimum": 2,
+    "maximum": 10
+   },
+   "contentModeration": {
+    "description": "Settings that affect the behavior of the content moderation system.",
+    "type": "object",
+    "properties": {
+     "publicFigureThreshold": {
+      "description": "When set to `low`, the content moderation system will be less strict about preventing generations that include recognizable public figures.",
+      "type": "string",
+      "enum": [
+       "auto",
+       "low"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputFormat": {
+    "description": "The container/encoding of the output. `mp4` (default) returns an H.264 .mp4. `prores` returns a ProRes .mov. `png_sequence` returns a .zip of PNG frames (plus a separate .wav artifact when the output has audio). `hdr10` (HEVC Main 10, BT.2020 + PQ) and `hlg` (HEVC Main 10, BT.2020 + HLG) return true-HDR 10-bit .mp4s; `sdr_rec709_10bit` returns a 10-bit Rec.709 HEVC .mp4 for SDR grading pipelines; `hdr_pq_12bit_master` returns a 12-bit 4:4:4 BT.2020 + PQ HEVC .mov with measured HDR10 content-light metadata for mastering; `hdr_prores` returns a BT.2020 + PQ ProRes .mov editorial mezzanine, whose tier is selectable with `proresProfile` (`422`, `422 HQ`, or `4444`; defaults to `422 HQ`); `hdr_png_sequence` returns a .zip of 16-bit PNG frames carrying the PQ signal losslessly (plus a colorimetry.json sidecar and a separate .wav when the output has audio); `hdr_exr_sequence` returns a .zip of half-float OpenEXR frames carrying the HDR signal as linear BT.2020 display light, 1.0 = 100 nits (plus a colorimetry.json sidecar and a separate .wav when the output has audio); `hdr_exr_acescg_sequence_1_3` returns the same delivery as scene-referred ACEScg (inverted through the ACES 1.3 Output Transform), reading correctly with the stock `ACES - ACEScg` input transform in ACES-configured pipelines, with VFX sequence frame naming (frame.0001.exr). Non-mp4 formats incur an additional per-second credit surcharge: 5 credits per second for `prores` and `png_sequence`, and 20 credits per second for every 10-bit and deeper profile (including the 12-bit, 16-bit, and EXR ones), rising to 40 credits per second when the output is larger than 4 megapixels \u2014 that includes 1440p (2560x1440 is under the line, but anything larger crosses it) up through 4K.",
+    "type": "string",
+    "enum": [
+     "mp4",
+     "prores",
+     "png_sequence",
+     "hdr10",
+     "hlg",
+     "sdr_rec709_10bit",
+     "hdr_pq_12bit_master",
+     "hdr_prores",
+     "hdr_png_sequence",
+     "hdr_exr_sequence",
+     "hdr_exr_acescg_sequence_1_3",
+     "hdr_exr_acescg_sequence_2_0"
+    ]
+   },
+   "proresProfile": {
+    "description": "The ProRes profile to use. Only valid when `outputFormat` is `prores` or `hdr_prores`. For `prores`, any profile is accepted and the default is `4444`. For `hdr_prores`, only `422`, `422 HQ` and `4444` are available and the default is `422 HQ` \u2014 `422 Proxy` and `422 LT` quantize too heavily to hold the HDR gradients, and 12-bit output is served by `hdr_pq_12bit_master` instead of `4444 XQ`.",
+    "type": "string",
+    "enum": [
+     "422",
+     "4444",
+     "422 Proxy",
+     "422 LT",
+     "422 HQ",
+     "4444 XQ"
+    ]
+   },
+   "model": {
+    "type": "string",
+    "const": "gen4.5"
+   }
+  },
+  "required": [
+   "promptText",
+   "promptImage",
+   "ratio",
+   "duration",
+   "model"
+  ]
+ },
+ "image_to_video#gen4_turbo": {
+  "title": "gen4_turbo",
+  "type": "object",
+  "properties": {
+   "promptText": {
+    "description": "A non-empty string up to 1000 characters (measured in UTF-16 code units). This should describe in detail what should appear in the output.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "promptImage": {
+    "anyOf": [
+     {
+      "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+      "example": "https://example.com/image.jpg",
+      "anyOf": [
+       {
+        "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+        "example": "https://example.com/image.jpg",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 2048,
+        "pattern": "^https:\\/\\/.*"
+       },
+       {
+        "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+        "example": "runway://<token>",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 5000,
+        "pattern": "^runway:\\/\\/.*"
+       },
+       {
+        "description": "A data URI containing encoded media, up to 5MB.",
+        "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 5242880,
+        "pattern": "^data:image\\/.*"
+       }
+      ]
+     },
+     {
+      "title": "PromptImages",
+      "description": "An array of objects representing images to be used in the output video. Only a `first` frame is supported.",
+      "minItems": 1,
+      "maxItems": 1,
+      "type": "array",
+      "items": {
+       "title": "PromptImage",
+       "x-stainless-variantName": "PromptImage",
+       "type": "object",
+       "properties": {
+        "uri": {
+         "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+         "example": "https://example.com/image.jpg",
+         "anyOf": [
+          {
+           "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+           "example": "https://example.com/image.jpg",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 2048,
+           "pattern": "^https:\\/\\/.*"
+          },
+          {
+           "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+           "example": "runway://<token>",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5000,
+           "pattern": "^runway:\\/\\/.*"
+          },
+          {
+           "description": "A data URI containing encoded media, up to 5MB.",
+           "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5242880,
+           "pattern": "^data:image\\/.*"
+          }
+         ]
+        },
+        "position": {
+         "description": "The position of the image in the output video. \"first\" will use the image as the first frame of the video.",
+         "type": "string",
+         "const": "first"
+        }
+       },
+       "required": [
+        "uri",
+        "position"
+       ],
+       "additionalProperties": false
+      }
+     }
+    ]
+   },
+   "seed": {
+    "description": "If unspecified, a random number is chosen. Varying the seed integer is a way to get different results for the same other request parameters. Using the same seed integer for an identical request will produce similar results.",
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 4294967295
+   },
+   "ratio": {
+    "description": "The resolution of the output video.",
+    "type": "string",
+    "enum": [
+     "1280:720",
+     "720:1280",
+     "1104:832",
+     "832:1104",
+     "960:960",
+     "1584:672"
+    ]
+   },
+   "duration": {
+    "description": "The number of seconds of duration for the output video.",
+    "type": "integer",
+    "minimum": 2,
+    "maximum": 10
+   },
+   "contentModeration": {
+    "description": "Settings that affect the behavior of the content moderation system.",
+    "type": "object",
+    "properties": {
+     "publicFigureThreshold": {
+      "description": "When set to `low`, the content moderation system will be less strict about preventing generations that include recognizable public figures.",
+      "type": "string",
+      "enum": [
+       "auto",
+       "low"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "model": {
+    "type": "string",
+    "const": "gen4_turbo"
+   }
+  },
+  "required": [
+   "promptImage",
+   "ratio",
+   "model"
+  ]
+ },
+ "image_to_video#veo3.1": {
+  "title": "veo3.1",
+  "type": "object",
+  "properties": {
+   "promptText": {
+    "description": "A non-empty string up to 1000 characters (measured in UTF-16 code units). This should describe in detail what should appear in the output.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "promptImage": {
+    "description": "You may specify an image to use as the first frame of the output video, or an array with a first frame and optionally a last frame. This model does not support generating with only a last frame.",
+    "anyOf": [
+     {
+      "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+      "example": "https://example.com/image.jpg",
+      "anyOf": [
+       {
+        "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+        "example": "https://example.com/image.jpg",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 2048,
+        "pattern": "^https:\\/\\/.*"
+       },
+       {
+        "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+        "example": "runway://<token>",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 5000,
+        "pattern": "^runway:\\/\\/.*"
+       },
+       {
+        "description": "A data URI containing encoded media, up to 5MB.",
+        "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 5242880,
+        "pattern": "^data:image\\/.*"
+       }
+      ]
+     },
+     {
+      "minItems": 1,
+      "maxItems": 2,
+      "type": "array",
+      "items": {
+       "title": "PromptImage",
+       "x-stainless-variantName": "PromptImage",
+       "type": "object",
+       "properties": {
+        "uri": {
+         "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+         "example": "https://example.com/image.jpg",
+         "anyOf": [
+          {
+           "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+           "example": "https://example.com/image.jpg",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 2048,
+           "pattern": "^https:\\/\\/.*"
+          },
+          {
+           "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+           "example": "runway://<token>",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5000,
+           "pattern": "^runway:\\/\\/.*"
+          },
+          {
+           "description": "A data URI containing encoded media, up to 5MB.",
+           "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5242880,
+           "pattern": "^data:image\\/.*"
+          }
+         ]
+        },
+        "position": {
+         "description": "The position of the image in the output video. \"first\" will use the image as the first frame of the video, \"last\" will use the image as the last frame of the video.",
+         "type": "string",
+         "enum": [
+          "first",
+          "last"
+         ]
+        }
+       },
+       "required": [
+        "uri",
+        "position"
+       ],
+       "additionalProperties": false
+      },
+      "title": "PromptImages",
+      "description": "An array of objects representing images to be used in the output video. No two provided images may have the same `position` value.",
+      "example": [
+       {
+        "uri": "https://example.com/firstFrame.jpg",
+        "position": "first"
+       },
+       {
+        "uri": "https://example.com/lastFrame.jpg",
+        "position": "last"
+       }
+      ]
+     }
+    ]
+   },
+   "ratio": {
+    "description": "The resolution of the output video.",
+    "type": "string",
+    "enum": [
+     "1280:720",
+     "720:1280",
+     "1080:1920",
+     "1920:1080"
+    ]
+   },
+   "audio": {
+    "description": "Whether to generate audio for the video. Audio inclusion affects pricing.",
+    "default": true,
+    "type": "boolean"
+   },
+   "negativePrompt": {
+    "description": "Text describing what should not appear in the output video.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "seed": {
+    "description": "If unspecified, a random number is chosen. Varying the seed integer is a way to get different results for the same other request parameters. Using the same seed integer for an identical request will produce similar results.",
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 4294967295
+   },
+   "duration": {
+    "description": "The number of seconds of duration for the output video.",
+    "type": "number",
+    "enum": [
+     4,
+     6,
+     8
+    ]
+   },
+   "model": {
+    "type": "string",
+    "const": "veo3.1"
+   }
+  },
+  "required": [
+   "promptImage",
+   "ratio",
+   "model"
+  ],
+  "additionalProperties": false
+ },
+ "image_to_video#veo3.1_fast": {
+  "title": "veo3.1_fast",
+  "type": "object",
+  "properties": {
+   "promptText": {
+    "description": "A non-empty string up to 1000 characters (measured in UTF-16 code units). This should describe in detail what should appear in the output.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "promptImage": {
+    "description": "You may specify an image to use as the first frame of the output video, or an array with a first frame and optionally a last frame. This model does not support generating with only a last frame.",
+    "anyOf": [
+     {
+      "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+      "example": "https://example.com/image.jpg",
+      "anyOf": [
+       {
+        "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+        "example": "https://example.com/image.jpg",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 2048,
+        "pattern": "^https:\\/\\/.*"
+       },
+       {
+        "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+        "example": "runway://<token>",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 5000,
+        "pattern": "^runway:\\/\\/.*"
+       },
+       {
+        "description": "A data URI containing encoded media, up to 5MB.",
+        "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "type": "string",
+        "minLength": 13,
+        "maxLength": 5242880,
+        "pattern": "^data:image\\/.*"
+       }
+      ]
+     },
+     {
+      "minItems": 1,
+      "maxItems": 2,
+      "type": "array",
+      "items": {
+       "title": "PromptImage",
+       "x-stainless-variantName": "PromptImage",
+       "type": "object",
+       "properties": {
+        "uri": {
+         "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+         "example": "https://example.com/image.jpg",
+         "anyOf": [
+          {
+           "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+           "example": "https://example.com/image.jpg",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 2048,
+           "pattern": "^https:\\/\\/.*"
+          },
+          {
+           "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+           "example": "runway://<token>",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5000,
+           "pattern": "^runway:\\/\\/.*"
+          },
+          {
+           "description": "A data URI containing encoded media, up to 5MB.",
+           "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5242880,
+           "pattern": "^data:image\\/.*"
+          }
+         ]
+        },
+        "position": {
+         "description": "The position of the image in the output video. \"first\" will use the image as the first frame of the video, \"last\" will use the image as the last frame of the video.",
+         "type": "string",
+         "enum": [
+          "first",
+          "last"
+         ]
+        }
+       },
+       "required": [
+        "uri",
+        "position"
+       ],
+       "additionalProperties": false
+      },
+      "title": "PromptImages",
+      "description": "An array of objects representing images to be used in the output video. No two provided images may have the same `position` value.",
+      "example": [
+       {
+        "uri": "https://example.com/firstFrame.jpg",
+        "position": "first"
+       },
+       {
+        "uri": "https://example.com/lastFrame.jpg",
+        "position": "last"
+       }
+      ]
+     }
+    ]
+   },
+   "ratio": {
+    "description": "The resolution of the output video.",
+    "type": "string",
+    "enum": [
+     "1280:720",
+     "720:1280",
+     "1080:1920",
+     "1920:1080"
+    ]
+   },
+   "audio": {
+    "description": "Whether to generate audio for the video. Audio inclusion affects pricing.",
+    "default": true,
+    "type": "boolean"
+   },
+   "negativePrompt": {
+    "description": "Text describing what should not appear in the output video.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "seed": {
+    "description": "If unspecified, a random number is chosen. Varying the seed integer is a way to get different results for the same other request parameters. Using the same seed integer for an identical request will produce similar results.",
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 4294967295
+   },
+   "duration": {
+    "description": "The number of seconds of duration for the output video.",
+    "type": "number",
+    "enum": [
+     4,
+     6,
+     8
+    ]
+   },
+   "model": {
+    "type": "string",
+    "const": "veo3.1_fast"
+   }
+  },
+  "required": [
+   "promptImage",
+   "ratio",
+   "model"
+  ],
+  "additionalProperties": false
+ },
+ "text_to_video#gen4.5": {
+  "title": "gen4.5",
+  "type": "object",
+  "properties": {
+   "promptText": {
+    "description": "A non-empty string up to 1000 characters (measured in UTF-16 code units). This should describe in detail what should appear in the output.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "ratio": {
+    "description": "The resolution of the output video.",
+    "type": "string",
+    "enum": [
+     "1280:720",
+     "720:1280"
+    ]
+   },
+   "duration": {
+    "description": "The number of seconds of duration for the output video. Must be an integer from 2 to 10.",
+    "type": "integer",
+    "minimum": 2,
+    "maximum": 10
+   },
+   "seed": {
+    "description": "If unspecified, a random number is chosen. Varying the seed integer is a way to get different results for the same other request parameters. Using the same seed integer for an identical request will produce similar results.",
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 4294967295
+   },
+   "contentModeration": {
+    "description": "Settings that affect the behavior of the content moderation system.",
+    "type": "object",
+    "properties": {
+     "publicFigureThreshold": {
+      "description": "When set to `low`, the content moderation system will be less strict about preventing generations that include recognizable public figures.",
+      "type": "string",
+      "enum": [
+       "auto",
+       "low"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputFormat": {
+    "description": "The container/encoding of the output. `mp4` (default) returns an H.264 .mp4. `prores` returns a ProRes .mov. `png_sequence` returns a .zip of PNG frames (plus a separate .wav artifact when the output has audio). `hdr10` (HEVC Main 10, BT.2020 + PQ) and `hlg` (HEVC Main 10, BT.2020 + HLG) return true-HDR 10-bit .mp4s; `sdr_rec709_10bit` returns a 10-bit Rec.709 HEVC .mp4 for SDR grading pipelines; `hdr_pq_12bit_master` returns a 12-bit 4:4:4 BT.2020 + PQ HEVC .mov with measured HDR10 content-light metadata for mastering; `hdr_prores` returns a BT.2020 + PQ ProRes .mov editorial mezzanine, whose tier is selectable with `proresProfile` (`422`, `422 HQ`, or `4444`; defaults to `422 HQ`); `hdr_png_sequence` returns a .zip of 16-bit PNG frames carrying the PQ signal losslessly (plus a colorimetry.json sidecar and a separate .wav when the output has audio); `hdr_exr_sequence` returns a .zip of half-float OpenEXR frames carrying the HDR signal as linear BT.2020 display light, 1.0 = 100 nits (plus a colorimetry.json sidecar and a separate .wav when the output has audio); `hdr_exr_acescg_sequence_1_3` returns the same delivery as scene-referred ACEScg (inverted through the ACES 1.3 Output Transform), reading correctly with the stock `ACES - ACEScg` input transform in ACES-configured pipelines, with VFX sequence frame naming (frame.0001.exr). Non-mp4 formats incur an additional per-second credit surcharge: 5 credits per second for `prores` and `png_sequence`, and 20 credits per second for every 10-bit and deeper profile (including the 12-bit, 16-bit, and EXR ones), rising to 40 credits per second when the output is larger than 4 megapixels \u2014 that includes 1440p (2560x1440 is under the line, but anything larger crosses it) up through 4K.",
+    "type": "string",
+    "enum": [
+     "mp4",
+     "prores",
+     "png_sequence",
+     "hdr10",
+     "hlg",
+     "sdr_rec709_10bit",
+     "hdr_pq_12bit_master",
+     "hdr_prores",
+     "hdr_png_sequence",
+     "hdr_exr_sequence",
+     "hdr_exr_acescg_sequence_1_3",
+     "hdr_exr_acescg_sequence_2_0"
+    ]
+   },
+   "proresProfile": {
+    "description": "The ProRes profile to use. Only valid when `outputFormat` is `prores` or `hdr_prores`. For `prores`, any profile is accepted and the default is `4444`. For `hdr_prores`, only `422`, `422 HQ` and `4444` are available and the default is `422 HQ` \u2014 `422 Proxy` and `422 LT` quantize too heavily to hold the HDR gradients, and 12-bit output is served by `hdr_pq_12bit_master` instead of `4444 XQ`.",
+    "type": "string",
+    "enum": [
+     "422",
+     "4444",
+     "422 Proxy",
+     "422 LT",
+     "422 HQ",
+     "4444 XQ"
+    ]
+   },
+   "model": {
+    "type": "string",
+    "const": "gen4.5"
+   }
+  },
+  "required": [
+   "promptText",
+   "ratio",
+   "duration",
+   "model"
+  ]
+ },
+ "text_to_video#veo3.1": {
+  "title": "veo3.1",
+  "type": "object",
+  "properties": {
+   "promptText": {
+    "description": "A non-empty string up to 1000 characters (measured in UTF-16 code units). This should describe in detail what should appear in the output.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "ratio": {
+    "description": "The resolution of the output video.",
+    "type": "string",
+    "enum": [
+     "1280:720",
+     "720:1280",
+     "1080:1920",
+     "1920:1080"
+    ]
+   },
+   "audio": {
+    "description": "Whether to generate audio for the video. Audio inclusion affects pricing.",
+    "default": true,
+    "type": "boolean"
+   },
+   "negativePrompt": {
+    "description": "Text describing what should not appear in the output video.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "seed": {
+    "description": "If unspecified, a random number is chosen. Varying the seed integer is a way to get different results for the same other request parameters. Using the same seed integer for an identical request will produce similar results.",
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 4294967295
+   },
+   "duration": {
+    "description": "The number of seconds of duration for the output video.",
+    "type": "number",
+    "enum": [
+     4,
+     6,
+     8
+    ]
+   },
+   "model": {
+    "type": "string",
+    "const": "veo3.1"
+   }
+  },
+  "required": [
+   "promptText",
+   "ratio",
+   "model"
+  ],
+  "additionalProperties": false
+ },
+ "text_to_video#veo3.1_fast": {
+  "title": "veo3.1_fast",
+  "type": "object",
+  "properties": {
+   "promptText": {
+    "description": "A non-empty string up to 1000 characters (measured in UTF-16 code units). This should describe in detail what should appear in the output.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "ratio": {
+    "description": "The resolution of the output video.",
+    "type": "string",
+    "enum": [
+     "1280:720",
+     "720:1280",
+     "1080:1920",
+     "1920:1080"
+    ]
+   },
+   "audio": {
+    "description": "Whether to generate audio for the video. Audio inclusion affects pricing.",
+    "default": true,
+    "type": "boolean"
+   },
+   "negativePrompt": {
+    "description": "Text describing what should not appear in the output video.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "seed": {
+    "description": "If unspecified, a random number is chosen. Varying the seed integer is a way to get different results for the same other request parameters. Using the same seed integer for an identical request will produce similar results.",
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 4294967295
+   },
+   "duration": {
+    "description": "The number of seconds of duration for the output video.",
+    "type": "number",
+    "enum": [
+     4,
+     6,
+     8
+    ]
+   },
+   "model": {
+    "type": "string",
+    "const": "veo3.1_fast"
+   }
+  },
+  "required": [
+   "promptText",
+   "ratio",
+   "model"
+  ],
+  "additionalProperties": false
+ },
+ "video_to_video#aleph2": {
+  "type": "object",
+  "properties": {
+   "promptText": {
+    "description": "A non-empty and optional string describing what should appear in the output.",
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   },
+   "keyframes": {
+    "description": "Timed guidance images placed at specific points in the input video. Up to 5 keyframes.",
+    "title": "Keyframes",
+    "minItems": 1,
+    "maxItems": 5,
+    "type": "array",
+    "items": {
+     "title": "Keyframe",
+     "x-stainless-variantName": "Keyframe",
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "uri": {
+         "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+         "example": "https://example.com/image.jpg",
+         "anyOf": [
+          {
+           "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+           "example": "https://example.com/image.jpg",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 2048,
+           "pattern": "^https:\\/\\/.*"
+          },
+          {
+           "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+           "example": "runway://<token>",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5000,
+           "pattern": "^runway:\\/\\/.*"
+          },
+          {
+           "description": "A data URI containing encoded media, up to 5MB.",
+           "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5242880,
+           "pattern": "^data:image\\/.*"
+          }
+         ]
+        },
+        "seconds": {
+         "description": "Absolute timestamp in seconds from the start of the input video when this guidance image should apply.",
+         "type": "number",
+         "minimum": 0,
+         "maximum": 30
+        },
+        "range": {
+         "description": "Optional edit window. When set, the edit applies only to this time range and the keyframe timestamp must fall within it. All keyframes must either set a range or none may.",
+         "title": "KeyframeRange",
+         "type": "object",
+         "properties": {
+          "start_seconds": {
+           "description": "Start of the edit window in whole seconds from the start of the input video.",
+           "type": "integer",
+           "minimum": 0
+          },
+          "end_seconds": {
+           "description": "End of the edit window (exclusive) in whole seconds from the start of the input video.",
+           "type": "integer",
+           "exclusiveMinimum": 0
+          }
+         },
+         "required": [
+          "start_seconds",
+          "end_seconds"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "uri",
+        "seconds"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "uri": {
+         "description": "A HTTPS URL, Runway or data URI containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+         "example": "https://example.com/image.jpg",
+         "anyOf": [
+          {
+           "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:image/png;base64,...`, up to 5MB) containing an encoded image. See [our docs](/assets/inputs#images) on image inputs for more information.",
+           "example": "https://example.com/image.jpg",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 2048,
+           "pattern": "^https:\\/\\/.*"
+          },
+          {
+           "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+           "example": "runway://<token>",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5000,
+           "pattern": "^runway:\\/\\/.*"
+          },
+          {
+           "description": "A data URI containing encoded media, up to 5MB.",
+           "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+           "type": "string",
+           "minLength": 13,
+           "maxLength": 5242880,
+           "pattern": "^data:image\\/.*"
+          }
+         ]
+        },
+        "at": {
+         "description": "Position as a fraction [0.0, 1.0] of the input video duration when this guidance image should apply.",
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        },
+        "range": {
+         "description": "Optional edit window. When set, the edit applies only to this time range and the keyframe timestamp must fall within it. All keyframes must either set a range or none may.",
+         "title": "KeyframeRange",
+         "type": "object",
+         "properties": {
+          "start_seconds": {
+           "description": "Start of the edit window in whole seconds from the start of the input video.",
+           "type": "integer",
+           "minimum": 0
+          },
+          "end_seconds": {
+           "description": "End of the edit window (exclusive) in whole seconds from the start of the input video.",
+           "type": "integer",
+           "exclusiveMinimum": 0
+          }
+         },
+         "required": [
+          "start_seconds",
+          "end_seconds"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "uri",
+        "at"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    }
+   },
+   "videoUri": {
+    "description": "The input video to edit. Must be 30 seconds or shorter.",
+    "example": "https://example.com/video.mp4",
+    "anyOf": [
+     {
+      "description": "A HTTPS URL, Runway upload URI, or base64 data URI (e.g. `data:video/mp4;base64,...`, up to 5MB) containing an encoded video. See [our docs](/assets/inputs#videos) on video inputs for more information.",
+      "example": "https://example.com/video.mp4",
+      "type": "string",
+      "minLength": 13,
+      "maxLength": 2048,
+      "pattern": "^https:\\/\\/.*"
+     },
+     {
+      "description": "A Runway upload URI. See https://docs.dev.runwayml.com/assets/uploads for more information.",
+      "example": "runway://<token>",
+      "type": "string",
+      "minLength": 13,
+      "maxLength": 5000,
+      "pattern": "^runway:\\/\\/.*"
+     },
+     {
+      "description": "A data URI containing encoded media, up to 5MB.",
+      "type": "string",
+      "minLength": 13,
+      "maxLength": 5242880,
+      "pattern": "^data:video\\/.*"
+     }
+    ]
+   },
+   "seed": {
+    "description": "If unspecified, a random number is chosen. Varying the seed integer is a way to get different results for the same other request parameters. Using the same seed integer for an identical request will produce similar results.",
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 4294967295
+   },
+   "ratio": {
+    "deprecated": true,
+    "type": "string"
+   },
+   "targetAspectRatio": {
+    "description": "Target aspect ratio for expand/outpaint. Letterboxes the input video and keyframes before generation.",
+    "type": "string",
+    "enum": [
+     "16:9",
+     "4:3",
+     "3:2",
+     "1:1",
+     "2:3",
+     "3:4",
+     "9:16",
+     "21:9"
+    ]
+   },
+   "contentModeration": {
+    "description": "Settings that affect the behavior of the content moderation system.",
+    "type": "object",
+    "properties": {
+     "publicFigureThreshold": {
+      "description": "When set to `low`, the content moderation system will be less strict about preventing generations that include recognizable public figures.",
+      "type": "string",
+      "enum": [
+       "auto",
+       "low"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputFormat": {
+    "description": "The container/encoding of the output. `mp4` (default) returns an H.264 .mp4. `prores` returns a ProRes .mov. `png_sequence` returns a .zip of PNG frames. `sdr_rec709_10bit` returns a 10-bit Rec.709 HEVC .mp4 for SDR grading pipelines. Non-mp4 formats incur an additional surcharge: 5 credits per second for `prores` and `png_sequence`, and 20 credits per second for `sdr_rec709_10bit` \u2014 40 credits per second when the output is larger than 4 megapixels \u2014 includes anything larger than 1440p, up through 4K.",
+    "type": "string",
+    "enum": [
+     "mp4",
+     "prores",
+     "png_sequence",
+     "sdr_rec709_10bit"
+    ]
+   },
+   "proresProfile": {
+    "description": "The ProRes profile to use. Only valid when `outputFormat` is `prores`. Defaults to `4444`. Note: generated content contains no transparency \u2014 the alpha channel in `4444` / `4444 XQ` outputs is present but fully opaque; choose these tiers for 12-bit 4:4:4 color fidelity, not for mattes.",
+    "type": "string",
+    "enum": [
+     "422",
+     "4444",
+     "422 Proxy",
+     "422 LT",
+     "422 HQ",
+     "4444 XQ"
+    ]
+   },
+   "model": {
+    "type": "string",
+    "const": "aleph2"
+   }
+  },
+  "required": [
+   "videoUri",
+   "model"
+  ],
+  "additionalProperties": false
+ }
+}

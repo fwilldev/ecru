@@ -1,0 +1,99 @@
+{
+  "https://api.x.ai/v1/image-generation-models": {
+    "models": [
+      {
+        "id": "grok-imagine-image",
+        "fingerprint": "fp_ca78641a52",
+        "max_prompt_length": 1024,
+        "created": 1738961600,
+        "object": "model",
+        "owned_by": "xai",
+        "version": "1.0.0",
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "image"
+        ],
+        "image_price": 2,
+        "aliases": []
+      },
+      {
+        "id": "grok-imagine-image-2.0",
+        "fingerprint": "fp_0000000001",
+        "max_prompt_length": 1024,
+        "created": 1790000000,
+        "object": "model",
+        "owned_by": "xai",
+        "version": "1.0.0",
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "image"
+        ],
+        "image_price": 4,
+        "aliases": []
+      }
+    ]
+  },
+  "https://api.x.ai/v1/video-generation-models": {
+    "models": [
+      {
+        "id": "grok-imagine-video",
+        "fingerprint": "fp_898ae9f31c",
+        "created": 1743724800,
+        "object": "model",
+        "owned_by": "xai",
+        "version": "1.0.0",
+        "input_modalities": [
+          "text",
+          "image",
+          "video"
+        ],
+        "output_modalities": [
+          "video"
+        ],
+        "aliases": []
+      },
+      {
+        "id": "grok-imagine-video-1.5",
+        "fingerprint": "fp_0000000002",
+        "created": 1780000000,
+        "object": "model",
+        "owned_by": "xai",
+        "version": "1.0.0",
+        "input_modalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "output_modalities": [
+          "video"
+        ],
+        "aliases": [
+          "grok-imagine-video-1.5-preview",
+          "grok-imagine-video-1.5-2026-05-30"
+        ]
+      },
+      {
+        "id": "grok-imagine-video-1.5-lite",
+        "fingerprint": "fp_0000000003",
+        "created": 1790000000,
+        "object": "model",
+        "owned_by": "xai",
+        "version": "1.0.0",
+        "input_modalities": [
+          "text",
+          "image"
+        ],
+        "output_modalities": [
+          "video"
+        ],
+        "aliases": []
+      }
+    ]
+  }
+}

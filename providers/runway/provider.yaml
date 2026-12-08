@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (`runway`: POST /v1/<endpoint> with the input as the
+# body, poll /v1/tasks/<id>, cost in credits, presigned-form upload to a runway:// URI). The router's
+# `model` is the endpoint; catalog ids are `<endpoint>#<runway model>` (Ecru strips `#…` before the
+# router) and the Runway model travels as a `const` `model` field in the input.
+# Catalog: curated static list from Runway's public OpenAPI and pricing docs (fixtures/raw/,
+# 2026-12-08). The live `GET /v1/model_catalog` exists but nests entries per model and prices in
+# credits, which catalog.yaml cannot map (docs/providers/runway.md). Built without a key: untested.
+id: runway
+name: Runway
+docs: https://docs.dev.runwayml.com
+terms: https://runwayml.com/terms-of-use
+capabilities: [image, video]
+# Runway moderates every input and output (SAFETY.* failure codes) and suspends accounts with too
+# many moderated requests (https://docs.dev.runwayml.com/api-details/moderation).
+content: filtered
+auth:
+  type: key
+  env: [RUNWAYML_API_SECRET]
+hosts: [api.dev.runwayml.com]
+# No balance/key_check: GET /v1/organization (creditBalance in credits, $0.01 each) is free, but
+# Runway requires the `X-Runway-Version` header on every request and provider.yaml routes cannot
+# send extra headers. The router's own auth check (`/v1/organization`) does send it.
+# Running tasks report `progress` from 0 to 1 (OpenAPI, GET /v1/tasks/{id}).
+progress: { fraction: /progress, max: 1 }
+signup:
+  url: https://dev.runway.com/
+  affiliate: false
+router_spec: builtin
+untested: true

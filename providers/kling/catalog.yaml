@@ -1,0 +1,358 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Static: Kling's API has no model list endpoint (https://kling.ai/document-api/llms.txt lists none;
+# the model is a path segment). Current models on the path-versioned API, transcribed from the public
+# API reference and pricing pages (fixtures/raw/*.md, 2026-12-08). The id is the request path the
+# router posts to (`/{{model}}`). Prices: the USD list price per unit on the pricing pages
+# (pricing_base_video.md, pricing_base_image.md). Prompts and frames go into the `contents` array
+# through `x-ecru` items; settings use dotted names (`settings.duration` → {settings: {duration}}).
+models:
+  # ---- Video -------------------------------------------------------------------------------
+  - id: text-to-video/kling-4.0
+    name: Kling 4.0
+    family: kling
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: settings.duration
+    # Without input video: per output second; HDR adds 0.047 (1080p) / 0.078 (4K) per second.
+    pricing:
+      - { variant: "settings.resolution=720p;settings.dynamic_range=sdr", unit: per_second, price: 0.157 }
+      - { variant: "settings.resolution=1080p;settings.dynamic_range=sdr", unit: per_second, price: 0.235 }
+      - { variant: "settings.resolution=1080p;settings.dynamic_range=hdr", unit: per_second, price: 0.282 }
+      - { variant: "settings.resolution=4k;settings.dynamic_range=sdr", unit: per_second, price: 0.549 }
+      - { variant: "settings.resolution=4k;settings.dynamic_range=hdr", unit: per_second, price: 0.627 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [settings.resolution, settings.dynamic_range] }
+      properties:
+        prompt:
+          type: string
+          description: Positive and negative descriptions; up to 26,000 English or 11,000 other characters.
+        settings.resolution:
+          type: string
+          enum: [720p, 1080p, 4k]
+          default: 1080p
+        settings.dynamic_range:
+          type: string
+          description: hdr only at 1080p or 4k (extra charge).
+          enum: [sdr, hdr]
+          default: sdr
+        settings.aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+          default: "16:9"
+        settings.duration:
+          type: integer
+          description: Seconds. Without it the prompt's duration applies, else 10 s.
+          minimum: 3
+          maximum: 30
+  - id: image-to-video/kling-4.0
+    name: Kling 4.0
+    family: kling
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: settings.duration
+    pricing:
+      - { variant: "settings.resolution=720p;settings.dynamic_range=sdr", unit: per_second, price: 0.157 }
+      - { variant: "settings.resolution=1080p;settings.dynamic_range=sdr", unit: per_second, price: 0.235 }
+      - { variant: "settings.resolution=1080p;settings.dynamic_range=hdr", unit: per_second, price: 0.282 }
+      - { variant: "settings.resolution=4k;settings.dynamic_range=sdr", unit: per_second, price: 0.549 }
+      - { variant: "settings.resolution=4k;settings.dynamic_range=hdr", unit: per_second, price: 0.627 }
+    schema:
+      type: object
+      required: [prompt, frames]
+      x-pricing: { variantFields: [settings.resolution, settings.dynamic_range] }
+      properties:
+        prompt:
+          type: string
+          description: Describe the motion between the frames; up to 26,000 English or 11,000 other characters.
+          x-ecru:
+            field: contents
+            item: { type: prompt, text: "{{text}}" }
+        frames:
+          type: array
+          description: First frame and optional last frame (jpg/png, at most 30 MB, at least 300 px, aspect 2:5 to 5:2). The API also takes middle frames (up to 10 images).
+          minItems: 1
+          maxItems: 2
+          items: { type: string, format: uri }
+          x-ecru:
+            field: contents
+            item: { type: "{{role}}", url: "{{url}}" }
+            roles: [first, last]
+            roleValues: { first: first_frame, last: last_frame }
+        settings.resolution:
+          type: string
+          enum: [720p, 1080p, 4k]
+          default: 1080p
+        settings.dynamic_range:
+          type: string
+          description: hdr only at 1080p or 4k (extra charge).
+          enum: [sdr, hdr]
+          default: sdr
+        settings.duration:
+          type: integer
+          description: Seconds. Without it the prompt's duration applies, else 10 s.
+          minimum: 3
+          maximum: 30
+  - id: text-to-video/kling-4.0-flash
+    name: Kling 4.0 Flash
+    family: kling
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: settings.duration
+    pricing:
+      - { unit: per_second, price: 0.094 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: Positive and negative descriptions; up to 26,000 English characters.
+        settings.resolution:
+          type: string
+          enum: [720p]
+          default: 720p
+        settings.aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
+          default: "16:9"
+        settings.duration:
+          type: integer
+          description: Seconds. Without it the prompt's duration applies, else 10 s.
+          minimum: 3
+          maximum: 20
+  - id: image-to-video/kling-4.0-flash
+    name: Kling 4.0 Flash
+    family: kling
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: settings.duration
+    pricing:
+      - { unit: per_second, price: 0.094 }
+    schema:
+      type: object
+      required: [prompt, frames]
+      properties:
+        prompt:
+          type: string
+          description: Positive and negative descriptions; up to 26,000 English characters.
+          x-ecru:
+            field: contents
+            item: { type: prompt, text: "{{text}}" }
+        frames:
+          type: array
+          description: First frame (jpg/png, at most 30 MB, at least 300 px).
+          minItems: 1
+          maxItems: 1
+          items: { type: string, format: uri }
+          x-ecru:
+            field: contents
+            item: { type: "{{role}}", url: "{{url}}" }
+            roles: [first]
+            roleValues: { first: first_frame }
+        settings.resolution:
+          type: string
+          enum: [720p]
+          default: 720p
+        settings.duration:
+          type: integer
+          description: Seconds. Without it the prompt's duration applies, else 10 s.
+          minimum: 3
+          maximum: 20
+  - id: text-to-video/kling-3.0
+    name: Kling 3.0
+    family: kling
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: settings.duration
+    pricing:
+      - { variant: "settings.resolution=720p;settings.audio=off", unit: per_second, price: 0.084 }
+      - { variant: "settings.resolution=720p;settings.audio=native", unit: per_second, price: 0.126 }
+      - { variant: "settings.resolution=1080p;settings.audio=off", unit: per_second, price: 0.112 }
+      - { variant: "settings.resolution=1080p;settings.audio=native", unit: per_second, price: 0.168 }
+      - { variant: "settings.resolution=4k;settings.audio=off", unit: per_second, price: 0.42 }
+      - { variant: "settings.resolution=4k;settings.audio=native", unit: per_second, price: 0.42 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [settings.resolution, settings.audio] }
+      properties:
+        prompt:
+          type: string
+          description: Positive and negative descriptions.
+        settings.resolution:
+          type: string
+          enum: [720p, 1080p, 4k]
+          default: 720p
+        settings.aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16", "1:1"]
+          default: "16:9"
+        settings.duration:
+          type: integer
+          minimum: 3
+          maximum: 15
+        settings.audio:
+          type: string
+          description: native generates sound with the video (extra charge).
+          enum: ["off", native]
+          default: "off"
+        settings.multi_shot:
+          type: boolean
+          description: Generate a multi-shot video.
+          default: true
+  - id: image-to-video/kling-3.0
+    name: Kling 3.0
+    family: kling
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: settings.duration
+    pricing:
+      - { variant: "settings.resolution=720p;settings.audio=off", unit: per_second, price: 0.084 }
+      - { variant: "settings.resolution=720p;settings.audio=native", unit: per_second, price: 0.126 }
+      - { variant: "settings.resolution=1080p;settings.audio=off", unit: per_second, price: 0.112 }
+      - { variant: "settings.resolution=1080p;settings.audio=native", unit: per_second, price: 0.168 }
+      - { variant: "settings.resolution=4k;settings.audio=off", unit: per_second, price: 0.42 }
+      - { variant: "settings.resolution=4k;settings.audio=native", unit: per_second, price: 0.42 }
+    schema:
+      type: object
+      required: [prompt, frames]
+      x-pricing: { variantFields: [settings.resolution, settings.audio] }
+      properties:
+        prompt:
+          type: string
+          description: Positive and negative descriptions.
+          x-ecru:
+            field: contents
+            item: { type: prompt, text: "{{text}}" }
+        frames:
+          type: array
+          description: First frame and optional last frame (jpg/png, at most 30 MB, at least 300 px).
+          minItems: 1
+          maxItems: 2
+          items: { type: string, format: uri }
+          x-ecru:
+            field: contents
+            item: { type: "{{role}}", url: "{{url}}" }
+            roles: [first, last]
+            roleValues: { first: first_frame, last: last_frame }
+        settings.resolution:
+          type: string
+          enum: [720p, 1080p, 4k]
+          default: 720p
+        settings.duration:
+          type: integer
+          minimum: 3
+          maximum: 15
+        settings.audio:
+          type: string
+          description: native generates sound with the video (extra charge).
+          enum: ["off", native]
+          default: "off"
+        settings.multi_shot:
+          type: boolean
+          description: Generate a multi-shot video.
+          default: true
+  # ---- Image -------------------------------------------------------------------------------
+  - id: image-generation/kling-4.0
+    name: Kling Image 4.0
+    family: kling-image
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    # Per output image; each reference image adds USD 0.003 (not modelled in the estimate).
+    pricing:
+      - { variant: "2k", unit: per_image, price: 0.063 }
+      - { variant: "4k", unit: per_image, price: 0.094 }
+      - { variant: "8k", unit: per_image, price: 0.157 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [settings.resolution] }
+      properties:
+        prompt:
+          type: string
+          description: Refer to reference images by their order; up to 50,000 English or 21,000 other characters.
+          x-ecru:
+            field: contents
+            item: { type: prompt, text: "{{text}}" }
+        images:
+          type: array
+          description: Reference images (jpg/png, at most 30 MB each, at least 300 px).
+          maxItems: 10
+          items: { type: string, format: uri }
+          x-ecru:
+            field: contents
+            item: { type: refer_image, url: "{{url}}" }
+        settings.resolution:
+          type: string
+          enum: [2k, 4k, 8k]
+          default: 2k
+        settings.aspect_ratio:
+          type: string
+          enum: [auto, "16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "21:9"]
+          default: auto
+  - id: image-generation/kling-3.0
+    name: Kling Image 3.0
+    family: kling-image
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    pricing:
+      - { unit: per_image, price: 0.028 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          x-ecru:
+            field: contents
+            item: { type: prompt, text: "{{text}}" }
+        images:
+          type: array
+          description: Reference images (jpg/png).
+          maxItems: 10
+          items: { type: string, format: uri }
+          x-ecru:
+            field: contents
+            item: { type: refer_image, url: "{{url}}" }
+        settings.resolution:
+          type: string
+          enum: [1k, 2k]
+          default: 1k
+        settings.aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "21:9"]
+          default: "16:9"
+  - id: image-generation/kling-image-o1
+    name: Kling Image O1
+    family: kling-image
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    pricing:
+      - { unit: per_image, price: 0.028 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          x-ecru:
+            field: contents
+            item: { type: prompt, text: "{{text}}" }
+        images:
+          type: array
+          description: Reference images (jpg/png).
+          maxItems: 10
+          items: { type: string, format: uri }
+          x-ecru:
+            field: contents
+            item: { type: refer_image, url: "{{url}}" }
+        settings.resolution:
+          type: string
+          enum: [1k, 2k]
+          default: 1k
+        settings.aspect_ratio:
+          type: string
+          enum: [auto, "16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "21:9"]
+          default: "16:9"

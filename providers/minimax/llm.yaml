@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI-compatible chat (https://platform.minimax.io/docs/api-reference/text-openai-api, 2026-12-08).
+# GET /v1/models lists the chat models (`{data: [{id, owned_by}]}`, no vision flag); MiniMax-M4 and
+# M3.1-Flash take `image_url` parts. Default: M3.1-Flash (USD 0.15 / 0.60 per million tokens).
+# It always thinks; `reasoning_split` keeps the thinking out of `content`, `low` keeps it short.
+api: openai
+base_url: https://api.minimax.io/v1
+key_env: MINIMAX_API_KEY
+models:
+  url: https://api.minimax.io/v1/models
+default_model: MiniMax-M3.1-Flash
+extra_body:
+  reasoning_split: true
+  reasoning_effort: low

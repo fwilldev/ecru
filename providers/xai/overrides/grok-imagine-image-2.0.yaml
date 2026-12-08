@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Body of POST /v1/images/generations (fixtures/raw/developers_rest-api-reference_inference_images.md,
+# developers_model-capabilities_images_generation.md). Price: developers/pricing, 2026-12-08
+# (USD 0.04 per image; billed at the quality served, the page lists one price).
+match: grok-imagine-image-2.0
+name: Grok Imagine Image 2.0
+family: grok-imagine-image
+tasks: [t2i]
+schema:
+  type: object
+  required: [prompt]
+  properties:
+    prompt: { type: string }
+    aspect_ratio:
+      type: string
+      enum: ["auto", "1:1", "3:4", "4:3", "9:16", "16:9", "2:3", "3:2", "9:19.5", "19.5:9", "9:20", "20:9", "1:2", "2:1", "21:9", "5:2"]
+      default: auto
+    resolution: { type: string, enum: ["1k", "2k"], default: "1k" }
+    quality:
+      type: string
+      enum: [auto, low, medium]
+      default: auto
+      description: auto uses low for generation
+pricing: [{ unit: per_image, price: 0.04 }]
