@@ -462,3 +462,5 @@ export function sampleAssets(
 
 /** Drag payload type for assets dragged from the timeline or library into reference slots. */
 export const ASSET_MIME = "application/x-ecru-asset";
+/** A multi-selection drag: JSON list of asset ids, next to ASSET_MIME with the first one. */
+export const ASSETS_MIME = "application/x-ecru-assets";

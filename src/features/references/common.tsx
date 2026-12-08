@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, ImagePlus, Upload, X } from "lucide-r
 import { Dialog as D } from "radix-ui";
 import { Button, Dialog, IconButton, cx, toast } from "../../components";
 import { assetImport, mediaUrl } from "../../core";
-import { ASSET_MIME, mediaOf } from "../../data/assets";
+import { ASSETS_MIME, ASSET_MIME, mediaOf } from "../../data/assets";
 import { findAsset, getState, useStudio } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
 
@@ -51,7 +51,18 @@ export async function importFiles(files: FileList | File[]): Promise<string[]> {
   return ids;
 }
 
-/** Drop zone (files, or assets dragged from the timeline) + file picker + "From library" picker. */
+/** All ids of an asset drag: the library's multi-selection list, else the single id. */
+function draggedIds(dt: DataTransfer, single: string): string[] {
+  try {
+    const list: unknown = JSON.parse(dt.getData(ASSETS_MIME) || "[]");
+    if (Array.isArray(list) && list.length) return list.filter((x) => typeof x === "string");
+  } catch {
+    // Malformed list: fall back to the single id.
+  }
+  return [single];
+}
+
+/** Drop zone (files, or assets dragged from the library or timeline) + file picker + "From library" picker. */
 export function AddImages({ onAdd }: { onAdd: (ids: string[]) => void }) {
   const { t } = useTranslation();
   const [over, setOver] = useState(false);
@@ -75,7 +86,7 @@ export function AddImages({ onAdd }: { onAdd: (ids: string[]) => void }) {
     e.preventDefault();
     setOver(false);
     const asset = e.dataTransfer.getData(ASSET_MIME);
-    if (asset) onAdd([asset]);
+    if (asset) onAdd(draggedIds(e.dataTransfer, asset));
     else if (e.dataTransfer.files.length) take(e.dataTransfer.files);
   };
 

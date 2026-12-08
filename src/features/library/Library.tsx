@@ -54,7 +54,7 @@ import {
   useFresh,
   useIndicator,
 } from "../../components";
-import { mediaOf, type Asset } from "../../data/assets";
+import { ASSETS_MIME, ASSET_MIME, mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
 import { SETTING_BLUR_ALL, actions, useStudio } from "../../data/store";
 import { assetsSearch, settingSet } from "../../core";
@@ -517,6 +517,15 @@ export function LibraryPage() {
                     hidden={blur && a.status === "done" && !revealed.has(a.id)}
                     onClick={(e) => click(e, a)}
                     onMenu={() => setMenuTarget(a)}
+                    dragIds={
+                      a.status !== "done"
+                        ? null
+                        : pickedSet.has(a.id)
+                          ? pickedDone
+                          : selected === a.id
+                            ? [a.id]
+                            : null
+                    }
                     onCheck={() => {
                       setPicked(toggle(picked, a.id));
                       setAnchor(a.id);
@@ -705,6 +714,7 @@ function Tile({
   onClick,
   onMenu,
   onCheck,
+  dragIds,
 }: {
   a: Asset;
   picked: boolean;
@@ -713,6 +723,8 @@ function Tile({
   onClick: (e: MouseEvent) => void;
   onMenu: () => void;
   onCheck: () => void;
+  /** Ids this tile drags (into Composer slots, character images); null: not draggable. */
+  dragIds: string[] | null;
 }) {
   const { t } = useTranslation();
   const thumb = mediaOf(a).thumb;
@@ -729,6 +741,13 @@ function Tile({
       data-tile={a.id}
       onClick={onClick}
       onContextMenu={onMenu}
+      draggable={!!dragIds}
+      onDragStart={(e) => {
+        if (!dragIds) return;
+        e.dataTransfer.setData(ASSET_MIME, a.id);
+        e.dataTransfer.setData(ASSETS_MIME, JSON.stringify(dragIds));
+        e.dataTransfer.effectAllowed = "copy";
+      }}
     >
       <div className="tile-media">
         {a.status === "done" && thumb ? (
@@ -844,9 +863,11 @@ function VirtualTiles({
     return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) + (el?.scrollTop ?? 0) };
   };
   // A drag of more than a few pixels is a lasso, wherever it starts; the click it ends with is dropped.
+  // Selected tiles are draggable (native drag and drop) instead: the lasso starts anywhere else.
   const dragged = useRef(false);
   const down = (e: MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("button, input")) return;
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button, input, [draggable='true']"))
+      return;
     const start = point(e);
     const add = e.shiftKey || e.metaKey || e.ctrlKey;
     dragged.current = false;

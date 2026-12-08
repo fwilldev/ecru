@@ -2021,3 +2021,10 @@ span.chip {
   justify-content: space-between;
   gap: var(--sp-2);
 }
+/* Selected library tiles drag into Composer slots and character images. */
+.tile[draggable="true"] {
+  cursor: grab;
+}
+.tile[draggable="true"]:active {
+  cursor: grabbing;
+}
