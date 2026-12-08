@@ -67,7 +67,13 @@ import {
   type Training,
   type Reference,
 } from "../core";
-import { STARTER, categoryOf, type Preset } from "../presets/presets";
+import {
+  STARTER,
+  STARTER_VERSION,
+  categoryOf,
+  startersToSeed,
+  type Preset,
+} from "../presets/presets";
 import { fillFromCharacter } from "../characters/characters";
 import { phraseOf, withPhrase } from "../characters/phrase";
 import i18n, { type TKey } from "../i18n";
@@ -150,7 +156,9 @@ export interface ComposerState {
   offer: string;
   prompt: string;
   values: Values;
+  /** Video camera move; ignored for image jobs. */
   camera?: string;
+  shot?: string;
   filter?: string;
   style?: string;
   /** Asset ids aligned with `slotsOf(model)`. */
@@ -465,8 +473,8 @@ export function composedInput(s: State, model: CatalogModel): Record<string, unk
   return buildInput(model, {
     prompt: sentPrompt(c),
     values: c.values,
-    camera: c.camera,
-    snippets: [c.filter, c.style].filter((x): x is string => !!x),
+    camera: c.modality === "video" ? c.camera : undefined,
+    snippets: [c.shot, c.filter, c.style].filter((x): x is string => !!x),
     images,
     videos,
     mask,
@@ -906,8 +914,8 @@ export const actions = {
         request: {
           prompt: sentPrompt(c),
           values: c.values,
-          camera: c.camera,
-          snippets: [c.filter, c.style].filter((x): x is string => !!x),
+          camera: c.modality === "video" ? c.camera : undefined,
+          snippets: [c.shot, c.filter, c.style].filter((x): x is string => !!x),
           images: refs.filter((r) => !videoFields.includes(r.field)),
           videos: refs.filter((r) => videoFields.includes(r.field)).map((r) => r.assetId),
           loras: c.loras.map((l) => ({ ref: loraRef(l.id), scale: l.scale })),
@@ -1001,6 +1009,7 @@ export const actions = {
       modelKey: modelKey(model, a.task),
       prompt: a.prompt,
       camera: a.presets.find((p) => categoryOf(p) === "camera"),
+      shot: a.presets.find((p) => categoryOf(p) === "shot"),
       filter: a.presets.find((p) => categoryOf(p) === "filter"),
       style: a.presets.find((p) => categoryOf(p) === "style"),
       slots: [],
@@ -1450,8 +1459,8 @@ const usableMedia = (p: Catalog["providers"][number]) =>
   (p.auth === "none" || p.keys.some((k) => k.set)) &&
   (!p.local || !!fullCatalog?.states.some((s) => s.provider === p.id && s.entries.length));
 
-let starter: Preset[] | null = null;
-const samplePresets = (): Preset[] =>
+let starter: (Preset & { since?: number })[] | null = null;
+const samplePresets = (): (Preset & { since?: number })[] =>
   (starter ??= STARTER.map((p) => ({ ...p, label: t(`presets.starter.${p.name}` as TKey) })));
 
 /** Presets of the current scenario. */
@@ -1576,17 +1585,18 @@ export const live = {
     }
   },
 
-  /** Router snippets as presets; the starter set is seeded once (deleted starters stay deleted). */
+  /** Router snippets as presets; each starter version is seeded once (deleted starters stay deleted). */
   async loadPresets() {
     if (!inTauri || state.scenario !== "live") return;
     try {
       let list = (await snippetsList()) ?? [];
       const settings = (await settingsGet().catch(() => null)) ?? {};
-      if (settings["presets.seeded"] !== "1") {
+      const seeded = settings["presets.seeded"];
+      if (seeded !== String(STARTER_VERSION)) {
         const have = new Set(list.map((x) => x.name));
-        for (const p of samplePresets())
-          if (!have.has(p.name)) await snippetSave(p.name, p.text, p.label);
-        await settingSet("presets.seeded", "1");
+        for (const p of startersToSeed(samplePresets(), seeded, have))
+          await snippetSave(p.name, p.text, p.label);
+        await settingSet("presets.seeded", String(STARTER_VERSION));
         list = (await snippetsList()) ?? [];
       }
       set({

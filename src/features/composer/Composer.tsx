@@ -384,6 +384,12 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
             />
           )}
           <PresetGroup
+            label={t("presets.shot")}
+            presets={presets.shot}
+            value={c.shot}
+            onChange={(shot) => actions.composer({ shot })}
+          />
+          <PresetGroup
             label={t("presets.filter")}
             presets={presets.filter}
             value={c.filter}
