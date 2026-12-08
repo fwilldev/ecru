@@ -127,7 +127,7 @@ function putMedia(
 
 /** Builds the `input` object for `POST /v1/jobs` from the generic composer state. */
 export function buildInput(model: CatalogModel, req: ComposeRequest): Record<string, unknown> {
-  const input: Record<string, unknown> = {};
+  const input: Record<string, unknown> = { ...model.fixed };
   const cam = req.camera ? cameraValue(model, { name: req.camera }) : null;
   const parts = [req.prompt.trim()];
   if (req.camera && !cam) parts.push(snippetRef(req.camera));
@@ -181,5 +181,29 @@ export function buildInput(model: CatalogModel, req: ComposeRequest): Record<str
       );
     });
   }
-  return model.workflow ? renderWorkflow(model.workflow, input) : input;
+  return model.workflow ? renderWorkflow(model.workflow, input) : nest(input);
 }
+
+/** Expands dotted field names into nested objects (`parameters.duration`), digits into arrays. */
+export function nest(flat: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(flat)) {
+    const path = k.split(".");
+    let at = out;
+    for (let i = 0; i < path.length - 1; i++)
+      at = (at[path[i]!] ??= /^\d+$/.test(path[i + 1]!) ? [] : {}) as Record<string, unknown>;
+    at[path.at(-1)!] = v;
+  }
+  return out;
+}
+
+/** A field of a built input by its (possibly dotted) name. */
+export const fieldOf = (input: Record<string, unknown>, k: string): unknown =>
+  k in input
+    ? input[k]
+    : k
+        .split(".")
+        .reduce<unknown>(
+          (v, s) => (v && typeof v === "object" ? (v as never)[s] : undefined),
+          input,
+        );

@@ -432,16 +432,23 @@ export function toCatalogModel(
   let safetyField: string | undefined;
   let lora: LoraSupport | undefined;
 
+  const fixed: Record<string, unknown> = {};
   for (const [name, p] of props) {
     const ui = p["x-ui"] ?? {};
+    if (p.const !== undefined) {
+      fixed[name] = p.const;
+      continue;
+    }
     if (ui.widget === "hidden") continue;
-    const kind = mediaKind(name, p);
+    // Dotted names are nested body fields (`parameters.duration`); the last segment says what it is.
+    const key = name.slice(name.lastIndexOf(".") + 1);
+    const kind = mediaKind(key, p);
     const textual = ui.widget === undefined || ui.widget === "textarea" || ui.widget === "text";
     if (
       !kind &&
       !promptField &&
       typeOf(p) === "string" &&
-      (name === "prompt" || (ui.primary && textual))
+      (key === "prompt" || (ui.primary && textual))
     ) {
       promptField = name;
       const x = p["x-ecru"];
@@ -464,9 +471,9 @@ export function toCatalogModel(
       continue;
     }
     if (!lora && (lora = loraOf(name, p, entry.family ?? entry.id, !!hints.loraUpload))) continue;
-    const control = controlOf(name, p);
+    const control = controlOf(key, p);
     if (control && !controls.some((c) => c.kind === control.kind)) {
-      controls.push(control);
+      controls.push({ ...control, field: name });
       continue;
     }
     if (!safetyField && typeOf(p) === "boolean" && SAFETY.test(name)) safetyField = name;
@@ -498,6 +505,7 @@ export function toCatalogModel(
     ...(pricing ? { pricing } : {}),
     promptField,
     ...(promptItem ? { promptItem } : {}),
+    ...(Object.keys(fixed).length ? { fixed } : {}),
     ...(safetyField ? { safetyField } : {}),
     ...(entry.description ? { description: entry.description } : {}),
     ...(required.length ? { required } : {}),

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_CATALOG, findOffer } from "../data/catalog";
 import { buildInput, carryValues, defaultValues, type ComposeRequest } from "./input";
 import { estimateCost, formatUsd, fromPrice } from "./price";
+import { toCatalogModel } from "./schema";
 import type { CatalogModel } from "./types";
 
 const offer = (key: string) => findOffer(key) as CatalogModel;
@@ -108,6 +109,58 @@ describe("controls to input", () => {
       duration: 5,
       seed: undefined,
     });
+  });
+});
+
+describe("nested bodies", () => {
+  it("expands dotted fields, sends const fields and prices by dotted variant fields", () => {
+    const m = toCatalogModel("p", {
+      id: "image_to_video#gen4",
+      name: "Gen-4",
+      modality: "video",
+      tasks: ["image-to-video"],
+      quantityField: "parameters.duration",
+      pricing: [
+        { variant: "parameters.resolution=720P", unit: "per_second", price: 0.1 },
+        { variant: "parameters.resolution=1080P", unit: "per_second", price: 0.2 },
+      ],
+      schema: {
+        type: "object",
+        "x-pricing": { variantFields: ["parameters.resolution"] },
+        properties: {
+          model: { const: "gen4" },
+          "input.prompt": { type: "string" },
+          "input.img_url": { type: "string", format: "uri", contentMediaType: "image/*" },
+          "parameters.resolution": { type: "string", enum: ["720P", "1080P"], default: "720P" },
+          "parameters.duration": { type: "integer", minimum: 2, maximum: 10 },
+          "instances.0.seed": { type: "integer" },
+        },
+      },
+    })!;
+    expect(m.controls.map((c) => [c.kind, c.field])).toEqual([
+      ["resolution", "parameters.resolution"],
+      ["duration", "parameters.duration"],
+      ["seed", "instances.0.seed"],
+    ]);
+    const input = buildInput(
+      m,
+      req({
+        prompt: "Go",
+        values: {
+          "parameters.resolution": "1080P",
+          "parameters.duration": 5,
+          "instances.0.seed": 7,
+        },
+        images: [{ assetId: "a1", role: "first" }],
+      }),
+    );
+    expect(input).toEqual({
+      model: "gen4",
+      input: { prompt: "Go", img_url: "{{asset:a1}}" },
+      parameters: { resolution: "1080P", duration: 5 },
+      instances: [{ seed: 7 }],
+    });
+    expect(estimateCost(m, input)?.totalUsd).toBe(1);
   });
 });
 

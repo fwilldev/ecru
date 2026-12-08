@@ -119,13 +119,19 @@ pub fn project_spend(jobs: &[Value], project: &str) -> f64 {
         .sum()
 }
 
+/// Catalog ids `endpoint#variant` share one router model (specs whose `{{model}}` is an endpoint and
+/// whose real model sits in the input, e.g. Runway): the router gets the part before `#`.
+pub fn router_model(id: &str) -> &str {
+    id.split_once('#').map_or(id, |(m, _)| m)
+}
+
 /// The request the router gets: our estimate always travels along (the router never sees provider quotes).
 /// `reuse: false` because Generate always means a new variant: without it the router hands back the
 /// running job of an identical request (Count 2 would make one image).
 pub fn router_body(req: &JobRequest, global_budget: bool) -> Value {
     let mut body = json!({
         "provider": req.provider,
-        "model": req.model,
+        "model": router_model(&req.model),
         "input": req.input,
         "reuse": false,
     });
@@ -1155,5 +1161,7 @@ mod tests {
             ..req
         };
         assert_eq!(router_body(&bare, false).as_object().unwrap().len(), 4);
+        assert_eq!(router_model("image_to_video#gen4_turbo"), "image_to_video");
+        assert_eq!(router_model("kling-v3"), "kling-v3");
     }
 }

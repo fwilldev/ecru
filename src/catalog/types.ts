@@ -126,6 +126,8 @@ export interface CatalogModel {
   promptField?: string | null;
   /** The prompt goes into the array `field` as this item (`{{text}}`), e.g. MiniMax H3's `content`. */
   promptItem?: { field: string; item: unknown };
+  /** Schema `const` fields: always sent with this value, never shown (e.g. Luma's `type: video`). */
+  fixed?: Record<string, unknown>;
   /** Boolean schema switch of the provider's safety filter; turned off, a request counts as permissive. */
   safetyField?: string;
   description?: string;

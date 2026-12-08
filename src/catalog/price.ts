@@ -1,3 +1,4 @@
+import { fieldOf } from "./input";
 import type { CatalogModel, PriceUnit } from "./types";
 
 export interface Estimate {
@@ -16,7 +17,7 @@ export const round = (v: number) => Math.round(v * 10_000) / 10_000;
 /** References in the input's image slots (array items or one value per field). */
 export function referenceCount(fields: string[], input: Record<string, unknown>): number {
   return fields.reduce((n, f) => {
-    const v = input[f];
+    const v = fieldOf(input, f);
     if (Array.isArray(v)) return n + v.filter((x) => x !== "" && x != null).length;
     return n + (v !== undefined && v !== null && v !== "" ? 1 : 0);
   }, 0);
@@ -48,12 +49,12 @@ export function estimateCost(
 ): Estimate | null {
   const p = model.pricing;
   if (p) {
-    const value = (k: string) => String(input[k] ?? p.defaults[k] ?? "");
+    const value = (k: string) => String(fieldOf(input, k) ?? p.defaults[k] ?? "");
     const tier = p.tiers.find((t) => Object.entries(t.variant).every(([k, v]) => value(k) === v));
     if (!tier) return null;
     const unitUsd = tier.unit === "image" ? withReferences(tier.usd, p, input) : tier.usd;
     const qty = p.quantityField
-      ? Number(input[p.quantityField] ?? p.defaults[p.quantityField] ?? 1)
+      ? Number(fieldOf(input, p.quantityField) ?? p.defaults[p.quantityField] ?? 1)
       : 1;
     const units = count * (Number.isFinite(qty) ? qty : 1);
     return {
@@ -67,7 +68,8 @@ export function estimateCost(
   const hint = model.priceHint;
   if (!hint) return null;
   const duration = model.controls.find((c) => c.kind === "duration");
-  const per = hint.unit === "second" ? Number(duration ? (input[duration.field] ?? 0) : 0) : 1;
+  const per =
+    hint.unit === "second" ? Number(duration ? (fieldOf(input, duration.field) ?? 0) : 0) : 1;
   const units = count * per;
   return {
     units,
