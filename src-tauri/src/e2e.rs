@@ -21,6 +21,28 @@ use crate::{
     sidecar::{self, Sidecar, State},
 };
 
+/// Hard limit per mock test, including the wait for `MOCK_PORT` (the whole e2e suite takes ~3.5 min).
+const E2E_LIMIT: Duration = Duration::from_secs(600);
+
+/// Runs a test body under `E2E_LIMIT`; on timeout the body is dropped first, so its mocks and
+/// sidecars stop before the panic.
+async fn within<F: std::future::Future<Output = ()>>(body: F) {
+    if tokio::time::timeout(E2E_LIMIT, body).await.is_err() {
+        panic!("test hung: no result within {E2E_LIMIT:?}");
+    }
+}
+
+/// Router long-polls wait at most 30 s; production code sets its own per-request timeouts.
+fn client_builder() -> reqwest::ClientBuilder {
+    reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(120))
+}
+
+fn http_client() -> reqwest::Client {
+    client_builder().build().unwrap()
+}
+
 /// Holds the mock's fixed port (8799) for one test at a time.
 struct MockServer(
     Child,
@@ -47,7 +69,9 @@ async fn start_mock() -> MockServer {
     let server = MockServer(child, guard);
     let deadline = Instant::now() + Duration::from_secs(10);
     while Instant::now() < deadline {
-        if reqwest::get("http://127.0.0.1:8799/v1/models")
+        if http_client()
+            .get("http://127.0.0.1:8799/v1/models")
+            .send()
             .await
             .is_ok_and(|r| r.status().is_success())
         {
@@ -60,186 +84,190 @@ async fn start_mock() -> MockServer {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn mock_provider_end_to_end_through_the_real_router() {
-    let _mock = start_mock().await;
-    let tmp = tempfile::tempdir().unwrap();
-    let home = tmp.path().join("router");
+    within(async {
+        let _mock = start_mock().await;
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().join("router");
 
-    let bin = router_binary();
-    let check = router_spec_check(&bin);
-    let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
-    let pkg = reg.get("mock").unwrap();
-    assert!(pkg.is_valid(), "{:?}", pkg.errors);
-    assert!(reg.sync_router_specs(&home).unwrap());
+        let bin = router_binary();
+        let check = router_spec_check(&bin);
+        let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
+        let pkg = reg.get("mock").unwrap();
+        assert!(pkg.is_valid(), "{:?}", pkg.errors);
+        assert!(reg.sync_router_specs(&home).unwrap());
 
-    // Catalog: declarative source, no key needed.
-    let http = reqwest::Client::new();
-    let state = catalog::load(
-        &http,
-        &Cache::new(tmp.path().join("catalog")),
-        pkg,
-        None,
-        true,
-    )
-    .await;
-    assert_eq!(state.error, None);
-    let ids: Vec<&str> = state.entries.iter().map(|e| e.id.as_str()).collect();
-    assert_eq!(
-        ids,
-        [
-            "mock/still-fast",
-            "mock/motion-loop",
-            "mock/still-uncensored",
-            "mock/still-lora",
-            "mock/upscale-2x",
-            "mock/cutout"
-        ]
-    );
+        // Catalog: declarative source, no key needed.
+        let http = http_client();
+        let state = catalog::load(
+            &http,
+            &Cache::new(tmp.path().join("catalog")),
+            pkg,
+            None,
+            true,
+        )
+        .await;
+        assert_eq!(state.error, None);
+        let ids: Vec<&str> = state.entries.iter().map(|e| e.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            [
+                "mock/still-fast",
+                "mock/motion-loop",
+                "mock/still-uncensored",
+                "mock/still-lora",
+                "mock/upscale-2x",
+                "mock/cutout"
+            ]
+        );
 
-    // Router: the key store's names come from the packages.
-    let keys = std::sync::Arc::new(KeyStore::file(tmp.path().join("keys.json")));
-    keys.set_names(reg.key_names());
-    keys.set("MOCK_API_KEY", "mock-key-e2e").unwrap();
-    let (env_keys, name_keys) = (keys.clone(), keys.clone());
-    let router = Sidecar::start(sidecar::Config {
-        binary: bin.clone(),
-        home: home.clone(),
-        log_file: tmp.path().join("router.log"),
-        clear_env: Box::new(move || name_keys.names()),
-        env: Box::new(move || env_keys.env().unwrap()),
-    });
-    let mut rx = router.subscribe();
-    tokio::time::timeout(
-        Duration::from_secs(40),
-        rx.wait_for(|s| s.state == State::Healthy),
-    )
-    .await
-    .expect("router did not become healthy")
-    .unwrap();
-    let base = router.base_url().unwrap();
-
-    let input: Value = serde_json::from_str(
-        &std::fs::read_to_string(repo_providers().join("mock/fixtures/raw/e2e-input.json"))
-            .unwrap(),
-    )
-    .unwrap();
-    // The request Ecru's job_submit sends: estimate and project travel along.
-    let req = crate::jobs::JobRequest {
-        provider: "mock".into(),
-        model: "mock/still-fast".into(),
-        input: input.as_object().unwrap().clone(),
-        estimated_cost_usd: Some(0.002),
-        project: Some("E2E Project".into()),
-        threads: vec![],
-        loras: vec![],
-    };
-    let body = crate::jobs::router_body(&req, false);
-    let pf: Value = http
-        .post(format!("{base}/v1/jobs/preflight"))
-        .json(&body)
-        .send()
+        // Router: the key store's names come from the packages.
+        let keys = std::sync::Arc::new(KeyStore::file(tmp.path().join("keys.json")));
+        keys.set_names(reg.key_names());
+        keys.set("MOCK_API_KEY", "mock-key-e2e").unwrap();
+        let (env_keys, name_keys) = (keys.clone(), keys.clone());
+        let router = Sidecar::start(sidecar::Config {
+            binary: bin.clone(),
+            home: home.clone(),
+            log_file: tmp.path().join("router.log"),
+            clear_env: Box::new(move || name_keys.names()),
+            env: Box::new(move || env_keys.env().unwrap()),
+        });
+        let mut rx = router.subscribe();
+        tokio::time::timeout(
+            Duration::from_secs(40),
+            rx.wait_for(|s| s.state == State::Healthy),
+        )
         .await
-        .unwrap()
-        .json()
-        .await
+        .expect("router did not become healthy")
         .unwrap();
-    assert_eq!(pf["ready"], true, "{pf}");
-    let job: Value = http
-        .post(format!("{base}/v1/jobs"))
-        .json(&body)
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
-    let id = job["id"]
-        .as_str()
-        .unwrap_or_else(|| panic!("no job id: {job}"));
+        let base = router.base_url().unwrap();
 
-    let mut done = Value::Null;
-    let mut fractions = Vec::new();
-    let progress = reg
-        .get("mock")
-        .unwrap()
-        .manifest
-        .as_ref()
-        .unwrap()
-        .progress
-        .clone();
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while Instant::now() < deadline {
-        done = http
-            .get(format!("{base}/v1/jobs/{id}?wait_secs=1&debug=true"))
+        let input: Value = serde_json::from_str(
+            &std::fs::read_to_string(repo_providers().join("mock/fixtures/raw/e2e-input.json"))
+                .unwrap(),
+        )
+        .unwrap();
+        // The request Ecru's job_submit sends: estimate and project travel along.
+        let req = crate::jobs::JobRequest {
+            provider: "mock".into(),
+            model: "mock/still-fast".into(),
+            input: input.as_object().unwrap().clone(),
+            estimated_cost_usd: Some(0.002),
+            project: Some("E2E Project".into()),
+            threads: vec![],
+            loras: vec![],
+        };
+        let body = crate::jobs::router_body(&req, false);
+        let pf: Value = http
+            .post(format!("{base}/v1/jobs/preflight"))
+            .json(&body)
             .send()
             .await
             .unwrap()
             .json()
             .await
             .unwrap();
-        fractions.push(
-            crate::jobs::trace_progress(&done, progress.as_ref().unwrap())["fraction"].clone(),
-        );
-        if !done["assets"].as_array().is_none_or(Vec::is_empty) || done["error"].is_string() {
-            break;
-        }
-    }
-    // The provider's own percentage, read from the router's poll trace (provider.yaml `progress`).
-    assert!(fractions.contains(&serde_json::json!(0.4)), "{fractions:?}");
-    let asset = done["assets"][0]["id"]
-        .as_str()
-        .unwrap_or_else(|| panic!("job did not finish with an asset: {done}"));
-    assert_eq!(done["cost"].as_f64(), Some(0.002), "{done}");
+        assert_eq!(pf["ready"], true, "{pf}");
+        let job: Value = http
+            .post(format!("{base}/v1/jobs"))
+            .json(&body)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let id = job["id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("no job id: {job}"));
 
-    let file = http
-        .get(format!("{base}/v1/assets/{asset}/file"))
-        .send()
-        .await
-        .unwrap()
-        .bytes()
-        .await
-        .unwrap();
-    assert!(file.starts_with(b"\x89PNG"), "asset is not the mock PNG");
-
-    // Library: the project's assets and jobs merge into one item with its job.
-    let q = format!(
-        "limit=100&collection={}",
-        crate::library::encode("E2E Project")
-    );
-    let get = |path: String| {
-        let http = http.clone();
-        async move {
-            http.get(path)
+        let mut done = Value::Null;
+        let mut fractions = Vec::new();
+        let progress = reg
+            .get("mock")
+            .unwrap()
+            .manifest
+            .as_ref()
+            .unwrap()
+            .progress
+            .clone();
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while Instant::now() < deadline {
+            done = http
+                .get(format!("{base}/v1/jobs/{id}?wait_secs=1&debug=true"))
                 .send()
                 .await
                 .unwrap()
-                .json::<Value>()
+                .json()
                 .await
-                .unwrap()
+                .unwrap();
+            fractions.push(
+                crate::jobs::trace_progress(&done, progress.as_ref().unwrap())["fraction"].clone(),
+            );
+            if !done["assets"].as_array().is_none_or(Vec::is_empty) || done["error"].is_string() {
+                break;
+            }
         }
-    };
-    let assets = get(format!("{base}/v1/assets?{q}")).await;
-    let jobs = get(format!("{base}/v1/jobs?{q}")).await;
-    let items = crate::library::merge(
-        assets["assets"].as_array().unwrap(),
-        jobs["jobs"].as_array().unwrap(),
-        Some("e2e project"),
-        &Default::default(),
-        &Default::default(),
-    );
-    assert_eq!(items.len(), 1, "{items:?}");
-    assert_eq!(items[0].id, asset);
-    assert_eq!(items[0].job.as_ref().unwrap()["id"], id);
-    let path = items[0].asset.as_ref().unwrap()["path"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+        // The provider's own percentage, read from the router's poll trace (provider.yaml `progress`).
+        assert!(fractions.contains(&serde_json::json!(0.4)), "{fractions:?}");
+        let asset = done["assets"][0]["id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("job did not finish with an asset: {done}"));
+        assert_eq!(done["cost"].as_f64(), Some(0.002), "{done}");
 
-    // media:// reads the file from disk in ranges.
-    let r =
-        crate::media::serve_file(std::path::Path::new(&path), "image/png", Some("bytes=0-3")).await;
-    assert_eq!(r.status(), tauri::http::StatusCode::PARTIAL_CONTENT);
-    assert_eq!(r.body().as_slice(), b"\x89PNG");
-    router.stop().await;
+        let file = http
+            .get(format!("{base}/v1/assets/{asset}/file"))
+            .send()
+            .await
+            .unwrap()
+            .bytes()
+            .await
+            .unwrap();
+        assert!(file.starts_with(b"\x89PNG"), "asset is not the mock PNG");
+
+        // Library: the project's assets and jobs merge into one item with its job.
+        let q = format!(
+            "limit=100&collection={}",
+            crate::library::encode("E2E Project")
+        );
+        let get = |path: String| {
+            let http = http.clone();
+            async move {
+                http.get(path)
+                    .send()
+                    .await
+                    .unwrap()
+                    .json::<Value>()
+                    .await
+                    .unwrap()
+            }
+        };
+        let assets = get(format!("{base}/v1/assets?{q}")).await;
+        let jobs = get(format!("{base}/v1/jobs?{q}")).await;
+        let items = crate::library::merge(
+            assets["assets"].as_array().unwrap(),
+            jobs["jobs"].as_array().unwrap(),
+            Some("e2e project"),
+            &Default::default(),
+            &Default::default(),
+        );
+        assert_eq!(items.len(), 1, "{items:?}");
+        assert_eq!(items[0].id, asset);
+        assert_eq!(items[0].job.as_ref().unwrap()["id"], id);
+        let path = items[0].asset.as_ref().unwrap()["path"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+
+        // media:// reads the file from disk in ranges.
+        let r =
+            crate::media::serve_file(std::path::Path::new(&path), "image/png", Some("bytes=0-3"))
+                .await;
+        assert_eq!(r.status(), tauri::http::StatusCode::PARTIAL_CONTENT);
+        assert_eq!(r.body().as_slice(), b"\x89PNG");
+        router.stop().await;
+    })
+    .await;
 }
 
 /// Paid, manual only: `OPENROUTER_API_KEY=… cargo test real_openrouter_image -- --ignored --nocapture`.
@@ -252,7 +280,7 @@ async fn real_openrouter_image() {
     use crate::jobs::{self, BudgetView, JobRequest, Phase};
     let tmp = tempfile::tempdir().unwrap();
     let (router, base) = real_router(tmp.path()).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let json = |r: reqwest::Response| async move { r.json::<Value>().await.unwrap() };
 
     let put = http
@@ -401,7 +429,7 @@ async fn real_openrouter_i2v_local_start_frame() {
     use base64::Engine;
     let tmp = tempfile::tempdir().unwrap();
     let (router, base) = real_router(tmp.path()).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let json = |r: reqwest::Response| async move { r.json::<Value>().await.unwrap() };
 
     let frame =
@@ -555,9 +583,10 @@ async fn import(http: &reqwest::Client, base: &str, file: &Path) -> String {
 /// (preflight shows it), references keep order and roles, characters land in app.db.
 #[tokio::test(flavor = "multi_thread")]
 async fn presets_and_references_through_the_real_router() {
+    within(async {
     let tmp = tempfile::tempdir().unwrap();
     let (router, base) = router_with(tmp.path(), &[("MOCK_API_KEY", "mock".into())]).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let send = |m: reqwest::Method, path: &str, body: Option<Value>| {
         let mut r = http.request(m, format!("{base}{path}"));
         if let Some(b) = body {
@@ -695,6 +724,8 @@ async fn presets_and_references_through_the_real_router() {
     // Deleting a reference keeps its images in the library.
     send(reqwest::Method::GET, &format!("/v1/assets/{a}"), None).await;
     router.stop().await;
+    })
+    .await;
 }
 
 fn env_key(name: &str) -> String {
@@ -825,7 +856,7 @@ async fn real_character_run_spicyapi() {
     let tmp = tempfile::tempdir().unwrap();
     let key = env_key("SPICYAPI_API_KEY");
     let (router, base) = router_with(tmp.path(), &[("SPICYAPI_API_KEY", key)]).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let inputs: Value = serde_json::from_str(
         &std::fs::read_to_string(
             repo_providers().join("spicyapi/fixtures/raw/character-run-inputs.json"),
@@ -1005,69 +1036,72 @@ async fn real_character_run_spicyapi() {
 /// URIs through the spec's `data_uri` upload, and `quote_input`'s router upload returns the same.
 #[tokio::test(flavor = "multi_thread")]
 async fn nanogpt_jobs_preflight_through_the_real_router() {
-    let tmp = tempfile::tempdir().unwrap();
-    // A placeholder key: preflight and uploads of type data_uri never reach NanoGPT.
-    let (router, base) =
-        router_with(tmp.path(), &[("NANOGPT_API_KEY", "nanogpt-test".into())]).await;
-    let http = reqwest::Client::new();
-    let sample = repo_providers().join("../public/sample/img");
-    let asset = import(&http, &base, &sample.join("abstract-amber-1x1.webp")).await;
-    let fixture = |name: &str| -> Value {
-        let text = std::fs::read_to_string(
-            repo_providers().join(format!("nanogpt/fixtures/raw/{name}.json")),
-        )
-        .unwrap()
-        .replace("START_ASSET", &asset);
-        serde_json::from_str(&text).unwrap()
-    };
-    for name in ["e2e-t2i-input", "e2e-edit-input", "e2e-i2v-input"] {
-        let f = fixture(name);
-        let req = crate::jobs::JobRequest {
-            provider: "nanogpt".into(),
-            model: f["model"].as_str().unwrap().into(),
-            input: f["input"].as_object().unwrap().clone(),
-            estimated_cost_usd: Some(0.02),
-            project: None,
-            threads: vec![],
-            loras: vec![],
+    within(async {
+        let tmp = tempfile::tempdir().unwrap();
+        // A placeholder key: preflight and uploads of type data_uri never reach NanoGPT.
+        let (router, base) =
+            router_with(tmp.path(), &[("NANOGPT_API_KEY", "nanogpt-test".into())]).await;
+        let http = http_client();
+        let sample = repo_providers().join("../public/sample/img");
+        let asset = import(&http, &base, &sample.join("abstract-amber-1x1.webp")).await;
+        let fixture = |name: &str| -> Value {
+            let text = std::fs::read_to_string(
+                repo_providers().join(format!("nanogpt/fixtures/raw/{name}.json")),
+            )
+            .unwrap()
+            .replace("START_ASSET", &asset);
+            serde_json::from_str(&text).unwrap()
         };
-        assert!(!crate::jobs::skip_preflight(&req.provider, &req.model));
-        let pf: Value = http
-            .post(format!("{base}/v1/jobs/preflight"))
-            .json(&crate::jobs::router_body(&req, false))
+        for name in ["e2e-t2i-input", "e2e-edit-input", "e2e-i2v-input"] {
+            let f = fixture(name);
+            let req = crate::jobs::JobRequest {
+                provider: "nanogpt".into(),
+                model: f["model"].as_str().unwrap().into(),
+                input: f["input"].as_object().unwrap().clone(),
+                estimated_cost_usd: Some(0.02),
+                project: None,
+                threads: vec![],
+                loras: vec![],
+            };
+            assert!(!crate::jobs::skip_preflight(&req.provider, &req.model));
+            let pf: Value = http
+                .post(format!("{base}/v1/jobs/preflight"))
+                .json(&crate::jobs::router_body(&req, false))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            assert_eq!(pf["ready"], true, "{name}: {pf}");
+            let text = pf.to_string();
+            assert!(!text.contains("nanogpt-test"), "{name}: key in preflight");
+            if name != "e2e-t2i-input" {
+                assert!(
+                    text.contains("1 file(s) to upload") || text.contains("upload"),
+                    "{name}: {pf}"
+                );
+            }
+        }
+        let up: Value = http
+            .post(format!("{base}/v1/assets/{asset}/upload"))
+            .json(&serde_json::json!({ "provider": "nanogpt" }))
             .send()
             .await
             .unwrap()
             .json()
             .await
             .unwrap();
-        assert_eq!(pf["ready"], true, "{name}: {pf}");
-        let text = pf.to_string();
-        assert!(!text.contains("nanogpt-test"), "{name}: key in preflight");
-        if name != "e2e-t2i-input" {
-            assert!(
-                text.contains("1 file(s) to upload") || text.contains("upload"),
-                "{name}: {pf}"
-            );
-        }
-    }
-    let up: Value = http
-        .post(format!("{base}/v1/assets/{asset}/upload"))
-        .json(&serde_json::json!({ "provider": "nanogpt" }))
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
-    assert_eq!(up["kind"], "data_uri", "{up}");
-    assert!(
-        up["reference"]
-            .as_str()
-            .unwrap()
-            .starts_with("data:image/webp;base64,")
-    );
-    router.stop().await;
+        assert_eq!(up["kind"], "data_uri", "{up}");
+        assert!(
+            up["reference"]
+                .as_str()
+                .unwrap()
+                .starts_with("data:image/webp;base64,")
+        );
+        router.stop().await;
+    })
+    .await;
 }
 
 /// POST /check-balance with the key (x-api-key), in USD.
@@ -1120,7 +1154,7 @@ async fn real_nanogpt_run() {
     let tmp = tempfile::tempdir().unwrap();
     let key = env_key("NANOGPT_API_KEY");
     let (router, base) = router_with(tmp.path(), &[("NANOGPT_API_KEY", key.clone())]).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let before = nanogpt_balance(&http, &key).await;
     println!("balance before: {before} USD");
     let out = |var: &str| std::env::var(var).ok().map(PathBuf::from);
@@ -1255,42 +1289,46 @@ fn novita_inputs(frame: &str) -> [(&'static str, Value, f64); 3] {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn novita_jobs_preflight_through_the_real_router() {
-    let tmp = tempfile::tempdir().unwrap();
-    // A placeholder key: preflight and data_uri uploads never reach Novita.
-    let (router, base) = router_with(tmp.path(), &[("NOVITA_API_KEY", "novita-test".into())]).await;
-    let http = reqwest::Client::new();
-    let sample = repo_providers().join("../public/sample/img");
-    let asset = import(&http, &base, &sample.join("abstract-amber-1x1.webp")).await;
-    for (model, input, usd) in novita_inputs(&format!("{{{{asset:{asset}}}}}")) {
-        let req = crate::jobs::JobRequest {
-            provider: "novita".into(),
-            model: model.into(),
-            input: input.as_object().unwrap().clone(),
-            estimated_cost_usd: Some(usd),
-            project: None,
-            threads: vec![],
-            loras: vec![],
-        };
-        let pf: Value = http
-            .post(format!("{base}/v1/jobs/preflight"))
-            .json(&crate::jobs::router_body(&req, false))
-            .send()
-            .await
-            .unwrap()
-            .json()
-            .await
-            .unwrap();
-        assert_eq!(pf["ready"], true, "{model}: {pf}");
-        let text = pf.to_string();
-        assert!(!text.contains("novita-test"), "{model}: key in preflight");
-        let want = if model.starts_with("MiniMax") {
-            "/v3/minimax-en/v2/video_generation"
-        } else {
-            "/openai/v1/images/generations"
-        };
-        assert!(text.contains(want), "{model}: {pf}");
-    }
-    router.stop().await;
+    within(async {
+        let tmp = tempfile::tempdir().unwrap();
+        // A placeholder key: preflight and data_uri uploads never reach Novita.
+        let (router, base) =
+            router_with(tmp.path(), &[("NOVITA_API_KEY", "novita-test".into())]).await;
+        let http = http_client();
+        let sample = repo_providers().join("../public/sample/img");
+        let asset = import(&http, &base, &sample.join("abstract-amber-1x1.webp")).await;
+        for (model, input, usd) in novita_inputs(&format!("{{{{asset:{asset}}}}}")) {
+            let req = crate::jobs::JobRequest {
+                provider: "novita".into(),
+                model: model.into(),
+                input: input.as_object().unwrap().clone(),
+                estimated_cost_usd: Some(usd),
+                project: None,
+                threads: vec![],
+                loras: vec![],
+            };
+            let pf: Value = http
+                .post(format!("{base}/v1/jobs/preflight"))
+                .json(&crate::jobs::router_body(&req, false))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            assert_eq!(pf["ready"], true, "{model}: {pf}");
+            let text = pf.to_string();
+            assert!(!text.contains("novita-test"), "{model}: key in preflight");
+            let want = if model.starts_with("MiniMax") {
+                "/v3/minimax-en/v2/video_generation"
+            } else {
+                "/openai/v1/images/generations"
+            };
+            assert!(text.contains(want), "{model}: {pf}");
+        }
+        router.stop().await;
+    })
+    .await;
 }
 
 /// The cheapest Novita image and video (about 0.28 USD: 0.033 + 0.25), run only with Fabian's OK.
@@ -1301,7 +1339,7 @@ async fn real_novita_run() {
     let tmp = tempfile::tempdir().unwrap();
     let key = env_key("NOVITA_API_KEY");
     let (router, base) = router_with(tmp.path(), &[("NOVITA_API_KEY", key)]).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     // The image-to-video case stays out: it would add 0.32 USD.
     for (model, input, usd) in novita_inputs("").into_iter().take(2) {
         let req = crate::jobs::JobRequest {
@@ -1372,10 +1410,11 @@ fn lora_entry(kind: &str) -> crate::db::Lora {
 /// and the router lost the file, and a link passes through; the job then runs with the resolved input.
 #[tokio::test(flavor = "multi_thread")]
 async fn loras_resolve_through_the_real_router() {
+    within(async {
     let _mock = start_mock().await;
     let tmp = tempfile::tempdir().unwrap();
     let (_router, base) = router_with(tmp.path(), &[("MOCK_API_KEY", "mock-key-e2e".into())]).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
     let file = tmp.path().join("film.safetensors");
     tiny_safetensors(&file);
@@ -1408,7 +1447,7 @@ async fn loras_resolve_through_the_real_router() {
         }),
     };
     let uploads = || async {
-        reqwest::get("http://127.0.0.1:8799/v1/uploads")
+        http_client().get("http://127.0.0.1:8799/v1/uploads").send()
             .await
             .unwrap()
             .json::<Value>()
@@ -1533,145 +1572,150 @@ async fn loras_resolve_through_the_real_router() {
         }
     }
     assert_eq!(done["status"], "done", "{done}");
+    })
+    .await;
 }
 
 /// Training without cost: the mock trainer gets the zip through a signed upload, runs, and the result
 /// lands in the LoRA library linked to the character; a failing run ends `failed` with the reason.
 #[tokio::test(flavor = "multi_thread")]
 async fn training_runs_against_the_mock_trainer() {
-    use crate::training::{self, DatasetItem, State};
-    let _mock = start_mock().await;
-    let tmp = tempfile::tempdir().unwrap();
-    let bin = router_binary();
-    let check = router_spec_check(&bin);
-    let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
-    let pkg = reg.get("mock").unwrap().clone();
-    assert!(pkg.is_valid(), "{:?}", pkg.errors);
-    let spec = pkg.training.as_ref().unwrap()["trainers"][0].clone();
-    assert_eq!(
-        training::estimate(&spec, training::steps_for(&spec, None)),
-        Some(0.5)
-    );
+    within(async {
+        use crate::training::{self, DatasetItem, State};
+        let _mock = start_mock().await;
+        let tmp = tempfile::tempdir().unwrap();
+        let bin = router_binary();
+        let check = router_spec_check(&bin);
+        let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
+        let pkg = reg.get("mock").unwrap().clone();
+        assert!(pkg.is_valid(), "{:?}", pkg.errors);
+        let spec = pkg.training.as_ref().unwrap()["trainers"][0].clone();
+        assert_eq!(
+            training::estimate(&spec, training::steps_for(&spec, None)),
+            Some(0.5)
+        );
 
-    let mut conn = crate::db::open(&tmp.path().join("app.db")).unwrap();
-    let character =
-        crate::db::save_character(&mut conn, None, "Mara", "Mara", "adult woman", &[]).unwrap();
-    let db = std::sync::Mutex::new(conn);
-    let http = reqwest::Client::new();
-    let no_redirect = reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .unwrap();
-    let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
-    let seen = events.clone();
-    let cx = training::Ctx {
-        provider_http: &no_redirect,
-        http: &http,
-        db: &db,
-        loras_dir: tmp.path().join("loras"),
-        emit: Box::new(move |t| {
-            let q = &t.request["progress"]["queue"];
-            let tag = if q.is_null() {
-                t.state.clone()
-            } else {
-                format!("{}@{q}", t.state)
-            };
-            seen.lock().unwrap().push(tag)
-        }),
-    };
-    let items = vec![
-        DatasetItem {
-            ext: "png".into(),
-            bytes: b"\x89PNG a".to_vec(),
-            caption: "standing".into(),
-        },
-        DatasetItem {
-            ext: "png".into(),
-            bytes: b"\x89PNG b".to_vec(),
-            caption: "smiling".into(),
-        },
-    ];
-    let start = |trigger: &str| crate::db::Training {
-        id: uuid::Uuid::new_v4().to_string(),
-        character_id: Some(character.clone()),
-        provider: "mock".into(),
-        trainer: "mock/trainer".into(),
-        name: "Mara LoRA".into(),
-        trigger_word: trigger.into(),
-        base_family: "mock-still".into(),
-        state: State::Uploading.as_str().into(),
-        request: serde_json::json!({ "steps": 500 }),
-        estimate_usd: Some(0.5),
-        error: None,
-        lora_id: None,
-        created_at: String::new(),
-        updated_at: String::new(),
-    };
+        let mut conn = crate::db::open(&tmp.path().join("app.db")).unwrap();
+        let character =
+            crate::db::save_character(&mut conn, None, "Mara", "Mara", "adult woman", &[]).unwrap();
+        let db = std::sync::Mutex::new(conn);
+        let http = http_client();
+        let no_redirect = client_builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+        let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let seen = events.clone();
+        let cx = training::Ctx {
+            provider_http: &no_redirect,
+            http: &http,
+            db: &db,
+            loras_dir: tmp.path().join("loras"),
+            emit: Box::new(move |t| {
+                let q = &t.request["progress"]["queue"];
+                let tag = if q.is_null() {
+                    t.state.clone()
+                } else {
+                    format!("{}@{q}", t.state)
+                };
+                seen.lock().unwrap().push(tag)
+            }),
+        };
+        let items = vec![
+            DatasetItem {
+                ext: "png".into(),
+                bytes: b"\x89PNG a".to_vec(),
+                caption: "standing".into(),
+            },
+            DatasetItem {
+                ext: "png".into(),
+                bytes: b"\x89PNG b".to_vec(),
+                caption: "smiling".into(),
+            },
+        ];
+        let start = |trigger: &str| crate::db::Training {
+            id: uuid::Uuid::new_v4().to_string(),
+            character_id: Some(character.clone()),
+            provider: "mock".into(),
+            trainer: "mock/trainer".into(),
+            name: "Mara LoRA".into(),
+            trigger_word: trigger.into(),
+            base_family: "mock-still".into(),
+            state: State::Uploading.as_str().into(),
+            request: serde_json::json!({ "steps": 500 }),
+            estimate_usd: Some(0.5),
+            error: None,
+            lora_id: None,
+            created_at: String::new(),
+            updated_at: String::new(),
+        };
 
-    let ok = start("mara_tw");
-    crate::db::save_training(&db.lock().unwrap(), &ok).unwrap();
-    let zip = training::dataset_zip(&items, "mara_tw").unwrap();
-    training::run(&cx, &pkg, &spec, "mock-key", ok.id.clone(), Some(zip))
-        .await
-        .unwrap();
-    let done = crate::db::training(&db.lock().unwrap(), &ok.id)
-        .unwrap()
-        .unwrap();
-    assert_eq!(done.state, "succeeded", "{done:?}");
-    assert!(
-        done.request["request_id"]
-            .as_str()
+        let ok = start("mara_tw");
+        crate::db::save_training(&db.lock().unwrap(), &ok).unwrap();
+        let zip = training::dataset_zip(&items, "mara_tw").unwrap();
+        training::run(&cx, &pkg, &spec, "mock-key", ok.id.clone(), Some(zip))
+            .await
+            .unwrap();
+        let done = crate::db::training(&db.lock().unwrap(), &ok.id)
             .unwrap()
-            .starts_with("tr")
-    );
-    assert_eq!(
-        *events.lock().unwrap(),
-        ["queued", "queued@2", "running", "downloading", "succeeded"],
-        "the queue position is progress while the run waits"
-    );
-    let lora = crate::db::lora(&db.lock().unwrap(), done.lora_id.as_deref().unwrap())
-        .unwrap()
-        .unwrap();
-    assert_eq!(lora.character_id.as_deref(), Some(character.as_str()));
-    assert_eq!(
-        (lora.source_kind.as_str(), lora.base_family.as_str()),
-        ("localFile", "mock-still")
-    );
-    assert_eq!(lora.trigger_words, ["mara_tw"]);
-    assert!(
-        lora.url
-            .as_deref()
+            .unwrap();
+        assert_eq!(done.state, "succeeded", "{done:?}");
+        assert!(
+            done.request["request_id"]
+                .as_str()
+                .unwrap()
+                .starts_with("tr")
+        );
+        assert_eq!(
+            *events.lock().unwrap(),
+            ["queued", "queued@2", "running", "downloading", "succeeded"],
+            "the queue position is progress while the run waits"
+        );
+        let lora = crate::db::lora(&db.lock().unwrap(), done.lora_id.as_deref().unwrap())
             .unwrap()
-            .ends_with("/files/trained.safetensors")
-    );
-    assert!(std::path::Path::new(lora.file_path.as_deref().unwrap()).is_file());
+            .unwrap();
+        assert_eq!(lora.character_id.as_deref(), Some(character.as_str()));
+        assert_eq!(
+            (lora.source_kind.as_str(), lora.base_family.as_str()),
+            ("localFile", "mock-still")
+        );
+        assert_eq!(lora.trigger_words, ["mara_tw"]);
+        assert!(
+            lora.url
+                .as_deref()
+                .unwrap()
+                .ends_with("/files/trained.safetensors")
+        );
+        assert!(std::path::Path::new(lora.file_path.as_deref().unwrap()).is_file());
 
-    // The key store registers the key for redaction, as in the app.
-    let keys = KeyStore::file(tmp.path().join("keys.json"));
-    keys.set_names(vec!["MOCK_API_KEY".into()]);
-    keys.set("MOCK_API_KEY", "mock-key-train-secret").unwrap();
-    let key = keys.get("MOCK_API_KEY").unwrap().unwrap();
-    let bad = start("fail");
-    crate::db::save_training(&db.lock().unwrap(), &bad).unwrap();
-    let zip = training::dataset_zip(&items, "fail").unwrap();
-    let e = training::run(&cx, &pkg, &spec, &key, bad.id.clone(), Some(zip))
-        .await
-        .unwrap_err();
-    assert!(e.contains("too few images"), "{e}");
-    training::finish_failed(&cx, &bad.id, &e);
-    let failed = crate::db::training(&db.lock().unwrap(), &bad.id)
-        .unwrap()
-        .unwrap();
-    assert_eq!(failed.state, "failed");
-    let msg = failed.error.unwrap();
-    assert!(
-        msg.contains("too few images") && !msg.contains("mock-key-train-secret"),
-        "{msg}"
-    );
-    assert!(
-        training::transition(&cx, &bad.id, State::Running, |_| {}).is_err(),
-        "stays failed"
-    );
+        // The key store registers the key for redaction, as in the app.
+        let keys = KeyStore::file(tmp.path().join("keys.json"));
+        keys.set_names(vec!["MOCK_API_KEY".into()]);
+        keys.set("MOCK_API_KEY", "mock-key-train-secret").unwrap();
+        let key = keys.get("MOCK_API_KEY").unwrap().unwrap();
+        let bad = start("fail");
+        crate::db::save_training(&db.lock().unwrap(), &bad).unwrap();
+        let zip = training::dataset_zip(&items, "fail").unwrap();
+        let e = training::run(&cx, &pkg, &spec, &key, bad.id.clone(), Some(zip))
+            .await
+            .unwrap_err();
+        assert!(e.contains("too few images"), "{e}");
+        training::finish_failed(&cx, &bad.id, &e);
+        let failed = crate::db::training(&db.lock().unwrap(), &bad.id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(failed.state, "failed");
+        let msg = failed.error.unwrap();
+        assert!(
+            msg.contains("too few images") && !msg.contains("mock-key-train-secret"),
+            "{msg}"
+        );
+        assert!(
+            training::transition(&cx, &bad.id, State::Running, |_| {}).is_err(),
+            "stays failed"
+        );
+    })
+    .await;
 }
 
 /// SpicyAPI balance in USD (free), for the spend check of the paid runs.
@@ -1741,7 +1785,7 @@ async fn real_spicyapi_lora_runs() {
     const MODEL: &str = "black-forest-labs/flux-1-schnell-lora/text-to-image";
     let tmp = tempfile::tempdir().unwrap();
     let key = env_key("SPICYAPI_API_KEY");
-    let http = reqwest::Client::new();
+    let http = http_client();
     let before = spicy_balance(&http, &key).await;
     let (_router, base) = router_with(tmp.path(), &[("SPICYAPI_API_KEY", key.clone())]).await;
     let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
@@ -1854,7 +1898,7 @@ async fn real_dataset_run_spicyapi() {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(0.0);
-    let http = reqwest::Client::new();
+    let http = http_client();
     let before = spicy_balance(&http, &key).await;
     let (_router, base) = router_with(tmp.path(), &[("SPICYAPI_API_KEY", key.clone())]).await;
     let read = |name: &str| -> Value {
@@ -1945,7 +1989,7 @@ async fn real_dataset_run_spicyapi() {
 async fn real_fal_lora_image() {
     let tmp = tempfile::tempdir().unwrap();
     let (_router, base) = router_with(tmp.path(), &[("FAL_KEY", env_key("FAL_KEY"))]).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let req = crate::jobs::JobRequest {
         provider: "fal".into(),
         model: "fal-ai/flux-lora".into(),
@@ -1987,8 +2031,8 @@ async fn real_fal_training() {
     keys.set_names(vec!["FAL_KEY".into()]);
     keys.set("FAL_KEY", &env_key("FAL_KEY")).unwrap();
     let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
-    let http = reqwest::Client::new();
-    let no_redirect = reqwest::Client::builder()
+    let http = http_client();
+    let no_redirect = client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .unwrap();
@@ -2047,7 +2091,9 @@ async fn start_mock_comfyui(port: u16, token: &str, loras: &Path) -> MockServer 
     let server = MockServer(child, guard);
     let deadline = Instant::now() + Duration::from_secs(10);
     while Instant::now() < deadline {
-        if reqwest::get(format!("http://127.0.0.1:{port}/system_stats"))
+        if http_client()
+            .get(format!("http://127.0.0.1:{port}/system_stats"))
+            .send()
             .await
             .is_ok()
         {
@@ -2084,301 +2130,305 @@ async fn finished(http: &reqwest::Client, base: &str, id: &str) -> Value {
 /// and the token never shows up in an error.
 #[tokio::test(flavor = "multi_thread")]
 async fn comfyui_templates_run_through_the_real_router() {
-    const PORT: u16 = 8794;
-    const TOKEN: &str = "comfy-secret-e2e-7f3a";
-    let tmp = tempfile::tempdir().unwrap();
-    let lora_dir = tmp.path().join("models-loras");
-    std::fs::create_dir(&lora_dir).unwrap();
-    let _mock = start_mock_comfyui(PORT, TOKEN, &lora_dir).await;
-    let url = format!("http://127.0.0.1:{PORT}");
-    let http = reqwest::Client::new();
+    within(async {
+        const PORT: u16 = 8794;
+        const TOKEN: &str = "comfy-secret-e2e-7f3a";
+        let tmp = tempfile::tempdir().unwrap();
+        let lora_dir = tmp.path().join("models-loras");
+        std::fs::create_dir(&lora_dir).unwrap();
+        let _mock = start_mock_comfyui(PORT, TOKEN, &lora_dir).await;
+        let url = format!("http://127.0.0.1:{PORT}");
+        let http = http_client();
 
-    let bin = router_binary();
-    let check = router_spec_check(&bin);
-    let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
-    let pkg = reg.get("comfyui-local").unwrap();
-    assert!(pkg.is_valid(), "{:?}", pkg.errors);
-    reg.sync_router_specs(&tmp.path().join("router")).unwrap();
+        let bin = router_binary();
+        let check = router_spec_check(&bin);
+        let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &check);
+        let pkg = reg.get("comfyui-local").unwrap();
+        assert!(pkg.is_valid(), "{:?}", pkg.errors);
+        reg.sync_router_specs(&tmp.path().join("router")).unwrap();
 
-    // Templates typed by the live /object_info; the token is required by the mock.
-    let conn = crate::comfyui::Conn {
-        url: url.clone(),
-        token: Some(TOKEN.into()),
-    };
-    let cache = crate::comfyui::InfoCache::default();
-    let client = crate::comfyui::client();
-    let info = crate::comfyui::object_info(&client, &cache, "comfyui-local", &conn, true)
-        .await
-        .unwrap();
-    let entries: Vec<_> = pkg
-        .workflows
-        .iter()
-        .map(|t| crate::comfyui::entry(t, &info))
-        .collect();
-    assert_eq!(entries.len(), 13);
-    assert!(
-        entries
-            .iter()
-            .all(|e| e.workflow.as_ref().unwrap()["missingNodes"] == serde_json::json!([]))
-    );
-    let wrong = crate::comfyui::Conn {
-        url: url.clone(),
-        token: Some("wrong".into()),
-    };
-    let e = wrong.get(&client, "/object_info").await.unwrap_err();
-    assert!(e.contains("check the token") && !e.contains("wrong"), "{e}");
-    let off = crate::comfyui::Conn {
-        url: "http://127.0.0.1:9".into(),
-        token: Some(TOKEN.into()),
-    };
-    let e = off.get(&client, "/object_info").await.unwrap_err();
-    assert!(e.contains("not reachable") && !e.contains(TOKEN), "{e}");
-
-    // Router: first with a URL where nothing runs, then the real one: the env closure reads the
-    // current URL, so a restart is all a change needs.
-    let store = std::sync::Arc::new(KeyStore::file(tmp.path().join("keys.json")));
-    store.set_names(reg.key_names());
-    store.set("COMFYUI_TOKEN", TOKEN).unwrap();
-    let client_id = ("COMFYUI_CLIENT_ID".to_owned(), "ecru-e2e".to_owned());
-    let local = std::sync::Arc::new(std::sync::Mutex::new(crate::comfyui::LocalEnv {
-        names: vec!["COMFYUI_URL".into(), "COMFYUI_CLIENT_ID".into()],
-        vars: vec![
-            ("COMFYUI_URL".into(), "http://127.0.0.1:9".into()),
-            client_id.clone(),
-        ],
-    }));
-    let (env_keys, name_keys, env_local) = (store.clone(), store.clone(), local.clone());
-    let router = Sidecar::start(sidecar::Config {
-        binary: bin.clone(),
-        home: tmp.path().join("router"),
-        log_file: tmp.path().join("router.log"),
-        clear_env: Box::new(move || {
-            let mut n = name_keys.names();
-            n.push("COMFYUI_URL".into());
-            n
-        }),
-        env: Box::new(move || {
-            let mut env = env_keys.env().unwrap();
-            env.extend(env_local.lock().unwrap().vars.clone());
-            env
-        }),
-    });
-    let mut rx = router.subscribe();
-    let healthy = |rx: &mut tokio::sync::watch::Receiver<sidecar::RouterStatus>| {
-        let mut rx = rx.clone();
-        async move {
-            tokio::time::timeout(
-                Duration::from_secs(40),
-                rx.wait_for(|s| s.state == State::Healthy),
-            )
+        // Templates typed by the live /object_info; the token is required by the mock.
+        let conn = crate::comfyui::Conn {
+            url: url.clone(),
+            token: Some(TOKEN.into()),
+        };
+        let cache = crate::comfyui::InfoCache::default();
+        let client = crate::comfyui::client();
+        let info = crate::comfyui::object_info(&client, &cache, "comfyui-local", &conn, true)
             .await
-            .expect("router did not become healthy")
             .unwrap();
-        }
-    };
-    healthy(&mut rx).await;
-    let inputs: Value = serde_json::from_str(
-        &std::fs::read_to_string(
-            repo_providers().join("comfyui-local/fixtures/raw/e2e-inputs.json"),
-        )
-        .unwrap(),
-    )
-    .unwrap();
-    let submit = |model: &str, input: &Value| {
-        let (http, base) = (http.clone(), router.base_url().unwrap());
-        let body =
-            serde_json::json!({ "provider": "comfyui-local", "model": model, "input": input });
-        async move {
-            http.post(format!("{base}/v1/jobs"))
-                .json(&body)
-                .send()
-                .await
-                .unwrap()
-                .json::<Value>()
-                .await
-                .unwrap()
-        }
-    };
-    let refused = submit(
-        "sd15-t2i",
-        &serde_json::json!({ "9": { "class_type": "SaveImage", "inputs": {} } }),
-    )
-    .await;
-    let msg = refused.to_string();
-    assert!(
-        msg.contains("not reachable") || msg.contains("Connection refused"),
-        "{msg}"
-    );
-    assert!(!msg.contains(TOKEN));
+        let entries: Vec<_> = pkg
+            .workflows
+            .iter()
+            .map(|t| crate::comfyui::entry(t, &info))
+            .collect();
+        assert_eq!(entries.len(), 13);
+        assert!(
+            entries
+                .iter()
+                .all(|e| e.workflow.as_ref().unwrap()["missingNodes"] == serde_json::json!([]))
+        );
+        let wrong = crate::comfyui::Conn {
+            url: url.clone(),
+            token: Some("wrong".into()),
+        };
+        let e = wrong.get(&client, "/object_info").await.unwrap_err();
+        assert!(e.contains("check the token") && !e.contains("wrong"), "{e}");
+        let off = crate::comfyui::Conn {
+            url: "http://127.0.0.1:9".into(),
+            token: Some(TOKEN.into()),
+        };
+        let e = off.get(&client, "/object_info").await.unwrap_err();
+        assert!(e.contains("not reachable") && !e.contains(TOKEN), "{e}");
 
-    *local.lock().unwrap() = crate::comfyui::LocalEnv {
-        names: vec!["COMFYUI_URL".into(), "COMFYUI_CLIENT_ID".into()],
-        vars: vec![("COMFYUI_URL".into(), url.clone()), client_id.clone()],
-    };
-    router.restart();
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    healthy(&mut rx).await;
-    let base = router.base_url().unwrap();
-
-    // LoRAs: A is listed by the server under its file name, B is copied into the LoRA folder.
-    let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
-    let src = tmp.path().join("b.safetensors");
-    std::fs::write(&src, b"\x08\0\0\0\0\0\0\0{\"a\":1}  ").unwrap();
-    let mut a = lora_entry("localFile");
-    a.file_name = Some("MOCK-STYLE.safetensors".into());
-    a.file_path = Some("/nonexistent/a.safetensors".into());
-    let mut b = lora_entry("localFile");
-    b.name = "Boat".into();
-    b.file_name = Some("boat.safetensors".into());
-    b.file_path = Some(src.to_string_lossy().into_owned());
-    let (aid, bid) = {
-        let c = db.lock().unwrap();
-        (
-            crate::db::insert_lora(&c, &a).unwrap(),
-            crate::db::insert_lora(&c, &b).unwrap(),
-        )
-    };
-    let files = crate::comfyui::lora_files(&info);
-    let dir = lora_dir.clone();
-    let cx = crate::loras::Ctx {
-        http: &http,
-        base: base.clone(),
-        db: &db,
-        policy: Box::new(move |_| {
-            Ok(crate::loras::Mode::ServerFiles {
-                dir: Some(dir.clone()),
-                files: files.clone(),
-            })
-        }),
-    };
-    let mut t2i = inputs["t2i"].clone();
-    let text = t2i
-        .to_string()
-        .replace("E2E_LORA_A", &aid)
-        .replace("E2E_LORA_B", &bid);
-    t2i = serde_json::from_str(&text).unwrap();
-    crate::loras::resolve_with(&cx, "comfyui-local", &mut t2i)
-        .await
-        .unwrap();
-    assert_eq!(t2i["10"]["inputs"]["lora_name"], "mock-style.safetensors");
-    let copied = t2i["11"]["inputs"]["lora_name"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    assert!(
-        copied.starts_with("ecru-boat-") && lora_dir.join(&copied).is_file(),
-        "{copied}"
-    );
-
-    // Step progress: the router sends our client id, the mock streams the sampler's steps to it.
-    let hub = crate::comfy_ws::Hub::default();
-    let live = hub.watch(&conn, "ecru-e2e");
-    let job = submit("sd15-t2i", &t2i).await;
-    let jid = job["id"].as_str().unwrap().to_owned();
-    let mut pid = None;
-    let mut seen: Vec<f64> = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while Instant::now() < deadline {
-        if pid.is_none() {
-            let j: Value = http
-                .get(format!("{base}/v1/jobs/{jid}?debug=true"))
-                .send()
+        // Router: first with a URL where nothing runs, then the real one: the env closure reads the
+        // current URL, so a restart is all a change needs.
+        let store = std::sync::Arc::new(KeyStore::file(tmp.path().join("keys.json")));
+        store.set_names(reg.key_names());
+        store.set("COMFYUI_TOKEN", TOKEN).unwrap();
+        let client_id = ("COMFYUI_CLIENT_ID".to_owned(), "ecru-e2e".to_owned());
+        let local = std::sync::Arc::new(std::sync::Mutex::new(crate::comfyui::LocalEnv {
+            names: vec!["COMFYUI_URL".into(), "COMFYUI_CLIENT_ID".into()],
+            vars: vec![
+                ("COMFYUI_URL".into(), "http://127.0.0.1:9".into()),
+                client_id.clone(),
+            ],
+        }));
+        let (env_keys, name_keys, env_local) = (store.clone(), store.clone(), local.clone());
+        let router = Sidecar::start(sidecar::Config {
+            binary: bin.clone(),
+            home: tmp.path().join("router"),
+            log_file: tmp.path().join("router.log"),
+            clear_env: Box::new(move || {
+                let mut n = name_keys.names();
+                n.push("COMFYUI_URL".into());
+                n
+            }),
+            env: Box::new(move || {
+                let mut env = env_keys.env().unwrap();
+                env.extend(env_local.lock().unwrap().vars.clone());
+                env
+            }),
+        });
+        let mut rx = router.subscribe();
+        let healthy = |rx: &mut tokio::sync::watch::Receiver<sidecar::RouterStatus>| {
+            let mut rx = rx.clone();
+            async move {
+                tokio::time::timeout(
+                    Duration::from_secs(40),
+                    rx.wait_for(|s| s.state == State::Healthy),
+                )
                 .await
-                .unwrap()
-                .json()
-                .await
+                .expect("router did not become healthy")
                 .unwrap();
-            pid = crate::comfyui::prompt_id(&j);
-        }
-        if let Some(p) = pid.as_deref().and_then(|p| live.progress(p)) {
-            if let Some(i) = crate::comfy_ws::info(&p, &t2i) {
-                assert_eq!(i["total"], t2i["3"]["inputs"]["steps"]);
-                seen.push(i["fraction"].as_f64().unwrap());
             }
-            if p.finished {
-                break;
+        };
+        healthy(&mut rx).await;
+        let inputs: Value = serde_json::from_str(
+            &std::fs::read_to_string(
+                repo_providers().join("comfyui-local/fixtures/raw/e2e-inputs.json"),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        let submit = |model: &str, input: &Value| {
+            let (http, base) = (http.clone(), router.base_url().unwrap());
+            let body =
+                serde_json::json!({ "provider": "comfyui-local", "model": model, "input": input });
+            async move {
+                http.post(format!("{base}/v1/jobs"))
+                    .json(&body)
+                    .send()
+                    .await
+                    .unwrap()
+                    .json::<Value>()
+                    .await
+                    .unwrap()
             }
-        }
-        tokio::time::sleep(Duration::from_millis(40)).await;
-    }
-    assert!(
-        seen.iter().any(|f| *f > 0.0 && *f < 1.0) && seen.last() == Some(&1.0),
-        "websocket progress: {seen:?}"
-    );
-    assert!(seen.windows(2).all(|w| w[0] <= w[1]), "{seen:?}");
-    let done = finished(&http, &base, &jid).await;
-    assert_eq!(done["status"], "done", "{done}");
-    assert_eq!(done["cost"].as_f64(), Some(0.0));
-    assert_eq!(done["assets"][0]["mime"], "image/png");
+        };
+        let refused = submit(
+            "sd15-t2i",
+            &serde_json::json!({ "9": { "class_type": "SaveImage", "inputs": {} } }),
+        )
+        .await;
+        let msg = refused.to_string();
+        assert!(
+            msg.contains("not reachable") || msg.contains("Connection refused"),
+            "{msg}"
+        );
+        assert!(!msg.contains(TOKEN));
 
-    // A reference image through /upload/image into LoadImage.
-    let ref_asset = import(
-        &http,
-        &base,
-        &repo_providers().join("../public/sample/img/abstract-amber-1x1.webp"),
-    )
+        *local.lock().unwrap() = crate::comfyui::LocalEnv {
+            names: vec!["COMFYUI_URL".into(), "COMFYUI_CLIENT_ID".into()],
+            vars: vec![("COMFYUI_URL".into(), url.clone()), client_id.clone()],
+        };
+        router.restart();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        healthy(&mut rx).await;
+        let base = router.base_url().unwrap();
+
+        // LoRAs: A is listed by the server under its file name, B is copied into the LoRA folder.
+        let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
+        let src = tmp.path().join("b.safetensors");
+        std::fs::write(&src, b"\x08\0\0\0\0\0\0\0{\"a\":1}  ").unwrap();
+        let mut a = lora_entry("localFile");
+        a.file_name = Some("MOCK-STYLE.safetensors".into());
+        a.file_path = Some("/nonexistent/a.safetensors".into());
+        let mut b = lora_entry("localFile");
+        b.name = "Boat".into();
+        b.file_name = Some("boat.safetensors".into());
+        b.file_path = Some(src.to_string_lossy().into_owned());
+        let (aid, bid) = {
+            let c = db.lock().unwrap();
+            (
+                crate::db::insert_lora(&c, &a).unwrap(),
+                crate::db::insert_lora(&c, &b).unwrap(),
+            )
+        };
+        let files = crate::comfyui::lora_files(&info);
+        let dir = lora_dir.clone();
+        let cx = crate::loras::Ctx {
+            http: &http,
+            base: base.clone(),
+            db: &db,
+            policy: Box::new(move |_| {
+                Ok(crate::loras::Mode::ServerFiles {
+                    dir: Some(dir.clone()),
+                    files: files.clone(),
+                })
+            }),
+        };
+        let mut t2i = inputs["t2i"].clone();
+        let text = t2i
+            .to_string()
+            .replace("E2E_LORA_A", &aid)
+            .replace("E2E_LORA_B", &bid);
+        t2i = serde_json::from_str(&text).unwrap();
+        crate::loras::resolve_with(&cx, "comfyui-local", &mut t2i)
+            .await
+            .unwrap();
+        assert_eq!(t2i["10"]["inputs"]["lora_name"], "mock-style.safetensors");
+        let copied = t2i["11"]["inputs"]["lora_name"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(
+            copied.starts_with("ecru-boat-") && lora_dir.join(&copied).is_file(),
+            "{copied}"
+        );
+
+        // Step progress: the router sends our client id, the mock streams the sampler's steps to it.
+        let hub = crate::comfy_ws::Hub::default();
+        let live = hub.watch(&conn, "ecru-e2e");
+        let job = submit("sd15-t2i", &t2i).await;
+        let jid = job["id"].as_str().unwrap().to_owned();
+        let mut pid = None;
+        let mut seen: Vec<f64> = Vec::new();
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while Instant::now() < deadline {
+            if pid.is_none() {
+                let j: Value = http
+                    .get(format!("{base}/v1/jobs/{jid}?debug=true"))
+                    .send()
+                    .await
+                    .unwrap()
+                    .json()
+                    .await
+                    .unwrap();
+                pid = crate::comfyui::prompt_id(&j);
+            }
+            if let Some(p) = pid.as_deref().and_then(|p| live.progress(p)) {
+                if let Some(i) = crate::comfy_ws::info(&p, &t2i) {
+                    assert_eq!(i["total"], t2i["3"]["inputs"]["steps"]);
+                    seen.push(i["fraction"].as_f64().unwrap());
+                }
+                if p.finished {
+                    break;
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(40)).await;
+        }
+        assert!(
+            seen.iter().any(|f| *f > 0.0 && *f < 1.0) && seen.last() == Some(&1.0),
+            "websocket progress: {seen:?}"
+        );
+        assert!(seen.windows(2).all(|w| w[0] <= w[1]), "{seen:?}");
+        let done = finished(&http, &base, &jid).await;
+        assert_eq!(done["status"], "done", "{done}");
+        assert_eq!(done["cost"].as_f64(), Some(0.0));
+        assert_eq!(done["assets"][0]["mime"], "image/png");
+
+        // A reference image through /upload/image into LoadImage.
+        let ref_asset = import(
+            &http,
+            &base,
+            &repo_providers().join("../public/sample/img/abstract-amber-1x1.webp"),
+        )
+        .await;
+        let i2i: Value =
+            serde_json::from_str(&inputs["i2i"].to_string().replace("E2E_ASSET", &ref_asset))
+                .unwrap();
+        let job = submit("checkpoint-i2i", &i2i).await;
+        let done = finished(&http, &base, job["id"].as_str().unwrap()).await;
+        assert_eq!(done["status"], "done", "{done}");
+
+        // Video: core SaveVideo output (`images` + `animated`) arrives as an MP4.
+        let job = submit("wan22-5b-t2v", &inputs["t2v"]).await;
+        let done = finished(&http, &base, job["id"].as_str().unwrap()).await;
+        assert_eq!(done["status"], "done", "{done}");
+        assert_eq!(done["assets"][0]["mime"], "video/mp4", "{done}");
+
+        // Cancel: the router stops watching, the core removes the prompt from the server's queue.
+        let job = submit("sd15-t2i", &inputs["t2v"].clone()).await;
+        let id = job["id"].as_str().unwrap().to_owned();
+        let traced: Value = http
+            .get(format!("{base}/v1/jobs/{id}?debug=true"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let pid = crate::comfyui::prompt_id(&traced).expect("prompt id in the trace");
+        let queue = conn.get(&client, "/queue").await.unwrap();
+        assert!(
+            crate::comfyui::queue_position(&queue, &pid).is_some(),
+            "{queue}"
+        );
+        http.post(format!("{base}/v1/jobs/{id}/cancel"))
+            .send()
+            .await
+            .unwrap();
+        crate::comfyui::cancel(&client, &conn, &pid).await.unwrap();
+        let queue = conn.get(&client, "/queue").await.unwrap();
+        assert_eq!(
+            crate::comfyui::queue_position(&queue, &pid),
+            None,
+            "{queue}"
+        );
+
+        // An execution error names the node and the fix, never the token.
+        let mut failing = inputs["t2i"].clone();
+        failing["6"]["inputs"]["text"] = serde_json::json!("please fail");
+        for n in ["10", "11"] {
+            failing.as_object_mut().unwrap().remove(n);
+        }
+        failing["3"]["inputs"]["model"] = serde_json::json!(["4", 0]);
+        failing["6"]["inputs"]["clip"] = serde_json::json!(["4", 1]);
+        failing["7"]["inputs"]["clip"] = serde_json::json!(["4", 1]);
+        let job = submit("sd15-t2i", &failing).await;
+        let done = finished(&http, &base, job["id"].as_str().unwrap()).await;
+        let err = done["error"].as_str().unwrap_or_default();
+        assert!(
+            err.contains("KSampler") && err.contains("GPU ran out of memory"),
+            "{done}"
+        );
+        assert!(!done.to_string().contains(TOKEN));
+        let log = std::fs::read_to_string(tmp.path().join("router.log")).unwrap_or_default();
+        assert!(!log.contains(TOKEN), "token in the router log");
+        router.stop().await;
+    })
     .await;
-    let i2i: Value =
-        serde_json::from_str(&inputs["i2i"].to_string().replace("E2E_ASSET", &ref_asset)).unwrap();
-    let job = submit("checkpoint-i2i", &i2i).await;
-    let done = finished(&http, &base, job["id"].as_str().unwrap()).await;
-    assert_eq!(done["status"], "done", "{done}");
-
-    // Video: core SaveVideo output (`images` + `animated`) arrives as an MP4.
-    let job = submit("wan22-5b-t2v", &inputs["t2v"]).await;
-    let done = finished(&http, &base, job["id"].as_str().unwrap()).await;
-    assert_eq!(done["status"], "done", "{done}");
-    assert_eq!(done["assets"][0]["mime"], "video/mp4", "{done}");
-
-    // Cancel: the router stops watching, the core removes the prompt from the server's queue.
-    let job = submit("sd15-t2i", &inputs["t2v"].clone()).await;
-    let id = job["id"].as_str().unwrap().to_owned();
-    let traced: Value = http
-        .get(format!("{base}/v1/jobs/{id}?debug=true"))
-        .send()
-        .await
-        .unwrap()
-        .json()
-        .await
-        .unwrap();
-    let pid = crate::comfyui::prompt_id(&traced).expect("prompt id in the trace");
-    let queue = conn.get(&client, "/queue").await.unwrap();
-    assert!(
-        crate::comfyui::queue_position(&queue, &pid).is_some(),
-        "{queue}"
-    );
-    http.post(format!("{base}/v1/jobs/{id}/cancel"))
-        .send()
-        .await
-        .unwrap();
-    crate::comfyui::cancel(&client, &conn, &pid).await.unwrap();
-    let queue = conn.get(&client, "/queue").await.unwrap();
-    assert_eq!(
-        crate::comfyui::queue_position(&queue, &pid),
-        None,
-        "{queue}"
-    );
-
-    // An execution error names the node and the fix, never the token.
-    let mut failing = inputs["t2i"].clone();
-    failing["6"]["inputs"]["text"] = serde_json::json!("please fail");
-    for n in ["10", "11"] {
-        failing.as_object_mut().unwrap().remove(n);
-    }
-    failing["3"]["inputs"]["model"] = serde_json::json!(["4", 0]);
-    failing["6"]["inputs"]["clip"] = serde_json::json!(["4", 1]);
-    failing["7"]["inputs"]["clip"] = serde_json::json!(["4", 1]);
-    let job = submit("sd15-t2i", &failing).await;
-    let done = finished(&http, &base, job["id"].as_str().unwrap()).await;
-    let err = done["error"].as_str().unwrap_or_default();
-    assert!(
-        err.contains("KSampler") && err.contains("GPU ran out of memory"),
-        "{done}"
-    );
-    assert!(!done.to_string().contains(TOKEN));
-    let log = std::fs::read_to_string(tmp.path().join("router.log")).unwrap_or_default();
-    assert!(!log.contains(TOKEN), "token in the router log");
-    router.stop().await;
 }
 
 /// A real ComfyUI server (e.g. Fabian's terra-pc over Tailscale): connection test, templates typed by
@@ -2449,7 +2499,7 @@ async fn real_comfyui_remote() {
     .unwrap()
     .unwrap();
     let base = router.base_url().unwrap();
-    let http = reqwest::Client::new();
+    let http = http_client();
     let job: Value = http
         .post(format!("{base}/v1/jobs"))
         .json(&serde_json::json!({ "provider": "comfyui-local", "model": "sd15-t2i", "input": g }))
@@ -2478,152 +2528,155 @@ async fn real_comfyui_remote() {
 /// trainer's last lines; Stop kills the process.
 #[tokio::test(flavor = "multi_thread")]
 async fn local_training_runs_against_the_mock_ai_toolkit() {
-    use crate::training::{self, DatasetItem, State};
-    let tmp = tempfile::tempdir().unwrap();
-    let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &|p: &Path| {
-        Ok(p.parent()
-            .unwrap()
-            .file_name()
-            .unwrap()
-            .to_str()
-            .unwrap()
-            .into())
-    });
-    let pkg = reg.get("local-ai-toolkit").unwrap().clone();
-    // The engine's FLUX.1 trainer fed with the FLUX.1 dev starter (a repo id ai-toolkit downloads).
-    let engines =
-        crate::engines::Engines::load(&repo_providers().join("../engines"), Path::new("/none"));
-    let spec = engines
-        .trainers(pkg.training.as_ref().unwrap(), false)
-        .into_iter()
-        .find(|t| t["id"] == "ai-toolkit:flux")
-        .unwrap();
-    let base = engines
-        .starter_models()
-        .into_iter()
-        .find(|m| m.id == "flux1-dev")
-        .unwrap();
-    crate::training::base_fits(&spec, &base, false).unwrap();
-    let mut conn = crate::db::open(&tmp.path().join("app.db")).unwrap();
-    let character =
-        crate::db::save_character(&mut conn, None, "Mara", "Mara", "adult woman", &[]).unwrap();
-    let db = std::sync::Mutex::new(conn);
-    let http = reqwest::Client::new();
-    let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::<(String, Value)>::new()));
-    let seen = events.clone();
-    let cx = training::Ctx {
-        provider_http: &http,
-        http: &http,
-        db: &db,
-        loras_dir: tmp.path().join("loras"),
-        emit: Box::new(move |t| {
-            seen.lock()
+    within(async {
+        use crate::training::{self, DatasetItem, State};
+        let tmp = tempfile::tempdir().unwrap();
+        let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &|p: &Path| {
+            Ok(p.parent()
                 .unwrap()
-                .push((t.state.clone(), t.request["progress"].clone()))
-        }),
-    };
-    let items = || {
-        (0..4)
-            .map(|i| DatasetItem {
-                ext: "png".into(),
-                bytes: format!("\u{89}PNG {i}").into_bytes(),
-                caption: format!("pose {i}"),
-            })
-            .collect::<Vec<_>>()
-    };
-    let start = |trigger: &str| {
-        let row = crate::db::Training {
-            id: uuid::Uuid::new_v4().to_string(),
-            character_id: Some(character.clone()),
-            provider: "local-ai-toolkit".into(),
-            trainer: "ai-toolkit:flux".into(),
-            name: "Mara LoRA".into(),
-            trigger_word: trigger.into(),
-            base_family: "flux.1".into(),
-            state: State::Uploading.as_str().into(),
-            request: serde_json::json!({ "steps": 1500, "baseModel": base }),
-            estimate_usd: Some(0.0),
-            error: None,
-            lora_id: None,
-            created_at: String::new(),
-            updated_at: String::new(),
+                .file_name()
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .into())
+        });
+        let pkg = reg.get("local-ai-toolkit").unwrap().clone();
+        // The engine's FLUX.1 trainer fed with the FLUX.1 dev starter (a repo id ai-toolkit downloads).
+        let engines =
+            crate::engines::Engines::load(&repo_providers().join("../engines"), Path::new("/none"));
+        let spec = engines
+            .trainers(pkg.training.as_ref().unwrap(), false)
+            .into_iter()
+            .find(|t| t["id"] == "ai-toolkit:flux")
+            .unwrap();
+        let base = engines
+            .starter_models()
+            .into_iter()
+            .find(|m| m.id == "flux1-dev")
+            .unwrap();
+        crate::training::base_fits(&spec, &base, false).unwrap();
+        let mut conn = crate::db::open(&tmp.path().join("app.db")).unwrap();
+        let character =
+            crate::db::save_character(&mut conn, None, "Mara", "Mara", "adult woman", &[]).unwrap();
+        let db = std::sync::Mutex::new(conn);
+        let http = http_client();
+        let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::<(String, Value)>::new()));
+        let seen = events.clone();
+        let cx = training::Ctx {
+            provider_http: &http,
+            http: &http,
+            db: &db,
+            loras_dir: tmp.path().join("loras"),
+            emit: Box::new(move |t| {
+                seen.lock()
+                    .unwrap()
+                    .push((t.state.clone(), t.request["progress"].clone()))
+            }),
         };
-        crate::db::save_training(&db.lock().unwrap(), &row).unwrap();
-        row.id
-    };
-    let tool = |id: &str| crate::trainer_local::Tool {
-        package: pkg.dir.clone(),
-        dir: repo_providers().join("../scripts/mock-ai-toolkit"),
-        program: "node".into(),
-        run_dir: tmp.path().join("training").join(id),
-        ffmpeg: None,
-    };
+        let items = || {
+            (0..4)
+                .map(|i| DatasetItem {
+                    ext: "png".into(),
+                    bytes: format!("\u{89}PNG {i}").into_bytes(),
+                    caption: format!("pose {i}"),
+                })
+                .collect::<Vec<_>>()
+        };
+        let start = |trigger: &str| {
+            let row = crate::db::Training {
+                id: uuid::Uuid::new_v4().to_string(),
+                character_id: Some(character.clone()),
+                provider: "local-ai-toolkit".into(),
+                trainer: "ai-toolkit:flux".into(),
+                name: "Mara LoRA".into(),
+                trigger_word: trigger.into(),
+                base_family: "flux.1".into(),
+                state: State::Uploading.as_str().into(),
+                request: serde_json::json!({ "steps": 1500, "baseModel": base }),
+                estimate_usd: Some(0.0),
+                error: None,
+                lora_id: None,
+                created_at: String::new(),
+                updated_at: String::new(),
+            };
+            crate::db::save_training(&db.lock().unwrap(), &row).unwrap();
+            row.id
+        };
+        let tool = |id: &str| crate::trainer_local::Tool {
+            package: pkg.dir.clone(),
+            dir: repo_providers().join("../scripts/mock-ai-toolkit"),
+            program: "node".into(),
+            run_dir: tmp.path().join("training").join(id),
+            ffmpeg: None,
+        };
 
-    let ok = start("mara_ecru");
-    crate::trainer_local::run(&cx, &tool(&ok), &spec, &ok, items())
-        .await
+        let ok = start("mara_ecru");
+        crate::trainer_local::run(&cx, &tool(&ok), &spec, &ok, items())
+            .await
+            .unwrap();
+        let done = crate::db::training(&db.lock().unwrap(), &ok)
+            .unwrap()
+            .unwrap();
+        assert_eq!(done.state, "succeeded", "{done:?}");
+        let states: Vec<String> = events.lock().unwrap().iter().map(|e| e.0.clone()).collect();
+        assert_eq!(states.first().map(String::as_str), Some("queued"));
+        assert!(states.contains(&"running".to_owned()), "{states:?}");
+        assert_eq!(&states[states.len() - 2..], ["downloading", "succeeded"]);
+        let last_progress = events
+            .lock()
+            .unwrap()
+            .iter()
+            .rev()
+            .find(|e| e.0 == "running")
+            .map(|e| e.1.clone())
+            .unwrap();
+        assert_eq!(last_progress["total"], 20, "{last_progress}");
+        let config: Value = serde_yaml_ng::from_str(
+            &std::fs::read_to_string(tmp.path().join("training").join(&ok).join("config.yaml"))
+                .unwrap(),
+        )
         .unwrap();
-    let done = crate::db::training(&db.lock().unwrap(), &ok)
-        .unwrap()
-        .unwrap();
-    assert_eq!(done.state, "succeeded", "{done:?}");
-    let states: Vec<String> = events.lock().unwrap().iter().map(|e| e.0.clone()).collect();
-    assert_eq!(states.first().map(String::as_str), Some("queued"));
-    assert!(states.contains(&"running".to_owned()), "{states:?}");
-    assert_eq!(&states[states.len() - 2..], ["downloading", "succeeded"]);
-    let last_progress = events
-        .lock()
-        .unwrap()
-        .iter()
-        .rev()
-        .find(|e| e.0 == "running")
-        .map(|e| e.1.clone())
-        .unwrap();
-    assert_eq!(last_progress["total"], 20, "{last_progress}");
-    let config: Value = serde_yaml_ng::from_str(
-        &std::fs::read_to_string(tmp.path().join("training").join(&ok).join("config.yaml"))
-            .unwrap(),
-    )
-    .unwrap();
-    let p = &config["config"]["process"][0];
-    assert_eq!(
-        (p["train"]["steps"].clone(), p["trigger_word"].clone()),
-        (serde_json::json!(1500), serde_json::json!("mara_ecru"))
-    );
-    assert_eq!(p["model"]["name_or_path"], "black-forest-labs/FLUX.1-dev");
-    assert_eq!(p["model"]["arch"], "flux");
-    let lora = crate::db::lora(&db.lock().unwrap(), done.lora_id.as_deref().unwrap())
-        .unwrap()
-        .unwrap();
-    assert_eq!(lora.character_id.as_deref(), Some(character.as_str()));
-    assert_eq!((lora.base_family.as_str(), lora.url), ("flux.1", None));
-    assert_eq!(lora.trigger_words, ["mara_ecru"]);
+        let p = &config["config"]["process"][0];
+        assert_eq!(
+            (p["train"]["steps"].clone(), p["trigger_word"].clone()),
+            (serde_json::json!(1500), serde_json::json!("mara_ecru"))
+        );
+        assert_eq!(p["model"]["name_or_path"], "black-forest-labs/FLUX.1-dev");
+        assert_eq!(p["model"]["arch"], "flux");
+        let lora = crate::db::lora(&db.lock().unwrap(), done.lora_id.as_deref().unwrap())
+            .unwrap()
+            .unwrap();
+        assert_eq!(lora.character_id.as_deref(), Some(character.as_str()));
+        assert_eq!((lora.base_family.as_str(), lora.url), ("flux.1", None));
+        assert_eq!(lora.trigger_words, ["mara_ecru"]);
 
-    let bad = start("fail");
-    let e = crate::trainer_local::run(&cx, &tool(&bad), &spec, &bad, items())
-        .await
-        .unwrap_err();
-    assert!(
-        e.contains("code 1") && e.contains("CUDA out of memory"),
-        "{e}"
-    );
+        let bad = start("fail");
+        let e = crate::trainer_local::run(&cx, &tool(&bad), &spec, &bad, items())
+            .await
+            .unwrap_err();
+        assert!(
+            e.contains("code 1") && e.contains("CUDA out of memory"),
+            "{e}"
+        );
 
-    let slow = start("slow");
-    let stop = async {
-        tokio::time::sleep(Duration::from_millis(1500)).await;
-        training::transition(&cx, &slow, State::Cancelled, |_| {}).unwrap();
-    };
-    let slow_tool = tool(&slow);
-    let (res, ()) = tokio::join!(
-        crate::trainer_local::run(&cx, &slow_tool, &spec, &slow, items()),
-        stop
-    );
-    res.unwrap();
-    let stopped = crate::db::training(&db.lock().unwrap(), &slow)
-        .unwrap()
-        .unwrap();
-    assert_eq!(stopped.state, "cancelled");
-    assert!(stopped.lora_id.is_none());
+        let slow = start("slow");
+        let stop = async {
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            training::transition(&cx, &slow, State::Cancelled, |_| {}).unwrap();
+        };
+        let slow_tool = tool(&slow);
+        let (res, ()) = tokio::join!(
+            crate::trainer_local::run(&cx, &slow_tool, &spec, &slow, items()),
+            stop
+        );
+        res.unwrap();
+        let stopped = crate::db::training(&db.lock().unwrap(), &slow)
+            .unwrap()
+            .unwrap();
+        assert_eq!(stopped.state, "cancelled");
+        assert!(stopped.lora_id.is_none());
+    })
+    .await;
 }
 
 /// Mock RunPod (`scripts/mock-runpod.mjs`): SIGTERM first so it deletes its pods (and agents).
@@ -2663,7 +2716,9 @@ async fn start_mock_runpod(extra: &[&str]) -> RunpodMock {
     let server = RunpodMock(child);
     let deadline = Instant::now() + Duration::from_secs(10);
     while Instant::now() < deadline {
-        if reqwest::get(format!("http://127.0.0.1:{RUNPOD_PORT}/mock/state"))
+        if http_client()
+            .get(format!("http://127.0.0.1:{RUNPOD_PORT}/mock/state"))
+            .send()
             .await
             .is_ok()
         {
@@ -2720,7 +2775,9 @@ fn runpod_package() -> crate::providers::Package {
 }
 
 async fn mock_runpod_state() -> Value {
-    reqwest::get(format!("http://127.0.0.1:{RUNPOD_PORT}/mock/state"))
+    http_client()
+        .get(format!("http://127.0.0.1:{RUNPOD_PORT}/mock/state"))
+        .send()
         .await
         .unwrap()
         .json()
@@ -2735,6 +2792,7 @@ async fn mock_runpod_state() -> Value {
 /// resumes; leftovers are found; the key never reaches events, errors, the pod env or the log.
 #[tokio::test(flavor = "multi_thread")]
 async fn runpod_training_runs_against_the_mock() {
+    within(async {
     use crate::training::{self, DatasetItem, State};
     let _guard = MOCK_PORT.lock().await;
     let _mock = start_mock_runpod(&[
@@ -2754,8 +2812,8 @@ async fn runpod_training_runs_against_the_mock() {
     let character =
         crate::db::save_character(&mut conn, None, "Mara", "Mara", "adult woman", &[]).unwrap();
     let db = std::sync::Mutex::new(conn);
-    let http = reqwest::Client::new();
-    let no_redirect = reqwest::Client::builder()
+    let http = http_client();
+    let no_redirect = client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .unwrap();
@@ -2917,20 +2975,23 @@ async fn runpod_training_runs_against_the_mock() {
 
     // 3. Stop while it trains.
     let slow = row("slow", 0.34, 1.5);
-    let stop = async {
+    let run = crate::trainer_pod::run(&cx, &pkg, &spec, RUNPOD_KEY, &slow, Some(items()), &secrets);
+    tokio::pin!(run);
+    let until_running = async {
         loop {
             tokio::time::sleep(Duration::from_millis(200)).await;
             if get(&slow).state == "running" {
-                training::transition(&cx, &slow, State::Cancelled, |_| {}).unwrap();
                 return;
             }
         }
     };
-    let (res, _) = tokio::join!(
-        crate::trainer_pod::run(&cx, &pkg, &spec, RUNPOD_KEY, &slow, Some(items()), &secrets),
-        stop
-    );
-    res.unwrap();
+    // A run that ends before it is seen running must fail the test, not leave it waiting forever.
+    tokio::select! {
+        res = &mut run => panic!("the run ended before it was running: {res:?} {:?}", get(&slow)),
+        _ = until_running => {}
+    }
+    training::transition(&cx, &slow, State::Cancelled, |_| {}).unwrap();
+    run.await.unwrap();
     let s = get(&slow);
     assert_eq!(
         (s.state.as_str(), s.request["podTerminated"].as_bool()),
@@ -3248,6 +3309,8 @@ async fn runpod_training_runs_against_the_mock() {
         serde_json::from_str::<Value>(&text).unwrap()["pods"],
         serde_json::json!([])
     );
+    })
+    .await;
 }
 
 /// Paid, needs `~/.ecru-secrets/runpod.key`: a real SDXL LoRA on the cheapest 24 GB GPU (secure, with
@@ -3272,8 +3335,8 @@ async fn real_runpod_sdxl_training() {
     let spec = pod_trainer(&pkg, "ai-toolkit:sdxl");
     let tmp = tempfile::tempdir().unwrap();
     let db = std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap());
-    let http = reqwest::Client::new();
-    let no_redirect = reqwest::Client::builder()
+    let http = http_client();
+    let no_redirect = client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .unwrap();
@@ -3364,12 +3427,13 @@ async fn real_runpod_sdxl_training() {
 /// links whose token never appears in an error.
 #[tokio::test(flavor = "multi_thread")]
 async fn library_tools_and_private_links_through_the_real_router() {
+    within(async {
     use crate::{chains, loras, organize, tools};
     use serde_json::json;
     let _mock = start_mock().await;
     let tmp = tempfile::tempdir().unwrap();
     let (router, base) = router_with(tmp.path(), &[("MOCK_API_KEY", "mock-key-p9".into())]).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let sample = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../public/sample");
     let img = import(&http, &base, &sample.join("img/city-neon-16x9.webp")).await;
     let img2 = import(&http, &base, &sample.join("img/portrait-red-3x4.webp")).await;
@@ -3671,6 +3735,8 @@ async fn library_tools_and_private_links_through_the_real_router() {
     let log = std::fs::read_to_string(tmp.path().join("router.log")).unwrap_or_default();
     assert!(!log.contains("good-token-123") && !log.contains("wrong-secret-456"));
     router.stop().await;
+    })
+    .await;
 }
 
 /// The one paid Phase 9 run (about 0.018 USD): NanoGPT's background removal (a Tools-page provider
@@ -3683,7 +3749,7 @@ async fn real_nanogpt_tool_with_large_reference() {
     let key = env_key("NANOGPT_API_KEY");
     let tmp = tempfile::tempdir().unwrap();
     let (router, base) = router_with(tmp.path(), &[("NANOGPT_API_KEY", key.clone())]).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let before = nanogpt_balance(&http, &key).await;
     println!("balance before: {before} USD");
     let ff = crate::ffmpeg::detect().ffmpeg.expect("ffmpeg");
@@ -3857,11 +3923,12 @@ async fn check_chain(http: &reqwest::Client, base: &str, run: &crate::chains::Ru
 /// The app's chain runner (`chains::drive`) against the mock and the real router, no cost.
 #[tokio::test(flavor = "multi_thread")]
 async fn chain_runner_against_the_mock() {
+    within(async {
     let _mock = start_mock().await;
     let tmp = tempfile::tempdir().unwrap();
     let (router, base) =
         router_with(tmp.path(), &[("MOCK_API_KEY", "mock-key-chain".into())]).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let steps = chain_steps(
         "mock",
         serde_json::json!({ "model": "mock/still-fast", "input": { "prompt": "a lantern", "aspect_ratio": "1:1" } }),
@@ -3887,6 +3954,8 @@ async fn chain_runner_against_the_mock() {
             && filed.contains(&run.states[1].frame_id.clone().unwrap())
     );
     router.stop().await;
+    })
+    .await;
 }
 
 /// Delegates to the router engine and stops the run when a step costs more than 1.5 × its quote or
@@ -3960,7 +4029,7 @@ async fn real_chain_run() {
     let key = env_key("NANOGPT_API_KEY");
     let tmp = tempfile::tempdir().unwrap();
     let (router, base) = router_with(tmp.path(), &[("NANOGPT_API_KEY", key.clone())]).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let read = |n: &str| -> Value {
         serde_json::from_str(
             &std::fs::read_to_string(
@@ -4060,7 +4129,7 @@ async fn real_openrouter_vector() {
     let expected_cost_usd = 0.08;
     let tmp = tempfile::tempdir().unwrap();
     let (router, base) = real_router(tmp.path()).await;
-    let http = reqwest::Client::new();
+    let http = http_client();
     let json = |r: reqwest::Response| async move { r.json::<Value>().await.unwrap() };
     let req = JobRequest {
         provider: "openrouter".into(),
