@@ -67,6 +67,7 @@ describe("schema → CatalogModel snapshots (real fixtures per package)", () => 
       "comfyui-local",
       "fal",
       "mock",
+      "mock-live",
       "novita",
       "spicyapi",
       "wavespeed",

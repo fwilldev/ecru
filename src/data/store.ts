@@ -1,6 +1,13 @@
 import { useSyncExternalStore } from "react";
 import { buildInput, carryValues, defaultValues, type Values } from "../catalog/input";
-import { loadCatalog, modelPrice, quotePrice, visibleModels, type Catalog } from "../catalog/load";
+import {
+  loadCatalog,
+  modelDetail,
+  modelPrice,
+  quotePrice,
+  visibleModels,
+  type Catalog,
+} from "../catalog/load";
 import { estimateCost } from "../catalog/price";
 import type { CatalogModel, ImageRole, Modality, Task } from "../catalog/types";
 import {
@@ -1810,10 +1817,19 @@ export const live = {
     return spec && state.scenario === "live" ? quoteOf(model, spec, input) : null;
   },
 
-  /** Lazy model price (OpenRouter images) and the provider's free quote for the exact price. */
+  /** Lazy model details and price (OpenRouter images) and the provider's free quote for the exact price. */
   async refreshPrice() {
+    const opened = currentModel(state);
+    if (!opened || !fullCatalog || state.scenario !== "live") return;
+    const full = await modelDetail(fullCatalog, opened);
+    // Same promise every call: swap once, or each swap would schedule the next refresh.
+    if (full && fullCatalog && !state.catalog.includes(full)) {
+      const swap = (x: CatalogModel) => (offerKey(x) === offerKey(full) ? full : x);
+      fullCatalog = { ...fullCatalog, models: fullCatalog.models.map(swap) };
+      set((s) => ({ catalog: s.catalog.map(swap) }));
+    }
     const m = currentModel(state);
-    if (!m || !fullCatalog || state.scenario !== "live") return;
+    if (!m || !fullCatalog) return;
     if (!m.pricing) {
       const priced = await modelPrice(fullCatalog, m);
       if (priced?.pricing) {

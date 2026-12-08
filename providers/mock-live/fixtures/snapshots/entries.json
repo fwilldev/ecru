@@ -1,0 +1,305 @@
+{
+  "content": null,
+  "entries": [
+    {
+      "detail": "http://127.0.0.1:8799/live/v1/models/acme/kling-v2",
+      "id": "acme/kling-v2",
+      "modality": "video",
+      "name": "Kling V2",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10
+            ],
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "detail": "http://127.0.0.1:8799/live/v1/models/acme/sketch-xl",
+      "id": "acme/sketch-xl",
+      "modality": "image",
+      "name": "Sketch XL",
+      "pricing": [
+        {
+          "price": 0.003,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "detail": "http://127.0.0.1:8799/live/v1/models/acme/kling-v2-turbo",
+      "id": "acme/kling-v2-turbo",
+      "modality": "video",
+      "name": "Kling V2 Turbo",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10
+            ],
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Pixel art from a prompt.",
+      "detail": "http://127.0.0.1:8799/live/v1/models/acme/pixel-art",
+      "id": "acme/pixel-art",
+      "modality": "image",
+      "name": "Pixel Art",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "detail": "http://127.0.0.1:8799/live/v1/models/acme/doodle",
+      "id": "acme/doodle",
+      "modality": "image",
+      "name": "Doodle",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "acme/upscale-4x",
+      "modality": "image",
+      "name": "Upscale 4x",
+      "schema": {
+        "properties": {
+          "image_url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
+      "id": "acme/cutout-pro",
+      "modality": "image",
+      "name": "Cutout Pro",
+      "schema": {
+        "properties": {
+          "image_url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "bg_remove"
+      ]
+    },
+    {
+      "id": "acme/upscale-8x",
+      "modality": "image",
+      "name": "Upscale 8x",
+      "schema": {
+        "properties": {
+          "image_url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
+      "id": "acme/legacy-upscaler",
+      "modality": "image",
+      "name": "Legacy Upscaler",
+      "pricing": [
+        {
+          "price": 0.002,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image_url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "upscale"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": [
+    {
+      "match": "acme/kling-*",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10
+            ],
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

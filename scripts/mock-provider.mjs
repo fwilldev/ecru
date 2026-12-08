@@ -27,6 +27,13 @@ const promptless = new Set(
 const clip = readFileSync(
   join(import.meta.dirname, "..", "public", "sample", "video", "city-dusk-16x9.mp4"),
 );
+/** Catalog-only package `mock-live`: list pages and model details by URL. */
+const liveResponses = JSON.parse(
+  readFileSync(
+    join(import.meta.dirname, "..", "providers", "mock-live", "fixtures", "raw", "responses.json"),
+    "utf8",
+  ),
+);
 /** Gated file (private LoRA link test): only this bearer token may fetch it. */
 const PRIVATE_TOKEN = "good-token-123";
 
@@ -86,6 +93,10 @@ const server = createServer((req, res) => {
       res.end("data: [DONE]\n\n");
     });
     return;
+  }
+  if (req.method === "GET" && url.pathname.startsWith("/live/")) {
+    const body = liveResponses[`http://127.0.0.1:8799${req.url}`];
+    return body ? json(res, 200, body) : json(res, 404, { error: "not found" });
   }
   if (req.method === "GET" && url.pathname === "/v1/models") {
     res.writeHead(200, { "content-type": "application/json" });

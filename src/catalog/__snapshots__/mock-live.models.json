@@ -1,0 +1,355 @@
+[
+  {
+    "provider": "mock-live",
+    "model": "acme/kling-v2",
+    "name": "Kling V2",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "mock-live",
+    "model": "acme/sketch-xl",
+    "name": "Sketch XL",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.003
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.003
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "mock-live",
+    "model": "acme/kling-v2-turbo",
+    "name": "Kling V2 Turbo",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "mock-live",
+    "model": "acme/pixel-art",
+    "name": "Pixel Art",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Pixel art from a prompt.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "mock-live",
+    "model": "acme/doodle",
+    "name": "Doodle",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "mock-live",
+    "model": "acme/upscale-4x",
+    "name": "Upscale 4x",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": null,
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "mock-live",
+    "model": "acme/cutout-pro",
+    "name": "Cutout Pro",
+    "modality": "image",
+    "tasks": [
+      "bg_remove"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": null,
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "mock-live",
+    "model": "acme/upscale-8x",
+    "name": "Upscale 8x",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": null,
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "mock-live",
+    "model": "acme/legacy-upscaler",
+    "name": "Legacy Upscaler",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.002
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.002
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": null,
+    "required": [
+      "image_url"
+    ]
+  }
+]

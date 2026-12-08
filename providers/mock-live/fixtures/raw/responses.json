@@ -1,0 +1,68 @@
+{
+  "http://127.0.0.1:8799/live/v1/models?per_page=3&page=1": {
+    "results": [
+      { "slug": "acme/sketch-xl", "title": "Sketch XL", "type": "text-to-image", "run_count": 900 },
+      { "slug": "acme/kling-v2", "title": "Kling V2", "type": "text-to-video", "run_count": 1500 },
+      { "slug": "acme/chat-7b", "title": "Chat 7B", "type": "text-generation", "run_count": 99999 }
+    ]
+  },
+  "http://127.0.0.1:8799/live/v1/models?per_page=3&page=2": {
+    "results": [
+      {
+        "slug": "acme/kling-v2-turbo",
+        "title": "Kling V2 Turbo",
+        "type": "text-to-video",
+        "run_count": 700
+      },
+      {
+        "slug": "acme/secret",
+        "title": "Secret",
+        "type": "text-to-image",
+        "visibility": "private",
+        "run_count": 5000
+      },
+      {
+        "slug": "acme/pixel-art",
+        "title": "Pixel Art",
+        "type": "text-to-image",
+        "run_count": 300,
+        "summary": "Pixel art from a prompt."
+      }
+    ]
+  },
+  "http://127.0.0.1:8799/live/v1/models?per_page=3&page=3": {
+    "results": [
+      { "slug": "acme/doodle", "title": "Doodle", "type": "text-to-image", "run_count": 50 },
+      { "slug": "acme/tiny-sd", "title": "Tiny SD", "type": "text-to-image", "run_count": 10 }
+    ]
+  },
+  "http://127.0.0.1:8799/live/v1/models?per_page=3&page=4": { "results": [] },
+  "http://127.0.0.1:8799/live/v1/models/acme/pixel-art": {
+    "readme_summary": "Pixel art in four palettes.",
+    "openapi_input": {
+      "type": "object",
+      "required": ["prompt"],
+      "properties": {
+        "prompt": { "type": "string" },
+        "palette": {
+          "type": "string",
+          "enum": ["gameboy", "nes", "pico8", "c64"],
+          "default": "pico8"
+        },
+        "seed": { "type": "integer" }
+      }
+    },
+    "price_table": [{ "unit": "per_image", "price": "0.004" }]
+  },
+  "http://127.0.0.1:8799/live/v1/tools?limit=2": {
+    "data": [
+      { "id": "acme/upscale-4x", "name": "Upscale 4x", "category": "upscaling" },
+      { "id": "acme/cutout-pro", "name": "Cutout Pro", "category": "matting" }
+    ],
+    "next_cursor": "c2"
+  },
+  "http://127.0.0.1:8799/live/v1/tools?limit=2&cursor=c2": {
+    "data": [{ "id": "acme/upscale-8x", "name": "Upscale 8x", "category": "upscaling" }],
+    "next_cursor": null
+  }
+}

@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# One override gives the whole family the input schema and price the list lacks.
+match: acme/kling-*
+schema:
+  type: object
+  required: [prompt]
+  properties:
+    prompt: { type: string }
+    duration: { type: integer, enum: [5, 10], default: 5 }
+    aspect_ratio: { type: string, enum: ["16:9", "9:16"], default: "16:9" }
+pricing: [{ unit: per_second, price: 0.05 }]
+quantity_field: duration

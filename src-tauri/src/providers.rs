@@ -564,6 +564,16 @@ fn load(id: &str, dir: &Path, origin: Origin, check: SpecCheck) -> Package {
                             // Only a `quote`: the models come from a bundled catalog.ts.
                             CatalogKind::None
                         };
+                        if let Some(m) = &pkg.manifest {
+                            for src in &def.sources {
+                                let detail = src.detail.as_ref().map(|d| d.url_for("x"));
+                                for url in std::iter::once(&src.url).chain(&detail) {
+                                    if let Err(e) = crate::catalog::allowed_url(m, url) {
+                                        pkg.errors.push(format!("catalog.yaml: {e}"));
+                                    }
+                                }
+                            }
+                        }
                         pkg.catalog = Some(def);
                     }
                     Err(e) => pkg.errors.push(format!("catalog.yaml: {e}")),
@@ -830,6 +840,7 @@ pub(crate) mod tests {
                 "lmstudio",
                 "local-ai-toolkit",
                 "mock",
+                "mock-live",
                 "nanogpt",
                 "novita",
                 "ollama",

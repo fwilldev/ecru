@@ -175,6 +175,42 @@
           "minimum": 0
         }
       }
+    },
+    "modality": {
+      "description": "Completes entries without a modality (catalog.yaml catalogs).",
+      "enum": ["image", "video", "audio"]
+    },
+    "schema": {
+      "type": "object",
+      "description": "JSON Schema 2020-12 of the model's input. Fills a missing or empty schema (no properties) of catalog.yaml entries; with `schema_mode: replace` it replaces any schema."
+    },
+    "schema_mode": {
+      "enum": ["fill", "replace"],
+      "default": "fill",
+      "description": "`fill`: only when the entry has no usable schema. `replace`: always, also over a lazy detail."
+    },
+    "pricing": {
+      "type": "array",
+      "description": "Price table (same shape as catalog.yaml `pricing`); fills a missing or empty one.",
+      "items": {
+        "type": "object",
+        "required": ["unit", "price"],
+        "properties": {
+          "variant": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "price": {
+            "type": ["number", "string"]
+          }
+        }
+      }
+    },
+    "quantity_field": {
+      "type": "string",
+      "description": "Input field the per-unit price is multiplied by; fills a missing one."
     }
   }
 }

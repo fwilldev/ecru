@@ -1,4 +1,5 @@
 import {
+  catalogDetail,
   catalogList,
   catalogStore,
   providerFetch,
@@ -7,7 +8,7 @@ import {
   type ProviderInfo,
   type QuoteSpec,
 } from "../core";
-import { overrideMatches, toCatalogModels, type Override } from "./schema";
+import { overrideMatches, toCatalogModels, type CatalogEntry, type Override } from "./schema";
 import { scriptSources } from "./source";
 import type { CatalogModel } from "./types";
 
@@ -118,6 +119,22 @@ export async function quotePrice(
 }
 
 const priced = new Map<string, Promise<CatalogModel | null>>();
+const detailed = new Map<string, Promise<CatalogModel | null>>();
+
+const entryOf = (catalog: Catalog, model: CatalogModel) =>
+  catalog.states
+    .find((s) => s.provider === model.provider)
+    ?.entries.find((e) => e.id === model.model);
+
+/** One raw entry with its package's overrides and hints, as `loadCatalog` translates it. */
+function translate(catalog: Catalog, provider: string, entry: CatalogEntry): CatalogModel | null {
+  const info = catalog.providers.find((x) => x.id === provider);
+  return (
+    toCatalogModels(provider, [entry], info?.overrides ?? [], info?.content ?? undefined, {
+      loraUpload: info?.lora?.upload,
+    })[0] ?? null
+  );
+}
 
 /**
  * Lazy price of one model through its package's `catalog.ts` `price` hook (OpenRouter images: one
@@ -131,32 +148,39 @@ export function modelPrice(
   const key = `${model.provider}:${model.model}`;
   const hit = priced.get(key);
   if (hit) return hit;
-  const entry = catalog.states
-    .find((s) => s.provider === model.provider)
-    ?.entries.find((e) => e.id === model.model);
+  const entry = entryOf(catalog, model);
   const source = scriptSources[model.provider];
   if (!entry || !source || model.pricing) return Promise.resolve(null);
   const p = source()
     .then((s) =>
       s.price?.(entry, { authFetch: (url, init) => api.providerFetch(model.provider, url, init) }),
     )
-    .then((filled) => {
-      if (!filled) return null;
-      const info = catalog.providers.find((x) => x.id === model.provider);
-      return (
-        toCatalogModels(
-          model.provider,
-          [filled],
-          info?.overrides ?? [],
-          info?.content ?? undefined,
-          { loraUpload: info?.lora?.upload },
-        )[0] ?? null
-      );
-    })
+    .then((filled) => (filled ? translate(catalog, model.provider, filled) : null))
     .catch(() => {
       priced.delete(key);
       return null;
     });
   priced.set(key, p);
+  return p;
+}
+
+/**
+ * Lazy details of one model (catalog.yaml source `detail`: schema, prices, description), fetched
+ * by the core when the model is opened and cached with the catalog. Asked once per session; null
+ * when none are pending or the request fails (the entry's own schema then stands).
+ */
+export function modelDetail(
+  catalog: Catalog,
+  model: CatalogModel,
+  fetchDetail: typeof catalogDetail = catalogDetail,
+): Promise<CatalogModel | null> {
+  const key = `${model.provider}:${model.model}`;
+  const hit = detailed.get(key);
+  if (hit) return hit;
+  if (!entryOf(catalog, model)?.detail) return Promise.resolve(null);
+  const p = fetchDetail(model.provider, model.model)
+    .then((e) => (e ? translate(catalog, model.provider, e) : null))
+    .catch(() => null);
+  detailed.set(key, p);
   return p;
 }

@@ -190,6 +190,79 @@ sources:
 
 `providers/spicyapi/catalog.yaml` shows the full set, including `policy_map` and a free price `quote`.
 
+### Which form?
+
+Model lists are loaded live from the provider wherever it has a list endpoint; static lists only where it has none.
+
+| The provider has …                                                        | Use                                                                                                            |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| a model list with input schemas (and prices)                              | `sources`                                                                                                      |
+| a model list with ids, names and types only                               | `sources` + `defaults`/`overrides/` for schema and price, or `detail` when a per-model endpoint has the schema |
+| a list, but some models are missing from it or need a hand-written schema | `sources` + `models` (both in one file)                                                                        |
+| no model list                                                             | `models`                                                                                                       |
+
+`providers/mock-live/` is the tested reference for everything below (paging, filter, static models, overrides, `detail`); `node scripts/mock-provider.mjs` serves it.
+
+**Precedence** for `modality`, `tasks`, `schema`, `pricing` and `quantity_field`: a fetched `detail` (schema, pricing) → the list item → a static model of the same id → an override (`schema_mode: replace` beats everything) → the source's `defaults`. Other fields: the list item, then `defaults`. Items without a usable modality after all that are skipped.
+
+**Live and static together.** Static `models` are always listed: also without a key and when the fetch fails (with the usual hint). A live item with the same id wins and takes from the static entry only the fields it lacks.
+
+```yaml
+sources:
+  - url: https://api.acme.test/v1/models
+    items: /data
+    fields: { id: /id, name: /name, modality: /type }
+models:
+  - { id: acme/legacy, name: Legacy, modality: image, tasks: [upscale], schema: { … } } # not in the list
+```
+
+**Filter, sort, limit.** Every condition must hold; `not: true` negates one. On an array value `equals`/`in`/`glob` hold when any element matches. `sort` orders numbers numerically, missing values last; `limit` keeps the first n after both.
+
+```yaml
+filter:
+  - { pointer: /type, in: [text-to-image, text-to-video] }
+  - { pointer: /visibility, equals: private, not: true }
+  - { pointer: /owner, glob: "black-forest-labs*" } # also: { pointer: /deprecated, exists: false }
+sort: { pointer: /run_count, desc: true }
+limit: 200
+```
+
+**Paging.** Pages are fetched until one is empty, there is no next page, or `max_pages` (default 10). Filter, sort and limit run over all pages.
+
+```yaml
+paging: { param: page, size_param: per_page, size: 100 } # page 1, 2, … (`start` changes the first)
+paging: { param: offset, offset: true, size_param: limit, size: 100 } # offset 0, 100, …
+paging: { next: /next } # the response holds the next page's URL (absolute or relative)
+paging: { next: /next_cursor, cursor_param: cursor } # … or a cursor for `?cursor=`
+```
+
+**Labels.** `fields.tasks` may point at a string or an array; the translation already maps common labels (`text-to-image` → `t2i`, `image-to-video` → `i2v`, …). `modality_map` turns provider labels into a modality, `task_map` maps labels the translation does not know.
+
+```yaml
+fields: { id: /id, modality: /type, tasks: /type }
+modality_map: { text-to-image: image, text-to-video: video }
+task_map: { upscaling: upscale, matting: bg_remove } # value: one task or a list
+```
+
+**Defaults** may hold a whole input schema and a price table, e.g. prompt only for an image list:
+
+```yaml
+defaults:
+  schema: { type: object, required: [prompt], properties: { prompt: { type: string } } }
+  pricing: [{ unit: per_image, price: 0.01 }]
+```
+
+**Lazy details.** When the list has no schema but a per-model endpoint does, `detail` fetches it when a model is opened in the Composer (never for the whole list), with the key when `auth` is set; the host must be in `hosts`. Its values replace the list's, the result is cached with the catalog (24 h), and on errors the entry keeps its schema (from `models`, overrides or `defaults`).
+
+```yaml
+detail:
+  url: https://api.acme.test/v1/models/{{id}} # the id is inserted as is, slashes kept
+  schema: /openapi_schema/input # pointers into the response
+  pricing: /pricing
+  name: /title # optional
+  description: /summary # optional
+```
+
 **Quotes.** `quote` is one request or a list; the first entry whose `match` (glob on the model id) fits prices a model. The body's string `{{model}}` and `{{input}}` are replaced whole, `"$merge": "{{input}}"` merges the input's fields into the body, and `strip_prefix` removes a routing prefix from the id. Before quoting, Ecru replaces local references (`{{asset:…}}`) with what the router's upload returns for this provider (URL, provider id or data URI), so prices that grow with reference images come out exact; the router reuses that upload for the job. A built-in package with `catalog.ts` may ship a `catalog.yaml` that holds only `quote` (NanoGPT):
 
 ```yaml
@@ -489,7 +562,7 @@ Larger images then go as a JPEG of the largest long side (2048, 1536, 1024, 768 
 
 ## Overrides
 
-One file per model or family in `overrides/`. Later files (by name) win.
+One file per model or family in `overrides/`. Later files (by name) win. One override can give a whole family (`match: kling-*`) the schema and price a live list lacks.
 
 ```yaml
 match: acme/sketch* # id or glob, or a list of them
@@ -498,6 +571,12 @@ controls: # replaces the generic control of the same kind; the field leaves Adva
   - { kind: camera, field: camera_move, presets: [orbit, dolly_in] }
 hide: [line_weight] # drop from Advanced
 canonical: Acme Sketch 2 # merge with other providers' "Acme Sketch 2" in the model picker (see below)
+# Complete catalog.yaml entries (live lists without schemas): fill a missing/empty value
+schema: { type: object, required: [prompt], properties: { prompt: { type: string } } }
+schema_mode: replace # optional: replace any schema, also one from the list or `detail`
+pricing: [{ unit: per_second, price: 0.05 }]
+quantity_field: duration
+modality: video
 reference_price: # charge for reference images the price table misses, per output image
   each: 0.009 # per reference beyond `included` (default 0); `base` replaces the tier price
 lora: # merged into the detected LoraSupport (a model without one needs all fields); null removes it

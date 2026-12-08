@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CatalogState, ProviderInfo } from "../core";
-import { loadCatalog, quotePrice, visibleModels, type CoreApi } from "./load";
+import { loadCatalog, modelDetail, quotePrice, visibleModels, type CoreApi } from "./load";
 import type { CatalogEntry } from "./schema";
 
 const provider = (id: string, extra: Partial<ProviderInfo> = {}): ProviderInfo => ({
@@ -182,5 +182,29 @@ describe("quotePrice", () => {
         throw new Error("offline");
       }),
     ).toBeNull();
+  });
+});
+
+describe("modelDetail", () => {
+  it("translates the detailed entry once and stays quiet without a pending detail", async () => {
+    const pending = entry("acme/pixel", { detail: "https://x.test/models/acme/pixel" });
+    const catalog = await loadCatalog(
+      false,
+      api([state("acme", { entries: [pending, entry("acme/plain")] })], [provider("acme")]),
+    );
+    const fetchDetail = vi.fn(async () =>
+      entry("acme/pixel", {
+        schema: { properties: { prompt: { type: "string" }, seed: { type: "integer" } } },
+        pricing: [{ unit: "per_image", price: "0.004" }],
+      }),
+    );
+    const [pixel, plain] = catalog.models;
+    if (!pixel || !plain) throw new Error("models missing");
+    const full = await modelDetail(catalog, pixel, fetchDetail);
+    expect(full?.controls.map((c) => c.kind)).toEqual(["seed"]);
+    expect(full?.priceHint).toEqual({ unit: "image", usd: 0.004 });
+    expect(await modelDetail(catalog, pixel, fetchDetail)).toBe(full);
+    expect(await modelDetail(catalog, plain, fetchDetail)).toBeNull();
+    expect(fetchDetail).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Catalog-only mock for live lists without schemas (paging, filter, static models, overrides, lazy
+# detail). Served by `node scripts/mock-provider.mjs` from fixtures/raw/responses.json; no jobs.
+id: mock-live
+name: Mock live catalog
+docs: https://github.com/fwilldev/ecru/blob/main/docs/adding-a-provider.md
+capabilities: [image, video]
+auth: { type: none }
+hosts: ["127.0.0.1:8799"]
+dev_only: true

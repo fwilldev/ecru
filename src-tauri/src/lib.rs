@@ -236,6 +236,28 @@ async fn catalog_list(
     Ok(out)
 }
 
+/// One model's lazy details (catalog.yaml source `detail`), cached with the catalog; `None` when
+/// the model has none pending.
+#[tauri::command]
+async fn catalog_detail(
+    app: AppHandle,
+    provider: String,
+    model: String,
+) -> Result<Option<catalog::Entry>, String> {
+    let core = app.state::<Core>();
+    let pkg = core.package(&provider)?;
+    let key = core.key_for(&pkg)?;
+    catalog::detail(
+        &core.provider_http,
+        &core.catalog,
+        &pkg,
+        key.as_deref(),
+        &model,
+    )
+    .await
+    .map_err(|e| keys::redact(&e))
+}
+
 /// Stores what a bundled `catalog.ts` loaded, so script catalogs share the cache.
 #[tauri::command]
 fn catalog_store(
@@ -800,6 +822,7 @@ pub fn run() {
             providers_list,
             providers_rescan,
             catalog_list,
+            catalog_detail,
             catalog_store,
             provider_fetch,
             provider_balance,

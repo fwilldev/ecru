@@ -76,6 +76,8 @@ export interface CatalogEntry {
   tags?: string[];
   /** ComfyUI template (Rust `comfyui::entry`). */
   workflow?: Workflow;
+  /** Pending per-model detail request (catalog.yaml source `detail`), see `modelDetail`. */
+  detail?: string;
 }
 
 /** `overrides/*.yaml` of a provider package (config/schemas/override.schema.json). */

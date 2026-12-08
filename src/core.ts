@@ -192,6 +192,9 @@ export const workflowSave = (provider: string, manifest: Record<string, unknown>
 export const providersRescan = () => invoke<ProviderInfo[]>("providers_rescan");
 export const catalogList = (force = false, provider?: string) =>
   invoke<CatalogState[]>("catalog_list", { force, provider });
+/** One model's lazy details (catalog.yaml source `detail`); null when none are pending. */
+export const catalogDetail = (provider: string, model: string) =>
+  invoke<CatalogEntry | null>("catalog_detail", { provider, model });
 export const catalogStore = (provider: string, entries: CatalogEntry[]) =>
   invoke<null>("catalog_store", { provider, entries });
 export const providerFetch = (

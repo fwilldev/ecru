@@ -1,15 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Ecru provider package: catalog.yaml",
-  "description": "Either a static model list (`models`) or declarative sources (`sources`): a model list URL plus JSON Pointers into each item. Both yield the same catalog entries, which the generic JSON Schema translation turns into controls. A built-in package with `catalog.ts` may ship a catalog.yaml with only `quote`.",
+  "description": "A static model list (`models`), declarative sources (`sources`: a model list URL plus JSON Pointers into each item), or both: static models are always included and complete live entries of the same id. All yield the same catalog entries, which the generic JSON Schema translation turns into controls. A built-in package with `catalog.ts` may ship a catalog.yaml with only `quote`.",
   "type": "object",
   "additionalProperties": false,
   "oneOf": [
     {
-      "required": ["models"]
-    },
-    {
-      "required": ["sources"]
+      "anyOf": [
+        {
+          "required": ["models"]
+        },
+        {
+          "required": ["sources"]
+        }
+      ]
     },
     {
       "required": ["quote"],
@@ -30,7 +34,8 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/entry"
-      }
+      },
+      "description": "Static models. Always listed (also without a key or when the live fetch fails); a live entry with the same id wins and takes from the static one only the fields it lacks (`modality`, `tasks`, `schema`, `pricing`, `quantity_field`)."
     },
     "sources": {
       "type": "array",
@@ -240,10 +245,12 @@
               "$ref": "#/$defs/pointer"
             },
             "modality": {
-              "$ref": "#/$defs/pointer"
+              "$ref": "#/$defs/pointer",
+              "description": "Modality or provider label mapped through `modality_map`. Items without one may get it from a static model, an override or `defaults`; items with an unknown one are skipped."
             },
             "tasks": {
-              "$ref": "#/$defs/pointer"
+              "$ref": "#/$defs/pointer",
+              "description": "String or string array of task names (mapped through `task_map`)."
             },
             "schema": {
               "$ref": "#/$defs/pointer"
@@ -275,7 +282,7 @@
         "defaults": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Values for fields the response lacks, e.g. `modality: image` for an image-only list.",
+          "description": "Values for fields the response lacks. `modality`, `tasks`, `schema`, `pricing` and `quantity_field` apply last: after a static model of the same id and after overrides.",
           "properties": {
             "modality": {
               "$ref": "#/$defs/modality"
@@ -285,6 +292,20 @@
               "items": {
                 "type": "string"
               }
+            },
+            "schema": {
+              "type": "object",
+              "description": "Default input schema (JSON Schema 2020-12), e.g. prompt only."
+            },
+            "pricing": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/tier"
+              },
+              "description": "Default price table."
+            },
+            "quantity_field": {
+              "type": "string"
             }
           }
         },
@@ -294,8 +315,185 @@
             "$ref": "#/$defs/level"
           },
           "description": "Provider label → content level; unmapped labels leave the level to the next rule."
+        },
+        "modality_map": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/modality"
+          },
+          "description": "Provider label at `fields.modality` → modality, e.g. `text-to-video: video`."
+        },
+        "task_map": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "description": "Provider label at `fields.tasks` → task name(s), for labels the translation does not know (it already maps `text-to-image` → `t2i` etc.)."
+        },
+        "filter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          },
+          "description": "Keep only items matching every condition (applied before `sort` and `limit`)."
+        },
+        "sort": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pointer"],
+          "description": "Order of the kept items: numbers (also decimal strings) numerically, other values as text, missing values last.",
+          "properties": {
+            "pointer": {
+              "$ref": "#/$defs/pointer"
+            },
+            "desc": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Most items kept after `filter` and `sort`."
+        },
+        "paging": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Follow pages until one is empty, there is no next page, or `max_pages`. Cursor style: `next` (and `cursor_param`). Page/offset style: `param`.",
+          "oneOf": [
+            {
+              "required": ["next"],
+              "not": {
+                "required": ["param"]
+              }
+            },
+            {
+              "required": ["param"],
+              "not": {
+                "required": ["next"]
+              }
+            }
+          ],
+          "properties": {
+            "next": {
+              "$ref": "#/$defs/pointer",
+              "description": "Pointer to the next page: a URL (absolute or relative), or a cursor when `cursor_param` is set. Missing/null/empty ends the list."
+            },
+            "cursor_param": {
+              "type": "string",
+              "description": "Query parameter that carries the cursor at `next`."
+            },
+            "param": {
+              "type": "string",
+              "description": "Query parameter of the page number (or offset with `offset: true`)."
+            },
+            "start": {
+              "type": "integer",
+              "description": "First value of `param`; default 1, or 0 with `offset`."
+            },
+            "offset": {
+              "type": "boolean",
+              "default": false,
+              "description": "`param` is an item offset: it advances by the number of items received instead of by 1."
+            },
+            "size_param": {
+              "type": "string",
+              "description": "Query parameter of the page size."
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page size sent as `size_param`."
+            },
+            "max_pages": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 10
+            }
+          }
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url"],
+          "description": "Per-model request for lists without schemas: GET when a model is opened in the Composer (never for the whole list), key attached when `auth`, host must be in provider.yaml `hosts`. Found values replace the list's; the result is cached with the catalog; on errors the entry keeps its schema.",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "URL template; `{{id}}` is replaced by the model id as is (slashes kept)."
+            },
+            "schema": {
+              "$ref": "#/$defs/pointer",
+              "description": "Pointer to the input JSON Schema."
+            },
+            "pricing": {
+              "$ref": "#/$defs/pointer",
+              "description": "Pointer to the price table (same shape as `pricing`)."
+            },
+            "name": {
+              "$ref": "#/$defs/pointer"
+            },
+            "description": {
+              "$ref": "#/$defs/pointer"
+            }
+          }
         }
       }
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pointer"],
+      "description": "Holds when every given test holds (`not` negates the result). On an array value, `equals`/`in`/`glob` hold when any element matches.",
+      "properties": {
+        "pointer": {
+          "$ref": "#/$defs/pointer"
+        },
+        "equals": {
+          "description": "Equal to this value."
+        },
+        "in": {
+          "type": "array",
+          "description": "Equal to one of these values."
+        },
+        "glob": {
+          "type": "string",
+          "description": "String matching this glob (`*` = any text)."
+        },
+        "exists": {
+          "type": "boolean",
+          "description": "Present and not null (true) or absent (false)."
+        },
+        "not": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "anyOf": [
+        {
+          "required": ["equals"]
+        },
+        {
+          "required": ["in"]
+        },
+        {
+          "required": ["glob"]
+        },
+        {
+          "required": ["exists"]
+        }
+      ]
     }
   }
 }

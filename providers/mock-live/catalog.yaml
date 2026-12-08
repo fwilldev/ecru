@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# A list API without input schemas or prices: models from the list, completed by the static
+# models below, overrides/, the source defaults and, once a model is opened, its detail request.
+sources:
+  - url: http://127.0.0.1:8799/live/v1/models
+    auth: false
+    items: /results
+    paging: { param: page, size_param: per_page, size: 3 }
+    filter:
+      - { pointer: /type, in: [text-to-image, text-to-video] }
+      - { pointer: /visibility, equals: private, not: true }
+    sort: { pointer: /run_count, desc: true }
+    limit: 5
+    fields:
+      id: /slug
+      name: /title
+      description: /summary
+      modality: /type
+      tasks: /type
+    modality_map: { text-to-image: image, text-to-video: video }
+    defaults:
+      schema:
+        type: object
+        required: [prompt]
+        properties:
+          prompt: { type: string }
+      pricing: [{ unit: per_request, price: 0.01 }]
+    detail:
+      url: http://127.0.0.1:8799/live/v1/models/{{id}}
+      schema: /openapi_input
+      pricing: /price_table
+      description: /readme_summary
+  - url: http://127.0.0.1:8799/live/v1/tools
+    auth: false
+    items: /data
+    paging: { next: /next_cursor, cursor_param: cursor, size_param: limit, size: 2 }
+    fields: { id: /id, name: /name, tasks: /category }
+    task_map: { upscaling: upscale, matting: bg_remove }
+    defaults:
+      modality: image
+      schema:
+        type: object
+        required: [image_url]
+        properties:
+          image_url: { type: string, format: uri }
+# Listed live, but the list has no schema: this one completes it.
+models:
+  - id: acme/sketch-xl
+    name: Sketch XL (static)
+    modality: image
+    tasks: [t2i]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        aspect_ratio: { type: string, enum: ["1:1", "16:9", "9:16"], default: "1:1" }
+    pricing: [{ unit: per_image, price: 0.003 }]
+  # Not in the list at all: always shown.
+  - id: acme/legacy-upscaler
+    name: Legacy Upscaler
+    modality: image
+    tasks: [upscale]
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        image_url: { type: string, format: uri }
+    pricing: [{ unit: per_image, price: 0.002 }]
