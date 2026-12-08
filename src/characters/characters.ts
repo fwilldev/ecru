@@ -1,5 +1,12 @@
 import type { CatalogModel, Task } from "../catalog/types";
 import type { CharacterImage } from "../core";
+import {
+  OUTFIT_SIDES,
+  outfitView,
+  parseCharacter,
+  parseOutfitView,
+  type OutfitSide,
+} from "./fields";
 
 /** Views of a character set, in the order the wizard makes them. */
 export const VIEWS = ["face", "body", "three_quarter", "side", "back", "profile"] as const;
@@ -125,21 +132,67 @@ export const extraView = (assetId: string) => `extra:${assetId}`;
 export const isExtraView = (view: string) => view.startsWith("extra:");
 
 /**
- * Adds images to a character. With a view, the first id takes it (replacing what held it) and the rest
- * become free extras; ids already in the set keep their place unless they take the view.
+ * Adds images to a character. With views, the n-th id takes the n-th view (replacing what held it) and
+ * the rest become free extras; ids already in the set keep their place unless they take a view.
  */
 export function addImages(
   images: CharacterImage[],
   ids: string[],
-  view: string | null = null,
+  view: string | string[] | null = null,
 ): CharacterImage[] {
-  const [head, ...rest] = ids;
+  const views = view === null ? [] : [view].flat();
   let out = images;
-  if (view && head) out = setView(out, head, view);
-  for (const id of view ? rest : ids)
-    if (!out.some((i) => i.assetId === id)) out = [...out, { view: extraView(id), assetId: id }];
+  ids.forEach((id, n) => {
+    const v = views[n];
+    if (v) out = setView(out, id, v);
+    else if (!out.some((i) => i.assetId === id))
+      out = [...out, { view: extraView(id), assetId: id }];
+  });
   return out;
 }
+
+export interface CharacterOutfit {
+  name: string;
+  prompt: string;
+  images: { side: OutfitSide; view: string; assetId: string }[];
+}
+
+/** Outfits of a saved character: named in the description or present as images, sides in order. */
+export function characterOutfits(ch: {
+  description: string;
+  images: CharacterImage[];
+}): CharacterOutfit[] {
+  const spec = parseCharacter(ch.description);
+  const shots = ch.images.flatMap((i) => {
+    const o = parseOutfitView(i.view);
+    return o ? [{ ...o, view: i.view, assetId: i.assetId }] : [];
+  });
+  return [...new Set([...spec.outfits.map((o) => o.name), ...shots.map((s) => s.name)])].map(
+    (name) => ({
+      name,
+      prompt: spec.outfits.find((o) => o.name === name)?.prompt ?? "",
+      images: OUTFIT_SIDES.flatMap((side) =>
+        shots.filter((s) => s.name === name && s.side === side),
+      ),
+    }),
+  );
+}
+
+/** Moves an outfit's images to another outfit name, or (null) to the free extras. */
+export function renameOutfitImages(
+  images: CharacterImage[],
+  from: string,
+  to: string | null,
+): CharacterImage[] {
+  return images.map((i) => {
+    const o = parseOutfitView(i.view);
+    if (o?.name !== from) return i;
+    return { ...i, view: to ? outfitView(to, o.side) : extraView(i.assetId) };
+  });
+}
+
+/** Composer outfit choice: undefined is the base clothing of the sheet, else an outfit name or this. */
+export const ANY_CLOTHING = ":any";
 
 /**
  * Moves an image to a view (null: no category). An image that held that view becomes a free extra,
@@ -161,12 +214,15 @@ export function setView(
  * Fills reference slots from a character set for a model and task. Start-frame slots (I2V) take the
  * full-body front view; reference slots take face first, then the other views, then the free extras;
  * end-frame, style and video slots keep what they hold. Every image is used at most once.
+ * With an outfit its front, side and back replace the base full-body views (they show the old
+ * clothing); with `ANY_CLOTHING` no full-body view is used at all.
  */
 export function fillFromCharacter(
   slots: SlotLike[],
   images: CharacterImage[],
   task: Task,
   current: (string | null)[] = [],
+  outfit?: string,
 ): (string | null)[] {
   const out = slots.map((_, i) => current[i] ?? null);
   const used = new Set<string>();
@@ -181,11 +237,22 @@ export function fillFromCharacter(
     }
     return null;
   };
-  const firstOrder = ["body", "three_quarter", "face"];
+  const sides =
+    outfit && outfit !== ANY_CLOTHING ? OUTFIT_SIDES.map((s) => outfitView(outfit, s)) : [];
+  const firstOrder =
+    outfit === ANY_CLOTHING
+      ? ["face"]
+      : outfit
+        ? [...sides.slice(0, 1), "face"]
+        : ["body", "three_quarter", "face"];
   const refOrder =
-    task === "i2v" || task === "r2v"
-      ? ["face", "three_quarter", "body", "side", "profile", "back"]
-      : ["face", "body", "three_quarter", "side", "profile", "back"];
+    outfit === ANY_CLOTHING
+      ? ["face", "three_quarter", "profile"]
+      : outfit
+        ? ["face", ...sides, "three_quarter", "profile"]
+        : task === "i2v" || task === "r2v"
+          ? ["face", "three_quarter", "body", "side", "profile", "back"]
+          : ["face", "body", "three_quarter", "side", "profile", "back"];
   slots.forEach((s, i) => {
     if (s.role === "first") out[i] = take(firstOrder) ?? out[i] ?? null;
   });

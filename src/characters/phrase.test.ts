@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseCharacter, serializeCharacter, emptyFields } from "./fields";
-import { defaultPhrase, phraseOf, withPhrase } from "./phrase";
+import { defaultPhrase, phraseOf, withCharacter, withPhrase } from "./phrase";
 
 describe("character prompt phrase", () => {
   it("is appended once, as its own sentence", () => {
@@ -34,5 +34,20 @@ describe("character prompt phrase", () => {
     expect(parseCharacter(saved).fields.general).toBe("woman");
     expect(phraseOf({ name: "Mara", description: saved })).toBe("Mara with green eyes");
     expect(phraseOf({ name: "Mara", description: "old free text" })).toBe("Mara, old free text");
+  });
+
+  it("adds the outfit as 'wearing …', each part once, switchable on its own", () => {
+    expect(withCharacter("A pier", "Mara, olive skin.", "denim jacket, white tee.")).toBe(
+      "A pier. Mara, olive skin, wearing denim jacket, white tee",
+    );
+    expect(withCharacter("A pier", "", "denim jacket")).toBe("A pier. Wearing denim jacket");
+    expect(withCharacter("A pier", "Mara", "")).toBe("A pier. Mara");
+    expect(withCharacter("Mara in a DENIM jacket on a pier", "Mara", "denim jacket")).toBe(
+      "Mara in a DENIM jacket on a pier",
+    );
+    expect(withCharacter("Mara on a pier", "Mara", "denim jacket")).toBe(
+      "Mara on a pier. Wearing denim jacket",
+    );
+    expect(withCharacter("", "Mara", "denim jacket")).toBe("Mara, wearing denim jacket");
   });
 });

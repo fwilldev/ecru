@@ -48,6 +48,8 @@ export interface AiContext {
   /** Composer Suggest: the chosen character's description and the phrase appended to every prompt. */
   character?: string;
   phrase?: string;
+  /** Composer Suggest: the character's chosen outfit (`appended`: "wearing …" goes on the prompt), or any clothing. */
+  outfit?: { prompt: string; appended: boolean } | "any";
 }
 
 export type AiAction =
@@ -167,6 +169,15 @@ export function buildMessages(
   ];
 }
 
+function clothing(o: AiContext["outfit"]): string {
+  if (!o) return "";
+  if (o === "any") return "Clothing: free; describe whatever clothing fits the idea.";
+  const what = o.prompt.trim() || "as in the reference images";
+  return o.appended
+    ? `Clothing (appended to the prompt automatically; do not repeat it or describe other clothing): ${what}`
+    : `Clothing (shown in the reference images; do not describe different clothing): ${what}`;
+}
+
 /** The Composer state Suggest writes for: target, task, references, character, the user's rough idea. */
 export function suggestContext(ctx: AiContext): string {
   const task = ctx.task ?? (ctx.modality === "video" ? "t2v" : "t2i");
@@ -179,6 +190,7 @@ export function suggestContext(ctx: AiContext): string {
     ctx.phrase?.trim()
       ? `Character phrase (appended to the prompt automatically; do not repeat it): ${ctx.phrase.trim()}`
       : "",
+    clothing(ctx.outfit),
     `Idea: ${ctx.prompt.trim() || "(none; suggest prompts that fit the context above)"}`,
   ]
     .filter(Boolean)

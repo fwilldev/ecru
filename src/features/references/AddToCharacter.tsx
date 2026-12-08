@@ -1,9 +1,17 @@
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { UserRoundPlus } from "lucide-react";
-import { Button, Dialog, Field, Input, Select, toast } from "../../components";
+import { Button, Dialog, Field, Input, Select, Textarea, toast } from "../../components";
 import { characterSave } from "../../core";
-import { VIEWS, addImages } from "../../characters/characters";
+import { VIEWS, addImages, characterOutfits } from "../../characters/characters";
+import {
+  OUTFIT_SIDES,
+  outfitName,
+  outfitView,
+  parseCharacter,
+  serializeCharacter,
+  type OutfitSide,
+} from "../../characters/fields";
 import { findAsset, live, useStudio } from "../../data/store";
 import i18n from "../../i18n";
 import { inTauri } from "../../shell/window-controls";
@@ -46,17 +54,46 @@ function AddDialog({ ids, onClose }: { ids: string[]; onClose: () => void }) {
   const [target, setTarget] = useState(characters[0]?.id ?? "new");
   const [name, setName] = useState("");
   const [view, setView] = useState("none");
+  const [outfitNew, setOutfitNew] = useState({ name: "", prompt: "" });
+  const [pickedSide, setSide] = useState<OutfitSide | null>(null);
   const [busy, setBusy] = useState(false);
   const ch = characters.find((c) => c.id === target);
   const one = ids.length === 1;
+  const outfits = ch ? characterOutfits(ch) : [];
+  const OUTFIT = "outfit:";
+  const isNewOutfit = view === "newOutfit";
+  // A switch of character can leave a stale outfit choice behind; it then falls back to none.
+  const chosen = view.startsWith(OUTFIT)
+    ? outfits.find((o) => o.name === view.slice(OUTFIT.length))
+    : undefined;
+  const category =
+    chosen || isNewOutfit || (one && (VIEWS as readonly string[]).includes(view)) ? view : "none";
+  const outfit = isNewOutfit ? outfitName(outfitNew.name) : chosen?.name;
+  // One image goes to the first free side unless picked; several fill front, side, back in order.
+  const side =
+    pickedSide ?? OUTFIT_SIDES.find((s) => !chosen?.images.some((i) => i.side === s)) ?? "front";
+  const clash = isNewOutfit && outfits.some((o) => o.name.toLowerCase() === outfit?.toLowerCase());
 
   const add = () => {
     setBusy(true);
+    const spec = parseCharacter(ch?.description ?? "");
+    const views = outfit
+      ? one
+        ? [outfitView(outfit, side)]
+        : OUTFIT_SIDES.map((s) => outfitView(outfit, s))
+      : category === "none"
+        ? null
+        : category;
     characterSave({
       id: ch?.id ?? null,
       name: ch?.name ?? name.trim(),
-      description: ch?.description ?? "",
-      images: addImages(ch?.images ?? [], ids, one && view !== "none" ? view : null),
+      description: isNewOutfit
+        ? serializeCharacter({
+            ...spec,
+            outfits: [...spec.outfits, { name: outfitNew.name, prompt: outfitNew.prompt }],
+          })
+        : (ch?.description ?? ""),
+      images: addImages(ch?.images ?? [], ids, views),
     })
       .then(
         async (c) => {
@@ -81,7 +118,7 @@ function AddDialog({ ids, onClose }: { ids: string[]; onClose: () => void }) {
           variant="primary"
           icon={<UserRoundPlus />}
           loading={busy}
-          disabled={!ch && !name.trim()}
+          disabled={(!ch && !name.trim()) || (isNewOutfit && (!outfit || clash))}
           onClick={add}
         >
           {t("characters.addConfirm", { count: ids.length })}
@@ -129,16 +166,71 @@ function AddDialog({ ids, onClose }: { ids: string[]; onClose: () => void }) {
             <Select
               id={id}
               aria-label={t("characters.category")}
-              value={one ? view : "none"}
-              disabled={!one}
-              onValueChange={setView}
+              value={category}
+              onValueChange={(v) => {
+                setView(v);
+                setSide(null);
+              }}
               options={[
                 { value: "none", label: t("characters.noCategory") },
-                ...VIEWS.map((v) => ({ value: v, label: t(`views.${v}`) })),
+                ...(one ? VIEWS.map((v) => ({ value: v, label: t(`views.${v}`) })) : []),
+                ...outfits.map((o) => ({
+                  value: OUTFIT + o.name,
+                  label: t("characters.outfitNamed", { name: o.name }),
+                })),
+                { value: "newOutfit", label: t("characters.outfitNew") },
               ]}
             />
           )}
         </Field>
+        {isNewOutfit && (
+          <div className="char-add-outfit">
+            <Field
+              label={t("characters.outfitName")}
+              hint={clash ? t("characters.outfitClash") : undefined}
+            >
+              {(id) => (
+                <Input
+                  id={id}
+                  autoFocus
+                  value={outfitNew.name}
+                  invalid={clash}
+                  placeholder={t("characters.outfitNamePlaceholder")}
+                  onChange={(e) => setOutfitNew({ ...outfitNew, name: e.target.value })}
+                />
+              )}
+            </Field>
+            <Field label={t("characters.outfitPrompt")} hint={t("characters.outfitPromptHint")}>
+              {(id) => (
+                <Textarea
+                  id={id}
+                  rows={2}
+                  value={outfitNew.prompt}
+                  onChange={(e) => setOutfitNew({ ...outfitNew, prompt: e.target.value })}
+                />
+              )}
+            </Field>
+          </div>
+        )}
+        {outfit !== undefined &&
+          (one ? (
+            <Field label={t("characters.outfitSide")} hint={t("characters.outfitSideHint")}>
+              {(id) => (
+                <Select
+                  id={id}
+                  aria-label={t("characters.outfitSide")}
+                  value={side}
+                  onValueChange={(v) => setSide(v as OutfitSide)}
+                  options={OUTFIT_SIDES.map((s) => ({
+                    value: s,
+                    label: t(`characters.side.${s}`),
+                  }))}
+                />
+              )}
+            </Field>
+          ) : (
+            <p className="t-meta fg-3">{t("characters.outfitMany")}</p>
+          ))}
       </div>
     </Dialog>
   );

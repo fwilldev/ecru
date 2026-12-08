@@ -4,6 +4,9 @@ import { slotsOf } from "../data/store";
 import type { CatalogModel } from "../catalog/types";
 import {
   ADULT_PROMPT,
+  ANY_CLOTHING,
+  characterOutfits,
+  renameOutfitImages,
   VIEWS,
   anchorsFor,
   characterModels,
@@ -94,6 +97,108 @@ describe("auto-fill reference slots from a character set", () => {
       { view: "extra:f", assetId: "f" },
       { view: "face", assetId: "n" },
       { view: "extra:m", assetId: "m" },
+    ]);
+  });
+
+  const dressed = [
+    ...set,
+    { view: extraView("x"), assetId: "x" },
+    { view: "outfit:Casual:back", assetId: "cb" },
+    { view: "outfit:Casual:front", assetId: "cf" },
+    { view: "outfit:Casual:side", assetId: "cs" },
+    { view: "outfit:Gala:front", assetId: "gf" },
+  ];
+  const refs = (n: number) => Array.from({ length: n }, () => ({ role: "reference" as const }));
+
+  it("outfit: face, outfit front/side/back, three-quarter, profile, extras; no base body views", () => {
+    expect(fillFromCharacter(refs(8), dressed, "edit", [], "Casual")).toEqual([
+      "f",
+      "cf",
+      "cs",
+      "cb",
+      "q",
+      "p",
+      "x",
+      null,
+    ]);
+  });
+
+  it("outfit, I2V: the start frame is the outfit front; few slots keep the priority", () => {
+    const slots = [{ role: "first" as const }, ...refs(2)];
+    expect(fillFromCharacter(slots, dressed, "i2v", [], "Casual")).toEqual(["cf", "f", "cs"]);
+    expect(fillFromCharacter(refs(2), dressed, "edit", [], "Casual")).toEqual(["f", "cf"]);
+    expect(fillFromCharacter(refs(1), dressed, "edit", [], "Casual")).toEqual(["f"]);
+    // An outfit without images falls back to the face for the start frame.
+    expect(fillFromCharacter(slots, set, "i2v", [], "Bare")).toEqual(["f", "q", "p"]);
+  });
+
+  it("any clothing: face, three-quarter and profile, then extras; never a body or outfit view", () => {
+    expect(fillFromCharacter(refs(6), dressed, "edit", [], ANY_CLOTHING)).toEqual([
+      "f",
+      "q",
+      "p",
+      "x",
+      null,
+      null,
+    ]);
+    const slots = [{ role: "first" as const }, ...refs(1)];
+    expect(fillFromCharacter(slots, dressed, "i2v", [], ANY_CLOTHING)).toEqual(["f", "q"]);
+  });
+
+  it("base clothing keeps the old order and ignores outfit images", () => {
+    expect(fillFromCharacter(refs(8), dressed, "edit")).toEqual([
+      "f",
+      "b",
+      "q",
+      "s",
+      "p",
+      "k",
+      "x",
+      null,
+    ]);
+  });
+
+  it("outfits: from description and images; rename moves images, delete makes them extras", () => {
+    const description = "General: woman\nOutfit Casual: denim jacket\nOutfit Empty: ";
+    expect(characterOutfits({ description, images: dressed })).toEqual([
+      {
+        name: "Casual",
+        prompt: "denim jacket",
+        images: [
+          { name: "Casual", side: "front", view: "outfit:Casual:front", assetId: "cf" },
+          { name: "Casual", side: "side", view: "outfit:Casual:side", assetId: "cs" },
+          { name: "Casual", side: "back", view: "outfit:Casual:back", assetId: "cb" },
+        ],
+      },
+      { name: "Empty", prompt: "", images: [] },
+      {
+        name: "Gala",
+        prompt: "",
+        images: [{ name: "Gala", side: "front", view: "outfit:Gala:front", assetId: "gf" }],
+      },
+    ]);
+    const renamed = renameOutfitImages(dressed, "Casual", "Street");
+    expect(renamed.find((i) => i.assetId === "cs")?.view).toBe("outfit:Street:side");
+    expect(renamed.find((i) => i.assetId === "gf")?.view).toBe("outfit:Gala:front");
+    expect(renameOutfitImages(dressed, "Gala", null).find((i) => i.assetId === "gf")?.view).toBe(
+      "extra:gf",
+    );
+  });
+
+  it("adding images to outfit sides: in order, the rest as extras, holders become extras", () => {
+    const base = [{ view: "outfit:Casual:front", assetId: "old" }];
+    expect(
+      addImages(
+        base,
+        ["a", "b", "c", "d"],
+        ["outfit:Casual:front", "outfit:Casual:side", "outfit:Casual:back"],
+      ),
+    ).toEqual([
+      { view: "extra:old", assetId: "old" },
+      { view: "outfit:Casual:front", assetId: "a" },
+      { view: "outfit:Casual:side", assetId: "b" },
+      { view: "outfit:Casual:back", assetId: "c" },
+      { view: "extra:d", assetId: "d" },
     ]);
   });
 

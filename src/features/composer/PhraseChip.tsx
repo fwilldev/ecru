@@ -10,16 +10,16 @@ export function PhraseChip() {
   const c = useStudio((s) => s.composer);
   const [open, setOpen] = useState(false);
   if (!c.character || !c.phrase) return null;
-  const { on, text } = c.phrase;
+  const { on, text, wear, wearOn } = c.phrase;
   return (
-    <div className={cx("phrase-chip", !on && "is-off")}>
+    <div className="phrase-chip">
       <Switch
         checked={on}
         onCheckedChange={(v) => actions.setPhrase({ on: v })}
         label={<span className="t-label">{t("composer.phrase")}</span>}
       />
       <Tooltip content={t("composer.phraseSent", { prompt: sentPrompt(c) })} side="top">
-        <span className="phrase-text t-mono t-meta" tabIndex={0}>
+        <span className={cx("phrase-text t-mono t-meta", !on && "is-off")} tabIndex={0}>
           {t("composer.phrasePlus", { text })}
         </span>
       </Tooltip>
@@ -31,6 +31,20 @@ export function PhraseChip() {
       >
         <PhraseEditor text={text} onDone={() => setOpen(false)} />
       </Popover>
+      {wear && (
+        <div className="phrase-wear">
+          <Switch
+            checked={wearOn}
+            onCheckedChange={(v) => actions.setPhrase({ wearOn: v })}
+            label={<span className="t-label">{t("composer.outfitWear")}</span>}
+          />
+          <Tooltip content={t("composer.phraseSent", { prompt: sentPrompt(c) })} side="top">
+            <span className={cx("phrase-text t-mono t-meta", !wearOn && "is-off")} tabIndex={0}>
+              {t("composer.outfitWearing", { text: wear })}
+            </span>
+          </Tooltip>
+        </div>
+      )}
     </div>
   );
 }

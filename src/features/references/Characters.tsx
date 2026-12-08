@@ -40,6 +40,9 @@ import {
   VIEWS,
   addImages,
   anchorsFor,
+  characterOutfits,
+  renameOutfitImages,
+  type CharacterOutfit,
   isExtraView,
   setView,
   characterModels,
@@ -56,7 +59,8 @@ import {
   characterText,
   parseCharacter,
   parseFieldSuggestions,
-  parseOutfitView,
+  outfitName,
+  outfitView,
   serializeCharacter,
   type Fields,
 } from "../../characters/fields";
@@ -270,6 +274,7 @@ export function CharacterDetail({
   // The id stays while the lightbox closes, so the image does not vanish mid-animation.
   const [zoom, setZoom] = useState({ open: false, id: "" });
   const [editing, setEditing] = useState(false);
+  const [editingOutfit, setEditingOutfit] = useState<string | null>(null);
 
   if (!ch)
     return (
@@ -315,17 +320,7 @@ export function CharacterDetail({
       .finally(() => setBusy(null));
   };
 
-  const shots = ch.images.flatMap((i) => {
-    const o = parseOutfitView(i.view);
-    return o ? [{ ...o, view: i.view, assetId: i.assetId }] : [];
-  });
-  const outfits = [
-    ...new Set([...spec.outfits.map((o) => o.name), ...shots.map((s) => s.name)]),
-  ].map((name) => ({
-    name,
-    prompt: spec.outfits.find((o) => o.name === name)?.prompt ?? "",
-    images: OUTFIT_SIDES.flatMap((side) => shots.filter((s) => s.name === name && s.side === side)),
-  }));
+  const outfits = characterOutfits(ch);
 
   const extras = ch.images.filter((i) => isExtraView(i.view));
   // Lightbox order: the views as shown, then the free images, then the outfits.
@@ -338,6 +333,28 @@ export function CharacterDetail({
     characterSave({ id: ch.id, name: ch.name, description: ch.description, images })
       .then(() => live.loadReferences())
       .catch(fail(t("characters.saveFailed")));
+  /** Renames (with a new clothing prompt) or, with `to` null, deletes an outfit; its images stay as extras. */
+  const changeOutfit = (from: string, to: { name: string; prompt: string } | null) => {
+    const list = outfits
+      .filter((o) => o.name !== from || to)
+      .map((o) => (o.name === from && to ? to : { name: o.name, prompt: o.prompt }));
+    return characterSave({
+      id: ch.id,
+      name: ch.name,
+      description: serializeCharacter({ ...spec, outfits: list }),
+      images: renameOutfitImages(ch.images, from, to && outfitName(to.name)),
+    })
+      .then(() => live.loadReferences())
+      .then(
+        () => {
+          const c = getState().composer;
+          if (c.character !== ch.id) return;
+          if (c.outfit === from) actions.setOutfit(to ? outfitName(to.name) : undefined);
+          else actions.setPhrase({});
+        },
+        fail(t("characters.saveFailed")),
+      );
+  };
   const manage = (assetId: string, view: string) => (
     <div className="char-manage">
       <Select
@@ -348,6 +365,15 @@ export function CharacterDetail({
         options={[
           { value: "none", label: t("characters.noCategory") },
           ...VIEWS.map((v) => ({ value: v, label: t(`views.${v}`) })),
+          ...outfits.flatMap((o) =>
+            OUTFIT_SIDES.map((side) => ({
+              value: outfitView(o.name, side),
+              label: t("characters.outfitSideOf", {
+                name: o.name,
+                side: t(`characters.side.${side}`),
+              }),
+            })),
+          ),
         ]}
       />
       <IconButton
@@ -548,20 +574,44 @@ export function CharacterDetail({
               <span className="t-label">{t("characters.outfits")}</span>
               {outfits.map((o) => (
                 <div key={o.name} className="char-outfit">
-                  <div>
-                    <p className="t-strong">{o.name}</p>
-                    <p className="fg-2 t-meta">{o.prompt}</p>
-                  </div>
+                  {editingOutfit === o.name ? (
+                    <OutfitForm
+                      outfit={o}
+                      taken={outfits.filter((x) => x !== o).map((x) => x.name)}
+                      onSave={(next) =>
+                        void changeOutfit(o.name, next).then(() => setEditingOutfit(null))
+                      }
+                      onCancel={() => setEditingOutfit(null)}
+                    />
+                  ) : (
+                    <div className="char-outfit-info">
+                      <p className="t-strong">{o.name}</p>
+                      <p className="fg-2 t-meta">{o.prompt || t("characters.outfitNoPrompt")}</p>
+                      <div className="char-outfit-actions">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          icon={<Pencil />}
+                          onClick={() => setEditingOutfit(o.name)}
+                        >
+                          {t("characters.outfitEdit")}
+                        </Button>
+                        <DeleteButton
+                          label={t("characters.outfitDelete")}
+                          confirm={t("characters.outfitDeleteConfirm", { name: o.name })}
+                          onConfirm={() => void changeOutfit(o.name, null)}
+                        />
+                      </div>
+                    </div>
+                  )}
                   <div className="char-outfit-views">
                     {o.images.map((i) => (
                       <figure key={i.view} className="char-outfit-view">
-                        {zoomThumb(
-                          i.assetId,
-                          `${o.name} ${t(i.side === "front" ? "characters.front" : `views.${i.side}`)}`,
-                        )}
+                        {zoomThumb(i.assetId, `${o.name} ${t(`characters.side.${i.side}`)}`)}
                         <figcaption className="t-micro t-mono fg-3">
-                          {t(i.side === "front" ? "characters.front" : `views.${i.side}`)}
+                          {t(`characters.side.${i.side}`)}
                         </figcaption>
+                        {manage(i.assetId, i.view)}
                       </figure>
                     ))}
                   </div>
@@ -578,6 +628,61 @@ export function CharacterDetail({
         onMove={(id) => setZoom({ open: true, id })}
         onClose={() => setZoom((z) => ({ ...z, open: false }))}
       />
+    </div>
+  );
+}
+
+/** Name and clothing prompt of one outfit, edited in place. */
+function OutfitForm({
+  outfit,
+  taken,
+  onSave,
+  onCancel,
+}: {
+  outfit: CharacterOutfit;
+  taken: string[];
+  onSave: (next: { name: string; prompt: string }) => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(outfit.name);
+  const [prompt, setPrompt] = useState(outfit.prompt);
+  const clash = taken.some((x) => x.toLowerCase() === outfitName(name).toLowerCase());
+  return (
+    <div className="char-outfit-edit">
+      <Field
+        label={t("characters.outfitName")}
+        hint={clash ? t("characters.outfitClash") : undefined}
+      >
+        {(id) => (
+          <Input
+            id={id}
+            autoFocus
+            value={name}
+            invalid={clash}
+            onChange={(e) => setName(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field label={t("characters.outfitPrompt")}>
+        {(id) => (
+          <Textarea id={id} rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+        )}
+      </Field>
+      <div className="char-edit-actions">
+        <Button size="sm" variant="ghost" onClick={onCancel}>
+          {t("common.cancel")}
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          icon={<Check />}
+          disabled={!outfitName(name) || clash}
+          onClick={() => onSave({ name, prompt })}
+        >
+          {t("characters.saveDetails")}
+        </Button>
+      </div>
     </div>
   );
 }

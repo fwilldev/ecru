@@ -8,6 +8,7 @@ import {
   parsePromptSuggestions,
   parseShots,
   parseSuggestions,
+  suggestContext,
   systemPrompt,
 } from "./prompts";
 
@@ -127,6 +128,20 @@ describe("composer suggest", () => {
     expect(text).toContain("Reference images: 2");
     expect(text).toContain("do not repeat it): Ivo, short grey hair");
     expect(text).toContain("Idea: ein 25-jähriger Mann");
+  });
+
+  it("knows the outfit: appended, only in the images, or any clothing", () => {
+    const ctx = { prompt: "", modality: "image" as const };
+    expect(
+      suggestContext({ ...ctx, outfit: { prompt: "denim jacket", appended: true } }),
+    ).toContain(
+      "Clothing (appended to the prompt automatically; do not repeat it or describe other clothing): denim jacket",
+    );
+    expect(suggestContext({ ...ctx, outfit: { prompt: "", appended: false } })).toContain(
+      "do not describe different clothing): as in the reference images",
+    );
+    expect(suggestContext({ ...ctx, outfit: "any" })).toContain("Clothing: free");
+    expect(suggestContext(ctx)).not.toContain("Clothing");
   });
 
   it("parses JSON arrays, numbered lists and paragraphs; at most three", () => {

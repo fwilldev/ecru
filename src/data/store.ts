@@ -74,8 +74,8 @@ import {
   startersToSeed,
   type Preset,
 } from "../presets/presets";
-import { fillFromCharacter } from "../characters/characters";
-import { phraseOf, withPhrase } from "../characters/phrase";
+import { ANY_CLOTHING, characterOutfits, fillFromCharacter } from "../characters/characters";
+import { phraseOf, withCharacter } from "../characters/phrase";
 import i18n, { type TKey } from "../i18n";
 import { navigate } from "../shell/routes";
 import { inTauri } from "../shell/window-controls";
@@ -169,16 +169,28 @@ export interface ComposerState {
   count: number;
   /** Character whose set filled the reference slots. */
   character?: string;
-  /** That character's phrase, appended to the prompt on submit when on (`sentPrompt`). */
-  phrase?: { text: string; on: boolean };
+  /** That character's outfit: a name, `ANY_CLOTHING`, or undefined for the base clothing. */
+  outfit?: string;
+  /**
+   * That character's phrase, appended to the prompt on submit when on (`sentPrompt`); `wear` is the
+   * chosen outfit's clothing, appended as "wearing …" when `wearOn`.
+   */
+  phrase?: { text: string; on: boolean; wear?: string; wearOn: boolean };
 }
 
-/** The prompt as sent: with the character phrase appended when it is on. */
+/** The prompt as sent: with the character phrase and the outfit's clothing appended when on. */
 export const sentPrompt = (c: ComposerState): string =>
-  c.character && c.phrase?.on ? withPhrase(c.prompt, c.phrase.text) : c.prompt;
+  c.character && c.phrase
+    ? withCharacter(
+        c.prompt,
+        c.phrase.on ? c.phrase.text : "",
+        c.phrase.wearOn ? (c.phrase.wear ?? "") : "",
+      )
+    : c.prompt;
 
 const PHRASE_PREFS = "ecru.characterPhrase";
-type PhrasePref = { on?: boolean; text?: string };
+/** Per character: phrase switch and override, outfit clothing switch, last outfit choice. */
+type PhrasePref = { on?: boolean; text?: string; wearOn?: boolean; outfit?: string };
 // ponytail: localStorage like the character drafts; move to app.db with the rest of the UI state.
 function phrasePrefs(): Record<string, PhrasePref> {
   try {
@@ -188,10 +200,39 @@ function phrasePrefs(): Record<string, PhrasePref> {
   }
 }
 
-/** The Composer's phrase for a character: on by default, the user's edit and switch remembered. */
-function phraseFor(ch: Character): { text: string; on: boolean } {
+function savePref(id: string, patch: PhrasePref) {
+  const prefs = phrasePrefs();
+  try {
+    localStorage.setItem(
+      PHRASE_PREFS,
+      JSON.stringify({ ...prefs, [id]: { ...prefs[id], ...patch } }),
+    );
+  } catch {
+    // Storage full or blocked: the choice still works for this session.
+  }
+}
+
+/** The last outfit chosen for a character, if it still exists; else the base clothing. */
+function outfitFor(ch: Character): string | undefined {
+  const o = phrasePrefs()[ch.id]?.outfit;
+  return o === ANY_CLOTHING || characterOutfits(ch).some((x) => x.name === o) ? o : undefined;
+}
+
+/** The Composer's phrase for a character: on by default, the user's edit and switches remembered. */
+function phraseFor(
+  ch: Character,
+  outfit: string | undefined,
+): NonNullable<ComposerState["phrase"]> {
   const pref = phrasePrefs()[ch.id] ?? {};
-  return { text: pref.text?.trim() || phraseOf(ch), on: pref.on ?? true };
+  const wear = characterOutfits(ch)
+    .find((o) => o.name === outfit)
+    ?.prompt.trim();
+  return {
+    text: pref.text?.trim() || phraseOf(ch),
+    on: pref.on ?? true,
+    wear: wear || undefined,
+    wearOn: pref.wearOn ?? true,
+  };
 }
 
 interface State {
@@ -746,25 +787,27 @@ export const actions = {
   useCharacter(id: string | undefined) {
     const ch = state.characters.find((c) => c.id === id);
     if (!ch) {
-      actions.composer({ character: undefined, phrase: undefined });
+      actions.composer({ character: undefined, outfit: undefined, phrase: undefined });
       return;
     }
     actions.fillImages(ch.images, ch.id);
   },
 
+  /** Picks the character's outfit (remembered per character) and refills the slots for it. */
+  setOutfit(outfit: string | undefined) {
+    const id = state.composer.character;
+    if (!id) return;
+    savePref(id, { outfit: outfit ?? "" });
+    actions.useCharacter(id);
+  },
+
   /** Switches or edits the character phrase; remembered per character. Empty text restores the default. */
-  setPhrase(patch: { on?: boolean; text?: string }) {
+  setPhrase(patch: { on?: boolean; text?: string; wearOn?: boolean }) {
     const c = state.composer;
     const ch = state.characters.find((x) => x.id === c.character);
     if (!ch || !c.phrase) return;
-    const prefs = phrasePrefs();
-    const pref = { ...prefs[ch.id], ...patch };
-    try {
-      localStorage.setItem(PHRASE_PREFS, JSON.stringify({ ...prefs, [ch.id]: pref }));
-    } catch {
-      // Storage full or blocked: the switch still works for this session.
-    }
-    actions.composer({ phrase: phraseFor(ch) });
+    savePref(ch.id, patch);
+    actions.composer({ phrase: phraseFor(ch, c.outfit) });
   },
 
   /** "Use in Composer" from the character page. */
@@ -800,12 +843,21 @@ export const actions = {
       toast({ tone: "warn", title: t("jobs.noSlot") });
       return;
     }
+    const outfit = ch && outfitFor(ch);
+    // Images of the character itself are re-picked, so an outfit switch drops the old clothing.
+    const current = c.slots.map((id, i) =>
+      (slots[i]?.role === "reference" || slots[i]?.role === "first") &&
+      ch?.images.some((x) => x.assetId === id)
+        ? null
+        : id,
+    );
     set({
       composer: {
         ...c,
         character,
-        phrase: ch ? phraseFor(ch) : undefined,
-        slots: fillFromCharacter(slots, images, c.task, c.slots),
+        outfit,
+        phrase: ch ? phraseFor(ch, outfit) : undefined,
+        slots: fillFromCharacter(slots, images, c.task, current, outfit),
       },
     });
   },

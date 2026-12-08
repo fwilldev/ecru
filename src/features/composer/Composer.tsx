@@ -22,6 +22,8 @@ import { groupOffers } from "../../catalog/merge";
 import { cheapestFirst, estimateCost, formatUsd, fromPrice } from "../../catalog/price";
 import { modelPageOpen } from "../../core";
 import { formatBytes } from "../../loras/loras";
+import { ANY_CLOTHING, characterOutfits } from "../../characters/characters";
+import { parseCharacter, serializeCharacter } from "../../characters/fields";
 import type { CatalogModel } from "../../catalog/types";
 import {
   Button,
@@ -91,6 +93,8 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
   const presets = groupPresets(useStudio(presetsOf));
   const characters = useStudio((s) => s.characters);
   const character = characters.find((ch) => ch.id === c.character);
+  const outfits = character ? characterOutfits(character) : [];
+  const outfit = outfits.find((o) => o.name === c.outfit);
   const ai = useComposerAi({
     prompt: c.prompt,
     modality: c.modality,
@@ -98,8 +102,13 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
     task: c.task,
     slotIds: c.slots,
     character: character && {
-      description: character.description,
+      // Without the outfit lines: Suggest gets the chosen outfit alone, so it cannot mix them up.
+      description: serializeCharacter({ ...parseCharacter(character.description), outfits: [] }),
       phrase: c.phrase?.on ? c.phrase.text : undefined,
+      outfit:
+        c.outfit === ANY_CLOTHING
+          ? "any"
+          : outfit && { prompt: outfit.prompt, appended: !!c.phrase?.wearOn && !!c.phrase.wear },
     },
     onPrompt: (prompt) => actions.composer({ prompt }),
   });
@@ -305,6 +314,23 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
                 ...characters.map((ch) => ({ value: ch.id, label: ch.name })),
               ]}
             />
+            {outfits.length > 0 && (
+              <div className="outfit-pick">
+                <Select
+                  aria-label={t("composer.outfit")}
+                  value={c.outfit ?? "base"}
+                  onValueChange={(v) => actions.setOutfit(v === "base" ? undefined : v)}
+                  options={[
+                    { value: "base", label: t("composer.outfitBase") },
+                    ...outfits.map((o) => ({
+                      value: o.name,
+                      label: t("composer.outfitNamed", { name: o.name }),
+                    })),
+                    { value: ANY_CLOTHING, label: t("composer.outfitAny") },
+                  ]}
+                />
+              </div>
+            )}
             <PhraseChip />
           </Section>
         )}

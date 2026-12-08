@@ -19,6 +19,7 @@ import {
   parsePromptSuggestions,
   parseShots,
   type AiAction,
+  type AiContext,
   type PromptTask,
 } from "../../prompt-ai/prompts";
 import { aiState, choiceFor, loadAi, runAi, useAi } from "../../prompt-ai/state";
@@ -38,7 +39,7 @@ interface Props {
   /** Filled reference slots; Describe uses the first image, Suggest too when its model reads images. */
   slotIds: (string | null)[];
   /** Chosen character: Suggest knows it and leaves its phrase to the Composer. */
-  character?: { description: string; phrase?: string };
+  character?: { description: string; phrase?: string; outfit?: AiContext["outfit"] };
   onPrompt: (prompt: string) => void;
 }
 
@@ -120,6 +121,7 @@ export function useComposerAi({
         refs: slotIds.filter(Boolean).length,
         character: character?.description,
         phrase: character?.phrase,
+        outfit: character?.outfit,
       },
       {
         onText: (text) => setResult({ kind, text, state: "streaming" }),

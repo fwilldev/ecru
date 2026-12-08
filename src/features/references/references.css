@@ -1324,8 +1324,25 @@ button.prompt-llm:hover {
   animation: ecru-rise-in var(--dur-base) var(--ease-out);
   transition: opacity var(--dur-fast) var(--ease-out);
 }
+.phrase-chip {
+  flex-wrap: wrap;
+}
 .phrase-chip .choice {
   flex: none;
+}
+.phrase-wear {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding-top: var(--sp-1);
+  border-top: 1px solid var(--line);
+  animation: ecru-rise-in var(--dur-base) var(--ease-out);
+}
+.outfit-pick {
+  margin-top: var(--sp-2);
+  animation: ecru-rise-in var(--dur-base) var(--ease-out);
 }
 .phrase-text {
   flex: 1;
@@ -1335,7 +1352,7 @@ button.prompt-llm:hover {
   white-space: nowrap;
   color: var(--fg-2);
 }
-.phrase-chip.is-off .phrase-text {
+.phrase-text.is-off {
   color: var(--fg-3);
   text-decoration: line-through;
 }
@@ -1425,4 +1442,25 @@ button.prompt-llm:hover {
 .char-add-thumbs .ref-thumb {
   width: 56px;
   flex: none;
+}
+.char-add-outfit {
+  display: grid;
+  gap: var(--sp-3);
+  animation: ecru-rise-in var(--dur-base) var(--ease-out);
+}
+.char-outfit-info {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-1);
+}
+.char-outfit-actions {
+  display: flex;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+}
+.char-outfit-edit {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+  animation: ecru-rise-in var(--dur-base) var(--ease-out);
 }
