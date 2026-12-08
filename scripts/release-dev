@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Builds, verifies and publishes a dev test build (handover section J). See docs/release-dev.md.
 //
-//   scripts/release-dev [--note "text" | --note-file path] [--mac-only] [--any-branch] [--dry-run]
+//   scripts/release-dev [--note "text" | --note-file path] [--mac-only] [--skip-checks] [--any-branch] [--dry-run]
+//   --skip-checks: no lint/format/typecheck/tests/clippy/cargo test (gates already ran before the merge).
 //
 // Secrets come only from ~/.ecru-secrets/*.env (never the repo). Nothing is published unless
 // every step succeeded; the previous build stays live otherwise.
@@ -43,6 +44,7 @@ const { values: opts } = parseArgs({
     note: { type: "string" },
     "note-file": { type: "string" },
     "mac-only": { type: "boolean", default: false },
+    "skip-checks": { type: "boolean", default: false },
     "any-branch": { type: "boolean", default: false },
     "dry-run": { type: "boolean", default: false },
   },
@@ -171,13 +173,18 @@ try {
 
 function release() {
   // ---------------------------------------------------------------- checks
-  log("running checks");
-  for (const s of ["lint", "format:check", "typecheck", "test"]) run("pnpm", ["-s", s]);
   const cargo = { cwd: join(root, "src-tauri") };
-  run("node", ["scripts/fetch-router", "aarch64-apple-darwin"]);
-  run("cargo", ["fmt", "--check"], cargo);
-  run("cargo", ["clippy", "--all-targets", "--", "-D", "warnings"], cargo);
-  run("cargo", ["test"], cargo);
+  if (opts["skip-checks"]) {
+    warn("--skip-checks: no lint, typecheck, tests or cargo checks in this build.");
+    run("node", ["scripts/fetch-router", "aarch64-apple-darwin"]);
+  } else {
+    log("running checks");
+    for (const s of ["lint", "format:check", "typecheck", "test"]) run("pnpm", ["-s", s]);
+    run("node", ["scripts/fetch-router", "aarch64-apple-darwin"]);
+    run("cargo", ["fmt", "--check"], cargo);
+    run("cargo", ["clippy", "--all-targets", "--", "-D", "warnings"], cargo);
+    run("cargo", ["test"], cargo);
+  }
 
   const overlay = (forMac) => ({
     version,

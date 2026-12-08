@@ -110,15 +110,15 @@ describe("auto-fill reference slots from a character set", () => {
   ];
   const refs = (n: number) => Array.from({ length: n }, () => ({ role: "reference" as const }));
 
-  it("outfit: face, outfit front/side/back, three-quarter, profile, extras; no base body views", () => {
+  it("outfit: face, outfit front/side/back, profile, extras; no base body or three-quarter views", () => {
     expect(fillFromCharacter(refs(8), dressed, "edit", [], "Casual")).toEqual([
       "f",
       "cf",
       "cs",
       "cb",
-      "q",
       "p",
       "x",
+      null,
       null,
     ]);
   });
@@ -129,20 +129,20 @@ describe("auto-fill reference slots from a character set", () => {
     expect(fillFromCharacter(refs(2), dressed, "edit", [], "Casual")).toEqual(["f", "cf"]);
     expect(fillFromCharacter(refs(1), dressed, "edit", [], "Casual")).toEqual(["f"]);
     // An outfit without images falls back to the face for the start frame.
-    expect(fillFromCharacter(slots, set, "i2v", [], "Bare")).toEqual(["f", "q", "p"]);
+    expect(fillFromCharacter(slots, set, "i2v", [], "Bare")).toEqual(["f", "p", null]);
   });
 
-  it("any clothing: face, three-quarter and profile, then extras; never a body or outfit view", () => {
+  it("any clothing: face and profile, then extras; never a body, three-quarter or outfit view", () => {
     expect(fillFromCharacter(refs(6), dressed, "edit", [], ANY_CLOTHING)).toEqual([
       "f",
-      "q",
       "p",
       "x",
       null,
       null,
+      null,
     ]);
     const slots = [{ role: "first" as const }, ...refs(1)];
-    expect(fillFromCharacter(slots, dressed, "i2v", [], ANY_CLOTHING)).toEqual(["f", "q"]);
+    expect(fillFromCharacter(slots, dressed, "i2v", [], ANY_CLOTHING)).toEqual(["f", "p"]);
   });
 
   it("base clothing keeps the old order and ignores outfit images", () => {

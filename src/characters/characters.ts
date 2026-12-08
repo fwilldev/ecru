@@ -247,9 +247,9 @@ export function fillFromCharacter(
         : ["body", "three_quarter", "face"];
   const refOrder =
     outfit === ANY_CLOTHING
-      ? ["face", "three_quarter", "profile"]
+      ? ["face", "profile"]
       : outfit
-        ? ["face", ...sides, "three_quarter", "profile"]
+        ? ["face", ...sides, "profile"]
         : task === "i2v" || task === "r2v"
           ? ["face", "three_quarter", "body", "side", "profile", "back"]
           : ["face", "body", "three_quarter", "side", "profile", "back"];
