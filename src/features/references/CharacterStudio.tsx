@@ -50,6 +50,7 @@ import {
   OPTIONAL_VIEWS,
   TURN_VIEWS,
   characterModels,
+  isExtraView,
   recommendedFirst,
   portraitModels,
   viewPrompt,
@@ -120,6 +121,7 @@ function fromCharacter(c: Character | undefined): Draft {
   const outfits: OutfitDraft[] = spec.outfits.map((o) => ({ ...o, key: o.name, sides: false }));
   const chosen: Record<Slot, string> = {};
   for (const img of c?.images ?? []) {
+    if (isExtraView(img.view)) continue;
     const o = parseOutfitView(img.view);
     if (!o) {
       chosen[img.view] = img.assetId;
@@ -327,11 +329,20 @@ export function CharacterStudio({
         assetId: chosen[outfitSlot(o.key, s)] as string,
       })),
     );
+    // Phrase and free images are edited on the character page; the studio keeps them as saved.
     characterSave({
       id: character?.id ?? null,
       name: name.trim(),
-      description: serializeCharacter({ fields, outfits: outfitsToSave }),
-      images: [...base, ...dressed],
+      description: serializeCharacter({
+        fields,
+        outfits: outfitsToSave,
+        phrase: character ? parseCharacter(character.description).phrase : undefined,
+      }),
+      images: [
+        ...base,
+        ...dressed,
+        ...(character?.images.filter((i) => isExtraView(i.view)) ?? []),
+      ],
     })
       .then(
         async (c) => {

@@ -35,7 +35,9 @@ import {
   Volume2,
   VolumeX,
   X,
+  UserRoundPlus,
 } from "lucide-react";
+import { openAddToCharacter } from "../references/AddToCharacter";
 import { formatUsd } from "../../catalog/price";
 import {
   Badge,
@@ -117,6 +119,15 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
           >
             {t("actions.useAsRef")}
           </Button>
+          {a.kind === "image" && (
+            <Button
+              icon={<UserRoundPlus />}
+              disabled={!done}
+              onClick={() => openAddToCharacter([a.id])}
+            >
+              {t("characters.addToCharacter")}
+            </Button>
+          )}
           {a.kind === "video" ? (
             <>
               <Button

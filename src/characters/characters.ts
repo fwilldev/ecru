@@ -120,10 +120,47 @@ interface SlotLike {
   role: "first" | "last" | "reference" | "style" | "video" | "mask";
 }
 
+/** Free images without a category: one `extra:<assetId>` view each (views are unique per character). */
+export const extraView = (assetId: string) => `extra:${assetId}`;
+export const isExtraView = (view: string) => view.startsWith("extra:");
+
+/**
+ * Adds images to a character. With a view, the first id takes it (replacing what held it) and the rest
+ * become free extras; ids already in the set keep their place unless they take the view.
+ */
+export function addImages(
+  images: CharacterImage[],
+  ids: string[],
+  view: string | null = null,
+): CharacterImage[] {
+  const [head, ...rest] = ids;
+  let out = images;
+  if (view && head) out = setView(out, head, view);
+  for (const id of view ? rest : ids)
+    if (!out.some((i) => i.assetId === id)) out = [...out, { view: extraView(id), assetId: id }];
+  return out;
+}
+
+/**
+ * Moves an image to a view (null: no category). An image that held that view becomes a free extra,
+ * so nothing is lost by re-sorting.
+ */
+export function setView(
+  images: CharacterImage[],
+  assetId: string,
+  view: string | null,
+): CharacterImage[] {
+  const target = view ?? extraView(assetId);
+  const out = images
+    .filter((i) => i.assetId !== assetId)
+    .map((i) => (i.view === target ? { ...i, view: extraView(i.assetId) } : i));
+  return [...out, { view: target, assetId }];
+}
+
 /**
  * Fills reference slots from a character set for a model and task. Start-frame slots (I2V) take the
- * full-body front view; reference slots take face first, then the other views; end-frame, style and
- * video slots keep what they hold. Every image is used at most once.
+ * full-body front view; reference slots take face first, then the other views, then the free extras;
+ * end-frame, style and video slots keep what they hold. Every image is used at most once.
  */
 export function fillFromCharacter(
   slots: SlotLike[],
@@ -133,8 +170,9 @@ export function fillFromCharacter(
 ): (string | null)[] {
   const out = slots.map((_, i) => current[i] ?? null);
   const used = new Set<string>();
+  const extras = images.filter((i) => isExtraView(i.view)).map((i) => i.view);
   const take = (order: string[]) => {
-    for (const v of order) {
+    for (const v of [...order, ...extras]) {
       const img = images.find((i) => i.view === v && !used.has(i.assetId));
       if (img) {
         used.add(img.assetId);

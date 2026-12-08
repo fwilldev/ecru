@@ -7,6 +7,8 @@ import {
   VIEWS,
   anchorsFor,
   characterModels,
+  addImages,
+  extraView,
   fillFromCharacter,
   portraitModels,
   recommendedFirst,
@@ -64,6 +66,35 @@ describe("auto-fill reference slots from a character set", () => {
     const partial = [{ view: "face", assetId: "f" }];
     const slots = [{ role: "first" as const }, { role: "reference" as const }];
     expect(fillFromCharacter(slots, partial, "i2v")).toEqual(["f", null]);
+  });
+
+  it("free extras come after the fixed views, in the order they were added", () => {
+    const withExtras = [
+      { view: extraView("x1"), assetId: "x1" },
+      { view: "face", assetId: "f" },
+      { view: extraView("x2"), assetId: "x2" },
+    ];
+    const refs = [{ role: "reference" as const }, { role: "reference" as const }];
+    expect(fillFromCharacter(refs, withExtras, "edit")).toEqual(["f", "x1"]);
+    expect(fillFromCharacter([...refs, { role: "reference" }], withExtras, "edit")).toEqual([
+      "f",
+      "x1",
+      "x2",
+    ]);
+    expect(fillFromCharacter(refs, set, "edit")).toEqual(["f", "b"]);
+  });
+
+  it("adding images: free by default, a view replaces its holder, which becomes an extra", () => {
+    const base = [{ view: "face", assetId: "f" }];
+    expect(addImages(base, ["a", "f", "a"])).toEqual([
+      { view: "face", assetId: "f" },
+      { view: "extra:a", assetId: "a" },
+    ]);
+    expect(addImages(base, ["n", "m"], "face")).toEqual([
+      { view: "extra:f", assetId: "f" },
+      { view: "face", assetId: "n" },
+      { view: "extra:m", assetId: "m" },
+    ]);
   });
 
   it("fills the real slots of the sample models per task", () => {

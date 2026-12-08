@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
@@ -8,6 +8,8 @@ import {
   Pencil,
   RefreshCw,
   Search,
+  Sparkles,
+  Trash2,
   UserRoundPlus,
   Wand2,
   X,
@@ -18,8 +20,13 @@ import {
   Badge,
   Button,
   EmptyState,
+  Field,
+  IconButton,
+  Input,
   PanelHeader,
   ScrollArea,
+  Select,
+  Textarea,
   modelFilter,
   toast,
 } from "../../components";
@@ -31,7 +38,10 @@ import { actions, budgetLeft, catalogOf, getState, live, useStudio } from "../..
 import type { Asset } from "../../data/assets";
 import {
   VIEWS,
+  addImages,
   anchorsFor,
+  isExtraView,
+  setView,
   characterModels,
   portraitModels,
   recommendedFirst,
@@ -45,10 +55,18 @@ import {
   OUTFIT_SIDES,
   characterText,
   parseCharacter,
+  parseFieldSuggestions,
   parseOutfitView,
+  serializeCharacter,
+  type Fields,
 } from "../../characters/fields";
+import { defaultPhrase, phraseOf } from "../../characters/phrase";
+import type { CharacterImage } from "../../core";
+import { runAi } from "../../prompt-ai/state";
+import { inTauri } from "../../shell/window-controls";
+import { AiModelLine } from "../prompt-ai/TaskChoice";
 import { DeleteButton } from "./ReferencesPage";
-import { Lightbox, Thumb, thumbOf } from "./common";
+import { AddImages, Lightbox, Thumb, thumbOf } from "./common";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
@@ -251,6 +269,7 @@ export function CharacterDetail({
   const loras = useStudio((s) => s.loras).filter((l) => l.characterId === id);
   // The id stays while the lightbox closes, so the image does not vanish mid-animation.
   const [zoom, setZoom] = useState({ open: false, id: "" });
+  const [editing, setEditing] = useState(false);
 
   if (!ch)
     return (
@@ -308,11 +327,37 @@ export function CharacterDetail({
     images: OUTFIT_SIDES.flatMap((side) => shots.filter((s) => s.name === name && s.side === side)),
   }));
 
-  // Lightbox order: the views as shown, then the outfits.
+  const extras = ch.images.filter((i) => isExtraView(i.view));
+  // Lightbox order: the views as shown, then the free images, then the outfits.
   const gallery = [
     ...VIEWS.flatMap((v) => ch.images.filter((i) => i.view === v).map((i) => i.assetId)),
+    ...extras.map((i) => i.assetId),
     ...outfits.flatMap((o) => o.images.map((i) => i.assetId)),
   ];
+  const update = (images: CharacterImage[]) =>
+    characterSave({ id: ch.id, name: ch.name, description: ch.description, images })
+      .then(() => live.loadReferences())
+      .catch(fail(t("characters.saveFailed")));
+  const manage = (assetId: string, view: string) => (
+    <div className="char-manage">
+      <Select
+        compact
+        aria-label={t("characters.category")}
+        value={isExtraView(view) ? "none" : view}
+        onValueChange={(v) => void update(setView(ch.images, assetId, v === "none" ? null : v))}
+        options={[
+          { value: "none", label: t("characters.noCategory") },
+          ...VIEWS.map((v) => ({ value: v, label: t(`views.${v}`) })),
+        ]}
+      />
+      <IconButton
+        size="sm"
+        label={t("characters.removeImage")}
+        icon={<Trash2 />}
+        onClick={() => void update(ch.images.filter((i) => i.assetId !== assetId))}
+      />
+    </div>
+  );
   const zoomThumb = (assetId: string, label: string) => (
     <button
       type="button"
@@ -371,14 +416,32 @@ export function CharacterDetail({
       />
       <ScrollArea className="page-body">
         <div className="refs-col">
-          <dl className="char-fields">
-            {FIELDS.filter((k) => spec.fields[k].trim()).map((k) => (
-              <div key={k}>
-                <dt className="t-label fg-3">{t(`characters.field.${k}`)}</dt>
-                <dd className="fg-2">{spec.fields[k]}</dd>
-              </div>
-            ))}
-          </dl>
+          {editing ? (
+            <DetailsForm key={ch.updatedAt} ch={ch} onDone={() => setEditing(false)} />
+          ) : (
+            <div className="char-details">
+              <dl className="char-fields">
+                {FIELDS.filter((k) => spec.fields[k].trim()).map((k) => (
+                  <div key={k}>
+                    <dt className="t-label fg-3">{t(`characters.field.${k}`)}</dt>
+                    <dd className="fg-2">{spec.fields[k]}</dd>
+                  </div>
+                ))}
+                <div>
+                  <dt className="t-label fg-3">{t("characters.phrase")}</dt>
+                  <dd className="fg-2 t-mono">
+                    {phraseOf(ch)}
+                    {!spec.phrase && (
+                      <span className="fg-3"> {t("characters.phraseDefaultTag")}</span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+              <Button size="sm" icon={<Pencil />} onClick={() => setEditing(true)}>
+                {t("characters.editDetails")}
+              </Button>
+            </div>
+          )}
           {loras.length > 0 && (
             <div className="char-loras">
               <span className="t-label">{t("characters.loras")}</span>
@@ -444,6 +507,7 @@ export function CharacterDetail({
                     </div>
                   ) : (
                     <div className="char-view-actions">
+                      {img && manage(img.assetId, view)}
                       <Button
                         size="sm"
                         icon={<RefreshCw />}
@@ -463,6 +527,21 @@ export function CharacterDetail({
                 </div>
               );
             })}
+          </div>
+          <div className="char-extras">
+            <span className="t-label">{t("characters.freeImages")}</span>
+            <p className="t-meta fg-3">{t("characters.freeImagesHint")}</p>
+            {extras.length > 0 && (
+              <div className="char-extra-grid">
+                {extras.map((i) => (
+                  <figure key={i.assetId} className="char-extra">
+                    {zoomThumb(i.assetId, t("characters.noCategory"))}
+                    {manage(i.assetId, i.view)}
+                  </figure>
+                ))}
+              </div>
+            )}
+            <AddImages onAdd={(ids) => void update(addImages(ch.images, ids))} />
           </div>
           {outfits.length > 0 && (
             <div className="char-outfits">
@@ -499,6 +578,125 @@ export function CharacterDetail({
         onMove={(id) => setZoom({ open: true, id })}
         onClose={() => setZoom((z) => ({ ...z, open: false }))}
       />
+    </div>
+  );
+}
+
+/** Name, fields and prompt phrase of a saved character, edited in place. */
+function DetailsForm({ ch, onDone }: { ch: Character; onDone: () => void }) {
+  const { t } = useTranslation();
+  const spec = parseCharacter(ch.description);
+  const [name, setName] = useState(ch.name);
+  const [fields, setFields] = useState<Fields>(spec.fields);
+  const [phrase, setPhrase] = useState(spec.phrase ?? "");
+  const [saving, setSaving] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const cancel = useRef<() => void>(undefined);
+  useEffect(() => () => cancel.current?.(), []);
+  const description = (p: string) =>
+    serializeCharacter({ fields, outfits: spec.outfits, phrase: p });
+
+  const generate = () => {
+    if (!inTauri) {
+      toast({ tone: "info", title: t("promptAi.desktopOnly") });
+      return;
+    }
+    setWriting(true);
+    cancel.current = runAi(
+      "characterPhrase",
+      { prompt: name.trim() || ch.name, modality: "image", note: description("") },
+      {
+        onText: () => undefined,
+        onDone: (text) => {
+          setWriting(false);
+          const line = parseFieldSuggestions(text, 1)[0];
+          if (line) setPhrase(line);
+          else toast({ tone: "warn", title: t("promptAi.empty") });
+        },
+        onError: (e) => {
+          setWriting(false);
+          toast({
+            tone: "err",
+            title: t("promptAi.failed"),
+            description: e === "noProvider" ? t("promptAi.noProviderBody") : e,
+          });
+        },
+      },
+    );
+  };
+
+  const save = () => {
+    setSaving(true);
+    characterSave({
+      id: ch.id,
+      name: name.trim(),
+      description: description(phrase),
+      images: ch.images,
+    })
+      .then(
+        async () => {
+          await live.loadReferences();
+          // A Composer that uses this character picks up the new phrase.
+          if (getState().composer.character === ch.id) actions.setPhrase({});
+          onDone();
+        },
+        fail(t("characters.saveFailed")),
+      )
+      .finally(() => setSaving(false));
+  };
+
+  return (
+    <div className="char-edit">
+      <Field label={t("characters.name")}>
+        {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} />}
+      </Field>
+      {FIELDS.map((k) => (
+        <Field key={k} label={t(`characters.field.${k}`)}>
+          {(id) => (
+            <Textarea
+              id={id}
+              rows={k === "general" ? 4 : 3}
+              value={fields[k]}
+              onChange={(e) => setFields({ ...fields, [k]: e.target.value })}
+            />
+          )}
+        </Field>
+      ))}
+      <Field
+        label={t("characters.phrase")}
+        hint={t("characters.phraseHint", { phrase: defaultPhrase(name, description("")) })}
+      >
+        {(id) => (
+          <Textarea
+            id={id}
+            rows={2}
+            value={phrase}
+            placeholder={defaultPhrase(name, description(""))}
+            onChange={(e) => setPhrase(e.target.value)}
+          />
+        )}
+      </Field>
+      <div className="char-edit-ai">
+        <Button size="sm" icon={<Sparkles />} loading={writing} onClick={generate}>
+          {t("characters.phraseGenerate")}
+        </Button>
+        <AiModelLine task="character" label={t("characters.aiLine")} />
+      </div>
+      <div className="char-edit-actions">
+        <Button size="sm" variant="ghost" onClick={onDone}>
+          {t("common.cancel")}
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          icon={<Check />}
+          loading={saving}
+          disabled={!name.trim()}
+          onClick={save}
+        >
+          {t("characters.saveDetails")}
+        </Button>
+      </div>
     </div>
   );
 }

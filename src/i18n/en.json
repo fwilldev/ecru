@@ -777,19 +777,22 @@
     "result": {
       "enhance": "Enhanced prompt",
       "describe": "Prompt from image",
-      "shots": "Shot list"
+      "shots": "Shot list",
+      "suggest": "Prompt suggestions"
     },
     "notVision": "This model may not read images. Pick one marked as reading images.",
     "saveFailed": "Could not save",
     "loadFailed": "Could not load the prompt AI settings",
     "task": {
       "enhance": "Enhance",
+      "suggest": "Suggest prompts",
       "describe": "Describe image",
       "shots": "Shot list",
       "character": "Characters"
     },
     "taskHint": {
       "enhance": "Improves the Composer prompt",
+      "suggest": "Turns a rough idea into 3 prompts that fit the task, references and character",
       "describe": "Writes a prompt from a reference image; needs a model that reads images",
       "shots": "Turns an idea into a list of shot prompts",
       "character": "Character Studio: expands fields, suggests characters, outfits and field values"
@@ -841,7 +844,12 @@
       "svg_ops": "SVG: edit operations (large files)",
       "character_field": "Character: suggestions for one field"
     },
-    "recommended": "Recommended"
+    "recommended": "Recommended",
+    "suggest": "Suggest",
+    "suggestModel": "Model:",
+    "needIdea": "Write a rough idea, choose a character or add a reference first",
+    "useSuggestion": "Use this prompt",
+    "unparsed": "The answer had no usable prompts. Try again or pick another model."
   },
   "composer": {
     "reset": "Reset Composer",
@@ -938,7 +946,14 @@
     "downscaled_one": "{{count}} reference sent as JPEG (≤ {{px}} px)",
     "downscaled_other": "{{count}} references sent as JPEG (≤ {{px}} px)",
     "downscaledHint": "This provider takes reference images inline up to {{mb}} MB, and the router reads at most 2 MB per request; Ecru sends a downscaled JPEG (2048 px or smaller) instead.",
-    "sentAsJpeg": "sent as JPEG (≤ {{px}} px)"
+    "sentAsJpeg": "sent as JPEG (≤ {{px}} px)",
+    "phrase": "Character phrase",
+    "phrasePlus": "+ {{text}}",
+    "phraseSent": "Sent prompt: {{prompt}}",
+    "phraseEdit": "Edit the phrase",
+    "phraseHint": "Used for this character in the Composer. Reset returns to the phrase saved with the character.",
+    "phraseReset": "Reset",
+    "phraseSave": "Use phrase"
   },
   "jobs": {
     "localRunning": "Running on ComfyUI",
@@ -1342,7 +1357,32 @@
     "revert": "Revert changes",
     "revertConfirm": "Discard your changes and go back to the saved character? Generated images stay in the library.",
     "discardDraft": "Discard",
-    "continueDraft": "Continue character"
+    "continueDraft": "Continue character",
+    "addToCharacter": "Add to character…",
+    "addTitle_one": "Add {{count}} image to a character",
+    "addTitle_other": "Add {{count}} images to a character",
+    "addBody": "Images join the character's set and fill Composer references after its fixed views.",
+    "addNone": "Pick finished images to add to a character",
+    "addTarget": "Character",
+    "addNew": "New character…",
+    "addConfirm_one": "Add image",
+    "addConfirm_other": "Add {{count}} images",
+    "added_one": "Added {{count}} image to {{name}}",
+    "added_other": "Added {{count}} images to {{name}}",
+    "namePlaceholder": "e.g. Mara",
+    "category": "Category",
+    "categoryHint": "Optional. Without a category the image is a free extra; you can change it later on the character page.",
+    "categoryMany": "Several images join without a category; sort them on the character page.",
+    "noCategory": "No category",
+    "removeImage": "Remove from character (stays in the library)",
+    "phrase": "Prompt phrase",
+    "phraseDefaultTag": "(default)",
+    "phraseHint": "Appended to Composer prompts when this character is chosen. Empty uses: {{phrase}}",
+    "phraseGenerate": "Generate from description",
+    "editDetails": "Edit details",
+    "saveDetails": "Save details",
+    "freeImages": "More images",
+    "freeImagesHint": "Free images without a category. The Composer uses them as references after the fixed views. Drop files or timeline images here, or pick from the library."
   },
   "training": {
     "title": "Trainings",

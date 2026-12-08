@@ -25,7 +25,9 @@ import {
   Trash2,
   TriangleAlert,
   X,
+  UserRoundPlus,
 } from "lucide-react";
+import { characterImages, openAddToCharacter } from "../references/AddToCharacter";
 import type { ContentLevel } from "../../catalog/types";
 import { formatUsd } from "../../catalog/price";
 import {
@@ -553,6 +555,15 @@ export function LibraryPage() {
               onClick={() => setDialog("collect")}
             >
               {t("library.addToCollection")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<UserRoundPlus />}
+              disabled={!characterImages(picked).length}
+              onClick={() => openAddToCharacter(picked)}
+            >
+              {t("characters.addToCharacter")}
             </Button>
             <Button
               size="sm"

@@ -11,7 +11,11 @@ export interface Outfit {
 export interface CharacterSpec {
   fields: Fields;
   outfits: Outfit[];
+  /** Short phrase the Composer appends to the prompt; empty: derived from the fields (`phrase.ts`). */
+  phrase?: string;
 }
+
+const PHRASE = "Prompt phrase";
 
 export const OUTFIT_SIDES = ["front", "side", "back"] as const;
 export type OutfitSide = (typeof OUTFIT_SIDES)[number];
@@ -46,18 +50,22 @@ export function serializeCharacter(spec: CharacterSpec): string {
   const lines = FIELDS.filter((k) => spec.fields[k].trim()).map(
     (k) => `${LABEL[k]}: ${oneLine(spec.fields[k])}`,
   );
+  if (spec.phrase?.trim()) lines.push(`${PHRASE}: ${oneLine(spec.phrase)}`);
   for (const o of spec.outfits)
     if (outfitName(o.name)) lines.push(`Outfit ${outfitName(o.name)}: ${oneLine(o.prompt)}`);
   return lines.join("\n");
 }
 
-const LINE = new RegExp(`^(${Object.values(LABEL).join("|")}|Outfit ([^:]+)):[ \\t]?(.*)$`);
+const LINE = new RegExp(
+  `^(${[...Object.values(LABEL), PHRASE].join("|")}|Outfit ([^:]+)):[ \\t]?(.*)$`,
+);
 
 /** Parses a stored description. Text without labels (characters saved before the fields) goes to General. */
 export function parseCharacter(description: string): CharacterSpec {
   const fields = emptyFields();
   const outfits: Outfit[] = [];
   const loose: string[] = [];
+  let phrase = "";
   for (const line of description.split("\n")) {
     const m = LINE.exec(line.trim());
     if (!m) {
@@ -68,11 +76,12 @@ export function parseCharacter(description: string): CharacterSpec {
       outfits.push({ name: m[2].trim(), prompt: m[3] ?? "" });
       continue;
     }
+    if (m[1] === PHRASE) phrase = m[3] ?? "";
     const key = FIELDS.find((k) => LABEL[k] === m[1]);
     if (key) fields[key] = m[3] ?? "";
   }
   if (loose.length) fields.general = [...loose, fields.general].filter(Boolean).join(" ");
-  return { fields, outfits };
+  return phrase ? { fields, outfits, phrase } : { fields, outfits };
 }
 
 const bare = (s: string) => oneLine(s).replace(/[.;,]+$/, "");

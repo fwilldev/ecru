@@ -13,6 +13,7 @@ import { Onboarding, useFirstRun } from "./features/onboarding/Onboarding";
 import { AppBackground } from "./features/settings/Appearance";
 import { useStudio } from "./data/store";
 import { EditorHost } from "./features/editor/Editor";
+import { AddToCharacterHost } from "./features/references/AddToCharacter";
 
 // Dev-only route; the import is dropped from production bundles.
 const DevComponents = import.meta.env.DEV
@@ -66,6 +67,7 @@ export default function App() {
         <ShortcutsDialog open={help} onOpenChange={setHelp} />
         <Onboarding />
         <EditorHost />
+        <AddToCharacterHost />
       </Toaster>
     </TooltipProvider>
   );

@@ -5,6 +5,7 @@ import {
   DEFAULT_PROMPTS,
   PROMPT_IDS,
   buildMessages,
+  parsePromptSuggestions,
   parseShots,
   parseSuggestions,
   systemPrompt,
@@ -16,12 +17,14 @@ describe("system prompts", () => {
       "character.caption",
       "character.expand",
       "character.field",
+      "character.phrase",
       "character.suggest",
       "describe.image",
       "describe.video",
       "enhance.image",
       "enhance.video",
       "shots",
+      "suggest",
       "svg.create",
       "svg.edit",
       "svg.ops",
@@ -95,6 +98,54 @@ describe("messages", () => {
     ).toEqual([
       { name: "Mara", description: "tall woman, 30s" },
       { name: "Ivo", description: "wiry man, 40s, grey hair" },
+    ]);
+  });
+});
+
+describe("composer suggest", () => {
+  it("knows the task, the references and the character, and attaches the reference image", () => {
+    const m = buildMessages(
+      "suggest",
+      {
+        prompt: "ein 25-jähriger Mann",
+        modality: "image",
+        model: { name: "Seedream 5.5", family: "seedream" },
+        task: "edit",
+        refs: 2,
+        character: "General: man in his twenties",
+        phrase: "Ivo, short grey hair",
+        imageAssetId: "a1",
+      },
+      {},
+    );
+    expect(m[0]?.content).toBe(DEFAULT_PROMPTS.suggest);
+    const parts = m[1]?.content as { type: string; text?: string; assetId?: string }[];
+    expect(parts[1]).toEqual({ type: "image", assetId: "a1" });
+    const text = parts[0]?.text ?? "";
+    expect(text).toContain("Target model: Seedream 5.5 (seedream)");
+    expect(text).toContain("image edit");
+    expect(text).toContain("Reference images: 2");
+    expect(text).toContain("do not repeat it): Ivo, short grey hair");
+    expect(text).toContain("Idea: ein 25-jähriger Mann");
+  });
+
+  it("parses JSON arrays, numbered lists and paragraphs; at most three", () => {
+    expect(
+      parsePromptSuggestions(
+        'Sure:\n```json\n["a mountain", {"prompt": "b peak"}, "", "c", "d"]\n```',
+      ),
+    ).toEqual(["a mountain", "b peak", "c"]);
+    expect(parsePromptSuggestions('Here you go:\n1. "First one"\n2) **Second**\n- third')).toEqual([
+      "First one",
+      "Second",
+      "third",
+    ]);
+    expect(parsePromptSuggestions("One long\nprompt.\n\nTwo.\n\nOptions:")).toEqual([
+      "One long prompt.",
+      "Two.",
+    ]);
+    expect(parsePromptSuggestions("[not json] 1. still a list")).toEqual([
+      "[not json] 1. still a list",
     ]);
   });
 });

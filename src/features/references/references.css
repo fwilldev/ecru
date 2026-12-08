@@ -1311,3 +1311,118 @@ button.prompt-llm:hover {
   background: none;
   cursor: zoom-in;
 }
+
+/* Composer: character phrase and prompt suggestions */
+.phrase-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2);
+  border: 1px solid var(--line);
+  background: var(--bg-0);
+  animation: ecru-rise-in var(--dur-base) var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.phrase-chip .choice {
+  flex: none;
+}
+.phrase-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-2);
+}
+.phrase-chip.is-off .phrase-text {
+  color: var(--fg-3);
+  text-decoration: line-through;
+}
+.phrase-edit {
+  display: grid;
+  gap: var(--sp-2);
+  width: min(360px, calc(100vw - 48px));
+}
+.phrase-edit p {
+  margin: 0;
+}
+.phrase-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+.ai-ideas {
+  grid-template-columns: 1fr;
+  margin-top: var(--sp-2);
+}
+.ai-ideas .cs-idea {
+  min-height: 64px;
+}
+
+/* Character page: details editor, image categories, free images */
+.char-details {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: start;
+}
+.char-edit {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  background: var(--bg-0);
+  animation: ecru-rise-in var(--dur-base) var(--ease-out);
+}
+.char-edit-ai {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.char-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+.char-manage {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.char-manage .select-trigger {
+  flex: 1;
+  min-width: 0;
+}
+.char-extras {
+  display: grid;
+  gap: var(--sp-2);
+}
+.char-extras p {
+  margin: 0;
+}
+.char-extra-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--sp-2);
+}
+.char-extra {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  animation: ecru-scale-in var(--dur-base) var(--ease-emphasized) both;
+}
+.char-add {
+  display: grid;
+  gap: var(--sp-3);
+}
+.char-add-thumbs {
+  display: flex;
+  gap: var(--sp-1);
+  overflow: hidden;
+}
+.char-add-thumbs .ref-thumb {
+  width: 56px;
+  flex: none;
+}

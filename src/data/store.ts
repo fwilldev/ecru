@@ -69,6 +69,7 @@ import {
 } from "../core";
 import { STARTER, categoryOf, type Preset } from "../presets/presets";
 import { fillFromCharacter } from "../characters/characters";
+import { phraseOf, withPhrase } from "../characters/phrase";
 import i18n, { type TKey } from "../i18n";
 import { navigate } from "../shell/routes";
 import { inTauri } from "../shell/window-controls";
@@ -160,6 +161,29 @@ export interface ComposerState {
   count: number;
   /** Character whose set filled the reference slots. */
   character?: string;
+  /** That character's phrase, appended to the prompt on submit when on (`sentPrompt`). */
+  phrase?: { text: string; on: boolean };
+}
+
+/** The prompt as sent: with the character phrase appended when it is on. */
+export const sentPrompt = (c: ComposerState): string =>
+  c.character && c.phrase?.on ? withPhrase(c.prompt, c.phrase.text) : c.prompt;
+
+const PHRASE_PREFS = "ecru.characterPhrase";
+type PhrasePref = { on?: boolean; text?: string };
+// ponytail: localStorage like the character drafts; move to app.db with the rest of the UI state.
+function phrasePrefs(): Record<string, PhrasePref> {
+  try {
+    return JSON.parse(localStorage.getItem(PHRASE_PREFS) ?? "{}") as Record<string, PhrasePref>;
+  } catch {
+    return {};
+  }
+}
+
+/** The Composer's phrase for a character: on by default, the user's edit and switch remembered. */
+function phraseFor(ch: Character): { text: string; on: boolean } {
+  const pref = phrasePrefs()[ch.id] ?? {};
+  return { text: pref.text?.trim() || phraseOf(ch), on: pref.on ?? true };
 }
 
 interface State {
@@ -439,7 +463,7 @@ export function composedInput(s: State, model: CatalogModel): Record<string, unk
     else images.push({ assetId: id, role: slot.role, field: slot.field });
   });
   return buildInput(model, {
-    prompt: c.prompt,
+    prompt: sentPrompt(c),
     values: c.values,
     camera: c.camera,
     snippets: [c.filter, c.style].filter((x): x is string => !!x),
@@ -491,7 +515,7 @@ export function blockerOf(s: State): Blocker | null {
   if (maskAt >= 0 && m?.media.mask?.required && !c.slots[maskAt]) return "needsMask";
   if (m?.workflow && (m.workflow.missingNodes.length || m.workflow.missingModels.length))
     return "localMissing";
-  if (!c.prompt.trim() && promptRequired(m, c.task)) return "needsPrompt";
+  if (!sentPrompt(c).trim() && promptRequired(m, c.task)) return "needsPrompt";
   const left = budgetLeft(s);
   const est = s.scenario === "live" ? jobEstimate(s) : null;
   if (left !== null && (left <= 0 || (est !== null && est * c.count > left + 1e-9)))
@@ -714,10 +738,25 @@ export const actions = {
   useCharacter(id: string | undefined) {
     const ch = state.characters.find((c) => c.id === id);
     if (!ch) {
-      actions.composer({ character: undefined });
+      actions.composer({ character: undefined, phrase: undefined });
       return;
     }
     actions.fillImages(ch.images, ch.id);
+  },
+
+  /** Switches or edits the character phrase; remembered per character. Empty text restores the default. */
+  setPhrase(patch: { on?: boolean; text?: string }) {
+    const c = state.composer;
+    const ch = state.characters.find((x) => x.id === c.character);
+    if (!ch || !c.phrase) return;
+    const prefs = phrasePrefs();
+    const pref = { ...prefs[ch.id], ...patch };
+    try {
+      localStorage.setItem(PHRASE_PREFS, JSON.stringify({ ...prefs, [ch.id]: pref }));
+    } catch {
+      // Storage full or blocked: the switch still works for this session.
+    }
+    actions.composer({ phrase: phraseFor(ch) });
   },
 
   /** "Use in Composer" from the character page. */
@@ -737,6 +776,7 @@ export const actions = {
   },
 
   fillImages(images: { view: string; assetId: string }[], character: string | undefined) {
+    const ch = state.characters.find((x) => x.id === character);
     let c = state.composer;
     if (
       !slotsOf(currentModel(state), c.task).some(
@@ -756,6 +796,7 @@ export const actions = {
       composer: {
         ...c,
         character,
+        phrase: ch ? phraseFor(ch) : undefined,
         slots: fillFromCharacter(slots, images, c.task, c.slots),
       },
     });
@@ -863,7 +904,7 @@ export const actions = {
         model,
         task: c.task,
         request: {
-          prompt: c.prompt,
+          prompt: sentPrompt(c),
           values: c.values,
           camera: c.camera,
           snippets: [c.filter, c.style].filter((x): x is string => !!x),

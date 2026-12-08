@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   Check,
   CornerDownLeft,
+  Lightbulb,
   ListVideo,
   ScanText,
   Sparkles,
@@ -13,23 +14,36 @@ import {
 } from "lucide-react";
 import { Button, IconButton, Popover, Tooltip, toast } from "../../components";
 import { findAsset } from "../../data/store";
-import { TASKS, parseShots, type AiAction, type PromptTask } from "../../prompt-ai/prompts";
-import { choiceFor, loadAi, runAi, useAi } from "../../prompt-ai/state";
+import {
+  TASKS,
+  parsePromptSuggestions,
+  parseShots,
+  type AiAction,
+  type PromptTask,
+} from "../../prompt-ai/prompts";
+import { aiState, choiceFor, loadAi, runAi, useAi } from "../../prompt-ai/state";
 import { navigate } from "../../shell/routes";
 import { inTauri } from "../../shell/window-controls";
 import type { CatalogModel } from "../../catalog/types";
-import { TaskChoice } from "./TaskChoice";
+import { AiModelLine, TaskChoice } from "./TaskChoice";
 
-type Kind = "enhance" | "describe" | "shots";
+type Kind = "enhance" | "describe" | "shots" | "suggest";
 
 interface Props {
   prompt: string;
   modality: "image" | "video";
   model: CatalogModel | undefined;
-  /** Filled reference slots; Describe uses the first image. */
+  /** Composer task (`t2i`, `edit`, `i2v`, …); Suggest writes for it. */
+  task: string;
+  /** Filled reference slots; Describe uses the first image, Suggest too when its model reads images. */
   slotIds: (string | null)[];
+  /** Chosen character: Suggest knows it and leaves its phrase to the Composer. */
+  character?: { description: string; phrase?: string };
   onPrompt: (prompt: string) => void;
 }
+
+/** Tasks that build on an input image, where Suggest looks at the first reference. */
+const FROM_IMAGE = new Set(["edit", "i2v", "r2v", "upscale"]);
 
 interface Result {
   kind: Kind;
@@ -39,7 +53,15 @@ interface Result {
 }
 
 /** Prompt-AI actions under the Composer prompt: streamed result with replace / append / undo. */
-export function useComposerAi({ prompt, modality, model, slotIds, onPrompt }: Props) {
+export function useComposerAi({
+  prompt,
+  modality,
+  model,
+  task,
+  slotIds,
+  character,
+  onPrompt,
+}: Props) {
   const { t } = useTranslation();
   const [result, setResult] = useState<Result | null>(null);
   const [undo, setUndo] = useState<string | null>(null);
@@ -56,13 +78,23 @@ export function useComposerAi({ prompt, modality, model, slotIds, onPrompt }: Pr
       toast({ tone: "info", title: t("promptAi.desktopOnly") });
       return;
     }
+    const firstImage = slotIds.find((x) => x && findAsset(x)?.kind === "image") ?? undefined;
     let imageAssetId: string | undefined;
     if (kind === "describe") {
-      imageAssetId = slotIds.find((x) => x && findAsset(x)?.kind === "image") ?? undefined;
+      imageAssetId = firstImage;
       if (!imageAssetId) {
         toast({ tone: "warn", title: t("promptAi.needImage") });
         return;
       }
+    } else if (kind === "suggest") {
+      if (!prompt.trim() && !character && !slotIds.some(Boolean)) {
+        toast({ tone: "warn", title: t("promptAi.needIdea") });
+        return;
+      }
+      // Only a model known to read images gets the picture; the rest work from the text context.
+      const c = choiceFor("suggest");
+      const vision = c && aiState().models[c.providerId]?.find((m) => m.id === c.model)?.vision;
+      if (vision && FROM_IMAGE.has(task)) imageAssetId = firstImage;
     } else if (!prompt.trim()) {
       toast({ tone: "warn", title: t("promptAi.needPrompt") });
       return;
@@ -79,7 +111,16 @@ export function useComposerAi({ prompt, modality, model, slotIds, onPrompt }: Pr
     setResult({ kind, text: "", state: "streaming" });
     cancel.current = runAi(
       kind as AiAction,
-      { prompt, modality, model, imageAssetId },
+      {
+        prompt,
+        modality,
+        model,
+        imageAssetId,
+        task,
+        refs: slotIds.filter(Boolean).length,
+        character: character?.description,
+        phrase: character?.phrase,
+      },
       {
         onText: (text) => setResult({ kind, text, state: "streaming" }),
         onDone: (text) => setResult({ kind, text, state: "done" }),
@@ -102,6 +143,15 @@ export function useComposerAi({ prompt, modality, model, slotIds, onPrompt }: Pr
 
   const buttons = (
     <>
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={<Lightbulb />}
+        loading={result?.kind === "suggest" && result.state === "streaming"}
+        onClick={() => run("suggest")}
+      >
+        {t("promptAi.suggest")}
+      </Button>
       <Button
         size="sm"
         variant="ghost"
@@ -133,6 +183,10 @@ export function useComposerAi({ prompt, modality, model, slotIds, onPrompt }: Pr
   );
 
   const shots = result?.kind === "shots" ? parseShots(result.text) : [];
+  const ideas =
+    result?.kind === "suggest" && result.state === "done"
+      ? parsePromptSuggestions(result.text)
+      : [];
   const panel =
     result || undo !== null ? (
       <div className="ai-result" aria-live="polite">
@@ -158,8 +212,37 @@ export function useComposerAi({ prompt, modality, model, slotIds, onPrompt }: Pr
                 />
               )}
             </div>
+            {result.kind === "suggest" && (
+              <AiModelLine task="suggest" label={t("promptAi.suggestModel")} />
+            )}
             {result.state === "error" ? (
               <p className="ai-result-error t-meta">{result.error}</p>
+            ) : result.kind === "suggest" ? (
+              result.state === "streaming" ? (
+                <div className="cs-ideas ai-ideas" aria-busy>
+                  {[0, 1, 2].map((i) => (
+                    <span key={i} className="cs-idea skeleton" />
+                  ))}
+                </div>
+              ) : ideas.length ? (
+                <div className="cs-ideas ai-ideas">
+                  {ideas.map((s, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className="cs-idea"
+                      onClick={() => accept(s, "replace")}
+                    >
+                      <span className="t-meta fg-2">{s}</span>
+                      <span className="cs-idea-use t-label">{t("promptAi.useSuggestion")}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="t-meta fg-3">
+                  {t(result.text ? "promptAi.unparsed" : "promptAi.empty")}
+                </p>
+              )
             ) : result.kind === "shots" && result.state === "done" && shots.length ? (
               <ol className="ai-shots">
                 {shots.map((s, i) => (
@@ -182,7 +265,7 @@ export function useComposerAi({ prompt, modality, model, slotIds, onPrompt }: Pr
                 {result.state === "streaming" && <span className="ai-caret" aria-hidden />}
               </p>
             )}
-            {result.state === "done" && result.text && (
+            {result.state === "done" && result.text && result.kind !== "suggest" && (
               <div className="ai-result-actions">
                 <Button
                   size="sm"
@@ -197,7 +280,7 @@ export function useComposerAi({ prompt, modality, model, slotIds, onPrompt }: Pr
                 </Button>
               </div>
             )}
-            {result.state === "done" && !result.text && (
+            {result.state === "done" && !result.text && result.kind !== "suggest" && (
               <p className="t-meta fg-3">{t("promptAi.empty")}</p>
             )}
           </>

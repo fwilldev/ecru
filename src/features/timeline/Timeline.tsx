@@ -37,7 +37,9 @@ import {
   TriangleAlert,
   UnfoldHorizontal,
   Wrench,
+  UserRoundPlus,
 } from "lucide-react";
+import { openAddToCharacter } from "../references/AddToCharacter";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -783,6 +785,11 @@ export function AssetMenuItems({
       <Item icon={<Shuffle />} onSelect={() => actions.remix(a.id)}>
         {t("actions.remix")}
       </Item>
+      {a.kind === "image" && (
+        <Item icon={<UserRoundPlus />} disabled={!done} onSelect={() => openAddToCharacter([a.id])}>
+          {t("characters.addToCharacter")}
+        </Item>
+      )}
       <Item
         icon={<Film />}
         disabled={!done || a.kind !== "video"}

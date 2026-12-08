@@ -68,6 +68,7 @@ import { useShortcut } from "../../shortcuts/registry";
 import { Advanced, Controls } from "./controls";
 import { LoraSection } from "./LoraSection";
 import { MaskEditor } from "./MaskEditor";
+import { PhraseChip } from "./PhraseChip";
 
 const MAX_PROMPT = 2000;
 
@@ -89,11 +90,17 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
   const blocker = useStudio(blockerOf);
   const presets = groupPresets(useStudio(presetsOf));
   const characters = useStudio((s) => s.characters);
+  const character = characters.find((ch) => ch.id === c.character);
   const ai = useComposerAi({
     prompt: c.prompt,
     modality: c.modality,
     model,
+    task: c.task,
     slotIds: c.slots,
+    character: character && {
+      description: character.description,
+      phrase: c.phrase?.on ? c.phrase.text : undefined,
+    },
     onPrompt: (prompt) => actions.composer({ prompt }),
   });
 
@@ -298,6 +305,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
                 ...characters.map((ch) => ({ value: ch.id, label: ch.name })),
               ]}
             />
+            <PhraseChip />
           </Section>
         )}
 

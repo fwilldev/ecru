@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, ImagePlus, Upload, X } from "lucide-r
 import { Dialog as D } from "radix-ui";
 import { Button, Dialog, IconButton, cx, toast } from "../../components";
 import { assetImport, mediaUrl } from "../../core";
-import { mediaOf } from "../../data/assets";
+import { ASSET_MIME, mediaOf } from "../../data/assets";
 import { findAsset, getState, useStudio } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
 
@@ -51,7 +51,7 @@ export async function importFiles(files: FileList | File[]): Promise<string[]> {
   return ids;
 }
 
-/** Drop zone + file picker + "From library" picker for reference images. */
+/** Drop zone (files, or assets dragged from the timeline) + file picker + "From library" picker. */
 export function AddImages({ onAdd }: { onAdd: (ids: string[]) => void }) {
   const { t } = useTranslation();
   const [over, setOver] = useState(false);
@@ -74,14 +74,16 @@ export function AddImages({ onAdd }: { onAdd: (ids: string[]) => void }) {
   const drop = (e: DragEvent) => {
     e.preventDefault();
     setOver(false);
-    if (e.dataTransfer.files.length) take(e.dataTransfer.files);
+    const asset = e.dataTransfer.getData(ASSET_MIME);
+    if (asset) onAdd([asset]);
+    else if (e.dataTransfer.files.length) take(e.dataTransfer.files);
   };
 
   return (
     <div
       className={cx("ref-drop", over && "is-over")}
       onDragOver={(e) => {
-        if (e.dataTransfer.types.includes("Files")) {
+        if (e.dataTransfer.types.includes("Files") || e.dataTransfer.types.includes(ASSET_MIME)) {
           e.preventDefault();
           setOver(true);
         }

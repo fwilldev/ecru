@@ -15,7 +15,7 @@ export const DEFAULT_PROMPTS: Record<string, string> = Object.fromEntries(
 export const PROMPT_IDS = Object.keys(DEFAULT_PROMPTS).sort();
 
 /** Tasks with their own provider/model choice in Settings › Prompt AI. */
-export const TASKS = ["enhance", "describe", "shots", "character"] as const;
+export const TASKS = ["enhance", "suggest", "describe", "shots", "character"] as const;
 /** `svg`: the SVG studio's own choice, set there rather than in Settings. */
 export type PromptTask = (typeof TASKS)[number] | "svg";
 
@@ -42,15 +42,23 @@ export interface AiContext {
   note?: string;
   /** Character Studio: the field to suggest values for (`Hair`, `Outfit`, …). */
   field?: string;
+  /** Composer Suggest: the task (`t2i`, `edit`, `i2v`, …) and how many reference slots are filled. */
+  task?: string;
+  refs?: number;
+  /** Composer Suggest: the chosen character's description and the phrase appended to every prompt. */
+  character?: string;
+  phrase?: string;
 }
 
 export type AiAction =
   | "enhance"
   | "describe"
   | "shots"
+  | "suggest"
   | "characterExpand"
   | "characterSuggest"
   | "characterField"
+  | "characterPhrase"
   | "characterCaption";
 
 /** Which task's provider/model an action uses and which system prompt file. */
@@ -62,12 +70,16 @@ export function promptIdOf(action: AiAction, modality: "image" | "video"): strin
       return `describe.${modality}`;
     case "shots":
       return "shots";
+    case "suggest":
+      return "suggest";
     case "characterExpand":
       return "character.expand";
     case "characterSuggest":
       return "character.suggest";
     case "characterField":
       return "character.field";
+    case "characterPhrase":
+      return "character.phrase";
     case "characterCaption":
       return "character.caption";
   }
@@ -75,11 +87,24 @@ export function promptIdOf(action: AiAction, modality: "image" | "video"): strin
 
 /** Captions need a vision model, so they run on the Describe choice (the adult rule still applies). */
 export const taskOf = (action: AiAction): PromptTask =>
-  action === "characterExpand" || action === "characterSuggest" || action === "characterField"
+  action === "characterExpand" ||
+  action === "characterSuggest" ||
+  action === "characterField" ||
+  action === "characterPhrase"
     ? "character"
     : action === "characterCaption"
       ? "describe"
       : action;
+
+/** What each Composer task means for the prompt, so suggestions fit it (an edit changes, not creates). */
+const TASK_HINT: Record<string, string> = {
+  t2i: "text to image: a new image from scratch",
+  edit: "image edit: the prompt describes changes to the reference image; say what changes and what stays",
+  i2v: "image to video: the reference image is the start frame; describe motion, action and camera",
+  r2v: "reference to video: keep the referenced subject consistent; describe the scene, motion and camera",
+  t2v: "text to video: describe the scene, motion and camera",
+  v2v: "video to video: describe how the source video changes",
+};
 
 const target = (ctx: AiContext) =>
   ctx.model
@@ -122,11 +147,90 @@ export function buildMessages(
     case "characterSuggest":
       user = `Idea: ${ctx.note?.trim() || "anything"}`;
       break;
+    case "characterPhrase":
+      user = `Name: ${ctx.prompt.trim()}\nCharacter:\n${ctx.note?.trim() || "(no description)"}`;
+      break;
+    case "suggest": {
+      const text = suggestContext(ctx);
+      user = ctx.imageAssetId
+        ? [
+            { type: "text", text: `${text}\nThe first reference image is attached.` },
+            { type: "image", assetId: ctx.imageAssetId },
+          ]
+        : text;
+      break;
+    }
   }
   return [
     { role: "system", content: system },
     { role: "user", content: user },
   ];
+}
+
+/** The Composer state Suggest writes for: target, task, references, character, the user's rough idea. */
+export function suggestContext(ctx: AiContext): string {
+  const task = ctx.task ?? (ctx.modality === "video" ? "t2v" : "t2i");
+  return [
+    target(ctx),
+    `Output: ${ctx.modality}`,
+    `Task: ${TASK_HINT[task] ?? task}`,
+    ctx.refs ? `Reference images: ${ctx.refs}` : "",
+    ctx.character?.trim() ? `Character:\n${ctx.character.trim()}` : "",
+    ctx.phrase?.trim()
+      ? `Character phrase (appended to the prompt automatically; do not repeat it): ${ctx.phrase.trim()}`
+      : "",
+    `Idea: ${ctx.prompt.trim() || "(none; suggest prompts that fit the context above)"}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+const unquote = (s: string) =>
+  s
+    .replace(/\*\*/g, "")
+    .trim()
+    .replace(/^["“']|["”']$/g, "")
+    .trim();
+
+/**
+ * Suggest's answer: a JSON array (strings or `{prompt}` objects), else numbered or bulleted lines,
+ * else paragraphs. Code fences and chatter around it are ignored.
+ */
+export function parsePromptSuggestions(text: string, max = 3): string[] {
+  const clean = text.replace(/```\w*/g, "");
+  const start = clean.indexOf("[");
+  const end = clean.lastIndexOf("]");
+  if (start >= 0 && end > start) {
+    try {
+      const arr: unknown = JSON.parse(clean.slice(start, end + 1));
+      if (Array.isArray(arr)) {
+        const out = arr
+          .map((x: unknown) =>
+            typeof x === "string"
+              ? x
+              : x && typeof x === "object" && typeof (x as { prompt?: unknown }).prompt === "string"
+                ? (x as { prompt: string }).prompt
+                : "",
+          )
+          .map(unquote)
+          .filter(Boolean);
+        if (out.length) return out.slice(0, max);
+      }
+    } catch {
+      // Not JSON after all: fall through to the list formats.
+    }
+  }
+  const lines = clean.split("\n").map((l) => l.trim());
+  const listed = lines
+    .filter((l) => /^(\d+[.)]|[-*•])\s+/.test(l))
+    .map((l) => unquote(l.replace(/^(\d+[.)]|[-*•])\s+/, "")))
+    .filter((l) => l && !/:$/.test(l));
+  if (listed.length) return listed.slice(0, max);
+  return clean
+    .split(/\n\s*\n/)
+    .map((p) => unquote(p.replace(/\s+/g, " ")))
+    .filter((p) => p && !/:$/.test(p))
+    .slice(0, max);
 }
 
 /** Shot list lines (`1. …`) as separate prompts. */
