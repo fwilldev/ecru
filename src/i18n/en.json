@@ -42,7 +42,19 @@
   },
   "spend": {
     "today": "Today",
-    "hint": "Spend across all providers today. Updates when generations finish."
+    "month": "This month",
+    "label": "Spend today and this month",
+    "approx": "≈ {{usd}}",
+    "hint": "Everything Ecru spent: generations, prompt AI and trainings, including deleted results. ≈ marks amounts that are estimates because the provider reported no final price.",
+    "category": {
+      "image": "Images",
+      "video": "Videos",
+      "audio": "Audio",
+      "text": "Prompt AI",
+      "training": "Trainings",
+      "upload": "Uploads",
+      "tool": "Tools"
+    }
   },
   "router": {
     "short": "Router",
@@ -246,6 +258,12 @@
     "local": "Local · ffmpeg",
     "provider": "Provider tools",
     "providerBody": "A catalog model for this task; the result lands in the current project with a thread to its input.",
+    "inputKind": "Input media",
+    "kind": {
+      "image": "Image",
+      "video": "Video",
+      "audio": "Audio"
+    },
     "noProviderTools": "No provider with a key offers a tool task (upscale, background removal, lip sync).",
     "noProviderTool": "No provider offers {{task}} yet.",
     "noModels": "No model for this tool",

@@ -320,6 +320,21 @@ export interface Preflight {
   downscaled?: { assetId: string; longSide: number }[];
 }
 
+/** One row of the core's spend ledger; `at` in unix seconds. */
+export interface SpendEntry {
+  key: string;
+  at: number;
+  provider: string;
+  model: string;
+  category: "image" | "video" | "audio" | "text" | "training" | "upload" | "tool";
+  usd: number;
+  estimated: boolean;
+}
+
+export const spendEntries = (since: number) => invoke<SpendEntry[]>("spend_entries", { since });
+export const onSpendChanged = (cb: () => void): Promise<UnlistenFn> =>
+  listen("spend-changed", () => cb());
+
 export interface BudgetView {
   scope: string;
   limitUsd: number;

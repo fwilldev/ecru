@@ -30,6 +30,9 @@ import {
   type MediaOp,
   type RouterAsset,
   budgetsGet,
+  spendEntries,
+  onSpendChanged,
+  type SpendEntry,
   charactersList,
   jobCancel,
   jobsDismiss,
@@ -91,6 +94,8 @@ import {
 } from "./assets";
 import { SAMPLE_CATALOG, offerKey } from "./catalog";
 import { toAsset } from "./live";
+import { monthStart } from "./spend";
+import { inputKind } from "../features/tools/tools";
 import { SAMPLE_LORA_LIBRARY } from "./prompt-ai";
 import {
   clampScale,
@@ -262,6 +267,8 @@ interface State {
   project: string | null;
   projects: ProjectInfo[];
   budgets: BudgetView[];
+  /** Spend ledger rows since the start of the local month (live). */
+  spend: SpendEntry[];
   /** Exact price of the current input from the provider's free quote, keyed by the input. */
   quote: { key: string; usd: number } | null;
   /** Account balance in USD per provider (provider.yaml `balance`), when known. */
@@ -324,14 +331,18 @@ export const catalogOf = (s: Pick<State, "scenario" | "catalog">): CatalogModel[
       ? NO_CATALOG
       : SAMPLE_CATALOG;
 
+/** Upscalers sit under the media they take (see `inputKind`), everything else under its modality. */
+const modalityFor = (m: CatalogModel, task: Task) =>
+  task === "upscale" ? inputKind(m) : m.modality;
+
 /** Offers for a task; prompt-less tools (background removers, colorizers, …) after the real editors. */
 export const offersFor = (catalog: CatalogModel[], modality: string, task: Task) =>
   catalog
-    .filter((m) => m.modality === modality && m.tasks.includes(task))
+    .filter((m) => m.tasks.includes(task) && modalityFor(m, task) === modality)
     .sort((a, b) => Number(a.promptField === null) - Number(b.promptField === null));
 
 export const tasksFor = (catalog: CatalogModel[], modality: string) => [
-  ...new Set(catalog.filter((m) => m.modality === modality).flatMap((m) => m.tasks)),
+  ...new Set(catalog.flatMap((m) => m.tasks.filter((t) => modalityFor(m, t) === modality))),
 ];
 
 /** Usable media providers in package order (the order defaults are searched in). */
@@ -366,7 +377,7 @@ function withOffer(c: ComposerState, m: CatalogModel, from?: CatalogModel): Comp
 
 /** A fresh Composer on exactly this offer (restored last model, provider default). */
 function composerOn(m: CatalogModel, task: Task): ComposerState {
-  const modality = m.modality === "video" ? "video" : "image";
+  const modality = modalityFor(m, task) === "video" ? "video" : "image";
   return withOffer({ ...liveComposer([]), modality, task, modelKey: modelKey(m, task) }, m);
 }
 
@@ -442,6 +453,7 @@ let state: State = {
   project: null,
   projects: [],
   budgets: [],
+  spend: [],
   quote: null,
   balances: {},
   preflight: { state: "idle" },
@@ -576,13 +588,20 @@ export function blockerOf(s: State): Blocker | null {
   return null;
 }
 
-/** Spend of finished jobs since local midnight, for the top bar. */
-export function spendToday(s: State): number {
-  const midnight = new Date().setHours(0, 0, 0, 0);
-  return s.assets.reduce(
-    (sum, a) => (a.status === "done" && a.createdAt >= midnight ? sum + a.cost : sum),
-    0,
-  );
+/** Ledger rows for the top bar; the sample scenarios stand in with their finished assets. */
+export function spendOf(s: Pick<State, "scenario" | "spend" | "assets">): SpendEntry[] {
+  if (s.scenario === "live") return s.spend;
+  return s.assets
+    .filter((a) => a.status === "done")
+    .map((a) => ({
+      key: a.id,
+      at: a.createdAt / 1000,
+      provider: a.provider,
+      model: a.model,
+      category: a.kind === "video" ? "video" : "image",
+      usd: a.cost,
+      estimated: a.costEstimated ?? false,
+    }));
 }
 
 export const findAsset = (id: string | null) => state.assets.find((a) => a.id === id);
@@ -1554,7 +1573,9 @@ export const live = {
     if (!started) {
       started = true;
       void onJobEvent(live.onJob);
+      void onSpendChanged(() => void live.loadSpend());
       void onTrainingEvent((tr) => {
+        void live.loadSpend();
         set((s) => ({
           trainings: [tr, ...s.trainings.filter((x) => x.id !== tr.id)],
         }));
@@ -1598,10 +1619,20 @@ export const live = {
       .catch(() => undefined);
     await Promise.all([live.loadCatalog(false), live.loadLibrary(false)]);
     void live.loadBudgets();
+    void live.loadSpend();
     void live.loadPresets();
     void live.loadReferences();
     void live.loadLoras();
     void live.loadTrainings();
+  },
+
+  async loadSpend() {
+    if (!inTauri || state.scenario !== "live") return;
+    try {
+      set({ spend: (await spendEntries(monthStart(new Date()))) ?? [] });
+    } catch {
+      // app.db is local; the top bar keeps the last sums.
+    }
   },
 
   async loadLoras() {

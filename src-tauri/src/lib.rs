@@ -20,6 +20,7 @@ mod organize;
 mod providers;
 mod references;
 mod sidecar;
+mod spend;
 mod svg;
 mod tools;
 mod trainer_local;
@@ -686,6 +687,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 resumed = true;
                 tauri::async_runtime::spawn(jobs::resume(handle.clone()));
                 training::resume(handle.clone());
+                tauri::async_runtime::spawn(spend::backfill_once(handle.clone()));
             }
             let _ = handle.emit("router-status", status);
         }
@@ -818,6 +820,7 @@ pub fn run() {
             jobs::job_retry,
             jobs::jobs_running,
             jobs::budgets_get,
+            spend::spend_entries,
             jobs::budget_set,
             library::library_page,
             library::assets_delete,

@@ -1,9 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Search, Settings2 } from "lucide-react";
 import { onRouterStatus, routerStatus, type RouterState, type RouterStatus } from "../core";
-import { IconButton, Kbd, StatusDot, Tooltip, toast, useIndicator, type Tone } from "../components";
-import { spendToday, useStudio } from "../data/store";
+import {
+  IconButton,
+  Kbd,
+  Popover,
+  StatusDot,
+  Tooltip,
+  toast,
+  useIndicator,
+  type Tone,
+} from "../components";
+import { PROVIDERS } from "../data/catalog";
+import { spendOf, useStudio } from "../data/store";
+import { spendSummary, type SpendPart, type SpendTotal } from "../data/spend";
 import { UpdateNotice } from "../features/about/About";
 import { platform } from "../shortcuts/registry";
 import { JobsMenu, ProjectMenu } from "./projects";
@@ -45,10 +56,75 @@ function useRouterStatus() {
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
+function Amount({ part }: { part: SpendPart }) {
+  const { t } = useTranslation();
+  return (
+    <span className="t-mono">
+      {part.estimated ? t("spend.approx", { usd: usd.format(part.usd) }) : usd.format(part.usd)}
+    </span>
+  );
+}
+
+function SpendBlock({ title, total }: { title: string; total: SpendTotal }) {
+  const { t } = useTranslation();
+  return (
+    <section className="spend-block">
+      <div className="spend-row">
+        <span className="t-label">{title}</span>
+        <Amount part={total} />
+      </div>
+      {total.byProvider.map((p) => (
+        <div key={`p-${p.key}`} className="spend-row t-meta fg-2">
+          <span>{PROVIDERS[p.key] ?? p.key}</span>
+          <Amount part={p} />
+        </div>
+      ))}
+      {total.byCategory.length > 0 && <div className="spend-sep" />}
+      {total.byCategory.map((c) => (
+        <div key={`c-${c.key}`} className="spend-row t-meta fg-3">
+          <span>{t(`spend.category.${c.key}`, { defaultValue: c.key })}</span>
+          <Amount part={c} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function SpendMenu() {
+  const { t } = useTranslation();
+  const scenario = useStudio((s) => s.scenario);
+  const spend = useStudio((s) => s.spend);
+  const assets = useStudio((s) => s.assets);
+  const entries = useMemo(() => spendOf({ scenario, spend, assets }), [scenario, spend, assets]);
+  // A minute tick, so "Today" starts at 0 after local midnight without a new ledger row.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const sum = spendSummary(entries, now);
+  return (
+    <Popover
+      align="end"
+      trigger={
+        <button type="button" className="tb-stat" aria-label={t("spend.label")}>
+          <span className="t-label">{t("spend.today")}</span>
+          <Amount part={sum.today} />
+        </button>
+      }
+    >
+      <div className="spend-pop">
+        <SpendBlock title={t("spend.today")} total={sum.today} />
+        <SpendBlock title={t("spend.month")} total={sum.month} />
+        <p className="t-meta fg-3">{t("spend.hint")}</p>
+      </div>
+    </Popover>
+  );
+}
+
 export function TopBar({ route, onPalette }: { route: Route; onPalette: () => void }) {
   const { t } = useTranslation();
   const router = useRouterStatus();
-  const spend = useStudio(spendToday);
   const nav = useIndicator<HTMLElement>('[aria-current="page"]', true);
   const routerText = router
     ? t("router.label", {
@@ -89,12 +165,7 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
 
       <JobsMenu />
 
-      <Tooltip content={t("spend.hint")}>
-        <div className="tb-stat" tabIndex={0}>
-          <span className="t-label">{t("spend.today")}</span>
-          <span className="t-mono">{usd.format(spend)}</span>
-        </div>
-      </Tooltip>
+      <SpendMenu />
 
       <Tooltip content={router?.error ? `${routerText}: ${router.error}` : routerText}>
         <div className="tb-stat" tabIndex={0} role="status">

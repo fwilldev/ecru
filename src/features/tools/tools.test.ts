@@ -10,9 +10,12 @@ import {
   starterChain,
   stepModels,
 } from "./chain";
+import { offersFor, tasksFor } from "../../data/store";
 import {
   DEFAULT_FORM,
   accepts,
+  inputKind,
+  inputKinds,
   isToolTask,
   mediaParams,
   mediaTool,
@@ -158,5 +161,39 @@ describe("chain builder", () => {
       "mock/motion-loop",
       "mock/still-uncensored",
     ]);
+  });
+});
+
+describe("upscalers by input media", () => {
+  const video: CatalogModel = {
+    ...upscaler,
+    model: "x/video-upscale",
+    name: "Video Upscaler",
+    // A catalog section that files everything as image must not put it among the image upscalers.
+    modality: "image",
+    media: { videos: [{ field: "video_url", max: 1 }] },
+  };
+  const both: CatalogModel = {
+    ...upscaler,
+    model: "x/any",
+    modality: "video",
+    media: { images: [{ field: "image_url", max: 1 }], videos: [{ field: "video_url", max: 1 }] },
+  };
+
+  it("classifies by the media slots, else the catalog modality", () => {
+    expect(inputKind(upscaler)).toBe("image");
+    expect(inputKind(video)).toBe("video");
+    expect(inputKind(both)).toBe("video");
+    expect(inputKind({ ...upscaler, media: {} })).toBe("image");
+    expect(inputKinds([video, upscaler])).toEqual(["image", "video"]);
+    expect(inputKinds([upscaler])).toEqual(["image"]);
+  });
+
+  it("keeps the Composer's image and video upscale lists apart", () => {
+    const all = [upscaler, video, lipsync];
+    expect(offersFor(all, "image", "upscale").map((m) => m.model)).toEqual(["x/upscale"]);
+    expect(offersFor(all, "video", "upscale").map((m) => m.model)).toEqual(["x/video-upscale"]);
+    expect(tasksFor([video], "image")).not.toContain("upscale");
+    expect(tasksFor([video], "video")).toContain("upscale");
   });
 });

@@ -241,6 +241,8 @@ pub enum Chunk {
     Finish(String),
     Done,
     Error(String),
+    /// The `usage` object (token counts; OpenRouter adds `cost` in USD), usually in the last chunk.
+    Usage(Value),
 }
 
 /// Splits a byte stream into SSE `data:` payloads. Chunks may end anywhere, even inside a UTF-8
@@ -298,6 +300,9 @@ pub fn chunk_of(data: &str) -> Vec<Chunk> {
         return vec![Chunk::Error(msg)];
     }
     let mut out = Vec::new();
+    if let Some(u) = v.get("usage").filter(|u| u.is_object()) {
+        out.push(Chunk::Usage(u.clone()));
+    }
     if let Some(c) = v
         .pointer("/choices/0/delta/content")
         .and_then(Value::as_str)
@@ -391,6 +396,23 @@ impl ChatRequest {
             .collect()
     }
 
+    /// Characters of all text the request sends (images not counted), for a token guess.
+    pub fn text_len(&self) -> usize {
+        self.messages
+            .iter()
+            .map(|m| match &m.content {
+                Content::Text(t) => t.chars().count(),
+                Content::Parts(p) => p
+                    .iter()
+                    .map(|p| match p {
+                        Part::Text { text } => text.chars().count(),
+                        Part::Image { .. } => 0,
+                    })
+                    .sum(),
+            })
+            .sum()
+    }
+
     /// The `POST /chat/completions` body; `images` maps asset ids to data URLs.
     pub fn body(&self, images: &HashMap<String, String>) -> Result<Value, String> {
         let mut messages = Vec::new();
@@ -438,8 +460,9 @@ fn excerpt(s: &str) -> String {
     }
 }
 
-/// Streams one chat completion, calling `emit` per event. Returns the error message (unredacted:
-/// the caller redacts it) when the request fails before or during the stream.
+/// Streams one chat completion, calling `emit` per event; returns the provider's `usage`, if it sent one.
+/// Returns the error message (unredacted: the caller redacts it) when the request fails before or during
+/// the stream.
 pub async fn stream_chat(
     http: &reqwest::Client,
     ep: &Endpoint,
@@ -447,15 +470,19 @@ pub async fn stream_chat(
     body: &Value,
     cancel: Arc<Notify>,
     emit: &mut (dyn FnMut(LlmEvent) + Send),
-) -> Result<(), String> {
+) -> Result<Option<Value>, String> {
     let url = ep.url(&format!("{}/chat/completions", ep.base_url))?;
     let started = Instant::now();
-    let mut extra = ep.extra_body.is_some();
+    let mut extra = ep.extra_body.is_some() || body.get("stream_options").is_some();
     let (mut res, status) = loop {
         let sent = if extra {
             ep.with_extra(body.clone())
         } else {
-            body.clone()
+            let mut b = body.clone();
+            if let Some(o) = b.as_object_mut() {
+                o.remove("stream_options");
+            }
+            b
         };
         let req = ep
             .auth(http.post(url.clone()), key)
@@ -465,14 +492,15 @@ pub async fn stream_chat(
         let res = tokio::select! {
             _ = cancel.notified() => {
                 emit(LlmEvent::Done { finish_reason: None, cancelled: true });
-                return Ok(());
+                return Ok(None);
             }
             r = send => r
                 .map_err(|_| format!("{}: no answer within {} s", ep.name, FIRST_BYTE_TIMEOUT.as_secs()))?
                 .map_err(|e| send_error(ep, e))?,
         };
         let status = res.status();
-        // `extra_body` holds hints (e.g. "no reasoning"); a model that rejects them gets the plain request.
+        // `extra_body` holds hints (e.g. "no reasoning") and `stream_options` asks for usage; a model that
+        // rejects them gets the plain request.
         if extra && status == reqwest::StatusCode::BAD_REQUEST {
             log::info!(
                 "{}: request with extra_body rejected; retrying without",
@@ -494,6 +522,7 @@ pub async fn stream_chat(
     }
     let mut parser = SseParser::default();
     let mut finish: Option<String> = None;
+    let mut usage: Option<Value> = None;
     loop {
         if started.elapsed() > TOTAL_TIMEOUT {
             return Err(format!(
@@ -506,7 +535,7 @@ pub async fn stream_chat(
         let chunk = tokio::select! {
             _ = cancel.notified() => {
                 emit(LlmEvent::Done { finish_reason: None, cancelled: true });
-                return Ok(());
+                return Ok(usage);
             }
             c = next => c
                 .map_err(|_| format!("{}: stream stalled for {} s", ep.name, IDLE_TIMEOUT.as_secs()))?
@@ -522,13 +551,14 @@ pub async fn stream_chat(
                 match c {
                     Chunk::Text(text) => emit(LlmEvent::Delta { text }),
                     Chunk::Finish(f) => finish = Some(f),
+                    Chunk::Usage(u) => usage = Some(u),
                     Chunk::Error(e) => return Err(format!("{}: {}", ep.name, excerpt(&e))),
                     Chunk::Done => {
                         emit(LlmEvent::Done {
                             finish_reason: finish.take(),
                             cancelled: false,
                         });
-                        return Ok(());
+                        return Ok(usage);
                     }
                 }
             }
@@ -539,7 +569,7 @@ pub async fn stream_chat(
                 finish_reason: finish.take(),
                 cancelled: false,
             });
-            return Ok(());
+            return Ok(usage);
         }
     }
 }
@@ -761,16 +791,26 @@ pub async fn llm_chat(
         .lock()
         .unwrap()
         .insert(req.id.clone(), cancel.clone());
+    let output = std::sync::atomic::AtomicUsize::new(0);
     let mut emit = |e: LlmEvent| {
+        if let LlmEvent::Delta { text } = &e {
+            output.fetch_add(text.chars().count(), std::sync::atomic::Ordering::Relaxed);
+        }
         let _ = on_event.send(e);
     };
     let mut secrets = Vec::new();
+    let mut paid: Option<Endpoint> = None;
     let result = async {
         let ep = endpoint(&core, &req.provider_id)?;
         let key = key_of(&core, &ep)?;
         secrets.extend(key.clone());
         let images = load_images(&core, &req.asset_ids()).await?;
-        let body = req.body(&images)?;
+        let mut body = req.body(&images)?;
+        // OpenAI-compatible APIs send token usage only when asked; OpenRouter always does.
+        if ep.package.is_some() && !ep.is_local() {
+            body["stream_options"] = json!({ "include_usage": true });
+        }
+        paid = Some(ep.clone());
         log::info!(
             "prompt AI {}: {} {} ({} images)",
             req.task.as_deref().unwrap_or("chat"),
@@ -790,12 +830,55 @@ pub async fn llm_chat(
     }
     .await;
     core.llm.running.lock().unwrap().remove(&req.id);
+    if let (Ok(usage), Some(ep)) = (&result, &paid) {
+        let output = output.load(std::sync::atomic::Ordering::Relaxed);
+        record_spend(&app, ep, &req, usage.as_ref(), output);
+    }
     if let Err(e) = result {
         let message = keys::redact_with(&e, &secrets);
         log::warn!("prompt AI failed: {message}");
         emit(LlmEvent::Error { message });
     }
     Ok(())
+}
+
+/// Ledger entry of one chat; the price comes from the cached model list (any age).
+fn record_spend(
+    app: &AppHandle,
+    ep: &Endpoint,
+    req: &ChatRequest,
+    usage: Option<&Value>,
+    output: usize,
+) {
+    let core = app.state::<Core>();
+    let price = core
+        .llm
+        .models
+        .lock()
+        .unwrap()
+        .get(&ep.id)
+        .and_then(|(_, l)| l.iter().find(|m| m.id == req.model))
+        .and_then(|m| m.price);
+    let guess = ((req.text_len() / 4) as u64, (output / 4) as u64);
+    let (usd, estimated) = crate::spend::llm_cost(usage, price, ep.is_local(), guess);
+    if usage.is_none() && !ep.is_local() {
+        log::info!(
+            "prompt AI {}: no usage in the answer; counted {usd:.6} USD as an estimate",
+            ep.id
+        );
+    }
+    crate::spend::add(
+        app,
+        &crate::spend::Entry {
+            key: format!("llm:{}", uuid::Uuid::new_v4()),
+            at: crate::loras::now(),
+            provider: ep.id.clone(),
+            model: req.model.clone(),
+            category: "text".into(),
+            usd,
+            estimated,
+        },
+    );
 }
 
 #[tauri::command]
@@ -917,6 +1000,15 @@ mod tests {
             vec![Chunk::Error("Rate limited".into())]
         );
         assert_eq!(chunk_of("not json"), vec![]);
+        // OpenRouter's last chunk: empty choices, usage with the USD cost.
+        assert_eq!(
+            chunk_of(
+                r#"{"choices":[],"usage":{"prompt_tokens":194,"completion_tokens":2,"cost":0.95}}"#
+            ),
+            vec![Chunk::Usage(
+                json!({ "prompt_tokens": 194, "completion_tokens": 2, "cost": 0.95 })
+            )]
+        );
     }
 
     fn def(v: Value) -> ModelsDef {

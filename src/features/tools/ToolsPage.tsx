@@ -62,6 +62,8 @@ import {
   DEFAULT_FORM,
   MEDIA_TOOLS,
   accepts,
+  inputKind,
+  inputKinds,
   mediaParams,
   mediaTool,
   missingSlot,
@@ -503,8 +505,15 @@ function ProviderTool({
   const scenario = useStudio((s) => s.scenario);
   const project = useStudio((s) => s.project);
   const assets = useStudio((s) => s.assets);
-  const [offer, setOffer] = useState(models[0] ? offerKey(models[0]) : "");
-  const m = models.find((x) => offerKey(x) === offer) ?? models[0];
+  // Image and video models of one tool (upscalers) never share a list; the given file picks the side.
+  const kinds = inputKinds(models);
+  const [kind, setKind] = useState(() => {
+    const given = assets.find((a) => a.id === prefill?.ids[0])?.kind;
+    return kinds.find((k) => k === given) ?? kinds[0] ?? "image";
+  });
+  const shown = models.filter((x) => inputKind(x) === kind);
+  const [offer, setOffer] = useState(shown[0] ? offerKey(shown[0]) : "");
+  const m = shown.find((x) => offerKey(x) === offer) ?? shown[0];
   const slots = m ? toolSlots(m) : [];
   const [picks, setPicks] = useState<(string | null)[]>(() => {
     const ids = prefill?.ids ?? [];
@@ -609,6 +618,20 @@ function ProviderTool({
       <ToolHead title={t(`tasks.${task}`)} body={t("tools.providerBody")} />
       <ScrollArea className="tool-body">
         <div className="tool-form">
+          {kinds.length > 1 && (
+            <Segmented
+              aria-label={t("tools.inputKind")}
+              value={kind}
+              onValueChange={(v) => {
+                const next = models.find((x) => inputKind(x) === v);
+                setKind(v as typeof kind);
+                setOffer(next ? offerKey(next) : "");
+                setValues({});
+                setPicks([]);
+              }}
+              options={kinds.map((k) => ({ value: k, label: t(`tools.kind.${k}`) }))}
+            />
+          )}
           <Field label={t("tools.model")}>
             {(fid) => (
               <Select
@@ -618,7 +641,7 @@ function ProviderTool({
                   setOffer(v);
                   setValues({});
                 }}
-                options={models.map((x) => ({
+                options={shown.map((x) => ({
                   value: offerKey(x),
                   label: `${x.name} · ${PROVIDERS[x.provider] ?? x.provider}${x.priceHint ? ` · ${formatUsd(x.priceHint.usd)}` : ""}`,
                 }))}

@@ -824,6 +824,9 @@ pub fn watch(app: AppHandle, id: String) {
             }
             if phase.finished() {
                 log::info!("job {id} {phase:?}");
+                if let Some(e) = crate::spend::of_job(&job) {
+                    crate::spend::add(&app, &e);
+                }
                 crate::tray::update(&app);
                 crate::tray::notify_finished(&app, phase, &job);
                 return;

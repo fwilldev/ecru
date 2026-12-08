@@ -189,6 +189,18 @@ const MIGRATIONS: &[&str] = &[
         job_id TEXT PRIMARY KEY,
         at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );",
+    // Spend ledger (spend.rs): one row per paid action; `at` in unix seconds for local-day sums.
+    "CREATE TABLE spend (
+        key TEXT PRIMARY KEY,
+        at INTEGER NOT NULL,
+        provider TEXT NOT NULL,
+        model TEXT NOT NULL,
+        category TEXT NOT NULL,
+        usd REAL NOT NULL,
+        estimated INTEGER NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    );
+    CREATE INDEX spend_at ON spend (at);",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
@@ -908,7 +920,7 @@ pub fn save_training(conn: &Connection, t: &Training) -> rusqlite::Result<()> {
             t.lora_id,
         ],
     )?;
-    Ok(())
+    crate::spend::record_training(conn, t)
 }
 
 #[cfg(test)]

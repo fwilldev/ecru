@@ -6,7 +6,7 @@
  */
 import { assetRef, buildInput, type Values } from "../../catalog/input";
 import { cheapestFirst } from "../../catalog/price";
-import type { CatalogModel, Task } from "../../catalog/types";
+import type { CatalogModel, Modality, Task } from "../../catalog/types";
 import type { MediaOp } from "../../core";
 import type { AssetKind } from "../../data/assets";
 
@@ -67,6 +67,23 @@ export function providerTools(catalog: CatalogModel[]): { task: Task; models: Ca
     models: cheapestFirst(catalog.filter((m) => m.tasks.includes(task))),
   }));
 }
+
+/**
+ * The media a model works on: its media slots decide (an upscaler takes what it returns); with both or
+ * neither kind of slot, the catalog modality. Catalog sections can file a video upscaler as an image
+ * model, the slots cannot lie about what the request carries.
+ */
+export function inputKind(m: CatalogModel): Modality {
+  const image = !!m.media.images?.length;
+  const video = !!m.media.videos?.length;
+  if (video && !image) return "video";
+  if (image && !video) return "image";
+  return m.modality;
+}
+
+/** Media kinds a tool's models work on, in a fixed order (image first). */
+export const inputKinds = (models: CatalogModel[]): Modality[] =>
+  (["image", "video", "audio"] as const).filter((k) => models.some((m) => inputKind(m) === k));
 
 /** Does an asset of this kind fit the input? */
 export function accepts(kind: InputKind, asset: { kind: AssetKind; hasAudio?: boolean }) {
