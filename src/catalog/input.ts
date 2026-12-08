@@ -145,7 +145,14 @@ export function buildInput(model: CatalogModel, req: ComposeRequest): Record<str
   }
 
   for (const [field, spec] of Object.entries(model.extra)) {
-    const v = req.values[field];
+    // A required field the user left empty gets its schema default (the API rejects it missing).
+    const set = req.values[field];
+    const v =
+      set === undefined || set === ""
+        ? model.required?.includes(field)
+          ? spec.default
+          : undefined
+        : set;
     if (v === undefined || v === "") continue;
     input[field] =
       spec.type === "number" || spec.type === "integer"

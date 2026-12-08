@@ -306,6 +306,7 @@ Only if neither form fits (e.g. OpenRouter's capability lists and NanoGPT's UI p
   ```
 
 - **Nested bodies:** a property name with dots is a nested field: `parameters.duration` is sent as `{parameters: {duration}}`, a digit segment makes an array (`instances.0.prompt` → `{instances: [{prompt}]}`). Detection (prompt, controls, media kind) uses the last segment, so `input.prompt` is the prompt and `parameters.resolution` the resolution control; variant and quantity fields keep the dotted name.
+- **Required Advanced fields** the user leaves empty are sent with their schema `default` (other defaults are left to the provider).
 - **Fixed values:** a property with `const` is always sent with that value and never shown (Luma's `type: video`, the body `model` of an endpoint-style API).
 - **Endpoint-style specs** (the router's `{{model}}` is an endpoint, the real model sits in the body, e.g. Runway, Vidu): give each model its own catalog id `endpoint#variant` with `model: { const: … }`; the core sends the router only the part before `#`.
 - **Everything else** goes unchanged to Advanced. `if`/`then`/`else`/`allOf`/`oneOf`/`anyOf` are passed through for validation.

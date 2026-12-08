@@ -134,7 +134,10 @@ describe("nested bodies", () => {
           "parameters.resolution": { type: "string", enum: ["720P", "1080P"], default: "720P" },
           "parameters.duration": { type: "integer", minimum: 2, maximum: 10 },
           "instances.0.seed": { type: "integer" },
+          quality: { type: "string", enum: ["540p", "720p"], default: "720p" },
+          style: { type: "string", default: "anime" },
         },
+        required: ["quality"],
       },
     })!;
     expect(m.controls.map((c) => [c.kind, c.field])).toEqual([
@@ -159,6 +162,7 @@ describe("nested bodies", () => {
       input: { prompt: "Go", img_url: "{{asset:a1}}" },
       parameters: { resolution: "1080P", duration: 5 },
       instances: [{ seed: 7 }],
+      quality: "720p",
     });
     expect(estimateCost(m, input)?.totalUsd).toBe(1);
   });
