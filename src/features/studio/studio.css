@@ -54,6 +54,14 @@
   flex: 1;
   min-height: 0;
 }
+/* Radix wraps the viewport content in `display: table; min-width: 100%`, which grows to the widest
+   nowrap child (model name, segmented tasks, phrase chip) and clips the Composer on the right. The
+   Composer only scrolls vertically, so the content keeps the panel width and long text ellipsizes. */
+.composer-body > .scroll-viewport > div {
+  display: block !important;
+  min-width: 0 !important;
+  width: 100%;
+}
 .composer-mode {
   display: grid;
   gap: var(--sp-2);
