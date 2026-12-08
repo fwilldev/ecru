@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference (2026-12-08):
+# GET /v1/models with the sign-in token answers `{models: [{slug, display_name, visibility}]}`; only
+# `visibility: list` entries are meant for a picker. No vision flag: the default counts as vision-capable.
+api: openai-responses
+base_url: https://api.openai.com/v1
+models:
+  url: https://api.openai.com/v1/models
+  items: /models
+  id: /slug
+  name: /display_name
+  where: { /visibility: list }
+# The model the docs' examples use.
+default_model: gpt-6.2-sol

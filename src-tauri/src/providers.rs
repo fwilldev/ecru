@@ -156,6 +156,9 @@ pub struct Auth {
     pub optional_env: Vec<String>,
     pub header: Option<String>,
     pub prefix: Option<String>,
+    /// `type: oauth`: the browser sign-in (oauth.rs).
+    #[serde(default)]
+    pub oauth: Option<crate::oauth::OAuthSpec>,
 }
 
 impl Auth {
@@ -705,9 +708,18 @@ fn llm_errors(llm: &Value, m: &Manifest) -> Vec<String> {
             "llm.yaml: key_env `{env}` is not listed in provider.yaml auth.env"
         ));
     }
-    for url in [llm["base_url"].as_str(), llm["models"]["url"].as_str()]
-        .into_iter()
-        .flatten()
+    let oauth = m.auth.oauth.as_ref();
+    if llm["api"] == "openai-responses" && oauth.is_none() {
+        errs.push("llm.yaml: api `openai-responses` needs provider.yaml auth.type `oauth`".into());
+    }
+    for url in [
+        llm["base_url"].as_str(),
+        llm["models"]["url"].as_str(),
+        oauth.map(|o| o.issuer.as_str()),
+        oauth.map(|o| o.resource.as_str()),
+    ]
+    .into_iter()
+    .flatten()
     {
         if let Err(e) = crate::catalog::allowed_url(m, url) {
             errs.push(format!("llm.yaml: {e}"));
@@ -821,6 +833,25 @@ pub(crate) mod tests {
         let path = dir.join(file);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
+    }
+
+    /// A package with nothing loaded, for tests that build the manifest themselves.
+    pub fn empty_package(id: &str) -> Package {
+        Package {
+            id: id.to_owned(),
+            dir: PathBuf::new(),
+            origin: Origin::Builtin,
+            manifest: None,
+            catalog: None,
+            catalog_kind: CatalogKind::None,
+            overrides: Vec::new(),
+            llm: None,
+            training: None,
+            workflows: Vec::new(),
+            router: RouterSpec::None,
+            errors: Vec::new(),
+            template_errors: Vec::new(),
+        }
     }
 
     const MINIMAL: &str = "id: demo\nname: Demo\ndocs: https://demo.test\ncapabilities: [image]\nauth: { type: key, env: [DEMO_API_KEY] }\n";

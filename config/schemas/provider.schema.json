@@ -47,8 +47,8 @@
       "required": ["type"],
       "properties": {
         "type": {
-          "description": "`key`: API key from the key store. `none`: no credentials needed; names in `env` are optional tokens (e.g. for a server behind an authenticating proxy) that the key store accepts and passes to the router when set. `account`: reserved for a future sign-in flow; such packages load but cannot authenticate yet.",
-          "enum": ["key", "none", "account"]
+          "description": "`key`: API key from the key store. `none`: no credentials needed; names in `env` are optional tokens (e.g. for a server behind an authenticating proxy) that the key store accepts and passes to the router when set. `oauth`: the user signs in in the system browser (`oauth` below); the Rust core keeps the tokens in the key store, never passes them to the router and attaches them only to the package's own llm.yaml requests. `account`: reserved for a future sign-in flow; such packages load but cannot authenticate yet.",
+          "enum": ["key", "none", "oauth", "account"]
         },
         "env": {
           "description": "Env var names of the keys. They are passed to the router and are the only names the key store accepts.",
@@ -76,6 +76,49 @@
         "prefix": {
           "description": "Text before the key in that header. Default `Bearer ` for `Authorization`, empty otherwise.",
           "type": "string"
+        },
+        "oauth": {
+          "description": "`auth.type: oauth`: browser sign-in with PKCE and a loopback redirect on 127.0.0.1, run by the Rust core. The issuer's and the API's hosts must be in `hosts`.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["flow", "issuer", "resource", "scopes", "required_scope"],
+          "properties": {
+            "flow": {
+              "description": "`openai-siwc`: Sign in with ChatGPT for open-source apps (dynamic client registration, `ext_agent_host_id`), https://developers.openai.com/siwc/token-sharing-open-source.",
+              "enum": ["openai-siwc"]
+            },
+            "issuer": {
+              "description": "OpenID issuer; its endpoints come from `/.well-known/openid-configuration`.",
+              "type": "string",
+              "pattern": "^https?://"
+            },
+            "resource": {
+              "description": "`resource` sent with the authorization, the code exchange and every refresh.",
+              "type": "string",
+              "pattern": "^https?://"
+            },
+            "scopes": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[A-Za-z0-9._:-]+$" }
+            },
+            "required_scope": {
+              "description": "Granted scope without which the sign-in is kept but not used for requests (e.g. ChatGPT plan use declined).",
+              "type": "string",
+              "minLength": 1
+            },
+            "agent_name": {
+              "description": "`agent_name_hint` of the first registration. Default `Ecru`.",
+              "type": "string",
+              "minLength": 1
+            },
+            "manage_url": {
+              "description": "Where the user reviews usage and limits (the \"Manage usage\" link).",
+              "type": "string",
+              "pattern": "^https://"
+            }
+          }
         }
       },
       "if": {
@@ -92,6 +135,10 @@
             "minItems": 1
           }
         }
+      },
+      "else": {
+        "if": { "properties": { "type": { "const": "oauth" } } },
+        "then": { "required": ["oauth"] }
       }
     },
     "hosts": {

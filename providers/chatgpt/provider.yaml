@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Prompt AI on the user's own ChatGPT plan ("Sign in with ChatGPT" for open-source apps). Text only:
+# this route rejects the image-generation tool. Facts and flow: docs/providers/chatgpt.md.
+id: chatgpt
+name: ChatGPT (subscription)
+docs: https://developers.openai.com/siwc/token-sharing-open-source
+terms: https://openai.com/policies/terms-of-use
+capabilities: [text]
+auth:
+  type: oauth
+  oauth:
+    flow: openai-siwc
+    issuer: https://auth.openai.com
+    resource: https://api.openai.com/v1
+    scopes: [openid, profile, email, offline_access, resource.invoke, chatgpt.tokens.use.direct]
+    required_scope: chatgpt.tokens.use.direct
+    agent_name: Ecru
+    manage_url: https://chatgpt.com/settings/usage
+hosts: [auth.openai.com, api.openai.com]
+# Built from the public docs; no real sign-in has run yet (needs a browser login).
+untested: true

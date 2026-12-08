@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Prompt AI through the user's own Claude Code CLI, signed in with their own Claude subscription
+# (`claude auth login`). Ecru runs the unmodified `claude` binary per request and never reads its
+# credentials. Off until enabled in Settings › Prompt AI. Facts: docs/providers/claude-code.md.
+id: claude-code
+name: Claude Code (local)
+docs: https://code.claude.com/docs/en/cli-reference
+terms: https://code.claude.com/docs/en/legal-and-compliance
+capabilities: [text]
+auth: { type: none }

@@ -4,14 +4,14 @@
   "description": "Text models of a provider for the prompt AI. Every URL host must be listed in provider.yaml `hosts`, and `key_env` in `auth.env`. A text-only provider is a package with just provider.yaml (`capabilities: [text]`) and this file.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["api", "base_url", "models", "default_model"],
+  "required": ["api", "models", "default_model"],
   "properties": {
     "api": {
-      "description": "Wire format. `openai`: OpenAI-compatible chat completions (`POST <base_url>/chat/completions`), as served by OpenRouter, SpicyAPI, Ollama, LM Studio and most others.",
-      "enum": ["openai"]
+      "description": "Wire format. `openai`: OpenAI-compatible chat completions (`POST <base_url>/chat/completions`), as served by OpenRouter, SpicyAPI, Ollama, LM Studio and most others. `openai-responses`: the OpenAI Responses API (`POST <base_url>/responses`, streamed, `store: false`), authorized by the package's `auth.type: oauth` sign-in. `claude-code`: the user's own Claude Code CLI on this computer, one `claude -p` process per request; no key, the CLI keeps its own login.",
+      "enum": ["openai", "openai-responses", "claude-code"]
     },
     "base_url": {
-      "description": "Base URL of the API, without `/chat/completions`.",
+      "description": "Base URL of the API, without `/chat/completions` or `/responses`. Required for `openai` and `openai-responses`.",
       "type": "string",
       "pattern": "^https?://"
     },
@@ -21,10 +21,10 @@
       "pattern": "^[A-Z][A-Z0-9_]*_(KEY|TOKEN|SECRET)$"
     },
     "models": {
-      "description": "Model list (GET, key attached when `key_env` is set).",
+      "description": "Model list: fetched from `url` (GET, key or sign-in token attached) or the fixed `static` list.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["url"],
+      "oneOf": [{ "required": ["url"] }, { "required": ["static"] }],
       "properties": {
         "url": {
           "type": "string",
@@ -52,6 +52,21 @@
           "type": "string",
           "pattern": "^(/.*)?$"
         },
+        "static": {
+          "description": "Fixed models instead of a list request (`claude-code`: the CLI has no list route).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "name": { "type": "string" },
+              "vision": { "type": "boolean" }
+            }
+          }
+        },
         "where": {
           "description": "Keep only items whose value at each pointer equals the given string, e.g. `{\"/task\": \"chat\"}` for a list that mixes text and media models.",
           "type": "object",
@@ -70,5 +85,7 @@
       "description": "Extra top-level fields for every chat request, e.g. OpenRouter's `reasoning: { enabled: false }` so reasoning models answer right away. Treated as hints: when the API answers 400, the request is sent once more without them. `model`, `messages`, `stream` and `max_tokens` cannot be overridden.",
       "type": "object"
     }
-  }
+  },
+  "if": { "properties": { "api": { "enum": ["openai", "openai-responses"] } } },
+  "then": { "required": ["base_url"], "properties": { "models": { "required": ["url"] } } }
 }

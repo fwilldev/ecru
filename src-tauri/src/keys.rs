@@ -170,6 +170,53 @@ impl KeyStore {
         }
     }
 
+    /// A secret the core keeps for itself (sign-in tokens): outside the accepted names, so it is never
+    /// listed, never passed to the router and never settable from the frontend.
+    pub fn get_private(&self, name: &str) -> Result<Option<String>, String> {
+        let v = match &self.backend {
+            Backend::Keyring => match entry(name)?.get_password() {
+                Ok(v) => Some(v),
+                Err(keyring::Error::NoEntry) => None,
+                Err(e) => return Err(format!("keychain read failed for {name}: {e}")),
+            },
+            Backend::File(path) => {
+                let _g = self.file_lock.lock().unwrap();
+                read_file(path)?.remove(name)
+            }
+        };
+        remember(v.clone());
+        Ok(v)
+    }
+
+    pub fn set_private(&self, name: &str, value: &str) -> Result<(), String> {
+        match &self.backend {
+            Backend::Keyring => entry(name)?
+                .set_password(value)
+                .map_err(|e| format!("keychain refused to store {name}: {e}")),
+            Backend::File(path) => {
+                let _g = self.file_lock.lock().unwrap();
+                let mut map = read_file(path)?;
+                map.insert(name.to_owned(), value.to_owned());
+                write_file(path, &map)
+            }
+        }
+    }
+
+    pub fn delete_private(&self, name: &str) -> Result<(), String> {
+        match &self.backend {
+            Backend::Keyring => match entry(name)?.delete_credential() {
+                Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+                Err(e) => Err(format!("keychain could not delete {name}: {e}")),
+            },
+            Backend::File(path) => {
+                let _g = self.file_lock.lock().unwrap();
+                let mut map = read_file(path)?;
+                map.remove(name);
+                write_file(path, &map)
+            }
+        }
+    }
+
     fn validate_name(&self, name: &str) -> Result<(), String> {
         if self.names.read().unwrap().iter().any(|n| n == name) {
             Ok(())
@@ -212,7 +259,8 @@ fn write_file(path: &Path, map: &BTreeMap<String, String>) -> Result<(), String>
     std::fs::rename(&tmp, path).map_err(err)
 }
 
-fn remember(values: impl IntoIterator<Item = String>) {
+/// Adds values (e.g. fresh sign-in tokens) to the log redaction list.
+pub fn remember(values: impl IntoIterator<Item = String>) {
     let mut secrets = SECRETS.write().unwrap();
     for v in values {
         if !v.is_empty() && !secrets.contains(&v) {
@@ -291,6 +339,22 @@ mod tests {
         assert!(store.set("NANOGPT_API_KEY", "").is_err());
         assert!(store.set("NANOGPT_API_KEY", "a b").is_err());
         assert!(store.delete("PATH").is_err());
+    }
+
+    #[test]
+    fn private_secrets_stay_out_of_env_and_status() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = KeyStore::file(dir.path().join("keys.json"));
+        store.set_names(vec!["NANOGPT_API_KEY".into()]);
+        store.set_private("oauth.chatgpt", "{\"a\":1}").unwrap();
+        assert_eq!(
+            store.get_private("oauth.chatgpt").unwrap().as_deref(),
+            Some("{\"a\":1}")
+        );
+        assert!(store.env().unwrap().is_empty());
+        assert!(store.set("oauth.chatgpt", "x").is_err());
+        store.delete_private("oauth.chatgpt").unwrap();
+        assert_eq!(store.get_private("oauth.chatgpt").unwrap(), None);
     }
 
     #[test]
