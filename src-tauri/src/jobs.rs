@@ -400,9 +400,22 @@ pub async fn router_at(
     let v: Value = res.json().await.unwrap_or(Value::Null);
     if !status.is_success() {
         let msg = v["error"].as_str().unwrap_or("request failed");
-        return Err(format!("router:{msg} (HTTP {})", status.as_u16()));
+        return Err(explain_upload_error(format!(
+            "router:{msg} (HTTP {})",
+            status.as_u16()
+        )));
     }
     Ok(v)
+}
+
+/// SpicyAPI refuses new upload tickets while unused ones add up to 128 files or 1 GiB. It sends no
+/// Retry-After and has no endpoint to list or cancel them: they only free up by expiring.
+pub fn explain_upload_error(e: String) -> String {
+    if e.contains("Too many pending uploads") {
+        "router:SpicyAPI still holds unfinished uploads from earlier attempts (at most 1 GiB or 128 files may be pending). They expire on their own, LoRA uploads after about 2 hours, other files after about 20 minutes; try again then.".into()
+    } else {
+        e
+    }
 }
 
 pub async fn budgets(core: &Core, project: Option<&str>) -> Result<Vec<BudgetView>, String> {
@@ -494,8 +507,9 @@ pub struct PreflightResult {
 
 /// The input as the provider will see it, for a free price quote: `{{asset:…}}` placeholders become
 /// what the router's upload returns for this provider (a URL, a provider id or a `data:` URI). The
-/// router reuses that upload for the job, so nothing is uploaded twice. Fails for providers without
-/// `[upload]`; the caller then keeps the catalog estimate.
+/// router reuses that upload for the job, so nothing is uploaded twice. Local LoRAs are never uploaded
+/// here (this runs on every Composer edit): only a cached upload is used, otherwise the LoRA is left
+/// out. Fails for providers without `[upload]`; the caller then keeps the catalog estimate.
 #[tauri::command]
 pub async fn quote_input(
     app: AppHandle,
@@ -504,7 +518,7 @@ pub async fn quote_input(
 ) -> Result<serde_json::Map<String, Value>, String> {
     let core = app.state::<Core>();
     let mut v = Value::Object(input);
-    crate::loras::resolve(&core, &provider, &mut v).await?;
+    crate::loras::resolve_for_quote(&core, &provider, &mut v).await?;
     let mut refs = HashMap::new();
     for (id, _) in library::placeholders(&v) {
         if refs.contains_key(&id) {
@@ -911,6 +925,18 @@ fn finished_items(core: &Core, job: &Value) -> Vec<library::Item> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pending_uploads_error_is_explained() {
+        let raw = "router:spicyapi upload (override x/spicyapi.toml): HTTP 429: Too many pending uploads; finish existing uploads before requesting more (HTTP 400)";
+        let e = explain_upload_error(raw.into());
+        assert!(e.starts_with("router:SpicyAPI still holds unfinished uploads"));
+        assert!(e.contains("2 hours"));
+        assert_eq!(
+            explain_upload_error("router:boom (HTTP 500)".into()),
+            "router:boom (HTTP 500)"
+        );
+    }
 
     #[test]
     fn references_over_the_inline_limit_are_shrunk_others_untouched() {

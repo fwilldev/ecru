@@ -124,6 +124,8 @@ export type LoadState = "idle" | "loading" | "ready" | "error";
 export interface PreflightState {
   state: "idle" | "checking" | "ok" | "skipped" | "blocked";
   message?: string;
+  /** While checking: a local LoRA may be going up to the provider first (minutes for large files). */
+  uploading?: boolean;
   /** References the core sends as a downscaled JPEG (provider inline size limit). */
   downscaled?: { assetId: string; longSide: number }[];
 }
@@ -1830,7 +1832,10 @@ export const live = {
       threads,
       loras: c.loras.map((l) => ({ loraId: l.id, name: l.name, scale: l.scale })),
     };
-    set({ submitting: true, preflight: { state: "checking" } });
+    const uploading =
+      !!model.lora?.source.includes("provider_upload") &&
+      c.loras.some((l) => loraLibrary.find((x) => x.id === l.id)?.sourceKind === "localFile");
+    set({ submitting: true, preflight: { state: "checking", uploading } });
     try {
       await live.run(req, c.count, (preflight) => set({ preflight }));
     } catch (e) {

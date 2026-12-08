@@ -919,6 +919,7 @@
     },
     "preflightFailed": "Preflight failed",
     "preflightChecking": "Preflight…",
+    "preflightUploading": "Uploading LoRA… large files can take a few minutes",
     "preflightReady": "Ready · router preflight runs on Generate",
     "preflightPassed": "Preflight ok",
     "preflightSkipped": "Preflight skipped for this model · catalog estimate used",

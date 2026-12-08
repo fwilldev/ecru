@@ -656,7 +656,8 @@ function PreflightLine({
       provider: PROVIDERS[model?.provider ?? ""] ?? "",
       balance: formatUsd(38.2),
     });
-  else if (preflight.state === "checking") text = t("composer.preflightChecking");
+  else if (preflight.state === "checking")
+    text = t(preflight.uploading ? "composer.preflightUploading" : "composer.preflightChecking");
   else if (preflight.state === "blocked") text = preflight.message ?? t("composer.preflightFailed");
   else if (preflight.state === "skipped") text = t("composer.preflightSkipped");
   else if (preflight.state === "ok") text = t("composer.preflightPassed");

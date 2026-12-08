@@ -11,7 +11,7 @@ use std::{
     collections::HashMap,
     io::{Read, Write},
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, LazyLock, Mutex},
     time::Duration,
 };
 
@@ -238,14 +238,44 @@ pub fn ctx(core: &Core) -> Result<Ctx<'_>, String> {
     })
 }
 
-/// Imports the file into the router library (once) and uploads it to `provider` through the router.
+/// One upload per (LoRA, provider) at a time. Preflight and submit may resolve while a large file is
+/// still going up; each extra upload would hold another SpicyAPI ticket (at most 1 GiB pending).
+static FLIGHTS: LazyLock<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>> =
+    LazyLock::new(Default::default);
+
+/// Runs `f` once at a time per `key`; later callers wait and then find the first one's result cached.
+pub async fn single_flight<T>(key: String, f: impl Future<Output = T>) -> T {
+    let lock = FLIGHTS.lock().unwrap().entry(key).or_default().clone();
+    let _held = lock.lock().await;
+    f.await
+}
+
+/// A cached upload reference with enough lifetime left.
+fn fresh(prev: &Option<(String, i64)>, t: i64, ttl: i64) -> Option<String> {
+    prev.as_ref()
+        .filter(|(_, exp)| *exp > t + MARGIN_SECS.min(ttl / 4))
+        .map(|(r, _)| r.clone())
+}
+
 async fn upload(cx: &Ctx<'_>, l: &db::Lora, provider: &str, ttl: i64) -> Result<String, String> {
+    single_flight(
+        format!("{}\n{provider}", l.id),
+        upload_once(cx, l, provider, ttl),
+    )
+    .await
+}
+
+/// Imports the file into the router library (once) and uploads it to `provider` through the router.
+async fn upload_once(
+    cx: &Ctx<'_>,
+    l: &db::Lora,
+    provider: &str,
+    ttl: i64,
+) -> Result<String, String> {
     let prev = db::upload_of(&cx.db.lock().unwrap(), &l.id, provider).map_err(|e| e.to_string())?;
     let t = now();
-    if let Some((r, exp)) = &prev
-        && *exp > t + MARGIN_SECS.min(ttl / 4)
-    {
-        return Ok(r.clone());
+    if let Some(r) = fresh(&prev, t, ttl) {
+        return Ok(r);
     }
     let mut asset = db::lora(&cx.db.lock().unwrap(), &l.id)
         .map_err(|e| e.to_string())?
@@ -298,11 +328,16 @@ async fn upload(cx: &Ctx<'_>, l: &db::Lora, provider: &str, ttl: i64) -> Result<
     Err("upload failed".into())
 }
 
-/// What `provider` gets for one LoRA.
-async fn reference(cx: &Ctx<'_>, l: &db::Lora, provider: &str) -> Result<String, String> {
+/// What `provider` gets for one LoRA; `None` when `upload` is off and a local file is not uploaded yet.
+async fn reference(
+    cx: &Ctx<'_>,
+    l: &db::Lora,
+    provider: &str,
+    upload: bool,
+) -> Result<Option<String>, String> {
     match l.source_kind.as_str() {
         "providerRef" => match (&l.provider, &l.provider_ref) {
-            (Some(p), Some(r)) if p == provider => Ok(r.clone()),
+            (Some(p), Some(r)) if p == provider => Ok(Some(r.clone())),
             (Some(p), _) => Err(format!(
                 "lora:{} is stored at {p}; this model runs on {provider}",
                 l.name
@@ -310,9 +345,16 @@ async fn reference(cx: &Ctx<'_>, l: &db::Lora, provider: &str) -> Result<String,
             _ => Err(format!("lora:{} has no provider reference", l.name)),
         },
         kind => match ((cx.policy)(provider)?, &l.url) {
-            (Mode::ServerFiles { dir, files }, _) => server_file(l, &dir, &files),
-            (Mode::Upload(ttl), _) if kind == "localFile" => upload(cx, l, provider, ttl).await,
-            (_, Some(url)) => Ok(url.clone()),
+            (Mode::ServerFiles { dir, files }, _) => server_file(l, &dir, &files).map(Some),
+            (Mode::Upload(ttl), _) if kind == "localFile" && upload => {
+                self::upload(cx, l, provider, ttl).await.map(Some)
+            }
+            (Mode::Upload(ttl), _) if kind == "localFile" => {
+                let prev = db::upload_of(&cx.db.lock().unwrap(), &l.id, provider)
+                    .map_err(|e| e.to_string())?;
+                Ok(fresh(&prev, now(), ttl))
+            }
+            (_, Some(url)) => Ok(Some(url.clone())),
             (_, None) if kind == "localFile" => Err(format!(
                 "lora:{provider} takes LoRAs only as links; add a download URL for {}",
                 l.name
@@ -362,6 +404,15 @@ pub fn server_file(
 
 /// Replaces every `{{lora:<id>}}` in `input` with what `provider` accepts.
 pub async fn resolve_with(cx: &Ctx<'_>, provider: &str, input: &mut Value) -> Result<(), String> {
+    resolve_inner(cx, provider, input, true).await
+}
+
+async fn resolve_inner(
+    cx: &Ctx<'_>,
+    provider: &str,
+    input: &mut Value,
+    upload: bool,
+) -> Result<(), String> {
     let ids = placeholders(input);
     if ids.is_empty() {
         return Ok(());
@@ -371,7 +422,9 @@ pub async fn resolve_with(cx: &Ctx<'_>, provider: &str, input: &mut Value) -> Re
         let l = db::lora(&cx.db.lock().unwrap(), &id)
             .map_err(|e| e.to_string())?
             .ok_or("lora:a LoRA of this job is no longer in the library")?;
-        refs.insert(id, reference(cx, &l, provider).await?);
+        if let Some(r) = reference(cx, &l, provider, upload).await? {
+            refs.insert(id, r);
+        }
     }
     substitute(input, &refs);
     Ok(())
@@ -382,6 +435,38 @@ pub async fn resolve(core: &Core, provider: &str, input: &mut Value) -> Result<(
         return Ok(());
     }
     resolve_with(&ctx(core)?, provider, input).await
+}
+
+/// Like `resolve`, for a price quote: never uploads. A local LoRA without a valid cached upload is
+/// left out, since LoRAs do not change the price (SpicyAPI: same quote with 0, 1 or 3 LoRAs); it goes
+/// up when the job is submitted.
+pub async fn resolve_for_quote(
+    core: &Core,
+    provider: &str,
+    input: &mut Value,
+) -> Result<(), String> {
+    if placeholders(input).is_empty() {
+        return Ok(());
+    }
+    resolve_inner(&ctx(core)?, provider, input, false).await?;
+    drop_unresolved(input);
+    Ok(())
+}
+
+/// Removes array items and object fields that still hold a `{{lora:…}}` placeholder.
+pub fn drop_unresolved(v: &mut Value) {
+    let open = |x: &Value| !placeholders(x).is_empty();
+    match v {
+        Value::Array(l) => {
+            l.retain(|x| !open(x));
+            l.iter_mut().for_each(drop_unresolved);
+        }
+        Value::Object(m) => {
+            m.retain(|_, x| !(x.is_string() && open(x)));
+            m.values_mut().for_each(drop_unresolved);
+        }
+        _ => {}
+    }
 }
 
 /// Directory of copied LoRA files.
@@ -1092,6 +1177,66 @@ mod tests {
         assert_eq!(
             clean_words(&w(&[" mjv6 ", "", "MJV6", "film look"])),
             w(&["mjv6", "film look"])
+        );
+    }
+
+    #[tokio::test]
+    async fn concurrent_resolves_share_one_upload() {
+        use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+        let uploads = AtomicUsize::new(0);
+        let cache: Mutex<Option<String>> = Mutex::new(None);
+        // Same shape as `upload`: cache check inside the flight, then a slow upload that fills it.
+        let resolve = |key: &str| {
+            single_flight(key.to_owned(), async {
+                if let Some(r) = cache.lock().unwrap().clone() {
+                    return r;
+                }
+                let n = uploads.fetch_add(1, SeqCst) + 1;
+                tokio::time::sleep(Duration::from_millis(30)).await;
+                let r = format!("spicy://f/{n}");
+                *cache.lock().unwrap() = Some(r.clone());
+                r
+            })
+        };
+        let (a, b, c) = tokio::join!(
+            resolve("sf-lora\nspicyapi"),
+            resolve("sf-lora\nspicyapi"),
+            resolve("sf-lora\nspicyapi")
+        );
+        assert_eq!(uploads.load(SeqCst), 1);
+        assert!(a == "spicy://f/1" && b == a && c == a);
+    }
+
+    #[tokio::test]
+    async fn single_flight_keys_do_not_block_each_other() {
+        let (tx, rx) = tokio::sync::oneshot::channel::<()>();
+        // The first flight waits for the second; with one shared lock this would deadlock.
+        let first = single_flight("sf-a\np".into(), async { rx.await.is_ok() });
+        let second = single_flight("sf-b\np".into(), async { tx.send(()).is_ok() });
+        let (a, b) = tokio::time::timeout(Duration::from_secs(2), async {
+            tokio::join!(first, second)
+        })
+        .await
+        .expect("flights of different keys ran one after the other");
+        assert!(a && b);
+    }
+
+    #[test]
+    fn quote_input_leaves_out_loras_not_uploaded_yet() {
+        let mut v = json!({
+            "prompt": "{{lora:keep}} stays text",
+            "loras": [{ "path": "{{lora:x}}", "scale": 1 }, { "path": "spicy://f/1", "scale": 0.5 }],
+            "lora_path": "{{lora:y}}",
+            "high_noise_loras": [{ "path": "{{lora:z}}" }],
+        });
+        drop_unresolved(&mut v);
+        assert_eq!(
+            v,
+            json!({
+                "prompt": "{{lora:keep}} stays text",
+                "loras": [{ "path": "spicy://f/1", "scale": 0.5 }],
+                "high_noise_loras": [],
+            })
         );
     }
 }
