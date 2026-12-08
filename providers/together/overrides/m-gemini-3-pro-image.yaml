@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: google/gemini-3-pro-image
+family: nano-banana
+canonical: Nano Banana Pro (Gemini 3 Pro Image)
+pricing: [{ unit: per_image, price: 0.134 }]

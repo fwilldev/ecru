@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: google/flash-image-2.5
+family: nano-banana
+canonical: Nano Banana (Gemini 2.5 Flash Image)
+pricing: [{ unit: per_image, price: 0.039 }]

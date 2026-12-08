@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# default_price_cents (7) of the list; billed from the reply's cost, unverified.
+match: "black-forest-labs/FLUX-2-max"
+name: "FLUX.2 Max"
+family: "flux.2"
+tasks: ["t2i", "edit"]
+pricing: [{"unit": "per_image", "price": 0.07}]

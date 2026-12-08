@@ -1,0 +1,142 @@
+{
+  "source": "https://replicate.com/minimax/hailuo-2.3 (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt for generation"
+      },
+      "duration": {
+        "enum": [6, 10],
+        "type": "integer",
+        "title": "duration",
+        "description": "Duration of the video in seconds. 10 seconds is only available for 768p resolution.",
+        "default": 6,
+        "x-order": 2
+      },
+      "resolution": {
+        "enum": ["768p", "1080p"],
+        "type": "string",
+        "title": "resolution",
+        "description": "Pick between 768p or 1080p resolution. 1080p supports only 6-second duration.",
+        "default": "768p",
+        "x-order": 3
+      },
+      "prompt_optimizer": {
+        "type": "boolean",
+        "title": "Prompt Optimizer",
+        "default": true,
+        "x-order": 4,
+        "description": "Use prompt optimizer"
+      },
+      "first_frame_image": {
+        "type": "string",
+        "title": "First Frame Image",
+        "format": "uri",
+        "x-order": 1,
+        "nullable": true,
+        "description": "First frame image for video generation. The output video will have the same aspect ratio as this image."
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [
+          {
+            "description": "768P",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "768P"
+          },
+          {
+            "description": "6",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 6
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 35 videos for $10",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$0.28",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "768P",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "768P"
+          },
+          {
+            "description": "10",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 10
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 17 videos for $10",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$0.56",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "1080P",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "1080P"
+          },
+          {
+            "description": "6",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 6
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 20 videos for $10",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$0.49",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

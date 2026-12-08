@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: pixverse/pixverse-v5
+family: pixverse
+pricing: [{ unit: per_request, price: 0.3 }]

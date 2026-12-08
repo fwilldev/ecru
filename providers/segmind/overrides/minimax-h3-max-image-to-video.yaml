@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price transcribed from https://api.segmind.com/model/minimax-h3-max-image-to-video/pricing (2026-12-08).
+match: minimax-h3-max-image-to-video
+pricing:
+  - { variant: "resolution=480P", unit: per_second, price: 0.05291 }
+  - { variant: "resolution=768P", unit: per_second, price: 0.084656 }
+quantity_field: duration

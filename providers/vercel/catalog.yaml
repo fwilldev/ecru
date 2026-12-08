@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Vercel's public model list (https://ai-gateway.vercel.sh/v1/models, no key, 2026-12-08). It has
+# ids, names and types but no input schemas, and prices in Vercel's own shapes, so schemas come from
+# `defaults` and overrides/ (fields from the per-mode docs under
+# https://vercel.com/docs/ai-gateway/modalities/video-generation), prices from overrides/price-*.yaml.
+sources:
+  # Images: the built-in router sends only `*/gpt-image-*`, `bfl/*`, `*seedream*` and
+  # `google/imagen-*` to /v1/images/generations; every other id would go to the video endpoint, so
+  # only these makers are kept (Recraft, Grok Imagine, MAI, Muse, MiniMax images are dropped).
+  - url: https://ai-gateway.vercel.sh/v1/models
+    auth: false
+    items: /data
+    fields: { id: /id, name: /name, description: /description, family: /owned_by }
+    filter:
+      - { pointer: /type, equals: image }
+      - { pointer: /owned_by, in: [openai, bfl, bytedance] }
+      # Inpainting needs an image and a mask (/v1/images/edits, not wired in the router).
+      - { pointer: /id, glob: "*-fill", not: true }
+    sort: { pointer: /released, desc: true }
+    defaults:
+      modality: image
+      tasks: [text-to-image]
+      schema:
+        type: object
+        required: [prompt]
+        properties:
+          prompt: { type: string }
+          size:
+            type: string
+            description: Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.
+  - url: https://ai-gateway.vercel.sh/v1/models
+    auth: false
+    items: /data
+    fields: { id: /id, name: /name, description: /description, family: /owned_by }
+    filter:
+      - { pointer: /type, equals: video }
+      # Topaz models are video upscalers without a prompt; motion control needs a driving video.
+      - { pointer: /owned_by, equals: topaz, not: true }
+      - { pointer: /id, glob: "*motion-control*", not: true }
+    sort: { pointer: /released, desc: true }
+    defaults:
+      modality: video
+      tasks: [text-to-video, image-to-video]
+      quantity_field: duration
+      schema:
+        type: object
+        required: [prompt]
+        properties:
+          prompt: { type: string }
+          frameImages:
+            type: array
+            maxItems: 2
+            description: First and optional last frame.
+            items: { type: string, format: uri }
+            x-ecru:
+              item: { image: { type: url, url: "{{url}}" }, frameType: "{{role}}" }
+              roles: [first, last]
+              roleValues: { first: first_frame, last: last_frame }
+          duration:
+            type: integer
+            description: Seconds; the supported range varies by model.
+            default: 5
+            minimum: 1
+            maximum: 15
+          aspectRatio: { type: string, enum: ["16:9", "9:16", "1:1"], default: "16:9" }
+          resolution:
+            type: string
+            enum: ["1280x720", "1920x1080"]
+            default: "1280x720"
+            x-ui: { affects_price: true }
+          generateAudio: { type: boolean }
+          seed: { type: integer }

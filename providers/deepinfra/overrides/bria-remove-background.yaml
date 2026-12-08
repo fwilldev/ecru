@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: "Bria/remove_background"
+name: "Bria Remove Background"
+family: "bria"
+tasks: ["bg_remove"]
+pricing: [{"unit": "per_image", "price": 0.018}]

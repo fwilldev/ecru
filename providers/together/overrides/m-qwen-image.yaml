@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: Qwen/Qwen-Image
+family: qwen-image
+pricing: [{ unit: per_image, price: 0.0058 }]

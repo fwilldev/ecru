@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: "ClarityAI/crystal"
+name: "Clarity Crystal Upscaler"
+family: "clarity"
+tasks: ["upscale"]
+pricing: [{"unit": "per_image", "price": 0.05}]

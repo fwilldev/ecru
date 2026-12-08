@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Vercel names it "Flux 3"; it is the FLUX 3 video model other packages list.
+match: bfl/flux-3-video
+canonical: FLUX 3 Video

@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI-compatible chat (docs/inference/openai-compatibility.md). GET /v1/models needs a key and is
+# a top-level array mixing chat, image and video models (`type`); no vision flag. Default: the
+# docs' recommended vision model Qwen3.5 9B (USD 0.17 / 0.25 per million tokens, 2026-12-08).
+api: openai
+base_url: https://api.together.ai/v1
+key_env: TOGETHER_API_KEY
+models:
+  url: https://api.together.ai/v1/models
+  items: ""
+  name: /display_name
+  where: { /type: chat }
+default_model: Qwen/Qwen3.5-9B

@@ -1,0 +1,80 @@
+{
+  "source": "https://replicate.com/qwen/qwen-image-2 (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "x-order": 6,
+        "nullable": true,
+        "description": "Random seed for reproducible generation. Range: 0-2147483647"
+      },
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "format": "uri",
+        "x-order": 1,
+        "nullable": true,
+        "description": "Optional reference image for image editing, style transfer, or image-to-image generation"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt for image generation or editing"
+      },
+      "aspect_ratio": {
+        "enum": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2"],
+        "type": "string",
+        "title": "aspect_ratio",
+        "description": "Aspect ratio of the generated image",
+        "default": "1:1",
+        "x-order": 3
+      },
+      "negative_prompt": {
+        "type": "string",
+        "title": "Negative Prompt",
+        "default": "",
+        "x-order": 5,
+        "description": "Negative prompt to specify elements to avoid in the generated image"
+      },
+      "match_input_image": {
+        "type": "boolean",
+        "title": "Match Input Image",
+        "default": false,
+        "x-order": 2,
+        "description": "When true and an image is provided, use the input image's aspect ratio and resolution instead of the aspect_ratio parameter"
+      },
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "title": "Enable Prompt Expansion",
+        "default": true,
+        "x-order": 4,
+        "description": "Automatically expand and optimize the prompt for better results"
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 28 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.035",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

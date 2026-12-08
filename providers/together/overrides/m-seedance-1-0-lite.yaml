@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: ByteDance/Seedance-1.0-lite
+family: seedance
+pricing: [{ unit: per_request, price: 0.143 }]

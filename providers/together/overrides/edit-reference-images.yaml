@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# docs.together.ai/docs/inference/images/reference-images.md: reference_images on these models only.
+match:
+  - black-forest-labs/FLUX.2-pro
+  - black-forest-labs/FLUX.2-dev
+  - black-forest-labs/FLUX.2-flex
+  - google/gemini-3-pro-image
+  - google/flash-image-2.5
+tasks: [text-to-image, image-edit]
+schema:
+  type: object
+  required: [prompt]
+  properties:
+    prompt: { type: string }
+    width: { type: integer, default: 1024, description: Width in pixels. }
+    height: { type: integer, default: 1024, description: Height in pixels. }
+    seed: { type: integer }
+    output_format: { type: string, enum: [jpeg, png], default: jpeg }
+    reference_images:
+      type: array
+      items: { type: string, format: uri }
+      description: Public image URLs that guide the result.

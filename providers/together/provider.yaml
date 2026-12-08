@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (video POST /v2/videos + poll, images on the
+# synchronous /v1/images/generations route chosen by id globs, no upload). Catalog: live serverless
+# list (key needed). Text models for the prompt AI: llm.yaml. Built from public docs without a key:
+# untested with a real key (docs/providers/together.md).
+id: together
+name: Together AI
+docs: https://docs.together.ai
+terms: https://www.together.ai/terms-of-service
+capabilities: [image, video, text]
+# Terms ban material that "is libelous, harmful to minors, obscene, or constitutes pornography";
+# open-weight image models run a safety checker unless disable_safety_checker is set.
+content: filtered
+auth:
+  type: key
+  env: [TOGETHER_API_KEY]
+hosts: [api.together.ai]
+# Free GET that needs a valid key (the router's built-in auth_check uses it too).
+key_check: { url: https://api.together.ai/v1/models }
+signup:
+  url: https://api.together.ai/signin
+  affiliate: false
+router_spec: builtin
+untested: true

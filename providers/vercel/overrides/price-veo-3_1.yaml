@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price from Vercel's model list (/v1/models `pricing`, 2026-12-08), transcribed: the list's shape is not Ecru's.
+match: google/veo-3.1-generate-001
+quantity_field: duration
+pricing:
+  - { variant: "resolution=1280x720;generateAudio=false", unit: per_second, price: 0.2 }
+  - { variant: "resolution=1280x720;generateAudio=true", unit: per_second, price: 0.4 }
+  - { variant: "resolution=1920x1080;generateAudio=false", unit: per_second, price: 0.2 }
+  - { variant: "resolution=1920x1080;generateAudio=true", unit: per_second, price: 0.4 }
+  - { variant: "resolution=3840x2160;generateAudio=false", unit: per_second, price: 0.4 }
+  - { variant: "resolution=3840x2160;generateAudio=true", unit: per_second, price: 0.6 }

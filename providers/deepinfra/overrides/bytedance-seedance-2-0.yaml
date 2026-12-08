@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# No price: billed per token of the video (list: USD per million tokens), not per second.
+match: "ByteDance/Seedance-2.0"
+name: "Seedance 2.0"
+family: "seedance"
+tasks: ["t2v", "i2v"]

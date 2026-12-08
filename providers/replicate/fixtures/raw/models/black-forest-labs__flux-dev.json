@@ -1,0 +1,134 @@
+{
+  "source": "https://replicate.com/black-forest-labs/flux-dev (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "x-order": 7,
+        "nullable": true,
+        "description": "Random seed. Set for reproducible generation"
+      },
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "format": "uri",
+        "x-order": 2,
+        "nullable": true,
+        "description": "Input image for image to image mode. The aspect ratio of your output will match this image"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Prompt for generated image"
+      },
+      "go_fast": {
+        "type": "boolean",
+        "title": "Go Fast",
+        "default": true,
+        "x-order": 11,
+        "description": "Run faster predictions with additional optimizations."
+      },
+      "guidance": {
+        "type": "number",
+        "title": "Guidance",
+        "default": 3.5,
+        "maximum": 10,
+        "minimum": 0,
+        "x-order": 6,
+        "description": "Guidance for generated image. Lower values can give more realistic images. Good values to try are 2, 2.5, 3 and 3.5"
+      },
+      "megapixels": {
+        "enum": ["1", "0.25"],
+        "type": "string",
+        "title": "megapixels",
+        "description": "Approximate number of megapixels for generated image",
+        "default": "1",
+        "x-order": 12
+      },
+      "num_outputs": {
+        "type": "integer",
+        "title": "Num Outputs",
+        "default": 1,
+        "maximum": 4,
+        "minimum": 1,
+        "x-order": 4,
+        "description": "Number of outputs to generate"
+      },
+      "aspect_ratio": {
+        "enum": ["1:1", "16:9", "21:9", "3:2", "2:3", "4:5", "5:4", "3:4", "4:3", "9:16", "9:21"],
+        "type": "string",
+        "title": "aspect_ratio",
+        "description": "Aspect ratio for the generated image",
+        "default": "1:1",
+        "x-order": 1
+      },
+      "output_format": {
+        "enum": ["webp", "jpg", "png"],
+        "type": "string",
+        "title": "output_format",
+        "description": "Format of the output images",
+        "default": "webp",
+        "x-order": 8
+      },
+      "output_quality": {
+        "type": "integer",
+        "title": "Output Quality",
+        "default": 80,
+        "maximum": 100,
+        "minimum": 0,
+        "x-order": 9,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+      },
+      "prompt_strength": {
+        "type": "number",
+        "title": "Prompt Strength",
+        "default": 0.8,
+        "maximum": 1,
+        "minimum": 0,
+        "x-order": 3,
+        "description": "Prompt strength when using img2img. 1.0 corresponds to full destruction of information in image"
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "title": "Num Inference Steps",
+        "default": 28,
+        "maximum": 50,
+        "minimum": 1,
+        "x-order": 5,
+        "description": "Number of denoising steps. Recommended range is 28-50, and lower number of steps produce lower quality outputs, faster."
+      },
+      "disable_safety_checker": {
+        "type": "boolean",
+        "title": "Disable Safety Checker",
+        "default": false,
+        "x-order": 10,
+        "description": "Disable safety checker for generated images."
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [],
+        "description": null,
+        "prices": [
+          {
+            "description": "or 40 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.025",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

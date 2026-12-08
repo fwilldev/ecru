@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: "Bria/enhance"
+name: "Bria Enhance"
+family: "bria"
+tasks: ["upscale"]
+pricing: [{"unit": "per_image", "price": 0.04}]

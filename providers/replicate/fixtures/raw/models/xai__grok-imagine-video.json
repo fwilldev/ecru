@@ -1,0 +1,131 @@
+{
+  "source": "https://replicate.com/xai/grok-imagine-video (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "format": "uri",
+        "x-order": 1,
+        "nullable": true,
+        "description": "Input image to generate video from (image-to-video). Supports jpg, jpeg, png, webp."
+      },
+      "video": {
+        "type": "string",
+        "title": "Video",
+        "format": "uri",
+        "x-order": 2,
+        "nullable": true,
+        "description": "Input video to edit (video editing mode). Must be a direct link, max 8.7 seconds. Supports mp4, mov, webm."
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt for video generation"
+      },
+      "duration": {
+        "type": "integer",
+        "title": "Duration",
+        "default": 5,
+        "maximum": 15,
+        "minimum": 1,
+        "x-order": 3,
+        "description": "Duration of the video in seconds (1-15). Ignored when editing a video."
+      },
+      "resolution": {
+        "enum": ["720p", "480p"],
+        "type": "string",
+        "title": "resolution",
+        "description": "Resolution of the video. Ignored when editing a video.",
+        "default": "720p",
+        "x-order": 5
+      },
+      "aspect_ratio": {
+        "enum": ["auto", "16:9", "4:3", "1:1", "9:16", "3:4", "3:2", "2:3"],
+        "type": "string",
+        "title": "aspect_ratio",
+        "description": "Aspect ratio of the video. For text-to-video, defaults to 16:9. For image-to-video, defaults to the input image's native aspect ratio. Ignored when editing a video.",
+        "default": "auto",
+        "x-order": 4
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [
+          {
+            "description": "720p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "720p"
+          }
+        ],
+        "description": "720p resolution",
+        "prices": [
+          {
+            "description": "or around 14 seconds for $1",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.07",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": "720p"
+      },
+      {
+        "criteria": [
+          {
+            "description": "480p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "480p"
+          }
+        ],
+        "description": "480p resolution",
+        "prices": [
+          {
+            "description": "or 20 seconds for $1",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.05",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": "480p"
+      },
+      {
+        "criteria": [
+          {
+            "description": "none",
+            "subtype": "null",
+            "title": "target resolution",
+            "type": "equals",
+            "value": null
+          }
+        ],
+        "description": "Video edits and older builds",
+        "prices": [
+          {
+            "description": "or 20 seconds for $1",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.05",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": "Other"
+      }
+    ]
+  }
+}

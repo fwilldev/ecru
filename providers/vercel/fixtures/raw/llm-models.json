@@ -1,0 +1,703 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "alibaba/qwen-3-14b",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1745798400,
+      "owned_by": "alibaba",
+      "name": "Qwen3-14B",
+      "description": "Qwen3 is the latest generation of large language models in Qwen series, offering a comprehensive suite of dense and mixture-of-experts (MoE) models. Built upon extensive training, Qwen3 delivers groundbreaking advancements in reasoning, instruction-following, agent capabilities, and multilingual support",
+      "context_window": 40960,
+      "max_tokens": 16384,
+      "type": "language",
+      "zdr": "none",
+      "no_training": "all",
+      "tags": ["reasoning", "tool-use", "structured-output", "open-weights"],
+      "supported_specifications": ["v2", "v3", "v4"],
+      "modalities": {
+        "input": ["text"],
+        "output": ["text"]
+      },
+      "supported_parameters": [
+        "max_tokens",
+        "temperature",
+        "stop",
+        "tools",
+        "tool_choice",
+        "reasoning",
+        "include_reasoning",
+        "response_format",
+        "structured_outputs"
+      ],
+      "temperature": true,
+      "reasoning_options": [
+        {
+          "type": "toggle"
+        }
+      ],
+      "knowledge": "2025-04",
+      "pricing": {
+        "input": "0.00000012",
+        "output": "0.00000024"
+      }
+    },
+    {
+      "id": "alibaba/qwen3.7-flash",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1785196800,
+      "owned_by": "alibaba",
+      "name": "Qwen 3.7 Flash",
+      "description": "The Qwen3.7 native vision-language Flash model series delivers a comprehensive upgrade over 3.6-Flash in multimodal understanding and agent execution. This model particularly excels in enhanced multimodal foundations with stronger universal object recognition, further improved real-world perception and spatial intelligence, significantly upgraded multimodal agent capabilities for Search Agent and CI Agent scenarios with more stable end-to-end task execution, as well as optimized multimodal coding for a smoother vibe coding experience.",
+      "context_window": 991000,
+      "max_tokens": 64000,
+      "type": "language",
+      "zdr": "all",
+      "no_training": "all",
+      "tags": [
+        "reasoning",
+        "tool-use",
+        "implicit-caching",
+        "file-input",
+        "vision",
+        "explicit-caching",
+        "structured-output"
+      ],
+      "supported_specifications": ["v2", "v3", "v4"],
+      "modalities": {
+        "input": ["text", "image", "pdf"],
+        "output": ["text"]
+      },
+      "supported_parameters": [
+        "max_tokens",
+        "temperature",
+        "stop",
+        "tools",
+        "tool_choice",
+        "reasoning",
+        "include_reasoning",
+        "response_format",
+        "structured_outputs"
+      ],
+      "temperature": true,
+      "reasoning_options": [
+        {
+          "type": "toggle"
+        },
+        {
+          "type": "effort",
+          "values": ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+        },
+        {
+          "type": "budget_tokens"
+        }
+      ],
+      "pricing": {
+        "input": "0.00000003",
+        "input_tiers": [
+          {
+            "cost": "0.00000003",
+            "min": 0,
+            "max": 32000
+          },
+          {
+            "cost": "0.0000001",
+            "min": 32000,
+            "max": 256000
+          },
+          {
+            "cost": "0.0000002",
+            "min": 256000
+          }
+        ],
+        "output": "0.00000013",
+        "output_tiers": [
+          {
+            "cost": "0.00000013",
+            "min": 0,
+            "max": 32000
+          },
+          {
+            "cost": "0.0000004",
+            "min": 32000,
+            "max": 256000
+          },
+          {
+            "cost": "0.0000008",
+            "min": 256000
+          }
+        ],
+        "input_cache_read": "0.000000006",
+        "input_cache_read_tiers": [
+          {
+            "cost": "0.000000006",
+            "min": 0,
+            "max": 32000
+          },
+          {
+            "cost": "0.00000002",
+            "min": 32000,
+            "max": 256000
+          },
+          {
+            "cost": "0.00000004",
+            "min": 256000
+          }
+        ],
+        "input_cache_write": "0.000000038",
+        "input_cache_write_tiers": [
+          {
+            "cost": "0.000000038",
+            "min": 0,
+            "max": 32000
+          },
+          {
+            "cost": "0.000000125",
+            "min": 32000,
+            "max": 256000
+          },
+          {
+            "cost": "0.00000025",
+            "min": 256000
+          }
+        ]
+      }
+    },
+    {
+      "id": "google/gemini-3.5-flash",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1779148800,
+      "owned_by": "google",
+      "name": "Gemini 3.5 Flash",
+      "description": "Google's latest model, highly optimized for coding proficiency and parallel agentic execution loops. Defaults to medium thinking effort for faster and more cost-efficient responses.",
+      "context_window": 1000000,
+      "max_tokens": 64000,
+      "type": "language",
+      "zdr": "all",
+      "no_training": "all",
+      "tags": [
+        "reasoning",
+        "file-input",
+        "vision",
+        "tool-use",
+        "web-search",
+        "implicit-caching",
+        "video-input",
+        "structured-output"
+      ],
+      "regions": ["eu", "us"],
+      "supported_specifications": ["v2", "v3", "v4"],
+      "modalities": {
+        "input": ["text", "image", "pdf", "video"],
+        "output": ["text"]
+      },
+      "supported_parameters": [
+        "max_tokens",
+        "temperature",
+        "stop",
+        "tools",
+        "tool_choice",
+        "reasoning",
+        "include_reasoning",
+        "response_format",
+        "structured_outputs"
+      ],
+      "temperature": true,
+      "reasoning_options": [
+        {
+          "type": "toggle"
+        },
+        {
+          "type": "effort",
+          "values": ["minimal", "low", "medium", "high"]
+        }
+      ],
+      "knowledge": "2025-01",
+      "pricing": {
+        "input": "0.0000015",
+        "output": "0.000009",
+        "input_cache_read": "0.00000015",
+        "web_search": "14",
+        "maps_search": "14",
+        "service_tiers": {
+          "priority": {
+            "input": "0.0000027",
+            "output": "0.0000162",
+            "input_cache_read": "0.00000027"
+          },
+          "flex": {
+            "input": "0.00000075",
+            "output": "0.0000045",
+            "input_cache_read": "0.00000008"
+          }
+        },
+        "regional": {
+          "eu": {
+            "input": "0.00000165",
+            "output": "0.0000099",
+            "input_cache_read": "0.000000165"
+          },
+          "us": {
+            "input": "0.00000165",
+            "output": "0.0000099",
+            "input_cache_read": "0.000000165"
+          }
+        }
+      }
+    },
+    {
+      "id": "openai/gpt-6-luna",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1790035200,
+      "owned_by": "openai",
+      "name": "GPT-6 Luna",
+      "description": "GPT-6 Luna is OpenAI's efficient reasoning model for focused, high-volume tasks. It accepts text and images, generates text, and supports a 1,050,000-token context window with up to 128,000 output tokens. Configurable reasoning effort, structured outputs, prompt caching, and Responses API tools support cost-sensitive applications, coding tasks, and automated workflows.",
+      "context_window": 1050000,
+      "max_tokens": 128000,
+      "type": "language",
+      "zdr": "some",
+      "no_training": "all",
+      "tags": [
+        "explicit-caching",
+        "file-input",
+        "implicit-caching",
+        "reasoning",
+        "structured-output",
+        "tool-use",
+        "vision",
+        "web-search",
+        "fast"
+      ],
+      "regions": ["au", "eu", "jp", "us"],
+      "supported_specifications": ["v2", "v3", "v4"],
+      "modalities": {
+        "input": ["text", "image", "pdf"],
+        "output": ["text"]
+      },
+      "supported_parameters": [
+        "max_tokens",
+        "temperature",
+        "stop",
+        "tools",
+        "tool_choice",
+        "reasoning",
+        "include_reasoning",
+        "response_format",
+        "structured_outputs"
+      ],
+      "temperature": true,
+      "reasoning_options": [
+        {
+          "type": "toggle"
+        },
+        {
+          "type": "effort",
+          "values": ["none", "low", "medium", "high", "xhigh", "max"]
+        }
+      ],
+      "knowledge": "2026-05-18",
+      "pricing": {
+        "input": "0.0000001",
+        "input_tiers": [
+          {
+            "cost": "0.0000001",
+            "min": 0,
+            "max": 272001
+          },
+          {
+            "cost": "0.0000002",
+            "min": 272001
+          }
+        ],
+        "output": "0.0000005",
+        "output_tiers": [
+          {
+            "cost": "0.0000005",
+            "min": 0,
+            "max": 272001
+          },
+          {
+            "cost": "0.00000075",
+            "min": 272001
+          }
+        ],
+        "input_cache_read": "0.00000001",
+        "input_cache_read_tiers": [
+          {
+            "cost": "0.00000001",
+            "min": 0,
+            "max": 272001
+          },
+          {
+            "cost": "0.00000002",
+            "min": 272001
+          }
+        ],
+        "input_cache_write": "0.000000125",
+        "input_cache_write_tiers": [
+          {
+            "cost": "0.000000125",
+            "min": 0,
+            "max": 272001
+          },
+          {
+            "cost": "0.00000025",
+            "min": 272001
+          }
+        ],
+        "web_search": "10",
+        "service_tiers": {
+          "flex": {
+            "input": "0.00000005",
+            "output": "0.00000025",
+            "input_cache_read": "0.000000005",
+            "long_context": {
+              "threshold": 272001,
+              "input": "0.0000001",
+              "output": "0.000000375",
+              "input_cache_read": "0.00000001"
+            }
+          },
+          "priority": {
+            "input": "0.0000002",
+            "output": "0.000001",
+            "input_cache_read": "0.00000002",
+            "long_context": {
+              "threshold": 272001,
+              "input": "0.0000004",
+              "output": "0.0000015",
+              "input_cache_read": "0.00000004"
+            }
+          }
+        },
+        "fast": {
+          "input": "0.0000002",
+          "input_tiers": [
+            {
+              "cost": "0.0000002",
+              "min": 0,
+              "max": 272001
+            },
+            {
+              "cost": "0.0000004",
+              "min": 272001
+            }
+          ],
+          "output": "0.000001",
+          "output_tiers": [
+            {
+              "cost": "0.000001",
+              "min": 0,
+              "max": 272001
+            },
+            {
+              "cost": "0.0000015",
+              "min": 272001
+            }
+          ],
+          "input_cache_read": "0.00000002",
+          "input_cache_read_tiers": [
+            {
+              "cost": "0.00000002",
+              "min": 0,
+              "max": 272001
+            },
+            {
+              "cost": "0.00000004",
+              "min": 272001
+            }
+          ],
+          "input_cache_write": "0.00000025",
+          "input_cache_write_tiers": [
+            {
+              "cost": "0.00000025",
+              "min": 0,
+              "max": 272001
+            },
+            {
+              "cost": "0.0000005",
+              "min": 272001
+            }
+          ]
+        },
+        "regional": {
+          "au": {
+            "input": "0.00000011",
+            "input_tiers": [
+              {
+                "cost": "0.00000011",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.00000022",
+                "min": 272001
+              }
+            ],
+            "output": "0.00000055",
+            "output_tiers": [
+              {
+                "cost": "0.00000055",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000825",
+                "min": 272001
+              }
+            ],
+            "input_cache_read": "0.000000011",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.000000011",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000022",
+                "min": 272001
+              }
+            ],
+            "input_cache_write": "0.0000001375",
+            "input_cache_write_tiers": [
+              {
+                "cost": "0.0000001375",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000275",
+                "min": 272001
+              }
+            ]
+          },
+          "eu": {
+            "input": "0.00000011",
+            "input_tiers": [
+              {
+                "cost": "0.00000011",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.00000022",
+                "min": 272001
+              }
+            ],
+            "output": "0.00000055",
+            "output_tiers": [
+              {
+                "cost": "0.00000055",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000825",
+                "min": 272001
+              }
+            ],
+            "input_cache_read": "0.000000011",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.000000011",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000022",
+                "min": 272001
+              }
+            ],
+            "input_cache_write": "0.0000001375",
+            "input_cache_write_tiers": [
+              {
+                "cost": "0.0000001375",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000275",
+                "min": 272001
+              }
+            ]
+          },
+          "jp": {
+            "input": "0.00000011",
+            "input_tiers": [
+              {
+                "cost": "0.00000011",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.00000022",
+                "min": 272001
+              }
+            ],
+            "output": "0.00000055",
+            "output_tiers": [
+              {
+                "cost": "0.00000055",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000825",
+                "min": 272001
+              }
+            ],
+            "input_cache_read": "0.000000011",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.000000011",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000022",
+                "min": 272001
+              }
+            ],
+            "input_cache_write": "0.0000001375",
+            "input_cache_write_tiers": [
+              {
+                "cost": "0.0000001375",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000275",
+                "min": 272001
+              }
+            ]
+          },
+          "us": {
+            "input": "0.00000011",
+            "input_tiers": [
+              {
+                "cost": "0.00000011",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.00000022",
+                "min": 272001
+              }
+            ],
+            "output": "0.00000055",
+            "output_tiers": [
+              {
+                "cost": "0.00000055",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000825",
+                "min": 272001
+              }
+            ],
+            "input_cache_read": "0.000000011",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.000000011",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000022",
+                "min": 272001
+              }
+            ],
+            "input_cache_write": "0.0000001375",
+            "input_cache_write_tiers": [
+              {
+                "cost": "0.0000001375",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.000000275",
+                "min": 272001
+              }
+            ],
+            "fast": {
+              "input": "0.00000022",
+              "input_tiers": [
+                {
+                  "cost": "0.00000022",
+                  "min": 0,
+                  "max": 272001
+                },
+                {
+                  "cost": "0.00000044",
+                  "min": 272001
+                }
+              ],
+              "output": "0.0000011",
+              "output_tiers": [
+                {
+                  "cost": "0.0000011",
+                  "min": 0,
+                  "max": 272001
+                },
+                {
+                  "cost": "0.00000165",
+                  "min": 272001
+                }
+              ],
+              "input_cache_read": "0.000000022",
+              "input_cache_read_tiers": [
+                {
+                  "cost": "0.000000022",
+                  "min": 0,
+                  "max": 272001
+                },
+                {
+                  "cost": "0.000000044",
+                  "min": 272001
+                }
+              ],
+              "input_cache_write": "0.000000275",
+              "input_cache_write_tiers": [
+                {
+                  "cost": "0.000000275",
+                  "min": 0,
+                  "max": 272001
+                },
+                {
+                  "cost": "0.00000055",
+                  "min": 272001
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "bfl/flux-2-pro",
+      "object": "model",
+      "created": 1755815280,
+      "released": 1764028800,
+      "owned_by": "bfl",
+      "name": "FLUX.2 [pro]",
+      "description": "FLUX.2 is a completely new base model trained for visual intelligence, not just pixel generation, setting a new standard for both image generation and image editing. With FLUX.2 models you can expect the highest quality, higher resolutions (up to 4MP), and new capabilities like multi-ref images. FLUX.2 [pro] supports generation, editing, and multiple reference images (up to 9 MP total input).\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+      "context_window": 67300,
+      "max_tokens": 67300,
+      "type": "image",
+      "zdr": "none",
+      "no_training": "none",
+      "tags": ["image-generation"],
+      "supported_specifications": ["v2", "v3", "v4"],
+      "modalities": {
+        "input": ["text"],
+        "output": ["image"]
+      },
+      "pricing": {}
+    }
+  ]
+}

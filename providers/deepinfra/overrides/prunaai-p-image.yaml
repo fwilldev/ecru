@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: "PrunaAI/p-image"
+name: "P-Image"
+family: "p-image"
+tasks: ["t2i"]
+pricing: [{"unit": "per_image", "price": 0.005}]

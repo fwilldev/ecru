@@ -1,0 +1,37 @@
+{
+  "source": "docs-derived (no PiAPI key): status `failed` and data.error.message from the get-task schema (https://piapi.ai/docs/seedance-api/get-task.md), 2026-12-08; ids and message invented",
+  "model": "seedance:seedance-2.5-flash",
+  "input": { "prompt": "a red fox running through snow" },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.piapi.ai/api/v1/task",
+        "body": { "model": "seedance", "task_type": "seedance-2.5-flash", "input": { "prompt": "a red fox running through snow" } }
+      },
+      "response": {
+        "status": 200,
+        "body": { "code": 200, "data": { "task_id": "task-0003", "status": "pending", "output": null }, "message": "success" }
+      }
+    },
+    {
+      "step": "poll",
+      "request": { "method": "GET", "url": "https://api.piapi.ai/api/v1/task/task-0003" },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "data": {
+            "task_id": "task-0003",
+            "status": "failed",
+            "output": null,
+            "error": { "code": 10000, "raw_message": "", "message": "content rejected by review", "detail": null }
+          },
+          "message": "success"
+        }
+      }
+    }
+  ],
+  "expect": { "error": "content rejected by review" }
+}

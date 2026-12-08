@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: RunDiffusion/Juggernaut-pro-flux
+family: flux.1
+pricing: [{ unit: per_image, price: 0.0049 }]

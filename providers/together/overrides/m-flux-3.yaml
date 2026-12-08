@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: black-forest-labs/FLUX-3
+family: flux-3
+canonical: FLUX 3 Video
+pricing: [{ unit: per_second, price: 0.17 }]
+quantity_field: seconds

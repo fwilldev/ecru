@@ -1,0 +1,3449 @@
+[
+ {
+  "model_name": "microsoft/Phi-4-multimodal-instruct",
+  "type": "text-generation",
+  "reported_type": "text-generation",
+  "description": "Phi-4-multimodal-instruct is a lightweight open multimodal foundation model that leverages the language, vision, and speech research and datasets used for Phi-3.5 and 4.0 models. The model processes text, image, and audio inputs, …",
+  "cover_img_url": "https://shared.deepinfra.com/models/microsoft/Phi-4-multimodal-instruct/cover_image.87facac507628c39df27e89fc610915c993148a31a2b580c4ceceb25861a76de.webp",
+  "tags": [
+   "openai",
+   "multimodal",
+   "cc-native"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "tokens",
+   "cents_per_input_token": 5e-06,
+   "cents_per_output_token": 1e-05,
+   "rate_per_input_token_cached": null,
+   "rate_per_input_token_cache_write": null,
+   "rate_per_service_tier_priority": null,
+   "rate_per_service_tier_flex": null,
+   "service_tier_flex_prices": null,
+   "rate_per_explicit_cache_write_token": null,
+   "explicit_cache_granularity_tokens": null
+  },
+  "max_tokens": 131072,
+  "replaced_by": "google/gemma-3-12b-it",
+  "deprecated": 1754935710,
+  "quantization": "bfloat16",
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-03-06T00:30:01+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "thenlper/gte-large",
+  "type": "embeddings",
+  "reported_type": "embeddings",
+  "description": "The GTE models are trained by Alibaba DAMO Academy. They are mainly based on the BERT framework and currently offer three different sizes of models, including GTE-large, GTE-base, and GTE-small. The GTE models are trained on a large-scale …",
+  "cover_img_url": "",
+  "tags": [
+   "openai",
+   "priority"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "input_tokens",
+   "cents_per_input_token": 1e-06,
+   "cents_per_image_token": null
+  },
+  "max_tokens": 512,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2023-11-22T19:57:40+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "microsoft/Phi-3-medium-4k-instruct",
+  "type": "text-generation",
+  "reported_type": "text-generation",
+  "description": "The Phi-3-Medium-4K-Instruct is a powerful and lightweight language model with 14 billion parameters, trained on high-quality data to excel in instruction following and safety measures. It demonstrates exceptional performance across …",
+  "cover_img_url": "https://shared.deepinfra.com/models/microsoft/Phi-3-medium-4k-instruct/cover_image.6c7f810d3584719025ba43de13448d318bda84043a08af1b9718c61d9498b18c.webp",
+  "tags": [
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "tokens",
+   "cents_per_input_token": 1.4e-05,
+   "cents_per_output_token": 1.4e-05,
+   "rate_per_input_token_cached": null,
+   "rate_per_input_token_cache_write": null,
+   "rate_per_service_tier_priority": null,
+   "rate_per_service_tier_flex": null,
+   "service_tier_flex_prices": null,
+   "rate_per_explicit_cache_write_token": null,
+   "explicit_cache_granularity_tokens": null
+  },
+  "max_tokens": 4096,
+  "replaced_by": "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo",
+  "deprecated": 1784240987,
+  "quantization": "bfloat16",
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2024-06-13T01:08:24+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Wan-AI/Wan2.6-T2V",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Turn any prompt into a smooth video. Intelligent shot scheduling supports multi-shot storytelling, generating multi-shot narrative videos with consistent subjects, scenes, and atmosphere",
+  "cover_img_url": "https://shared.deepinfra.com/models/Wan-AI/Wan2.6-T2V/cover_image.c49881bbfb3cab02ce7ce68c1de480c2994f8d95bfe781b473a9f701a7001232.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.10 / second",
+   "full": "$0.15 / second for 1080P, $0.10 / second for 720P",
+   "table": {
+    "columns": [
+     "resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "780P",
+      "$0.10"
+     ],
+     [
+      "1080P",
+      "$0.15"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 10.0
+  },
+  "max_tokens": null,
+  "replaced_by": "Wan-AI/Wan3.0-Video",
+  "deprecated": 1797242493,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-02-05T16:19:47+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/fibo_edit",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "🥳 For a limited time, Fibo Edit is free on DeepInfra 🥳  YOUR AI, YOUR RULES. Visual Generation for Production-Grade. FIBO Edit. An open-source image editing model with native masking and a lightweight 8B architecture.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/fibo_edit/cover_image.968982cc73b73c693372dbe6d4838fab3870d4a51b3e35bec87b593ec8edac4c.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-28T17:46:14+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "PrunaAI/p-image",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "P-Image is a state-of-the-art real-time generation model  with exceptional text rendering, fine-detail accuracy, and rock-solid prompt adherence. It’s built for instant creativity at high-fidelity images in about one second at a fraction …",
+  "cover_img_url": "https://shared.deepinfra.com/models/PrunaAI/p-image/cover_image.c31822482b2491a55a04f15056170a3f8bcea072e25bdd69e8bb1bc949fffe4b.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 0.5,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-12-01T12:31:08+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Pixverse/Pixverse-T2V",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "PixVerse's 720p resolution offers a fast and reliable option for generating standard HD videos, ideal for quick previews and social media content where generation speed is prioritized over maximum detail.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Pixverse/Pixverse-T2V/cover_image.eb3175d803d5c4ceafe31fa5f63fee5c7d57b8403c368c798ba164c2dd7948d1.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 20.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-10-23T15:43:25+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/video_mask_by_key_points",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Identify and segment objects across video frames using specific coordinate points. Just point in the right direction and the model will figure out by itself which object should be masked.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/video_mask_by_key_points/cover_image.7b9b1dbb1ae0c00b15495d6125ed5384983fee39daa9484b930344bebcb72353.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 14.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-28T18:12:00+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "ByteDance/Seedream-5.0-Pro",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "ByteDance's flagship image model, with precise interactive editing, stronger multi-reference fusion and notably accurate text rendering at up to 2K.",
+  "cover_img_url": "https://shared.deepinfra.com/models/ByteDance/Seedream-5.0-Pro/cover_image.925057d241f1ab5341918efd79a1a5043e26fcc09d0a128dddd6e9c46de5bef8.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.0495 - $0.099 / image",
+   "full": "$0.0495/image up to 1.5K, $0.099/image above; plus $0.0033 per input image after the first",
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 9.9,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-09-14T07:42:51+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Wan-AI/Wan3.0-Video",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Wan3.0-Video is an all-in-one video generation model unified support for multiple creative capabilities, including reference, editing, replication, and driving. ",
+  "cover_img_url": "https://shared.deepinfra.com/models/Wan-AI/Wan3.0-Video/cover_image.77d9879ea56720b56d7d9fda4366547989157aa8005fc34f3e322917e2d57fbc.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.20 / second",
+   "full": "$0.20 / second for 1080P, $0.10 / second for 720P, $0.05 / second for 480P",
+   "table": {
+    "columns": [
+     "resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "480P",
+      "$0.05"
+     ],
+     [
+      "720P",
+      "$0.10"
+     ],
+     [
+      "1080P",
+      "$0.20"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 20.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-08-24T14:09:17+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Wan-AI/Wan2.7-I2V",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Generates video content from images while stably preserving details such as subject, style, and text elements. Ensures visual consistency and information fidelity throughout dynamic transitions.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Wan-AI/Wan2.7-I2V/cover_image.9d7da10338525cd72ba306fdc5803354c38f0443271a628cd9103c13f248cec0.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.10 / second",
+   "full": "$0.15 / second for 1080P, $0.10 / second for 720P",
+   "table": {
+    "columns": [
+     "resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "780P",
+      "$0.10"
+     ],
+     [
+      "1080P",
+      "$0.15"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 10.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-04-27T15:25:02+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Wan-AI/Wan2.1-T2V-1.3B",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "The Wan2.1 1.3B model is a lightweight, efficient text-to-video generator. Despite its compact size, it delivers impressive performance across benchmarks and generates high-quality 480P videos.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Wan-AI/Wan2.1-T2V-1.3B/cover_image.c6484a6ef9d6ee653bc20d668f37b40131720035cf7b7dcf064392859fc792ad.webp",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 10.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "Wan-AI/Wan2.2-T2V-A14B",
+  "deprecated": 1775771321,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-03-13T12:33:24+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "google/veo-3.1",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Veo 3.1 is the latest text-to-video model from Google that generates high-fidelity, cinematic videos with synchronized audio from a simple text prompt. It excels at creating realistic and imaginative scenes with a deep understanding of …",
+  "cover_img_url": "https://shared.deepinfra.com/models/google/veo-3.1/cover_image.7e5c95f84a02e69592af61e2ac601aced4d8e64819c9c1276c20eb3414242cbb.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 40.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-10-16T12:59:44+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "stabilityai/sd3.5-medium",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "  At 2.5 billion parameters, with improved MMDiT-X architecture and training methods, this model is designed to run “out of the box” on consumer hardware, striking a balance between quality and ease of customization. It is capable of …",
+  "cover_img_url": "https://shared.deepinfra.com/models/stabilityai/sd3.5-medium/cover_image.767164fa20bda210e066e17f3f1840cde9376aedd8666227a762a5c3315d82bd.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 3.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-1-schnell",
+  "deprecated": 1796161613,
+  "quantization": "bf16",
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2024-10-29T09:20:49+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Bria/enhance",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Bria Enhance improves overall image quality by sharpening details, balancing colors, and boosting clarity for crisp, professional visuals. Trained only on licensed data, it’s safe, reliable, and ready for commercial use.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/enhance/cover_image.8477b79997205549321737b608f2c2a73bc1f54b6e3b47568af7db9f58614fa5.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-09-01T13:41:54+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "inclusionAI/Ming-Image-0.1-Design",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Design-native, open-weight text-to-image (6B) — ranked #1 among open-weight models on Artificial Analysis's UI/UX Design leaderboard. Renders legible UI and poster text plus cohesive graphics, illustration and photography in ~1.7s. …",
+  "cover_img_url": "https://shared.deepinfra.com/models/inclusionAI/Ming-Image-0.1-Design/cover_image.c3da841ee2fa2ffc3d33b39d95160294e83d79ae8c492ed39531d2dc96a441a5.webp",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 1.0,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 12,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-2-klein-4b",
+  "deprecated": 1794591569,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-09-17T18:57:55+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "PrunaAI/p-video",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Real-time AI video generation from text, images, and audio. Supports up to 1080p at 48 FPS with built-in audio generation, draft mode for 4x faster previews, and prompt upsampling.",
+  "cover_img_url": "https://shared.deepinfra.com/models/PrunaAI/p-video/cover_image.bd9632c1b98a138819b131ce45aed4295a9ae6ae8652f137089ad71e597a41ec.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.02 / second",
+   "full": "$0.02 / second for 720P, $0.04 / second for 1080P, $0.005 / second for 720P DRAFT, $0.01 / second for 1080P DRAFT",
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 2.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-02-26T08:32:52+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "google/nano-banana-2-lite",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Nano Banana 2 Lite enables high speed image generation a reality, while keeping the high quality editing of Nano Banana.",
+  "cover_img_url": "https://shared.deepinfra.com/models/google/nano-banana-2-lite/cover_image.a39e8c50a5f3c38e113ad81b5db58fcfd891be235acbefdc253ef4c4f54ed2f7.webp",
+  "tags": [
+   "openai",
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": "1120 tokens ($0.034) per output image at the single supported 1K resolution (roughly 1MP)",
+   "table": null,
+   "type": "input_tokens",
+   "cents_per_input_token": 0.003,
+   "cents_per_image_token": null
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-07-30T14:10:15+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "ClarityAI/creative",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "ClarityAI/creative is an AI-powered image upscaler that enhances details, adds realism, and creatively modifies images to improve their quality and visual appeal.",
+  "cover_img_url": "",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 5.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-26T12:49:49+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Lightricks/LTX-2.5-Fast",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "LTX-2.5 Fast is Lightricks' speed-optimized LTX-2.5 model. It generates video from text or a first frame in 16:9, 9:16, 1:1, 3:2 or 2:3, up to 4K at 24–50 fps, with synchronized audio, native multi-shot scenes and clips up to 20 seconds.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Lightricks/LTX-2.5-Fast/cover_image.44f8b18a43729c10baeab07f35959bdece1c2e39477850b9c6266d8a27a1688c.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "from $0.09 / second",
+   "full": "$0.09 / second for 720p, $0.13 / second for 1080p, $0.19 / second for 1440p, $0.30 / second for 4K",
+   "table": {
+    "columns": [
+     "resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "720p",
+      "$0.09"
+     ],
+     [
+      "1080p",
+      "$0.13"
+     ],
+     [
+      "1440p",
+      "$0.19"
+     ],
+     [
+      "4K",
+      "$0.30"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 9.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-11-06T22:47:24+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/fibo",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "FIBO is an open-source, JSON-native text-to-image model trained on detailed structured descriptions (over 1,000+ words per image), providing fine-grained control over light, composition, and camera parameters.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/fibo/cover_image.0eec2871473637a613acedeb8ca225555cad8885603c72a1fe2ca551ef61497b.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "Bria/fibo-2.0",
+  "deprecated": 1793115534,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-11-05T16:22:25+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "black-forest-labs/FLUX-1-schnell",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "FLUX.1 [schnell] is a 12 billion parameter rectified flow transformer capable of generating images from text descriptions. This model offers cutting-edge output quality and competitive prompt following, matching the performance of closed …",
+  "cover_img_url": "https://shared.deepinfra.com/models/black-forest-labs/FLUX-1-schnell/cover_image.8c06eda005be0f68b23561357417a93122b9668358b463de8d77951fd6c931c1.webp",
+  "tags": [
+   "no-free-anon",
+   "openai",
+   "lora-base"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 0.05,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 1,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2024-08-05T05:59:26+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Bria/fibo_edit-1.5",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Instruction-based image editing powered by FIBO 1.5: edit one image with a text instruction or a mask, or compose up to four reference images into a single result.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/fibo_edit-1.5/cover_image.67329ca5119d766c0ac5631a850447f5be06d67aa2e5b8a694f2fc0bb80ee6c3.webp",
+  "tags": [
+   "openai",
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-09-14T07:42:35+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "black-forest-labs/FLUX-1-dev",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "FLUX.1-dev is a state-of-the-art 12 billion parameter rectified flow transformer developed by Black Forest Labs. This model excels in text-to-image generation, providing highly accurate and detailed outputs. It is particularly …",
+  "cover_img_url": "https://shared.deepinfra.com/models/black-forest-labs/FLUX-1-dev/cover_image.0b41e8b873e624b57bb240b9a3be7025b1bc72cbd786ca65cdd148ac2bd71636.webp",
+  "tags": [
+   "no-free-anon",
+   "openai",
+   "lora-base"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 0.9,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 25,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2024-08-21T12:09:53+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "CompVis/stable-diffusion-v1-4",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Stable Diffusion is a latent text-to-image diffusion model capable of generating photo-realistic images given any text input.",
+  "cover_img_url": "",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "time",
+   "cents_per_sec": 0.05
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-1-schnell",
+  "deprecated": 1796161613,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2023-03-17T01:54:00+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "ClarityAI/crystal",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "ClarityAI/crystal is a specialized upscaler optimized for portraits, faces, and products, delivering high-precision enhancements with adjustable detail levels for sharp, natural results.",
+  "cover_img_url": "",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 5.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-19T13:10:40+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/video_increase_resolution",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Increase video resolution up to 8K with advanced AI upscaling. Bring your videos to the big screen, ready for the screens of tomorrow.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/video_increase_resolution/cover_image.db6b42cced00675bb22b40fd3a9f6916aaf5725bfbf29029dcb159a8c9898a02.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 5.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-28T18:10:13+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "FastVideo/LTX2-Distilled-Diffusers",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "LTX-2 is a DiT-based audio-video foundation model designed to generate synchronized video and audio within a single model. It brings together the core building blocks of modern video generation, with open weights and a focus on practical, …",
+  "cover_img_url": "",
+  "tags": [
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 3.6
+  },
+  "max_tokens": null,
+  "replaced_by": "FastVideo/LTX-2.3-Distilled-Diffusers",
+  "deprecated": 1782269990,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-04-29T18:14:11+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "run-diffusion/Juggernaut-Flux",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "A drop-in replacement for Flux [Dev] that delivers sharper details, richer colors, and enhanced realism, while instantly boosting LoRAs and LyCORIS with full compatibility.",
+  "cover_img_url": "https://shared.deepinfra.com/models/run-diffusion/Juggernaut-Flux/cover_image.c7c1e14f16e7a5071b6c3ac0a8f5d1cbade2a62894d71cd64007568593561ff2.webp",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 0.9,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 25,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-1-dev",
+  "deprecated": 1751283332,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-03-18T12:09:32+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "black-forest-labs/FLUX-2-pro",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Multi-reference visual intelligence with unprecedented detail, color precision, and spatial reasoning.  The most advanced image generation and editing model. Generate photorealistic images with precise control.",
+  "cover_img_url": "https://shared.deepinfra.com/models/black-forest-labs/FLUX-2-pro/cover_image.507c610a18708c5b7f04c1eb00fc961fcbccf17e9b13db0e88102cb144cb1ec8.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 1.5,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": true
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-11-28T14:50:34+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "nvidia/Cosmos3-Nano",
+  "type": "text-to-video",
+  "reported_type": "world-model",
+  "description": "Cosmos3 is a world foundation model that unifies understanding and generation within a single Mixture-of-Transformer (MoT) architecture. Two tightly coupled towers—a Reasoner (vision-language model) and a Generator (world simulator)—share …",
+  "cover_img_url": "https://shared.deepinfra.com/models/nvidia/Cosmos3-Nano/cover_image.9e0d260ff51b3b1950658c7387b0048dfe88acf1e2f318e2cda55dc55fa55e81.webp",
+  "tags": [
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.0350 / second (720p)",
+   "full": null,
+   "table": null,
+   "type": "frame_units",
+   "cents_per_frame_unit": 0.14583333
+  },
+  "max_tokens": null,
+  "replaced_by": "Wan-AI/Wan3.0-Video",
+  "deprecated": 1790966157,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-05-28T21:15:41+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "black-forest-labs/FLUX.1-Kontext-dev",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "FLUX.1 Kontext [dev] is a 12-billion-parameter image editing model that transforms visuals based on natural language instructions. It allows highly consistent, multi-step edits and is released with open weights under a non-commercial …",
+  "cover_img_url": "https://shared.deepinfra.com/models/black-forest-labs/FLUX.1-Kontext-dev/cover_image.c9d1121a1b3a9ceabe86aaa79861871dfe2dedc583764b97ddd442f62d86e7f4.webp",
+  "tags": [
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 1.0,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 25,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-2-dev",
+  "deprecated": 1791482344,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-07-28T18:11:20+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Bria/video_foreground_mask",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Automatically identify and segment foreground objects across video frames and generate a mask. No prompts, just a video.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/video_foreground_mask/cover_image.00f575c2a89c7f289af83883fd39c2b4a7ca876d865a31027e1c4ff1dc48f23c.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 14.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-28T18:11:48+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "A fast, high-quality text-to-video model — 5-second clips at 24 fps in 720p or 480p, landscape or portrait, from a text prompt. A 3-step DMD distillation of Wan2.2-TI2V-5B by FastVideo (Hao AI Lab).",
+  "cover_img_url": "https://shared.deepinfra.com/models/FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers/cover_image.8803ed0742540c1224ecb8572b2e07cad15ec1244f5f6099d68cd6f06b394139.webp",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.0225 per 5s video (720p); 480p half price",
+   "full": null,
+   "table": null,
+   "type": "frame_units",
+   "cents_per_frame_unit": 0.01859504
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-08-03T21:56:12+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Bria/remove_background_guided",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Prompt-guided background removal by Bria: tell it what to keep or what to remove and get a clean cutout with true transparency, at the original resolution with the original pixels untouched. Trained exclusively on licensed data for …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/remove_background_guided/cover_image.04dea99952f6e250043f38030b9469e621b225dc3f9035a74b87c8676816c026.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 3.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-10-14T10:52:31+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Wan-AI/Wan2.1-T2V-14B",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "The Wan2.1 14B model is a high-capacity, state-of-the-art video foundation model capable of producing both 480P and 720P videos. It excels at capturing complex prompts and generating visually rich, detailed scenes, making it ideal for …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Wan-AI/Wan2.1-T2V-14B/cover_image.c6484a6ef9d6ee653bc20d668f37b40131720035cf7b7dcf064392859fc792ad.webp",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 40.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "Wan-AI/Wan2.2-T2V-A14B",
+  "deprecated": 1775771311,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-03-13T14:11:43+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Wan-AI/Wan2.7-Image-Edit",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Bleeding edge image model supporting generation and editing, text to image, text/image to sequential images, image editing, multi-image reference generation, and interactive editing. Delivers enhanced performance in text rendering, subject …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Wan-AI/Wan2.7-Image-Edit/cover_image.705345137ca13a7b4bf3a2a973d281f49c97c39b1cea06ae69461a421995e05d.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 3.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-04-01T13:51:18+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "FastVideo/FastWan-QAD-FP8-1.3B",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "A fast, compact 480p text-to-video model — 5-second clips (landscape or portrait) from a text prompt. A 3-step, FP8 quantization-aware distillation of Wan2.1-T2V-1.3B by FastVideo (Hao AI Lab).",
+  "cover_img_url": "https://shared.deepinfra.com/models/FastVideo/FastWan-QAD-FP8-1.3B/cover_image.94fa25fd2ff2bad491428d2849424bc93c8640c97a477a86957265cc6ec5c21d.webp",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.0025 / second (480p)",
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 0.25
+  },
+  "max_tokens": null,
+  "replaced_by": "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers",
+  "deprecated": 1795454896,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-06-27T00:57:01+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Wan-AI/Wan2.6-T2I",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Wan2.6 text to image, Upgraded visual quality, aesthetics, and instruction-following deliver precise style control, realistic portraits, long-text understanding, and broad historical/cultural IP coverage, enabling high-quality, highly …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Wan-AI/Wan2.6-T2I/cover_image.fb2f90e0277caff55bb415a29f67b4e0f38613f8580698792eefdd42da24ad76.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 3.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "Qwen/Qwen-Image-3.0-Pro",
+  "deprecated": 1797242505,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-02-18T12:41:39+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "ByteDance/Seedance-2.0",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "A new-generation professional-grade multimodal video creation model developed, supports video generation with multimodal reference inputs including images, videos and audio.",
+  "cover_img_url": "https://shared.deepinfra.com/models/ByteDance/Seedance-2.0/cover_image.501370619f0554dc4c09a5ddc365f0a022ad2b4aab2f1f41bb491059764fb217.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": "$4.7/M with video, $7.7/M without for 480p and 780p; $5.1/M with video, $8.4/M without for 1080p",
+   "table": null,
+   "type": "input_tokens",
+   "cents_per_input_token": 0.00047,
+   "cents_per_image_token": null
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-04-29T11:56:41+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "google/gemini-3-pro-image",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Nano Banana Pro (Gemini 3 Pro Image) is designed to tackle the most challenging image generation by incorporating state-of-the-art reasoning capabilities. It is the best model for complex and multi-turn image generation and editing.",
+  "cover_img_url": "https://shared.deepinfra.com/models/google/gemini-3-pro-image/cover_image.ce46365e7d520577cc803c2b935c6745c4a6884019381b718cb21a1a9250d681.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": "560 tokens per input image, with output image costs scaling by resolution: 1120 tokens ($0.134) for 1K and 2K (roughly 1MP and 4MP), and 2000 tokens ($0.24) for 4K (roughly 16MP)",
+   "table": null,
+   "type": "input_tokens",
+   "cents_per_input_token": 0.012,
+   "cents_per_image_token": null
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-05-13T04:18:26+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/video_eraser",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Remove unwanted objects or regions from video using a mask, reconstructs the background with intelligent content-aware fill.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/video_eraser/cover_image.3dc38dab9bfd7440e7d2a14a2b4b3666852b2622a2e0676e314c2356756b5948.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 5.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-28T18:06:34+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/replace_background",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Bria Background Generation allows for efficient swapping of backgrounds in images via text prompts or reference image, delivering realistic and polished results. Trained exclusively on licensed data for safe and risk-free commercial use.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/replace_background/cover_image.457c7b12b04530ea6b07713c1cfc4edc02e06f3b2d9dd1490c9bbe0f5b766c74.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-09-01T13:41:44+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "black-forest-labs/FLUX-2-max",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "The new top-tier image model from Black Forest Labs, significantly pushing image quality and editing consistency",
+  "cover_img_url": "https://shared.deepinfra.com/models/black-forest-labs/FLUX-2-max/cover_image.e62a755696c193f02011a7395b2c0cfcb2727967897a922046f819cdc458c94d.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 10.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": 7.0,
+   "usage_from_cost": true
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-12-16T12:11:12+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/gen_fill",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Bria GenFill enables high-quality object addition or visual transformation. Trained exclusively on licensed data for safe and risk-free commercial use.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/gen_fill/cover_image.eedddedb2fafcea00daf4cf3ceabdfc6e32f966e5462993bab0b9d8c41c0f4b2.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-09-01T13:41:39+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "PrunaAI/p-video-avatar",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Pruna's talking head video generation model. Provide a portrait image and either a speech script or an audio file, and the model generates a realistic video of the person speaking. Supports multiple voices, languages, and output …",
+  "cover_img_url": "https://shared.deepinfra.com/models/PrunaAI/p-video-avatar/cover_image.e74c7c59e15f5458f2cb354dee1b086deeb49332d502c129e69dcc5651b88123.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.025 / second",
+   "full": "$0.025 / second for 720P, $0.045 / second for 1080P",
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 2.25
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-04-30T03:35:25+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "black-forest-labs/FLUX-2-dev",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Brand-new Flux2 Dev introduces a faster, more modular architecture for next-generation image generation pipelines. It delivers improved performance, cleaner control APIs, and a significantly more flexible development workflow for custom …",
+  "cover_img_url": "https://shared.deepinfra.com/models/black-forest-labs/FLUX-2-dev/cover_image.97fe66df97f4d737785e650b4a585a19be4e18d52cc430bc2d1b2b6080ae2f31.webp",
+  "tags": [
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 1.0,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 28,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-11-25T09:44:48+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Lightricks/LTX-Upscale",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "LTX Upscale by Lightricks upscales video to 1080p, 4K or 8K, keeping its aspect ratio, frame rate and audio.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Lightricks/LTX-Upscale/cover_image.45187a6d28ee067e97212f7f42b171a175fb5e97fba2f03bab3f79f58ea6f4f7.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "from $0.08 / second",
+   "full": "$0.08 / second of input video to 1080p, $0.30 to 4K, $1.20 to 8K",
+   "table": {
+    "columns": [
+     "output resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "1080p",
+      "$0.08"
+     ],
+     [
+      "4K",
+      "$0.30"
+     ],
+     [
+      "8K",
+      "$1.20"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 8.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-11-07T22:35:39+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/video_mask_by_prompt",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Identify and segment objects across video frames using a text prompt. The easiest way to create a mask to modify your videos.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/video_mask_by_prompt/cover_image.1b27bd48f347277f90a1e064a2dba09346aa6c3fef056765a0e2adbb4cf160cd.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 14.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-28T18:11:25+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Lightricks/LTX-Shot-Edit",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "LTX Shot Edit by Lightricks carries an edit made to a still frame through a whole video shot. Edit one or more frames in any image editor, and it recolors, removes, adds or relights to match across every frame, following the original …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Lightricks/LTX-Shot-Edit/cover_image.1edfd3f570ab1b34d56d243699f47c0aa28b32cd7474ad73ee1a1d9a083314d1.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "from $0.12 / second",
+   "full": "$0.12 / second of input video up to 720p (short side), $0.17 up to 1080p",
+   "table": {
+    "columns": [
+     "input short side",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "up to 720",
+      "$0.12"
+     ],
+     [
+      "up to 1080",
+      "$0.17"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 12.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-12-01T19:50:20+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Lightricks/LTX-Compositing",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "LTX Compositing by Lightricks blends an element pasted into a video so it looks filmed there. It matches the element's lighting, color, shadows and reflections to the scene and cleans up its edges, keeping the background, size, frame rate …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Lightricks/LTX-Compositing/cover_image.44d88a9d465bcab0b86337fd1154a426da81da0dbec8457f1e2e13cdce5b9d2b.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "from $0.20 / second",
+   "full": "$0.20 / second of input video up to 720p (short side), $0.40 up to 1080p, $0.80 up to 1440p, $1.60 up to 4K",
+   "table": {
+    "columns": [
+     "input short side",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "up to 720",
+      "$0.20"
+     ],
+     [
+      "up to 1080",
+      "$0.40"
+     ],
+     [
+      "up to 1440",
+      "$0.80"
+     ],
+     [
+      "up to 2176",
+      "$1.60"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 20.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-12-01T19:50:09+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "ByteDance/Seedream-5.5",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "ByteDance's next-generation image model: consistent multi-turn edits, realistic images, accurate small and multilingual text, up to 10 reference images and transparent backgrounds, up to 2880x2880.",
+  "cover_img_url": "https://shared.deepinfra.com/models/ByteDance/Seedream-5.5/cover_image.61f195aa3cc7bbaf86881bfd45c6c2ffd27bad8740e41287bc61fc03d2d1af25.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.023 - $0.091 / image",
+   "full": "$0.023/image up to 1.5K, $0.04025/image up to 2K (the default), $0.09085/image above, up to 2880x2880; plus $0.0092 per input image",
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 2.3,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-11-27T13:15:27+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "inclusionAI/Ming-Image-0.1-Design-Layer",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Open-weight layer decomposition (6B) from the Ming-Image 0.1 Design family — splits a flattened design or composite into stacked, transparent, editable PNG layers (text, subject, background) for localizable, editable design workflows. …",
+  "cover_img_url": "https://shared.deepinfra.com/models/inclusionAI/Ming-Image-0.1-Design-Layer/cover_image.ef8c17cde38af956ec6ae4ea92de3bd6331b0a4bc7238911f02f56443f373fa7.webp",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 1.0,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 12,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-2-klein-4b",
+  "deprecated": 1794591570,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-09-17T18:57:59+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Pixverse/Pixverse-T2V-HD",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "The 1080p high-fidelity mode in PixVerse renders videos with significantly enhanced sharpness and visual clarity, capturing intricate details and providing a crisp, professional-grade quality suitable for more polished projects.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Pixverse/Pixverse-T2V-HD/cover_image.9111220927c06119f7341b36ddfe4355261f72ff2e8fe62c9b448c8ce262cf64.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 40.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-10-23T15:43:31+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Pixverse/Pixverse-6-I2V",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "PixVerse V6 redefines AI video by shifting from isolated generation to a unified, model-driven workflow. Key upgrades include 15-second durations at 1080p resolution and a multi-shot engine. This transition allows creators to move beyond …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Pixverse/Pixverse-6-I2V/cover_image.6399dc983b6c60d5505008a0c413f6c6cce7fd9b08ca2d3b0f595a10c72a2850.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.045 / second",
+   "full": "Per-second pricing varies by quality and audio toggle. 360p: $0.025/$0.035 · 540p: $0.035/$0.045 · 720p: $0.045/$0.060 · 1080p: $0.090/$0.115 (no audio /\n  with audio).",
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 4.5
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-05-29T13:58:05+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "google/veo-3.0-fast",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Veo 3 Fast is a speed-optimized version of the Veo 3 model, designed for rapid video creation. While maintaining high quality, it delivers results in a fraction of the time, making it ideal for quick iterations and dynamic content …",
+  "cover_img_url": "https://shared.deepinfra.com/models/google/veo-3.0-fast/cover_image.d0ccd94f2e9b613048b22e9323bb73ac954e8bfb74ca6dacc711b3cf1c36bc46.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 15.0
+  },
+  "max_tokens": null,
+  "replaced_by": "google/veo-3.1-fast",
+  "deprecated": 1779305255,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-08-13T11:35:44+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "google/veo-3.1-fast",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Veo 3.1 is the latest text-to-video model from Google that generates high-fidelity, cinematic videos with synchronized audio from a simple text prompt. It excels at creating realistic and imaginative scenes with a deep understanding of …",
+  "cover_img_url": "https://shared.deepinfra.com/models/google/veo-3.1-fast/cover_image.a773baaf91598677a503558b49af3ee640e170d61955e17e0cb4017388b67fc6.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 15.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-10-16T12:59:50+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/fibo-1.5",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "FIBO 1.5 is Bria's JSON-native text-to-image model, distilled to a few sampling steps and post-trained for sharper realism and texture, with structured-prompt control over lighting, composition and camera.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/fibo-1.5/cover_image.01655e57617737bf93dfccbef3187c55ba1c70710aa48c9200ccc96540aeeb9e.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "Bria/fibo-2.0",
+  "deprecated": 1793115537,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-09-14T07:42:29+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Wan-AI/Wan2.6-I2V",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Turn any image into a video. Intelligent shot scheduling supports multi-shot storytelling, generating multi-shot narrative videos with consistent subjects, scenes, and atmosphere",
+  "cover_img_url": "https://shared.deepinfra.com/models/Wan-AI/Wan2.6-I2V/cover_image.e4ec27e3c7e10637b3c511bbc6720a9527912369b0943a893439f78fae703af9.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.10 / second",
+   "full": "$0.15 / second for 1080P, $0.10 / second for 720P",
+   "table": {
+    "columns": [
+     "resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "780P",
+      "$0.10"
+     ],
+     [
+      "1080P",
+      "$0.15"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 10.0
+  },
+  "max_tokens": null,
+  "replaced_by": "Wan-AI/Wan3.0-Video",
+  "deprecated": 1797242498,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-02-04T17:13:35+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Wan-AI/Wan2.2-T2V-A14B",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Wan2.2 T2V A14B is a 14B-parameter text-to-video model by Wan-AI with a Mixture-of-Experts design: a high-noise expert lays out the scene and motion, and a low-noise expert refines the detail. It generates 5-second 720p (1280×720) clips at …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Wan-AI/Wan2.2-T2V-A14B/cover_image.ac0a1c7bbb3833b5d8cc257997b9a0b04ea0dada1033f9ee1d9f7701342135c0.webp",
+  "tags": [
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 3.3
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-04-03T20:21:44+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "ByteDance/Seedream-4",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Seedream 4.0 is a SOTA multimodal image creation model built on leading architecture. It breaks through the boundaries of traditional text-to-image models by natively supporting text, single-image, and multi-image inputs. Users can freely …",
+  "cover_img_url": "https://shared.deepinfra.com/models/ByteDance/Seedream-4/cover_image.480f154335adb8c3ec195ffa092027f8701dc877e90a8b9bc9ed2a718232522d.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-09-24T14:55:58+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Lightricks/LTX-2.3-Pro",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "LTX-2.3 Pro is Lightricks' higher-fidelity LTX-2.3 model. It generates landscape or portrait video from text or a first frame, up to 4K at 24–50 fps, with synchronized audio and clips of 6, 8 or 10 seconds.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Lightricks/LTX-2.3-Pro/cover_image.7e4ae1939fd59107a737bcaeafe0cfeb4a9e850f6369552351a44deba0b5726b.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "from $0.04 / second",
+   "full": "$0.04 / second for 720p, $0.08 / second for 1080p, $0.16 / second for 1440p, $0.32 / second for 4K",
+   "table": {
+    "columns": [
+     "resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "720p",
+      "$0.04"
+     ],
+     [
+      "1080p",
+      "$0.08"
+     ],
+     [
+      "1440p",
+      "$0.16"
+     ],
+     [
+      "4K",
+      "$0.32"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 4.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-11-07T01:42:09+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Qwen/Qwen-Image-3.0-Pro",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Qwen's flagship image generation and editing model: dense layouts like posters, menus and storyboards in one pass, precise text down to 10px in 12 languages, and photographic detail.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Qwen/Qwen-Image-3.0-Pro/cover_image.dd68aca36f35e440b1c6facbf92849234fbda24fdd489a5848112120f9042b44.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.0344 - $0.0688 / image",
+   "full": "$0.0344/image up to 1.5K (2.25 MP), $0.0688/image above; plus $0.00275 per input image",
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 3.438,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-11-26T14:35:00+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "black-forest-labs/FLUX-1.1-pro",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Black Forest Labs' latest state-of-the art proprietary model sporting top of the line prompt following, visual quality, details and output diversity.",
+  "cover_img_url": "https://shared.deepinfra.com/models/black-forest-labs/FLUX-1.1-pro/cover_image.1d9b99e7fdccdaebc20319d69512c2d2acc632f7ded8d0b19ecadeee596955df.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2024-10-11T22:50:12+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Pixverse/Pixverse-6-T2V",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "PixVerse V6 redefines AI video by shifting from isolated generation to a unified, model-driven workflow. Key upgrades include 15-second durations at 1080p resolution and a multi-shot engine. This transition allows creators to move beyond …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Pixverse/Pixverse-6-T2V/cover_image.fcab6b4d7ad97f85dbc53c8dc651801e9ab433aa8b22b9b23e84041580980c0d.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.045 / second",
+   "full": "Per-second pricing varies by quality and audio toggle. 360p: $0.025/$0.035 · 540p: $0.035/$0.045 · 720p: $0.045/$0.060 · 1080p: $0.090/$0.115 (no audio /\n  with audio).",
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 4.5
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-05-29T13:57:27+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "google/nano-banana-pro",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Nano Banana Pro is designed to tackle the most challenging image generation by incorporating state-of-the-art reasoning capabilities. It is the best model for complex and multi-turn image generation and editing.",
+  "cover_img_url": "https://shared.deepinfra.com/models/google/nano-banana-pro/cover_image.0d2a5d51b6260ed40e85c1ca9d98f6579f181228c4f2b8c9a98875c8ba265146.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": "560 tokens per input image, with output image costs scaling by resolution: 1120 tokens ($0.134) for 1K and 2K (roughly 1MP and 4MP), and 2000 tokens ($0.24) for 4K (roughly 16MP)",
+   "table": null,
+   "type": "input_tokens",
+   "cents_per_input_token": 0.012,
+   "cents_per_image_token": null
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-07-30T14:08:22+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/remove_background",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Bria RMBG 3.0 enables seamless removal of backgrounds from images, ideal for professional editing tasks. Trained exclusively on licensed data for safe and risk-free commercial use.  The cleanest cutout, from any image.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/remove_background/cover_image.f43f64c1714d08f713133968e14eb4b03bfd5155f375b6bb90b1bfb2d2231ef0.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 1.8,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-09-01T13:41:42+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Lightricks/LTX-2.3-Fast",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "LTX-2.3 Fast is Lightricks' lowest-cost video model. It generates landscape or portrait video from text or a first frame, up to 4K at 24–50 fps, with synchronized audio and clips up to 20 seconds.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Lightricks/LTX-2.3-Fast/cover_image.9701c726e99c378b31584e319869f12911f85e4457e636de58607d2172692e50.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "from $0.03 / second",
+   "full": "$0.03 / second for 720p, $0.06 / second for 1080p, $0.12 / second for 1440p, $0.24 / second for 4K",
+   "table": {
+    "columns": [
+     "resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "720p",
+      "$0.03"
+     ],
+     [
+      "1080p",
+      "$0.06"
+     ],
+     [
+      "1440p",
+      "$0.12"
+     ],
+     [
+      "4K",
+      "$0.24"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 3.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-11-07T01:41:53+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "black-forest-labs/FLUX-2-klein-4b",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "The fastest model of the Flux 2 family. Frontier visual intelligence — state-of-the-art image generation and editing from Black Forest Labs",
+  "cover_img_url": "https://shared.deepinfra.com/models/black-forest-labs/FLUX-2-klein-4b/cover_image.8508e1fb8e6c82d94849eab2961498d340382de240f592f7c5514d0131961347.webp",
+  "tags": [
+   "openai",
+   "featured"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 1.4,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-20T15:37:50+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "inclusionAI/Ming-Image-0.2-Design",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Open-weight text-to-image model from inclusionAI built for visual design: UI and web drafts, posters, e-commerce hero images and spatial renders, with text rendered exactly as written. #1 open-weight model on Artificial Analysis's …",
+  "cover_img_url": "https://shared.deepinfra.com/models/inclusionAI/Ming-Image-0.2-Design/cover_image.6580c830b9b7c45f711b21b1047fa2fa6af347b5e8e72b996da9f4b812928672.webp",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 1.0,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 12,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-12-03T15:49:55+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "ByteDance/Seedance-2.5",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "ByteDance's flagship video model: up to 30 s clips at up to 4K with synchronized audio, from text, frames or up to 50 reference images, videos and audios, plus video editing and extension.",
+  "cover_img_url": "https://shared.deepinfra.com/models/ByteDance/Seedance-2.5/cover_image.912e98aa616ca52fd64d9eaf52747f5cc4c4c8b3436e83322364898a12b51367.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": "$7.36/M with video, $12.305/M without for 480p and 720p; $8.05/M with video, $13.455/M without for 1080p; $3.335/M with video, $5.405/M without for 4K",
+   "table": null,
+   "type": "input_tokens",
+   "cents_per_input_token": 0.000736,
+   "cents_per_image_token": null
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-11-27T12:22:51+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "google/nano-banana-2",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Nano Banana 2 makes high quality image generation and editing mainstream. The model also introduces Grounding with Google Image Search to enable long-tail entity recognition and enhance visual understanding.",
+  "cover_img_url": "https://shared.deepinfra.com/models/google/nano-banana-2/cover_image.d6d3caddde6f1cb8ca5080c512e89452b6c09d8294e13a6823b8f6818a7acad6.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": "1120 tokens per input image, with output image costs scaling by resolution: 747 tokens ($0.045) for 512 (roughly 0.25MP), 1120 tokens ($0.067) for 1K (roughly 1MP), 1680 tokens ($0.101) for 2K (roughly 4MP), and 2520 tokens ($0.151) for 4K (roughly 16MP)",
+   "table": null,
+   "type": "input_tokens",
+   "cents_per_input_token": 0.006,
+   "cents_per_image_token": null
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-07-30T14:10:03+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/erase_foreground",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Bria Erase Foreground precisely removes main subjects or foreground objects from images. Built entirely on licensed data, it is safe and optimized for professional and commercial use.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/erase_foreground/cover_image.198b1008f4b3e382ee5dcf8c540c2a77943cdfba039e3ffa20b492812363936f.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-09-01T13:41:46+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Lightricks/LTX-AlphaGen",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "LTX AlphaGen by Lightricks separates a video's foreground from its background. It returns a grayscale alpha matte and the input with that matte as its alpha channel, as a ProRes 4444 file ready to composite, with fine edge detail and …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Lightricks/LTX-AlphaGen/cover_image.c90c2177c3456279b3dcdd93bcfe5a6c3bd6bc6cfe54132f9108123f6208f1ff.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "from $0.25 / second",
+   "full": "$0.25 / second of input video up to 1080p (short side), $0.50 up to 1440p, $1.00 up to 4K",
+   "table": {
+    "columns": [
+     "input short side",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "up to 1080",
+      "$0.25"
+     ],
+     [
+      "up to 1440",
+      "$0.50"
+     ],
+     [
+      "up to 2160",
+      "$1.00"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 25.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-11-07T22:35:01+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "ByteDance/Seedream-4.5",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "The latest image model, delivering better editing consistency, improved multi-image fusion, finer detail control, natural small text and faces, and harmonious, aesthetic visuals.",
+  "cover_img_url": "https://shared.deepinfra.com/models/ByteDance/Seedream-4.5/cover_image.633808cbc1fec2c06d29c16089ae8613e95459cd5e73f9ce9bb63d728315182c.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-02-16T14:36:14+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Wan-AI/Wan2.6-Image-Edit",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "An all-round image generation model that supports joint text–image reasoning, multi-image creative fusion, commercial-grade consistency, aesthetic style transfer, and precise control of framing and lighting, significantly enhancing …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Wan-AI/Wan2.6-Image-Edit/cover_image.4e3c85c253a6dce4d0ca542cdbfcba3ac0281917f724d0b27502c7e9c5283ede.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 3.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "Qwen/Qwen-Image-3.0-Pro",
+  "deprecated": 1797242509,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-02-18T12:43:32+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/expand",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Bria Expand expands images beyond their borders in high quality. Resizing the image by generating new pixels to expand to the desired aspect ratio. Trained exclusively on licensed data for safe and risk-free commercial use.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/expand/cover_image.911cc51de6d8ca73a2e2644cb3ee3de48de2dab28ca559ba17e4c306f83b1dae.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-09-01T10:02:57+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/blur_background",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Bria Blur Background softens and de-emphasizes image backgrounds while keeping the subject sharp and clear for professional-quality results. Trained fully on licensed data, it delivers safe, natural, and commercial-ready outputs.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/blur_background/cover_image.d212a8501879df8cb3b427f5bc0f1611693b4fdd9927226dda44057aec909095.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-09-01T13:41:49+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "runwayml/stable-diffusion-v1-5",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Most widely used version of Stable Diffusion. Trained on 512x512 images, it can generate realistic images given text description",
+  "cover_img_url": "https://shared.deepinfra.com/models/runwayml/stable-diffusion-v1-5/cover_image.8f31bd46420a8a6678deb05ab40e7ca5400f5d0620dda18ad1acc938727b5d45.jpg",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "time",
+   "cents_per_sec": 0.05
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-1-schnell",
+  "deprecated": 1796161613,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2023-03-17T02:03:21+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "nvidia/Cosmos3-Super",
+  "type": "text-to-video",
+  "reported_type": "world-model",
+  "description": "Cosmos3 is a world foundation model that unifies understanding and generation within a single Mixture-of-Transformer (MoT) architecture. Two tightly coupled towers—a Reasoner (vision-language model) and a Generator (world simulator)—share …",
+  "cover_img_url": "https://shared.deepinfra.com/models/nvidia/Cosmos3-Super/cover_image.db00284b101ef095cfb4ebdc677fae6aa57b6a771354c19100eedb90907069a1.webp",
+  "tags": [
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.0500 / second (720p)",
+   "full": null,
+   "table": null,
+   "type": "frame_units",
+   "cents_per_frame_unit": 0.20833
+  },
+  "max_tokens": null,
+  "replaced_by": "Wan-AI/Wan3.0-Video",
+  "deprecated": 1790966159,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-06-03T16:39:02+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "black-forest-labs/FLUX-2-klein-9b",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "The best quality-to-latency ratio, production apps model of the Flux 2 family. Frontier visual intelligence — state-of-the-art image generation and editing from Black Forest Labs",
+  "cover_img_url": "https://shared.deepinfra.com/models/black-forest-labs/FLUX-2-klein-9b/cover_image.8f795bc60d87299a58d1ee102a9338098651cf3ce231afd3a3340981eba5d316.webp",
+  "tags": [
+   "openai",
+   "featured"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 1.5,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-20T17:13:04+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Bria/video_remove_background",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Light and fast. Remove the background of your videos to bring the foreground elements to focus. No more unwanted distractions.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/video_remove_background/cover_image.25eccb6ba831bc3a0ad69c9289f4bfe845ca76c1c56c3c95ae4b1cdcf541e790.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 5.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-28T18:10:48+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "stabilityai/sdxl-turbo",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "The SDXL Turbo model, developed by Stability AI, is an optimized, fast text-to-image generative model. It is a distilled version of SDXL 1.0, leveraging Adversarial Diffusion Distillation (ADD) to generate high-quality images in less steps.",
+  "cover_img_url": "https://shared.deepinfra.com/models/stabilityai/sdxl-turbo/cover_image.ab5db98dcb6b4ed16f0b93c4187ef3e8dc6675e7ac0cff482f1504ed89f1fabc.webp",
+  "tags": [
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 0.02,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 5,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-1-schnell",
+  "deprecated": 1796161613,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2024-09-06T09:56:45+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "stabilityai/stable-diffusion-2-1",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Stable Diffusion is a latent text-to-image diffusion model. Generate realistic images given text description",
+  "cover_img_url": "https://shared.deepinfra.com/models/stabilityai/stable-diffusion-2-1/cover_image.edbcfabd7061fda746b16334591fe18f7064ac943cdc7c9e4a819cf108207834.jpg",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "time",
+   "cents_per_sec": 0.05
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-1-schnell",
+  "deprecated": 1796161613,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2023-03-17T02:06:19+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Bria/Bria-3.2",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Bria 3.2 is the next-generation commercial-ready text-to-image model. With just 4 billion parameters, it provides exceptional aesthetics and text rendering, evaluated to be on par to leading open-source models, and outperforming other …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/Bria-3.2/cover_image.5b0eba958098c095ec7d54ba85da3523838b525af4b9387d4683ffbe7cf05722.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-09-11T12:52:08+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Lightricks/LTX-Reframe",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "LTX Reframe by Lightricks changes a video's aspect ratio without cropping. It keeps the whole source and generates matching content around it, for square, 4:5, 5:4, 9:16 or 16:9 output at 720p or 1080p.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Lightricks/LTX-Reframe/cover_image.9aa4f6dfee2ae1ca0a95a444cb79941db60af45a7aba83905341fd979b37950c.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "from $0.10 / second",
+   "full": "$0.10 / second of input video at 720p output, $0.20 at 1080p output",
+   "table": {
+    "columns": [
+     "output resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "720p",
+      "$0.10"
+     ],
+     [
+      "1080p",
+      "$0.20"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 10.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-11-07T22:35:26+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "run-diffusion/Juggernaut-Lightning-Flux",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Blazing-fast, high-quality images rendered at five times the speed of Flux. Perfect for mood boards and mass ideation, this model excels in both realism and prompt adherence.",
+  "cover_img_url": "https://shared.deepinfra.com/models/run-diffusion/Juggernaut-Lightning-Flux/cover_image.11c384abe65472e26ffc93ea9cf6552c7ef42dd8735776392eddeefa6264427c.webp",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 0.9,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 25,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-1-schnell",
+  "deprecated": 1751283332,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-03-18T12:19:53+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "XpucT/Deliberate",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "The Deliberate Model allows for the creation of anything desired, with the potential for better results as the user's knowledge and detail in the prompt increase. The model is ideal for meticulous anatomy artists, creative prompt writers, …",
+  "cover_img_url": "",
+  "tags": [],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "time",
+   "cents_per_sec": 0.05
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-1-schnell",
+  "deprecated": 1796161613,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2023-03-17T01:59:40+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "stabilityai/sd3.5",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "At 8 billion parameters, with superior quality and prompt adherence, this base model is the most powerful in the Stable Diffusion family. This model is ideal for professional use cases at 1 megapixel resolution",
+  "cover_img_url": "https://shared.deepinfra.com/models/stabilityai/sd3.5/cover_image.d4c4620d463c08653ae9e0884160ee72217486df908ca17ea3e296dba16caf99.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 6.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-1-schnell",
+  "deprecated": 1796161613,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2024-10-22T17:55:18+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "ClarityAI/flux",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "ClarityAI/flux integrates the Flux AI model into the upscaling process, enabling high-resolution enhancements with superior face preservation and support for LoRAs to apply specific styles or identities.",
+  "cover_img_url": "",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 20.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-01-26T12:49:46+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Lightricks/LTX-HDR",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "LTX SDR to HDR by Lightricks converts standard-dynamic-range video to HDR. It returns a 10-bit HEVC BT.2020/HLG master and a sequence of 16-bit OpenEXR frames in ACEScg, ACEScct, linear sRGB or ACES2065-1 for grading.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Lightricks/LTX-HDR/cover_image.74d9be5e4baf0948aa5910edc80711b4242e5ff6411b2718e6de846d2f6e19dc.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "from $0.20 / second",
+   "full": "$0.20 / second of input video up to 1080p, $0.40 up to 1440p, $0.80 up to 4K",
+   "table": {
+    "columns": [
+     "input resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "up to 1080p",
+      "$0.20"
+     ],
+     [
+      "up to 1440p",
+      "$0.40"
+     ],
+     [
+      "up to 4K",
+      "$0.80"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 20.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-11-07T22:35:14+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Lightricks/LTX-2.5-Pro",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "LTX-2.5 Pro is Lightricks' higher-fidelity LTX-2.5 model. It generates video from text or a first frame in 16:9, 9:16, 1:1, 3:2 or 2:3, up to 4K at 24–50 fps, with synchronized audio, native multi-shot scenes and clips of 6, 8 or 10 …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Lightricks/LTX-2.5-Pro/cover_image.ca09866dbdbd876e74dfe27eb26a53bca0a671193faea6a2b9eae7b3569ec011.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "from $0.12 / second",
+   "full": "$0.12 / second for 720p, $0.17 / second for 1080p, $0.25 / second for 1440p, $0.39 / second for 4K",
+   "table": {
+    "columns": [
+     "resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "720p",
+      "$0.12"
+     ],
+     [
+      "1080p",
+      "$0.17"
+     ],
+     [
+      "1440p",
+      "$0.25"
+     ],
+     [
+      "4K",
+      "$0.39"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 12.0
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-11-07T01:41:39+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/Bria-3.2-vector",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Bria 3.2 is the next-generation commercial-ready text-to-image model. With just 4 billion parameters, it provides exceptional aesthetics and text rendering, evaluated to be on par to leading open-source models, and outperforming other …",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/Bria-3.2-vector/cover_image.dd10c4ee7c41807e7ac37c88f33c7f8f422553f76f09374e3ce2dcd7daa2fa57.webp",
+  "tags": [
+   "no-free-anon",
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-09-11T12:52:20+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "black-forest-labs/FLUX-1-Redux-dev",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "FLUX.1 Redux [dev] is an image variation generation adapter for all FLUX.1 base models. It enables users to refine images with slight variations and supports text-based restyling via API. Integrated with FLUX1.1 [pro] Ultra, it allows for …",
+  "cover_img_url": "https://shared.deepinfra.com/models/black-forest-labs/FLUX-1-Redux-dev/cover_image.b29f2ca852db3b8be1c5a865a3959c95f6982e09e8c53b6f55ad587ba7d855eb.webp",
+  "tags": [
+   "openai"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 1.2,
+   "default_width": 1024,
+   "default_height": 1024,
+   "default_iterations": 25,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": "black-forest-labs/FLUX-2-dev",
+  "deprecated": 1792782503,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-02-24T15:29:11+00:00",
+  "private": 0,
+  "is_partner": false,
+  "zdr": true
+ },
+ {
+  "model_name": "Bria/erase",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "Bria Eraser enables precise removal of unwanted objects from images while maintaining high-quality outputs. Trained exclusively on licensed data for safe and risk-free commercial use",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/erase/cover_image.33bc4fc44b84034eacbc417c64757680e93498ecab8a057d870ad689d251939a.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-09-01T13:41:36+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Bria/fibo-2.0",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "FIBO 2.0 is Bria's latest JSON-native text-to-image model, the successor to FIBO 1.0 and 1.5, with structured-prompt control over lighting, composition and camera. Trained only on licensed data for commercially safe output.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Bria/fibo-2.0/cover_image.61c3890a9e6ddfc451acd70c8e7850134fcf80ca16fa0f1e1513ee8dd3cfa138.webp",
+  "tags": [
+   "openai",
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 4.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-10-20T14:35:48+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "Wan-AI/Wan2.7-R2V",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Accurately preserve the look and voice of people or objects from a reference video, supporting multi-reference co-creation.",
+  "cover_img_url": "https://shared.deepinfra.com/models/Wan-AI/Wan2.7-R2V/cover_image.e7d297f74365f693cdbd14a425e82b7593e45b6e60cf4178ca7c909c55d6ec77.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": "$0.10 / second",
+   "full": "$0.15 / second for 1080P, $0.10 / second for 720P",
+   "table": {
+    "columns": [
+     "resolution",
+     "$ cost per second"
+    ],
+    "rows": [
+     [
+      "780P",
+      "$0.10"
+     ],
+     [
+      "1080P",
+      "$0.15"
+     ]
+    ]
+   },
+   "type": "output_length",
+   "cents_per_output_sec": 10.0
+  },
+  "max_tokens": null,
+  "replaced_by": "Wan-AI/Wan3.0-Video",
+  "deprecated": 1797242502,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2026-04-27T15:25:20+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "PrunaAI/p-image-Edit",
+  "type": "text-to-image",
+  "reported_type": "text-to-image",
+  "description": "P-Image-Edit is a high-precision image editing model that applies complex transformations, insertions, removals, and style adjustments in under a second. It delivers state-of-the-art accuracy, clean boundaries, and reliable prompt …",
+  "cover_img_url": "https://shared.deepinfra.com/models/PrunaAI/p-image-Edit/cover_image.0b3c9cc4fbbd639d05ca6b642dbbed31399471998ecaacdbd65663f678c70a55.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "image_units",
+   "cents_per_image_unit": 1.0,
+   "default_width": 0,
+   "default_height": 0,
+   "default_iterations": 0,
+   "default_price_cents": null,
+   "usage_from_cost": false
+  },
+  "max_tokens": null,
+  "replaced_by": null,
+  "deprecated": null,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-12-01T12:31:48+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ },
+ {
+  "model_name": "google/veo-3.0",
+  "type": "text-to-video",
+  "reported_type": "text-to-video",
+  "description": "Veo 3 is a state-of-the-art text-to-video model from Google that generates high-fidelity, cinematic videos with synchronized audio from a simple text prompt. It excels at creating realistic and imaginative scenes with a deep understanding …",
+  "cover_img_url": "https://shared.deepinfra.com/models/google/veo-3.0/cover_image.4817ee203a8eeda7540d449add88546a2eb85711c5704f0451b5b9e28cae146e.webp",
+  "tags": [
+   "no-free-anon"
+  ],
+  "pricing": {
+   "discount": null,
+   "discount_ends_at": null,
+   "short": null,
+   "full": null,
+   "table": null,
+   "type": "output_length",
+   "cents_per_output_sec": 40.0
+  },
+  "max_tokens": null,
+  "replaced_by": "google/veo-3.1",
+  "deprecated": 1779305233,
+  "quantization": null,
+  "mmlu": null,
+  "expected": null,
+  "create_ts": "2025-08-07T14:50:09+00:00",
+  "private": 0,
+  "is_partner": true,
+  "zdr": false
+ }
+]

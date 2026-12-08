@@ -1,0 +1,45 @@
+{
+  "source": "docs-derived (no PiAPI key): request and completed response from https://piapi.ai/docs/gemini-api/nano-banana-2.md, 2026-12-08; ids and URLs invented",
+  "model": "gemini:nano-banana-2",
+  "input": { "prompt": "A red apple on a white table, photorealistic", "aspect_ratio": "1:1", "resolution": "1K" },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.piapi.ai/api/v1/task",
+        "body": {
+          "model": "gemini",
+          "task_type": "nano-banana-2",
+          "input": { "prompt": "A red apple on a white table, photorealistic", "aspect_ratio": "1:1", "resolution": "1K" }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "data": { "task_id": "task-0002", "model": "gemini", "task_type": "nano-banana-2", "status": "pending", "output": null },
+          "message": "success"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": { "method": "GET", "url": "https://api.piapi.ai/api/v1/task/task-0002" },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "data": {
+            "task_id": "task-0002",
+            "status": "completed",
+            "output": { "image_urls": ["https://img.theapi.example/temp/apple.jpeg"] },
+            "error": { "code": 0, "raw_message": "", "message": "", "detail": null }
+          },
+          "message": "success"
+        }
+      }
+    }
+  ],
+  "expect": { "outputs": ["https://img.theapi.example/temp/apple.jpeg"] }
+}

@@ -1,0 +1,112 @@
+{
+ "model_name": "black-forest-labs/FLUX-2-pro",
+ "type": "text-to-image",
+ "in_schema": {
+  "required": [
+   "prompt"
+  ],
+  "title": "Flux2Pro",
+  "type": "object",
+  "properties": {
+   "prompt": {
+    "description": "Text prompt for image generation",
+    "title": "Prompt",
+    "type": "string",
+    "example": "The biggest cake in the middle of a black forest"
+   },
+   "width": {
+    "default": 1024,
+    "description": "Width of the generated image in pixels. Must be a multiple of 32",
+    "maximum": 1440,
+    "minimum": 256,
+    "multipleOf": 32,
+    "title": "Width",
+    "type": "integer"
+   },
+   "height": {
+    "default": 1024,
+    "description": "Height of the generated image in pixels. Must be a multiple of 32",
+    "maximum": 1440,
+    "minimum": 256,
+    "multipleOf": 32,
+    "title": "Height",
+    "type": "integer"
+   },
+   "seed": {
+    "description": "Optional seed for reproducibility",
+    "title": "Seed",
+    "type": "integer"
+   },
+   "safety_tolerance": {
+    "default": 2,
+    "description": "Tolerance level for input and output moderation. Between 0 and 6, 0 being most strict, 6 being least strict",
+    "maximum": 6,
+    "minimum": 0,
+    "title": "Safety Tolerance",
+    "type": "integer"
+   },
+   "output_format": {
+    "default": "jpeg",
+    "description": "Output format for the generated image",
+    "enum": [
+     "jpeg",
+     "png"
+    ],
+    "title": "Output Format",
+    "type": "string"
+   },
+   "input_image": {
+    "description": "Base64 encoded image for image-to-image generation",
+    "format": "binary",
+    "is_image": true,
+    "title": "Input Image",
+    "type": "string"
+   },
+   "input_image_2": {
+    "description": "Base64 encoded image for image-to-image generation",
+    "format": "binary",
+    "is_image": true,
+    "title": "Input Image 2",
+    "type": "string"
+   },
+   "input_image_3": {
+    "description": "Base64 encoded image for image-to-image generation",
+    "format": "binary",
+    "is_image": true,
+    "title": "Input Image 3",
+    "type": "string"
+   },
+   "input_image_4": {
+    "description": "Base64 encoded image for image-to-image generation",
+    "format": "binary",
+    "is_image": true,
+    "title": "Input Image 4",
+    "type": "string"
+   },
+   "webhook": {
+    "description": "The webhook to call when inference is done, by default you will get the output in the response of your inference request",
+    "format": "uri",
+    "is_base_field": true,
+    "maxLength": 2083,
+    "minLength": 1,
+    "title": "Webhook",
+    "type": "string"
+   }
+  }
+ },
+ "out_example": "{\n  \"status\": \"ok\",\n  \"image_url\": \"/model/inference/flux_pro_cake.jpg\",\n  \"request_id\": null,\n  \"inference_status\": {\n    \"status\": \"unknown\",\n    \"runtime_ms\": 0,\n    \"cost\": 0.0,\n    \"tokens_generated\": 0,\n    \"tokens_input\": 0,\n    \"output_length\": 0\n  }\n}\n",
+ "pricing": {
+  "discount": null,
+  "discount_ends_at": null,
+  "short": null,
+  "full": null,
+  "table": null,
+  "type": "image_units",
+  "cents_per_image_unit": 1.5,
+  "default_width": 0,
+  "default_height": 0,
+  "default_iterations": 0,
+  "default_price_cents": null,
+  "usage_from_cost": true
+ }
+}

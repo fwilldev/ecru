@@ -1,0 +1,329 @@
+{
+  "source": "https://replicate.com/pixverse/pixverse-v6 (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "x-order": 7,
+        "nullable": true,
+        "description": "Random seed. Set for reproducible generation"
+      },
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "format": "uri",
+        "x-order": 1,
+        "nullable": true,
+        "description": "Image to use for the first frame of the video"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt for video generation"
+      },
+      "quality": {
+        "enum": ["360p", "540p", "720p", "1080p"],
+        "type": "string",
+        "title": "quality",
+        "description": "Resolution of the video. Higher resolutions cost more. See pricing for details.",
+        "default": "540p",
+        "x-order": 3
+      },
+      "duration": {
+        "enum": [5, 8, 10, 15],
+        "type": "integer",
+        "title": "duration",
+        "description": "Duration of the video in seconds. Billing is per second.",
+        "default": 5,
+        "x-order": 5
+      },
+      "aspect_ratio": {
+        "enum": ["16:9", "9:16", "1:1"],
+        "type": "string",
+        "title": "aspect_ratio",
+        "description": "Aspect ratio of the video. Only used for text-to-video. Ignored when image or last_frame_image is provided.",
+        "default": "16:9",
+        "x-order": 4
+      },
+      "negative_prompt": {
+        "type": "string",
+        "title": "Negative Prompt",
+        "default": "",
+        "x-order": 6,
+        "description": "Negative prompt to avoid certain elements in the video"
+      },
+      "last_frame_image": {
+        "type": "string",
+        "title": "Last Frame Image",
+        "format": "uri",
+        "x-order": 2,
+        "nullable": true,
+        "description": "Use to generate a video that transitions from the first image to the last image. Must be used with image."
+      },
+      "generate_audio_switch": {
+        "type": "boolean",
+        "title": "Generate Audio Switch",
+        "default": false,
+        "x-order": 8,
+        "description": "Enable AI-generated audio including BGM, SFX, and character dialogues"
+      },
+      "generate_multi_clip_switch": {
+        "type": "boolean",
+        "title": "Generate Multi Clip Switch",
+        "default": false,
+        "x-order": 9,
+        "description": "Enable multi-shot generation for cinematic sequences with scene transitions. Only available for text-to-video and image-to-video (not transitions)."
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [
+          {
+            "description": "no",
+            "subtype": "boolean",
+            "title": "with audio",
+            "type": "equals",
+            "value": false
+          },
+          {
+            "description": "360p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "360p"
+          }
+        ],
+        "description": "360p resolution without audio",
+        "prices": [
+          {
+            "description": "or 20 seconds for $1",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.05",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": "360p (no audio)"
+      },
+      {
+        "criteria": [
+          {
+            "description": "yes",
+            "subtype": "boolean",
+            "title": "with audio",
+            "type": "equals",
+            "value": true
+          },
+          {
+            "description": "360p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "360p"
+          }
+        ],
+        "description": "360p resolution with audio",
+        "prices": [
+          {
+            "description": "or around 14 seconds for $1",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.07",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": "360p (with audio)"
+      },
+      {
+        "criteria": [
+          {
+            "description": "no",
+            "subtype": "boolean",
+            "title": "with audio",
+            "type": "equals",
+            "value": false
+          },
+          {
+            "description": "540p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "540p"
+          }
+        ],
+        "description": "540p resolution without audio",
+        "prices": [
+          {
+            "description": "or around 14 seconds for $1",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.07",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": "540p (no audio)"
+      },
+      {
+        "criteria": [
+          {
+            "description": "yes",
+            "subtype": "boolean",
+            "title": "with audio",
+            "type": "equals",
+            "value": true
+          },
+          {
+            "description": "540p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "540p"
+          }
+        ],
+        "description": "540p resolution with audio",
+        "prices": [
+          {
+            "description": "or around 11 seconds for $1",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.09",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": "540p (with audio)"
+      },
+      {
+        "criteria": [
+          {
+            "description": "no",
+            "subtype": "boolean",
+            "title": "with audio",
+            "type": "equals",
+            "value": false
+          },
+          {
+            "description": "720p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "720p"
+          }
+        ],
+        "description": "720p resolution without audio",
+        "prices": [
+          {
+            "description": "or around 11 seconds for $1",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.09",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": "720p (no audio)"
+      },
+      {
+        "criteria": [
+          {
+            "description": "yes",
+            "subtype": "boolean",
+            "title": "with audio",
+            "type": "equals",
+            "value": true
+          },
+          {
+            "description": "720p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "720p"
+          }
+        ],
+        "description": "720p resolution with audio",
+        "prices": [
+          {
+            "description": "or around 83 seconds for $10",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.12",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": "720p (with audio)"
+      },
+      {
+        "criteria": [
+          {
+            "description": "no",
+            "subtype": "boolean",
+            "title": "with audio",
+            "type": "equals",
+            "value": false
+          },
+          {
+            "description": "1080p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "1080p"
+          }
+        ],
+        "description": "1080p resolution without audio",
+        "prices": [
+          {
+            "description": "or around 55 seconds for $10",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.18",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": "1080p (no audio)"
+      },
+      {
+        "criteria": [
+          {
+            "description": "yes",
+            "subtype": "boolean",
+            "title": "with audio",
+            "type": "equals",
+            "value": true
+          },
+          {
+            "description": "1080p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "1080p"
+          }
+        ],
+        "description": "1080p resolution with audio",
+        "prices": [
+          {
+            "description": "or around 43 seconds for $10",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.23",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": "1080p (with audio)"
+      }
+    ]
+  }
+}

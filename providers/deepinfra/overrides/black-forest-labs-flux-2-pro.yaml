@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Billed from the reply's cost (usage_from_cost); list price per image unit.
+match: "black-forest-labs/FLUX-2-pro"
+name: "FLUX.2 Pro"
+family: "flux.2"
+tasks: ["t2i", "edit"]
+pricing: [{"unit": "per_image", "price": 0.015}]
+media: {"images": [{"field": "input_image", "max": 1, "roles": ["reference"]}, {"field": "input_image_2", "max": 1, "roles": ["reference"]}, {"field": "input_image_3", "max": 1, "roles": ["reference"]}, {"field": "input_image_4", "max": 1, "roles": ["reference"]}]}

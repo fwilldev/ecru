@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI-compatible (https://docs.deepinfra.com/chat/overview.md). The list is public but mixes
+# chat, embedding, image and speech models and flags vision only as a `vision` tag, which the
+# parser does not read: vision is the default model's (USD 0.08 / 0.16 per million tokens on
+# 2026-12-08) or set by hand.
+api: openai
+base_url: https://api.deepinfra.com/v1/openai
+key_env: DEEPINFRA_API_KEY
+models:
+  url: https://api.deepinfra.com/v1/openai/models
+default_model: google/gemma-3-27b-it

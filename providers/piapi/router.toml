@@ -1,0 +1,132 @@
+key = "piapi"
+name = "PiAPI"
+catalog = ["PiAPI"]
+docs = "https://piapi.ai/docs/unified-api-schema"
+model_hint = "Ecru catalog id `<route>:<task_type>`, e.g. `seedance:seedance-2.5` or `gemini:nano-banana-pro`; `input` is the task's `input` object. A bare id keeps the built-in behaviour: `model` is PiAPI's `model` value and `input` the rest of the unified body (`task_type`, `input`)."
+base_url = "https://api.piapi.ai"
+notes = """
+Copy of the router's built-in `piapi` spec (v0.1.0) plus one route per PiAPI
+`model`: Ecru's catalog cannot send fixed body values, so the catalog id
+carries them (`<route>:<task_type>`) and the route wraps the input as
+{model, task_type, input}. Unified task API, status in data.status
+(pending/processing/staged/completed/failed), media in data.output
+(`video`, `image_url` or `image_urls`). Upload: upload.theapi.app
+ephemeral_resource (24 h, 10 MB, not on the Free plan).
+"""
+
+[example]
+model = "seedance:seedance-2.5"
+input = { prompt = "a red fox running through snow", duration = 5, resolution = "720p" }
+
+[auth]
+type = "header"
+env = ["PIAPI_API_KEY"]
+name = "x-api-key"
+
+[auth_check]
+url = "/account/info"
+
+[errors]
+code = "/code"
+ok = [200]
+message = "/message"
+
+[submit]
+url = "/api/v1/task"
+body = { model = "{{model}}", "$merge" = "{{input}}" }
+capture = { id = "/data/task_id" }
+
+[poll]
+url = "/api/v1/task/{{id}}"
+status = "/data/status"
+success = ["completed"]
+failure = ["failed"]
+error = "/data/error/message"
+outputs = ["/data/output/video", "/data/output/image_url", "/data/output/image_urls"]
+
+[upload]
+type = "json"
+url = "https://upload.theapi.app/api/ephemeral_resource"
+body = { file_name = "{{file_name}}", file_data = "{{data_uri}}" }
+result = "/data/url"
+
+[[route]]
+strip_prefix = "gemini:"
+models = ["gemini:*"]
+[route.submit]
+url = "/api/v1/task"
+body = { model = "gemini", task_type = "{{model}}", input = "{{input}}" }
+capture = { id = "/data/task_id" }
+
+[[route]]
+strip_prefix = "seedream:"
+models = ["seedream:*"]
+[route.submit]
+url = "/api/v1/task"
+body = { model = "seedream", task_type = "{{model}}", input = "{{input}}" }
+capture = { id = "/data/task_id" }
+
+[[route]]
+strip_prefix = "Qubico/z-image:"
+models = ["Qubico/z-image:*"]
+[route.submit]
+url = "/api/v1/task"
+body = { model = "Qubico/z-image", task_type = "{{model}}", input = "{{input}}" }
+capture = { id = "/data/task_id" }
+
+[[route]]
+strip_prefix = "Qubico/qwen-image-2.1:"
+models = ["Qubico/qwen-image-2.1:*"]
+[route.submit]
+url = "/api/v1/task"
+body = { model = "Qubico/qwen-image-2.1", task_type = "{{model}}", input = "{{input}}" }
+capture = { id = "/data/task_id" }
+
+[[route]]
+strip_prefix = "Qubico/qwen-image:"
+models = ["Qubico/qwen-image:*"]
+[route.submit]
+url = "/api/v1/task"
+body = { model = "Qubico/qwen-image", task_type = "{{model}}", input = "{{input}}" }
+capture = { id = "/data/task_id" }
+
+[[route]]
+strip_prefix = "seedance:"
+models = ["seedance:*"]
+[route.submit]
+url = "/api/v1/task"
+body = { model = "seedance", task_type = "{{model}}", input = "{{input}}" }
+capture = { id = "/data/task_id" }
+
+[[route]]
+strip_prefix = "veo3.1:"
+models = ["veo3.1:*"]
+[route.submit]
+url = "/api/v1/task"
+body = { model = "veo3.1", task_type = "{{model}}", input = "{{input}}" }
+capture = { id = "/data/task_id" }
+
+[[route]]
+strip_prefix = "Wan:"
+models = ["Wan:*"]
+[route.submit]
+url = "/api/v1/task"
+body = { model = "Wan", task_type = "{{model}}", input = "{{input}}" }
+capture = { id = "/data/task_id" }
+
+# Kling Omni picks the model with `input.version`, so one route per version.
+[[route]]
+strip_prefix = "kling-4.0:"
+models = ["kling-4.0:*"]
+[route.submit]
+url = "/api/v1/task"
+body = { model = "kling", task_type = "{{model}}", input = { version = "4.0", "$merge" = "{{input}}" } }
+capture = { id = "/data/task_id" }
+
+[[route]]
+strip_prefix = "kling-3.0:"
+models = ["kling-3.0:*"]
+[route.submit]
+url = "/api/v1/task"
+body = { model = "kling", task_type = "{{model}}", input = { version = "3.0", "$merge" = "{{input}}" } }
+capture = { id = "/data/task_id" }

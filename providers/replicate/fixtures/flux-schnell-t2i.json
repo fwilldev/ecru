@@ -1,0 +1,68 @@
+{
+  "source": "docs-derived (no Replicate key): request and response shapes from https://replicate.com/docs/reference/http (predictions.create, predictions.get) and the model page of black-forest-labs/flux-schnell; ids and URLs invented",
+  "model": "black-forest-labs/flux-schnell",
+  "input": { "prompt": "a red fox running through snow", "aspect_ratio": "16:9" },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.replicate.com/v1/predictions",
+        "body": {
+          "version": "black-forest-labs/flux-schnell",
+          "input": { "prompt": "a red fox running through snow", "aspect_ratio": "16:9" }
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "id": "gm3qorzdhgbfurvjtvhg6dckhu",
+          "model": "black-forest-labs/flux-schnell",
+          "version": "dp-4d0bcc010b3049749a251855f12800be",
+          "input": { "prompt": "a red fox running through snow", "aspect_ratio": "16:9" },
+          "output": null,
+          "error": null,
+          "status": "starting",
+          "urls": {
+            "get": "https://api.replicate.com/v1/predictions/gm3qorzdhgbfurvjtvhg6dckhu",
+            "cancel": "https://api.replicate.com/v1/predictions/gm3qorzdhgbfurvjtvhg6dckhu/cancel"
+          }
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.replicate.com/v1/predictions/gm3qorzdhgbfurvjtvhg6dckhu"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "gm3qorzdhgbfurvjtvhg6dckhu",
+          "status": "processing",
+          "output": null,
+          "error": null
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.replicate.com/v1/predictions/gm3qorzdhgbfurvjtvhg6dckhu"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "gm3qorzdhgbfurvjtvhg6dckhu",
+          "status": "succeeded",
+          "output": ["https://replicate.delivery/xezq/fox-0.webp"],
+          "error": null,
+          "metrics": { "predict_time": 0.8 }
+        }
+      }
+    }
+  ],
+  "expect": { "outputs": ["https://replicate.delivery/xezq/fox-0.webp"] }
+}

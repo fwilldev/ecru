@@ -1,0 +1,815 @@
+[
+  {
+    "id": "black-forest-labs/FLUX.1-kontext-max",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Flux.1 Kontext [max]",
+    "organization": "Black Forest Labs",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "black-forest-labs/FLUX.1-kontext-pro",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Flux.1 Kontext [pro]",
+    "organization": "Black Forest Labs",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "black-forest-labs/FLUX.1.1-pro",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Flux1.1 [pro]",
+    "organization": "Black Forest Labs",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "black-forest-labs/FLUX.2-dev",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "FLUX.2 [dev]",
+    "organization": "Black Forest Labs",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "black-forest-labs/FLUX.2-flex",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "FLUX.2 [flex]",
+    "organization": "Black Forest Labs",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "black-forest-labs/FLUX.2-max",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "FLUX.2 [max]",
+    "organization": "Black Forest Labs",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "black-forest-labs/FLUX.2-pro",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "FLUX.2 [pro]",
+    "organization": "Black Forest Labs",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "ByteDance-Seed/Seedream-3.0",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Seedream 3.0",
+    "organization": "ByteDance",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "ByteDance-Seed/Seedream-4.0",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Seedream 4.0",
+    "organization": "ByteDance",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "ByteDance/Seedream-5.0-lite",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Seedream 5.0 Lite",
+    "organization": "ByteDance",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "google/flash-image-2.5",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Flash Image 2.5 (Nano Banana)",
+    "organization": "Google",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "google/gemini-3-pro-image",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Gemini 3 Pro Image (Nano Banana Pro)",
+    "organization": "Google",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "google/flash-image-3.1",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Gemini 3.1 Flash Image (Nano Banana 2)",
+    "organization": "Google",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "google/flash-image-3.1-lite",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Gemini 3.1 Flash-Lite Image (Nano Banana 2 Lite)",
+    "organization": "Google",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "ideogram/ideogram-3.0",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Ideogram 3.0",
+    "organization": "Ideogram",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "ideogram/ideogram-4.0",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Ideogram 4.0",
+    "organization": "Ideogram",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "openai/gpt-image-1.5",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "GPT Image 1.5",
+    "organization": "OpenAI",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "openai/gpt-image-2",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "GPT Image 2",
+    "organization": "OpenAI",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "prunaai/p-image-ideogram",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "P-Image-Ideogram",
+    "organization": "Pruna AI",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "Qwen/Qwen-Image",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Qwen Image",
+    "organization": "Qwen",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "Qwen/Qwen-Image-2.0",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Qwen Image 2.0",
+    "organization": "Qwen",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "Qwen/Qwen-Image-2.0-Pro",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Qwen Image 2.0 Pro",
+    "organization": "Qwen",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "Rundiffusion/Juggernaut-Lightning-Flux",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Juggernaut Lightning Flux",
+    "organization": "RunDiffusion",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "RunDiffusion/Juggernaut-pro-flux",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Juggernaut Pro Flux",
+    "organization": "RunDiffusion",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "stabilityai/stable-diffusion-xl-base-1.0",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "SD XL",
+    "organization": "Stability AI",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "Wan-AI/Wan2.6-image",
+    "object": "model",
+    "created": 0,
+    "type": "image",
+    "display_name": "Wan 2.6 Image",
+    "organization": "Wan-AI",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "alibaba/happyhorse-1.0-i2v",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "HappyHorse 1.0 I2V",
+    "organization": "Alibaba",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "alibaba/happyhorse-1.0-r2v",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "HappyHorse 1.0 R2V",
+    "organization": "Alibaba",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "alibaba/happyhorse-1.0-t2v",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "HappyHorse 1.0 T2V",
+    "organization": "Alibaba",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "alibaba/happyhorse-1.1-i2v",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "HappyHorse 1.1 I2V",
+    "organization": "Alibaba",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "alibaba/happyhorse-1.1-r2v",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "HappyHorse 1.1 R2V",
+    "organization": "Alibaba",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "alibaba/happyhorse-1.1-t2v",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "HappyHorse 1.1 T2V",
+    "organization": "Alibaba",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "black-forest-labs/FLUX-3",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "FLUX 3",
+    "organization": "Black Forest Labs",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "ByteDance/Seedance-1.0-lite",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Seedance 1.0 Lite",
+    "organization": "ByteDance",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "ByteDance/Seedance-1.0-pro",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Seedance 1.0 Pro",
+    "organization": "ByteDance",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "ByteDance/Seedance-2.0",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Seedance 2.0",
+    "organization": "ByteDance",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "ByteDance/Seedance-2.5",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Seedance 2.5",
+    "organization": "ByteDance",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "google/veo-3.1",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Veo 3.1",
+    "organization": "Google",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "google/veo-3.1-lite",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Veo 3.1 Lite",
+    "organization": "Google",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "minimax/video-01-director",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "MiniMax 01 Director",
+    "organization": "MiniMax",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "MiniMaxAI/MiniMax-H3",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "MiniMax H3",
+    "organization": "MiniMax",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "minimax/hailuo-02",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "MiniMax Hailuo 02",
+    "organization": "MiniMax",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "pixverse/pixverse-v5",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "PixVerse v5",
+    "organization": "PixVerse",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "pixverse/pixverse-v5.6",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "PixVerse v5.6",
+    "organization": "PixVerse",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "pixverse/pixverse-v6",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "PixVerse v6",
+    "organization": "PixVerse",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "vidu/vidu-q1",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Vidu Q1",
+    "organization": "Vidu",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "vidu/vidu-q3",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Vidu Q3",
+    "organization": "Vidu",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "vidu/vidu-q3-turbo",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Vidu Q3 Turbo",
+    "organization": "Vidu",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "Wan-AI/wan2.7-i2v",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Wan 2.7 I2V",
+    "organization": "Wan-AI",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "Wan-AI/wan2.7-r2v",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Wan 2.7 R2V",
+    "organization": "Wan-AI",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "Wan-AI/wan2.7-t2v",
+    "object": "model",
+    "created": 0,
+    "type": "video",
+    "display_name": "Wan 2.7 T2V",
+    "organization": "Wan-AI",
+    "pricing": {
+      "hourly": 0,
+      "input": 0,
+      "output": 0,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "deepseek-ai/DeepSeek-V4.1-Flash",
+    "object": "model",
+    "created": 0,
+    "type": "chat",
+    "display_name": "DeepSeek V4.1 Flash",
+    "organization": "DeepSeek",
+    "context_length": 262144,
+    "pricing": {
+      "hourly": 0,
+      "input": 0.3,
+      "output": 1.2,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "object": "model",
+    "created": 0,
+    "type": "chat",
+    "display_name": "DeepSeek V4.1 Flash 1017",
+    "organization": "DeepSeek",
+    "context_length": 262144,
+    "pricing": {
+      "hourly": 0,
+      "input": 0.3,
+      "output": 1.2,
+      "base": 0,
+      "finetune": 0
+    }
+  },
+  {
+    "id": "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
+    "object": "model",
+    "created": 0,
+    "type": "chat",
+    "display_name": "DeepSeek V4.1 Flash 1017 Fast",
+    "organization": "DeepSeek",
+    "context_length": 262144,
+    "pricing": {
+      "hourly": 0,
+      "input": 0.3,
+      "output": 1.2,
+      "base": 0,
+      "finetune": 0
+    }
+  }
+]

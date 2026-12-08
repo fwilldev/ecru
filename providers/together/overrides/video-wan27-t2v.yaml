@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Wan 2.7 takes resolution and ratio instead of width/height (docs/wan2.7-quickstart.md).
+match: Wan-AI/wan2.7-t2v
+schema:
+  type: object
+  required: [prompt]
+  properties:
+    prompt: { type: string, maxLength: 32000 }
+    negative_prompt: { type: string }
+    resolution: { type: string, enum: [720P, 1080P], default: 720P }
+    ratio: { type: string, enum: ["16:9", "9:16", "1:1", "4:3", "3:4"], default: "16:9" }
+    seconds: { type: string, default: "5", description: Clip duration in seconds, up to "15". }
+    seed: { type: integer }

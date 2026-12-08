@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Default size 2K; 0.023 up to 1.5K, 0.09085 above 2K, plus 0.0092 per input image.
+match: "ByteDance/Seedream-5.5"
+name: "Seedream 5.5"
+family: "seedream"
+tasks: ["t2i", "edit"]
+pricing: [{"unit": "per_image", "price": 0.04025}]

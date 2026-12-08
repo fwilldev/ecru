@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price transcribed from https://api.segmind.com/model/kling-2.5-turbo/pricing (2026-12-08); 5 s $0.44, 10 s $0.88.
+match: kling-2.5-turbo
+pricing:
+  - { unit: per_second, price: 0.088 }
+quantity_field: duration

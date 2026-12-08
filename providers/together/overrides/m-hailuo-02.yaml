@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: minimax/hailuo-02
+family: hailuo
+pricing: [{ unit: per_request, price: 0.49 }]

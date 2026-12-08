@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Up to 1.5K; 0.0688 above.
+match: "Qwen/Qwen-Image-3.0-Pro"
+name: "Qwen Image 3 Pro"
+family: "qwen-image"
+tasks: ["t2i", "edit"]
+pricing: [{"unit": "per_image", "price": 0.0344}]

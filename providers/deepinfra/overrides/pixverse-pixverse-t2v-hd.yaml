@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Per video: the list prices one image unit (unverified that a unit is one clip).
+match: "Pixverse/Pixverse-T2V-HD"
+name: "PixVerse T2V HD"
+family: "pixverse"
+tasks: ["t2v"]
+pricing: [{"unit": "per_request", "price": 0.4}]

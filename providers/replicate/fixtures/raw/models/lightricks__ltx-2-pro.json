@@ -1,0 +1,121 @@
+{
+  "source": "https://replicate.com/lightricks/ltx-2-pro (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "format": "uri",
+        "x-order": 1,
+        "nullable": true,
+        "description": "First frame image for image-to-video generation"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt describing the video to generate"
+      },
+      "duration": {
+        "enum": [6, 8, 10],
+        "type": "integer",
+        "title": "duration",
+        "description": "Duration of the video in seconds",
+        "default": 6,
+        "x-order": 3
+      },
+      "resolution": {
+        "enum": ["1080p", "2k", "4k"],
+        "type": "string",
+        "title": "resolution",
+        "description": "Resolution quality of the generated video",
+        "default": "1080p",
+        "x-order": 2
+      },
+      "generate_audio": {
+        "type": "boolean",
+        "title": "Generate Audio",
+        "default": true,
+        "x-order": 4,
+        "description": "Generate audio for the video. Used for text_to_video and image_to_video tasks."
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [
+          {
+            "description": "1080p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "1080p"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 16 seconds for $1",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.06",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "2k",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "2k"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 83 seconds for $10",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.12",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "4k",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "4k"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 41 seconds for $10",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.24",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

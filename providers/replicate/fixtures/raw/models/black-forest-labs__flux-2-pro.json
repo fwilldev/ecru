@@ -1,0 +1,141 @@
+{
+  "source": "https://replicate.com/black-forest-labs/flux-2-pro (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "x-order": 7,
+        "description": "Random seed. Set for reproducible generation"
+      },
+      "width": {
+        "type": "integer",
+        "title": "Width",
+        "maximum": 2048,
+        "minimum": 256,
+        "x-order": 4,
+        "nullable": true,
+        "description": "Width of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16 (if it's not, it will be rounded to nearest multiple of 16)."
+      },
+      "height": {
+        "type": "integer",
+        "title": "Height",
+        "maximum": 2048,
+        "minimum": 256,
+        "x-order": 5,
+        "nullable": true,
+        "description": "Height of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16 (if it's not, it will be rounded to nearest multiple of 16)."
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt for image generation"
+      },
+      "resolution": {
+        "enum": ["match_input_image", "0.5 MP", "1 MP", "2 MP", "4 MP"],
+        "type": "string",
+        "title": "resolution",
+        "description": "Resolution in megapixels. Up to 4 MP is possible, but 2 MP or below is recommended. The maximum image size is 2048x2048, which means that high-resolution images may not respect the resolution if aspect ratio is not 1:1.\n\nResolution is not used when aspect_ratio is 'custom'. When aspect_ratio is 'match_input_image', use 'match_input_image' to match the input image's resolution (clamped to 0.5-4 MP).",
+        "default": "1 MP",
+        "x-order": 3
+      },
+      "aspect_ratio": {
+        "enum": [
+          "match_input_image",
+          "custom",
+          "1:1",
+          "16:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "3:4",
+          "4:3"
+        ],
+        "type": "string",
+        "title": "aspect_ratio",
+        "description": "Aspect ratio for the generated image. Use 'match_input_image' to match the first input image's aspect ratio.",
+        "default": "1:1",
+        "x-order": 2
+      },
+      "input_images": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": "Input Images",
+        "default": [],
+        "x-order": 1,
+        "description": "List of input images for image-to-image generation. Maximum 8 images. Must be jpeg, png, gif, or webp."
+      },
+      "output_format": {
+        "enum": ["webp", "jpg", "png"],
+        "type": "string",
+        "title": "output_format",
+        "description": "Format of the output images.",
+        "default": "webp",
+        "x-order": 8
+      },
+      "output_quality": {
+        "type": "integer",
+        "title": "Output Quality",
+        "default": 80,
+        "maximum": 100,
+        "minimum": 0,
+        "x-order": 9,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "title": "Safety Tolerance",
+        "default": 2,
+        "maximum": 5,
+        "minimum": 1,
+        "x-order": 6,
+        "description": "Safety tolerance, 1 is most strict and 5 is most permissive"
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 66 runs for $1",
+            "metric": "run_count",
+            "metric_display": "run",
+            "price": "$0.015",
+            "title": "per run",
+            "type": "fixed"
+          },
+          {
+            "description": "or around 66 megapixels for $1",
+            "metric": "image_input_megapixel_count",
+            "metric_display": "input image megapixel",
+            "price": "$0.015",
+            "title": "per input image megapixel",
+            "type": "per-unit"
+          },
+          {
+            "description": "or around 66 megapixels for $1",
+            "metric": "image_output_megapixel_count",
+            "metric_display": "output image megapixel",
+            "price": "$0.015",
+            "title": "per output image megapixel",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

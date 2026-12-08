@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: openai/gpt-image-1.5
+family: gpt-image
+pricing: [{ unit: per_image, price: 0.034 }]

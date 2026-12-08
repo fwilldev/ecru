@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# List price per 1024x1024 image at default steps (cents_per_image_unit); larger or more steps cost more.
+match: "black-forest-labs/FLUX-1-dev"
+name: "FLUX.1 [dev]"
+family: "flux.1"
+tasks: ["t2i"]
+pricing: [{"unit": "per_image", "price": 0.009}]

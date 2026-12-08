@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: pixverse/pixverse-v5.6
+family: pixverse
+pricing: [{ unit: per_second, price: 0.1326 }]
+quantity_field: seconds

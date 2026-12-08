@@ -1,0 +1,365 @@
+{
+ "slug": "seedance-2.0",
+ "name": "Seedance 2.0",
+ "description": "Cinematic AI videos with native audio and multi-shot narratives.",
+ "category": "imageToVideo",
+ "modality": "video",
+ "input": "image",
+ "output": "video",
+ "provider": "BYTEDANCE",
+ "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/seedance-2.0-6614.webp",
+ "is_new": false,
+ "coming_soon": false,
+ "popularity_score": 79,
+ "category_percentile": 98,
+ "average_cost": 1.53980520189038,
+ "latency_seconds": 255.3124,
+ "created_at": "2026-04-07 08:37:14.894490+00:00",
+ "operations": [
+  "animate",
+  "generate"
+ ],
+ "features": [
+  "audio-driven",
+  "first-last-frame",
+  "multi-reference",
+  "native-audio"
+ ],
+ "parameters_schema": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+   "prompt": {
+    "type": "string",
+    "title": "Prompt",
+    "description": "Text describing the video. Use Shot 1:, Shot 2: for multi-shot sequences. Reference uploaded assets as 'image 1', 'video 1', 'audio 1' in your prompt.",
+    "x-ui-metadata": {
+     "order": 0,
+     "advanced": false,
+     "hidden": false
+    }
+   },
+   "first_frame_url": {
+    "type": "string",
+    "title": "First Frame Image",
+    "format": "uri",
+    "description": "Starting frame image URL for image-to-video. Animates outward from this reference. Note: images with real human faces are blocked by ByteDance content policy. Cannot be used together with reference_images.",
+    "x-file-metadata": {
+     "allowed-types": [
+      "image/*"
+     ]
+    },
+    "x-ui-metadata": {
+     "order": 1,
+     "advanced": false,
+     "hidden": false,
+     "mode-group": "First & last frame"
+    }
+   },
+   "last_frame_url": {
+    "type": "string",
+    "title": "Last Frame Image",
+    "format": "uri",
+    "description": "Ending frame; requires first_frame_url. Guides transitions between two frames.",
+    "x-file-metadata": {
+     "allowed-types": [
+      "image/*"
+     ]
+    },
+    "x-ui-metadata": {
+     "order": 2,
+     "advanced": false,
+     "hidden": false,
+     "mode-group": "First & last frame"
+    }
+   },
+   "reference_images": {
+    "type": "array",
+    "title": "Reference Images",
+    "description": "Up to 9 reference images for character/style consistency. Cite as 'image 1', 'image 2' in your prompt. Cannot be used together with first_frame_url.",
+    "maxItems": 9,
+    "items": {
+     "type": "string",
+     "format": "uri",
+     "x-file-metadata": {
+      "allowed-types": [
+       "image/*"
+      ]
+     }
+    },
+    "x-ui-metadata": {
+     "order": 3,
+     "advanced": false,
+     "hidden": false,
+     "mode-group": "Reference media"
+    }
+   },
+   "reference_videos": {
+    "type": "array",
+    "title": "Reference Videos",
+    "description": "Up to 3 reference videos (2-15 seconds each) for motion/style transfer. Cite as 'video 1' in your prompt. Requests with reference videos are billed at the video-to-video token rate.",
+    "maxItems": 3,
+    "items": {
+     "type": "string",
+     "format": "uri",
+     "x-file-metadata": {
+      "allowed-types": [
+       "video/mp4",
+       "video/webm",
+       "video/quicktime"
+      ]
+     }
+    },
+    "x-ui-metadata": {
+     "order": 4,
+     "advanced": false,
+     "hidden": false,
+     "mode-group": "Reference media"
+    }
+   },
+   "reference_audios": {
+    "type": "array",
+    "title": "Reference Audios",
+    "description": "Up to 3 reference audio files (MP3). Cite as 'audio 1' in your prompt. Cannot be used with text+audio only \u2014 include an image or video input too.",
+    "maxItems": 3,
+    "items": {
+     "type": "string",
+     "format": "uri",
+     "x-file-metadata": {
+      "allowed-types": [
+       "audio/mpeg"
+      ]
+     }
+    },
+    "x-ui-metadata": {
+     "order": 5,
+     "advanced": true,
+     "hidden": false,
+     "mode-group": "Reference media"
+    }
+   },
+   "duration": {
+    "type": "integer",
+    "title": "Duration",
+    "default": 10,
+    "description": "Video length in seconds. Supported values: 4, 5, 6, 8, 10, 12, 15. Use 5s for quick clips, 15s for cinematic narratives.",
+    "oneOf": [
+     {
+      "const": 4,
+      "title": "4s"
+     },
+     {
+      "const": 5,
+      "title": "5s"
+     },
+     {
+      "const": 6,
+      "title": "6s"
+     },
+     {
+      "const": 7,
+      "title": "7s"
+     },
+     {
+      "const": 8,
+      "title": "8s"
+     },
+     {
+      "const": 9,
+      "title": "9s"
+     },
+     {
+      "const": 10,
+      "title": "10s"
+     },
+     {
+      "const": 11,
+      "title": "11s"
+     },
+     {
+      "const": 12,
+      "title": "12s"
+     },
+     {
+      "const": 13,
+      "title": "13s"
+     },
+     {
+      "const": 14,
+      "title": "14s"
+     },
+     {
+      "const": 15,
+      "title": "15s"
+     }
+    ],
+    "x-ui-metadata": {
+     "order": 6,
+     "advanced": false,
+     "hidden": false
+    }
+   },
+   "resolution": {
+    "type": "string",
+    "title": "Resolution",
+    "default": "720p",
+    "description": "Output resolution. Use 480p for drafts and fast iteration, 720p/1080p for final renders, 4k (3840x2160) for maximum detail. Higher resolutions cost more (token-based) and take longer.",
+    "oneOf": [
+     {
+      "const": "480p",
+      "title": "480p"
+     },
+     {
+      "const": "720p",
+      "title": "720p"
+     },
+     {
+      "const": "1080p",
+      "title": "1080p"
+     },
+     {
+      "const": "4k",
+      "title": "4k"
+     }
+    ],
+    "x-ui-metadata": {
+     "order": 7,
+     "advanced": false,
+     "hidden": false
+    }
+   },
+   "aspect_ratio": {
+    "type": "string",
+    "title": "Aspect Ratio",
+    "default": "16:9",
+    "description": "Output aspect ratio. Use 16:9 for landscape, 9:16 for vertical social video, 21:9 for ultrawide cinematic.",
+    "oneOf": [
+     {
+      "const": "16:9",
+      "title": "16:9"
+     },
+     {
+      "const": "9:16",
+      "title": "9:16"
+     },
+     {
+      "const": "1:1",
+      "title": "1:1"
+     },
+     {
+      "const": "4:3",
+      "title": "4:3"
+     },
+     {
+      "const": "3:4",
+      "title": "3:4"
+     },
+     {
+      "const": "21:9",
+      "title": "21:9"
+     },
+     {
+      "const": "adaptive",
+      "title": "adaptive"
+     }
+    ],
+    "x-ui-metadata": {
+     "order": 8,
+     "advanced": false,
+     "hidden": false
+    }
+   },
+   "generate_audio": {
+    "type": "boolean",
+    "title": "Generate Audio",
+    "default": true,
+    "description": "Co-generate synchronized audio (dialogue, SFX, ambient, music) in the same pass. Best for scenes with speech, nature sounds, or music.",
+    "x-ui-metadata": {
+     "order": 9,
+     "advanced": true,
+     "hidden": false
+    }
+   },
+   "seed": {
+    "type": "integer",
+    "title": "Seed",
+    "default": 42,
+    "minimum": -1,
+    "maximum": 2147483647,
+    "description": "Reproducibility seed. Use -1 for random output, set a fixed value to iterate on the same scene.",
+    "x-ui-metadata": {
+     "order": 10,
+     "advanced": true,
+     "hidden": false
+    }
+   },
+   "return_last_frame": {
+    "type": "boolean",
+    "title": "Return Last Frame",
+    "default": false,
+    "description": "Returns the final video frame as an image URL. Use to chain clip sequences by passing each final frame as the next first_frame_url.",
+    "x-ui-metadata": {
+     "order": 11,
+     "advanced": true,
+     "hidden": false
+    }
+   },
+   "skip_moderation": {
+    "type": "boolean",
+    "title": "Skip Moderation",
+    "default": true,
+    "description": "Bypass the upstream content moderation pre-filter. Useful when generating artistic content or faces that may trigger false positives. Baseline safety policies still apply.",
+    "x-ui-metadata": {
+     "order": 12,
+     "advanced": true,
+     "hidden": false
+    }
+   },
+   "bitrate_mode": {
+    "type": "string",
+    "title": "Bitrate Mode",
+    "default": "standard",
+    "description": "Output video encoding bitrate. 'standard' gives smaller files and faster downloads; 'high' produces ~5-6x higher bitrate for better visual fidelity and fewer compression artifacts (larger files). Does not affect price.",
+    "oneOf": [
+     {
+      "const": "standard",
+      "title": "Standard"
+     },
+     {
+      "const": "high",
+      "title": "High"
+     }
+    ],
+    "x-ui-metadata": {
+     "order": 13,
+     "advanced": true,
+     "hidden": false
+    }
+   },
+   "auto_resize": {
+    "type": "boolean",
+    "title": "Auto Resize Inputs",
+    "default": true,
+    "description": "Automatically resizes an input image that falls outside the provider's accepted range (300-6000px per side, aspect ratio 0.4-2.5, 30MB) so the request succeeds instead of being rejected. Aspect ratio is preserved: oversized images are downscaled, undersized ones upscaled, and out-of-band ratios padded rather than cropped. On by default - set it to false to have the provider reject out-of-range images instead. When a resize happens the response carries an X-Input-Normalized header naming the field and the before/after dimensions.",
+    "x-ui-metadata": {
+     "order": 14,
+     "advanced": true,
+     "hidden": false
+    }
+   }
+  },
+  "required": [
+   "prompt"
+  ],
+  "examples": [
+   {
+    "prompt": "Generate a 16:9 aspect ratio video featuring top attractive Asian male and female leads, created according to the following shot script:\nShot 1 | 0s\u20131s\nMedium shot, static camera. Camera is stable, no movement. The man and woman sit inside a red convertible, looking forward in profile, expressions cold and composed. No effects. Dark tones dominate, atmosphere heavy and somber.\nShot 2 | 1s\u20132s\nWide/full shot, static camera. Camera stable, no movement. The woman sits on the car door, the man leans against the car body removing his jacket, gesture bold and dramatic. Hard cut transition. Red and black contrast, full of street rebellious energy.\nShot 3 | 2s\u20133s\nClose shot, static camera. No movement. The male lead wears sunglasses and stares directly into the camera; the female lead lightly brushes her hair aside. Hard cut transition. Red-black tones, mood cold and fierce.\nShot 4 | 3s\u20134s\nExtreme close-up, static camera. Fixed position. The car's rearview mirror reflects the female lead's face, her gaze distant and dreamy. Mirror reflection effect. Cool color tones, emphasizing loneliness.\nShot 5 | 4s\u20135s\nMedium shot, low-angle (upward tilt), static camera. Fixed position. The male lead in a white tank top smokes a cigarette, tilts his head looking into the distance, expression indifferent. No effects. Cool gray background, mood listless and detached.\nShot 6 | 5s\u20137s\nMedium shot, side tracking shot. Camera moves laterally at the same speed as the vehicle, conveying a sense of motion. Both are on a night drive, the woman turns her head to look at the man, expression natural and relaxed. Background dynamic blur. Night scenery with neon lights, mood relaxed and easy.\nShot 7 | 7s\u20139s\nMedium shot, front-facing tracking shot. Camera retreats at vehicle speed, strong sense of forward momentum. The female lead steers with one hand and makes a gesture; the male lead lounges casually in his seat. Background car light bokeh blur. Rich colors, mood free and uninhibited.\nShot 8 | 9s\u201314s\nClose shot, static camera. Fixed position. The female lead tilts her head back against the seat; the male lead wears sunglasses and gazes ahead, expression distant and detached. Subtitles appear at the bottom of the frame. Red-black palette, mood returns to solitude and exhaustion.",
+    "duration": 10,
+    "resolution": "720p",
+    "aspect_ratio": "16:9",
+    "generate_audio": true,
+    "seed": 42
+   }
+  ]
+ }
+}

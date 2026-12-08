@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price transcribed from https://api.segmind.com/model/grok-imagine-image-2/pricing (2026-12-08); plus $0.0135 per edit input image, approximated as a per-reference charge.
+match: grok-imagine-image-2
+reference_price:
+  each: 0.0135
+pricing:
+  - { variant: "quality=low;resolution=1k", unit: per_image, price: 0.054 }
+  - { variant: "quality=low;resolution=2k", unit: per_image, price: 0.081 }
+  - { variant: "quality=medium;resolution=1k", unit: per_image, price: 0.081 }
+  - { variant: "quality=medium;resolution=2k", unit: per_image, price: 0.108 }

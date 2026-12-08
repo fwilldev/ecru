@@ -1,0 +1,73 @@
+{
+  "source": "docs-derived (no PiAPI key): request and response shapes from https://piapi.ai/docs/seedance-api/seedance-25.md (examples 'Task created (pending)' and 'Task completed'), 2026-12-08; ids and URLs invented",
+  "model": "seedance:seedance-2.5",
+  "input": {
+    "prompt": "a red fox running through snow",
+    "duration": 5,
+    "resolution": "720p"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.piapi.ai/api/v1/task",
+        "body": {
+          "model": "seedance",
+          "task_type": "seedance-2.5",
+          "input": { "prompt": "a red fox running through snow", "duration": 5, "resolution": "720p" }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "data": {
+            "task_id": "task-0001",
+            "model": "seedance",
+            "task_type": "seedance-2.5",
+            "status": "pending",
+            "output": null,
+            "error": { "code": 0, "raw_message": "", "message": "", "detail": null }
+          },
+          "message": "success"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": { "method": "GET", "url": "https://api.piapi.ai/api/v1/task/task-0001" },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "data": {
+            "task_id": "task-0001",
+            "status": "processing",
+            "output": null,
+            "error": { "code": 0, "raw_message": "", "message": "", "detail": null }
+          },
+          "message": "success"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": { "method": "GET", "url": "https://api.piapi.ai/api/v1/task/task-0001" },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "data": {
+            "task_id": "task-0001",
+            "status": "completed",
+            "output": { "video": "https://img.theapi.example/ephemeral/fox.mp4" },
+            "error": { "code": 0, "raw_message": "", "message": "", "detail": null }
+          },
+          "message": "success"
+        }
+      }
+    }
+  ],
+  "expect": { "outputs": ["https://img.theapi.example/ephemeral/fox.mp4"] }
+}

@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price from Vercel's model list (/v1/models `pricing`, 2026-12-08), transcribed: the list's shape is not Ecru's.
+match: [spacexai/grok-imagine-video]
+canonical: Grok Imagine Video
+quantity_field: duration
+pricing:
+  - { variant: "resolution=854x480", unit: per_second, price: 0.05 }
+  - { variant: "resolution=1280x720", unit: per_second, price: 0.07 }

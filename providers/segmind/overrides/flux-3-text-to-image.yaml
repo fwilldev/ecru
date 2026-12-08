@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price transcribed from https://api.segmind.com/model/flux-3-text-to-image/pricing (2026-12-08).
+match: flux-3-text-to-image
+pricing:
+  - { variant: "resolution=768sq", unit: per_image, price: 0.05863 }
+  - { variant: "resolution=1k", unit: per_image, price: 0.06864 }
+  - { variant: "resolution=1.5k", unit: per_image, price: 0.1001 }
+  - { variant: "resolution=2k", unit: per_image, price: 0.143 }
+  - { variant: "resolution=4k", unit: per_image, price: 0.86801 }

@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Live: DeepInfra's public model list (no key, https://docs.deepinfra.com/api-reference/models/models-list.md)
+# keeps current image and video models; video editing tools (masks, HDR, reframe, …) and image tools
+# Ecru has no task for are dropped. The list has no names, schemas or USD prices (cents per
+# provider-specific unit), so `detail` loads the input schema from the public per-model endpoint, and
+# overrides/ give names, tasks and list prices per model.
+sources:
+  - url: https://api.deepinfra.com/models/list
+    auth: false
+    items: ""
+    fields:
+      id: /model_name
+      description: /description
+      modality: /type
+      tasks: /type
+    modality_map: { text-to-image: image, text-to-video: video }
+    filter:
+      - { pointer: /type, in: [text-to-image, text-to-video] }
+      # Set (a date) once a model is scheduled for removal.
+      - { pointer: /deprecated, exists: false }
+      - { pointer: /model_name, glob: "Bria/video_*", not: true }
+      - pointer: /model_name
+        not: true
+        in:
+          - Bria/blur_background
+          - Bria/erase
+          - Bria/erase_foreground
+          - Bria/expand
+          - Bria/gen_fill
+          - Bria/remove_background_guided
+          - Bria/replace_background
+          - Lightricks/LTX-AlphaGen
+          - Lightricks/LTX-Compositing
+          - Lightricks/LTX-HDR
+          - Lightricks/LTX-Reframe
+          - Lightricks/LTX-Shot-Edit
+          - PrunaAI/p-video-avatar
+    detail:
+      url: https://api.deepinfra.com/models/{{id}}
+      schema: /in_schema
+    defaults:
+      schema: { type: object, required: [prompt], properties: { prompt: { type: string } } }

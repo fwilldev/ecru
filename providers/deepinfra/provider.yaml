@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: router.toml = the pinned router's built-in `deepinfra` spec (synchronous
+# POST /v1/inference/<model>) plus `/image_url`, where FLUX.1.1/FLUX.2 Pro/Max and Clarity return
+# their image (the built-in spec reads only video_url/videos/images). Catalog: the public model list
+# and per-model schemas (no key needed). Text models for the prompt AI: llm.yaml.
+# Built without a key: untested with a real key (docs/providers/deepinfra.md).
+id: deepinfra
+name: DeepInfra
+docs: https://docs.deepinfra.com
+terms: https://deepinfra.com/terms
+capabilities: [image, video, text]
+# The terms ban only illegal use, but the hosted vendor models filter (Google, ByteDance, BFL
+# `safety_tolerance`, `nsfw_content_detected` in image replies).
+content: filtered
+auth:
+  type: key
+  env: [DEEPINFRA_API_KEY]
+hosts: [api.deepinfra.com]
+# Free, needs the `account:read` scope that new keys start with (docs: account/authentication).
+# The model lists answer without a key, so they cannot check one.
+key_check: { url: "https://api.deepinfra.com/v1/me" }
+signup:
+  url: https://deepinfra.com/signup
+  affiliate: false
+router_spec: router.toml
+untested: true

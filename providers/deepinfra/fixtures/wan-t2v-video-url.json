@@ -1,0 +1,40 @@
+{
+  "source": "docs-derived (no DeepInfra key): reply fields from out_schema of https://api.deepinfra.com/models/Wan-AI/Wan2.2-T2V-A14B and https://docs.deepinfra.com/apis/text-to-video.md (2026-12-08); video bytes and cost invented",
+  "model": "Wan-AI/Wan2.2-T2V-A14B",
+  "input": {
+    "prompt": "a red fox running through snow",
+    "seconds": 5
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.deepinfra.com/v1/inference/Wan-AI/Wan2.2-T2V-A14B",
+        "body": {
+          "prompt": "a red fox running through snow",
+          "seconds": 5
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "video_url": "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDE=",
+          "seed": 42,
+          "request_id": "fixture-0002",
+          "inference_status": {
+            "status": "succeeded",
+            "runtime_ms": 61000,
+            "cost": 0.165,
+            "output_length": 5
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": [
+      "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDE="
+    ]
+  }
+}

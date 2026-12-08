@@ -1,0 +1,452 @@
+{
+  "source": "https://replicate.com/luma/ray-3.2 (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "hdr": {
+        "type": "boolean",
+        "title": "Hdr",
+        "default": false,
+        "x-order": 4,
+        "description": "Generate HDR-encoded MP4. Requires 720p or 1080p, 5s duration, and no loop."
+      },
+      "loop": {
+        "type": "boolean",
+        "title": "Loop",
+        "default": false,
+        "x-order": 6,
+        "description": "Generate a seamlessly looping video. Not supported with 10s duration, hdr, or end_image."
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt describing the video. Be specific about subject, motion, camera movement, lighting, and pacing."
+      },
+      "duration": {
+        "enum": [5, 10],
+        "type": "integer",
+        "title": "duration",
+        "description": "Video duration in seconds. 10s is not supported with hdr, start_image, end_image, or loop.",
+        "default": 5,
+        "x-order": 3
+      },
+      "end_image": {
+        "type": "string",
+        "title": "End Image",
+        "format": "uri",
+        "x-order": 8,
+        "nullable": true,
+        "description": "Optional last frame of the video. Only valid with 5s duration; not supported with loop."
+      },
+      "exr_export": {
+        "type": "boolean",
+        "title": "Exr Export",
+        "default": false,
+        "x-order": 5,
+        "description": "Export an EXR file alongside the MP4 for professional colour-grading workflows. Requires hdr=true."
+      },
+      "resolution": {
+        "enum": ["540p", "720p", "1080p"],
+        "type": "string",
+        "title": "resolution",
+        "description": "Output resolution. 540p is not available when hdr is true.",
+        "default": "720p",
+        "x-order": 2
+      },
+      "start_image": {
+        "type": "string",
+        "title": "Start Image",
+        "format": "uri",
+        "x-order": 7,
+        "nullable": true,
+        "description": "Optional first frame of the video. Only valid with 5s duration."
+      },
+      "aspect_ratio": {
+        "enum": ["9:16", "3:4", "1:1", "4:3", "16:9", "21:9"],
+        "type": "string",
+        "title": "aspect_ratio",
+        "description": "Aspect ratio of the generated video. Ignored when start_image or end_image is set \u2014 the model derives the ratio from the anchor frame(s).",
+        "default": "16:9",
+        "x-order": 1
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [
+          {
+            "description": "sdr",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "sdr"
+          },
+          {
+            "description": "540p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "540p"
+          },
+          {
+            "description": "5",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 5
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 66 videos for $10",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$0.15",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "sdr",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "sdr"
+          },
+          {
+            "description": "540p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "540p"
+          },
+          {
+            "description": "10",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 10
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 22 videos for $10",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$0.45",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "sdr",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "sdr"
+          },
+          {
+            "description": "720p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "720p"
+          },
+          {
+            "description": "5",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 5
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 33 videos for $10",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$0.30",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "sdr",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "sdr"
+          },
+          {
+            "description": "720p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "720p"
+          },
+          {
+            "description": "10",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 10
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 11 videos for $10",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$0.90",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "sdr",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "sdr"
+          },
+          {
+            "description": "1080p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "1080p"
+          },
+          {
+            "description": "5",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 5
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 83 videos for $100",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$1.20",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "sdr",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "sdr"
+          },
+          {
+            "description": "1080p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "1080p"
+          },
+          {
+            "description": "10",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 10
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 27 videos for $100",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$3.60",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "hdr",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "hdr"
+          },
+          {
+            "description": "720p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "720p"
+          },
+          {
+            "description": "5",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 5
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 16 videos for $10",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$0.60",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "hdr",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "hdr"
+          },
+          {
+            "description": "1080p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "1080p"
+          },
+          {
+            "description": "5",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 5
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 41 videos for $100",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$2.40",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "hdr_exr",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "hdr_exr"
+          },
+          {
+            "description": "720p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "720p"
+          },
+          {
+            "description": "5",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 5
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 11 videos for $10",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$0.90",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "hdr_exr",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "hdr_exr"
+          },
+          {
+            "description": "1080p",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "1080p"
+          },
+          {
+            "description": "5",
+            "subtype": "number",
+            "title": "second of output video",
+            "type": "equals",
+            "value": 5
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 27 videos for $100",
+            "metric": "video_output_count",
+            "metric_display": "output video",
+            "price": "$3.60",
+            "title": "per output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

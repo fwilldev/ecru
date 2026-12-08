@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price transcribed from https://api.segmind.com/model/veo-3.1-fast/pricing (2026-12-08).
+match: veo-3.1-fast
+pricing:
+  - { variant: "generate_audio=true;resolution=720p", unit: per_second, price: 0.1 }
+  - { variant: "generate_audio=true;resolution=1080p", unit: per_second, price: 0.12 }
+  - { variant: "generate_audio=true;resolution=4k", unit: per_second, price: 0.3 }
+  - { variant: "generate_audio=false;resolution=720p", unit: per_second, price: 0.08 }
+  - { variant: "generate_audio=false;resolution=1080p", unit: per_second, price: 0.1 }
+  - { variant: "generate_audio=false;resolution=4k", unit: per_second, price: 0.25 }
+quantity_field: duration

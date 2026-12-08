@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price transcribed from https://api.segmind.com/model/wan3.0-video/pricing (2026-12-08); the API keys the rates as 480p/720p/1080p, the schema's values are upper case; input videos are billed by duration too.
+match: wan3.0-video
+canonical: Wan 3.0
+pricing:
+  - { variant: "resolution=480P", unit: per_second, price: 0.0526315 }
+  - { variant: "resolution=720P", unit: per_second, price: 0.105263 }
+  - { variant: "resolution=1080P", unit: per_second, price: 0.210526 }
+quantity_field: duration

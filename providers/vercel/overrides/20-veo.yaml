@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Veo: 4, 6 or 8 seconds (default 8), 720p/1080p, 4K on Veo 3.1 and 3.1 Fast; audio changes the price.
+match: "google/veo-*"
+family: veo
+schema:
+  type: object
+  required: [prompt]
+  properties:
+    prompt: { type: string }
+    frameImages:
+      type: array
+      maxItems: 2
+      items: { type: string, format: uri }
+      x-ecru:
+        item: { image: { type: url, url: "{{url}}" }, frameType: "{{role}}" }
+        roles: [first, last]
+        roleValues: { first: first_frame, last: last_frame }
+    duration: { type: integer, enum: [4, 6, 8], default: 8 }
+    aspectRatio: { type: string, enum: ["16:9", "9:16"], default: "16:9" }
+    resolution:
+      type: string
+      enum: ["1280x720", "1920x1080", "3840x2160"]
+      default: "1280x720"
+      x-ui: { affects_price: true }
+    generateAudio: { type: boolean, default: true, x-ui: { affects_price: true } }
+    seed: { type: integer }

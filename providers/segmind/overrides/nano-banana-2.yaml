@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price transcribed from https://api.segmind.com/model/nano-banana-2/pricing (2026-12-08).
+match: nano-banana-2
+pricing:
+  - { variant: "output_resolution=512px;web_search=false", unit: per_image, price: 0.05625 }
+  - { variant: "output_resolution=512px;web_search=true", unit: per_image, price: 0.07375 }
+  - { variant: "output_resolution=1K;web_search=false", unit: per_image, price: 0.08375 }
+  - { variant: "output_resolution=1K;web_search=true", unit: per_image, price: 0.10125 }
+  - { variant: "output_resolution=2K;web_search=false", unit: per_image, price: 0.12625 }
+  - { variant: "output_resolution=2K;web_search=true", unit: per_image, price: 0.14375 }
+  - { variant: "output_resolution=4K;web_search=false", unit: per_image, price: 0.18875 }
+  - { variant: "output_resolution=4K;web_search=true", unit: per_image, price: 0.20625 }

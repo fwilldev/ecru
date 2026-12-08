@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# At 1K (512: 0.045, 2K: 0.101, 4K: 0.151); token-billed, per-image figures from the list.
+match: "google/nano-banana-2"
+name: "Nano Banana 2 (Gemini 3.1 Flash Image)"
+family: "nano-banana"
+tasks: ["t2i", "edit"]
+pricing: [{"unit": "per_image", "price": 0.067}]

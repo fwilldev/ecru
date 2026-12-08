@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: prunaai/p-image-ideogram
+family: p-image
+pricing: [{ unit: per_image, price: 0.00225 }]

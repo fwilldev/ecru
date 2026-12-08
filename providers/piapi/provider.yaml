@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: package router.toml = the router's built-in `piapi` spec plus one route per PiAPI
+# model, because the catalog cannot send the fixed `task_type` and the nested `input`. Catalog:
+# static (no model list endpoint). Built from public docs without a key (docs/providers/piapi.md).
+id: piapi
+name: PiAPI
+docs: https://piapi.ai/docs
+terms: https://piapi.ai/terms-and-conditions
+capabilities: [image, video]
+# Terms §7 and the AI Content Safety Policy ban "pornographic, sexually explicit, or other adult
+# sexual content"; the strict model variants run a content review.
+content: filtered
+auth:
+  type: key
+  env: [PIAPI_API_KEY]
+  header: x-api-key
+hosts: [api.piapi.ai]
+# Free account info (name, id, credits, `equivalent_in_usd`); the docs show no response example, so
+# it is only the key check, not a balance.
+key_check:
+  url: https://api.piapi.ai/account/info
+signup:
+  url: https://piapi.ai/workspace
+  affiliate: false
+router_spec: router.toml
+untested: true

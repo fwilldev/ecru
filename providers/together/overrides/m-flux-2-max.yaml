@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: black-forest-labs/FLUX.2-max
+family: flux.2
+pricing: [{ unit: per_megapixel, price: 0.07 }]

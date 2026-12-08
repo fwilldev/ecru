@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price from Vercel's model list (/v1/models `pricing`, 2026-12-08), transcribed: the list's shape is not Ecru's.
+# The list's flat `image` price; FLUX 3 and Seedream 5.x list cheaper or dearer size tiers too.
+match: [bytedance/seedream-5.0-lite, bytedance/seedream-5.5]
+pricing:
+  - { unit: per_image, price: 0.035 }

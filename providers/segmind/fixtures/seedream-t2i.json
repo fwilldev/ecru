@@ -1,0 +1,55 @@
+{
+  "source": "docs-derived (no Segmind key): request and response shapes from https://docs.segmind.com/docs/serverless-api/async-inference (2026-12-08); ids and URLs invented",
+  "model": "seedream-4.5",
+  "input": { "prompt": "a red rose on a wooden table, studio lighting", "aspect_ratio": "1:1" },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.segmind.com/v2/seedream-4.5",
+        "body": { "prompt": "a red rose on a wooden table, studio lighting", "aspect_ratio": "1:1" }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "request_id": "req-0001",
+          "status": "QUEUED",
+          "status_url": "https://api.segmind.com/v2/requests/req-0001/status",
+          "response_url": "https://api.segmind.com/v2/requests/req-0001"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": { "method": "GET", "url": "https://api.segmind.com/v2/requests/req-0001/status" },
+      "response": { "status": 200, "body": { "status": "PROCESSING", "request_id": "req-0001", "metrics": {} } }
+    },
+    {
+      "step": "poll",
+      "request": { "method": "GET", "url": "https://api.segmind.com/v2/requests/req-0001/status" },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "COMPLETED",
+          "request_id": "req-0001",
+          "metrics": { "cost": 0.04, "inference_time": 13.06, "queue_time": 0.3, "total_time": 13.36 }
+        }
+      }
+    },
+    {
+      "step": "result",
+      "request": { "method": "GET", "url": "https://api.segmind.com/v2/requests/req-0001" },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "COMPLETED",
+          "images": [{ "url": "https://images.segmind.example/generations/rose.jpeg", "content_type": "image/jpeg", "file_size": "868446" }],
+          "output": "https://images.segmind.example/generations/rose.jpeg",
+          "metrics": { "cost": 0.04 }
+        }
+      }
+    }
+  ],
+  "expect": { "outputs": ["https://images.segmind.example/generations/rose.jpeg"] }
+}

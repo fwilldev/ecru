@@ -1,0 +1,243 @@
+{
+  "source": "https://replicate.com/ideogram-ai/ideogram-4-5 (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "mask": {
+        "type": "string",
+        "title": "Mask",
+        "format": "uri",
+        "x-order": 2,
+        "nullable": true,
+        "description": "Optional black and white mask for editing. Black pixels are edited, white pixels are preserved. Only used when at least one source image is provided. When a mask is used, the output matches the source size and the size input is ignored."
+      },
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "maximum": 2147483647,
+        "x-order": 6,
+        "nullable": true,
+        "description": "Random seed. Set for reproducible generation."
+      },
+      "size": {
+        "enum": [
+          "source",
+          "1024x1024",
+          "1280x896",
+          "896x1280",
+          "1344x768",
+          "768x1344",
+          "1536x640",
+          "640x1536"
+        ],
+        "type": "string",
+        "title": "size",
+        "description": "Output size. 'source' preserves the source image proportions, or lets Ideogram pick the size when no source images are given. Without source images, only 'source' and 1024x1024 are supported. Ignored when a mask is provided.",
+        "default": "source",
+        "x-order": 3
+      },
+      "images": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": "Images",
+        "x-order": 1,
+        "nullable": true,
+        "description": "Up to 5 source images to edit. Omit for text-to-image generation. When a mask is provided, the first image is edited and the rest are used as references."
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt. Describe the image to generate, or the edit to apply to the source images."
+      },
+      "quality": {
+        "enum": ["very_low", "low", "medium", "high"],
+        "type": "string",
+        "title": "quality",
+        "description": "Edit quality. Higher quality is slower and more expensive.",
+        "default": "medium",
+        "x-order": 4
+      },
+      "num_images": {
+        "type": "integer",
+        "title": "Num Images",
+        "default": 1,
+        "maximum": 8,
+        "minimum": 1,
+        "x-order": 5,
+        "description": "Number of images to generate."
+      }
+    }
+  },
+  "billing": {
+    "current_description": "<p>Billed per generated image by quality. Source-image requests have separate rates.</p>",
+    "current_tiers": [
+      {
+        "criteria": [
+          {
+            "description": "low",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "low"
+          }
+        ],
+        "description": "Ideogram 4.5 Generate, low quality",
+        "prices": [
+          {
+            "description": "or around 33 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.03",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": "Low"
+      },
+      {
+        "criteria": [
+          {
+            "description": "medium",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "medium"
+          }
+        ],
+        "description": "Ideogram 4.5 Generate, medium quality",
+        "prices": [
+          {
+            "description": "or around 16 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.06",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": "Medium"
+      },
+      {
+        "criteria": [
+          {
+            "description": "high",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "high"
+          }
+        ],
+        "description": "Ideogram 4.5 Generate, high quality",
+        "prices": [
+          {
+            "description": "or 10 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.10",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": "High"
+      },
+      {
+        "criteria": [
+          {
+            "description": "very_low-with-source-images",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "very_low-with-source-images"
+          }
+        ],
+        "description": "Ideogram 4.5 Generate with source images, very low quality",
+        "prices": [
+          {
+            "description": "or 125 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$8",
+            "title": "per thousand output images",
+            "type": "per-unit"
+          }
+        ],
+        "title": "Very low with source images"
+      },
+      {
+        "criteria": [
+          {
+            "description": "low-with-source-images",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "low-with-source-images"
+          }
+        ],
+        "description": "Ideogram 4.5 Generate with source images, low quality",
+        "prices": [
+          {
+            "description": "or around 33 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.03",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": "Low with source images"
+      },
+      {
+        "criteria": [
+          {
+            "description": "medium-with-source-images",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "medium-with-source-images"
+          }
+        ],
+        "description": "Ideogram 4.5 Generate with source images, medium quality",
+        "prices": [
+          {
+            "description": "or around 16 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.06",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": "Medium with source images"
+      },
+      {
+        "criteria": [
+          {
+            "description": "high-with-source-images",
+            "subtype": "string",
+            "title": "model variant",
+            "type": "equals",
+            "value": "high-with-source-images"
+          }
+        ],
+        "description": "Ideogram 4.5 Generate with source images, high quality",
+        "prices": [
+          {
+            "description": "or around 45 images for $10",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.22",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": "High with source images"
+      }
+    ]
+  }
+}

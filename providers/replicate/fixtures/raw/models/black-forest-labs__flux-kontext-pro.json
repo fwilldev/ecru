@@ -1,0 +1,93 @@
+{
+  "source": "https://replicate.com/black-forest-labs/flux-kontext-pro (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "nullable": true,
+        "description": "Random seed. Set for reproducible generation"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "description": "Text description of what you want to generate, or the instruction on how to edit the given image."
+      },
+      "input_image": {
+        "type": "string",
+        "title": "Input Image",
+        "format": "uri",
+        "nullable": true,
+        "description": "Image to use as reference. Must be jpeg, png, gif, or webp."
+      },
+      "aspect_ratio": {
+        "enum": [
+          "match_input_image",
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "21:9",
+          "9:21",
+          "2:1",
+          "1:2"
+        ],
+        "type": "string",
+        "title": "aspect_ratio",
+        "description": "Aspect ratio of the generated image. Use 'match_input_image' to match the aspect ratio of the input image.",
+        "default": "match_input_image",
+        "x-order": 2
+      },
+      "output_format": {
+        "enum": ["jpg", "png"],
+        "type": "string",
+        "title": "output_format",
+        "description": "Output format for the generated image",
+        "default": "png",
+        "x-order": 5
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "title": "Safety Tolerance",
+        "default": 2,
+        "maximum": 6,
+        "minimum": 0,
+        "description": "Safety tolerance, 0 is most strict and 6 is most permissive. 2 is currently the maximum allowed when input images are used."
+      },
+      "prompt_upsampling": {
+        "type": "boolean",
+        "title": "Prompt Upsampling",
+        "default": false,
+        "description": "Automatic prompt improvement"
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [],
+        "description": null,
+        "prices": [
+          {
+            "description": "or 25 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.04",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

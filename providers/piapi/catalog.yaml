@@ -1,0 +1,348 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Static: PiAPI has no model list endpoint (docs index https://piapi.ai/docs/llms.txt, 2026-12-08).
+# Curated from the per-model docs (fixtures/raw/*.md): fields, defaults, ranges and list prices as
+# stated there. Ids are `<route>:<task_type>` (router.toml wraps them into PiAPI's unified body).
+# Left out: `-less-restriction` / `-nsfw` variants (the ToS bans adult content; see docs/providers/piapi.md).
+models:
+  - id: gemini:nano-banana-pro
+    name: Nano Banana Pro
+    family: nano-banana
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing:
+      - { variant: "resolution=1K", unit: per_image, price: 0.105 }
+      - { variant: "resolution=2K", unit: per_image, price: 0.105 }
+      - { variant: "resolution=4K", unit: per_image, price: 0.18 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        image_urls:
+          type: array
+          maxItems: 14
+          items: { type: string, format: uri }
+          description: Input images for editing.
+        aspect_ratio:
+          type: string
+          enum: ["21:9", "1:1", "4:3", "3:2", "2:3", "5:4", "4:5", "3:4", "16:9", "9:16"]
+          description: Text-to-image default 1:1; editing follows the input image.
+        resolution: { type: string, enum: [1K, 2K, 4K], default: 1K }
+        output_format: { type: string, enum: [jpeg, png], default: png }
+        safety_level:
+          type: string
+          enum: [low, medium, high]
+          default: high
+          description: Prompt validation; low is strictest, high only blocks the riskiest prompts.
+  - id: gemini:nano-banana-2
+    name: Nano Banana 2
+    family: nano-banana
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing:
+      - { variant: "resolution=1K", unit: per_image, price: 0.06 }
+      - { variant: "resolution=2K", unit: per_image, price: 0.08 }
+      - { variant: "resolution=4K", unit: per_image, price: 0.12 }
+    schema: &nano2
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        image_urls:
+          type: array
+          maxItems: 14
+          items: { type: string, format: uri }
+          description: Input images for editing.
+        aspect_ratio:
+          type: string
+          enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "21:9", "3:2", "2:3", "5:4", "4:5", "1:4", "1:8", "4:1", "8:1"]
+          description: Text-to-image default 16:9; editing follows the input image.
+        resolution: { type: string, enum: [1K, 2K, 4K], default: 1K }
+        output_format: { type: string, enum: [jpg, png, webp], default: png }
+  - id: gemini:nano-banana-2.1
+    name: Nano Banana 2.1
+    family: nano-banana
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing:
+      - { variant: "resolution=1K", unit: per_image, price: 0.03 }
+      - { variant: "resolution=2K", unit: per_image, price: 0.04 }
+      - { variant: "resolution=4K", unit: per_image, price: 0.09 }
+    schema: *nano2
+  - id: seedream:seedream-5-pro
+    name: Seedream 5.0 Pro
+    family: seedream
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing:
+      - { variant: "size=1K", unit: per_image, price: 0.068 }
+      - { variant: "size=2K", unit: per_image, price: 0.136 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        image_urls:
+          type: array
+          maxItems: 10
+          items: { type: string, format: uri }
+          description: Images to edit; the first is free, each further one adds $0.003.
+        aspect_ratio:
+          type: string
+          enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "4:5", "5:4", "21:9"]
+          default: "1:1"
+        size: { type: string, enum: [1K, 2K], default: 1K }
+        output_format: { type: string, enum: [jpeg, png], default: jpeg }
+      x-pricing: { references: { each: 0.003, included: 1 } }
+  - id: seedream:seedream-5-lite
+    name: Seedream 5.0 Lite
+    family: seedream
+    modality: image
+    tasks: [text-to-image, image-edit]
+    # The model page says $0.052 flat; the less-restriction guide lists $0.028 (2K) / $0.042 (3K).
+    pricing:
+      - { unit: per_image, price: 0.052 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        image_urls:
+          type: array
+          maxItems: 10
+          items: { type: string, format: uri }
+          description: Images to edit.
+        aspect_ratio:
+          type: string
+          enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "4:5", "5:4", "21:9"]
+          default: "1:1"
+        size: { type: string, enum: [2K, 3K], default: 2K }
+        output_format: { type: string, enum: [jpeg, png], default: jpeg }
+  - id: Qubico/z-image:txt2img
+    name: Z-Image
+    family: z-image
+    modality: image
+    tasks: [text-to-image]
+    # $0.002 per started 0.5 MP: 1024×1024 (default) is 1 MP = $0.004.
+    pricing:
+      - { unit: per_image, price: 0.004 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        negative_prompt: { type: string }
+        width: { type: integer, minimum: 64, maximum: 1440, default: 1024 }
+        height: { type: integer, minimum: 64, maximum: 1440, default: 1024 }
+        seed: { type: integer, default: -1 }
+        flow_shift: { type: number, minimum: 0.3, maximum: 7, default: 3 }
+      x-pricing: { variantFields: [width, height] }
+  - id: Qubico/qwen-image-2.1:txt2img
+    name: Qwen Image 2.1 Turbo
+    family: qwen-image-2
+    modality: image
+    tasks: [text-to-image]
+    pricing:
+      - { unit: per_image, price: 0.015 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        width: { type: integer, minimum: 64, maximum: 4096, default: 1024, description: "width × height at most 1328 × 1328 pixels" }
+        height: { type: integer, minimum: 64, maximum: 4096, default: 1024 }
+        steps: { type: integer, minimum: 1, maximum: 16, default: 8 }
+        seed: { type: integer, default: -1 }
+  - id: Qubico/qwen-image:image-edit
+    name: Qwen Image Edit 2509
+    family: qwen-image
+    modality: image
+    tasks: [image-edit]
+    pricing:
+      - { unit: per_image, price: 0.025 }
+    schema:
+      type: object
+      required: [prompt, image1]
+      properties:
+        prompt: { type: string }
+        image1: { type: string, format: uri, description: "Image to edit" }
+        image2: { type: string, format: uri, description: "Reference image 2" }
+        image3: { type: string, format: uri, description: "Reference image 3" }
+        negative_prompt: { type: string }
+        steps: { type: integer, minimum: 1, maximum: 16, default: 8 }
+        seed: { type: integer, default: -1 }
+        denoise: { type: number, minimum: 0, maximum: 1, default: 1 }
+  - id: seedance:seedance-2.5
+    name: Seedance 2.5
+    family: seedance
+    modality: video
+    tasks: [text-to-video, image-to-video, reference-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "resolution=480p", unit: per_second, price: 0.15 }
+      - { variant: "resolution=720p", unit: per_second, price: 0.35 }
+      - { variant: "resolution=1080p", unit: per_second, price: 0.8 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 4000 }
+        image_urls:
+          type: array
+          maxItems: 30
+          items: { type: string, format: uri }
+          description: Reference images (first frame or subject); refer to them as @image1 … in the prompt.
+        duration: { type: integer, minimum: 4, maximum: 30, default: 5 }
+        aspect_ratio: { type: string, enum: ["16:9", "9:16", "4:3", "3:4", "21:9", "1:1", adaptive], default: "16:9" }
+        resolution: { type: string, enum: [480p, 720p, 1080p], default: 720p }
+  - id: seedance:seedance-2.5-flash
+    name: Seedance 2.5 Flash
+    family: seedance
+    modality: video
+    tasks: [text-to-video, image-to-video, reference-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "resolution=480p", unit: per_second, price: 0.14 }
+      - { variant: "resolution=720p", unit: per_second, price: 0.3 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 4000 }
+        image_urls:
+          type: array
+          maxItems: 10
+          items: { type: string, format: uri }
+          description: Reference images (first frame or subject); refer to them as @image1 … in the prompt.
+        duration: { type: integer, minimum: 4, maximum: 30, default: 5 }
+        aspect_ratio: { type: string, enum: ["16:9", "9:16", "4:3", "3:4", "21:9", "1:1", adaptive], default: "16:9" }
+        resolution: { type: string, enum: [480p, 720p], default: 720p }
+  - id: veo3.1:veo3.1-video
+    name: Veo 3.1
+    family: veo
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    pricing:
+      - { variant: "duration=4s;generate_audio=false", unit: per_request, price: 0.48 }
+      - { variant: "duration=6s;generate_audio=false", unit: per_request, price: 0.72 }
+      - { variant: "duration=8s;generate_audio=false", unit: per_request, price: 0.96 }
+      - { variant: "duration=4s;generate_audio=true", unit: per_request, price: 0.96 }
+      - { variant: "duration=6s;generate_audio=true", unit: per_request, price: 1.44 }
+      - { variant: "duration=8s;generate_audio=true", unit: per_request, price: 1.92 }
+    schema: &veoschema
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        image_url: { type: string, format: uri, description: "First frame (720p or more, cropped to 16:9)." }
+        tail_image_url: { type: string, format: uri, description: "Last frame." }
+        negative_prompt: { type: string }
+        aspect_ratio: { type: string, enum: ["16:9", "9:16"], default: "16:9" }
+        duration: { type: string, enum: [4s, 6s, 8s], default: 8s }
+        resolution: { type: string, enum: [720p, 1080p], default: 720p }
+        generate_audio: { type: boolean, default: false }
+        seed: { type: integer }
+      x-pricing: { variantFields: [duration, generate_audio] }
+  - id: veo3.1:veo3.1-video-fast
+    name: Veo 3.1 Fast
+    family: veo
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    pricing:
+      - { variant: "duration=4s;generate_audio=false", unit: per_request, price: 0.24 }
+      - { variant: "duration=6s;generate_audio=false", unit: per_request, price: 0.36 }
+      - { variant: "duration=8s;generate_audio=false", unit: per_request, price: 0.48 }
+      - { variant: "duration=4s;generate_audio=true", unit: per_request, price: 0.36 }
+      - { variant: "duration=6s;generate_audio=true", unit: per_request, price: 0.54 }
+      - { variant: "duration=8s;generate_audio=true", unit: per_request, price: 0.72 }
+    schema: *veoschema
+  - id: Wan:wan26-txt2video
+    name: Wan 2.6
+    family: wan
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: duration
+    pricing: &wan
+      - { variant: "resolution=720P", unit: per_second, price: 0.08 }
+      - { variant: "resolution=1080P", unit: per_second, price: 0.12 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        negative_prompt: { type: string }
+        aspect_ratio: { type: string, enum: ["16:9", "9:16", "1:1", "4:3", "3:4"], default: "16:9" }
+        resolution: { type: string, enum: [720P, 1080P], default: 1080P }
+        duration: { type: integer, enum: [5, 10, 15], default: 5 }
+        audio: { type: boolean, default: true }
+        prompt_extend: { type: boolean, default: true }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+  - id: Wan:wan26-img2video
+    name: Wan 2.6
+    family: wan
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: duration
+    pricing: *wan
+    schema:
+      type: object
+      required: [prompt, image]
+      properties:
+        prompt: { type: string }
+        image: { type: string, format: uri, description: "First frame (URL or base64)." }
+        negative_prompt: { type: string }
+        resolution: { type: string, enum: [720P, 1080P], default: 1080P }
+        duration: { type: integer, enum: [5, 10, 15], default: 5 }
+        audio: { type: boolean, default: true }
+        prompt_extend: { type: boolean, default: true }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+  - id: kling-4.0:omni_video_generation
+    name: Kling 4.0 Omni
+    family: kling
+    modality: video
+    tasks: [text-to-video, reference-to-video]
+    quantity_field: duration
+    # Without a reference video; with one, billed seconds = output + max(reference, output) at lower rates.
+    pricing:
+      - { variant: "resolution=720p", unit: per_second, price: 0.1667 }
+      - { variant: "resolution=1080p", unit: per_second, price: 0.25 }
+    schema:
+      type: object
+      required: [prompt, duration]
+      properties:
+        prompt: { type: string, description: "Refer to references as @image_1 … in the prompt." }
+        images:
+          type: array
+          maxItems: 10
+          items: { type: string, format: uri }
+          description: Reference images (@image_1 …).
+        resolution: { type: string, enum: [720p, 1080p], default: 720p }
+        duration: { type: integer, minimum: 3, maximum: 30, default: 5 }
+        aspect_ratio: { type: string, enum: ["16:9", "9:16", "1:1", "21:9"], default: "16:9" }
+        enable_audio: { type: boolean, default: true }
+  - id: kling-3.0:omni_video_generation
+    name: Kling 3.0 Omni
+    family: kling
+    modality: video
+    tasks: [text-to-video, reference-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "resolution=720p;enable_audio=false", unit: per_second, price: 0.1 }
+      - { variant: "resolution=1080p;enable_audio=false", unit: per_second, price: 0.15 }
+      - { variant: "resolution=720p;enable_audio=true", unit: per_second, price: 0.15 }
+      - { variant: "resolution=1080p;enable_audio=true", unit: per_second, price: 0.2 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: "Refer to references as @image_1 … in the prompt." }
+        images:
+          type: array
+          maxItems: 10
+          items: { type: string, format: uri }
+          description: Reference images (@image_1 …).
+        resolution: { type: string, enum: [720p, 1080p], default: 720p }
+        duration: { type: integer, minimum: 3, maximum: 15, default: 5 }
+        aspect_ratio: { type: string, enum: ["16:9", "9:16", "1:1"], default: "16:9" }
+        enable_audio: { type: boolean, default: false }
+      x-pricing: { variantFields: [resolution, enable_audio] }

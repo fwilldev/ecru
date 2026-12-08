@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: "Bria/Bria-3.2"
+name: "Bria 3.2"
+family: "bria"
+tasks: ["t2i"]
+pricing: [{"unit": "per_image", "price": 0.04}]

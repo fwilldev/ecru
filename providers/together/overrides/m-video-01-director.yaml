@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: minimax/video-01-director
+family: minimax
+pricing: [{ unit: per_request, price: 0.28 }]

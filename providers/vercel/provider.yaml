@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (providers/vercel.toml there: videos through the
+# AI SDK's /v4/ai/video-model start/status, images on the OpenAI-compatible /v1/images/generations
+# for the ids its route globs catch). Catalog: Vercel's public model list (no key needed), text
+# models for the prompt AI in llm.yaml. Built without a key: untested (docs/providers/vercel.md).
+id: vercel
+name: Vercel AI Gateway
+docs: https://vercel.com/docs/ai-gateway
+terms: https://vercel.com/legal/terms
+capabilities: [image, video, text]
+# The AUP bans "obscene, graphic … sexually exploitative" content; requests run on the upstream
+# vendors (Google, ByteDance, OpenAI, …), whose filters apply.
+content: filtered
+auth:
+  type: key
+  env: [AI_GATEWAY_API_KEY]
+hosts: [ai-gateway.vercel.sh]
+# Free: team credit balance in USD as a decimal string (REST API "Check credit balance").
+balance:
+  url: https://ai-gateway.vercel.sh/v1/credits
+  value: /balance
+signup:
+  url: https://vercel.com/signup
+  affiliate: false
+router_spec: builtin
+untested: true

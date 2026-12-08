@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Every native schema has it; Ecru reads the synchronous reply instead.
+match: "*"
+hide: [webhook]

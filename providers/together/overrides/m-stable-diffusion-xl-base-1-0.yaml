@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: stabilityai/stable-diffusion-xl-base-1.0
+family: sdxl
+pricing: [{ unit: per_image, price: 0.0019 }]

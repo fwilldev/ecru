@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Reference-to-video ids (`-r2v`): reference images in `inputReferences`.
+match: "*-r2v*"
+tasks: [reference-to-video]
+schema:
+  type: object
+  required: [prompt, inputReferences]
+  properties:
+    prompt: { type: string }
+    inputReferences:
+      type: array
+      minItems: 1
+      maxItems: 4
+      items: { type: string, format: uri }
+      x-ecru: { item: { type: url, url: "{{url}}" } }
+    duration:
+      type: integer
+      description: Seconds; the supported range varies by model.
+      default: 5
+      minimum: 2
+      maximum: 15
+    aspectRatio: { type: string, enum: ["16:9", "9:16", "1:1"], default: "16:9" }
+    resolution:
+      type: string
+      enum: ["1280x720", "1920x1080"]
+      default: "1280x720"
+      x-ui: { affects_price: true }
+    seed: { type: integer }

@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price transcribed from https://api.segmind.com/model/p-image/pricing (2026-12-08).
+match: p-image
+pricing:
+  - { unit: per_image, price: 0.005 }

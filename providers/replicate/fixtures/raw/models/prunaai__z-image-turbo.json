@@ -1,0 +1,277 @@
+{
+  "source": "https://replicate.com/prunaai/z-image-turbo (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "x-order": 5,
+        "nullable": true,
+        "description": "Random seed. Set for reproducible generation"
+      },
+      "width": {
+        "type": "integer",
+        "title": "Width",
+        "default": 1024,
+        "maximum": 2048,
+        "minimum": 64,
+        "x-order": 2,
+        "description": "Width of the generated image"
+      },
+      "height": {
+        "type": "integer",
+        "title": "Height",
+        "default": 1024,
+        "maximum": 2048,
+        "minimum": 64,
+        "x-order": 1,
+        "description": "Height of the generated image"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt for image generation"
+      },
+      "go_fast": {
+        "type": "boolean",
+        "title": "Go Fast",
+        "default": false,
+        "x-order": 6,
+        "description": "Unused compatibility field; this endpoint always runs the bf16 model."
+      },
+      "megapixels": {
+        "type": "string",
+        "title": "Megapixels",
+        "x-order": 14,
+        "nullable": true,
+        "description": "Unused compatibility field; set width/height directly instead."
+      },
+      "num_outputs": {
+        "type": "integer",
+        "title": "Num Outputs",
+        "default": 1,
+        "maximum": 4,
+        "minimum": 1,
+        "x-order": 9,
+        "description": "Number of output images to generate (currently only 1 is supported)."
+      },
+      "aspect_ratio": {
+        "type": "string",
+        "title": "Aspect Ratio",
+        "x-order": 13,
+        "nullable": true,
+        "description": "Unused compatibility field; set width/height directly instead."
+      },
+      "model_version": {
+        "type": "string",
+        "title": "Model Version",
+        "x-order": 11,
+        "nullable": true,
+        "description": "Unused compatibility field; this endpoint always runs Z-Image-Turbo."
+      },
+      "output_format": {
+        "enum": ["png", "jpg", "webp"],
+        "type": "string",
+        "title": "output_format",
+        "description": "Format of the output images",
+        "default": "jpg",
+        "x-order": 7
+      },
+      "guidance_scale": {
+        "type": "number",
+        "title": "Guidance Scale",
+        "default": 0,
+        "maximum": 20,
+        "minimum": 0,
+        "x-order": 4,
+        "description": "Guidance scale. Should be 0 for Turbo models"
+      },
+      "output_quality": {
+        "type": "integer",
+        "title": "Output Quality",
+        "default": 80,
+        "maximum": 100,
+        "minimum": 0,
+        "x-order": 8,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+      },
+      "negative_prompt": {
+        "type": "string",
+        "title": "Negative Prompt",
+        "x-order": 12,
+        "nullable": true,
+        "description": "Unused compatibility field; Z-Image-Turbo is guidance-free (guidance_scale=0) and does not use negative prompts."
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "title": "Safety Tolerance",
+        "default": 2,
+        "maximum": 6,
+        "minimum": 1,
+        "x-order": 10,
+        "description": "Unused compatibility field for Flux-style clients; this model has no safety checker."
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "title": "Num Inference Steps",
+        "default": 8,
+        "maximum": 50,
+        "minimum": 1,
+        "x-order": 3,
+        "description": "Number of inference steps."
+      },
+      "enable_safety_filter": {
+        "type": "boolean",
+        "title": "Enable Safety Filter",
+        "default": false,
+        "x-order": 17,
+        "description": "Check the prompt against the content policy. When off, only the always-on categories (sexual content involving minors, self-harm intent or instructions) are still blocked."
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "title": "Enable Safety Checker",
+        "default": false,
+        "x-order": 16,
+        "description": "Unused compatibility field; use enable_safety_filter."
+      },
+      "disable_safety_checker": {
+        "type": "boolean",
+        "title": "Disable Safety Checker",
+        "default": true,
+        "x-order": 15,
+        "description": "Unused compatibility field; use enable_safety_filter."
+      },
+      "enable_copyright_filter": {
+        "type": "boolean",
+        "title": "Enable Copyright Filter",
+        "default": false,
+        "x-order": 18,
+        "description": "Reject prompts that ask for copyrighted characters, trademarks or logos, or a real person's likeness."
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [
+          {
+            "description": "0.5",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "0.5"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or 400 megapixels for $1",
+            "metric": "image_output_megapixel_count",
+            "metric_display": "output image megapixel",
+            "price": "$2.50",
+            "title": "per thousand output image megapixels",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "1",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "1"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or 200 megapixels for $1",
+            "metric": "image_output_megapixel_count",
+            "metric_display": "output image megapixel",
+            "price": "$5",
+            "title": "per thousand output image megapixels",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "2",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "2"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or 100 megapixels for $1",
+            "metric": "image_output_megapixel_count",
+            "metric_display": "output image megapixel",
+            "price": "$0.01",
+            "title": "per output image megapixel",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "3",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "3"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 66 megapixels for $1",
+            "metric": "image_output_megapixel_count",
+            "metric_display": "output image megapixel",
+            "price": "$0.015",
+            "title": "per output image megapixel",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "4",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "4"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or 50 megapixels for $1",
+            "metric": "image_output_megapixel_count",
+            "metric_display": "output image megapixel",
+            "price": "$0.02",
+            "title": "per output image megapixel",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Image-to-video ids take the start image in media.frame_images (videos/reference-and-keyframes.md).
+match: "*-i2v"
+tasks: [image-to-video]
+schema:
+  type: object
+  required: [prompt, first_frame]
+  properties:
+    prompt: { type: string, maxLength: 32000 }
+    first_frame:
+      type: string
+      format: uri
+      description: First frame (public image URL), sent as media.frame_images[0].
+      x-ecru: { field: media, item: { frame_images: [{ input_image: "{{url}}", frame: first }] } }
+    seconds: { type: string, default: "5", description: Clip duration in seconds (as a string). }
+    seed: { type: integer }

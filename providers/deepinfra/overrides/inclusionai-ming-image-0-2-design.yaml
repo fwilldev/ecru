@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: "inclusionAI/Ming-Image-0.2-Design"
+name: "Ming-Image 0.2 Design"
+family: "ming-image"
+tasks: ["t2i"]
+pricing: [{"unit": "per_image", "price": 0.01}]

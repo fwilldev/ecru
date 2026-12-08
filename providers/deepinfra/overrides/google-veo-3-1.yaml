@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# No price: the list gives USD per second (Veo 3.1 0.40, Fast 0.15) but the schema has no duration field.
+match: "google/veo-3.1"
+name: "Veo 3.1"
+family: "veo"
+tasks: ["t2v", "i2v"]

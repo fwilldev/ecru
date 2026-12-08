@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: Wan-AI/Wan2.6-image
+family: wan2.6
+pricing: [{ unit: per_image, price: 0.03 }]

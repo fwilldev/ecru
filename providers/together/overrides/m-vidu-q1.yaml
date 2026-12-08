@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: vidu/vidu-q1
+family: vidu
+pricing: [{ unit: per_request, price: 0.22 }]

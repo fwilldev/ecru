@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Without audio; with generate_audio_switch the list says 0.035/0.045/0.060/0.115 per second.
+match: "Pixverse/Pixverse-6-T2V"
+name: "PixVerse V6 Text-to-Video"
+family: "pixverse"
+tasks: ["t2v"]
+pricing: [{"variant": "quality=360p", "unit": "per_second", "price": 0.025}, {"variant": "quality=540p", "unit": "per_second", "price": 0.035}, {"variant": "quality=720p", "unit": "per_second", "price": 0.045}, {"variant": "quality=1080p", "unit": "per_second", "price": 0.09}]
+quantity_field: "duration"

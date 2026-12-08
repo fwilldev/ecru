@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Segmind's public model list (no key, https://docs.segmind.com/docs/sdks/python#segmindmodels),
+# one source per modality so `operations` can map to the right tasks. Per-model JSON Schemas come
+# from the public detail route when a model is opened. The list has no list prices (`average_cost`
+# is observed spend); flagship prices are in overrides/, from the public pricing route.
+sources:
+  - url: https://api.segmind.com/models?modality=image&sort=popular
+    auth: false
+    items: /models
+    paging: { param: offset, offset: true, size_param: limit, size: 100, max_pages: 3 }
+    filter:
+      - { pointer: /coming_soon, equals: true, not: true }
+    limit: 200
+    fields: { id: /slug, name: /name, description: /description, modality: /modality, tasks: /operations }
+    task_map:
+      generate: text-to-image
+      inpaint: edit
+      restyle: edit
+      remove-background: background-removal
+    defaults:
+      schema: { type: object, required: [prompt], properties: { prompt: { type: string } } }
+    detail: { url: "https://api.segmind.com/model/{{id}}", schema: /parameters_schema }
+  - url: https://api.segmind.com/models?modality=video&sort=popular
+    auth: false
+    items: /models
+    paging: { param: offset, offset: true, size_param: limit, size: 100, max_pages: 3 }
+    filter:
+      - { pointer: /coming_soon, equals: true, not: true }
+    limit: 150
+    fields: { id: /slug, name: /name, description: /description, modality: /modality, tasks: /operations }
+    task_map:
+      generate: text-to-video
+      animate: image-to-video
+      extend: video-extend
+      upscale: video-upscale
+      edit: video-edit
+    defaults:
+      schema: { type: object, required: [prompt], properties: { prompt: { type: string } } }
+    detail: { url: "https://api.segmind.com/model/{{id}}", schema: /parameters_schema }

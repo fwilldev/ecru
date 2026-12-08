@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price transcribed from https://api.segmind.com/model/seedance-2.0/pricing (2026-12-08); the API prices every duration and aspect ratio, this is the highest per-second rate over the aspect ratios (they differ by up to 4 %), without reference videos.
+match: seedance-2.0
+pricing:
+  - { variant: "resolution=480p", unit: per_second, price: 0.07401 }
+  - { variant: "resolution=720p", unit: per_second, price: 0.16017 }
+  - { variant: "resolution=1080p", unit: per_second, price: 0.3972 }
+  - { variant: "resolution=4k", unit: per_second, price: 0.82535 }
+quantity_field: duration

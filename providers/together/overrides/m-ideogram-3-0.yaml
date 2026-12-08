@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: ideogram/ideogram-3.0
+family: ideogram
+pricing: [{ unit: per_image, price: 0.06 }]

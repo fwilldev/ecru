@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# No price: billed per second of the input video, which the estimate cannot see.
+match: "Lightricks/LTX-Upscale"
+name: "LTX Upscale"
+family: "ltx-2"
+tasks: ["upscale"]

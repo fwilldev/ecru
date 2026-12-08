@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Live serverless list (GET /v1/models, key needed; a top-level array of {id, type, display_name,
+# organization, pricing}, shape from Together's Python SDK `ModelObject`). It has no input schemas and
+# no media prices: schemas come from `defaults` and overrides/, prices from overrides/m-*.yaml
+# (docs.together.ai/docs/serverless/models.md, 2026-12-08). Every image id there is covered by the
+# router's image route globs; ids it misses would go to /v2/videos (docs/providers/together.md).
+sources:
+  - url: https://api.together.ai/v1/models
+    items: ""
+    filter:
+      - { pointer: /type, equals: image }
+    fields: { id: /id, name: /display_name, modality: /type }
+    modality_map: { image: image }
+    defaults:
+      tasks: [text-to-image]
+      schema:
+        type: object
+        required: [prompt]
+        properties:
+          prompt: { type: string }
+          width: { type: integer, default: 1024, description: Width in pixels. }
+          height: { type: integer, default: 1024, description: Height in pixels. }
+          seed: { type: integer }
+          output_format: { type: string, enum: [jpeg, png], default: jpeg }
+          disable_safety_checker:
+            type: boolean
+            description: If true, disables the safety checker (open-weight models only).
+  - url: https://api.together.ai/v1/models
+    items: ""
+    filter:
+      - { pointer: /type, equals: video }
+    fields: { id: /id, name: /display_name, modality: /type }
+    modality_map: { video: video }
+    defaults:
+      tasks: [text-to-video]
+      quantity_field: seconds
+      schema:
+        type: object
+        required: [prompt]
+        properties:
+          prompt: { type: string, maxLength: 32000 }
+          negative_prompt: { type: string }
+          seconds:
+            type: string
+            default: "5"
+            description: Clip duration in seconds, "1" to "10" (as a string); limits vary by model.
+          width: { type: integer, description: Width in pixels (not for Wan 2.7). }
+          height: { type: integer, description: Height in pixels (not for Wan 2.7). }
+          seed: { type: integer }

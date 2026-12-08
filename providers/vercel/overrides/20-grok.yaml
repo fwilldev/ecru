@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Grok Imagine Video: 1–15 s, 480p default; 1080p only on the 1.5 models.
+match: "spacexai/grok-imagine-video*"
+schema:
+  type: object
+  required: [prompt]
+  properties:
+    prompt: { type: string }
+    frameImages:
+      type: array
+      maxItems: 2
+      items: { type: string, format: uri }
+      x-ecru:
+        item: { image: { type: url, url: "{{url}}" }, frameType: "{{role}}" }
+        roles: [first, last]
+        roleValues: { first: first_frame, last: last_frame }
+    duration: { type: integer, default: 5, minimum: 1, maximum: 15 }
+    aspectRatio: { type: string, enum: ["16:9", "9:16", "1:1"], default: "16:9" }
+    resolution:
+      type: string
+      enum: ["854x480", "1280x720", "1920x1080"]
+      default: "854x480"
+      x-ui: { affects_price: true }
+    seed: { type: integer }

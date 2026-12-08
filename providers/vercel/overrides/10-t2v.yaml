@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Text-to-video-only ids (`-t2v`): no frame images.
+match: "*-t2v*"
+tasks: [text-to-video]
+schema:
+  type: object
+  required: [prompt]
+  properties:
+    prompt: { type: string }
+    duration:
+      type: integer
+      description: Seconds; the supported range varies by model.
+      default: 5
+      minimum: 1
+      maximum: 15
+    aspectRatio: { type: string, enum: ["16:9", "9:16", "1:1"], default: "16:9" }
+    resolution:
+      type: string
+      enum: ["1280x720", "1920x1080"]
+      default: "1280x720"
+      x-ui: { affects_price: true }
+    generateAudio: { type: boolean }
+    seed: { type: integer }

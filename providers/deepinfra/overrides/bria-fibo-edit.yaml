@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: "Bria/fibo_edit"
+name: "FIBO Edit"
+family: "fibo"
+tasks: ["edit"]
+pricing: [{"unit": "per_image", "price": 0.04}]

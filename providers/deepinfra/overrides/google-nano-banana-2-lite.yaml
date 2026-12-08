@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: "google/nano-banana-2-lite"
+name: "Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)"
+family: "nano-banana"
+tasks: ["t2i", "edit"]
+pricing: [{"unit": "per_image", "price": 0.034}]

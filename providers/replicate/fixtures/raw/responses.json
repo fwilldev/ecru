@@ -1,0 +1,724 @@
+{
+  "https://api.replicate.com/v1/collections/text-to-image": {
+    "name": "Generate images",
+    "slug": "text-to-image",
+    "description": "",
+    "models": [
+      {
+        "url": "https://replicate.com/black-forest-labs/flux-schnell",
+        "owner": "black-forest-labs",
+        "name": "flux-schnell",
+        "description": "The fastest image generation model tailored for local development and personal use",
+        "visibility": "public",
+        "is_official": true,
+        "latest_version": {
+          "id": "c846a69991daf4c0e5d016514849d14ee5b2e6846ce6b9d6f21369e564cfe51e",
+          "openapi_schema": {
+            "components": {
+              "schemas": {
+                "Input": {
+                  "type": "object",
+                  "title": "Input",
+                  "required": ["prompt"],
+                  "properties": {
+                    "seed": {
+                      "type": "integer",
+                      "title": "Seed",
+                      "x-order": 4,
+                      "description": "Random seed. Set for reproducible generation"
+                    },
+                    "prompt": {
+                      "type": "string",
+                      "title": "Prompt",
+                      "x-order": 0,
+                      "description": "Prompt for generated image"
+                    },
+                    "go_fast": {
+                      "type": "boolean",
+                      "title": "Go Fast",
+                      "default": true,
+                      "x-order": 8,
+                      "description": "Run faster predictions with model optimized for speed (currently fp8 quantized); disable to run in original bf16. Note that outputs will not be deterministic when this is enabled, even if you set a seed."
+                    },
+                    "megapixels": {
+                      "enum": ["1", "0.25"],
+                      "type": "string",
+                      "title": "megapixels",
+                      "description": "Approximate number of megapixels for generated image",
+                      "default": "1",
+                      "x-order": 9
+                    },
+                    "num_outputs": {
+                      "type": "integer",
+                      "title": "Num Outputs",
+                      "default": 1,
+                      "maximum": 4,
+                      "minimum": 1,
+                      "x-order": 2,
+                      "description": "Number of outputs to generate"
+                    },
+                    "aspect_ratio": {
+                      "enum": [
+                        "1:1",
+                        "16:9",
+                        "21:9",
+                        "3:2",
+                        "2:3",
+                        "4:5",
+                        "5:4",
+                        "3:4",
+                        "4:3",
+                        "9:16",
+                        "9:21"
+                      ],
+                      "type": "string",
+                      "title": "aspect_ratio",
+                      "description": "Aspect ratio for the generated image",
+                      "default": "1:1",
+                      "x-order": 1
+                    },
+                    "output_format": {
+                      "enum": ["webp", "jpg", "png"],
+                      "type": "string",
+                      "title": "output_format",
+                      "description": "Format of the output images",
+                      "default": "webp",
+                      "x-order": 5
+                    },
+                    "output_quality": {
+                      "type": "integer",
+                      "title": "Output Quality",
+                      "default": 80,
+                      "maximum": 100,
+                      "minimum": 0,
+                      "x-order": 6,
+                      "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+                    },
+                    "num_inference_steps": {
+                      "type": "integer",
+                      "title": "Num Inference Steps",
+                      "default": 4,
+                      "maximum": 4,
+                      "minimum": 1,
+                      "x-order": 3,
+                      "description": "Number of denoising steps. 4 is recommended, and lower number of steps produce lower quality outputs, faster."
+                    },
+                    "disable_safety_checker": {
+                      "type": "boolean",
+                      "title": "Disable Safety Checker",
+                      "default": false,
+                      "x-order": 7,
+                      "description": "Disable safety checker for generated images."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "url": "https://replicate.com/stability-ai/sdxl",
+        "owner": "stability-ai",
+        "name": "sdxl",
+        "description": "A text-to-image generative AI model that creates beautiful images",
+        "visibility": "public",
+        "is_official": false,
+        "latest_version": {
+          "id": "7762fd07cf82c948538e41f63f77d685e02b063e37e496e96eefd46c929f9bdc",
+          "openapi_schema": {
+            "components": {
+              "schemas": {
+                "Input": {
+                  "type": "object",
+                  "title": "Input",
+                  "properties": {
+                    "mask": {
+                      "type": "string",
+                      "title": "Mask",
+                      "format": "uri",
+                      "x-order": 3,
+                      "description": "Input mask for inpaint mode. Black areas will be preserved, white areas will be inpainted."
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "title": "Seed",
+                      "x-order": 11,
+                      "description": "Random seed. Leave blank to randomize the seed"
+                    },
+                    "image": {
+                      "type": "string",
+                      "title": "Image",
+                      "format": "uri",
+                      "x-order": 2,
+                      "description": "Input image for img2img or inpaint mode"
+                    },
+                    "width": {
+                      "type": "integer",
+                      "title": "Width",
+                      "default": 1024,
+                      "x-order": 4,
+                      "description": "Width of output image"
+                    },
+                    "height": {
+                      "type": "integer",
+                      "title": "Height",
+                      "default": 1024,
+                      "x-order": 5,
+                      "description": "Height of output image"
+                    },
+                    "prompt": {
+                      "type": "string",
+                      "title": "Prompt",
+                      "default": "An astronaut riding a rainbow unicorn",
+                      "x-order": 0,
+                      "description": "Input prompt"
+                    },
+                    "refine": {
+                      "enum": ["no_refiner", "expert_ensemble_refiner", "base_image_refiner"],
+                      "type": "string",
+                      "title": "refine",
+                      "description": "Which refine style to use",
+                      "default": "no_refiner",
+                      "x-order": 12
+                    },
+                    "scheduler": {
+                      "enum": [
+                        "DDIM",
+                        "DPMSolverMultistep",
+                        "HeunDiscrete",
+                        "KarrasDPM",
+                        "K_EULER_ANCESTRAL",
+                        "K_EULER",
+                        "PNDM"
+                      ],
+                      "type": "string",
+                      "title": "scheduler",
+                      "description": "scheduler",
+                      "default": "K_EULER",
+                      "x-order": 7
+                    },
+                    "lora_scale": {
+                      "type": "number",
+                      "title": "Lora Scale",
+                      "default": 0.6,
+                      "maximum": 1,
+                      "minimum": 0,
+                      "x-order": 16,
+                      "description": "LoRA additive scale. Only applicable on trained models."
+                    },
+                    "num_outputs": {
+                      "type": "integer",
+                      "title": "Num Outputs",
+                      "default": 1,
+                      "maximum": 4,
+                      "minimum": 1,
+                      "x-order": 6,
+                      "description": "Number of images to output."
+                    },
+                    "refine_steps": {
+                      "type": "integer",
+                      "title": "Refine Steps",
+                      "x-order": 14,
+                      "description": "For base_image_refiner, the number of steps to refine, defaults to num_inference_steps"
+                    },
+                    "guidance_scale": {
+                      "type": "number",
+                      "title": "Guidance Scale",
+                      "default": 7.5,
+                      "maximum": 50,
+                      "minimum": 1,
+                      "x-order": 9,
+                      "description": "Scale for classifier-free guidance"
+                    },
+                    "apply_watermark": {
+                      "type": "boolean",
+                      "title": "Apply Watermark",
+                      "default": true,
+                      "x-order": 15,
+                      "description": "Applies a watermark to enable determining if an image is generated in downstream applications. If you have other provisions for generating or deploying images safely, you can use this to disable watermarking."
+                    },
+                    "high_noise_frac": {
+                      "type": "number",
+                      "title": "High Noise Frac",
+                      "default": 0.8,
+                      "maximum": 1,
+                      "minimum": 0,
+                      "x-order": 13,
+                      "description": "For expert_ensemble_refiner, the fraction of noise to use"
+                    },
+                    "negative_prompt": {
+                      "type": "string",
+                      "title": "Negative Prompt",
+                      "default": "",
+                      "x-order": 1,
+                      "description": "Input Negative Prompt"
+                    },
+                    "prompt_strength": {
+                      "type": "number",
+                      "title": "Prompt Strength",
+                      "default": 0.8,
+                      "maximum": 1,
+                      "minimum": 0,
+                      "x-order": 10,
+                      "description": "Prompt strength when using img2img / inpaint. 1.0 corresponds to full destruction of information in image"
+                    },
+                    "num_inference_steps": {
+                      "type": "integer",
+                      "title": "Num Inference Steps",
+                      "default": 50,
+                      "maximum": 500,
+                      "minimum": 1,
+                      "x-order": 8,
+                      "description": "Number of denoising steps"
+                    },
+                    "disable_safety_checker": {
+                      "type": "boolean",
+                      "title": "Disable Safety Checker",
+                      "default": false,
+                      "x-order": 18,
+                      "description": "Disable safety checker for generated images. This feature is only available through the API. See [https://replicate.com/docs/how-does-replicate-work#safety](https://replicate.com/docs/how-does-replicate-work#safety)"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "url": "https://replicate.com/bytedance/sdxl-lightning-4step",
+        "owner": "bytedance",
+        "name": "sdxl-lightning-4step",
+        "description": "SDXL-Lightning by ByteDance: a fast text-to-image model that makes high-quality images in 4 steps",
+        "visibility": "public",
+        "is_official": false,
+        "latest_version": {
+          "id": "6f7a773af6fc3e8de9d5a3c00be77c17308914bf67772726aff83496ba1e3bbe",
+          "openapi_schema": {
+            "components": {
+              "schemas": {
+                "Input": {
+                  "type": "object",
+                  "title": "Input",
+                  "properties": {
+                    "seed": {
+                      "type": "integer",
+                      "title": "Seed",
+                      "default": 0,
+                      "x-order": 8,
+                      "description": "Random seed. Leave blank to randomize the seed"
+                    },
+                    "width": {
+                      "type": "integer",
+                      "title": "Width",
+                      "default": 1024,
+                      "maximum": 1280,
+                      "minimum": 256,
+                      "x-order": 2,
+                      "description": "Width of output image. Recommended 1024 or 1280"
+                    },
+                    "height": {
+                      "type": "integer",
+                      "title": "Height",
+                      "default": 1024,
+                      "maximum": 1280,
+                      "minimum": 256,
+                      "x-order": 3,
+                      "description": "Height of output image. Recommended 1024 or 1280"
+                    },
+                    "prompt": {
+                      "type": "string",
+                      "title": "Prompt",
+                      "default": "self-portrait of a woman, lightning in the background",
+                      "x-order": 0,
+                      "description": "Input prompt"
+                    },
+                    "scheduler": {
+                      "enum": [
+                        "DDIM",
+                        "DPMSolverMultistep",
+                        "HeunDiscrete",
+                        "KarrasDPM",
+                        "K_EULER_ANCESTRAL",
+                        "K_EULER",
+                        "PNDM",
+                        "DPM++2MSDE"
+                      ],
+                      "type": "string",
+                      "title": "scheduler",
+                      "description": "scheduler",
+                      "default": "K_EULER",
+                      "x-order": 5
+                    },
+                    "num_outputs": {
+                      "type": "integer",
+                      "title": "Num Outputs",
+                      "default": 1,
+                      "maximum": 4,
+                      "minimum": 1,
+                      "x-order": 4,
+                      "description": "Number of images to output."
+                    },
+                    "guidance_scale": {
+                      "type": "number",
+                      "title": "Guidance Scale",
+                      "default": 0,
+                      "maximum": 50,
+                      "minimum": 0,
+                      "x-order": 7,
+                      "description": "Scale for classifier-free guidance"
+                    },
+                    "negative_prompt": {
+                      "type": "string",
+                      "title": "Negative Prompt",
+                      "default": "worst quality, low quality",
+                      "x-order": 1,
+                      "description": "Negative Input prompt"
+                    },
+                    "num_inference_steps": {
+                      "type": "integer",
+                      "title": "Num Inference Steps",
+                      "default": 4,
+                      "maximum": 10,
+                      "minimum": 1,
+                      "x-order": 6,
+                      "description": "Number of denoising steps. 4 for best results"
+                    },
+                    "disable_safety_checker": {
+                      "type": "boolean",
+                      "title": "Disable Safety Checker",
+                      "default": false,
+                      "x-order": 9,
+                      "description": "Disable safety checker for generated images"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "https://api.replicate.com/v1/collections/text-to-video": {
+    "name": "Generate videos",
+    "slug": "text-to-video",
+    "description": "",
+    "models": [
+      {
+        "url": "https://replicate.com/google/veo-3.1",
+        "owner": "google",
+        "name": "veo-3.1",
+        "description": "New and improved version of Veo 3, with higher-fidelity video, context-aware audio, reference image and last frame support",
+        "visibility": "public",
+        "is_official": true,
+        "latest_version": {
+          "id": "2a3e73bb959fcfa3500e33a287ca93aa70b2ca1f6b57b32d8f62d649cf569a3a",
+          "openapi_schema": {
+            "components": {
+              "schemas": {
+                "Input": {
+                  "type": "object",
+                  "title": "Input",
+                  "required": ["prompt"],
+                  "properties": {
+                    "seed": {
+                      "type": "integer",
+                      "title": "Seed",
+                      "x-order": 9,
+                      "nullable": true,
+                      "description": "Random seed. Omit for random generations"
+                    },
+                    "image": {
+                      "type": "string",
+                      "title": "Image",
+                      "format": "uri",
+                      "x-order": 3,
+                      "nullable": true,
+                      "description": "Input image to start generating from. Ideal images are 16:9 or 9:16 and 1280x720 or 720x1280, depending on the aspect ratio you choose."
+                    },
+                    "prompt": {
+                      "type": "string",
+                      "title": "Prompt",
+                      "x-order": 0,
+                      "description": "Text prompt for video generation"
+                    },
+                    "duration": {
+                      "enum": [4, 6, 8],
+                      "type": "integer",
+                      "title": "duration",
+                      "description": "Video duration in seconds",
+                      "default": 8,
+                      "x-order": 2
+                    },
+                    "last_frame": {
+                      "type": "string",
+                      "title": "Last Frame",
+                      "format": "uri",
+                      "x-order": 4,
+                      "nullable": true,
+                      "description": "Ending image for interpolation. When provided with an input image, creates a transition between the two images."
+                    },
+                    "resolution": {
+                      "enum": ["720p", "1080p"],
+                      "type": "string",
+                      "title": "resolution",
+                      "description": "Resolution of the generated video",
+                      "default": "1080p",
+                      "x-order": 7
+                    },
+                    "aspect_ratio": {
+                      "enum": ["16:9", "9:16"],
+                      "type": "string",
+                      "title": "aspect_ratio",
+                      "description": "Video aspect ratio",
+                      "default": "16:9",
+                      "x-order": 1
+                    },
+                    "generate_audio": {
+                      "type": "boolean",
+                      "title": "Generate Audio",
+                      "default": true,
+                      "x-order": 8,
+                      "description": "Generate audio with the video"
+                    },
+                    "negative_prompt": {
+                      "type": "string",
+                      "title": "Negative Prompt",
+                      "x-order": 6,
+                      "nullable": true,
+                      "description": "Description of what to exclude from the generated video"
+                    },
+                    "reference_images": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "title": "Reference Images",
+                      "default": [],
+                      "x-order": 5,
+                      "description": "1 to 3 reference images for subject-consistent generation (reference-to-video, or R2V). Reference images only work with 8-second duration. Last frame is ignored if reference images are provided."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "url": "https://replicate.com/tencent/hunyuan-video",
+        "owner": "tencent",
+        "name": "hunyuan-video",
+        "description": "A state-of-the-art text-to-video generation model capable of creating high-quality videos with realistic motion from text descriptions",
+        "visibility": "public",
+        "is_official": false,
+        "latest_version": {
+          "id": "6c9132aee14409cd6568d030453f1ba50f5f3412b844fe67f78a9eb62d55664f",
+          "openapi_schema": {
+            "components": {
+              "schemas": {
+                "Input": {
+                  "type": "object",
+                  "title": "Input",
+                  "properties": {
+                    "fps": {
+                      "type": "integer",
+                      "title": "Fps",
+                      "default": 24,
+                      "minimum": 1,
+                      "x-order": 6,
+                      "description": "Frames per second of the output video"
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "title": "Seed",
+                      "x-order": 7,
+                      "description": "Random seed (leave empty for random)"
+                    },
+                    "width": {
+                      "type": "integer",
+                      "title": "Width",
+                      "default": 864,
+                      "maximum": 1280,
+                      "minimum": 16,
+                      "x-order": 1,
+                      "description": "Width of the video in pixels (must be divisible by 16)"
+                    },
+                    "height": {
+                      "type": "integer",
+                      "title": "Height",
+                      "default": 480,
+                      "maximum": 1280,
+                      "minimum": 16,
+                      "x-order": 2,
+                      "description": "Height of the video in pixels (must be divisible by 16)"
+                    },
+                    "prompt": {
+                      "type": "string",
+                      "title": "Prompt",
+                      "default": "A cat walks on the grass, realistic style",
+                      "x-order": 0,
+                      "description": "The prompt to guide the video generation"
+                    },
+                    "infer_steps": {
+                      "type": "integer",
+                      "title": "Infer Steps",
+                      "default": 50,
+                      "minimum": 1,
+                      "x-order": 4,
+                      "description": "Number of denoising steps"
+                    },
+                    "video_length": {
+                      "type": "integer",
+                      "title": "Video Length",
+                      "default": 129,
+                      "maximum": 200,
+                      "minimum": 1,
+                      "x-order": 3,
+                      "description": "Number of frames to generate (must be 4k+1, ex: 49 or 129)"
+                    },
+                    "embedded_guidance_scale": {
+                      "type": "number",
+                      "title": "Embedded Guidance Scale",
+                      "default": 6,
+                      "maximum": 10,
+                      "minimum": 1,
+                      "x-order": 5,
+                      "description": "Guidance scale"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "url": "https://replicate.com/lightricks/ltx-video",
+        "owner": "lightricks",
+        "name": "ltx-video",
+        "description": "LTX-Video is the first DiT-based video generation model capable of generating high-quality videos in real-time. It produces 24 FPS videos at a 768x512 resolution faster than they can be watched.",
+        "visibility": "public",
+        "is_official": false,
+        "latest_version": {
+          "id": "8c47da666861d081eeb4d1261853087de23923a268a69b63febdf5dc1dee08e4",
+          "openapi_schema": {
+            "components": {
+              "schemas": {
+                "Input": {
+                  "type": "object",
+                  "title": "Input",
+                  "properties": {
+                    "cfg": {
+                      "type": "number",
+                      "title": "Cfg",
+                      "default": 3,
+                      "maximum": 20,
+                      "minimum": 1,
+                      "x-order": 6,
+                      "description": "How strongly the video follows the prompt"
+                    },
+                    "seed": {
+                      "type": "integer",
+                      "title": "Seed",
+                      "x-order": 10,
+                      "description": "Set a seed for reproducibility. Random by default."
+                    },
+                    "image": {
+                      "type": "string",
+                      "title": "Image",
+                      "format": "uri",
+                      "x-order": 2,
+                      "description": "Optional input image to use as the starting frame"
+                    },
+                    "model": {
+                      "enum": ["0.9.1", "0.9"],
+                      "type": "string",
+                      "title": "model",
+                      "description": "Model version to use",
+                      "default": "0.9.1",
+                      "x-order": 9
+                    },
+                    "steps": {
+                      "type": "integer",
+                      "title": "Steps",
+                      "default": 30,
+                      "maximum": 50,
+                      "minimum": 1,
+                      "x-order": 7,
+                      "description": "Number of steps"
+                    },
+                    "length": {
+                      "enum": [97, 129, 161, 193, 225, 257],
+                      "type": "integer",
+                      "title": "length",
+                      "description": "Length of the output video in frames",
+                      "default": 97,
+                      "x-order": 8
+                    },
+                    "prompt": {
+                      "type": "string",
+                      "title": "Prompt",
+                      "default": "best quality, 4k, HDR, a tracking shot of a beautiful scene",
+                      "x-order": 0,
+                      "description": "Text prompt for the video. This model needs long descriptive prompts, if the prompt is too short the quality won't be good."
+                    },
+                    "target_size": {
+                      "enum": [512, 576, 640, 704, 768, 832, 896, 960, 1024],
+                      "type": "integer",
+                      "title": "target_size",
+                      "description": "Target size for the output video",
+                      "default": 640,
+                      "x-order": 4
+                    },
+                    "aspect_ratio": {
+                      "enum": [
+                        "1:1",
+                        "1:2",
+                        "2:1",
+                        "2:3",
+                        "3:2",
+                        "3:4",
+                        "4:3",
+                        "4:5",
+                        "5:4",
+                        "9:16",
+                        "16:9",
+                        "9:21",
+                        "21:9"
+                      ],
+                      "type": "string",
+                      "title": "aspect_ratio",
+                      "description": "Aspect ratio of the output video. Ignored if an image is provided.",
+                      "default": "3:2",
+                      "x-order": 5
+                    },
+                    "negative_prompt": {
+                      "type": "string",
+                      "title": "Negative Prompt",
+                      "default": "low quality, worst quality, deformed, distorted",
+                      "x-order": 1,
+                      "description": "Things you do not want to see in your video"
+                    },
+                    "image_noise_scale": {
+                      "type": "number",
+                      "title": "Image Noise Scale",
+                      "default": 0.15,
+                      "maximum": 1,
+                      "minimum": 0,
+                      "x-order": 3,
+                      "description": "Lower numbers stick more closely to the input image"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

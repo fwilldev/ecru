@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price transcribed from https://api.segmind.com/model/kling-4-image-to-video/pricing (2026-12-08).
+match: kling-4-image-to-video
+pricing:
+  - { variant: "resolution=720p", unit: per_second, price: 0.1661375661 }
+  - { variant: "resolution=1080p", unit: per_second, price: 0.2486772487 }
+quantity_field: duration

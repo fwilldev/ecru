@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: ByteDance/Seedance-2.0
+family: seedance
+pricing: [{ unit: per_second, price: 0.16 }]
+quantity_field: seconds

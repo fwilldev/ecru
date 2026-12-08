@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI-compatible chat API (https://vercel.com/docs/ai-gateway/sdks-and-apis/openai-compat).
+# The model list is public and mixed (language, image, video, embedding, …; 531 items on
+# 2026-12-08); image input is in /modalities/input. Default: cheapest well-known vision model that
+# day (USD 0.03 / 0.13 per million tokens), the same model OpenRouter defaults to.
+api: openai
+base_url: https://ai-gateway.vercel.sh/v1
+key_env: AI_GATEWAY_API_KEY
+models:
+  url: https://ai-gateway.vercel.sh/v1/models
+  vision: /modalities/input
+  where: { /type: language }
+default_model: alibaba/qwen3.7-flash

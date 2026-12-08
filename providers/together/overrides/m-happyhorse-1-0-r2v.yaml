@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: alibaba/happyhorse-1.0-r2v
+family: happyhorse
+canonical: HappyHorse 1.0
+pricing: [{ unit: per_second, price: 0.24 }]
+quantity_field: seconds

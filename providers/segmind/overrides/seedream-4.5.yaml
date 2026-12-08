@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price transcribed from https://api.segmind.com/model/seedream-4.5/pricing (2026-12-08).
+match: seedream-4.5
+pricing:
+  - { unit: per_image, price: 0.04 }

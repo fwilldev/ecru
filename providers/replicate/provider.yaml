@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (providers/replicate.toml there: POST /v1/predictions
+# with `version`, poll /v1/predictions/<id>, multipart upload to /v1/files). Catalog: live community
+# models plus static official models (catalog.yaml). Built without a key: untested with a real key
+# (docs/providers/replicate.md).
+id: replicate
+name: Replicate
+docs: https://replicate.com/docs/reference/http
+terms: https://replicate.com/terms
+capabilities: [image, video]
+# The acceptable-use policy bans "obscene" content and the terms ban non-consensual nudity; official
+# models carry their vendors' filters, many open models a safety checker switch.
+content: filtered
+auth:
+  type: key
+  env: [REPLICATE_API_TOKEN]
+hosts: [api.replicate.com]
+# Free: the account of the token (docs: "account.get"); there is no balance route.
+key_check: { url: "https://api.replicate.com/v1/account" }
+signup:
+  url: https://replicate.com/signin
+  affiliate: false
+router_spec: builtin
+untested: true

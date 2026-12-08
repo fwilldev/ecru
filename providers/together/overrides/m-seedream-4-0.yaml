@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: ByteDance-Seed/Seedream-4.0
+family: seedream
+pricing: [{ unit: per_image, price: 0.03 }]

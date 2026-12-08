@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price from Vercel's model list (/v1/models `pricing`, 2026-12-08), transcribed: the list's shape is not Ecru's.
+match:
+  [
+    alibaba/wan-v2.6-i2v,
+    alibaba/wan-v2.6-r2v,
+    alibaba/wan-v2.6-t2v,
+    alibaba/wan-v2.7-r2v,
+    alibaba/wan-v2.7-t2v,
+  ]
+quantity_field: duration
+pricing:
+  - { variant: "resolution=1280x720", unit: per_second, price: 0.1 }
+  - { variant: "resolution=1920x1080", unit: per_second, price: 0.15 }

@@ -1,0 +1,90 @@
+{
+  "source": "https://replicate.com/wan-video/wan-2.7-t2v (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "x-order": 7,
+        "nullable": true,
+        "description": "Random seed for reproducible generation. Range: 0-2147483647"
+      },
+      "audio": {
+        "type": "string",
+        "title": "Audio",
+        "format": "uri",
+        "x-order": 2,
+        "nullable": true,
+        "description": "Audio file (wav/mp3, 3-30s, \u226415MB) for voice/music synchronization. If not provided, the model auto-generates matching audio."
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt for video generation"
+      },
+      "duration": {
+        "type": "integer",
+        "title": "Duration",
+        "default": 5,
+        "maximum": 15,
+        "minimum": 2,
+        "x-order": 5,
+        "description": "Duration of the generated video in seconds"
+      },
+      "resolution": {
+        "enum": ["720p", "1080p"],
+        "type": "string",
+        "title": "resolution",
+        "description": "Output video resolution",
+        "default": "1080p",
+        "x-order": 3
+      },
+      "aspect_ratio": {
+        "enum": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+        "type": "string",
+        "title": "aspect_ratio",
+        "description": "Aspect ratio of the generated video",
+        "default": "16:9",
+        "x-order": 4
+      },
+      "negative_prompt": {
+        "type": "string",
+        "title": "Negative Prompt",
+        "default": "",
+        "x-order": 1,
+        "description": "Negative prompt \u2014 describes content that should not appear in the video"
+      },
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "title": "Enable Prompt Expansion",
+        "default": true,
+        "x-order": 6,
+        "description": "Automatically expand and optimize the prompt for better results. Improves quality for short prompts but increases latency."
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [],
+        "description": null,
+        "prices": [
+          {
+            "description": "or 10 seconds for $1",
+            "metric": "video_output_duration_seconds",
+            "metric_display": "second of output video",
+            "price": "$0.10",
+            "title": "per second of output video",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

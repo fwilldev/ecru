@@ -1,0 +1,44 @@
+{
+  "source": "docs-derived (no DeepInfra key): reply fields from out_schema/out_example of https://api.deepinfra.com/models/black-forest-labs/FLUX-2-pro (2026-12-08); the image as a data URI is assumed (the example shows a relative path), cost invented",
+  "model": "black-forest-labs/FLUX-2-pro",
+  "input": {
+    "prompt": "a red fox running through snow",
+    "width": 1024,
+    "height": 1024
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.deepinfra.com/v1/inference/black-forest-labs/FLUX-2-pro",
+        "body": {
+          "prompt": "a red fox running through snow",
+          "width": 1024,
+          "height": 1024
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+          "request_id": "fixture-0001",
+          "inference_status": {
+            "status": "succeeded",
+            "runtime_ms": 5200,
+            "cost": 0.015,
+            "tokens_generated": 0,
+            "tokens_input": 0,
+            "output_length": 0
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": [
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    ]
+  }
+}

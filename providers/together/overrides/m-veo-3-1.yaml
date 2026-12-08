@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: google/veo-3.1
+family: veo
+pricing: [{ unit: per_second, price: 0.08 }]
+quantity_field: seconds

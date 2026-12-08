@@ -1,0 +1,96 @@
+{
+  "source": "https://replicate.com/bytedance/seedream-5-lite (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "size": {
+        "enum": ["2K", "3K"],
+        "type": "string",
+        "title": "size",
+        "description": "Image resolution: 2K (2048px) or 3K (3072px).",
+        "default": "2K",
+        "x-order": 2
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "maxLength": 4000,
+        "description": "Text prompt for image generation. Maximum 4000 characters. BytePlus recommends keeping prompts under 600 English words for best results."
+      },
+      "max_images": {
+        "type": "integer",
+        "title": "Max Images",
+        "default": 1,
+        "maximum": 15,
+        "minimum": 1,
+        "x-order": 5,
+        "description": "Maximum number of images to generate when sequential_image_generation='auto'. Range: 1-15. Total images (input + generated) cannot exceed 15."
+      },
+      "image_input": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": "Image Input",
+        "default": [],
+        "x-order": 1,
+        "description": "Input image(s) for image-to-image generation. List of 1-14 images for single or multi-reference generation."
+      },
+      "aspect_ratio": {
+        "enum": ["match_input_image", "1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "21:9"],
+        "type": "string",
+        "title": "aspect_ratio",
+        "description": "Image aspect ratio. Use 'match_input_image' to automatically match the input image's aspect ratio.",
+        "default": "match_input_image",
+        "x-order": 3
+      },
+      "output_format": {
+        "enum": ["png", "jpeg"],
+        "type": "string",
+        "title": "output_format",
+        "description": "Output image format.",
+        "default": "png",
+        "x-order": 6
+      },
+      "return_byteplus_urls": {
+        "type": "boolean",
+        "title": "Return Byteplus Urls",
+        "default": false,
+        "x-order": 7,
+        "description": "Return raw BytePlus-hosted image URLs instead of downloading the images. These URLs are recognized as trusted inputs by Seedance 2.0, bypassing face detection moderation when passed as reference images. URLs expire after 24 hours."
+      },
+      "sequential_image_generation": {
+        "enum": ["disabled", "auto"],
+        "type": "string",
+        "title": "sequential_image_generation",
+        "description": "Group image generation mode. 'disabled' generates a single image. 'auto' lets the model decide whether to generate multiple related images (e.g., story scenes, character variations).",
+        "default": "disabled",
+        "x-order": 4
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 28 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.035",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

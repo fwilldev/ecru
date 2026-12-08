@@ -1,0 +1,68 @@
+{
+  "source": "docs-derived (no Vercel key): start/status flow from https://vercel.com/docs/ai-gateway/modalities/video-generation (async generation, start and status calls; status `pending`/`completed`, `videos[]` entries `{type: url, url}`), input fields from the image-to-video docs; ids and URLs invented",
+  "model": "klingai/kling-v3.0-i2v",
+  "input": {
+    "prompt": "a red fox running through snow",
+    "duration": 5,
+    "frameImages": [
+      {
+        "image": { "type": "url", "url": "https://example.com/fox.png" },
+        "frameType": "first_frame"
+      }
+    ]
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://ai-gateway.vercel.sh/v4/ai/video-model/start",
+        "body": {
+          "n": 1,
+          "prompt": "a red fox running through snow",
+          "duration": 5,
+          "frameImages": [
+            {
+              "image": { "type": "url", "url": "https://example.com/fox.png" },
+              "frameType": "first_frame"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "operation": { "gatewayJobId": "job_0001" },
+          "providerMetadata": { "gateway": { "asyncJob": { "jobId": "job_0001" } } }
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "POST",
+        "url": "https://ai-gateway.vercel.sh/v4/ai/video-model/status",
+        "body": { "operation": { "gatewayJobId": "job_0001" } }
+      },
+      "response": { "status": 200, "body": { "status": "pending" } }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "POST",
+        "url": "https://ai-gateway.vercel.sh/v4/ai/video-model/status",
+        "body": { "operation": { "gatewayJobId": "job_0001" } }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "completed",
+          "videos": [
+            { "type": "url", "url": "https://cdn.example.com/fox.mp4", "mediaType": "video/mp4" }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": { "outputs": ["https://cdn.example.com/fox.mp4"] }
+}

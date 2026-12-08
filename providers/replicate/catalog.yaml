@@ -1,0 +1,1809 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Live: community models of Replicate's curated collections (GET /v1/collections/<slug>, key needed;
+# the model object carries the latest version's input schema). They run by bare version id, because
+# the list has `owner` and `name` only as separate fields and a source cannot join them; they have no
+# list price (billed by GPU time). Official models (filtered out of the live list) need
+# `owner/name` as id, so they are static below: schemas and prices from each model's page on
+# replicate.com (fixtures/raw/models/, 2026-12-08). Prices derived from a per-megapixel formula are
+# marked; inputs that add cost (input images, video references) are not in the tables.
+sources:
+  - url: "https://api.replicate.com/v1/collections/text-to-image"
+    items: /models
+    fields:
+      id: /latest_version/id
+      name: /name
+      description: /description
+      schema: /latest_version/openapi_schema/components/schemas/Input
+    filter:
+      - { pointer: /is_official, equals: true, not: true }
+      - { pointer: /visibility, equals: public }
+      - { pointer: /latest_version/id, exists: true }
+    sort: { pointer: /run_count, desc: true }
+    limit: 40
+    defaults:
+      modality: image
+      tasks: [text-to-image]
+      schema:
+        type: object
+        required: [prompt]
+        properties: { prompt: { type: string } }
+  - url: "https://api.replicate.com/v1/collections/text-to-video"
+    items: /models
+    fields:
+      id: /latest_version/id
+      name: /name
+      description: /description
+      schema: /latest_version/openapi_schema/components/schemas/Input
+    filter:
+      - { pointer: /is_official, equals: true, not: true }
+      - { pointer: /visibility, equals: public }
+      - { pointer: /latest_version/id, exists: true }
+    sort: { pointer: /run_count, desc: true }
+    limit: 40
+    defaults:
+      modality: video
+      tasks: [text-to-video]
+      schema:
+        type: object
+        required: [prompt]
+        properties: { prompt: { type: string } }
+models:
+  - id: google/veo-3.1
+    name: Veo 3.1
+    family: veo
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "generate_audio=true", unit: per_second, price: 0.4 }
+      - { variant: "generate_audio=false", unit: per_second, price: 0.2 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for video generation }
+        aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16"]
+          default: "16:9"
+          description: Video aspect ratio
+        duration:
+          type: integer
+          enum: [4, 6, 8]
+          default: 8
+          description: Video duration in seconds
+        image:
+          type: string
+          format: uri
+          description: "Input image to start generating from. Ideal images are 16:9 or 9:16 and 1280x720 or 720x1280, depending on the aspect ratio you choose."
+        last_frame:
+          type: string
+          format: uri
+          description: "Ending image for interpolation. When provided with an input image, creates a transition between the two images."
+        reference_images:
+          type: array
+          items: { type: string, format: uri }
+          description: "1 to 3 reference images for subject-consistent generation (reference-to-video, or R2V). Reference images only work with 8-second duration. Last frame is ignored if reference images are provided."
+        negative_prompt:
+          type: string
+          description: Description of what to exclude from the generated video
+        resolution:
+          type: string
+          enum: ["720p", "1080p"]
+          default: "1080p"
+          description: Resolution of the generated video
+        generate_audio: { type: boolean, default: true, description: Generate audio with the video }
+        seed: { type: integer, description: Random seed. Omit for random generations }
+      x-pricing:
+        variantFields: [generate_audio]
+  - id: google/veo-3.1-fast
+    name: Veo 3.1 Fast
+    family: veo
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "generate_audio=true", unit: per_second, price: 0.15 }
+      - { variant: "generate_audio=false", unit: per_second, price: 0.1 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for video generation }
+        aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16"]
+          default: "16:9"
+          description: Video aspect ratio
+        duration:
+          type: integer
+          enum: [4, 6, 8]
+          default: 8
+          description: Video duration in seconds
+        image:
+          type: string
+          format: uri
+          description: "Input image to start generating from. Ideal images are 16:9 or 9:16 and 1280x720 or 720x1280, depending on the aspect ratio you choose."
+        last_frame:
+          type: string
+          format: uri
+          description: "Ending image for interpolation. When provided with an input image, creates a transition between the two images."
+        negative_prompt:
+          type: string
+          description: Description of what to exclude from the generated video
+        resolution:
+          type: string
+          enum: ["720p", "1080p"]
+          default: "1080p"
+          description: Resolution of the generated video
+        generate_audio: { type: boolean, default: true, description: Generate audio with the video }
+        seed: { type: integer, description: Random seed. Omit for random generations }
+      x-pricing:
+        variantFields: [generate_audio]
+  - id: kwaivgi/kling-v3-video
+    name: Kling 3.0
+    family: kling
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - variant: "mode=standard;generate_audio=false"
+        unit: per_second
+        price: 0.168
+      - { variant: "mode=standard;generate_audio=true", unit: per_second, price: 0.252 }
+      - { variant: "mode=pro;generate_audio=false", unit: per_second, price: 0.224 }
+      - { variant: "mode=pro;generate_audio=true", unit: per_second, price: 0.336 }
+      - { variant: "mode=4k;generate_audio=false", unit: per_second, price: 0.42 }
+      - { variant: "mode=4k;generate_audio=true", unit: per_second, price: 0.42 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: Text prompt for video generation. Max 2500 characters.
+        negative_prompt:
+          type: string
+          default: ""
+          description: Things you do not want to see in the video. Max 2500 characters.
+        start_image:
+          type: string
+          format: uri
+          description: "First frame image. Supports .jpg/.jpeg/.png, max 10MB, min 300px, aspect ratio 1:2.5 to 2.5:1."
+        end_image:
+          type: string
+          format: uri
+          description: "Last frame image. Requires start_image. Supports .jpg/.jpeg/.png, max 10MB, min 300px."
+        mode:
+          type: string
+          enum: [standard, pro, "4k"]
+          default: pro
+          description: "'standard' generates 720p, 'pro' generates 1080p, '4k' generates 4K."
+        aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16", "1:1"]
+          default: "16:9"
+          description: Aspect ratio. Ignored when start_image is provided.
+        duration:
+          type: integer
+          default: 5
+          minimum: 3
+          maximum: 15
+          description: Video duration in seconds.
+        generate_audio:
+          type: boolean
+          default: false
+          description: Generate native audio for the video.
+        multi_prompt:
+          type: string
+          description: 'JSON array of shot definitions for multi-shot mode. Each shot: {"prompt": "...", "duration": N}. Max 6 shots, min 1s per shot, total must equal duration.'
+      x-pricing:
+        variantFields: [mode, generate_audio]
+  # Prices without video references (with video references: higher tier on the model page).
+  - id: bytedance/seedance-2.0
+    name: Seedance 2.0
+    family: seedance
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "resolution=480p", unit: per_second, price: 0.08 }
+      - { variant: "resolution=720p", unit: per_second, price: 0.18 }
+      - { variant: "resolution=1080p", unit: per_second, price: 0.45 }
+      - { variant: "resolution=4k", unit: per_second, price: 1.0 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: Text prompt for video generation. Maximum 4000 characters. BytePlus recommends keeping prompts under 600 English words for best results.
+        image:
+          type: string
+          format: uri
+          description: "Input image for image-to-video generation (first frame). Cannot be combined with reference images."
+        last_frame_image:
+          type: string
+          format: uri
+          description: Input image for last frame generation. Only works if a first frame image is also provided. Cannot be combined with reference images.
+        reference_images:
+          type: array
+          items: { type: string, format: uri }
+          description: "Reference images (up to 9) for character consistency, style guidance, and scene composition. Cannot be used together with first/last frame images. You can reference them in your prompt as [Image1], [Image2], etc."
+        reference_videos:
+          type: array
+          items: { type: string, format: uri }
+          description: "Reference videos (up to 3, total duration max 15s) for motion transfer, style reference, and editing. Reference them in your prompt as [Video1], [Video2], etc."
+        reference_audios:
+          type: array
+          items: { type: string, format: uri }
+          description: "Reference audio files (up to 3, total duration max 15s) for audio-driven generation and lip-sync. Requires at least one reference image or video. Reference them in your prompt as [Audio1], [Audio2], etc."
+        duration:
+          type: integer
+          default: 5
+          minimum: -1
+          maximum: 15
+          description: "Video duration in seconds. Set to -1 for intelligent duration (model picks the best length)."
+        resolution:
+          type: string
+          enum: ["480p", "720p", "1080p", "4k"]
+          default: "720p"
+          description: Video resolution. 4K outputs 10-bit H.265/HEVC at high bitrate.
+        aspect_ratio:
+          type: string
+          enum: ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9", "9:21", adaptive]
+          default: "16:9"
+          description: "Video aspect ratio. Set to 'adaptive' to let the model choose the best ratio based on inputs."
+        generate_audio:
+          type: boolean
+          default: true
+          description: "Generate synchronized audio with the video, including dialogue (use double quotes in prompt), sound effects, and background music."
+        seed: { type: integer, description: Random seed. Set for reproducible generation. }
+      x-pricing:
+        variantFields: [resolution]
+  # Prices without video references (with video references: higher tier on the model page).
+  - id: bytedance/seedance-2.5
+    name: Seedance 2.5
+    family: seedance
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "resolution=480p", unit: per_second, price: 0.1028 }
+      - { variant: "resolution=720p", unit: per_second, price: 0.2312 }
+      - { variant: "resolution=4k", unit: per_second, price: 1.1 }
+    schema:
+      type: object
+      properties:
+        prompt:
+          type: string
+          default: ""
+          description: "Text prompt for video generation. Optional when a media input (image, reference images/videos/audios) is supplied. Seedance 2.5 works best with detailed, structured 'production brief' style prompts."
+        image:
+          type: string
+          format: uri
+          description: "First-frame image for image-to-video or first/last-frame generation. Cannot be combined with reference images, videos, or audios."
+        last_frame_image:
+          type: string
+          format: uri
+          description: "Last-frame image. Requires a first-frame image. Cannot be combined with reference images, videos, or audios."
+        reference_images:
+          type: array
+          items: { type: string, format: uri }
+          description: "Reference images (up to 30) for character consistency, style guidance, and scene composition. Cannot be combined with first/last frame images. Reference them in your prompt as [Image1], [Image2], etc."
+        reference_videos:
+          type: array
+          items: { type: string, format: uri }
+          description: "Reference videos (up to 10, combined duration max 30s) for motion transfer, style reference, editing, and extension. Reference them in your prompt as [Video1], [Video2], etc."
+        reference_audios:
+          type: array
+          items: { type: string, format: uri }
+          description: "Reference audio files (up to 10, combined duration max 30s) for audio-driven generation and lip-sync. Requires at least one reference image or video. Reference them in your prompt as [Audio1], [Audio2], etc."
+        duration:
+          type: integer
+          default: 5
+          minimum: -1
+          maximum: 30
+          description: "Video duration in seconds. Set to -1 for intelligent duration (the model picks the best length). Editing mode requires -1."
+        resolution:
+          type: string
+          enum: ["480p", "720p", "4k"]
+          default: "720p"
+          description: Video resolution.
+        aspect_ratio:
+          type: string
+          enum: ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9", adaptive]
+          default: "16:9"
+          description: "Video aspect ratio. Set to 'adaptive' to let the model choose the best ratio based on inputs. First/last-frame, editing, and extension modes require 'adaptive'."
+        generate_audio:
+          type: boolean
+          default: true
+          description: "Generate synchronized audio with the video, including dialogue (use double quotes in prompt), sound effects, and background music."
+        watermark:
+          type: boolean
+          default: false
+          description: Add a watermark to the generated video.
+        output_format:
+          type: string
+          enum: [mp4, mov]
+          default: mp4
+          description: Output video container format.
+        seed:
+          type: integer
+          description: Random seed. Set for reproducible generation. Reproducibility is not guaranteed.
+      x-pricing:
+        variantFields: [resolution]
+  - id: minimax/hailuo-2.3
+    name: Hailuo 2.3
+    family: hailuo
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    pricing:
+      - { variant: "resolution=768p;duration=6", unit: per_request, price: 0.28 }
+      - { variant: "resolution=768p;duration=10", unit: per_request, price: 0.56 }
+      - { variant: "resolution=1080p;duration=6", unit: per_request, price: 0.49 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for generation }
+        first_frame_image:
+          type: string
+          format: uri
+          description: First frame image for video generation. The output video will have the same aspect ratio as this image.
+        duration:
+          type: integer
+          enum: [6, 10]
+          default: 6
+          description: Duration of the video in seconds. 10 seconds is only available for 768p resolution.
+        resolution:
+          type: string
+          enum: ["768p", "1080p"]
+          default: "768p"
+          description: Pick between 768p or 1080p resolution. 1080p supports only 6-second duration.
+        prompt_optimizer: { type: boolean, default: true, description: Use prompt optimizer }
+      x-pricing:
+        variantFields: [resolution, duration]
+  - id: alibaba/wan-3
+    name: Wan 3.0
+    family: wan
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "resolution=480p", unit: per_second, price: 0.05 }
+      - { variant: "resolution=720p", unit: per_second, price: 0.1 }
+      - { variant: "resolution=1080p", unit: per_second, price: 0.2 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for video generation }
+        image:
+          type: string
+          format: uri
+          description: "Optional first-frame image to animate into a video (jpg/png/bmp/webp, ≤10MB). When provided, the video is generated from this image guided by the prompt."
+        negative_prompt:
+          type: string
+          default: ""
+          description: "Negative prompt — describes content that should not appear in the video"
+        resolution:
+          type: string
+          enum: ["480p", "720p", "1080p"]
+          default: "1080p"
+          description: Output video resolution
+        aspect_ratio:
+          type: string
+          enum: [adaptive, "16:9", "9:16", "1:1", "4:3", "3:4"]
+          default: adaptive
+          description: "Aspect ratio of the generated video. 'adaptive' lets the model choose the best ratio for the prompt. Ignored when an image is provided (the input image's aspect ratio is used)."
+        duration:
+          type: integer
+          default: 5
+          minimum: 2
+          maximum: 30
+          description: Duration of the generated video in seconds
+        enable_prompt_expansion:
+          type: boolean
+          default: true
+          description: Automatically expand and optimize the prompt for better results. Improves quality for short prompts but increases latency.
+        seed:
+          type: integer
+          description: "Random seed for reproducible generation. Range: 0-2147483647"
+      x-pricing:
+        variantFields: [resolution]
+  - id: wan-video/wan-2.7-t2v
+    name: Wan 2.7 Text-to-Video
+    family: wan
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: duration
+    pricing: [{ unit: per_second, price: 0.1 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for video generation }
+        negative_prompt:
+          type: string
+          default: ""
+          description: "Negative prompt — describes content that should not appear in the video"
+        audio:
+          type: string
+          format: uri
+          description: "Audio file (wav/mp3, 3-30s, ≤15MB) for voice/music synchronization. If not provided, the model auto-generates matching audio."
+        resolution:
+          type: string
+          enum: ["720p", "1080p"]
+          default: "1080p"
+          description: Output video resolution
+        aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16", "1:1", "4:3", "3:4"]
+          default: "16:9"
+          description: Aspect ratio of the generated video
+        duration:
+          type: integer
+          default: 5
+          minimum: 2
+          maximum: 15
+          description: Duration of the generated video in seconds
+        enable_prompt_expansion:
+          type: boolean
+          default: true
+          description: Automatically expand and optimize the prompt for better results. Improves quality for short prompts but increases latency.
+        seed:
+          type: integer
+          description: "Random seed for reproducible generation. Range: 0-2147483647"
+  - id: wan-video/wan-2.7-i2v
+    name: Wan 2.7 Image-to-Video
+    family: wan
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "resolution=720p", unit: per_second, price: 0.1 }
+      - { variant: "resolution=1080p", unit: per_second, price: 0.15 }
+    schema:
+      type: object
+      properties:
+        first_frame:
+          type: string
+          format: uri
+          description: "First frame image to animate into video (jpg/png/bmp/webp, ≤20MB)"
+        last_frame:
+          type: string
+          format: uri
+          description: "Last frame image for first-and-last-frame video generation (jpg/png/bmp/webp, ≤20MB). Requires first_frame."
+        first_clip:
+          type: string
+          format: uri
+          description: "Video clip to continue from (mp4/mov, 2-10s, ≤100MB). Cannot be combined with first_frame."
+        audio:
+          type: string
+          format: uri
+          description: "Audio file (wav/mp3, 3-30s, ≤15MB) for voice/music synchronization. If not provided, the model auto-generates matching audio."
+        prompt: { type: string, default: "", description: Text prompt for video generation }
+        negative_prompt:
+          type: string
+          default: ""
+          description: "Negative prompt — describes content that should not appear in the video"
+        resolution:
+          type: string
+          enum: ["720p", "1080p"]
+          default: "1080p"
+          description: Output video resolution
+        duration:
+          type: integer
+          default: 5
+          minimum: 2
+          maximum: 15
+          description: Duration of the generated video in seconds
+        enable_prompt_expansion:
+          type: boolean
+          default: true
+          description: Automatically expand and optimize the prompt for better results. Improves quality for short prompts but increases latency.
+        seed:
+          type: integer
+          description: "Random seed for reproducible generation. Range: 0-2147483647"
+      x-pricing:
+        variantFields: [resolution]
+  - id: luma/ray-3.2
+    name: Ray 3.2
+    family: ray
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    pricing:
+      - { variant: "resolution=540p;duration=5", unit: per_request, price: 0.15 }
+      - { variant: "resolution=540p;duration=10", unit: per_request, price: 0.45 }
+      - { variant: "resolution=720p;duration=5", unit: per_request, price: 0.3 }
+      - { variant: "resolution=720p;duration=10", unit: per_request, price: 0.9 }
+      - { variant: "resolution=1080p;duration=5", unit: per_request, price: 1.2 }
+      - { variant: "resolution=1080p;duration=10", unit: per_request, price: 3.6 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt describing the video. Be specific about subject, motion, camera movement, lighting, and pacing."
+        aspect_ratio:
+          type: string
+          enum: ["9:16", "3:4", "1:1", "4:3", "16:9", "21:9"]
+          default: "16:9"
+          description: "Aspect ratio of the generated video. Ignored when start_image or end_image is set — the model derives the ratio from the anchor frame(s)."
+        resolution:
+          type: string
+          enum: ["540p", "720p", "1080p"]
+          default: "720p"
+          description: Output resolution. 540p is not available when hdr is true.
+        duration:
+          type: integer
+          enum: [5, 10]
+          default: 5
+          description: "Video duration in seconds. 10s is not supported with hdr, start_image, end_image, or loop."
+        hdr:
+          type: boolean
+          default: false
+          description: "Generate HDR-encoded MP4. Requires 720p or 1080p, 5s duration, and no loop."
+        exr_export:
+          type: boolean
+          default: false
+          description: "Export an EXR file alongside the MP4 for professional colour-grading workflows. Requires hdr=true."
+        loop:
+          type: boolean
+          default: false
+          description: "Generate a seamlessly looping video. Not supported with 10s duration, hdr, or end_image."
+        start_image:
+          type: string
+          format: uri
+          description: Optional first frame of the video. Only valid with 5s duration.
+        end_image:
+          type: string
+          format: uri
+          description: "Optional last frame of the video. Only valid with 5s duration; not supported with loop."
+      x-pricing:
+        variantFields: [resolution, duration]
+  - id: runwayml/gen-4.5
+    name: Gen-4.5
+    family: runway
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing: [{ unit: per_second, price: 0.12 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for video generation }
+        image:
+          type: string
+          format: uri
+          description: "Optional initial image for video generation (first frame). If not provided, video will be generated from text only."
+        aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16", "4:3", "3:4", "1:1", "21:9"]
+          default: "16:9"
+          description: Video aspect ratio
+        duration:
+          type: integer
+          enum: [5, 10]
+          default: 5
+          description: Duration of the output video in seconds
+        seed: { type: integer, description: Random seed. Set for reproducible generation }
+  - id: pixverse/pixverse-v6
+    name: PixVerse V6
+    family: pixverse
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - variant: "quality=360p;generate_audio_switch=false"
+        unit: per_second
+        price: 0.05
+      - variant: "quality=360p;generate_audio_switch=true"
+        unit: per_second
+        price: 0.07
+      - variant: "quality=540p;generate_audio_switch=false"
+        unit: per_second
+        price: 0.07
+      - variant: "quality=540p;generate_audio_switch=true"
+        unit: per_second
+        price: 0.09
+      - variant: "quality=720p;generate_audio_switch=false"
+        unit: per_second
+        price: 0.09
+      - variant: "quality=720p;generate_audio_switch=true"
+        unit: per_second
+        price: 0.12
+      - variant: "quality=1080p;generate_audio_switch=false"
+        unit: per_second
+        price: 0.18
+      - variant: "quality=1080p;generate_audio_switch=true"
+        unit: per_second
+        price: 0.23
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for video generation }
+        image:
+          type: string
+          format: uri
+          description: Image to use for the first frame of the video
+        last_frame_image:
+          type: string
+          format: uri
+          description: Use to generate a video that transitions from the first image to the last image. Must be used with image.
+        quality:
+          type: string
+          enum: ["360p", "540p", "720p", "1080p"]
+          default: "540p"
+          description: Resolution of the video. Higher resolutions cost more. See pricing for details.
+        aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16", "1:1"]
+          default: "16:9"
+          description: Aspect ratio of the video. Only used for text-to-video. Ignored when image or last_frame_image is provided.
+        duration:
+          type: integer
+          enum: [5, 8, 10, 15]
+          default: 5
+          description: Duration of the video in seconds. Billing is per second.
+        negative_prompt:
+          type: string
+          default: ""
+          description: Negative prompt to avoid certain elements in the video
+        seed: { type: integer, description: Random seed. Set for reproducible generation }
+        generate_audio_switch:
+          type: boolean
+          default: false
+          description: "Enable AI-generated audio including BGM, SFX, and character dialogues"
+        generate_multi_clip_switch:
+          type: boolean
+          default: false
+          description: "Enable multi-shot generation for cinematic sequences with scene transitions. Only available for text-to-video and image-to-video (not transitions)."
+      x-pricing:
+        variantFields: [quality, generate_audio_switch]
+  - id: vidu/q3-pro
+    name: Vidu Q3 Pro
+    family: vidu
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "resolution=540p", unit: per_second, price: 0.07 }
+      - { variant: "resolution=720p", unit: per_second, price: 0.15 }
+      - { variant: "resolution=1080p", unit: per_second, price: 0.16 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: Text prompt for video generation. Maximum 5000 characters.
+        start_image:
+          type: string
+          format: uri
+          description: "Start frame image for the video. When provided without an end_image, the model runs in image-to-video mode. Supported formats: png, jpeg, jpg, webp."
+        end_image:
+          type: string
+          format: uri
+          description: "End frame image for the video. Must be used together with start_image for start-end-to-video mode. The aspect ratios of start and end images must be similar (ratio between 0.8 and 1.25). Supported formats: png, jpeg, jpg, webp."
+        duration:
+          type: integer
+          default: 5
+          minimum: 1
+          maximum: 16
+          description: Duration of the video in seconds.
+        aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16", "3:4", "4:3", "1:1"]
+          default: "16:9"
+          description: "Aspect ratio of the output video. Only used in text-to-video mode (ignored when images are provided)."
+        resolution:
+          type: string
+          enum: ["540p", "720p", "1080p"]
+          default: "720p"
+          description: Resolution of the output video.
+        audio:
+          type: boolean
+          default: true
+          description: "Whether to generate audio synchronized with the video (dialogue and sound effects)."
+        seed: { type: integer, description: Random seed. Set for reproducible generation. }
+      x-pricing:
+        variantFields: [resolution]
+  - id: xai/grok-imagine-video
+    name: Grok Imagine Video
+    family: grok-imagine
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "resolution=720p", unit: per_second, price: 0.07 }
+      - { variant: "resolution=480p", unit: per_second, price: 0.05 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for video generation }
+        image:
+          type: string
+          format: uri
+          description: "Input image to generate video from (image-to-video). Supports jpg, jpeg, png, webp."
+        video:
+          type: string
+          format: uri
+          description: "Input video to edit (video editing mode). Must be a direct link, max 8.7 seconds. Supports mp4, mov, webm."
+        duration:
+          type: integer
+          default: 5
+          minimum: 1
+          maximum: 15
+          description: "Duration of the video in seconds (1-15). Ignored when editing a video."
+        aspect_ratio:
+          type: string
+          enum: [auto, "16:9", "4:3", "1:1", "9:16", "3:4", "3:2", "2:3"]
+          default: auto
+          description: "Aspect ratio of the video. For text-to-video, defaults to 16:9. For image-to-video, defaults to the input image's native aspect ratio. Ignored when editing a video."
+        resolution:
+          type: string
+          enum: ["720p", "480p"]
+          default: "720p"
+          description: Resolution of the video. Ignored when editing a video.
+      x-pricing:
+        variantFields: [resolution]
+  - id: lightricks/ltx-2-pro
+    name: LTX-2 Pro
+    family: ltx-2
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "resolution=1080p", unit: per_second, price: 0.06 }
+      - { variant: "resolution=2k", unit: per_second, price: 0.12 }
+      - { variant: "resolution=4k", unit: per_second, price: 0.24 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt describing the video to generate }
+        image:
+          type: string
+          format: uri
+          description: First frame image for image-to-video generation
+        resolution:
+          type: string
+          enum: ["1080p", "2k", "4k"]
+          default: "1080p"
+          description: Resolution quality of the generated video
+        duration:
+          type: integer
+          enum: [6, 8, 10]
+          default: 6
+          description: Duration of the video in seconds
+        generate_audio:
+          type: boolean
+          default: true
+          description: Generate audio for the video. Used for text_to_video and image_to_video tasks.
+      x-pricing:
+        variantFields: [resolution]
+  - id: google/nano-banana-pro
+    name: Nano Banana Pro
+    family: nano-banana
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing:
+      - { variant: "resolution=1K", unit: per_image, price: 0.15 }
+      - { variant: "resolution=2K", unit: per_image, price: 0.15 }
+      - { variant: "resolution=4K", unit: per_image, price: 0.3 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: A text description of the image you want to generate
+        image_input:
+          type: array
+          items: { type: string, format: uri }
+          description: "Input images to transform or use as reference (supports up to 14 images)"
+        aspect_ratio:
+          type: string
+          enum:
+            - match_input_image
+            - "1:1"
+            - "2:3"
+            - "3:2"
+            - "3:4"
+            - "4:3"
+            - "4:5"
+            - "5:4"
+            - "9:16"
+            - "16:9"
+            - "21:9"
+          default: match_input_image
+          description: Aspect ratio of the generated image
+        resolution:
+          type: string
+          enum: ["1K", "2K", "4K"]
+          default: "2K"
+          description: Resolution of the generated image
+        output_format:
+          type: string
+          enum: [jpg, png]
+          default: jpg
+          description: Format of the output image
+        safety_filter_level:
+          type: string
+          enum: [block_low_and_above, block_medium_and_above, block_only_high]
+          default: block_only_high
+          description: "block_low_and_above is strictest, block_medium_and_above blocks some prompts, block_only_high is most permissive but some prompts will still be blocked"
+      x-pricing:
+        variantFields: [resolution]
+  - id: google/nano-banana-2
+    name: Nano Banana 2
+    family: nano-banana
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing:
+      - { variant: "resolution=1K", unit: per_image, price: 0.067 }
+      - { variant: "resolution=2K", unit: per_image, price: 0.101 }
+      - { variant: "resolution=4K", unit: per_image, price: 0.151 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: A text description of the image you want to generate
+        image_input:
+          type: array
+          items: { type: string, format: uri }
+          description: "Input images to transform or use as reference (supports up to 14 images)"
+        aspect_ratio:
+          type: string
+          enum:
+            - match_input_image
+            - "1:1"
+            - "1:4"
+            - "1:8"
+            - "2:3"
+            - "3:2"
+            - "3:4"
+            - "4:1"
+            - "4:3"
+            - "4:5"
+            - "5:4"
+            - "8:1"
+            - "9:16"
+            - "16:9"
+            - "21:9"
+          default: match_input_image
+          description: Aspect ratio of the generated image
+        resolution:
+          type: string
+          enum: ["1K", "2K", "4K"]
+          default: "1K"
+          description: Resolution of the generated image. Higher resolutions take longer to generate.
+        google_search:
+          type: boolean
+          default: false
+          description: "Use Google Web Search grounding to generate images based on real-time information (e.g. weather, sports scores, recent events)."
+        image_search:
+          type: boolean
+          default: false
+          description: "Use Google Image Search grounding to find web images as visual context for generation. When enabled, web search is also used automatically."
+        output_format:
+          type: string
+          enum: [jpg, png]
+          default: jpg
+          description: Format of the output image
+      x-pricing:
+        variantFields: [resolution]
+  - id: openai/gpt-image-2
+    name: GPT Image 2
+    family: gpt-image
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing:
+      - { variant: "quality=auto", unit: per_image, price: 0.128 }
+      - { variant: "quality=low", unit: per_image, price: 0.012 }
+      - { variant: "quality=medium", unit: per_image, price: 0.047 }
+      - { variant: "quality=high", unit: per_image, price: 0.128 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: A text description of the desired image }
+        aspect_ratio:
+          type: string
+          enum:
+            - "1:1"
+            - "3:2"
+            - "2:3"
+            - "4:3"
+            - "3:4"
+            - "16:9"
+            - "9:16"
+            - auto
+            - "1024x1024"
+            - "1536x1024"
+            - "1024x1536"
+            - "1536x1152"
+            - "1152x1536"
+            - "2048x2048"
+            - "2048x1152"
+            - "1152x2048"
+            - "3840x2160"
+            - "2160x3840"
+          default: "1:1"
+          description: "The size of the generated image. Use 'auto' to let the model pick. Sizes above 2560x1440 are experimental and may give more variable results."
+        input_images:
+          type: array
+          items: { type: string, format: uri }
+          description: A list of images to use as input for the generation
+        number_of_images:
+          type: integer
+          default: 1
+          minimum: 1
+          maximum: 10
+          description: "Number of images to generate (1-10)"
+        quality:
+          type: string
+          enum: [low, medium, high, auto]
+          default: auto
+          description: The quality of the generated image
+        background:
+          type: string
+          enum: [auto, opaque]
+          default: auto
+          description: Set whether the background is opaque or choose automatically. GPT Image 2 does not support transparent backgrounds.
+        output_compression:
+          type: integer
+          default: 90
+          minimum: 0
+          maximum: 100
+          description: "Compression level (0-100%)"
+        output_format:
+          type: string
+          enum: [png, jpeg, webp]
+          default: webp
+          description: Output format
+        moderation:
+          type: string
+          enum: [auto, low]
+          default: auto
+          description: Content moderation level
+      x-pricing:
+        variantFields: [quality]
+  # Derived: $0.015 per run + $0.015 per output megapixel; input images add $0.015 per megapixel.
+  - id: black-forest-labs/flux-2-pro
+    name: FLUX.2 Pro
+    family: flux.2
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing:
+      - { variant: "resolution=0.5%20MP", unit: per_image, price: 0.0225 }
+      - { variant: "resolution=1%20MP", unit: per_image, price: 0.03 }
+      - { variant: "resolution=2%20MP", unit: per_image, price: 0.045 }
+      - { variant: "resolution=4%20MP", unit: per_image, price: 0.075 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for image generation }
+        input_images:
+          type: array
+          items: { type: string, format: uri }
+          description: "List of input images for image-to-image generation. Maximum 8 images. Must be jpeg, png, gif, or webp."
+        aspect_ratio:
+          type: string
+          enum:
+            - match_input_image
+            - custom
+            - "1:1"
+            - "16:9"
+            - "3:2"
+            - "2:3"
+            - "4:5"
+            - "5:4"
+            - "9:16"
+            - "3:4"
+            - "4:3"
+          default: "1:1"
+          description: "Aspect ratio for the generated image. Use 'match_input_image' to match the first input image's aspect ratio."
+        resolution:
+          type: string
+          enum: [match_input_image, "0.5 MP", "1 MP", "2 MP", "4 MP"]
+          default: "1 MP"
+          description: "Resolution in megapixels. Up to 4 MP is possible, but 2 MP or below is recommended. The maximum image size is 2048x2048, which means that high-resolution images may not respect the resolution if aspect ratio is not 1:1.\n\nResolution is not used when aspect_ratio is 'custom'. When aspect_ratio is 'match_input_image', use 'match_input_image' to match the input image's resolution (clamped to 0.5-4 MP)."
+        width:
+          type: integer
+          minimum: 256
+          maximum: 2048
+          description: "Width of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16 (if it's not, it will be rounded to nearest multiple of 16)."
+        height:
+          type: integer
+          minimum: 256
+          maximum: 2048
+          description: "Height of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16 (if it's not, it will be rounded to nearest multiple of 16)."
+        safety_tolerance:
+          type: integer
+          default: 2
+          minimum: 1
+          maximum: 5
+          description: "Safety tolerance, 1 is most strict and 5 is most permissive"
+        seed: { type: integer, description: Random seed. Set for reproducible generation }
+        output_format:
+          type: string
+          enum: [webp, jpg, png]
+          default: webp
+          description: Format of the output images.
+        output_quality:
+          type: integer
+          default: 80
+          minimum: 0
+          maximum: 100
+          description: "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+      x-pricing:
+        variantFields: [resolution]
+  - id: black-forest-labs/flux-3.1-image
+    name: FLUX 3.1 Image
+    family: flux.3
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing:
+      - { variant: "mode=quality;resolution=1MP", unit: per_image, price: 0.03 }
+      - { variant: "mode=quality;resolution=2MP", unit: per_image, price: 0.042 }
+      - { variant: "mode=quality;resolution=4MP", unit: per_image, price: 0.06 }
+      - { variant: "mode=quality;resolution=8MP", unit: per_image, price: 0.13 }
+      - { variant: "mode=quality;resolution=12MP", unit: per_image, price: 0.203 }
+      - { variant: "mode=quality;resolution=16MP", unit: per_image, price: 0.28 }
+      - { variant: "mode=fast;resolution=1MP", unit: per_image, price: 0.015 }
+      - { variant: "mode=fast;resolution=2MP", unit: per_image, price: 0.024 }
+      - { variant: "mode=fast;resolution=4MP", unit: per_image, price: 0.04 }
+      - { variant: "mode=fast;resolution=8MP", unit: per_image, price: 0.066 }
+      - { variant: "mode=fast;resolution=12MP", unit: per_image, price: 0.089 }
+      - { variant: "mode=fast;resolution=16MP", unit: per_image, price: 0.11 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: 'Text description of the image to generate, or of the edit to apply to the input images. Refer to input images by position ("image 1", "image 2") and to bounding boxes by id, e.g. <apple_1>.'
+        images:
+          type: array
+          items: { type: string, format: uri }
+          description: "Up to 10 input images to edit or draw from (9 when you also pass a mask). Must be jpeg, png, gif, or webp."
+        mask:
+          type: string
+          format: uri
+          description: "Black-and-white mask for a local edit of the first input image: white areas may change, black areas are kept. Must have the same aspect ratio as the first image."
+        aspect_ratio:
+          type: string
+          enum:
+            - auto
+            - match_first_image
+            - "21:9"
+            - "2:1"
+            - "16:9"
+            - "3:2"
+            - "7:5"
+            - "4:3"
+            - "5:4"
+            - "1:1"
+            - "4:5"
+            - "3:4"
+            - "5:7"
+            - "2:3"
+            - "9:16"
+            - "1:2"
+            - "9:21"
+          default: auto
+          description: "Aspect ratio of the output. 'auto' picks one from the prompt and inputs. 'match_first_image' uses the first input image's. Ignored when width and height are set."
+        resolution:
+          type: string
+          enum:
+            - auto
+            - match_first_image
+            - "1MP"
+            - "2MP"
+            - "4MP"
+            - "8MP"
+            - "12MP"
+            - "16MP"
+            - "1k"
+            - "2k"
+            - "4k"
+            - hd
+            - fhd
+            - qhd
+            - uhd
+          default: auto
+          description: "Output size. 1MP to 16MP are megapixels. 1k/2k/4k are the pixels of a 1024/2048/4096 square. hd/fhd/qhd/uhd are 1280x720/1920x1080/2560x1440/3840x2160 and also set a 16:9 frame (use aspect_ratio 9:16 for vertical). 'match_first_image' uses the first input image's pixel count. 'auto' picks from the prompt. Ignored when width and height are set."
+        width:
+          type: integer
+          minimum: 177
+          maximum: 16384
+          description: "Exact output width in pixels. Set together with height; overrides aspect_ratio and resolution. width x height must be 0.25 to 16.8 megapixels, with an aspect ratio within 8:1."
+        height:
+          type: integer
+          minimum: 177
+          maximum: 16384
+          description: Exact output height in pixels. Set together with width.
+        mode:
+          type: string
+          enum: [quality, fast]
+          default: quality
+          description: "'quality' is best for typography, fine detail, multi-image consistency, and 4K. 'fast' is quicker for high-volume work and previews."
+        bounding_boxes:
+          type: string
+          description: 'JSON list of up to 32 boxes that place objects in the output. Coordinates are [y_min, x_min, y_max, x_max] from 0 to 1, from the top-left corner. Layout: [{"id": "apple_1", "bbox": [0.3, 0.35, 0.6, 0.65], "desc": "A shiny red apple"}]. Moving objects in an input image: [{"id": "knight_1", "from": "ref_image_0", "src_bbox": [...], "tgt_bbox": [...], "desc": "..."}].'
+        grounding:
+          type: string
+          enum: ["off", auto, force]
+          default: "off"
+          description: "Web lookups for reference images and facts about named people, places, and things. 'auto' lets the model decide, 'force' always looks things up, 'off' never does."
+        safety_tolerance:
+          type: integer
+          default: 2
+          minimum: 0
+          maximum: 4
+          description: "Moderation tolerance for inputs and outputs. 0 is the strictest, 4 is the most permissive."
+        output_format:
+          type: string
+          enum: [webp, jpg, png]
+          default: webp
+          description: Format of the output images.
+        output_quality:
+          type: integer
+          default: 80
+          minimum: 0
+          maximum: 100
+          description: "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+      x-pricing:
+        variantFields: [mode, resolution]
+  - id: black-forest-labs/flux-kontext-pro
+    name: "FLUX.1 Kontext [pro]"
+    family: flux-kontext
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing: [{ unit: per_image, price: 0.04 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        aspect_ratio:
+          type: string
+          enum:
+            - match_input_image
+            - "1:1"
+            - "16:9"
+            - "9:16"
+            - "4:3"
+            - "3:4"
+            - "3:2"
+            - "2:3"
+            - "4:5"
+            - "5:4"
+            - "21:9"
+            - "9:21"
+            - "2:1"
+            - "1:2"
+          default: match_input_image
+          description: "Aspect ratio of the generated image. Use 'match_input_image' to match the aspect ratio of the input image."
+        output_format:
+          type: string
+          enum: [jpg, png]
+          default: png
+          description: Output format for the generated image
+        seed: { type: integer, description: Random seed. Set for reproducible generation }
+        prompt:
+          type: string
+          description: "Text description of what you want to generate, or the instruction on how to edit the given image."
+        input_image:
+          type: string
+          format: uri
+          description: "Image to use as reference. Must be jpeg, png, gif, or webp."
+        safety_tolerance:
+          type: integer
+          default: 2
+          minimum: 0
+          maximum: 6
+          description: "Safety tolerance, 0 is most strict and 6 is most permissive. 2 is currently the maximum allowed when input images are used."
+        prompt_upsampling:
+          { type: boolean, default: false, description: Automatic prompt improvement }
+  - id: black-forest-labs/flux-dev
+    name: "FLUX.1 [dev]"
+    family: flux.1
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing: [{ unit: per_image, price: 0.025 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Prompt for generated image }
+        aspect_ratio:
+          type: string
+          enum:
+            - "1:1"
+            - "16:9"
+            - "21:9"
+            - "3:2"
+            - "2:3"
+            - "4:5"
+            - "5:4"
+            - "3:4"
+            - "4:3"
+            - "9:16"
+            - "9:21"
+          default: "1:1"
+          description: Aspect ratio for the generated image
+        image:
+          type: string
+          format: uri
+          description: Input image for image to image mode. The aspect ratio of your output will match this image
+        prompt_strength:
+          type: number
+          default: 0.8
+          minimum: 0
+          maximum: 1
+          description: Prompt strength when using img2img. 1.0 corresponds to full destruction of information in image
+        num_outputs:
+          type: integer
+          default: 1
+          minimum: 1
+          maximum: 4
+          description: Number of outputs to generate
+        num_inference_steps:
+          type: integer
+          default: 28
+          minimum: 1
+          maximum: 50
+          description: "Number of denoising steps. Recommended range is 28-50, and lower number of steps produce lower quality outputs, faster."
+        guidance:
+          type: number
+          default: 3.5
+          minimum: 0
+          maximum: 10
+          description: "Guidance for generated image. Lower values can give more realistic images. Good values to try are 2, 2.5, 3 and 3.5"
+        seed: { type: integer, description: Random seed. Set for reproducible generation }
+        output_format:
+          type: string
+          enum: [webp, jpg, png]
+          default: webp
+          description: Format of the output images
+        output_quality:
+          type: integer
+          default: 80
+          minimum: 0
+          maximum: 100
+          description: "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+        disable_safety_checker:
+          type: boolean
+          default: false
+          description: Disable safety checker for generated images.
+        go_fast:
+          type: boolean
+          default: true
+          description: Run faster predictions with additional optimizations.
+        megapixels:
+          type: string
+          enum: ["1", "0.25"]
+          default: "1"
+          description: Approximate number of megapixels for generated image
+  - id: black-forest-labs/flux-schnell
+    name: "FLUX.1 [schnell]"
+    family: flux.1
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.003 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Prompt for generated image }
+        aspect_ratio:
+          type: string
+          enum:
+            - "1:1"
+            - "16:9"
+            - "21:9"
+            - "3:2"
+            - "2:3"
+            - "4:5"
+            - "5:4"
+            - "3:4"
+            - "4:3"
+            - "9:16"
+            - "9:21"
+          default: "1:1"
+          description: Aspect ratio for the generated image
+        num_outputs:
+          type: integer
+          default: 1
+          minimum: 1
+          maximum: 4
+          description: Number of outputs to generate
+        num_inference_steps:
+          type: integer
+          default: 4
+          minimum: 1
+          maximum: 4
+          description: "Number of denoising steps. 4 is recommended, and lower number of steps produce lower quality outputs, faster."
+        seed: { type: integer, description: Random seed. Set for reproducible generation }
+        output_format:
+          type: string
+          enum: [webp, jpg, png]
+          default: webp
+          description: Format of the output images
+        output_quality:
+          type: integer
+          default: 80
+          minimum: 0
+          maximum: 100
+          description: "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+        disable_safety_checker:
+          type: boolean
+          default: false
+          description: Disable safety checker for generated images.
+        go_fast:
+          type: boolean
+          default: true
+          description: "Run faster predictions with model optimized for speed (currently fp8 quantized); disable to run in original bf16. Note that outputs will not be deterministic when this is enabled, even if you set a seed."
+        megapixels:
+          type: string
+          enum: ["1", "0.25"]
+          default: "1"
+          description: Approximate number of megapixels for generated image
+  - id: bytedance/seedream-4.5
+    name: Seedream 4.5
+    family: seedream
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing: [{ unit: per_image, price: 0.04 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: Text prompt for image generation. Maximum 4000 characters. BytePlus recommends keeping prompts under 600 English words for best results.
+        image_input:
+          type: array
+          items: { type: string, format: uri }
+          description: "Input image(s) for image-to-image generation. List of 1-14 images for single or multi-reference generation."
+        size:
+          type: string
+          enum: ["2K", "4K", custom]
+          default: "2K"
+          description: "Image resolution: 2K (2048px), 4K (4096px), or 'custom' for specific dimensions. Note: 1K resolution is not supported in Seedream 4.5."
+        aspect_ratio:
+          type: string
+          enum:
+            - match_input_image
+            - "1:1"
+            - "4:3"
+            - "3:4"
+            - "4:5"
+            - "5:4"
+            - "16:9"
+            - "9:16"
+            - "3:2"
+            - "2:3"
+            - "21:9"
+            - "9:21"
+          default: match_input_image
+          description: "Image aspect ratio. Only used when size is not 'custom'. Use 'match_input_image' to automatically match the input image's aspect ratio."
+        width:
+          type: integer
+          default: 2048
+          minimum: 1024
+          maximum: 4096
+          description: "Custom image width (only used when size='custom'). Range: 1024-4096 pixels."
+        height:
+          type: integer
+          default: 2048
+          minimum: 1024
+          maximum: 4096
+          description: "Custom image height (only used when size='custom'). Range: 1024-4096 pixels."
+        sequential_image_generation:
+          type: string
+          enum: [disabled, auto]
+          default: disabled
+          description: "Group image generation mode. 'disabled' generates a single image. 'auto' lets the model decide whether to generate multiple related images (e.g., story scenes, character variations)."
+        max_images:
+          type: integer
+          default: 1
+          minimum: 1
+          maximum: 15
+          description: "Maximum number of images to generate when sequential_image_generation='auto'. Range: 1-15. Total images (input + generated) cannot exceed 15."
+        disable_safety_checker:
+          type: boolean
+          default: false
+          description: "Disable the safety checker for generated images. When enabled, input moderation is relaxed to only block illegal content (CSAM). Use responsibly."
+  - id: bytedance/seedream-5-lite
+    name: Seedream 5.0 Lite
+    family: seedream
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing: [{ unit: per_image, price: 0.035 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: Text prompt for image generation. Maximum 4000 characters. BytePlus recommends keeping prompts under 600 English words for best results.
+        image_input:
+          type: array
+          items: { type: string, format: uri }
+          description: "Input image(s) for image-to-image generation. List of 1-14 images for single or multi-reference generation."
+        size:
+          type: string
+          enum: ["2K", "3K"]
+          default: "2K"
+          description: "Image resolution: 2K (2048px) or 3K (3072px)."
+        aspect_ratio:
+          type: string
+          enum: [match_input_image, "1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "21:9"]
+          default: match_input_image
+          description: "Image aspect ratio. Use 'match_input_image' to automatically match the input image's aspect ratio."
+        sequential_image_generation:
+          type: string
+          enum: [disabled, auto]
+          default: disabled
+          description: "Group image generation mode. 'disabled' generates a single image. 'auto' lets the model decide whether to generate multiple related images (e.g., story scenes, character variations)."
+        max_images:
+          type: integer
+          default: 1
+          minimum: 1
+          maximum: 15
+          description: "Maximum number of images to generate when sequential_image_generation='auto'. Range: 1-15. Total images (input + generated) cannot exceed 15."
+        output_format:
+          type: string
+          enum: [png, jpeg]
+          default: png
+          description: Output image format.
+  - id: qwen/qwen-image-2
+    name: Qwen Image 2
+    family: qwen-image-2
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing: [{ unit: per_image, price: 0.035 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for image generation or editing }
+        image:
+          type: string
+          format: uri
+          description: "Optional reference image for image editing, style transfer, or image-to-image generation"
+        match_input_image:
+          type: boolean
+          default: false
+          description: "When true and an image is provided, use the input image's aspect ratio and resolution instead of the aspect_ratio parameter"
+        aspect_ratio:
+          type: string
+          enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2"]
+          default: "1:1"
+          description: Aspect ratio of the generated image
+        enable_prompt_expansion:
+          type: boolean
+          default: true
+          description: Automatically expand and optimize the prompt for better results
+        negative_prompt:
+          type: string
+          default: ""
+          description: Negative prompt to specify elements to avoid in the generated image
+        seed:
+          type: integer
+          description: "Random seed for reproducible generation. Range: 0-2147483647"
+  - id: qwen/qwen-image-edit-plus
+    name: Qwen Image Edit Plus
+    family: qwen-image-edit
+    modality: image
+    tasks: [image-edit]
+    pricing: [{ unit: per_image, price: 0.03 }]
+    schema:
+      type: object
+      required: [prompt, image]
+      properties:
+        prompt: { type: string, description: Text instruction on how to edit the given image. }
+        image:
+          type: array
+          items: { type: string, format: uri }
+          description: "Images to use as reference. Must be jpeg, png, gif, or webp."
+        aspect_ratio:
+          type: string
+          enum: ["1:1", "16:9", "9:16", "4:3", "3:4", match_input_image]
+          default: match_input_image
+          description: Aspect ratio for the generated image
+        go_fast:
+          type: boolean
+          default: true
+          description: Run faster predictions with additional optimizations.
+        seed: { type: integer, description: Random seed. Set for reproducible generation }
+        output_format:
+          type: string
+          enum: [webp, jpg, png]
+          default: webp
+          description: Format of the output images
+        output_quality:
+          type: integer
+          default: 95
+          minimum: 0
+          maximum: 100
+          description: "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+        disable_safety_checker:
+          type: boolean
+          default: false
+          description: Disable safety checker for generated images.
+  # Derived: $0.005 per output megapixel at the 1024×1024 default; larger sizes cost more.
+  - id: prunaai/z-image-turbo
+    name: Z-Image Turbo
+    family: z-image
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.005 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for image generation }
+        height:
+          type: integer
+          default: 1024
+          minimum: 64
+          maximum: 2048
+          description: Height of the generated image
+        width:
+          type: integer
+          default: 1024
+          minimum: 64
+          maximum: 2048
+          description: Width of the generated image
+        num_inference_steps:
+          type: integer
+          default: 8
+          minimum: 1
+          maximum: 50
+          description: Number of inference steps.
+        guidance_scale:
+          type: number
+          default: 0
+          minimum: 0
+          maximum: 20
+          description: Guidance scale. Should be 0 for Turbo models
+        seed: { type: integer, description: Random seed. Set for reproducible generation }
+        go_fast:
+          type: boolean
+          default: false
+          description: "Unused compatibility field; this endpoint always runs the bf16 model."
+        output_format:
+          type: string
+          enum: [png, jpg, webp]
+          default: jpg
+          description: Format of the output images
+        output_quality:
+          type: integer
+          default: 80
+          minimum: 0
+          maximum: 100
+          description: "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+        num_outputs:
+          type: integer
+          default: 1
+          minimum: 1
+          maximum: 4
+          description: "Number of output images to generate (currently only 1 is supported)."
+        safety_tolerance:
+          type: integer
+          default: 2
+          minimum: 1
+          maximum: 6
+          description: "Unused compatibility field for Flux-style clients; this model has no safety checker."
+        negative_prompt:
+          type: string
+          description: "Unused compatibility field; Z-Image-Turbo is guidance-free (guidance_scale=0) and does not use negative prompts."
+        aspect_ratio:
+          type: string
+          description: "Unused compatibility field; set width/height directly instead."
+        megapixels:
+          type: string
+          description: "Unused compatibility field; set width/height directly instead."
+        disable_safety_checker:
+          type: boolean
+          default: true
+          description: "Unused compatibility field; use enable_safety_filter."
+  - id: ideogram-ai/ideogram-4-5
+    name: Ideogram 4.5
+    family: ideogram
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing:
+      - { variant: "quality=low", unit: per_image, price: 0.03 }
+      - { variant: "quality=medium", unit: per_image, price: 0.06 }
+      - { variant: "quality=high", unit: per_image, price: 0.1 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt. Describe the image to generate, or the edit to apply to the source images."
+        images:
+          type: array
+          items: { type: string, format: uri }
+          description: "Up to 5 source images to edit. Omit for text-to-image generation. When a mask is provided, the first image is edited and the rest are used as references."
+        mask:
+          type: string
+          format: uri
+          description: "Optional black and white mask for editing. Black pixels are edited, white pixels are preserved. Only used when at least one source image is provided. When a mask is used, the output matches the source size and the size input is ignored."
+        size:
+          type: string
+          enum:
+            - source
+            - "1024x1024"
+            - "1280x896"
+            - "896x1280"
+            - "1344x768"
+            - "768x1344"
+            - "1536x640"
+            - "640x1536"
+          default: source
+          description: "Output size. 'source' preserves the source image proportions, or lets Ideogram pick the size when no source images are given. Without source images, only 'source' and 1024x1024 are supported. Ignored when a mask is provided."
+        quality:
+          type: string
+          enum: [very_low, low, medium, high]
+          default: medium
+          description: Edit quality. Higher quality is slower and more expensive.
+        num_images:
+          type: integer
+          default: 1
+          minimum: 1
+          maximum: 8
+          description: Number of images to generate.
+        seed:
+          type: integer
+          maximum: 2147483647
+          description: Random seed. Set for reproducible generation.
+      x-pricing:
+        variantFields: [quality]
+  - id: recraft-ai/recraft-v4-pro
+    name: Recraft V4 Pro
+    family: recraft
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.25 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt for image generation (up to 10,000 characters)"
+        aspect_ratio:
+          type: string
+          enum:
+            - Not set
+            - "1:1"
+            - "4:3"
+            - "3:4"
+            - "3:2"
+            - "2:3"
+            - "16:9"
+            - "9:16"
+            - "1:2"
+            - "2:1"
+            - "4:5"
+            - "5:4"
+            - "6:10"
+            - "14:10"
+            - "10:14"
+          default: Not set
+          description: Aspect ratio of the generated image
+        size:
+          type: string
+          enum:
+            - "2048x2048"
+            - "3072x1536"
+            - "1536x3072"
+            - "2560x1664"
+            - "1664x2560"
+            - "2432x1792"
+            - "1792x2432"
+            - "2304x1792"
+            - "1792x2304"
+            - "1664x2688"
+            - "2560x1792"
+            - "1792x2560"
+            - "2688x1536"
+            - "1536x2688"
+          default: "2048x2048"
+          description: Width and height of the generated image. Size is ignored if an aspect ratio is set.
+  # Input images add $0.02 per megapixel.
+  - id: krea/krea-3
+    name: Krea 3
+    family: krea
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing:
+      - { variant: "thinking_mode=fast;resolution=1k", unit: per_image, price: 0.03 }
+      - { variant: "thinking_mode=high;resolution=1k", unit: per_image, price: 0.05 }
+      - { variant: "thinking_mode=fast;resolution=2k", unit: per_image, price: 0.06 }
+      - { variant: "thinking_mode=high;resolution=2k", unit: per_image, price: 0.08 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Instruction describing the image to generate, or the edit to make. For edits, say what should change and what should stay the same."
+        images:
+          type: array
+          items: { type: string, format: uri }
+          description: "Up to 8 input images to edit or combine. Leave empty for text-to-image generation. When using several images, refer to each by what it shows in the prompt."
+        thinking_mode:
+          type: string
+          enum: [fast, high]
+          default: fast
+          description: "How much planning happens before generation. 'fast' is quicker and works for most requests. 'high' plans complex or multi-step edits more carefully, but is slower and costs more."
+        resolution:
+          type: string
+          enum: ["1k", "2k"]
+          default: "2k"
+          description: Output resolution.
+        aspect_ratio:
+          type: string
+          enum: [auto, "1:1", "4:5", "3:4", "2:3", "9:16", "5:4", "4:3", "3:2", "16:9", "21:9"]
+          default: auto
+          description: "Aspect ratio of the output. 'auto' picks the framing from your input images and prompt."
+        regional_edit:
+          type: boolean
+          default: false
+          description: Experimental. Change only the parts of the image that need to change and keep the rest unchanged. Needs at least one input image. Quality may be lower and generation slower than a regular edit.
+        negative_prompt: { type: string, description: What to avoid in the output. }
+        seed:
+          type: integer
+          description: "Random seed. Reusing a seed does not guarantee identical results, because the prompt is expanded before generation."
+      x-pricing:
+        variantFields: [thinking_mode, resolution]
+  - id: xai/grok-imagine-image
+    name: Grok Imagine Image
+    family: grok-imagine
+    modality: image
+    tasks: [text-to-image, image-edit]
+    pricing: [{ unit: per_image, price: 0.02 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, description: Text prompt for image generation or editing }
+        image:
+          type: string
+          format: uri
+          description: "Input image for editing. When provided, the model edits this image based on the prompt. Supports jpg, jpeg, png, webp."
+        aspect_ratio:
+          type: string
+          enum:
+            - "1:1"
+            - "16:9"
+            - "9:16"
+            - "4:3"
+            - "3:4"
+            - "3:2"
+            - "2:3"
+            - "2:1"
+            - "1:2"
+            - "19.5:9"
+            - "9:19.5"
+            - "20:9"
+            - "9:20"
+            - auto
+          default: "1:1"
+          description: Aspect ratio of the generated image. Ignored when editing an image.

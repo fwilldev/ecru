@@ -1,0 +1,574 @@
+{
+ "https://api.segmind.com/models?modality=image&sort=popular&limit=100&offset=0": {
+  "models": [
+   {
+    "slug": "bg-removal-v2",
+    "name": "Background Removal V2",
+    "description": "This model removes the background image from any image",
+    "category": "imageToImage",
+    "modality": "image",
+    "input": "image",
+    "output": "image",
+    "provider": "SEGMIND",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/bg-removal-v2-5506.webp",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 93,
+    "category_percentile": 99,
+    "average_cost": 0.014999999999999994,
+    "latency_seconds": 0.70157,
+    "created_at": "2024-03-06 09:48:01.087132+00:00",
+    "operations": [
+     "remove-background"
+    ],
+    "features": [
+     "transparent-output"
+    ]
+   },
+   {
+    "slug": "faceswap-v5",
+    "name": "Segmind Faceswap v5",
+    "description": "Ultra-fast face and head swapping in images.",
+    "category": "imageToImage",
+    "modality": "image",
+    "input": "image",
+    "output": "image",
+    "provider": "SEGMIND",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/hyperswap-9340.png",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 88,
+    "category_percentile": 98,
+    "average_cost": 0.049999999999999975,
+    "latency_seconds": 7.16691,
+    "created_at": "2026-01-19 16:44:09.254167+00:00",
+    "operations": [
+     "faceswap"
+    ],
+    "features": []
+   },
+   {
+    "slug": "nano-banana-2",
+    "name": "Nano Banana 2",
+    "description": "Fast photorealistic images \u2014 ideal for marketing and ads.",
+    "category": "imageToImage",
+    "modality": "image",
+    "input": "image",
+    "output": "image",
+    "provider": "GOOGLE",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/nano-banana-2-6794.png",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 83,
+    "category_percentile": 98,
+    "average_cost": 0.09796609705478025,
+    "latency_seconds": 17.88849,
+    "created_at": "2026-02-26 18:57:20.965623+00:00",
+    "operations": [
+     "edit",
+     "generate"
+    ],
+    "features": [
+     "multi-reference",
+     "web-grounded"
+    ]
+   },
+   {
+    "slug": "seedream-5.5",
+    "name": "Seedream 5.5",
+    "description": "Generate and edit images with transparent backgrounds and legible text.",
+    "category": "textToImage",
+    "modality": "image",
+    "input": "text",
+    "output": "image",
+    "provider": "BYTEDANCE",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/model-shelf/release/a7f75f3c3e/seedream-5.5.webp?s=6&c=6a1d5e&i=light&z=foot&a=left",
+    "is_new": true,
+    "coming_soon": false,
+    "popularity_score": 81,
+    "category_percentile": 99,
+    "average_cost": 0.04763972869549093,
+    "latency_seconds": 27.75071,
+    "created_at": "2026-11-10 16:25:50.685639+00:00",
+    "operations": [],
+    "features": []
+   },
+   {
+    "slug": "esrgan",
+    "name": "ESRGAN",
+    "description": "ERGAN is an Image Super-Resolution (upscaler) model that enhances images with stunning, high-quality upscaling while preserving the exact composition of the original source. It improves detail without altering the image content.",
+    "category": "imageToImage",
+    "modality": "image",
+    "input": "image",
+    "output": "image",
+    "provider": "SEGMIND",
+    "thumbnail_url": "https://www.segmind.com/butterfly_esrgan8.png",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 78,
+    "category_percentile": 97,
+    "average_cost": 0.00470326622502172,
+    "latency_seconds": 3.13551,
+    "created_at": "2023-09-14 05:37:07.478815+00:00",
+    "operations": [
+     "upscale"
+    ],
+    "features": []
+   },
+   {
+    "slug": "seedream-4.5",
+    "name": "Seedream 4.5",
+    "description": "Photorealistic image generation with precise text understanding.",
+    "category": "imageToImage",
+    "modality": "image",
+    "input": "image",
+    "output": "image",
+    "provider": "BYTEDANCE",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/seedream-4.5-2721.png",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 75,
+    "category_percentile": 96,
+    "average_cost": 0.04002710210718884,
+    "latency_seconds": 37.76583,
+    "created_at": "2025-12-03 09:37:42.105201+00:00",
+    "operations": [
+     "edit",
+     "generate"
+    ],
+    "features": [
+     "legible-text",
+     "multi-reference"
+    ]
+   },
+   {
+    "slug": "p-image",
+    "name": "Pruna P Image",
+    "description": "p-image generates high-quality images from text prompts in seconds, optimizing for speed and fidelity.",
+    "category": "textToImage",
+    "modality": "image",
+    "input": "text",
+    "output": "image",
+    "provider": "PRUNA",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/p-image-8936.png",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 61,
+    "category_percentile": 92,
+    "average_cost": 0.004999999999999999,
+    "latency_seconds": 6.4476,
+    "created_at": "2025-11-14 18:04:18.385108+00:00",
+    "operations": [
+     "generate"
+    ],
+    "features": []
+   },
+   {
+    "slug": "flux-schnell",
+    "name": "Flux.1 Schnell",
+    "description": "Flux Schnell\u00a0 is a state-of-the-art text-to-image generation model engineered for speed and efficiency.",
+    "category": "textToImage",
+    "modality": "image",
+    "input": "text",
+    "output": "image",
+    "provider": "BLACK FOREST LABS",
+    "thumbnail_url": "https://segmind-sd-models.s3.amazonaws.com/display_images/flux/flux-schnell.png",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 58,
+    "category_percentile": 90,
+    "average_cost": 0.0016249999999999993,
+    "latency_seconds": 4.11651,
+    "created_at": "2024-08-02 12:14:37.901079+00:00",
+    "operations": [
+     "generate"
+    ],
+    "features": []
+   },
+   {
+    "slug": "seedream-v5-lite-text-to-image",
+    "name": "Seedream 5.0 Lite: Text-to-Image",
+    "description": "Fast, affordable instruction-following image generation.",
+    "category": "textToImage",
+    "modality": "image",
+    "input": "text",
+    "output": "image",
+    "provider": "BYTEDANCE",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/seedream-v5-lite-text-to-image-2001.png",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 57,
+    "category_percentile": 89,
+    "average_cost": 0.035047619047619064,
+    "latency_seconds": 35.7619,
+    "created_at": "2026-02-27 10:37:26.679454+00:00",
+    "operations": [
+     "generate"
+    ],
+    "features": []
+   },
+   {
+    "slug": "grok-imagine-image-2",
+    "name": "Grok Imagine Image 2",
+    "description": "Text-to-image and image editing with crisp, legible text.",
+    "category": "imageToImage",
+    "modality": "image",
+    "input": "image",
+    "output": "image",
+    "provider": "XAI (Grok)",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/grok-imagine-image-2-5434.webp",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 57,
+    "category_percentile": 88,
+    "average_cost": 0.12041932457786114,
+    "latency_seconds": 29.48352,
+    "created_at": "2026-08-13 03:36:36.115450+00:00",
+    "operations": [
+     "edit",
+     "generate"
+    ],
+    "features": [
+     "legible-text"
+    ]
+   },
+   {
+    "slug": "flux-3-text-to-image",
+    "name": "FLUX 3 Text to Image",
+    "description": "Bounding-box layout control, native 4K text-to-image.",
+    "category": "textToImage",
+    "modality": "image",
+    "input": "text",
+    "output": "image",
+    "provider": "BLACK FOREST LABS",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/flux-3-text-to-image-3431.webp",
+    "is_new": true,
+    "coming_soon": false,
+    "popularity_score": 44,
+    "category_percentile": 79,
+    "average_cost": 0.3767055629139074,
+    "latency_seconds": 54.06443,
+    "created_at": "2026-10-06 13:02:13.499054+00:00",
+    "operations": [
+     "generate"
+    ],
+    "features": [
+     "web-grounded"
+    ]
+   }
+  ],
+  "total": 262,
+  "limit": 100,
+  "offset": 0,
+  "has_more": true
+ },
+ "https://api.segmind.com/models?modality=image&sort=popular&limit=100&offset=100": {
+  "models": [],
+  "total": 262,
+  "limit": 100,
+  "offset": 100,
+  "has_more": false
+ },
+ "https://api.segmind.com/models?modality=video&sort=popular&limit=100&offset=0": {
+  "models": [
+   {
+    "slug": "seedance-2.5",
+    "name": "Seedance 2.5",
+    "description": "Generate cinematic multi-shot AI videos up to 30 seconds with synchronized native audio from text, images, or references.",
+    "category": "imageToVideo",
+    "modality": "video",
+    "input": "image",
+    "output": "video",
+    "provider": "BYTEDANCE",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/seedance-2.5-5954.webp",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 92,
+    "category_percentile": 100,
+    "average_cost": 2.39162484410943,
+    "latency_seconds": 202.81275,
+    "created_at": "2026-08-07 06:05:13.024224+00:00",
+    "operations": [
+     "animate",
+     "generate"
+    ],
+    "features": [
+     "audio-driven",
+     "first-last-frame",
+     "multi-reference",
+     "native-audio"
+    ]
+   },
+   {
+    "slug": "seedance-2.0-fast",
+    "name": "Seedance 2.0 Fast",
+    "description": "Professional-grade video creation model with native audio, similar to SeeDance 2.0 but faster and cheaper.",
+    "category": "imageToVideo",
+    "modality": "video",
+    "input": "image",
+    "output": "video",
+    "provider": "BYTEDANCE",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/seedance-2.0-fast-4558.webp",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 85,
+    "category_percentile": 99,
+    "average_cost": 1.126576450799635,
+    "latency_seconds": 209.11877,
+    "created_at": "2026-04-07 10:51:13.048201+00:00",
+    "operations": [
+     "animate",
+     "generate"
+    ],
+    "features": [
+     "audio-driven",
+     "first-last-frame",
+     "multi-reference",
+     "native-audio"
+    ]
+   },
+   {
+    "slug": "seedance-2.0",
+    "name": "Seedance 2.0",
+    "description": "Cinematic AI videos with native audio and multi-shot narratives.",
+    "category": "imageToVideo",
+    "modality": "video",
+    "input": "image",
+    "output": "video",
+    "provider": "BYTEDANCE",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/seedance-2.0-6614.webp",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 79,
+    "category_percentile": 98,
+    "average_cost": 1.53980520189038,
+    "latency_seconds": 255.3124,
+    "created_at": "2026-04-07 08:37:14.894490+00:00",
+    "operations": [
+     "animate",
+     "generate"
+    ],
+    "features": [
+     "audio-driven",
+     "first-last-frame",
+     "multi-reference",
+     "native-audio"
+    ]
+   },
+   {
+    "slug": "wan3.0-video",
+    "name": "Wan 3.0 Video",
+    "description": "Generate 30-second 1080p video with native audio.",
+    "category": "imageToVideo",
+    "modality": "video",
+    "input": "image",
+    "output": "video",
+    "provider": "ALIBABA",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/wan3.0-video-1838.webp",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 67,
+    "category_percentile": 96,
+    "average_cost": 1.0660491698134325,
+    "latency_seconds": 226.84659,
+    "created_at": "2026-08-14 03:30:03.720348+00:00",
+    "operations": [
+     "animate",
+     "generate"
+    ],
+    "features": [
+     "audio-driven",
+     "first-last-frame",
+     "identity-reference",
+     "native-audio"
+    ]
+   },
+   {
+    "slug": "topaz-video-upscale",
+    "name": "Topaz Labs Video Upscale",
+    "description": "Topaz Video AI upscales, enhances, denoises, stabilizes, and increases frame rates in video footage, transforming low-quality or standard-definition videos into ultra-sharp, high-resolution cinematic outputs up to 4k and 120FPS. ",
+    "category": "videoToVideo",
+    "modality": "video",
+    "input": "video",
+    "output": "video",
+    "provider": "TOPAZ LABS",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/input/bf90e7f9-854f-468d-aa51-af318b39ef2e-Screenshot_2025-04-29_at_10.36.55_1.png",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 62,
+    "category_percentile": 98,
+    "average_cost": 0.37533018867924534,
+    "latency_seconds": 68.30212,
+    "created_at": "2025-04-26 15:57:18.385705+00:00",
+    "operations": [
+     "upscale"
+    ],
+    "features": []
+   },
+   {
+    "slug": "kling-4-image-to-video",
+    "name": "Kling 4.0 Image to Video",
+    "description": "Animate images into 3-30s 1080p video with native audio.",
+    "category": "imageToVideo",
+    "modality": "video",
+    "input": "image",
+    "output": "video",
+    "provider": "KLING",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/kling-4-image-to-video-3698.webp",
+    "is_new": true,
+    "coming_soon": false,
+    "popularity_score": 59,
+    "category_percentile": 92,
+    "average_cost": 0.8524485102347419,
+    "latency_seconds": 353.34833,
+    "created_at": "2026-10-26 05:51:47.107821+00:00",
+    "operations": [
+     "animate"
+    ],
+    "features": [
+     "first-last-frame",
+     "native-audio"
+    ]
+   },
+   {
+    "slug": "sync.so-lipsync-2-pro",
+    "name": "Sync.so Lipsync 2 Pro",
+    "description": "Lipsync-2-Pro seamlessly synchronizes lips in videos for instant, high-quality multilingual content creation.",
+    "category": "videoToVideo",
+    "modality": "video",
+    "input": "video",
+    "output": "video",
+    "provider": "SYNC.SO",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/sync.so-lipsync-2-pro-8911.png",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 50,
+    "category_percentile": 89,
+    "average_cost": 0.506730635614308,
+    "latency_seconds": 102.91936,
+    "created_at": "2025-09-04 17:53:59.537204+00:00",
+    "operations": [
+     "lipsync"
+    ],
+    "features": [
+     "audio-driven"
+    ]
+   },
+   {
+    "slug": "ltx-2.5-pro",
+    "name": "LTX 2.5 Pro",
+    "description": "Generate 1080p video with native audio and multi-shot scenes.",
+    "category": "imageToVideo",
+    "modality": "video",
+    "input": "image",
+    "output": "video",
+    "provider": "LTX STUDIO",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/ltx-2.5-pro-1668.webp",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 45,
+    "category_percentile": 77,
+    "average_cost": 1.5105221518987344,
+    "latency_seconds": 60.67312,
+    "created_at": "2026-08-13 03:36:33.164461+00:00",
+    "operations": [
+     "animate",
+     "generate"
+    ],
+    "features": [
+     "first-last-frame",
+     "native-audio"
+    ]
+   },
+   {
+    "slug": "veo-3.1",
+    "name": "Veo 3.1",
+    "description": "Static images into high-quality videos with synchronized audio.",
+    "category": "imageToVideo",
+    "modality": "video",
+    "input": "image",
+    "output": "video",
+    "provider": "GOOGLE",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/veo-3.1-3815.png",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 41,
+    "category_percentile": 72,
+    "average_cost": 1.7554404145077718,
+    "latency_seconds": 105.02447,
+    "created_at": "2025-10-15 19:17:20.672140+00:00",
+    "operations": [
+     "animate",
+     "generate"
+    ],
+    "features": [
+     "first-last-frame",
+     "multi-reference",
+     "native-audio"
+    ]
+   },
+   {
+    "slug": "minimax-h3-max-image-to-video",
+    "name": "MiniMax Hailuo H3 Max Image to Video",
+    "description": "Animate a still image into 768P video with audio.",
+    "category": "imageToVideo",
+    "modality": "video",
+    "input": "image",
+    "output": "video",
+    "provider": "MINIMAX",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/minimax-h3-max-image-to-video-9849.webp",
+    "is_new": true,
+    "coming_soon": false,
+    "popularity_score": 39,
+    "category_percentile": 67,
+    "average_cost": 0.5266262857142856,
+    "latency_seconds": 30.3679,
+    "created_at": "2026-10-27 12:29:36.096584+00:00",
+    "operations": [
+     "animate"
+    ],
+    "features": [
+     "first-last-frame",
+     "native-audio"
+    ]
+   },
+   {
+    "slug": "veo-3.1-fast",
+    "name": "Veo 3.1 Fast",
+    "description": "Transforms static images into dynamic 1080p videos with synchronized audio and natural motion.",
+    "category": "imageToVideo",
+    "modality": "video",
+    "input": "image",
+    "output": "video",
+    "provider": "GOOGLE",
+    "thumbnail_url": "https://segmind-resources.s3.amazonaws.com/output/veo-3.1-fast-3627.png",
+    "is_new": false,
+    "coming_soon": false,
+    "popularity_score": 39,
+    "category_percentile": 67,
+    "average_cost": 0.6998701298701299,
+    "latency_seconds": 83.15583,
+    "created_at": "2025-10-15 19:38:23.507470+00:00",
+    "operations": [
+     "animate",
+     "generate"
+    ],
+    "features": [
+     "first-last-frame",
+     "native-audio"
+    ]
+   }
+  ],
+  "total": 196,
+  "limit": 100,
+  "offset": 0,
+  "has_more": true
+ },
+ "https://api.segmind.com/models?modality=video&sort=popular&limit=100&offset=100": {
+  "models": [],
+  "total": 196,
+  "limit": 100,
+  "offset": 100,
+  "has_more": false
+ }
+}

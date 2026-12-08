@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: vidu/vidu-q3-turbo
+family: vidu
+pricing: [{ unit: per_second, price: 0.195 }]
+quantity_field: seconds

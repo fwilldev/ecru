@@ -1,0 +1,175 @@
+{
+  "source": "https://replicate.com/google/nano-banana-pro (page props, 2026-12-08)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt"],
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "A text description of the image you want to generate"
+      },
+      "resolution": {
+        "enum": ["1K", "2K", "4K"],
+        "type": "string",
+        "title": "resolution",
+        "description": "Resolution of the generated image",
+        "default": "2K",
+        "x-order": 3
+      },
+      "image_input": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": "Image Input",
+        "default": [],
+        "x-order": 1,
+        "description": "Input images to transform or use as reference (supports up to 14 images)"
+      },
+      "aspect_ratio": {
+        "enum": [
+          "match_input_image",
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "21:9"
+        ],
+        "type": "string",
+        "title": "aspect_ratio",
+        "description": "Aspect ratio of the generated image",
+        "default": "match_input_image",
+        "x-order": 2
+      },
+      "output_format": {
+        "enum": ["jpg", "png"],
+        "type": "string",
+        "title": "output_format",
+        "description": "Format of the output image",
+        "default": "jpg",
+        "x-order": 4
+      },
+      "safety_filter_level": {
+        "enum": ["block_low_and_above", "block_medium_and_above", "block_only_high"],
+        "type": "string",
+        "title": "safety_filter_level",
+        "description": "block_low_and_above is strictest, block_medium_and_above blocks some prompts, block_only_high is most permissive but some prompts will still be blocked",
+        "default": "block_only_high",
+        "x-order": 5
+      },
+      "allow_fallback_model": {
+        "type": "boolean",
+        "title": "Allow Fallback Model",
+        "default": false,
+        "x-order": 6,
+        "description": "Deprecated and ignored. There is no fallback model."
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [
+          {
+            "description": "1K",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "1K"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 66 images for $10",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.15",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "2K",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "2K"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 66 images for $10",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.15",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "4K",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "4K"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 33 images for $10",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.30",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      },
+      {
+        "criteria": [
+          {
+            "description": "fallback",
+            "subtype": "string",
+            "title": "target resolution",
+            "type": "equals",
+            "value": "fallback"
+          }
+        ],
+        "description": null,
+        "prices": [
+          {
+            "description": "or around 28 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.035",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

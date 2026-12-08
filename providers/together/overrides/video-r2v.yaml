@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Reference-to-video ids keep a subject from reference images (media.reference_images); one here.
+match: "*-r2v"
+tasks: [reference-to-video]
+schema:
+  type: object
+  required: [prompt, reference_image]
+  properties:
+    prompt: { type: string, maxLength: 32000 }
+    reference_image:
+      type: string
+      format: uri
+      description: Reference image (public URL), sent as media.reference_images.
+      x-ecru: { field: media, item: { reference_images: ["{{url}}"] } }
+    seconds: { type: string, default: "5", description: Clip duration in seconds (as a string). }
+    seed: { type: integer }

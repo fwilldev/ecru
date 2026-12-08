@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: "Wan-AI/Wan2.2-T2V-A14B"
+name: "Wan 2.2 A14B Text-to-Video"
+family: "wan"
+tasks: ["t2v"]
+pricing: [{"unit": "per_second", "price": 0.033}]
+quantity_field: "seconds"

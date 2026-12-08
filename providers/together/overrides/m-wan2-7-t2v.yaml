@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+match: Wan-AI/wan2.7-t2v
+family: wan2.7
+canonical: Wan 2.7
+pricing: [{ unit: per_second, price: 0.1 }]
+quantity_field: seconds
