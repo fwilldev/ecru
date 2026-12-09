@@ -5,7 +5,7 @@
 # Static on purpose: `GET /v1/model_catalog?includeSchema=true&includePrice=true` (key needed) lists
 # every endpoint + model with its schema and credit price, but nested (`models[].entries[]`), with
 # the id split over `path` and `requestName`, and prices in credits; catalog.yaml sources cannot
-# flatten, join or convert that (docs/providers/runway.md).
+# flatten, join or convert that.
 # Ids: `<endpoint>#<model>`. Ecru sends only the endpoint to the router; the Runway model is the
 # `const` `model` field (always sent, never shown). Runway's prompt is `promptText` (x-ui primary).
 # Media fields take HTTPS URLs, data URIs or runway:// URIs from the router's upload.
@@ -41,7 +41,25 @@ models:
         ratio:
           type: string
           description: The resolution of the output image.
-          enum: ["1920:1080", "1080:1920", "1024:1024", "1080:1080", "1168:880", "1360:768", "1440:1080", "1080:1440", "1808:768", "2112:912", "1280:720", "720:1280", "720:720", "960:720", "720:960", "1680:720"]
+          enum:
+            [
+              "1920:1080",
+              "1080:1920",
+              "1024:1024",
+              "1080:1080",
+              "1168:880",
+              "1360:768",
+              "1440:1080",
+              "1080:1440",
+              "1808:768",
+              "2112:912",
+              "1280:720",
+              "720:1280",
+              "720:720",
+              "960:720",
+              "720:960",
+              "1680:720",
+            ]
           default: "1920:1080"
         referenceImages:
           type: array
@@ -71,7 +89,25 @@ models:
         ratio:
           type: string
           description: The resolution of the output image.
-          enum: ["1920:1080", "1080:1920", "1024:1024", "1080:1080", "1168:880", "1360:768", "1440:1080", "1080:1440", "1808:768", "2112:912", "1280:720", "720:1280", "720:720", "960:720", "720:960", "1680:720"]
+          enum:
+            [
+              "1920:1080",
+              "1080:1920",
+              "1024:1024",
+              "1080:1080",
+              "1168:880",
+              "1360:768",
+              "1440:1080",
+              "1080:1440",
+              "1808:768",
+              "2112:912",
+              "1280:720",
+              "720:1280",
+              "720:720",
+              "960:720",
+              "720:960",
+              "1680:720",
+            ]
           default: "1920:1080"
         referenceImages:
           type: array
@@ -115,7 +151,39 @@ models:
         ratio:
           type: string
           description: The resolution of the output image (1K, 2K and 4K sizes).
-          enum: ["1344:768", "768:1344", "1024:1024", "1184:864", "864:1184", "1536:672", "832:1248", "1248:832", "896:1152", "1152:896", "2048:2048", "1696:2528", "2528:1696", "1792:2400", "2400:1792", "1856:2304", "2304:1856", "1536:2752", "2752:1536", "3168:1344", "4096:4096", "3392:5056", "5056:3392", "3584:4800", "4800:3584", "3712:4608", "4608:3712", "3072:5504", "5504:3072", "6336:2688"]
+          enum:
+            [
+              "1344:768",
+              "768:1344",
+              "1024:1024",
+              "1184:864",
+              "864:1184",
+              "1536:672",
+              "832:1248",
+              "1248:832",
+              "896:1152",
+              "1152:896",
+              "2048:2048",
+              "1696:2528",
+              "2528:1696",
+              "1792:2400",
+              "2400:1792",
+              "1856:2304",
+              "2304:1856",
+              "1536:2752",
+              "2752:1536",
+              "3168:1344",
+              "4096:4096",
+              "3392:5056",
+              "5056:3392",
+              "3584:4800",
+              "4800:3584",
+              "3712:4608",
+              "4608:3712",
+              "3072:5504",
+              "5504:3072",
+              "6336:2688",
+            ]
           default: "1024:1024"
         referenceImages:
           type: array
@@ -144,8 +212,15 @@ models:
           maxLength: 1000
           description: What should appear in the output.
           x-ui: { primary: true }
-        ratio: { type: string, enum: ["1280:720", "720:1280"], default: "1280:720", description: The resolution of the output video. }
-        duration: { type: integer, minimum: 2, maximum: 10, default: 5, description: Seconds, 2 to 10. }
+        ratio:
+          {
+            type: string,
+            enum: ["1280:720", "720:1280"],
+            default: "1280:720",
+            description: The resolution of the output video.,
+          }
+        duration:
+          { type: integer, minimum: 2, maximum: 10, default: 5, description: Seconds, 2 to 10. }
         seed: { type: integer, minimum: 0, maximum: 4294967295 }
   - id: image_to_video#gen4.5
     name: Gen-4.5
@@ -166,13 +241,15 @@ models:
           maxLength: 1000
           description: What should happen in the video.
           x-ui: { primary: true }
-        promptImage: { type: string, format: uri, contentMediaType: image/*, description: First frame. }
+        promptImage:
+          { type: string, format: uri, contentMediaType: image/*, description: First frame. }
         ratio:
           type: string
           enum: ["1280:720", "720:1280", "1104:832", "960:960", "832:1104", "1584:672"]
           default: "1280:720"
           description: The resolution of the output video.
-        duration: { type: integer, minimum: 2, maximum: 10, default: 5, description: Seconds, 2 to 10. }
+        duration:
+          { type: integer, minimum: 2, maximum: 10, default: 5, description: Seconds, 2 to 10. }
         seed: { type: integer, minimum: 0, maximum: 4294967295 }
   - id: image_to_video#gen4_turbo
     name: Gen-4 Turbo
@@ -193,14 +270,16 @@ models:
           maxLength: 1000
           description: What should happen in the video.
           x-ui: { primary: true }
-        promptImage: { type: string, format: uri, contentMediaType: image/*, description: First frame. }
+        promptImage:
+          { type: string, format: uri, contentMediaType: image/*, description: First frame. }
         ratio:
           type: string
           enum: ["1280:720", "720:1280", "1104:832", "832:1104", "960:960", "1584:672"]
           default: "1280:720"
           description: The resolution of the output video.
         # Optional at Runway (its default is not documented); Ecru sends the control's value.
-        duration: { type: integer, minimum: 2, maximum: 10, default: 5, description: Seconds, 2 to 10. }
+        duration:
+          { type: integer, minimum: 2, maximum: 10, default: 5, description: Seconds, 2 to 10. }
         seed: { type: integer, minimum: 0, maximum: 4294967295 }
   - id: text_to_video#veo3.1
     name: Veo 3.1
@@ -223,11 +302,18 @@ models:
           maxLength: 1000
           description: What should appear in the output.
           x-ui: { primary: true }
-        ratio: { type: string, enum: ["1280:720", "720:1280", "1920:1080", "1080:1920"], default: "1280:720", description: The resolution of the output video. }
+        ratio:
+          {
+            type: string,
+            enum: ["1280:720", "720:1280", "1920:1080", "1080:1920"],
+            default: "1280:720",
+            description: The resolution of the output video.,
+          }
         # Optional at Runway (its default is not documented); Ecru sends the control's value.
         duration: { type: number, enum: [4, 6, 8], default: 8 }
         audio: { type: boolean, default: true, description: Generate audio (changes the price). }
-        negativePrompt: { type: string, minLength: 1, maxLength: 1000, description: What should not appear. }
+        negativePrompt:
+          { type: string, minLength: 1, maxLength: 1000, description: What should not appear. }
         seed: { type: integer, minimum: 0, maximum: 4294967295 }
   - id: image_to_video#veo3.1
     name: Veo 3.1
@@ -260,10 +346,17 @@ models:
             item: { uri: "{{url}}", position: "{{role}}" }
             roles: [first, last]
             roleValues: { first: first, last: last }
-        ratio: { type: string, enum: ["1280:720", "720:1280", "1920:1080", "1080:1920"], default: "1280:720", description: The resolution of the output video. }
+        ratio:
+          {
+            type: string,
+            enum: ["1280:720", "720:1280", "1920:1080", "1080:1920"],
+            default: "1280:720",
+            description: The resolution of the output video.,
+          }
         duration: { type: number, enum: [4, 6, 8], default: 8 }
         audio: { type: boolean, default: true, description: Generate audio (changes the price). }
-        negativePrompt: { type: string, minLength: 1, maxLength: 1000, description: What should not appear. }
+        negativePrompt:
+          { type: string, minLength: 1, maxLength: 1000, description: What should not appear. }
         seed: { type: integer, minimum: 0, maximum: 4294967295 }
   - id: text_to_video#veo3.1_fast
     name: Veo 3.1 Fast
@@ -286,10 +379,17 @@ models:
           maxLength: 1000
           description: What should appear in the output.
           x-ui: { primary: true }
-        ratio: { type: string, enum: ["1280:720", "720:1280", "1920:1080", "1080:1920"], default: "1280:720", description: The resolution of the output video. }
+        ratio:
+          {
+            type: string,
+            enum: ["1280:720", "720:1280", "1920:1080", "1080:1920"],
+            default: "1280:720",
+            description: The resolution of the output video.,
+          }
         duration: { type: number, enum: [4, 6, 8], default: 8 }
         audio: { type: boolean, default: true, description: Generate audio (changes the price). }
-        negativePrompt: { type: string, minLength: 1, maxLength: 1000, description: What should not appear. }
+        negativePrompt:
+          { type: string, minLength: 1, maxLength: 1000, description: What should not appear. }
         seed: { type: integer, minimum: 0, maximum: 4294967295 }
   - id: image_to_video#veo3.1_fast
     name: Veo 3.1 Fast
@@ -322,10 +422,17 @@ models:
             item: { uri: "{{url}}", position: "{{role}}" }
             roles: [first, last]
             roleValues: { first: first, last: last }
-        ratio: { type: string, enum: ["1280:720", "720:1280", "1920:1080", "1080:1920"], default: "1280:720", description: The resolution of the output video. }
+        ratio:
+          {
+            type: string,
+            enum: ["1280:720", "720:1280", "1920:1080", "1080:1920"],
+            default: "1280:720",
+            description: The resolution of the output video.,
+          }
         duration: { type: number, enum: [4, 6, 8], default: 8 }
         audio: { type: boolean, default: true, description: Generate audio (changes the price). }
-        negativePrompt: { type: string, minLength: 1, maxLength: 1000, description: What should not appear. }
+        negativePrompt:
+          { type: string, minLength: 1, maxLength: 1000, description: What should not appear. }
         seed: { type: integer, minimum: 0, maximum: 4294967295 }
   - id: video_to_video#aleph2
     name: Aleph 2.0
@@ -346,5 +453,12 @@ models:
           maxLength: 1000
           description: How to change the video (optional).
           x-ui: { primary: true }
-        videoUri: { type: string, format: uri, contentMediaType: video/*, description: The video to edit, 2 to 30 seconds. }
+        videoUri:
+          {
+            type: string,
+            format: uri,
+            contentMediaType: video/*,
+            description: The video to edit,
+            2 to 30 seconds.,
+          }
         seed: { type: integer, minimum: 0, maximum: 4294967295 }

@@ -1,0 +1,1823 @@
+Create a generation | Luma Agents
+@font-face{font-family:Geist-2beb79bf4e7db3c8;src:url("/_astro/fonts/f45a0aad0ea577a8.woff2") format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-weight:100 900;font-style:italic;}@font-face{font-family:Geist-2beb79bf4e7db3c8;src:url("/_astro/fonts/502b9851e13aed9b.woff2") format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-weight:100 900;font-style:normal;}@font-face{font-family:"Geist-2beb79bf4e7db3c8 fallback: Arial";src:local("Arial");font-display:swap;font-weight:100 900;font-style:italic;size-adjust:103.1851%;ascent-override:97.3978%;descent-override:28.5894%;line-gap-override:0%;}@font-face{font-family:"Geist-2beb79bf4e7db3c8 fallback: Arial";src:local("Arial");font-display:swap;font-weight:100 900;font-style:normal;size-adjust:103.1851%;ascent-override:97.3978%;descent-override:28.5894%;line-gap-override:0%;}:root{--font-geist:Geist-2beb79bf4e7db3c8,"Geist-2beb79bf4e7db3c8 fallback: Arial",sans-serif;}
+@font-face{font-family:"Geist Mono-08a1aa875615f4c0";src:url("/_astro/fonts/89a9b6ed1259cb6e.woff2") format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-weight:100 900;font-style:italic;}@font-face{font-family:"Geist Mono-08a1aa875615f4c0";src:url("/_astro/fonts/181a29443484632f.woff2") format("woff2");font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-weight:100 900;font-style:normal;}@font-face{font-family:"Geist Mono-08a1aa875615f4c0 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:100 900;font-style:italic;size-adjust:99.9837%;ascent-override:100.5164%;descent-override:29.5048%;}@font-face{font-family:"Geist Mono-08a1aa875615f4c0 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:100 900;font-style:normal;size-adjust:99.9837%;ascent-override:100.5164%;descent-override:29.5048%;}:root{--font-geist-mono:"Geist Mono-08a1aa875615f4c0","Geist Mono-08a1aa875615f4c0 fallback: Courier New",monospace;}
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+@layer starlight.components{svg:where(.astro-bzs6rvtk){color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em}}
+@layer starlight.components{starlight-tabs:where(.astro-zz5d44ui){display:block}.tablist-wrapper:where(.astro-zz5d44ui){overflow-x:auto}:where(.astro-zz5d44ui)[role=tablist]{border-bottom:2px solid var(--sl-color-gray-5);padding:0;list-style:none;display:flex}.tab:where(.astro-zz5d44ui){display:flex}.tab:where(.astro-zz5d44ui)>:where(.astro-zz5d44ui)[role=tab]{--sl-tab-color-border:var(--sl-color-gray-5);line-height:var(--sl-line-height-headings);box-shadow:0 2px 0 var(--sl-tab-color-border);color:var(--sl-color-gray-3);outline-offset:var(--sl-outline-offset-inside);overflow-wrap:initial;align-items:center;gap:.5rem;padding:.275rem 1.25rem;text-decoration:none;display:flex}.tab:where(.astro-zz5d44ui) :where(.astro-zz5d44ui)[role=tab][aria-selected=true]{--sl-tab-color-border:var(--sl-color-text-accent);color:var(--sl-color-white);font-weight:600}.tablist-wrapper:where(.astro-zz5d44ui)~[role=tabpanel]{margin-top:1rem}}
+Skip to content
+Luma Agents
+Search
+Ctrl
+K
+Cancel
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+Auto
+Light
+Dark
+  lumalabs.ai
+var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);
+Overview
+API
+Agents
+MCP
+API Reference
+Admin API
+Menu
+var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);
+  lumalabs.ai
+HTTP
+HTTP
+HTTP
+TypeScript
+TypeScript
+Python
+Python
+Go
+Go
+CLI Tool
+CLI Tool
+Overview
+API
+Agents
+MCP
+API Reference
+Admin API
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+Overview
+Generations
+Create
+POST
+Get
+GET
+Delete
+DELETE
+Files
+Create
+POST
+List
+GET
+Complete
+POST
+Get
+GET
+Delete
+DELETE
+Deletions
+Get
+GET
+Agents
+Overview
+Authentication
+Exchange Token
+POST
+Scopes
+List Scopes
+GET
+Create Scope
+POST
+Get Scope
+GET
+Delete Scope
+DELETE
+Sessions
+List Sessions
+GET
+Create Session
+POST
+Session Snapshot
+GET
+End Session
+DELETE
+Mint Session Read Token
+POST
+Session Usage
+GET
+Events
+Session Events
+GET
+Send Session Events
+POST
+Session Event Stream
+GET
+Mint Session Stream Token
+POST
+Runs
+List Session Runs
+GET
+Start Run
+POST
+Get Session Run
+GET
+Cancel Session Run
+POST
+Session Run Tool Response
+POST
+Outputs
+Read Session Asset
+GET
+Deliver Session Artifact
+POST
+List Session Jobs
+GET
+Get Session Job
+GET
+Session Plan Artifact Patches
+GET
+Attachments
+Upload Attachment
+POST
+Get Attachment Status
+GET
+Skills
+List Skills
+GET
+Create Skill
+POST
+Get Skill
+GET
+Delete Skill
+DELETE
+List Versions
+GET
+Publish Version
+POST
+Get Version
+GET
+Read File
+GET
+Fonts
+List Fonts
+GET
+Delete Font Face
+DELETE
+Get Font Family
+GET
+Delete Font Family
+DELETE
+Create Font Upload
+POST
+Complete Font Upload
+POST
+Workflow apps
+List Apps
+GET
+Get App
+GET
+Get App Artifact Schema
+GET
+List App Releases
+GET
+Get App Surface Template
+GET
+Models
+List Models
+GET
+Get Model
+GET
+Usage and credits
+Get Credit Balance
+GET
+Get Usage
+GET
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+Auto
+Light
+Dark
+  lumalabs.ai
+var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});
+API Reference
+Generations
+Copy Markdown
+Open in 
+Claude
+Open in 
+ChatGPT
+Open in 
+Cursor
+Copy Markdown
+View as Markdown
+Create a generation
+ (method) create" data-sdk="http">
+POST
+/generations
+Submit an image or video generation job. Returns immediately with an opaque job ID to poll via GET /generations/{id}.
+Body Parameters
+{}
+ JSON
+Expand
+Collapse
+ (method) create > (params) 0 > (param) prompt > (schema)">
+prompt
+: 
+string
+Text prompt
+maxLength: 
+6000
+ (method) create > (params) 0 > (param) aspect_ratio > (schema)">
+aspect_ratio
+: 
+optional 
+"3:1"
+ or 
+"2:1"
+ or 
+"21:9"
+ or 
+10 more
+Output aspect ratio. Valid values depend on the selected model and generation type; the server validates the final model-specific set.
+One of the following:
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 0">
+"3:1"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 1">
+"2:1"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 2">
+"21:9"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 3">
+"16:9"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 4">
+"4:3"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 5">
+"3:2"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 6">
+"1:1"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 7">
+"4:5"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 8">
+"3:4"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 9">
+"2:3"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 10">
+"9:16"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 11">
+"1:2"
+ (method) create > (params) 0 > (param) aspect_ratio > (schema) > (member) 12">
+"1:3"
+ (method) create > (params) 0 > (param) expires_at > (schema)">
+expires_at
+: 
+optional 
+string
+Deletion deadline you set for this generation. It overrides your client's retention period for this generation, later or earlier: a successful generation is due for deletion at this deadline, a failed one at the earlier of this deadline and its failed-generation grace period, and one still running at the deadline as soon as it finishes. Once the deadline passes, GET /v1/generations/{generation_id} returns 404. Requires the managed retention add-on (
+managed_retention
+); silently ignored without it. A past value is rejected with 422; a value more than ten years ahead is clamped to ten years. See the Generation deletion guide.
+format: 
+date-time
+ (method) create > (params) 0 > (param) image_ref > (schema)">
+image_ref
+: 
+optional 
+array of 
+ImageRef
+ { 
+data, file_id, generation_id, 2 more
+ }
+Reference images for style/content guidance. Up to 9 for type 'image', up to 8 for type 'image_edit'.
+ (model) image_ref > (schema) > (property) data">
+data
+: 
+optional 
+string
+Base64-encoded image or video data
+ (model) image_ref > (schema) > (property) file_id">
+file_id
+: 
+optional 
+string
+UUID of a file previously uploaded via POST /files. Skips URL fetch / base64 decode and reuses the file's pre-moderated backing artifact. The referenced file must be owned by the same client and in state=ready. See the Files API for the upload flow.
+format: 
+uuid
+ (model) image_ref > (schema) > (property) generation_id">
+generation_id
+: 
+optional 
+string
+UUID of a prior generation owned by the same caller. Used on source for image_edit, video_edit, and video_reframe chaining and on video.start_frame / video.end_frame for video extension.
+format: 
+uuid
+ (model) image_ref > (schema) > (property) media_type">
+media_type
+: 
+optional 
+string
+MIME type (for example, image/jpeg or video/mp4). Required with data. Required with source.url on video_edit/video_reframe so the route can dispatch video ingest before fetching bytes; optional for image URLs.
+ (model) image_ref > (schema) > (property) url">
+url
+: 
+optional 
+string
+Publicly accessible image URL, or a video URL when used as source for video_edit/video_reframe with media_type=video/*.
+ (method) create > (params) 0 > (param) layering > (schema)">
+layering
+: 
+optional 
+object
+ { 
+resolution
+ }
+Layering options. Applies only to type=layering; rejected on every other type. The image to split goes in source, and prompt may carry optional guidance for how to split it (up to 500 characters, may be empty). Unknown keys are rejected rather than ignored.
+ (method) create > (params) 0 > (param) layering > (schema) > (property) resolution">
+resolution
+: 
+optional 
+"1k"
+ or 
+"2k"
+Output resolution for every layer. 2k re-renders each layer at higher quality and costs more; either is one flat price per generation, whatever the number of layers.
+One of the following:
+ (method) create > (params) 0 > (param) layering > (schema) > (property) resolution > (member) 0">
+"1k"
+ (method) create > (params) 0 > (param) layering > (schema) > (property) resolution > (member) 1">
+"2k"
+ (method) create > (params) 0 > (param) model > (schema)">
+model
+: 
+optional 
+Model
+Model identifier. 
+uni-1
+ is the default image tier; 
+uni-1-max
+ produces higher-quality output than 
+uni-1
+ at a higher per-image price. 
+ray-3.2
+ is the public video model for text-to-video, image-to-video, and video-to-video editing.
+One of the following:
+ (method) create > (params) 0 > (param) model > (schema) + (resource) generations > (model) model > (schema) > (member) 0">
+"uni-1"
+ (method) create > (params) 0 > (param) model > (schema) + (resource) generations > (model) model > (schema) > (member) 1">
+"uni-1-max"
+ (method) create > (params) 0 > (param) model > (schema) + (resource) generations > (model) model > (schema) > (member) 2">
+"ray-3.2"
+ (method) create > (params) 0 > (param) output_format > (schema)">
+output_format
+: 
+optional 
+"png"
+ or 
+"jpeg"
+Output image format
+One of the following:
+ (method) create > (params) 0 > (param) output_format > (schema) > (member) 0">
+"png"
+ (method) create > (params) 0 > (param) output_format > (schema) > (member) 1">
+"jpeg"
+ (method) create > (params) 0 > (param) source > (schema)">
+source
+: 
+optional 
+ImageRef
+ { 
+data, file_id, generation_id, 2 more
+ }
+Media reference for guided generation. Provide exactly one of url, inline base64 data, generation_id, or file_id. URL/data references accept image media at image positions; video_edit and video_reframe sources also accept source.url or source.data when source.media_type is a video/* MIME. generation_id chains image_edit off a prior image output, video_edit/video_reframe off a prior video output, and video.start_frame/end_frame for extension. file_id references a file previously uploaded via POST /files — see the Files API.
+ (method) create > (params) 0 > (param) source > (schema) + (resource) generations > (model) image_ref > (schema) > (property) data">
+data
+: 
+optional 
+string
+Base64-encoded image or video data
+ (method) create > (params) 0 > (param) source > (schema) + (resource) generations > (model) image_ref > (schema) > (property) file_id">
+file_id
+: 
+optional 
+string
+UUID of a file previously uploaded via POST /files. Skips URL fetch / base64 decode and reuses the file's pre-moderated backing artifact. The referenced file must be owned by the same client and in state=ready. See the Files API for the upload flow.
+format: 
+uuid
+ (method) create > (params) 0 > (param) source > (schema) + (resource) generations > (model) image_ref > (schema) > (property) generation_id">
+generation_id
+: 
+optional 
+string
+UUID of a prior generation owned by the same caller. Used on source for image_edit, video_edit, and video_reframe chaining and on video.start_frame / video.end_frame for video extension.
+format: 
+uuid
+ (method) create > (params) 0 > (param) source > (schema) + (resource) generations > (model) image_ref > (schema) > (property) media_type">
+media_type
+: 
+optional 
+string
+MIME type (for example, image/jpeg or video/mp4). Required with data. Required with source.url on video_edit/video_reframe so the route can dispatch video ingest before fetching bytes; optional for image URLs.
+ (method) create > (params) 0 > (param) source > (schema) + (resource) generations > (model) image_ref > (schema) > (property) url">
+url
+: 
+optional 
+string
+Publicly accessible image URL, or a video URL when used as source for video_edit/video_reframe with media_type=video/*.
+ (method) create > (params) 0 > (param) style > (schema)">
+style
+: 
+optional 
+"auto"
+ or 
+"manga"
+Style preset (auto, manga)
+One of the following:
+ (method) create > (params) 0 > (param) style > (schema) > (member) 0">
+"auto"
+ (method) create > (params) 0 > (param) style > (schema) > (member) 1">
+"manga"
+ (method) create > (params) 0 > (param) type > (schema)">
+type
+: 
+optional 
+"image"
+ or 
+"image_edit"
+ or 
+"video"
+ or 
+3 more
+The kind of generation to perform
+One of the following:
+ (method) create > (params) 0 > (param) type > (schema) > (member) 0">
+"image"
+ (method) create > (params) 0 > (param) type > (schema) > (member) 1">
+"image_edit"
+ (method) create > (params) 0 > (param) type > (schema) > (member) 2">
+"video"
+ (method) create > (params) 0 > (param) type > (schema) > (member) 3">
+"video_edit"
+ (method) create > (params) 0 > (param) type > (schema) > (member) 4">
+"video_reframe"
+ (method) create > (params) 0 > (param) type > (schema) > (member) 5">
+"layering"
+ (method) create > (params) 0 > (param) user_id > (schema)">
+user_id
+: 
+optional 
+string
+Your end-user's stable opaque identifier (no PII). Forwarded to upstream model providers as their per-user tagging field so trust &#x26; safety violations can be attributed to a specific end-user rather than the whole API account. Also used for per-end-user usage breakdowns in /v1/usage. Strongly recommended for partner integrations.
+maxLength: 
+256
+ (method) create > (params) 0 > (param) video > (schema)">
+video
+: 
+optional 
+VideoOptions
+ { 
+duration, edit, end_frame, 9 more
+ }
+Ray 3.2 video request options. Common output settings live at the top level for 
+type=video
+, 
+type=video_edit
+, and 
+type=video_reframe
+; video-to-video conditioning lives under 
+edit
+.
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) duration">
+duration
+: 
+optional 
+VideoDuration
+Video duration
+One of the following:
+ (model) video_options > (schema) > (property) duration + (resource) generations > (model) video_duration > (schema) > (member) 0">
+"5s"
+ (model) video_options > (schema) > (property) duration + (resource) generations > (model) video_duration > (schema) > (member) 1">
+"10s"
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) edit">
+edit
+: 
+optional 
+VideoEditOptions
+ { 
+auto_controls, controls, keyframe_indexes, 2 more
+ }
+Ray 3.2 video-to-video edit controls. Only valid under 
+video.edit
+ when 
+type
+ is 
+video_edit
+. The source video must be 18 seconds or shorter; output duration matches the source.
+ (model) video_options > (schema) > (property) edit + (resource) generations > (model) video_edit_options > (schema) > (property) auto_controls">
+auto_controls
+: 
+optional 
+boolean
+When true, the model derives the control schedule from the source video. When omitted, supplying strength or controls implies manual mode.
+ (model) video_options > (schema) > (property) edit + (resource) generations > (model) video_edit_options > (schema) > (property) controls">
+controls
+: 
+optional 
+AdvancedControls
+ { 
+depth, face, normals, 2 more
+ }
+Per-signal manual conditioning controls for video edits
+ (model) video_edit_options > (schema) > (property) controls + (resource) generations > (model) advanced_controls > (schema) > (property) depth">
+depth
+: 
+optional 
+DepthControl
+ { 
+blur, enabled
+ }
+Depth / scene-geometry conditioning control
+ (model) advanced_controls > (schema) > (property) depth + (resource) generations > (model) depth_control > (schema) > (property) blur">
+blur
+: 
+optional 
+number
+Depth-map blur amount from 0 to 1. Higher values allow more geometric freedom.
+format: 
+float
+, 
+minimum: 
+0
+, 
+maximum: 
+1
+ (model) advanced_controls > (schema) > (property) depth + (resource) generations > (model) depth_control > (schema) > (property) enabled">
+enabled
+: 
+optional 
+boolean
+Enable or disable depth conditioning. Omit to use the model default.
+ (model) video_edit_options > (schema) > (property) controls + (resource) generations > (model) advanced_controls > (schema) > (property) face">
+face
+: 
+optional 
+FaceControl
+ { 
+enabled
+ }
+Face-identity conditioning control
+ (model) advanced_controls > (schema) > (property) face + (resource) generations > (model) face_control > (schema) > (property) enabled">
+enabled
+: 
+optional 
+boolean
+Enable or disable face conditioning. Omit to use the model default.
+ (model) video_edit_options > (schema) > (property) controls + (resource) generations > (model) advanced_controls > (schema) > (property) normals">
+normals
+: 
+optional 
+NormalsControl
+ { 
+augmentation, enabled
+ }
+Surface-normals conditioning control
+ (model) advanced_controls > (schema) > (property) normals + (resource) generations > (model) normals_control > (schema) > (property) augmentation">
+augmentation
+: 
+optional 
+number
+Surface-normals augmentation from 0 to 1. Higher values allow more reinterpretation of surface geometry.
+format: 
+float
+, 
+minimum: 
+0
+, 
+maximum: 
+1
+ (model) advanced_controls > (schema) > (property) normals + (resource) generations > (model) normals_control > (schema) > (property) enabled">
+enabled
+: 
+optional 
+boolean
+Enable or disable normals conditioning. Omit to use the model default.
+ (model) video_edit_options > (schema) > (property) controls + (resource) generations > (model) advanced_controls > (schema) > (property) pose">
+pose
+: 
+optional 
+PoseControl
+ { 
+enabled, strength
+ }
+Pose / skeleton conditioning control
+ (model) advanced_controls > (schema) > (property) pose + (resource) generations > (model) pose_control > (schema) > (property) enabled">
+enabled
+: 
+optional 
+boolean
+Enable or disable pose conditioning. Omit to use the model default.
+ (model) advanced_controls > (schema) > (property) pose + (resource) generations > (model) pose_control > (schema) > (property) strength">
+strength
+: 
+optional 
+PoseControlStrength
+Pose-conditioning strength
+One of the following:
+ (model) pose_control > (schema) > (property) strength + (resource) generations > (model) pose_control_strength > (schema) > (member) 0">
+"precise"
+ (model) pose_control > (schema) > (property) strength + (resource) generations > (model) pose_control_strength > (schema) > (member) 1">
+"coarse"
+ (model) video_edit_options > (schema) > (property) controls + (resource) generations > (model) advanced_controls > (schema) > (property) trajectory">
+trajectory
+: 
+optional 
+TrajectoryControl
+ { 
+enabled, sparsity
+ }
+Motion-trajectory conditioning control
+ (model) advanced_controls > (schema) > (property) trajectory + (resource) generations > (model) trajectory_control > (schema) > (property) enabled">
+enabled
+: 
+optional 
+boolean
+Enable or disable trajectory conditioning. Omit to use the model default.
+ (model) advanced_controls > (schema) > (property) trajectory + (resource) generations > (model) trajectory_control > (schema) > (property) sparsity">
+sparsity
+: 
+optional 
+number
+Point-trajectory sparsity from 0 to 1. Higher values use fewer motion anchors.
+format: 
+float
+, 
+minimum: 
+0
+, 
+maximum: 
+1
+ (model) video_options > (schema) > (property) edit + (resource) generations > (model) video_edit_options > (schema) > (property) keyframe_indexes">
+keyframe_indexes
+: 
+optional 
+array of 
+number
+Parallel list of non-negative, unique frame positions in the source video's frame grid where each keyframes[i] is anchored. Must match keyframes in length.
+ (model) video_options > (schema) > (property) edit + (resource) generations > (model) video_edit_options > (schema) > (property) keyframes">
+keyframes
+: 
+optional 
+array of 
+ImageRef
+ { 
+data, file_id, generation_id, 2 more
+ }
+Multi-anchor guide-frame images at arbitrary source-frame positions (parallel with keyframe_indexes). Up to 64 anchors. Mutually exclusive with video.start_frame (the single-anchor case). Each entry takes the same ImageRef shape as source / image_ref[].
+ (model) video_options > (schema) > (property) edit + (resource) generations > (model) image_ref > (schema) > (property) data">
+data
+: 
+optional 
+string
+Base64-encoded image or video data
+ (model) video_options > (schema) > (property) edit + (resource) generations > (model) image_ref > (schema) > (property) file_id">
+file_id
+: 
+optional 
+string
+UUID of a file previously uploaded via POST /files. Skips URL fetch / base64 decode and reuses the file's pre-moderated backing artifact. The referenced file must be owned by the same client and in state=ready. See the Files API for the upload flow.
+format: 
+uuid
+ (model) video_options > (schema) > (property) edit + (resource) generations > (model) image_ref > (schema) > (property) generation_id">
+generation_id
+: 
+optional 
+string
+UUID of a prior generation owned by the same caller. Used on source for image_edit, video_edit, and video_reframe chaining and on video.start_frame / video.end_frame for video extension.
+format: 
+uuid
+ (model) video_options > (schema) > (property) edit + (resource) generations > (model) image_ref > (schema) > (property) media_type">
+media_type
+: 
+optional 
+string
+MIME type (for example, image/jpeg or video/mp4). Required with data. Required with source.url on video_edit/video_reframe so the route can dispatch video ingest before fetching bytes; optional for image URLs.
+ (model) video_options > (schema) > (property) edit + (resource) generations > (model) image_ref > (schema) > (property) url">
+url
+: 
+optional 
+string
+Publicly accessible image URL, or a video URL when used as source for video_edit/video_reframe with media_type=video/*.
+ (model) video_options > (schema) > (property) edit + (resource) generations > (model) video_edit_options > (schema) > (property) strength">
+strength
+: 
+optional 
+VideoEditStrength
+How much a video edit preserves or reimagines the source
+One of the following:
+ (model) video_edit_options > (schema) > (property) strength + (resource) generations > (model) video_edit_strength > (schema) > (member) 0">
+"adhere_1"
+ (model) video_edit_options > (schema) > (property) strength + (resource) generations > (model) video_edit_strength > (schema) > (member) 1">
+"adhere_2"
+ (model) video_edit_options > (schema) > (property) strength + (resource) generations > (model) video_edit_strength > (schema) > (member) 2">
+"adhere_3"
+ (model) video_edit_options > (schema) > (property) strength + (resource) generations > (model) video_edit_strength > (schema) > (member) 3">
+"flex_1"
+ (model) video_edit_options > (schema) > (property) strength + (resource) generations > (model) video_edit_strength > (schema) > (member) 4">
+"flex_2"
+ (model) video_edit_options > (schema) > (property) strength + (resource) generations > (model) video_edit_strength > (schema) > (member) 5">
+"flex_3"
+ (model) video_edit_options > (schema) > (property) strength + (resource) generations > (model) video_edit_strength > (schema) > (member) 6">
+"reimagine_1"
+ (model) video_edit_options > (schema) > (property) strength + (resource) generations > (model) video_edit_strength > (schema) > (member) 7">
+"reimagine_2"
+ (model) video_edit_options > (schema) > (property) strength + (resource) generations > (model) video_edit_strength > (schema) > (member) 8">
+"reimagine_3"
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) end_frame">
+end_frame
+: 
+optional 
+ImageRef
+ { 
+data, file_id, generation_id, 2 more
+ }
+Media reference for guided generation. Provide exactly one of url, inline base64 data, generation_id, or file_id. URL/data references accept image media at image positions; video_edit and video_reframe sources also accept source.url or source.data when source.media_type is a video/* MIME. generation_id chains image_edit off a prior image output, video_edit/video_reframe off a prior video output, and video.start_frame/end_frame for extension. file_id references a file previously uploaded via POST /files — see the Files API.
+ (model) video_options > (schema) > (property) end_frame + (resource) generations > (model) image_ref > (schema) > (property) data">
+data
+: 
+optional 
+string
+Base64-encoded image or video data
+ (model) video_options > (schema) > (property) end_frame + (resource) generations > (model) image_ref > (schema) > (property) file_id">
+file_id
+: 
+optional 
+string
+UUID of a file previously uploaded via POST /files. Skips URL fetch / base64 decode and reuses the file's pre-moderated backing artifact. The referenced file must be owned by the same client and in state=ready. See the Files API for the upload flow.
+format: 
+uuid
+ (model) video_options > (schema) > (property) end_frame + (resource) generations > (model) image_ref > (schema) > (property) generation_id">
+generation_id
+: 
+optional 
+string
+UUID of a prior generation owned by the same caller. Used on source for image_edit, video_edit, and video_reframe chaining and on video.start_frame / video.end_frame for video extension.
+format: 
+uuid
+ (model) video_options > (schema) > (property) end_frame + (resource) generations > (model) image_ref > (schema) > (property) media_type">
+media_type
+: 
+optional 
+string
+MIME type (for example, image/jpeg or video/mp4). Required with data. Required with source.url on video_edit/video_reframe so the route can dispatch video ingest before fetching bytes; optional for image URLs.
+ (model) video_options > (schema) > (property) end_frame + (resource) generations > (model) image_ref > (schema) > (property) url">
+url
+: 
+optional 
+string
+Publicly accessible image URL, or a video URL when used as source for video_edit/video_reframe with media_type=video/*.
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) exr_export">
+exr_export
+: 
+optional 
+boolean
+Export EXR alongside the MP4. Requires hdr=true.
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) guide_frame">
+guide_frame
+: 
+optional 
+ImageRef
+ { 
+data, file_id, generation_id, 2 more
+ }
+Media reference for guided generation. Provide exactly one of url, inline base64 data, generation_id, or file_id. URL/data references accept image media at image positions; video_edit and video_reframe sources also accept source.url or source.data when source.media_type is a video/* MIME. generation_id chains image_edit off a prior image output, video_edit/video_reframe off a prior video output, and video.start_frame/end_frame for extension. file_id references a file previously uploaded via POST /files — see the Files API.
+ (model) video_options > (schema) > (property) guide_frame + (resource) generations > (model) image_ref > (schema) > (property) data">
+data
+: 
+optional 
+string
+Base64-encoded image or video data
+ (model) video_options > (schema) > (property) guide_frame + (resource) generations > (model) image_ref > (schema) > (property) file_id">
+file_id
+: 
+optional 
+string
+UUID of a file previously uploaded via POST /files. Skips URL fetch / base64 decode and reuses the file's pre-moderated backing artifact. The referenced file must be owned by the same client and in state=ready. See the Files API for the upload flow.
+format: 
+uuid
+ (model) video_options > (schema) > (property) guide_frame + (resource) generations > (model) image_ref > (schema) > (property) generation_id">
+generation_id
+: 
+optional 
+string
+UUID of a prior generation owned by the same caller. Used on source for image_edit, video_edit, and video_reframe chaining and on video.start_frame / video.end_frame for video extension.
+format: 
+uuid
+ (model) video_options > (schema) > (property) guide_frame + (resource) generations > (model) image_ref > (schema) > (property) media_type">
+media_type
+: 
+optional 
+string
+MIME type (for example, image/jpeg or video/mp4). Required with data. Required with source.url on video_edit/video_reframe so the route can dispatch video ingest before fetching bytes; optional for image URLs.
+ (model) video_options > (schema) > (property) guide_frame + (resource) generations > (model) image_ref > (schema) > (property) url">
+url
+: 
+optional 
+string
+Publicly accessible image URL, or a video URL when used as source for video_edit/video_reframe with media_type=video/*.
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) hdr">
+hdr
+: 
+optional 
+boolean
+Generate HDR video. Requires HDR access. Not supported for video_reframe.
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) keyframe_indexes">
+keyframe_indexes
+: 
+optional 
+array of 
+number
+Parallel list of non-negative, unique output-frame positions where each keyframes[i] is anchored, in the duration x 24fps grid (5s -> 0..120, 10s -> 0..240). Must match keyframes in length.
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) keyframes">
+keyframes
+: 
+optional 
+array of 
+ImageRef
+ { 
+data, file_id, generation_id, 2 more
+ }
+Image-to-video guide frames (type=video only), each pinned to an output-frame position via the parallel keyframe_indexes. 1-64 anchors: a single anchor is a valid start-pinned i2v (an alternate to start_frame), and any count up to 64 places guide frames at arbitrary positions. Unlike start_frame/end_frame (the legacy 2-frame surface), this supports arbitrary positions, 10s durations, and HDR. Mutually exclusive with start_frame / end_frame / loop. Only supported on model ray-3.2. For video-to-video keyframes use video.edit.keyframes on type=video_edit instead.
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) image_ref > (schema) > (property) data">
+data
+: 
+optional 
+string
+Base64-encoded image or video data
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) image_ref > (schema) > (property) file_id">
+file_id
+: 
+optional 
+string
+UUID of a file previously uploaded via POST /files. Skips URL fetch / base64 decode and reuses the file's pre-moderated backing artifact. The referenced file must be owned by the same client and in state=ready. See the Files API for the upload flow.
+format: 
+uuid
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) image_ref > (schema) > (property) generation_id">
+generation_id
+: 
+optional 
+string
+UUID of a prior generation owned by the same caller. Used on source for image_edit, video_edit, and video_reframe chaining and on video.start_frame / video.end_frame for video extension.
+format: 
+uuid
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) image_ref > (schema) > (property) media_type">
+media_type
+: 
+optional 
+string
+MIME type (for example, image/jpeg or video/mp4). Required with data. Required with source.url on video_edit/video_reframe so the route can dispatch video ingest before fetching bytes; optional for image URLs.
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) image_ref > (schema) > (property) url">
+url
+: 
+optional 
+string
+Publicly accessible image URL, or a video URL when used as source for video_edit/video_reframe with media_type=video/*.
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) loop">
+loop
+: 
+optional 
+boolean
+Generate a seamlessly looping video. Only valid for type=video; not supported with duration=10s or hdr=true.
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) resolution">
+resolution
+: 
+optional 
+VideoResolution
+Ray 3.2 video output resolution. 360p is the draft tier (fast, low-cost previews), accepted on type=video, video_edit, and video_reframe; on type=video it is SDR-only (not valid with hdr=true). 1080p is public for video generation; video_reframe 1080p is still rolling out and may return a coming-soon validation error until enabled for the caller.
+One of the following:
+ (model) video_options > (schema) > (property) resolution + (resource) generations > (model) video_resolution > (schema) > (member) 0">
+"360p"
+ (model) video_options > (schema) > (property) resolution + (resource) generations > (model) video_resolution > (schema) > (member) 1">
+"540p"
+ (model) video_options > (schema) > (property) resolution + (resource) generations > (model) video_resolution > (schema) > (member) 2">
+"720p"
+ (model) video_options > (schema) > (property) resolution + (resource) generations > (model) video_resolution > (schema) > (member) 3">
+"1080p"
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) source_position">
+source_position
+: 
+optional 
+SourcePosition
+ { 
+h_norm, w_norm, x_norm, y_norm
+ }
+Normalized source rectangle inside the output canvas for video_reframe. Omit to let the model choose the default centered-fit crop.
+ (model) video_options > (schema) > (property) source_position + (resource) generations > (model) source_position > (schema) > (property) h_norm">
+h_norm
+: 
+number
+Source rectangle height, as a fraction of canvas height. Up to 2.0 so the source can bleed off-canvas.
+format: 
+float
+, 
+exclusiveMinimum: 
+0
+, 
+maximum: 
+2
+ (model) video_options > (schema) > (property) source_position + (resource) generations > (model) source_position > (schema) > (property) w_norm">
+w_norm
+: 
+number
+Source rectangle width, as a fraction of canvas width. Up to 2.0 so the source can bleed off-canvas.
+format: 
+float
+, 
+exclusiveMinimum: 
+0
+, 
+maximum: 
+2
+ (model) video_options > (schema) > (property) source_position + (resource) generations > (model) source_position > (schema) > (property) x_norm">
+x_norm
+: 
+number
+Left edge of the source rectangle, as a fraction of canvas width. May be negative when the source extends off-canvas.
+format: 
+float
+, 
+minimum: 
+-2
+, 
+maximum: 
+2
+ (model) video_options > (schema) > (property) source_position + (resource) generations > (model) source_position > (schema) > (property) y_norm">
+y_norm
+: 
+number
+Top edge of the source rectangle, as a fraction of canvas height. May be negative when the source extends off-canvas.
+format: 
+float
+, 
+minimum: 
+-2
+, 
+maximum: 
+2
+ (method) create > (params) 0 > (param) video > (schema) + (resource) generations > (model) video_options > (schema) > (property) start_frame">
+start_frame
+: 
+optional 
+ImageRef
+ { 
+data, file_id, generation_id, 2 more
+ }
+Media reference for guided generation. Provide exactly one of url, inline base64 data, generation_id, or file_id. URL/data references accept image media at image positions; video_edit and video_reframe sources also accept source.url or source.data when source.media_type is a video/* MIME. generation_id chains image_edit off a prior image output, video_edit/video_reframe off a prior video output, and video.start_frame/end_frame for extension. file_id references a file previously uploaded via POST /files — see the Files API.
+ (model) video_options > (schema) > (property) start_frame + (resource) generations > (model) image_ref > (schema) > (property) data">
+data
+: 
+optional 
+string
+Base64-encoded image or video data
+ (model) video_options > (schema) > (property) start_frame + (resource) generations > (model) image_ref > (schema) > (property) file_id">
+file_id
+: 
+optional 
+string
+UUID of a file previously uploaded via POST /files. Skips URL fetch / base64 decode and reuses the file's pre-moderated backing artifact. The referenced file must be owned by the same client and in state=ready. See the Files API for the upload flow.
+format: 
+uuid
+ (model) video_options > (schema) > (property) start_frame + (resource) generations > (model) image_ref > (schema) > (property) generation_id">
+generation_id
+: 
+optional 
+string
+UUID of a prior generation owned by the same caller. Used on source for image_edit, video_edit, and video_reframe chaining and on video.start_frame / video.end_frame for video extension.
+format: 
+uuid
+ (model) video_options > (schema) > (property) start_frame + (resource) generations > (model) image_ref > (schema) > (property) media_type">
+media_type
+: 
+optional 
+string
+MIME type (for example, image/jpeg or video/mp4). Required with data. Required with source.url on video_edit/video_reframe so the route can dispatch video ingest before fetching bytes; optional for image URLs.
+ (model) video_options > (schema) > (property) start_frame + (resource) generations > (model) image_ref > (schema) > (property) url">
+url
+: 
+optional 
+string
+Publicly accessible image URL, or a video URL when used as source for video_edit/video_reframe with media_type=video/*.
+ (method) create > (params) 0 > (param) web_search > (schema)">
+web_search
+: 
+optional 
+boolean
+Enable web search grounding — the agent can search the web and download reference images before generating.
+Returns
+Expand
+Collapse
+ (model) generation > (schema)">
+Generation
+ = 
+object
+ { 
+id, created_at, model, 8 more
+ }
+Generation status and output
+ (model) generation > (schema) > (property) id">
+id
+: 
+string
+Generation identifier
+format: 
+uuid
+ (model) generation > (schema) > (property) created_at">
+created_at
+: 
+string
+When the generation was created, as RFC 3339 UTC ending in Z. The create response and every poll return the same value.
+format: 
+date-time
+ (model) generation > (schema) > (property) model">
+model
+: 
+Model
+Model used
+One of the following:
+ (model) generation > (schema) > (property) model + (resource) generations > (model) model > (schema) > (member) 0">
+"uni-1"
+ (model) generation > (schema) > (property) model + (resource) generations > (model) model > (schema) > (member) 1">
+"uni-1-max"
+ (model) generation > (schema) > (property) model + (resource) generations > (model) model > (schema) > (member) 2">
+"ray-3.2"
+ (model) generation > (schema) > (property) state">
+state
+: 
+"queued"
+ or 
+"processing"
+ or 
+"completed"
+ or 
+"failed"
+Current state of the generation
+One of the following:
+ (model) generation > (schema) > (property) state > (member) 0">
+"queued"
+ (model) generation > (schema) > (property) state > (member) 1">
+"processing"
+ (model) generation > (schema) > (property) state > (member) 2">
+"completed"
+ (model) generation > (schema) > (property) state > (member) 3">
+"failed"
+ (model) generation > (schema) > (property) type">
+type
+: 
+"image"
+ or 
+"image_edit"
+ or 
+"video"
+ or 
+3 more
+The kind of generation to perform
+One of the following:
+ (model) generation > (schema) > (property) type > (member) 0">
+"image"
+ (model) generation > (schema) > (property) type > (member) 1">
+"image_edit"
+ (model) generation > (schema) > (property) type > (member) 2">
+"video"
+ (model) generation > (schema) > (property) type > (member) 3">
+"video_edit"
+ (model) generation > (schema) > (property) type > (member) 4">
+"video_reframe"
+ (model) generation > (schema) > (property) type > (member) 5">
+"layering"
+ (model) generation > (schema) > (property) failure_code">
+failure_code
+: 
+optional 
+GenerationFailureCode
+Machine-readable failure code for programmatic handling
+One of the following:
+ (model) generation > (schema) > (property) failure_code + (resource) generations > (model) generation_failure_code > (schema) > (member) 0">
+"content_moderated"
+ (model) generation > (schema) > (property) failure_code + (resource) generations > (model) generation_failure_code > (schema) > (member) 1">
+"generation_failed"
+ (model) generation > (schema) > (property) failure_code + (resource) generations > (model) generation_failure_code > (schema) > (member) 2">
+"budget_exhausted"
+ (model) generation > (schema) > (property) failure_code + (resource) generations > (model) generation_failure_code > (schema) > (member) 3">
+"output_not_found"
+ (model) generation > (schema) > (property) failure_code + (resource) generations > (model) generation_failure_code > (schema) > (member) 4">
+"image_too_large"
+ (model) generation > (schema) > (property) failure_code + (resource) generations > (model) generation_failure_code > (schema) > (member) 5">
+"unsupported_format"
+ (model) generation > (schema) > (property) failure_code + (resource) generations > (model) generation_failure_code > (schema) > (member) 6">
+"corrupt_input"
+ (model) generation > (schema) > (property) failure_code + (resource) generations > (model) generation_failure_code > (schema) > (member) 7">
+"invalid_request"
+ (model) generation > (schema) > (property) failure_code + (resource) generations > (model) generation_failure_code > (schema) > (member) 8">
+"rate_limited"
+ (model) generation > (schema) > (property) failure_reason">
+failure_reason
+: 
+optional 
+string
+Human-readable failure description
+ (model) generation > (schema) > (property) output">
+output
+: 
+optional 
+array of 
+GenerationOutput
+ { 
+type, url, layer
+ }
+Generated outputs (populated on completion)
+ (model) generation_output > (schema) > (property) type">
+type
+: 
+string
+Media type (e.g. image, video)
+ (model) generation_output > (schema) > (property) url">
+url
+: 
+string
+Presigned URL (1hr expiry)
+format: 
+uri
+ (model) generation_output > (schema) > (property) layer">
+layer
+: 
+optional 
+object
+ { 
+alpha_hint, description, index, 4 more
+ }
+Per-layer semantics for a type=layering output
+ (model) generation_output > (schema) > (property) layer > (property) alpha_hint">
+alpha_hint
+: 
+string
+Edge treatment of the layer's transparency — soft (hair/fur/glass), hard (solid edges), or none (the opaque background)
+ (model) generation_output > (schema) > (property) layer > (property) description">
+description
+: 
+string
+Complete-element caption for the layer's content
+ (model) generation_output > (schema) > (property) layer > (property) index">
+index
+: 
+number
+Layer position, front-to-back; the last layer is the background
+ (model) generation_output > (schema) > (property) layer > (property) label">
+label
+: 
+string
+Short (1-2 word) layer name
+ (model) generation_output > (schema) > (property) layer > (property) bounds">
+bounds
+: 
+optional 
+object
+ { 
+canvas_height, canvas_width, height, 3 more
+ }
+Where a layer's returned pixels sit inside the full composite frame. Layer images are cropped to their visible-alpha bounding box, so layers of one stack have differing pixel dimensions. Composite onto a transparent canvas_width x canvas_height image by pasting each layer at (x, y), iterating the output list in reverse (back-to-front), to reconstruct the source frame.
+ (model) generation_output > (schema) > (property) layer > (property) bounds > (property) canvas_height">
+canvas_height
+: 
+number
+Height of the full composite canvas the layers reassemble into
+ (model) generation_output > (schema) > (property) layer > (property) bounds > (property) canvas_width">
+canvas_width
+: 
+number
+Width of the full composite canvas the layers reassemble into
+ (model) generation_output > (schema) > (property) layer > (property) bounds > (property) height">
+height
+: 
+number
+Pixel height of the returned layer image
+ (model) generation_output > (schema) > (property) layer > (property) bounds > (property) width">
+width
+: 
+number
+Pixel width of the returned layer image
+ (model) generation_output > (schema) > (property) layer > (property) bounds > (property) x">
+x
+: 
+number
+Left offset of this layer's pixels within the composite canvas
+ (model) generation_output > (schema) > (property) layer > (property) bounds > (property) y">
+y
+: 
+number
+Top offset of this layer's pixels within the composite canvas
+ (model) generation_output > (schema) > (property) layer > (property) contains_text">
+contains_text
+: 
+optional 
+boolean
+Whether the layer was planned as typeset text (a headline, caption, or label) rather than an image element. Null when not reported for this generation.
+ (model) generation_output > (schema) > (property) layer > (property) text">
+text
+: 
+optional 
+object
+ { 
+content, decorated, font
+ }
+The text on one live-text layer, as a string plus how it is styled. Placement is the owning layer's bounds — the text fills that box.
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) content">
+content
+: 
+string
+The text as shown, preserving capitalization; one line per line (newline-separated)
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) decorated">
+decorated
+: 
+optional 
+boolean
+True when the lettering is ornamental (outlines, patterned fills, bevels, drop shadows), so plain typeset text will not reproduce its look.
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font">
+font
+: 
+optional 
+object
+ { 
+category, families, italic, 3 more
+ }
+Described letterform traits of a text layer — enough to pick a matching font.
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) category">
+category
+: 
+"sans serif"
+ or 
+"serif"
+ or 
+"slab serif"
+ or 
+6 more
+Letterform style
+One of the following:
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) category > (member) 0">
+"sans serif"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) category > (member) 1">
+"serif"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) category > (member) 2">
+"slab serif"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) category > (member) 3">
+"display sans"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) category > (member) 4">
+"display serif"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) category > (member) 5">
+"display slab"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) category > (member) 6">
+"display decorative"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) category > (member) 7">
+"handwriting"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) category > (member) 8">
+"monospace"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) families">
+families
+: 
+array of 
+string
+Up to three Google Fonts family names that resemble the lettering, closest first. Empty when none of the offered families fit.
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) italic">
+italic
+: 
+boolean
+Whether the letters are slanted or cursive
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) weight">
+weight
+: 
+"thin"
+ or 
+"light"
+ or 
+"regular"
+ or 
+3 more
+Stroke weight
+One of the following:
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) weight > (member) 0">
+"thin"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) weight > (member) 1">
+"light"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) weight > (member) 2">
+"regular"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) weight > (member) 3">
+"medium"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) weight > (member) 4">
+"bold"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) weight > (member) 5">
+"black"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) width">
+width
+: 
+"condensed"
+ or 
+"normal"
+ or 
+"wide"
+Letter width for its height
+One of the following:
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) width > (member) 0">
+"condensed"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) width > (member) 1">
+"normal"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) width > (member) 2">
+"wide"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) match">
+match
+: 
+optional 
+object
+ { 
+face_id, family_id, family_name, 2 more
+ }
+The font in your font catalog that the lettering matches, so you can re-set the text in it. Absent when no catalog font matches closely enough, or matching is not enabled. The image itself is not rendered in this font.
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) match > (property) face_id">
+face_id
+: 
+string
+Typed ref of the matched face (one weight and style), font_face:
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) match > (property) family_id">
+family_id
+: 
+string
+Typed ref of the matched font family, font_family:
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) match > (property) family_name">
+family_name
+: 
+string
+Name of the matched font family
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) match > (property) style">
+style
+: 
+"normal"
+ or 
+"italic"
+Style of the matched face
+One of the following:
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) match > (property) style > (member) 0">
+"normal"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) match > (property) style > (member) 1">
+"italic"
+ (model) generation_output > (schema) > (property) layer > (property) text > (property) font > (property) match > (property) weight">
+weight
+: 
+number
+CSS font weight of the matched face, e.g. 400 or 700
+ (model) generation > (schema) > (property) team">
+team
+: 
+optional 
+GenerationTeam
+ { 
+id, name
+ }
+The Luma team that owns a generation
+ (model) generation > (schema) > (property) team + (resource) generations > (model) generation_team > (schema) > (property) id">
+id
+: 
+string
+Team identifier
+format: 
+uuid
+ (model) generation > (schema) > (property) team + (resource) generations > (model) generation_team > (schema) > (property) name">
+name
+: 
+string
+Team display name
+ (model) generation > (schema) > (property) usage">
+usage
+: 
+optional 
+GenerationUsage
+ { 
+credits_charged
+ }
+What one generation actually cost, as billing settled it
+ (model) generation > (schema) > (property) usage + (resource) generations > (model) generation_usage > (schema) > (property) credits_charged">
+credits_charged
+: 
+number
+Credits actually charged for this generation. Null until billing has settled it; a confirmed no-charge outcome is 0. Stays null for a generation whose charge could not be confirmed, including ones settled before this field existed. Never an estimate or the reserved amount.
+minimum: 
+0
+ (model) generation > (schema) > (property) user_id">
+user_id
+: 
+optional 
+string
+The end-user identifier sent as 
+user_id
+ when this generation was created, with surrounding whitespace trimmed. Null when none was sent, or when it was the Luma user id of the project's creator.
+Create a generation
+HTTP
+TypeScript
+Python
+Go
+CLI Tool
+<button type="button" class="luma-op-copy" data-op-copy data-code="curl https://agents.lumalabs.ai/v1/generations \
+    -H 'Content-Type: application/json' \
+    -H "Authorization: Bearer $LUMA_AGENTS_API_KEY" \
+    -d '{
+          "prompt": "A glass of iced coffee on a marble countertop, morning light streaming through a window"
+        }'" aria-label="Copy example">
+curl
+https://agents.lumalabs.ai/v1/generations
+\
+-H
+'Content-Type: application/json'
+\
+-H
+"Authorization: Bearer 
+$LUMA_AGENTS_API_KEY
+"
+\
+-d
+'{
+"prompt": "A glass of iced coffee on a marble countertop, morning light streaming through a window"
+}'
+201 example
+{
+"id"
+: 
+"182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"
+,
+"created_at"
+: 
+"2019-12-27T18:11:19.117Z"
+,
+"model"
+: 
+"uni-1"
+,
+"state"
+: 
+"queued"
+,
+"type"
+: 
+"image"
+,
+"failure_code"
+: 
+"content_moderated"
+,
+"failure_reason"
+: 
+"failure_reason"
+,
+"output"
+: [
+{
+"type"
+: 
+"type"
+,
+"url"
+: 
+"https://example.com"
+,
+"layer"
+: {
+"alpha_hint"
+: 
+"alpha_hint"
+,
+"description"
+: 
+"description"
+,
+"index"
+: 
+0
+,
+"label"
+: 
+"label"
+,
+"bounds"
+: {
+"canvas_height"
+: 
+0
+,
+"canvas_width"
+: 
+0
+,
+"height"
+: 
+0
+,
+"width"
+: 
+0
+,
+"x"
+: 
+0
+,
+"y"
+: 
+0
+},
+"contains_text"
+: 
+true
+,
+"text"
+: {
+"content"
+: 
+"content"
+,
+"decorated"
+: 
+true
+,
+"font"
+: {
+"category"
+: 
+"sans serif"
+,
+"families"
+: [
+"string"
+],
+"italic"
+: 
+true
+,
+"weight"
+: 
+"thin"
+,
+"width"
+: 
+"condensed"
+,
+"match"
+: {
+"face_id"
+: 
+"face_id"
+,
+"family_id"
+: 
+"family_id"
+,
+"family_name"
+: 
+"family_name"
+,
+"style"
+: 
+"normal"
+,
+"weight"
+: 
+0
+}
+}
+}
+}
+}
+],
+"team"
+: {
+"id"
+: 
+"182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"
+,
+"name"
+: 
+"name"
+},
+"usage"
+: {
+"credits_charged"
+: 
+0
+},
+"user_id"
+: 
+"user_id"
+}
+Returns Examples
+201 example
+{
+"id"
+: 
+"182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"
+,
+"created_at"
+: 
+"2019-12-27T18:11:19.117Z"
+,
+"model"
+: 
+"uni-1"
+,
+"state"
+: 
+"queued"
+,
+"type"
+: 
+"image"
+,
+"failure_code"
+: 
+"content_moderated"
+,
+"failure_reason"
+: 
+"failure_reason"
+,
+"output"
+: [
+{
+"type"
+: 
+"type"
+,
+"url"
+: 
+"https://example.com"
+,
+"layer"
+: {
+"alpha_hint"
+: 
+"alpha_hint"
+,
+"description"
+: 
+"description"
+,
+"index"
+: 
+0
+,
+"label"
+: 
+"label"
+,
+"bounds"
+: {
+"canvas_height"
+: 
+0
+,
+"canvas_width"
+: 
+0
+,
+"height"
+: 
+0
+,
+"width"
+: 
+0
+,
+"x"
+: 
+0
+,
+"y"
+: 
+0
+},
+"contains_text"
+: 
+true
+,
+"text"
+: {
+"content"
+: 
+"content"
+,
+"decorated"
+: 
+true
+,
+"font"
+: {
+"category"
+: 
+"sans serif"
+,
+"families"
+: [
+"string"
+],
+"italic"
+: 
+true
+,
+"weight"
+: 
+"thin"
+,
+"width"
+: 
+"condensed"
+,
+"match"
+: {
+"face_id"
+: 
+"face_id"
+,
+"family_id"
+: 
+"family_id"
+,
+"family_name"
+: 
+"family_name"
+,
+"style"
+: 
+"normal"
+,
+"weight"
+: 
+0
+}
+}
+}
+}
+}
+],
+"team"
+: {
+"id"
+: 
+"182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"
+,
+"name"
+: 
+"name"
+},
+"usage"
+: {
+"credits_charged"
+: 
+0
+},
+"user_id"
+: 
+"user_id"
+}

@@ -139,7 +139,6 @@ const response = await fetch("https://api.ltx.io/v2/text-to-video", {
 if (!response.ok) throw new Error(`Request failed: ${response.status}`);
 const job: { id: string; created_at: string } = await response.json();
 console.log(job.id); // Poll /v2/text-to-video/{id}; see /async-jobs.
-
 ```
 
 ```python

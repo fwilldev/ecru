@@ -22,7 +22,12 @@
           "code": 0,
           "message": "SUCCEED",
           "request_id": "req-0001",
-          "data": { "id": "900000000000000001", "status": "submitted", "create_time": 1781080778802, "update_time": 1781080778802 }
+          "data": {
+            "id": "900000000000000001",
+            "status": "submitted",
+            "create_time": 1781080778802,
+            "update_time": 1781080778802
+          }
         }
       }
     },
@@ -38,7 +43,9 @@
           "code": 0,
           "message": "SUCCEED",
           "request_id": "req-0002",
-          "data": [{ "id": "900000000000000001", "status": "processing", "message": "", "outputs": [] }]
+          "data": [
+            { "id": "900000000000000001", "status": "processing", "message": "", "outputs": [] }
+          ]
         }
       }
     },
@@ -59,8 +66,22 @@
               "id": "900000000000000001",
               "status": "succeeded",
               "message": "",
-              "outputs": [{ "type": "image", "url": "https://cdn.kling.example/fox.png", "watermark_url": "https://cdn.kling.example/fox-wm.png" }],
-              "billing": [{ "charge_type": "cash", "cash_type": "balance", "amount": "0.063", "currency": "USD", "list_price": "0.063" }]
+              "outputs": [
+                {
+                  "type": "image",
+                  "url": "https://cdn.kling.example/fox.png",
+                  "watermark_url": "https://cdn.kling.example/fox-wm.png"
+                }
+              ],
+              "billing": [
+                {
+                  "charge_type": "cash",
+                  "cash_type": "balance",
+                  "amount": "0.063",
+                  "currency": "USD",
+                  "list_price": "0.063"
+                }
+              ]
             }
           ]
         }

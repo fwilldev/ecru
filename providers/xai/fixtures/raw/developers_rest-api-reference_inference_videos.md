@@ -11,95 +11,95 @@ This is an asynchronous operation that returns a request\_id for polling.
 
 ### Request Body
 
-* `aspect_ratio` ("1:1" | "16:9" | "9:16" | "4:3" | "3:4" | "3:2" | "2:3" | "21:9" | "5:2")
+- `aspect_ratio` ("1:1" | "16:9" | "9:16" | "4:3" | "3:4" | "3:2" | "2:3" | "21:9" | "5:2")
 
-* `duration` (integer | null) — Video duration in seconds. Range: \[1, 15]. Default: 8.
+- `duration` (integer | null) — Video duration in seconds. Range: \[1, 15]. Default: 8.
   Also accepts \`seconds\` for OpenAI API compatibility.
   Accepts both number (8) and string ("8") values.
 
-* `image` (object)
+- `image` (object)
 
-  * `file_id` (string | null) — File ID from the xAI Files API. Mutually exclusive with \`url\`.
+  - `file_id` (string | null) — File ID from the xAI Files API. Mutually exclusive with \`url\`.
     The file must be an image (JPEG, PNG, or WebP) and fully uploaded.
 
-  * `url` (string) — Public URL or base64-encoded data URL of the image (JPEG, PNG, or WebP).
+  - `url` (string) — Public URL or base64-encoded data URL of the image (JPEG, PNG, or WebP).
     Also accepts \`image\_url\` for compatibility.
     Required when \`file\_id\` is not set.
 
-* `keyframes` (array\<object>) — Optional mid-video keyframe anchors, strictly between the endpoint
+- `keyframes` (array\<object>) — Optional mid-video keyframe anchors, strictly between the endpoint
   pins (\`image\` as the first frame, \`last\_frame\` as the last). Each
   entry pins an image to appear literally at its timestamp. Only
   supported by select video models; at most 4 entries.
 
-  * `image` (object, required) — Image input for generation and editing requests.
+  - `image` (object, required) — Image input for generation and editing requests.
     Accepts a public URL, a base64-encoded data URL, or a file\_id from the xAI Files API.
 
-    * `file_id` (string | null) — File ID from the xAI Files API. Mutually exclusive with \`url\`.
+    - `file_id` (string | null) — File ID from the xAI Files API. Mutually exclusive with \`url\`.
       The file must be an image (JPEG, PNG, or WebP) and fully uploaded.
 
-    * `url` (string) — Public URL or base64-encoded data URL of the image (JPEG, PNG, or WebP).
+    - `url` (string) — Public URL or base64-encoded data URL of the image (JPEG, PNG, or WebP).
       Also accepts \`image\_url\` for compatibility.
       Required when \`file\_id\` is not set.
 
-  * `timestamp_s` (number, required) — Anchor time in seconds, strictly inside the clip (0 \< t \< duration).
+  - `timestamp_s` (number, required) — Anchor time in seconds, strictly inside the clip (0 \< t \< duration).
 
-* `model` (string | null) — Model to be used.
+- `model` (string | null) — Model to be used.
 
-* `output` (object)
+- `output` (object)
 
-  * `upload_url` (string, required) — Signed URL to upload the generated video via HTTP PUT, e.g. an S3 / GCS
+  - `upload_url` (string, required) — Signed URL to upload the generated video via HTTP PUT, e.g. an S3 / GCS
     presigned URL or an Azure Blob SAS URL. The PUT sends
     \`Content-Type: video/mp4\`, plus \`x-ms-blob-type: BlockBlob\` for Azure
     Blob Storage hosts.
 
-* `prompt` (string) — Prompt for video generation. Required for text-to-video (T2V) and
+- `prompt` (string) — Prompt for video generation. Required for text-to-video (T2V) and
   reference-to-video (R2V). Optional for image-to-video (I2V) — when
   omitted, the model generates a video from the image alone.
 
-* `reference_audios` (array\<object>) — Optional reference audio clips (voice identity) for reference-to-video
+- `reference_audios` (array\<object>) — Optional reference audio clips (voice identity) for reference-to-video
   generation. Each entry supplies a clip via \`url\` or selects a voice via
   \`voice\_id\`; caller-supplied clips must be at most 15 seconds long. Only
   supported by select video models; at most 3 entries. May be provided
   without \`reference\_images\` (audio-only reference-to-video) — at least
   one reference of either kind selects the reference-to-video mode.
 
-  * `url` (string | null) — Base64-encoded audio data URL (e.g. \`data:audio/wav;base64,...\`) or an
+  - `url` (string | null) — Base64-encoded audio data URL (e.g. \`data:audio/wav;base64,...\`) or an
     http(s) URL to a downloadable audio clip of at most 15 seconds.
     Mutually exclusive with \`voice\_id\`.
 
-  * `voice_id` (string | null) — Identifier of a first-party preset voice (e.g. "ara"; same voice
+  - `voice_id` (string | null) — Identifier of a first-party preset voice (e.g. "ara"; same voice
     identifiers as the TTS API), resolved server-side to a curated
     reference clip from the model's voice-preset catalog. Models configured
     for custom voices also accept a custom voice identifier. Mutually
     exclusive with \`url\`.
 
-* `reference_images` (array\<object>) — Optional reference images for reference-to-video (R2V) generation.
+- `reference_images` (array\<object>) — Optional reference images for reference-to-video (R2V) generation.
   When provided generates video using these images
   as style/content references.
 
-  * `file_id` (string | null) — File ID from the xAI Files API. Mutually exclusive with \`url\`.
+  - `file_id` (string | null) — File ID from the xAI Files API. Mutually exclusive with \`url\`.
     The file must be an image (JPEG, PNG, or WebP) and fully uploaded.
 
-  * `url` (string) — Public URL or base64-encoded data URL of the image (JPEG, PNG, or WebP).
+  - `url` (string) — Public URL or base64-encoded data URL of the image (JPEG, PNG, or WebP).
     Also accepts \`image\_url\` for compatibility.
     Required when \`file\_id\` is not set.
 
-* `resolution` ("480p" | "720p" | "1080p")
+- `resolution` ("480p" | "720p" | "1080p")
 
-* `storage_options` (object)
+- `storage_options` (object)
 
-  * `expires_after` (integer | null) — Seconds from now until the file auto-expires. Maximum 2592000 (30 days).
+  - `expires_after` (integer | null) — Seconds from now until the file auto-expires. Maximum 2592000 (30 days).
     If omitted, the file does not expire.
 
-  * `filename` (string, required) — Filename for the stored file.
+  - `filename` (string, required) — Filename for the stored file.
 
-  * `public_url` (boolean | object)
+  - `public_url` (boolean | object)
 
-* `user` (string | null) — A unique identifier representing your end-user.
+- `user` (string | null) — A unique identifier representing your end-user.
 
 ### Response Body
 
-* `request_id` (string, required) — A unique request ID to poll for the result.
+- `request_id` (string, required) — A unique request ID to poll for the result.
 
 ### Code Examples
 
@@ -158,7 +158,7 @@ print(json.dumps(response.json(), indent=2))
 }
 ```
 
-***
+---
 
 ## Video edit
 
@@ -169,41 +169,41 @@ This is an asynchronous operation that returns a request\_id for polling.
 
 ### Request Body
 
-* `model` (string | null) — Model to be used.
+- `model` (string | null) — Model to be used.
 
-* `output` (object)
+- `output` (object)
 
-  * `upload_url` (string, required) — Signed URL to upload the generated video via HTTP PUT, e.g. an S3 / GCS
+  - `upload_url` (string, required) — Signed URL to upload the generated video via HTTP PUT, e.g. an S3 / GCS
     presigned URL or an Azure Blob SAS URL. The PUT sends
     \`Content-Type: video/mp4\`, plus \`x-ms-blob-type: BlockBlob\` for Azure
     Blob Storage hosts.
 
-* `prompt` (string, required) — Prompt for video editing.
+- `prompt` (string, required) — Prompt for video editing.
 
-* `storage_options` (object)
+- `storage_options` (object)
 
-  * `expires_after` (integer | null) — Seconds from now until the file auto-expires. Maximum 2592000 (30 days).
+  - `expires_after` (integer | null) — Seconds from now until the file auto-expires. Maximum 2592000 (30 days).
     If omitted, the file does not expire.
 
-  * `filename` (string, required) — Filename for the stored file.
+  - `filename` (string, required) — Filename for the stored file.
 
-  * `public_url` (boolean | object)
+  - `public_url` (boolean | object)
 
-* `user` (string | null) — A unique identifier representing your end-user.
+- `user` (string | null) — A unique identifier representing your end-user.
 
-* `video` (object, required) — Video input for editing and extension requests.
+- `video` (object, required) — Video input for editing and extension requests.
   Accepts a public URL, a base64-encoded data URL, or a file\_id from the xAI Files API.
 
-  * `file_id` (string | null) — File ID from the xAI Files API. Mutually exclusive with \`url\`.
+  - `file_id` (string | null) — File ID from the xAI Files API. Mutually exclusive with \`url\`.
     The file must be a video (e.g., MP4) and fully uploaded.
 
-  * `url` (string) — URL of the video (public URL or base64-encoded data URL).
+  - `url` (string) — URL of the video (public URL or base64-encoded data URL).
     The video must have the \`.mp4\` file extension and be encoded with \`.mp4\` supported codecs such as H.265, H.264, AV1, etc.
     Required when \`file\_id\` is not set.
 
 ### Response Body
 
-* `request_id` (string, required) — A unique request ID to poll for the result.
+- `request_id` (string, required) — A unique request ID to poll for the result.
 
 ### Code Examples
 
@@ -271,7 +271,7 @@ print(json.dumps(response.json(), indent=2))
 }
 ```
 
-***
+---
 
 ## Video extension
 
@@ -282,42 +282,42 @@ This is an asynchronous operation that returns a request\_id for polling.
 
 ### Request Body
 
-* `duration` (integer | null) — Duration of the extension segment to generate in seconds (2-10).
+- `duration` (integer | null) — Duration of the extension segment to generate in seconds (2-10).
   Defaults to 6 seconds if not specified.
 
-* `model` (string | null) — Model to be used.
+- `model` (string | null) — Model to be used.
 
-* `output` (object)
+- `output` (object)
 
-  * `upload_url` (string, required) — Signed URL to upload the generated video via HTTP PUT, e.g. an S3 / GCS
+  - `upload_url` (string, required) — Signed URL to upload the generated video via HTTP PUT, e.g. an S3 / GCS
     presigned URL or an Azure Blob SAS URL. The PUT sends
     \`Content-Type: video/mp4\`, plus \`x-ms-blob-type: BlockBlob\` for Azure
     Blob Storage hosts.
 
-* `prompt` (string, required) — Prompt describing what should happen next in the video.
+- `prompt` (string, required) — Prompt describing what should happen next in the video.
 
-* `storage_options` (object)
+- `storage_options` (object)
 
-  * `expires_after` (integer | null) — Seconds from now until the file auto-expires. Maximum 2592000 (30 days).
+  - `expires_after` (integer | null) — Seconds from now until the file auto-expires. Maximum 2592000 (30 days).
     If omitted, the file does not expire.
 
-  * `filename` (string, required) — Filename for the stored file.
+  - `filename` (string, required) — Filename for the stored file.
 
-  * `public_url` (boolean | object)
+  - `public_url` (boolean | object)
 
-* `video` (object, required) — Video input for editing and extension requests.
+- `video` (object, required) — Video input for editing and extension requests.
   Accepts a public URL, a base64-encoded data URL, or a file\_id from the xAI Files API.
 
-  * `file_id` (string | null) — File ID from the xAI Files API. Mutually exclusive with \`url\`.
+  - `file_id` (string | null) — File ID from the xAI Files API. Mutually exclusive with \`url\`.
     The file must be a video (e.g., MP4) and fully uploaded.
 
-  * `url` (string) — URL of the video (public URL or base64-encoded data URL).
+  - `url` (string) — URL of the video (public URL or base64-encoded data URL).
     The video must have the \`.mp4\` file extension and be encoded with \`.mp4\` supported codecs such as H.265, H.264, AV1, etc.
     Required when \`file\_id\` is not set.
 
 ### Response Body
 
-* `request_id` (string, required) — A unique request ID to poll for the result.
+- `request_id` (string, required) — A unique request ID to poll for the result.
 
 \*\*Request example:\*\*
 
@@ -340,7 +340,7 @@ This is an asynchronous operation that returns a request\_id for polling.
 }
 ```
 
-***
+---
 
 ## Get video generation results
 
@@ -350,13 +350,13 @@ Get the result of a deferred video generation request.
 
 ### Path Parameters
 
-* `request_id` (string, required) — The deferred request id returned by a previous video generation request.
+- `request_id` (string, required) — The deferred request id returned by a previous video generation request.
 
 ### Response Body
 
-* `error` (object)
+- `error` (object)
 
-  * `code` ("invalid\_argument" | "permission\_denied" | "failed\_precondition" | "service\_unavailable" | "internal\_error", required) — Machine-readable error codes for video generation failures.
+  - `code` ("invalid\_argument" | "permission\_denied" | "failed\_precondition" | "service\_unavailable" | "internal\_error", required) — Machine-readable error codes for video generation failures.
 
     These are the codes that can appear in \`VideoError.code\` when polling a
     deferred video generation result. Authentication, model-not-found, and
@@ -367,83 +367,83 @@ Get the result of a deferred video generation request.
     Serializes to/from snake\_case strings (e.g. \`"invalid\_argument"\`,
     \`"internal\_error"\`) for JSON compatibility.
 
-  * `message` (string, required) — Human-readable error message describing the failure.
+  - `message` (string, required) — Human-readable error message describing the failure.
 
-* `model` (string | null) — The model used to generate the video. Omitted when status is "failed".
+- `model` (string | null) — The model used to generate the video. Omitted when status is "failed".
 
-* `progress` (integer | null) — Approximate completion percentage for the video generation task (0-100).
+- `progress` (integer | null) — Approximate completion percentage for the video generation task (0-100).
   \- When status is "pending": progress is between 0-99, indicating current completion.
   \- When status is "done": progress is 100.
   \- When status is "failed": progress is omitted.
 
-* `status` (string, required) — Status of the video generation: "done" when the video is ready.
+- `status` (string, required) — Status of the video generation: "done" when the video is ready.
 
-* `usage` (object)
+- `usage` (object)
 
-  * `cost_in_usd_ticks` (integer, required) — The cost of this request expressed in USD ticks.
+  - `cost_in_usd_ticks` (integer, required) — The cost of this request expressed in USD ticks.
     One USD cent equals 100,000,000 ticks, so one US dollar equals
     10,000,000,000 ticks.
 
-  * `input_tokens` (integer | null) — Total input tokens: prompt text tokens + input image tokens
+  - `input_tokens` (integer | null) — Total input tokens: prompt text tokens + input image tokens
     (the sum of \`input\_tokens\_details\`, where \`cached\_tokens\` is a subset
     of \`text\_tokens\`, not additive).
 
-  * `input_tokens_details` (object)
+  - `input_tokens_details` (object)
 
-    * `cached_tokens` (integer, required) — Text tokens served from cache from previous requests (a subset of
+    - `cached_tokens` (integer, required) — Text tokens served from cache from previous requests (a subset of
       \`text\_tokens\`).
 
-    * `image_tokens` (integer, required) — Input image tokens, as reported by the image engine.
+    - `image_tokens` (integer, required) — Input image tokens, as reported by the image engine.
 
-    * `text_tokens` (integer, required) — Prompt text tokens consumed by the prompt-rewriting (upsampler) LLM,
+    - `text_tokens` (integer, required) — Prompt text tokens consumed by the prompt-rewriting (upsampler) LLM,
       including any served from cache.
 
-  * `output_tokens` (integer | null) — Total output tokens: rewritten-prompt text tokens + reasoning tokens
+  - `output_tokens` (integer | null) — Total output tokens: rewritten-prompt text tokens + reasoning tokens
     \+ generated image tokens (the sum of \`output\_tokens\_details\`).
 
-  * `output_tokens_details` (object)
+  - `output_tokens_details` (object)
 
-    * `image_tokens` (integer, required) — Generated image tokens, as reported by the image engine.
+    - `image_tokens` (integer, required) — Generated image tokens, as reported by the image engine.
 
-    * `reasoning_tokens` (integer, required) — Reasoning (thinking) tokens generated by the prompt-rewriting
+    - `reasoning_tokens` (integer, required) — Reasoning (thinking) tokens generated by the prompt-rewriting
       (upsampler) LLM.
 
-    * `text_tokens` (integer, required) — Rewritten-prompt text tokens generated by the prompt-rewriting
+    - `text_tokens` (integer, required) — Rewritten-prompt text tokens generated by the prompt-rewriting
       (upsampler) LLM, excluding reasoning tokens.
 
-  * `total_tokens` (integer | null) — Total tokens (input + output).
+  - `total_tokens` (integer | null) — Total tokens (input + output).
 
-* `video` (object)
+- `video` (object)
 
-  * `duration` (integer, required) — Duration of the generated video in seconds.
+  - `duration` (integer, required) — Duration of the generated video in seconds.
 
-  * `file_output` (object)
+  - `file_output` (object)
 
-    * `expires_at` (integer | null) — Unix timestamp (seconds) when the stored file expires and will be
+    - `expires_at` (integer | null) — Unix timestamp (seconds) when the stored file expires and will be
       automatically deleted. Only present when the file has an expiration.
 
-    * `file_id` (string, required) — Files API file\_id of the stored file.
+    - `file_id` (string, required) — Files API file\_id of the stored file.
 
-    * `filename` (string, required) — Filename of the stored file.
+    - `filename` (string, required) — Filename of the stored file.
 
-    * `public_url` (string | null) — Public URL for the stored file. Only present when the request included
+    - `public_url` (string | null) — Public URL for the stored file. Only present when the request included
       \`storage\_options.public\_url\` and creation succeeded.
 
-    * `public_url_error` (string | null) — Human-readable error when \`storage\_options.public\_url\` was set but
+    - `public_url_error` (string | null) — Human-readable error when \`storage\_options.public\_url\` was set but
       public URL creation failed. The file was stored successfully.
 
-    * `public_url_expires_at` (integer | null) — Unix timestamp (seconds) when the public URL expires. Present when
+    - `public_url_expires_at` (integer | null) — Unix timestamp (seconds) when the public URL expires. Present when
       the public URL has an expiry, either from an explicit \`expires\_after\`
       in the request or inherited from the file's TTL.
 
-  * `respect_moderation` (boolean, required) — Whether the video generated by the model respects moderation rules.
+  - `respect_moderation` (boolean, required) — Whether the video generated by the model respects moderation rules.
     The field will be true if the video respects moderation rules. Otherwise
     the field will be false and the video url field will be empty.
 
-  * `storage_error` (string | null) — Human-readable error when \`storage\_options\` was set but the upload
+  - `storage_error` (string | null) — Human-readable error when \`storage\_options\` was set but the upload
     failed. Absent on success or when storage was not requested.
 
-  * `url` (string | null) — A url to the generated video.
+  - `url` (string | null) — A url to the generated video.
 
 ### Code Examples
 

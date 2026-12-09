@@ -293,9 +293,9 @@ Updated developer documentation, including the [Callback Protocol →](https://k
 - Launch of 2 new video effects: tennis_trend, tennis_trend_9_16
 
 - Special Effects Optimization:
-    - korean_baseball: support for animal image input
-    - football_live: optimized jersey design
-    - football_live_9_16: optimized jersey design
+  - korean_baseball: support for animal image input
+  - football_live: optimized jersey design
+  - football_live_9_16: optimized jersey design
 
 - For video effects details, refer to: [Video Effects Center](https://kling.ai/document-api/quickStart/productIntroduction/effectsCenter)
 
@@ -370,9 +370,9 @@ Updated developer documentation, including the [Callback Protocol →](https://k
 - Implementation method: Set the `mode` parameter value to `4k`, and you can generate a video with high expressiveness and a resolution of 4K, just like in PRO mode
 
 - Support scope:
-    - Omni-Video: The `kling-v3-omni` model supports all functions except for "reference video"
-    - Text-to-Video: `kling-v3` model
-    - Image-to-Video: `kling-v3` model
+  - Omni-Video: The `kling-v3-omni` model supports all functions except for "reference video"
+  - Text-to-Video: `kling-v3` model
+  - Image-to-Video: `kling-v3` model
 
 - Billing policy: Charged based on the duration of the generated video, with 3 units deducted per second
 
@@ -852,6 +852,7 @@ Video Generation | Elaborate on some business logic descriptions
 **Image Generation | The "model" field has been changed to "model_name"**
 
 > Please note that in order to maintain naming consistency, the original model field has been changed to model_name, so in the future, please use this field to specify the version of the model that needs to be called.=
+>
 > - At the same time, we keep the behavior forward-compatible, if you continue to use the original model field, it will not have any impact on the interface call, there will not be any exception, which is equivalent to the default behavior when model_name is empty (i.e., call the V1 model).
 
 ## 01/07/2025
@@ -862,6 +863,7 @@ Video Generation | Elaborate on some business logic descriptions
 - Currently does not support tail frame, motion brushes, camera control, and other control features
 
 > Please note that in order to maintain naming consistency, the original model field has been changed to model_name, so in the future, please use this field to specify the version of the model that needs to be called.
+>
 > - At the same time, we keep the behavior forward-compatible, if you continue to use the original model field, it will not have any impact on the interface call, there will not be any exception, which is equivalent to the default behavior when model_name is empty (i.e., call the V1 model).
 
 ## 12/30/2024
@@ -887,6 +889,7 @@ Video Generation | Elaborate on some business logic descriptions
 - All other parameters are supported
 
 > Please note that in order to maintain naming consistency, the original model field has been changed to model_name, so in the future, please use this field to specify the version of the model that needs to be called.
+>
 > - At the same time, we keep the behavior forward-compatible, if you continue to use the original model field, it will not have any impact on the interface call, there will not be any exception, which is equivalent to the default behavior when model_name is empty (i.e., call the V1 model).
 
 ## 12/02/2024
@@ -919,6 +922,7 @@ Video Generation | Elaborate on some business logic descriptions
 - Added "external_task_id" field, allowing you to customize a task ID when creating a task, and query the video using this custom ID when needed
 
 > Please note that in order to maintain naming consistency, the original model field has been changed to model_name, so in the future, please use this field to specify the version of the model that needs to be called.
+>
 > - At the same time, we keep the behavior forward-compatible, if you continue to use the original model field, it will not have any impact on the interface call, there will not be any exception, which is equivalent to the default behavior when model_name is empty (i.e., call the V1 model).
 
 ## 10/30/2024

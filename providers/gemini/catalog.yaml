@@ -1,0 +1,325 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Live: GET /v1beta/models (key required) lists every Gemini model; three sources keep the image
+# (`*image*`, `*nano-banana*`) and video (`*omni*`) ids by `baseModelId` (the list's `name` carries a
+# `models/` prefix; without `baseModelId` nothing is kept and the static models below apply).
+# The list has no input schemas or prices, so the models below (ai.google.dev/gemini-api/docs/
+# image-generation, omni, pricing; 2026-12-08) supply them and also cover models the list omits.
+# Body: the Interactions API (POST /v1beta/interactions). The prompt and reference images go into
+# its `input` list via `x-ecru`; options go into `response_format`.
+# Image parts use `{type: image, uri}` (the docs only show base64 `data` + `mime_type`, which the
+# router has no upload for, so local reference files are an unverified gap).
+sources:
+  - url: https://generativelanguage.googleapis.com/v1beta/models
+    items: /models
+    paging: { next: /nextPageToken, cursor_param: pageToken, size_param: pageSize, size: 100 }
+    filter:
+      - { pointer: /baseModelId, glob: "*image*" }
+    fields: { id: /baseModelId, name: /displayName, description: /description }
+    defaults:
+      modality: image
+      tasks: [t2i, edit]
+      schema: &imgdef
+        type: object
+        required: [prompt]
+        properties:
+          prompt:
+            type: string
+            x-ecru: { field: input, item: { type: text, text: "{{text}}" } }
+          response_format.type: { const: image }
+  - url: https://generativelanguage.googleapis.com/v1beta/models
+    items: /models
+    paging: { next: /nextPageToken, cursor_param: pageToken, size_param: pageSize, size: 100 }
+    filter:
+      - { pointer: /baseModelId, glob: "*nano-banana*" }
+    fields: { id: /baseModelId, name: /displayName, description: /description }
+    defaults:
+      modality: image
+      tasks: [t2i, edit]
+      schema: *imgdef
+  - url: https://generativelanguage.googleapis.com/v1beta/models
+    items: /models
+    paging: { next: /nextPageToken, cursor_param: pageToken, size_param: pageSize, size: 100 }
+    filter:
+      - { pointer: /baseModelId, glob: "*omni*" }
+    fields: { id: /baseModelId, name: /displayName, description: /description }
+    defaults:
+      modality: video
+      tasks: [t2v, i2v]
+      schema:
+        type: object
+        required: [prompt]
+        properties:
+          prompt:
+            type: string
+            x-ecru: { field: input, item: { type: text, text: "{{text}}" } }
+          response_format.type: { const: video }
+models:
+  - id: gemini-nano-banana-3
+    name: Nano Banana 3
+    family: nano-banana
+    modality: image
+    tasks: [t2i, edit]
+    # USD 30 per 1M image tokens; per-size prices from ai.google.dev/gemini-api/docs/pricing.
+    pricing:
+      - { variant: "response_format.image_size=1K", unit: per_image, price: 0.0336 }
+      - { variant: "response_format.image_size=2K", unit: per_image, price: 0.0504 }
+      - { variant: "response_format.image_size=4K", unit: per_image, price: 0.113 }
+      - { variant: "response_format.image_size=8K", unit: per_image, price: 0.3402 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [response_format.image_size] }
+      properties:
+        prompt:
+          type: string
+          x-ecru: { field: input, item: { type: text, text: "{{text}}" } }
+        references:
+          type: array
+          description: Reference or edit images (public URLs).
+          maxItems: 14
+          items: { type: string, format: uri }
+          x-ecru: { field: input, item: { type: image, uri: "{{url}}" } }
+        response_format.type: { const: image }
+        response_format.aspect_ratio:
+          {
+            type: string,
+            enum:
+              [
+                "1:1",
+                "16:9",
+                "9:16",
+                "4:3",
+                "3:4",
+                "3:2",
+                "2:3",
+                "21:9",
+                "1:4",
+                "4:1",
+                "1:8",
+                "8:1",
+              ],
+          }
+        response_format.image_size:
+          {
+            type: string,
+            enum: [1K, 2K, 4K, 8K],
+            description: "Default: the input image's size, else 1K (unverified).",
+          }
+  - id: gemini-nano-banana-2.1
+    name: Nano Banana 2.1
+    family: nano-banana
+    modality: image
+    tasks: [t2i, edit]
+    pricing:
+      - { variant: "response_format.image_size=1K", unit: per_image, price: 0.0336 }
+      - { variant: "response_format.image_size=2K", unit: per_image, price: 0.0504 }
+      - { variant: "response_format.image_size=4K", unit: per_image, price: 0.113 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [response_format.image_size] }
+      properties:
+        prompt:
+          type: string
+          x-ecru: { field: input, item: { type: text, text: "{{text}}" } }
+        references:
+          type: array
+          description: Reference or edit images (public URLs).
+          maxItems: 14
+          items: { type: string, format: uri }
+          x-ecru: { field: input, item: { type: image, uri: "{{url}}" } }
+        response_format.type: { const: image }
+        response_format.aspect_ratio:
+          {
+            type: string,
+            enum:
+              [
+                "1:1",
+                "16:9",
+                "9:16",
+                "4:3",
+                "3:4",
+                "3:2",
+                "2:3",
+                "21:9",
+                "1:4",
+                "4:1",
+                "1:8",
+                "8:1",
+              ],
+          }
+        response_format.image_size:
+          {
+            type: string,
+            enum: [1K, 2K, 4K],
+            description: "Default: the input image's size, else 1K (unverified).",
+          }
+  - id: gemini-3.1-flash-image
+    name: Nano Banana 2
+    family: nano-banana
+    modality: image
+    tasks: [t2i, edit]
+    # Previous generation; the docs recommend Nano Banana 3 for new projects.
+    pricing:
+      - { variant: "response_format.image_size=0.5K", unit: per_image, price: 0.045 }
+      - { variant: "response_format.image_size=1K", unit: per_image, price: 0.067 }
+      - { variant: "response_format.image_size=2K", unit: per_image, price: 0.101 }
+      - { variant: "response_format.image_size=4K", unit: per_image, price: 0.151 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [response_format.image_size] }
+      properties:
+        prompt:
+          type: string
+          x-ecru: { field: input, item: { type: text, text: "{{text}}" } }
+        references:
+          type: array
+          description: Reference or edit images (public URLs).
+          maxItems: 14
+          items: { type: string, format: uri }
+          x-ecru: { field: input, item: { type: image, uri: "{{url}}" } }
+        response_format.type: { const: image }
+        response_format.aspect_ratio:
+          {
+            type: string,
+            enum:
+              [
+                "1:1",
+                "16:9",
+                "9:16",
+                "4:3",
+                "3:4",
+                "3:2",
+                "2:3",
+                "21:9",
+                "1:4",
+                "4:1",
+                "1:8",
+                "8:1",
+              ],
+          }
+        response_format.image_size:
+          {
+            type: string,
+            enum: [0.5K, 1K, 2K, 4K],
+            description: "Default: the input image's size, else 1K (unverified).",
+          }
+  - id: gemini-3-pro-image
+    name: Nano Banana Pro
+    family: nano-banana
+    modality: image
+    tasks: [t2i, edit]
+    # 2K is unpriced here (not in the router price catalog).
+    pricing:
+      - { variant: "response_format.image_size=1K", unit: per_image, price: 0.134 }
+      - { variant: "response_format.image_size=4K", unit: per_image, price: 0.24 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [response_format.image_size] }
+      properties:
+        prompt:
+          type: string
+          x-ecru: { field: input, item: { type: text, text: "{{text}}" } }
+        references:
+          type: array
+          description: Reference or edit images (public URLs).
+          maxItems: 14
+          items: { type: string, format: uri }
+          x-ecru: { field: input, item: { type: image, uri: "{{url}}" } }
+        response_format.type: { const: image }
+        response_format.aspect_ratio:
+          {
+            type: string,
+            enum:
+              [
+                "1:1",
+                "16:9",
+                "9:16",
+                "4:3",
+                "3:4",
+                "3:2",
+                "2:3",
+                "21:9",
+                "1:4",
+                "4:1",
+                "1:8",
+                "8:1",
+              ],
+          }
+        response_format.image_size:
+          {
+            type: string,
+            enum: [1K, 2K, 4K],
+            description: "Default: the input image's size, else 1K (unverified).",
+          }
+  - id: gemini-3.1-flash-lite-image
+    name: Nano Banana 2 Lite
+    family: nano-banana
+    modality: image
+    tasks: [t2i, edit]
+    # Fastest and cheapest; not optimized for several references or multi-turn edits.
+    pricing: [{ unit: per_image, price: 0.0336 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          x-ecru: { field: input, item: { type: text, text: "{{text}}" } }
+        references:
+          type: array
+          maxItems: 1
+          items: { type: string, format: uri }
+          x-ecru: { field: input, item: { type: image, uri: "{{url}}" } }
+        response_format.type: { const: image }
+        response_format.aspect_ratio:
+          { type: string, enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9"] }
+  - id: gemini-omni-1.2-flash
+    name: Gemini Omni 1.2 Flash
+    family: gemini-omni
+    modality: video
+    tasks: [t2v, i2v, r2v]
+    # USD 12 per 1M output tokens: 360p 0.023, 720p ~0.07, 1080p 0.104, 4k 0.209 per second
+    # (pricing page footnote). `duration` is a string like "15s", so no quantity_field: the price
+    # shown is per second, not multiplied.
+    pricing:
+      - { variant: "response_format.resolution=360p", unit: per_second, price: 0.023 }
+      - { variant: "response_format.resolution=720p", unit: per_second, price: 0.07 }
+      - { variant: "response_format.resolution=1080p", unit: per_second, price: 0.104 }
+      - { variant: "response_format.resolution=4k", unit: per_second, price: 0.209 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [response_format.resolution] }
+      properties:
+        prompt:
+          type: string
+          x-ecru: { field: input, item: { type: text, text: "{{text}}" } }
+        frames:
+          type: array
+          description: Image-to-video (one image) or first and last frame (two; 3-10 s only).
+          maxItems: 2
+          items: { type: string, format: uri }
+          x-ecru: { field: input, item: { type: image, uri: "{{url}}" } }
+        references:
+          type: array
+          description: Subject reference images (up to 6 across all durations).
+          maxItems: 6
+          items: { type: string, format: uri }
+          x-ecru: { field: input, item: { type: image, uri: "{{url}}" } }
+        response_format.type: { const: video }
+        response_format.aspect_ratio:
+          { type: string, enum: ["16:9", "9:16"], description: "Default 16:9." }
+        response_format.resolution:
+          {
+            type: string,
+            enum: [360p, 720p, 1080p, 4k],
+            default: 720p,
+            description: "1080p and 4k are upscaled.",
+          }
+        response_format.duration:
+          type: string
+          enum: ["3s", "4s", "5s", "6s", "7s", "8s", "9s", "10s", "11s", "12s", "13s", "14s", "15s"]
+          description: Video length, 3 to 15 seconds.

@@ -865,13 +865,19 @@ pub(crate) mod tests {
         assert_eq!(
             ids,
             [
+                "byteplus",
                 "chatgpt",
                 "claude-code",
                 "cometapi",
                 "comfyui-local",
                 "fal",
+                "gemini",
+                "kling",
                 "lmstudio",
                 "local-ai-toolkit",
+                "ltx",
+                "luma",
+                "minimax",
                 "mock",
                 "mock-live",
                 "nanogpt",
@@ -879,9 +885,13 @@ pub(crate) mod tests {
                 "ollama",
                 "openai",
                 "openrouter",
+                "pixverse",
                 "runpod",
+                "runway",
                 "spicyapi",
-                "wavespeed"
+                "vidu",
+                "wavespeed",
+                "xai",
             ]
         );
         for p in &reg.packages {
@@ -966,18 +976,28 @@ pub(crate) mod tests {
         assert_eq!(
             reg.key_names(),
             [
+                "BYTEPLUS_API_KEY",
                 "COMETAPI_API_KEY",
                 "COMFYUI_TOKEN",
                 "FAL_KEY",
+                "GEMINI_API_KEY",
                 "HF_TOKEN",
+                "KLING_API_KEY",
+                "LTX_API_KEY",
+                "LUMA_API_KEY",
+                "MINIMAX_API_KEY",
                 "MOCK_API_KEY",
                 "NANOGPT_API_KEY",
                 "NOVITA_API_KEY",
                 "OPENAI_API_KEY",
                 "OPENROUTER_API_KEY",
+                "PIXVERSE_API_KEY",
                 "RUNPOD_API_KEY",
+                "RUNWAYML_API_SECRET",
                 "SPICYAPI_API_KEY",
-                "WAVESPEED_API_KEY"
+                "VIDU_API_KEY",
+                "WAVESPEED_API_KEY",
+                "XAI_API_KEY",
             ]
         );
         for id in [

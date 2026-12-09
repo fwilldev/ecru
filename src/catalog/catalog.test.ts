@@ -139,7 +139,7 @@ describe("nested bodies", () => {
         },
         required: ["quality"],
       },
-    })!;
+    }) as CatalogModel;
     expect(m.controls.map((c) => [c.kind, c.field])).toEqual([
       ["resolution", "parameters.resolution"],
       ["duration", "parameters.duration"],

@@ -1,0 +1,82 @@
+{
+  "source": "docs-derived (no Luma key): shapes from https://docs.agents.lumalabs.ai/api/resources/generations/methods/create/ and the router spec; ids and URLs invented",
+  "model": "ray-3.2",
+  "input": {
+    "type": "video",
+    "prompt": "a red fox running through snow",
+    "aspect_ratio": "16:9",
+    "video": {
+      "duration": "5s",
+      "resolution": "720p",
+      "start_frame": {
+        "url": "https://example.com/fox.png"
+      }
+    }
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://agents.lumalabs.ai/v1/generations",
+        "body": {
+          "model": "ray-3.2",
+          "type": "video",
+          "prompt": "a red fox running through snow",
+          "aspect_ratio": "16:9",
+          "video": {
+            "duration": "5s",
+            "resolution": "720p",
+            "start_frame": {
+              "url": "https://example.com/fox.png"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "gen-0001",
+          "state": "queued"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://agents.lumalabs.ai/v1/generations/gen-0001"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "gen-0001",
+          "state": "processing"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://agents.lumalabs.ai/v1/generations/gen-0001"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "gen-0001",
+          "state": "completed",
+          "output": [
+            {
+              "type": "video",
+              "url": "https://cdn.luma.example/fox.mp4"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://cdn.luma.example/fox.mp4"]
+  }
+}

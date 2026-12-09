@@ -1,0 +1,607 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "vidu-q3",
+      "id": "text2video#viduq3-pro",
+      "modality": "video",
+      "name": "Vidu Q3 Pro",
+      "pricing": [
+        {
+          "price": 0.0395,
+          "unit": "per_second",
+          "variant": "540p"
+        },
+        {
+          "price": 0.0878,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.1053,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "description": "Aspect ratio.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "3:4",
+              "4:3",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "audio": {
+            "default": true,
+            "description": "Direct audio-video output (dialogue and sound effects).",
+            "type": "boolean"
+          },
+          "duration": {
+            "1 to 16.": null,
+            "default": 5,
+            "description": "Seconds",
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "model": {
+            "const": "viduq3-pro",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt.",
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Output resolution.",
+            "enum": [
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "description": "Random seed; 0 or empty is random.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "vidu-q3",
+      "id": "text2video#viduq3-turbo",
+      "modality": "video",
+      "name": "Vidu Q3 Turbo",
+      "pricing": [
+        {
+          "price": 0.0176,
+          "unit": "per_second",
+          "variant": "540p"
+        },
+        {
+          "price": 0.0439,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.0571,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "description": "Aspect ratio.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "3:4",
+              "4:3",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "audio": {
+            "default": true,
+            "description": "Direct audio-video output (dialogue and sound effects).",
+            "type": "boolean"
+          },
+          "duration": {
+            "1 to 16.": null,
+            "default": 5,
+            "description": "Seconds",
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "model": {
+            "const": "viduq3-turbo",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt.",
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Output resolution.",
+            "enum": [
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "description": "Random seed; 0 or empty is random.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "vidu-q3",
+      "id": "img2video#viduq3-pro",
+      "modality": "video",
+      "name": "Vidu Q3 Pro",
+      "pricing": [
+        {
+          "price": 0.0395,
+          "unit": "per_second",
+          "variant": "540p"
+        },
+        {
+          "price": 0.0878,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.1053,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "audio": {
+            "default": true,
+            "description": "Direct audio-video output (dialogue and sound effects).",
+            "type": "boolean"
+          },
+          "duration": {
+            "1 to 16.": null,
+            "default": 5,
+            "description": "Seconds",
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "images": {
+            "description": "Start frame (png, jpeg, webp).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 1,
+            "minItems": 1,
+            "type": "array"
+          },
+          "model": {
+            "const": "viduq3-pro",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt.",
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Output resolution.",
+            "enum": [
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "description": "Random seed; 0 or empty is random.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "images"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "vidu-q3",
+      "id": "img2video#viduq3-turbo",
+      "modality": "video",
+      "name": "Vidu Q3 Turbo",
+      "pricing": [
+        {
+          "price": 0.0176,
+          "unit": "per_second",
+          "variant": "540p"
+        },
+        {
+          "price": 0.0439,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.0571,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "audio": {
+            "default": true,
+            "description": "Direct audio-video output (dialogue and sound effects).",
+            "type": "boolean"
+          },
+          "duration": {
+            "1 to 16.": null,
+            "default": 5,
+            "description": "Seconds",
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "images": {
+            "description": "Start frame (png, jpeg, webp).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 1,
+            "minItems": 1,
+            "type": "array"
+          },
+          "model": {
+            "const": "viduq3-turbo",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt.",
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Output resolution.",
+            "enum": [
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "description": "Random seed; 0 or empty is random.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "images"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "vidu-q3",
+      "id": "start-end2video#viduq3-pro",
+      "modality": "video",
+      "name": "Vidu Q3 Pro",
+      "pricing": [
+        {
+          "price": 0.0395,
+          "unit": "per_second",
+          "variant": "540p"
+        },
+        {
+          "price": 0.0878,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.1053,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "audio": {
+            "default": true,
+            "description": "Direct audio-video output (dialogue and sound effects).",
+            "type": "boolean"
+          },
+          "duration": {
+            "1 to 16.": null,
+            "default": 5,
+            "description": "Seconds",
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "images": {
+            "description": "Start frame, then end frame (same resolution).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "model": {
+            "const": "viduq3-pro",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt.",
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Output resolution.",
+            "enum": [
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "description": "Random seed; 0 or empty is random.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "images"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "vidu-q3",
+      "id": "start-end2video#viduq3-turbo",
+      "modality": "video",
+      "name": "Vidu Q3 Turbo",
+      "pricing": [
+        {
+          "price": 0.0176,
+          "unit": "per_second",
+          "variant": "540p"
+        },
+        {
+          "price": 0.0439,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.0571,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "audio": {
+            "default": true,
+            "description": "Direct audio-video output (dialogue and sound effects).",
+            "type": "boolean"
+          },
+          "duration": {
+            "1 to 16.": null,
+            "default": 5,
+            "description": "Seconds",
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "images": {
+            "description": "Start frame, then end frame (same resolution).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "model": {
+            "const": "viduq3-turbo",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt.",
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Output resolution.",
+            "enum": [
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "description": "Random seed; 0 or empty is random.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "images"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "vidu-q2",
+      "id": "reference2image#viduq2",
+      "modality": "image",
+      "name": "Vidu Q2 Image",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "description": "Aspect ratio; auto follows the first image.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "3:4",
+              "4:3",
+              "21:9",
+              "2:3",
+              "3:2",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "images": {
+            "description": "Reference images (0 to 7).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 7,
+            "type": "array"
+          },
+          "model": {
+            "const": "viduq2",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt; with no images this is text-to-image.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1080p",
+            "description": "Output resolution.",
+            "enum": [
+              "1080p",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "description": "Random seed.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-edit"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

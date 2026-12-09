@@ -15,11 +15,31 @@ models:
     quantity_field: settings.duration
     # Without input video: per output second; HDR adds 0.047 (1080p) / 0.078 (4K) per second.
     pricing:
-      - { variant: "settings.resolution=720p;settings.dynamic_range=sdr", unit: per_second, price: 0.157 }
-      - { variant: "settings.resolution=1080p;settings.dynamic_range=sdr", unit: per_second, price: 0.235 }
-      - { variant: "settings.resolution=1080p;settings.dynamic_range=hdr", unit: per_second, price: 0.282 }
-      - { variant: "settings.resolution=4k;settings.dynamic_range=sdr", unit: per_second, price: 0.549 }
-      - { variant: "settings.resolution=4k;settings.dynamic_range=hdr", unit: per_second, price: 0.627 }
+      - {
+          variant: "settings.resolution=720p;settings.dynamic_range=sdr",
+          unit: per_second,
+          price: 0.157,
+        }
+      - {
+          variant: "settings.resolution=1080p;settings.dynamic_range=sdr",
+          unit: per_second,
+          price: 0.235,
+        }
+      - {
+          variant: "settings.resolution=1080p;settings.dynamic_range=hdr",
+          unit: per_second,
+          price: 0.282,
+        }
+      - {
+          variant: "settings.resolution=4k;settings.dynamic_range=sdr",
+          unit: per_second,
+          price: 0.549,
+        }
+      - {
+          variant: "settings.resolution=4k;settings.dynamic_range=hdr",
+          unit: per_second,
+          price: 0.627,
+        }
     schema:
       type: object
       required: [prompt]
@@ -53,11 +73,31 @@ models:
     tasks: [image-to-video]
     quantity_field: settings.duration
     pricing:
-      - { variant: "settings.resolution=720p;settings.dynamic_range=sdr", unit: per_second, price: 0.157 }
-      - { variant: "settings.resolution=1080p;settings.dynamic_range=sdr", unit: per_second, price: 0.235 }
-      - { variant: "settings.resolution=1080p;settings.dynamic_range=hdr", unit: per_second, price: 0.282 }
-      - { variant: "settings.resolution=4k;settings.dynamic_range=sdr", unit: per_second, price: 0.549 }
-      - { variant: "settings.resolution=4k;settings.dynamic_range=hdr", unit: per_second, price: 0.627 }
+      - {
+          variant: "settings.resolution=720p;settings.dynamic_range=sdr",
+          unit: per_second,
+          price: 0.157,
+        }
+      - {
+          variant: "settings.resolution=1080p;settings.dynamic_range=sdr",
+          unit: per_second,
+          price: 0.235,
+        }
+      - {
+          variant: "settings.resolution=1080p;settings.dynamic_range=hdr",
+          unit: per_second,
+          price: 0.282,
+        }
+      - {
+          variant: "settings.resolution=4k;settings.dynamic_range=sdr",
+          unit: per_second,
+          price: 0.549,
+        }
+      - {
+          variant: "settings.resolution=4k;settings.dynamic_range=hdr",
+          unit: per_second,
+          price: 0.627,
+        }
     schema:
       type: object
       required: [prompt, frames]
@@ -168,9 +208,17 @@ models:
     quantity_field: settings.duration
     pricing:
       - { variant: "settings.resolution=720p;settings.audio=off", unit: per_second, price: 0.084 }
-      - { variant: "settings.resolution=720p;settings.audio=native", unit: per_second, price: 0.126 }
+      - {
+          variant: "settings.resolution=720p;settings.audio=native",
+          unit: per_second,
+          price: 0.126,
+        }
       - { variant: "settings.resolution=1080p;settings.audio=off", unit: per_second, price: 0.112 }
-      - { variant: "settings.resolution=1080p;settings.audio=native", unit: per_second, price: 0.168 }
+      - {
+          variant: "settings.resolution=1080p;settings.audio=native",
+          unit: per_second,
+          price: 0.168,
+        }
       - { variant: "settings.resolution=4k;settings.audio=off", unit: per_second, price: 0.42 }
       - { variant: "settings.resolution=4k;settings.audio=native", unit: per_second, price: 0.42 }
     schema:
@@ -210,9 +258,17 @@ models:
     quantity_field: settings.duration
     pricing:
       - { variant: "settings.resolution=720p;settings.audio=off", unit: per_second, price: 0.084 }
-      - { variant: "settings.resolution=720p;settings.audio=native", unit: per_second, price: 0.126 }
+      - {
+          variant: "settings.resolution=720p;settings.audio=native",
+          unit: per_second,
+          price: 0.126,
+        }
       - { variant: "settings.resolution=1080p;settings.audio=off", unit: per_second, price: 0.112 }
-      - { variant: "settings.resolution=1080p;settings.audio=native", unit: per_second, price: 0.168 }
+      - {
+          variant: "settings.resolution=1080p;settings.audio=native",
+          unit: per_second,
+          price: 0.168,
+        }
       - { variant: "settings.resolution=4k;settings.audio=off", unit: per_second, price: 0.42 }
       - { variant: "settings.resolution=4k;settings.audio=native", unit: per_second, price: 0.42 }
     schema:

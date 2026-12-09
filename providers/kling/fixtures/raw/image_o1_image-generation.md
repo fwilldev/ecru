@@ -28,48 +28,50 @@ Supports text-to-image and image-to-image generation in single image mode, as we
 
 ### Headers
 
-| Field | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `Content-Type` | string | Yes | `application/json` | - | Data exchange format |
-| `Authorization` | string | Yes | - | - | Authentication information; see API Authentication |
+| Field           | Type   | Required | Default            | Enum | Description                                        |
+| --------------- | ------ | -------: | ------------------ | ---- | -------------------------------------------------- |
+| `Content-Type`  | string |      Yes | `application/json` | -    | Data exchange format                               |
+| `Authorization` | string |      Yes | -                  | -    | Authentication information; see API Authentication |
 
 ### Request Body
 
-| Field Path | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `contents` | array | Yes | - | - | A collection of reference input materials, such as prompts, images, and elements. |
-| `contents[].type` | string | Yes | - | `prompt`, `refer_image`, `element` | Input material type. Supports prompts, reference images, and elements. |
-| `settings` | object | No | - | - | Output configuration parameters, such as resolution and aspect ratio. |
-| `settings.result_type` | string | No | `single` | `single` | Generation result type: single image; |
-| `settings.n` | int | No | `1` | - | Number of independent images to generate. |
-| `settings.resolution` | string | No | `1k` | `1k`, `2k` | Resolution of the generated images. |
-| `settings.aspect_ratio` | string | No | `16:9` | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `3:2`, `2:3`, `21:9`, `auto` | Aspect ratio of the generated images. |
-| `options` | object | No | - | - | General configuration, such as callback URL and whether to include a watermark |
-| `options.callback_url` | string | No | - | - | Callback notification URL for this task's results |
-| `options.external_task_id` | string | No | - | - | User-defined task ID |
-| `options.watermark_info` | object | No | - | - | Whether to generate watermarked results simultaneously |
-| `options.watermark_info.enabled` | boolean | No | `false` | - | true enables generation, false disables generation; defaults to false. |
+| Field Path                       | Type    | Required | Default  | Enum                                                              | Description                                                                       |
+| -------------------------------- | ------- | -------: | -------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `contents`                       | array   |      Yes | -        | -                                                                 | A collection of reference input materials, such as prompts, images, and elements. |
+| `contents[].type`                | string  |      Yes | -        | `prompt`, `refer_image`, `element`                                | Input material type. Supports prompts, reference images, and elements.            |
+| `settings`                       | object  |       No | -        | -                                                                 | Output configuration parameters, such as resolution and aspect ratio.             |
+| `settings.result_type`           | string  |       No | `single` | `single`                                                          | Generation result type: single image;                                             |
+| `settings.n`                     | int     |       No | `1`      | -                                                                 | Number of independent images to generate.                                         |
+| `settings.resolution`            | string  |       No | `1k`     | `1k`, `2k`                                                        | Resolution of the generated images.                                               |
+| `settings.aspect_ratio`          | string  |       No | `16:9`   | `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `3:2`, `2:3`, `21:9`, `auto` | Aspect ratio of the generated images.                                             |
+| `options`                        | object  |       No | -        | -                                                                 | General configuration, such as callback URL and whether to include a watermark    |
+| `options.callback_url`           | string  |       No | -        | -                                                                 | Callback notification URL for this task's results                                 |
+| `options.external_task_id`       | string  |       No | -        | -                                                                 | User-defined task ID                                                              |
+| `options.watermark_info`         | object  |       No | -        | -                                                                 | Whether to generate watermarked results simultaneously                            |
+| `options.watermark_info.enabled` | boolean |       No | `false`  | -                                                                 | true enables generation, false disables generation; defaults to false.            |
 
 #### Request Body Field Notes
 
 - `contents`: The reference format is shown below. See the parameter descriptions below for details:
 - `contents`: ```json
   "contents": [
-    {
-      "type": "prompt",
-      "text": "string"
-    },
-    {
-      "type": "refer_image",
-      "url": "string",
-      "id": "string"
-    },
-    {
-      "type": "element",
-      "element_id": "string",
-      "id": "string"
-    }
+  {
+  "type": "prompt",
+  "text": "string"
+  },
+  {
+  "type": "refer_image",
+  "url": "string",
+  "id": "string"
+  },
+  {
+  "type": "element",
+  "element_id": "string",
+  "id": "string"
+  }
   ]
+  ```
+
   ```
 - `contents[].type`: Input materials must contain exactly 1 prompt; prompt is required.
 - `contents[].type`: A maximum of 10 images and elements combined is allowed. The prompt does not count toward the reference limit.
@@ -79,18 +81,22 @@ Supports text-to-image and image-to-image generation in single image mode, as we
 - `contents[].type.prompt`: Defined in JSON format as follows:
 - `contents[].type.prompt`: ```json
   {
-    "type": "prompt", // Input material type; fixed parameter value: prompt; required
-    "text": "string" // Text prompt content; required
+  "type": "prompt", // Input material type; fixed parameter value: prompt; required
+  "text": "string" // Text prompt content; required
   }
+  ```
+
   ```
 - `contents[].type.refer_image`: Parameters for reference image input materials. The total number of reference images and elements must not exceed 10.
 - `contents[].type.refer_image`: The parameter structure is as follows:
 - `contents[].type.refer_image`: ```json
   {
-    "type": "refer_image", // Image input material identifier
-    "url": "string", // Input material content, provided via url or base64; required
-    "id": "string" // Input material index ID, used to reference the material as @id in the prompt; input material index IDs must be unique within the same task. Materials still serve as references even when not explicitly referenced in the prompt.
+  "type": "refer_image", // Image input material identifier
+  "url": "string", // Input material content, provided via url or base64; required
+  "id": "string" // Input material index ID, used to reference the material as @id in the prompt; input material index IDs must be unique within the same task. Materials still serve as references even when not explicitly referenced in the prompt.
   }
+  ```
+
   ```
 - `contents[].type.refer_image`: Accepts an image URL or Base64-encoded data. The URL must be accessible, and the value must not be empty.
 - `contents[].type.refer_image`: Supported image formats: .jpg/.jpeg/.png.
@@ -99,10 +105,12 @@ Supports text-to-image and image-to-image generation in single image mode, as we
 - `contents[].type.element`: The parameter structure is as follows:
 - `contents[].type.element`: ```json
   {
-    "type": "element", // Input material type; fixed parameter value: element; required
-    "element_id": "string", // Element ID, generated by the system and returned by element query APIs; required
-    "id": "string" // Input material index ID, used to reference the material as @id in the prompt; input material index IDs must be unique within the same task. Materials still serve as references even when not explicitly referenced in the prompt.
+  "type": "element", // Input material type; fixed parameter value: element; required
+  "element_id": "string", // Element ID, generated by the system and returned by element query APIs; required
+  "id": "string" // Input material index ID, used to reference the material as @id in the prompt; input material index IDs must be unique within the same task. Materials still serve as references even when not explicitly referenced in the prompt.
   }
+  ```
+
   ```
 - `contents[].type.element`: Only multi-image elements (elements customized using images) are supported. Different element types have different scopes of applicability; distinguish between them accordingly.
 - `contents[].type.element`: The total number of reference images and elements must not exceed 10.
@@ -208,17 +216,17 @@ curl --request POST \
 
 ### Headers
 
-| Field | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `Content-Type` | string | Yes | `application/json` | - | Data Exchange Format |
-| `Authorization` | string | Yes | - | - | Authentication information, refer to API authentication |
+| Field           | Type   | Required | Default            | Enum | Description                                             |
+| --------------- | ------ | -------: | ------------------ | ---- | ------------------------------------------------------- |
+| `Content-Type`  | string |      Yes | `application/json` | -    | Data Exchange Format                                    |
+| `Authorization` | string |      Yes | -                  | -    | Authentication information, refer to API authentication |
 
 ### Query Params
 
-| Field | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `task_ids` | string | No | - | - | The task ID defined by the system that needs to be queried |
-| `external_task_ids` | string | No | - | - | The custom task ID that needs to be queried |
+| Field               | Type   | Required | Default | Enum | Description                                                |
+| ------------------- | ------ | -------: | ------- | ---- | ---------------------------------------------------------- |
+| `task_ids`          | string |       No | -       | -    | The task ID defined by the system that needs to be queried |
+| `external_task_ids` | string |       No | -       | -    | The custom task ID that needs to be queried                |
 
 #### Query Params Field Notes
 
@@ -294,7 +302,8 @@ curl --location 'https://api-singapore.klingai.com/tasks?external_task_ids=123' 
           "name": "string", // Element name
           "description": "string", // Element description
           "element_type": "string", // Element type, divided into video character element and multi-image element, enumeration values are: video_character_elements and multi_image_elements
-          "references": [ // Related materials of element
+          "references": [
+            // Related materials of element
             {
               "type": "image", // When returning 'image' materials, the enumeration values for each content type are: image, video, voice
               "role": "string", // Image reference material attributes are divided into frontal reference images and other reference images, with enumeration values of frontal and reference, respectively
@@ -316,7 +325,8 @@ curl --location 'https://api-singapore.klingai.com/tasks?external_task_ids=123' 
           ],
           "owned_by": "string", // Element source. kling means the official Element library; numbers are creator IDs
           "status": "string", // Element status. Enum values: succeeded, deleted
-          "tags": [ // Element label related information
+          "tags": [
+            // Element label related information
             {
               "id": 1, // Tag ID
               "name": "string", // Tag name
@@ -325,7 +335,8 @@ curl --location 'https://api-singapore.klingai.com/tasks?external_task_ids=123' 
           ]
         }
       ],
-      "billing": [ // When task consumes balances from multiple cash types, the system will return multiple records.
+      "billing": [
+        // When task consumes balances from multiple cash types, the system will return multiple records.
         {
           "charge_type": "string", // Consumption account type: If the consumption is of balance, the parameter value is "cash"; if it is of resource package, the parameter value is "unit"
           "cash_type": "string", // Balance type. Only applicable when charge_type=cash. If the consumption is the official quota, the parameter value is balance. If the consumption is the test quota, the parameter value is test_balance. If the consumption is the reward quota, the parameter value is reward_balance.
@@ -357,22 +368,22 @@ curl --location 'https://api-singapore.klingai.com/tasks?external_task_ids=123' 
 
 ### Headers
 
-| Field | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `Content-Type` | string | Yes | `application/json` | - | Data Exchange Format |
-| `Authorization` | string | Yes | - | - | Authentication information, refer to API authentication |
+| Field           | Type   | Required | Default            | Enum | Description                                             |
+| --------------- | ------ | -------: | ------------------ | ---- | ------------------------------------------------------- |
+| `Content-Type`  | string |      Yes | `application/json` | -    | Data Exchange Format                                    |
+| `Authorization` | string |      Yes | -                  | -    | Authentication information, refer to API authentication |
 
 ### Request Body
 
-| Field Path | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `start_time` | string | No | `end_time - 30 days` | - | Start time for task creation filtering |
-| `end_time` | string | No | `current time` | - | End time for task creation filtering |
-| `cursor` | string | No | - | - | Continuation cursor, i.e. query starting point |
-| `limit` | int | No | `100` | - | Query the number of tasks |
-| `filters` | array | No | - | - | Query task filtering criteria, such as task status and function type |
-| `filters[].key` | string | No | - | `status`, `product_type` | Filtering dimensions, currently supporting filtering based on task status and other conditions |
-| `filters[].values` | array | No | - | - | Filter value |
+| Field Path         | Type   | Required | Default              | Enum                     | Description                                                                                    |
+| ------------------ | ------ | -------: | -------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
+| `start_time`       | string |       No | `end_time - 30 days` | -                        | Start time for task creation filtering                                                         |
+| `end_time`         | string |       No | `current time`       | -                        | End time for task creation filtering                                                           |
+| `cursor`           | string |       No | -                    | -                        | Continuation cursor, i.e. query starting point                                                 |
+| `limit`            | int    |       No | `100`                | -                        | Query the number of tasks                                                                      |
+| `filters`          | array  |       No | -                    | -                        | Query task filtering criteria, such as task status and function type                           |
+| `filters[].key`    | string |       No | -                    | `status`, `product_type` | Filtering dimensions, currently supporting filtering based on task status and other conditions |
+| `filters[].values` | array  |       No | -                    | -                        | Filter value                                                                                   |
 
 #### Request Body Field Notes
 
@@ -444,73 +455,76 @@ curl --location 'https://api-singapore.klingai.com/tasks' \
         "update_time": 1781080794151, // Task update time, Unix timestamp, unit ms
         "external_id": "string", // The custom task ID for this task (if any)
         "outputs": [
-        {
-          "type": "video", // When the generated result is "video", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
-          "id": "string", // Video ID, generated by the system
-          "url": "string", // Generated result URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
-          "watermark_url": "string", // URL for generating result with watermark, hotlink protection format
-          "duration": "string" // The duration of the generated video, in seconds
-        },
-        {
-          "type": "image", // When the generated result is "image", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
-          "url": "string", // Generated result URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
-          "watermark_url": "string", // Image download URL with watermark, protected URL
-          "group_id": "string" // Only appears when generating grouped images, used to mark grouping relationships
-        },
-        {
-          "type": "audio", // When the generated result is "audio", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
-          "id": "string", // Audio ID, generated by the system
-          "mp3_url": "string", // Generated MP3 URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
-          "wav_url": "string", // Generated WAV URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
-          "mp3_duration": "string", // The duration of the generated MP3 format audio, in seconds
-          "wav_duration": "string" // The duration of the generated WAV format audio, in seconds
-        },
-        {
-          "type": "voice", // When the generated result is "voice", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
-          "id": "string", // Voice ID, generated by the system
-          "name": "string", // Voice name
-          "url": "string", // Material download link
-          "owned_by": "string", // Voice source, kling is the official voice library, and the number is the creator ID
-          "status": "succeeded" // Voice status. Enum values: succeeded, deleted
-        },
-        {
-          "type": "element", // When the generated result is "element", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
-          "id": "string", // Element ID, generated by the system
-          "name": "string", // Element name
-          "description": "string", // Element description
-          "element_type": "string", // Element type, divided into video character element and multi-image element, enumeration values are: video_character_elements and multi_image_elements
-          "references": [ // Related materials of element
-            {
-              "type": "image", // When returning 'image' materials, the enumeration values for each content type are: image, video, voice
-              "role": "string", // Image reference material attributes are divided into frontal reference images and other reference images, with enumeration values of frontal and reference, respectively
-              "url": "string" // Material download link
-            },
-            {
-              "type": "video", // When returning "video" materials, the enumeration values for each content type are: image, video, voice
-              "role": "refer", // Video reference material attribute, fixed value: refer
-              "url": "string" // Material download link
-            },
-            {
-              "type": "voice", // When "voice" material is returned, enumeration values of each content type: image, video, voice
-              "role": "refer", // Voice reference material attribute, fixed value: refer
-              "url": "string", // Material download link
-              "id": "string", // Voice ID
-              "name": "string", // Voice name
-              "owned_by": "string" // Voice source. kling means official voice library; numbers are creator IDs
-            }
-          ],
-          "owned_by": "string", // Element source. kling means the official Element library; numbers are creator IDs
-          "status": "string", // Element status. Enum values: succeeded, deleted
-          "tags": [ // Element label related information
-            {
-              "id": 1, // Tag ID
-              "name": "string", // Tag name
-              "description": "string" // Tag description
-            }
-          ]
-        }
-      ],
-        "billing": [ // When task consumes balances from multiple cash types, the system will return multiple records.
+          {
+            "type": "video", // When the generated result is "video", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
+            "id": "string", // Video ID, generated by the system
+            "url": "string", // Generated result URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
+            "watermark_url": "string", // URL for generating result with watermark, hotlink protection format
+            "duration": "string" // The duration of the generated video, in seconds
+          },
+          {
+            "type": "image", // When the generated result is "image", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
+            "url": "string", // Generated result URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
+            "watermark_url": "string", // Image download URL with watermark, protected URL
+            "group_id": "string" // Only appears when generating grouped images, used to mark grouping relationships
+          },
+          {
+            "type": "audio", // When the generated result is "audio", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
+            "id": "string", // Audio ID, generated by the system
+            "mp3_url": "string", // Generated MP3 URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
+            "wav_url": "string", // Generated WAV URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
+            "mp3_duration": "string", // The duration of the generated MP3 format audio, in seconds
+            "wav_duration": "string" // The duration of the generated WAV format audio, in seconds
+          },
+          {
+            "type": "voice", // When the generated result is "voice", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
+            "id": "string", // Voice ID, generated by the system
+            "name": "string", // Voice name
+            "url": "string", // Material download link
+            "owned_by": "string", // Voice source, kling is the official voice library, and the number is the creator ID
+            "status": "succeeded" // Voice status. Enum values: succeeded, deleted
+          },
+          {
+            "type": "element", // When the generated result is "element", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
+            "id": "string", // Element ID, generated by the system
+            "name": "string", // Element name
+            "description": "string", // Element description
+            "element_type": "string", // Element type, divided into video character element and multi-image element, enumeration values are: video_character_elements and multi_image_elements
+            "references": [
+              // Related materials of element
+              {
+                "type": "image", // When returning 'image' materials, the enumeration values for each content type are: image, video, voice
+                "role": "string", // Image reference material attributes are divided into frontal reference images and other reference images, with enumeration values of frontal and reference, respectively
+                "url": "string" // Material download link
+              },
+              {
+                "type": "video", // When returning "video" materials, the enumeration values for each content type are: image, video, voice
+                "role": "refer", // Video reference material attribute, fixed value: refer
+                "url": "string" // Material download link
+              },
+              {
+                "type": "voice", // When "voice" material is returned, enumeration values of each content type: image, video, voice
+                "role": "refer", // Voice reference material attribute, fixed value: refer
+                "url": "string", // Material download link
+                "id": "string", // Voice ID
+                "name": "string", // Voice name
+                "owned_by": "string" // Voice source. kling means official voice library; numbers are creator IDs
+              }
+            ],
+            "owned_by": "string", // Element source. kling means the official Element library; numbers are creator IDs
+            "status": "string", // Element status. Enum values: succeeded, deleted
+            "tags": [
+              // Element label related information
+              {
+                "id": 1, // Tag ID
+                "name": "string", // Tag name
+                "description": "string" // Tag description
+              }
+            ]
+          }
+        ],
+        "billing": [
+          // When task consumes balances from multiple cash types, the system will return multiple records.
           {
             "charge_type": "string", // Consumption account type: cash for balance, unit for resource package
             "cash_type": "string", // Balance type. Only applicable when charge_type=cash. If the consumption is the official quota, the parameter value is balance. If the consumption is the test quota, the parameter value is test_balance. If the consumption is the reward quota, the parameter value is reward_balance.

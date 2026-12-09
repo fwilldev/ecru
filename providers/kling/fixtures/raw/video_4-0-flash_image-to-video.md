@@ -24,67 +24,69 @@
 
 ### Headers
 
-| Field | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `Content-Type` | string | Yes | `application/json` | - | Data Exchange Format |
-| `Authorization` | string | Yes | - | - | Authentication information, refer to API authentication |
+| Field           | Type   | Required | Default            | Enum | Description                                             |
+| --------------- | ------ | -------: | ------------------ | ---- | ------------------------------------------------------- |
+| `Content-Type`  | string |      Yes | `application/json` | -    | Data Exchange Format                                    |
+| `Authorization` | string |      Yes | -                  | -    | Authentication information, refer to API authentication |
 
 ### Request Body
 
-| Field Path | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `contents` | array | Yes | - | - | Reference input collection, such as prompt and images |
-| `contents[].type` | string | Yes | - | `prompt`, `first_frame` | Input type. Supports: prompt, first frame |
-| `settings` | object | No | - | - | Output configuration-related parameters, such as resolution, duration, etc |
-| `settings.resolution` | string | No | `720p` | `720p` | The resolution of the generated video |
-| `settings.duration` | int | No | - | `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20` | Target duration of the generated video, in seconds. Integer values are supported. |
-| `options` | object | No | - | - | General configurations, such as callback address, whether to include watermark, etc |
-| `options.callback_url` | string | No | - | - | Callback notification URL for task result |
-| `options.external_task_id` | string | No | - | - | Customized Task ID |
-| `options.watermark_info` | object | No | - | - | Whether to generate watermarked results simultaneously |
-| `options.watermark_info.enabled` | boolean | No | `false` | - | true: generate watermarked result; false: do not generate |
+| Field Path                       | Type    | Required | Default | Enum                                                                                                | Description                                                                         |
+| -------------------------------- | ------- | -------: | ------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `contents`                       | array   |      Yes | -       | -                                                                                                   | Reference input collection, such as prompt and images                               |
+| `contents[].type`                | string  |      Yes | -       | `prompt`, `first_frame`                                                                             | Input type. Supports: prompt, first frame                                           |
+| `settings`                       | object  |       No | -       | -                                                                                                   | Output configuration-related parameters, such as resolution, duration, etc          |
+| `settings.resolution`            | string  |       No | `720p`  | `720p`                                                                                              | The resolution of the generated video                                               |
+| `settings.duration`              | int     |       No | -       | `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11`, `12`, `13`, `14`, `15`, `16`, `17`, `18`, `19`, `20` | Target duration of the generated video, in seconds. Integer values are supported.   |
+| `options`                        | object  |       No | -       | -                                                                                                   | General configurations, such as callback address, whether to include watermark, etc |
+| `options.callback_url`           | string  |       No | -       | -                                                                                                   | Callback notification URL for task result                                           |
+| `options.external_task_id`       | string  |       No | -       | -                                                                                                   | Customized Task ID                                                                  |
+| `options.watermark_info`         | object  |       No | -       | -                                                                                                   | Whether to generate watermarked results simultaneously                              |
+| `options.watermark_info.enabled` | boolean |       No | `false` | -                                                                                                   | true: generate watermarked result; false: do not generate                           |
 
 #### Request Body Field Notes
 
 - `contents`: The reference format is as follows, with detailed parameter descriptions provided below:
 - `contents`: ```json
   "contents": [
-    {
-      "type": "prompt",
-      "text": "string"
-    },
-    {
-      "type": "first_frame",
-      "url": "string"
-    }
+  {
+  "type": "prompt",
+  "text": "string"
+  },
+  {
+  "type": "first_frame",
+  "url": "string"
+  }
   ]
+  ```
+
   ```
 - `contents[].type.prompt`: The prompt can include positive and negative descriptions
 - `contents[].type.prompt`: English-only input supports up to 26,000 characters, and non-English-only input supports up to 11,000 characters. Mixed input must satisfy E / 26000 + N / 11000 <= 1, where E is the number of English characters and N is the number of non-English characters.
 - `contents[].type.prompt`: Defined in JSON format, as follows:
 - `contents[].type.prompt`: ```json
   {
-    "type": "prompt", // Input type, fixed parameter value: prompt; required
-    "text": "string" // Text prompt content; required
+  "type": "prompt", // Input type, fixed parameter value: prompt; required
+  "text": "string" // Text prompt content; required
   }
   ```
+
+  ```
 - `contents[].type.prompt`: > **The Kling 4.0 Flash Image-to-Video endpoint uses the first-frame image as the starting point of the video. Use the prompt to describe subsequent character actions, camera movement, and changes in the scene.**
-  >
-  > 
   > 1. **Describe what happens after the first frame.** Specify how characters or objects move and how the scene develops. For example: “The character slowly turns toward the window as the trees outside move backward with the train’s motion.”
   >
-  > 
   > 2. **Specify actions and camera movement.** Describe camera movements such as pushing in, pulling back, tracking, or panning, and identify the aspects of the characters’ appearance, the setting, and the visual style that should remain consistent. For more details, see the [Kling 4.0 & Kling 4.0 Flash User Guide](https://kling.ai/document-api/api/usage-guide/kling-4-0).
   >
-  > 
   > 3. **This endpoint supports first-frame-to-video generation only. To combine reference images, videos, or elements, use the Omni Reference Generation endpoint.**
 - `contents[].type.first_frame`: First frame reference image
 - `contents[].type.first_frame`: Defined in JSON format, as follows:
 - `contents[].type.first_frame`: ```json
   {
-    "type": "string", // Frame image identifier. Must match enum values: first_frame; required
-    "url": "string" // The content of the input can be provided via URL or Base64; required
+  "type": "string", // Frame image identifier. Must match enum values: first_frame; required
+  "url": "string" // The content of the input can be provided via URL or Base64; required
   }
+  ```
+
   ```
 - `contents[].type.first_frame`: Image format: .jpg, .jpeg, .png.
 - `contents[].type.first_frame`: The size of the image file cannot exceed 30MB.
@@ -172,17 +174,17 @@ curl --location 'https://api-singapore.klingai.com/image-to-video/kling-4.0-flas
 
 ### Headers
 
-| Field | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `Content-Type` | string | Yes | `application/json` | - | Data Exchange Format |
-| `Authorization` | string | Yes | - | - | Authentication information, refer to API authentication |
+| Field           | Type   | Required | Default            | Enum | Description                                             |
+| --------------- | ------ | -------: | ------------------ | ---- | ------------------------------------------------------- |
+| `Content-Type`  | string |      Yes | `application/json` | -    | Data Exchange Format                                    |
+| `Authorization` | string |      Yes | -                  | -    | Authentication information, refer to API authentication |
 
 ### Query Params
 
-| Field | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `task_ids` | string | No | - | - | The task ID defined by the system that needs to be queried |
-| `external_task_ids` | string | No | - | - | The custom task ID that needs to be queried |
+| Field               | Type   | Required | Default | Enum | Description                                                |
+| ------------------- | ------ | -------: | ------- | ---- | ---------------------------------------------------------- |
+| `task_ids`          | string |       No | -       | -    | The task ID defined by the system that needs to be queried |
+| `external_task_ids` | string |       No | -       | -    | The custom task ID that needs to be queried                |
 
 #### Query Params Field Notes
 
@@ -258,7 +260,8 @@ curl --location 'https://api-singapore.klingai.com/tasks?external_task_ids=123' 
           "name": "string", // Element name
           "description": "string", // Element description
           "element_type": "string", // Element type, divided into video character element and multi-image element, enumeration values are: video_character_elements and multi_image_elements
-          "references": [ // Related materials of element
+          "references": [
+            // Related materials of element
             {
               "type": "image", // When returning 'image' materials, the enumeration values for each content type are: image, video, voice
               "role": "string", // Image reference material attributes are divided into frontal reference images and other reference images, with enumeration values of frontal and reference, respectively
@@ -280,7 +283,8 @@ curl --location 'https://api-singapore.klingai.com/tasks?external_task_ids=123' 
           ],
           "owned_by": "string", // Element source. kling means the official Element library; numbers are creator IDs
           "status": "string", // Element status. Enum values: succeeded, deleted
-          "tags": [ // Element label related information
+          "tags": [
+            // Element label related information
             {
               "id": 1, // Tag ID
               "name": "string", // Tag name
@@ -289,11 +293,13 @@ curl --location 'https://api-singapore.klingai.com/tasks?external_task_ids=123' 
           ]
         }
       ],
-      "usage": { // Usage: returned only after the task ends and usage is available; otherwise omitted. Available only for Kling 4.0 and Kling 4.0 Flash tasks.
+      "usage": {
+        // Usage: returned only after the task ends and usage is available; otherwise omitted. Available only for Kling 4.0 and Kling 4.0 Flash tasks.
         "input_duration": "8.03", // The total input video duration, including feature_video, base_video, and video character elements, returned as a string with two decimal places in seconds. Available only for Kling 4.0 and Kling 4.0 Flash tasks with video input. The duration is measured after system normalization, so it may differ slightly from the duration of the original video files.
         "output_duration": "5" // The output video duration used for billing, in seconds. Uses the duration specified in settings.duration when provided; otherwise, uses the generation duration specified in the prompt. If neither specifies a duration, the duration of base_video is rounded to the nearest whole second. If no base_video is provided, the default is 10 seconds.
       },
-      "billing": [ // When task consumes balances from multiple cash types, the system will return multiple records.
+      "billing": [
+        // When task consumes balances from multiple cash types, the system will return multiple records.
         {
           "charge_type": "string", // Consumption account type: If the consumption is of balance, the parameter value is "cash"; if it is of resource package, the parameter value is "unit"
           "cash_type": "string", // Balance type. Only applicable when charge_type=cash. If the consumption is the official quota, the parameter value is balance. If the consumption is the test quota, the parameter value is test_balance. If the consumption is the reward quota, the parameter value is reward_balance.
@@ -325,22 +331,22 @@ curl --location 'https://api-singapore.klingai.com/tasks?external_task_ids=123' 
 
 ### Headers
 
-| Field | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `Content-Type` | string | Yes | `application/json` | - | Data Exchange Format |
-| `Authorization` | string | Yes | - | - | Authentication information, refer to API authentication |
+| Field           | Type   | Required | Default            | Enum | Description                                             |
+| --------------- | ------ | -------: | ------------------ | ---- | ------------------------------------------------------- |
+| `Content-Type`  | string |      Yes | `application/json` | -    | Data Exchange Format                                    |
+| `Authorization` | string |      Yes | -                  | -    | Authentication information, refer to API authentication |
 
 ### Request Body
 
-| Field Path | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `start_time` | string | No | `end_time - 30 days` | - | Start time for task creation filtering |
-| `end_time` | string | No | `current time` | - | End time for task creation filtering |
-| `cursor` | string | No | - | - | Continuation cursor, i.e. query starting point |
-| `limit` | int | No | `100` | - | Query the number of tasks |
-| `filters` | array | No | - | - | Query task filtering criteria, such as task status and function type |
-| `filters[].key` | string | No | - | `status`, `product_type` | Filtering dimensions, currently supporting filtering based on task status and other conditions |
-| `filters[].values` | array | No | - | - | Filter value |
+| Field Path         | Type   | Required | Default              | Enum                     | Description                                                                                    |
+| ------------------ | ------ | -------: | -------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
+| `start_time`       | string |       No | `end_time - 30 days` | -                        | Start time for task creation filtering                                                         |
+| `end_time`         | string |       No | `current time`       | -                        | End time for task creation filtering                                                           |
+| `cursor`           | string |       No | -                    | -                        | Continuation cursor, i.e. query starting point                                                 |
+| `limit`            | int    |       No | `100`                | -                        | Query the number of tasks                                                                      |
+| `filters`          | array  |       No | -                    | -                        | Query task filtering criteria, such as task status and function type                           |
+| `filters[].key`    | string |       No | -                    | `status`, `product_type` | Filtering dimensions, currently supporting filtering based on task status and other conditions |
+| `filters[].values` | array  |       No | -                    | -                        | Filter value                                                                                   |
 
 #### Request Body Field Notes
 
@@ -412,77 +418,81 @@ curl --location 'https://api-singapore.klingai.com/tasks' \
         "update_time": 1781080794151, // Task update time, Unix timestamp, unit ms
         "external_id": "string", // The custom task ID for this task (if any)
         "outputs": [
-        {
-          "type": "video", // When the generated result is "video", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
-          "id": "string", // Video ID, generated by the system
-          "url": "string", // Generated result URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
-          "watermark_url": "string", // URL for generating result with watermark, hotlink protection format
-          "duration": "string" // The actual duration of the generated video file, in seconds. For the output video duration used for billing, see usage.output_duration.
-        },
-        {
-          "type": "image", // When the generated result is "image", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
-          "url": "string", // Generated result URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
-          "watermark_url": "string", // Image download URL with watermark, protected URL
-          "group_id": "string" // Only appears when generating grouped images, used to mark grouping relationships
-        },
-        {
-          "type": "audio", // When the generated result is "audio", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
-          "id": "string", // Audio ID, generated by the system
-          "mp3_url": "string", // Generated MP3 URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
-          "wav_url": "string", // Generated WAV URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
-          "mp3_duration": "string", // The duration of the generated MP3 format audio, in seconds
-          "wav_duration": "string" // The duration of the generated WAV format audio, in seconds
-        },
-        {
-          "type": "voice", // When the generated result is "voice", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
-          "id": "string", // Voice ID, generated by the system
-          "name": "string", // Voice name
-          "url": "string", // Material download link
-          "owned_by": "string", // Voice source, kling is the official voice library, and the number is the creator ID
-          "status": "succeeded" // Voice status. Enum values: succeeded, deleted
-        },
-        {
-          "type": "element", // When the generated result is "element", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
-          "id": "string", // Element ID, generated by the system
-          "name": "string", // Element name
-          "description": "string", // Element description
-          "element_type": "string", // Element type, divided into video character element and multi-image element, enumeration values are: video_character_elements and multi_image_elements
-          "references": [ // Related materials of element
-            {
-              "type": "image", // When returning 'image' materials, the enumeration values for each content type are: image, video, voice
-              "role": "string", // Image reference material attributes are divided into frontal reference images and other reference images, with enumeration values of frontal and reference, respectively
-              "url": "string" // Material download link
-            },
-            {
-              "type": "video", // When returning "video" materials, the enumeration values for each content type are: image, video, voice
-              "role": "refer", // Video reference material attribute, fixed value: refer
-              "url": "string" // Material download link
-            },
-            {
-              "type": "voice", // When "voice" material is returned, enumeration values of each content type: image, video, voice
-              "role": "refer", // Voice reference material attribute, fixed value: refer
-              "url": "string", // Material download link
-              "id": "string", // Voice ID
-              "name": "string", // Voice name
-              "owned_by": "string" // Voice source. kling means official voice library; numbers are creator IDs
-            }
-          ],
-          "owned_by": "string", // Element source. kling means the official Element library; numbers are creator IDs
-          "status": "string", // Element status. Enum values: succeeded, deleted
-          "tags": [ // Element label related information
-            {
-              "id": 1, // Tag ID
-              "name": "string", // Tag name
-              "description": "string" // Tag description
-            }
-          ]
-        }
-      ],
-        "usage": { // Usage: returned only after the task ends and usage is available; otherwise omitted. Available only for Kling 4.0 and Kling 4.0 Flash tasks.
+          {
+            "type": "video", // When the generated result is "video", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
+            "id": "string", // Video ID, generated by the system
+            "url": "string", // Generated result URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
+            "watermark_url": "string", // URL for generating result with watermark, hotlink protection format
+            "duration": "string" // The actual duration of the generated video file, in seconds. For the output video duration used for billing, see usage.output_duration.
+          },
+          {
+            "type": "image", // When the generated result is "image", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
+            "url": "string", // Generated result URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
+            "watermark_url": "string", // Image download URL with watermark, protected URL
+            "group_id": "string" // Only appears when generating grouped images, used to mark grouping relationships
+          },
+          {
+            "type": "audio", // When the generated result is "audio", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
+            "id": "string", // Audio ID, generated by the system
+            "mp3_url": "string", // Generated MP3 URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
+            "wav_url": "string", // Generated WAV URL with hotlink protection. (Generated results are retained for 30 days; save them promptly.)
+            "mp3_duration": "string", // The duration of the generated MP3 format audio, in seconds
+            "wav_duration": "string" // The duration of the generated WAV format audio, in seconds
+          },
+          {
+            "type": "voice", // When the generated result is "voice", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
+            "id": "string", // Voice ID, generated by the system
+            "name": "string", // Voice name
+            "url": "string", // Material download link
+            "owned_by": "string", // Voice source, kling is the official voice library, and the number is the creator ID
+            "status": "succeeded" // Voice status. Enum values: succeeded, deleted
+          },
+          {
+            "type": "element", // When the generated result is "element", the return value and related fields vary by content type. Enum values: image, video, audio, element, voice
+            "id": "string", // Element ID, generated by the system
+            "name": "string", // Element name
+            "description": "string", // Element description
+            "element_type": "string", // Element type, divided into video character element and multi-image element, enumeration values are: video_character_elements and multi_image_elements
+            "references": [
+              // Related materials of element
+              {
+                "type": "image", // When returning 'image' materials, the enumeration values for each content type are: image, video, voice
+                "role": "string", // Image reference material attributes are divided into frontal reference images and other reference images, with enumeration values of frontal and reference, respectively
+                "url": "string" // Material download link
+              },
+              {
+                "type": "video", // When returning "video" materials, the enumeration values for each content type are: image, video, voice
+                "role": "refer", // Video reference material attribute, fixed value: refer
+                "url": "string" // Material download link
+              },
+              {
+                "type": "voice", // When "voice" material is returned, enumeration values of each content type: image, video, voice
+                "role": "refer", // Voice reference material attribute, fixed value: refer
+                "url": "string", // Material download link
+                "id": "string", // Voice ID
+                "name": "string", // Voice name
+                "owned_by": "string" // Voice source. kling means official voice library; numbers are creator IDs
+              }
+            ],
+            "owned_by": "string", // Element source. kling means the official Element library; numbers are creator IDs
+            "status": "string", // Element status. Enum values: succeeded, deleted
+            "tags": [
+              // Element label related information
+              {
+                "id": 1, // Tag ID
+                "name": "string", // Tag name
+                "description": "string" // Tag description
+              }
+            ]
+          }
+        ],
+        "usage": {
+          // Usage: returned only after the task ends and usage is available; otherwise omitted. Available only for Kling 4.0 and Kling 4.0 Flash tasks.
           "input_duration": "8.03", // The total input video duration, including feature_video, base_video, and video character elements, returned as a string with two decimal places in seconds. Available only for Kling 4.0 and Kling 4.0 Flash tasks with video input. The duration is measured after system normalization, so it may differ slightly from the duration of the original video files.
           "output_duration": "5" // The output video duration used for billing, in seconds. Uses the duration specified in settings.duration when provided; otherwise, uses the generation duration specified in the prompt. If neither specifies a duration, the duration of base_video is rounded to the nearest whole second. If no base_video is provided, the default is 10 seconds.
         },
-        "billing": [ // When task consumes balances from multiple cash types, the system will return multiple records.
+        "billing": [
+          // When task consumes balances from multiple cash types, the system will return multiple records.
           {
             "charge_type": "string", // Consumption account type: cash for balance, unit for resource package
             "cash_type": "string", // Balance type. Only applicable when charge_type=cash. If the consumption is the official quota, the parameter value is balance. If the consumption is the test quota, the parameter value is test_balance. If the consumption is the reward quota, the parameter value is reward_balance.

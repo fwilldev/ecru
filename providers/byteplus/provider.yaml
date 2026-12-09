@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Seedream images and Seedance video on BytePlus ModelArk (international). Router built-in spec
+# `byteplus` (key BYTEPLUS_API_KEY); static catalog (see catalog.yaml). Untested with a real key.
+id: byteplus
+name: BytePlus ModelArk
+docs: https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api
+capabilities: [image, video]
+# No filtering policy found in the docs; moderation exists server-side (unverified).
+content: filtered
+auth:
+  type: key
+  env: [BYTEPLUS_API_KEY]
+hosts: [ark.ap-southeast.bytepluses.com]
+signup: { url: "https://console.byteplus.com/ark", affiliate: false }
+router_spec: builtin
+untested: true

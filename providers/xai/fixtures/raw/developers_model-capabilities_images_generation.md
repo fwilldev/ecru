@@ -13,8 +13,8 @@ import { xai } from "@ai-sdk/xai";
 import { generateImage } from "ai";
 
 const { image } = await generateImage({
-    model: xai.image("grok-imagine-image-2.0"),
-    prompt: "A collage of London landmarks in a stenciled street‑art style",
+  model: xai.image("grok-imagine-image-2.0"),
+  prompt: "A collage of London landmarks in a stenciled street‑art style",
 });
 
 console.log(image.base64);
@@ -50,13 +50,13 @@ curl -X POST https://api.x.ai/v1/images/generations \
 import OpenAI from "openai";
 
 const client = new OpenAI({
-    apiKey: process.env.XAI_API_KEY,
-    baseURL: 'https://api.x.ai/v1',
+  apiKey: process.env.XAI_API_KEY,
+  baseURL: "https://api.x.ai/v1",
 });
 
 const response = await client.images.generate({
-    model: "grok-imagine-image-2.0",
-    prompt: "A collage of London landmarks in a stenciled street‑art style",
+  model: "grok-imagine-image-2.0",
+  prompt: "A collage of London landmarks in a stenciled street‑art style",
 });
 
 console.log(response.data[0].url);
@@ -88,15 +88,14 @@ import { xai } from "@ai-sdk/xai";
 import { generateImage } from "ai";
 
 const { images } = await generateImage({
-    model: xai.image("grok-imagine-image-2.0"),
-    prompt: "A futuristic city skyline at night",
-    n: 4,
+  model: xai.image("grok-imagine-image-2.0"),
+  prompt: "A futuristic city skyline at night",
+  n: 4,
 });
 
 images.forEach((image, i) => {
-    console.log(`Variation ${i + 1}: ${image.base64.slice(0, 50)}...`);
+  console.log(`Variation ${i + 1}: ${image.base64.slice(0, 50)}...`);
 });
-
 ```
 
 ```python customLanguage="pythonOpenAISDK"
@@ -121,20 +120,19 @@ for i, image in enumerate(response.data):
 import OpenAI from "openai";
 
 const client = new OpenAI({
-    apiKey: process.env.XAI_API_KEY,
-    baseURL: "https://api.x.ai/v1",
+  apiKey: process.env.XAI_API_KEY,
+  baseURL: "https://api.x.ai/v1",
 });
 
 const response = await client.images.generate({
-    model: "grok-imagine-image-2.0",
-    prompt: "A futuristic city skyline at night",
-    n: 4,
+  model: "grok-imagine-image-2.0",
+  prompt: "A futuristic city skyline at night",
+  n: 4,
 });
 
 response.data.forEach((image, i) => {
-    console.log(`Variation ${i + 1}: ${image.url}`);
+  console.log(`Variation ${i + 1}: ${image.url}`);
 });
-
 ```
 
 ```bash
@@ -167,27 +165,27 @@ for i, image in enumerate(responses):
 
 Control image dimensions with the `aspect_ratio` parameter. When omitted, the default is `auto`, which lets the model pick the best ratio for the prompt.
 
-| Ratio | Use case |
-|-------|----------|
-| `1:1` | Social media, thumbnails |
-| `16:9` / `9:16` | Widescreen, mobile, stories |
-| `4:3` / `3:4` | Presentations, portraits |
-| `3:2` / `2:3` | Photography |
-| `2:1` / `1:2` | Banners, headers |
-| `19.5:9` / `9:19.5` | Modern smartphone displays (iPhone) |
-| `20:9` / `9:20` | Modern smartphone displays (Android) |
-| `21:9` | Cinematic widescreen |
-| `5:2` | Wide banners |
-| `auto` | Model auto-selects the best ratio for the prompt |
+| Ratio               | Use case                                         |
+| ------------------- | ------------------------------------------------ |
+| `1:1`               | Social media, thumbnails                         |
+| `16:9` / `9:16`     | Widescreen, mobile, stories                      |
+| `4:3` / `3:4`       | Presentations, portraits                         |
+| `3:2` / `2:3`       | Photography                                      |
+| `2:1` / `1:2`       | Banners, headers                                 |
+| `19.5:9` / `9:19.5` | Modern smartphone displays (iPhone)              |
+| `20:9` / `9:20`     | Modern smartphone displays (Android)             |
+| `21:9`              | Cinematic widescreen                             |
+| `5:2`               | Wide banners                                     |
+| `auto`              | Model auto-selects the best ratio for the prompt |
 
 ```javascript customLanguage="javascriptAISDK"
 import { xai } from "@ai-sdk/xai";
 import { generateImage } from "ai";
 
 const { image } = await generateImage({
-    model: xai.image("grok-imagine-image-2.0"),
-    prompt: "Mountain landscape at sunrise",
-    aspectRatio: "16:9",
+  model: xai.image("grok-imagine-image-2.0"),
+  prompt: "Mountain landscape at sunrise",
+  aspectRatio: "16:9",
 });
 
 console.log(image.base64);
@@ -214,15 +212,15 @@ print(response.data[0].url)
 import OpenAI from "openai";
 
 const client = new OpenAI({
-    apiKey: process.env.XAI_API_KEY,
-    baseURL: "https://api.x.ai/v1",
+  apiKey: process.env.XAI_API_KEY,
+  baseURL: "https://api.x.ai/v1",
 });
 
 const response = await client.images.generate({
-    model: "grok-imagine-image-2.0",
-    prompt: "Mountain landscape at sunrise",
+  model: "grok-imagine-image-2.0",
+  prompt: "Mountain landscape at sunrise",
 
-    aspect_ratio: "16:9",
+  aspect_ratio: "16:9",
 });
 
 console.log(response.data[0].url);
@@ -257,19 +255,19 @@ print(response.url)
 
 You can specify different resolutions of the output image with the `resolution` parameter. Currently supported image resolutions are:
 
-* `1k` (default when omitted)
-* `2k`
+- `1k` (default when omitted)
+- `2k`
 
 ```javascript customLanguage="javascriptAISDK"
 import { xai } from "@ai-sdk/xai";
 import { generateImage } from "ai";
 
 const { image } = await generateImage({
-    model: xai.image("grok-imagine-image-2.0"),
-    prompt: "An astronaut performing EVA in LEO.",
-    providerOptions: {
-        xai: { resolution: "2k" },
-    },
+  model: xai.image("grok-imagine-image-2.0"),
+  prompt: "An astronaut performing EVA in LEO.",
+  providerOptions: {
+    xai: { resolution: "2k" },
+  },
 });
 
 console.log(image.base64);
@@ -296,15 +294,15 @@ print(response.data[0].url)
 import OpenAI from "openai";
 
 const client = new OpenAI({
-    apiKey: process.env.XAI_API_KEY,
-    baseURL: "https://api.x.ai/v1",
+  apiKey: process.env.XAI_API_KEY,
+  baseURL: "https://api.x.ai/v1",
 });
 
 const response = await client.images.generate({
-    model: "grok-imagine-image-2.0",
-    prompt: "An astronaut performing EVA in LEO.",
+  model: "grok-imagine-image-2.0",
+  prompt: "An astronaut performing EVA in LEO.",
 
-    resolution: "2k",
+  resolution: "2k",
 });
 
 console.log(response.data[0].url);
@@ -374,8 +372,8 @@ import { generateImage } from "ai";
 import fs from "fs";
 
 const { image } = await generateImage({
-    model: xai.image("grok-imagine-image-2.0"),
-    prompt: "A serene Japanese garden",
+  model: xai.image("grok-imagine-image-2.0"),
+  prompt: "A serene Japanese garden",
 });
 
 // Save to file (AI SDK returns base64 by default)
@@ -409,14 +407,14 @@ import OpenAI from "openai";
 import fs from "fs";
 
 const client = new OpenAI({
-    apiKey: process.env.XAI_API_KEY,
-    baseURL: "https://api.x.ai/v1",
+  apiKey: process.env.XAI_API_KEY,
+  baseURL: "https://api.x.ai/v1",
 });
 
 const response = await client.images.generate({
-    model: "grok-imagine-image-2.0",
-    prompt: "A serene Japanese garden",
-    response_format: "b64_json",
+  model: "grok-imagine-image-2.0",
+  prompt: "A serene Japanese garden",
+  response_format: "b64_json",
 });
 
 // Save to file
@@ -457,9 +455,9 @@ Image generation normally completes within the request. For long-running batches
 
 The poll response carries a `status`:
 
-* `pending` (HTTP `202`): still generating
-* `done` (HTTP `200`): `data` and `usage` are populated, in the same shape as a synchronous response
-* `failed` (HTTP `200`): `error` holds a `code` and `message`
+- `pending` (HTTP `202`): still generating
+- `done` (HTTP `200`): `data` and `usage` are populated, in the same shape as a synchronous response
+- `failed` (HTTP `200`): `error` holds a `code` and `message`
 
 ```python customLanguage="pythonRequests"
 import os
@@ -582,10 +580,10 @@ asyncio.run(generate_concurrently())
 
 ## Related
 
-* [Models](/developers/models) — Available image models
-* [Image Editing](/developers/model-capabilities/images/editing) — Edit images with natural language
-* [Image Prompting Guide](/developers/model-capabilities/images/prompting-guide) — Write prompts that keep the subject recognizable
-* [Image Generation Tool](/developers/tools/image-generation) — Let Grok generate and edit images inside a conversation
-* [Video Generation](/developers/model-capabilities/video/generation) — Generate videos from text prompts
-* [API Reference](/developers/rest-api-reference) — Full endpoint documentation
-* [Image & Video API Landing Page](https://x.ai/api/imagine) — Showcase of the image & video API in action
+- [Models](/developers/models) — Available image models
+- [Image Editing](/developers/model-capabilities/images/editing) — Edit images with natural language
+- [Image Prompting Guide](/developers/model-capabilities/images/prompting-guide) — Write prompts that keep the subject recognizable
+- [Image Generation Tool](/developers/tools/image-generation) — Let Grok generate and edit images inside a conversation
+- [Video Generation](/developers/model-capabilities/video/generation) — Generate videos from text prompts
+- [API Reference](/developers/rest-api-reference) — Full endpoint documentation
+- [Image & Video API Landing Page](https://x.ai/api/imagine) — Showcase of the image & video API in action

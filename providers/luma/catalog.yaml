@@ -1,0 +1,155 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Curated Luma models from the Luma Agents API reference (POST /v1/generations, fixtures/raw/generations-create.txt,
+# https://docs.agents.lumalabs.ai/api/resources/generations/methods/create/, 2026-12-09). Static: no generation
+# model list endpoint is documented. Prices: the router's own price catalog (source https://lumalabs.ai/api/pricing)
+# for Ray 3.2 text/image-to-video (SDR); the page lists per 10 s clip, so 5 s is half. Image prices are not published
+# in that catalog: left out.
+# `type` is a fixed body value (`const`). `uni-1#edit` / `uni-1-max#edit` are the same Luma model sent with
+# `type: image_edit` (Ecru strips `#...` before the router). Frames: public URLs only; an uploaded local file
+# comes back as a Luma file id that must be wrapped as `{file_id}`, which the item template cannot express (gap).
+models:
+  - id: ray-3.2
+    name: Ray 3.2
+    family: luma-ray
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    pricing:
+      - { variant: "video.resolution=540p;video.duration=5s", unit: per_request, price: 0.225 }
+      - { variant: "video.resolution=540p;video.duration=10s", unit: per_request, price: 0.45 }
+      - { variant: "video.resolution=720p;video.duration=5s", unit: per_request, price: 0.45 }
+      - { variant: "video.resolution=720p;video.duration=10s", unit: per_request, price: 0.9 }
+      - { variant: "video.resolution=1080p;video.duration=5s", unit: per_request, price: 1.8 }
+      - { variant: "video.resolution=1080p;video.duration=10s", unit: per_request, price: 3.6 }
+    schema:
+      type: object
+      required: [type, prompt]
+      x-pricing: { variantFields: [video.resolution, video.duration] }
+      properties:
+        type: { type: string, const: video }
+        prompt: { type: string, maxLength: 6000, description: Text prompt. }
+        aspect_ratio:
+          type: string
+          enum:
+            [
+              "3:1",
+              "2:1",
+              "21:9",
+              "16:9",
+              "4:3",
+              "3:2",
+              "1:1",
+              "4:5",
+              "3:4",
+              "2:3",
+              "9:16",
+              "1:2",
+              "1:3",
+            ]
+          description: Output aspect ratio; the valid set depends on the model (the server validates).
+        video.duration: { type: string, enum: [5s, 10s], description: Video duration. }
+        video.resolution:
+          type: string
+          enum: [360p, 540p, 720p, 1080p]
+          description: Output resolution. 360p is the draft tier (SDR only).
+        video.start_frame:
+          type: string
+          format: uri
+          contentMediaType: image/*
+          description: First frame (image-to-video).
+          x-ecru: { item: { url: "{{url}}" } }
+        video.end_frame:
+          type: string
+          format: uri
+          contentMediaType: image/*
+          description: Last frame.
+          x-ecru: { item: { url: "{{url}}" } }
+        video.loop: { type: boolean, description: Seamless loop. Not valid with 10s or HDR. }
+        video.hdr: { type: boolean, description: HDR video. Needs HDR access. }
+  - id: uni-1
+    name: Uni-1
+    family: luma-uni
+    modality: image
+    tasks: [text-to-image]
+    schema: &image_gen
+      type: object
+      required: [type, prompt]
+      properties:
+        type: { type: string, const: image }
+        prompt: { type: string, maxLength: 6000, description: Text prompt. }
+        aspect_ratio:
+          type: string
+          enum:
+            [
+              "3:1",
+              "2:1",
+              "21:9",
+              "16:9",
+              "4:3",
+              "3:2",
+              "1:1",
+              "4:5",
+              "3:4",
+              "2:3",
+              "9:16",
+              "1:2",
+              "1:3",
+            ]
+          description: Output aspect ratio; the valid set depends on the model (the server validates).
+        output_format: { type: string, enum: [png, jpeg], description: Output image format. }
+        style: { type: string, enum: [auto, manga], description: Style preset. }
+        image_ref:
+          type: array
+          maxItems: 9
+          items: { type: string, format: uri }
+          description: Reference images for style or content (up to 9).
+          x-ecru: { item: { url: "{{url}}" } }
+  - id: uni-1-max
+    name: Uni-1 Max
+    family: luma-uni
+    modality: image
+    tasks: [text-to-image]
+    schema: *image_gen
+  - id: uni-1#edit
+    name: Uni-1 Edit
+    family: luma-uni
+    modality: image
+    tasks: [image-edit]
+    schema: &image_edit
+      type: object
+      required: [type, prompt, image_ref]
+      properties:
+        type: { type: string, const: image_edit }
+        prompt: { type: string, maxLength: 6000, description: Edit instruction. }
+        aspect_ratio:
+          type: string
+          enum:
+            [
+              "3:1",
+              "2:1",
+              "21:9",
+              "16:9",
+              "4:3",
+              "3:2",
+              "1:1",
+              "4:5",
+              "3:4",
+              "2:3",
+              "9:16",
+              "1:2",
+              "1:3",
+            ]
+          description: Output aspect ratio.
+        output_format: { type: string, enum: [png, jpeg], description: Output image format. }
+        image_ref:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { type: string, format: uri }
+          description: Images to edit or use as reference (up to 8).
+          x-ecru: { item: { url: "{{url}}" } }
+  - id: uni-1-max#edit
+    name: Uni-1 Max Edit
+    family: luma-uni
+    modality: image
+    tasks: [image-edit]
+    schema: *image_edit

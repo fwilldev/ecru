@@ -13,9 +13,9 @@
 
 ## Rate limits
 
-| Limit | Value |
-| --- | --- |
-| Requests per second | 10 |
+| Limit               | Value |
+| ------------------- | ----- |
+| Requests per second | 10    |
 
 ## Regions
 

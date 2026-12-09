@@ -13,7 +13,6 @@ The URL creates a new object and cannot overwrite an existing object. Include ev
 Use the returned `storage_uri` in subsequent video generation requests (e.g., `image_uri` or `video_uri` parameters).
 The URL expires after 1 hour.
 
-
 Reference: https://docs.ltx.io/api-documentation/api-reference/upload/create-upload
 
 ## Authentication
@@ -117,8 +116,8 @@ const url = "https://api.ltx.io/v1/upload";
 const response = await fetch(url, {
   method: "POST",
   headers: {
-    "Authorization": "Bearer YOUR_API_KEY"
-  }
+    Authorization: "Bearer YOUR_API_KEY",
+  },
 });
 
 const uploadInfo = await response.json();
@@ -134,10 +133,9 @@ await fetch(uploadUrl, {
   body: fileBuffer,
   headers: {
     "Content-Type": "video/mp4",
-    ...requiredHeaders
-  }
+    ...requiredHeaders,
+  },
 });
-
 ```
 
 ```go

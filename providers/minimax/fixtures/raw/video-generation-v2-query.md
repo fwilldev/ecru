@@ -1,4 +1,5 @@
 > ## Documentation Index
+>
 > Fetch the complete documentation index at: https://platform.minimax.io/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
@@ -6,11 +7,9 @@
 
 > Query the status and result of a single video generation, H3-Context-IR, or video regeneration task from the last 7 days by task_id.
 
-
-
 ## OpenAPI
 
-````yaml api-reference/video/generation/api/v2-video-generation.json GET /v2/query/video_generation/{task_id}
+```yaml api-reference/video/generation/api/v2-video-generation.json GET /v2/query/video_generation/{task_id}
 openapi: 3.1.0
 info:
   title: MiniMax API
@@ -50,8 +49,8 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -61,13 +60,13 @@ paths:
                   (GetVideoGenerationV2Resp), while `flat` returns the task
                   object flattened (VideoGenerationTaskV2).
                 oneOf:
-                  - $ref: '#/components/schemas/GetVideoGenerationV2Resp'
-                  - $ref: '#/components/schemas/VideoTask'
+                  - $ref: "#/components/schemas/GetVideoGenerationV2Resp"
+                  - $ref: "#/components/schemas/VideoTask"
               examples:
                 Video generation succeeded:
                   value:
                     task:
-                      id: '424010985738629'
+                      id: "424010985738629"
                       model: MiniMax-H3
                       status: succeeded
                       created_at: 1785125529
@@ -86,13 +85,13 @@ paths:
                         total_tokens: 273890
                         prompt_tokens: 13500
                         completion_tokens: 260390
-                      ratio: '16:9'
+                      ratio: "16:9"
                       task_type: generation
                       modality: video
                 H3-Context-IR succeeded:
                   value:
                     task:
-                      id: '426586401755526'
+                      id: "426586401755526"
                       model: MiniMax-H3
                       status: succeeded
                       created_at: 1785702855
@@ -147,13 +146,13 @@ paths:
                         total_tokens: 9090
                         prompt_tokens: 5664
                         completion_tokens: 3426
-                      ratio: '16:9'
+                      ratio: "16:9"
                       task_type: h3_context_ir
                       modality: text
                 Video regeneration succeeded:
                   value:
                     task:
-                      id: '424010985738631'
+                      id: "424010985738631"
                       model: MiniMax-H3
                       status: succeeded
                       created_at: 1785126000
@@ -171,30 +170,30 @@ paths:
                         total_tokens: 97645
                         prompt_tokens: 0
                         completion_tokens: 97645
-                      ratio: ''
+                      ratio: ""
                       task_type: regeneration
                       modality: video
                 Failure:
                   value:
                     task:
-                      id: '424010985738630'
+                      id: "424010985738630"
                       model: MiniMax-H3
                       status: failed
                       error:
-                        code: '1026'
+                        code: "1026"
                         message: video description contains sensitive content
                       created_at: 1785125529
                       updated_at: 1785125700
                       resolution: 2K
                       duration: 5
                       usage: {}
-                      ratio: '16:9'
+                      ratio: "16:9"
                       task_type: generation
                       modality: video
                 Video generated successfully (flat response format):
-                  summary: 'flat: task fields flattened at the top level'
+                  summary: "flat: task fields flattened at the top level"
                   value:
-                    id: '424010985738629'
+                    id: "424010985738629"
                     model: MiniMax-H3
                     status: succeeded
                     created_at: 1785125529
@@ -213,27 +212,27 @@ paths:
                       total_tokens: 273890
                       prompt_tokens: 13500
                       completion_tokens: 260390
-                    ratio: '16:9'
+                    ratio: "16:9"
                     task_type: generation
                     modality: video
-        '400':
-          $ref: '#/components/responses/Err400'
-        '401':
-          $ref: '#/components/responses/Err401'
-        '429':
-          $ref: '#/components/responses/Err429'
-        '500':
-          $ref: '#/components/responses/Err500'
+        "400":
+          $ref: "#/components/responses/Err400"
+        "401":
+          $ref: "#/components/responses/Err401"
+        "429":
+          $ref: "#/components/responses/Err429"
+        "500":
+          $ref: "#/components/responses/Err500"
 components:
   schemas:
     GetVideoGenerationV2Resp:
       type: object
       properties:
         task:
-          $ref: '#/components/schemas/VideoTask'
+          $ref: "#/components/schemas/VideoTask"
       example:
         task:
-          id: '424010985738629'
+          id: "424010985738629"
           model: MiniMax-H3
           status: succeeded
           created_at: 1785125529
@@ -252,7 +251,7 @@ components:
             total_tokens: 273890
             prompt_tokens: 13500
             completion_tokens: 260390
-          ratio: '16:9'
+          ratio: "16:9"
           task_type: generation
     VideoTask:
       type: object
@@ -280,7 +279,7 @@ components:
             - failed
             - cancelled
         error:
-          $ref: '#/components/schemas/VideoTaskError'
+          $ref: "#/components/schemas/VideoTaskError"
           description: >-
             Error information. Not returned when the task succeeds; returns
             `code` and `message` when the task fails.
@@ -291,7 +290,7 @@ components:
           type: integer
           description: Unix timestamp (seconds) when the task status was last updated.
         content:
-          $ref: '#/components/schemas/VideoTaskContent'
+          $ref: "#/components/schemas/VideoTaskContent"
           description: Task output content, returned after the task succeeds.
         resolution:
           type: string
@@ -300,7 +299,7 @@ components:
           type: integer
           description: Duration of the task output (seconds).
         usage:
-          $ref: '#/components/schemas/VideoTaskUsage'
+          $ref: "#/components/schemas/VideoTaskUsage"
           description: >-
             Usage of this request. Video tasks return fields measured in
             seconds; H3-Context-IR tasks return Token-usage fields. Returned
@@ -412,7 +411,7 @@ components:
           description: Always `error`.
           example: error
         error:
-          $ref: '#/components/schemas/OaiErrorDetail'
+          $ref: "#/components/schemas/OaiErrorDetail"
         request_id:
           type: string
           description: Request trace ID (for troubleshooting).
@@ -439,7 +438,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
@@ -447,14 +446,14 @@ components:
               message: >-
                 invalid params, content must include a non-empty text item
                 (prompt is required) (2013)
-              http_code: '400'
+              http_code: "400"
             request_id: 021785229015510a2c883cf675b9804d
     Err401:
       description: Authentication failed
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
@@ -462,33 +461,33 @@ components:
               message: >-
                 login fail: Please carry the API secret key in the
                 'Authorization' field of the request header (1004)
-              http_code: '401'
+              http_code: "401"
             request_id: 021785229015510a2c883cf675b9804d
     Err429:
       description: Rate limit triggered
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
               type: rate_limit_error
               message: rate limit, please retry later (1002)
-              http_code: '429'
+              http_code: "429"
             request_id: 021785229015510a2c883cf675b9804d
     Err500:
       description: Server error
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
               type: server_error
               message: internal error (1000)
-              http_code: '500'
+              http_code: "500"
             request_id: 021785229015510a2c883cf675b9804d
   securitySchemes:
     bearerAuth:
@@ -503,5 +502,4 @@ components:
         - HTTP Authorization Scheme: `Bearer API_key`, used to verify account
         information, can be found in [Account Management>API
         Keys](https://platform.minimax.io/user-center/basic-information/interface-key).
-
-````
+```

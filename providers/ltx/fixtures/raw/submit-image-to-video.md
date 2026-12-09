@@ -133,17 +133,16 @@ const response = await fetch("https://api.ltx.io/v2/image-to-video", {
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    "image_uri": "YOUR_IMAGE_URI",
-    "prompt": "Clouds drifting across the sky as the sun sets slowly",
-    "model": "ltx-2-5-pro",
-    "duration": 8,
-    "resolution": "1920x1080"
+    image_uri: "YOUR_IMAGE_URI",
+    prompt: "Clouds drifting across the sky as the sun sets slowly",
+    model: "ltx-2-5-pro",
+    duration: 8,
+    resolution: "1920x1080",
   }),
 });
 if (!response.ok) throw new Error(`Request failed: ${response.status}`);
 const job: { id: string; created_at: string } = await response.json();
 console.log(job.id); // Poll /v2/image-to-video/{id}; see /async-jobs.
-
 ```
 
 ```python

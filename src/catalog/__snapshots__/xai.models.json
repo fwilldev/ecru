@@ -1,0 +1,426 @@
+[
+  {
+    "provider": "xai",
+    "model": "grok-imagine-image",
+    "name": "Grok Imagine Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "3:4",
+          "4:3",
+          "9:16",
+          "16:9",
+          "2:3",
+          "3:2",
+          "9:19.5",
+          "19.5:9",
+          "9:20",
+          "20:9",
+          "1:2",
+          "2:1",
+          "21:9",
+          "5:2"
+        ],
+        "default": "auto"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.02
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "grok-imagine-image"
+  },
+  {
+    "provider": "xai",
+    "model": "grok-imagine-image-2.0",
+    "name": "Grok Imagine Image 2.0",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "3:4",
+          "4:3",
+          "9:16",
+          "16:9",
+          "2:3",
+          "3:2",
+          "9:19.5",
+          "19.5:9",
+          "9:20",
+          "20:9",
+          "1:2",
+          "2:1",
+          "21:9",
+          "5:2"
+        ],
+        "default": "auto"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      }
+    ],
+    "extra": {
+      "quality": {
+        "type": "string",
+        "description": "auto uses low for generation",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low",
+          "medium"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "grok-imagine-image"
+  },
+  {
+    "provider": "xai",
+    "model": "grok-imagine-video",
+    "name": "Grok Imagine Video",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v",
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "5:2"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p"
+        ],
+        "default": "480p"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        },
+        {
+          "field": "reference_images",
+          "max": 7,
+          "list": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 8
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "family": "grok-imagine-video"
+  },
+  {
+    "provider": "xai",
+    "model": "grok-imagine-video-1.5",
+    "name": "Grok Imagine Video 1.5",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v",
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "5:2"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "480p"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        },
+        {
+          "field": "last_frame",
+          "max": 1,
+          "roles": [
+            "last"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        },
+        {
+          "field": "reference_images",
+          "max": 14,
+          "list": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 8
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "family": "grok-imagine-video"
+  },
+  {
+    "provider": "xai",
+    "model": "grok-imagine-video-1.5-lite",
+    "name": "Grok Imagine Video 1.5 Lite",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "5:2"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "480p"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.02
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 8
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "family": "grok-imagine-video"
+  }
+]

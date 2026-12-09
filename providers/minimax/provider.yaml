@@ -3,7 +3,7 @@
 # legacy v1 endpoints (Hailuo, image-01); the current flagships MiniMax-H3 (POST /v2/video_generation)
 # and MiniMax-H3-Image (POST /v1/images/generations|edits) need other endpoints. Catalog: static
 # (the only model list, /v1/models, holds chat models only; llm.yaml uses it). Built from public
-# docs without a key: untested with a real key (docs/providers/minimax.md).
+# docs without a key: untested with a real key.
 id: minimax
 name: MiniMax
 docs: https://platform.minimax.io/docs/api-reference/api-overview

@@ -10,9 +10,9 @@
 
 The API accepts media through `image_uri`, `video_uri`, and `audio_uri` parameters using three methods:
 
-* [**Cloud Storage**](#cloud-storage-upload): upload with `v1/upload` and pass the returned `storage_uri`.
-* [**HTTPS URL**](#https-url): a public link the API downloads.
-* [**Data URI**](#data-uri-base64): the file inline in the request, base64-encoded.
+- [**Cloud Storage**](#cloud-storage-upload): upload with `v1/upload` and pass the returned `storage_uri`.
+- [**HTTPS URL**](#https-url): a public link the API downloads.
+- [**Data URI**](#data-uri-base64): the file inline in the request, base64-encoded.
 
 Each method has a [size limit](#size-limits).
 
@@ -50,12 +50,12 @@ Direct link to publicly accessible files. API fetches during request.
 
 **Requirements:**
 
-* HTTPS only
-* Timeout: 30s
-* Domain names (no IPs)
-* Publicly accessible
-* No redirects
-* The response's `Content-Type` must be one of the MIME types in [Supported Formats](#supported-formats). For example, `image/jpg` and `application/octet-stream` are rejected.
+- HTTPS only
+- Timeout: 30s
+- Domain names (no IPs)
+- Publicly accessible
+- No redirects
+- The response's `Content-Type` must be one of the MIME types in [Supported Formats](#supported-formats). For example, `image/jpg` and `application/octet-stream` are rejected.
 
 ---
 

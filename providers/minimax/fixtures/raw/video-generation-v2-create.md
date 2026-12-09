@@ -1,12 +1,11 @@
 > ## Documentation Index
+>
 > Fetch the complete documentation index at: https://platform.minimax.io/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Create Video Generation Task
 
 > Change the `model` field to switch between the flagship models (MiniMax H3, MiniMax H3 Highspeed, and MiniMax H3 Lite) and other extended models. This video generation V2 endpoint accepts multimodal input via the content array (text / image / video / audio) to support text-to-video, image-to-video (first & last frame), and reference-to-video, with output up to 2K.<br /><br />Note: To use the flagship models or other extended models, please select the [Pay-as-you-go API](https://platform.minimax.io/docs/pricing/overview#models/video).
-
-
 
 ## OpenAPI
 
@@ -59,7 +58,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/VideoGenerationV2Req'
+              $ref: "#/components/schemas/VideoGenerationV2Req"
             examples:
               Text-to-video (t2va):
                 value:
@@ -73,7 +72,7 @@ paths:
                         the bridge shaking, leaving her behind.
                   resolution: 2K
                   duration: 5
-                  ratio: '16:9'
+                  ratio: "16:9"
               Image-to-video (i2va):
                 value:
                   model: MiniMax-H3
@@ -121,11 +120,11 @@ paths:
                       text: A small paper boat drifts across a calm pond.
                   resolution: 768P
                   duration: 6
-                  ratio: '4:3'
+                  ratio: "4:3"
                   generate_audio: false
         required: true
       responses:
-        '200':
+        "200":
           description: >-
             The create endpoint returns a `task_id`. Use this `task_id` with the
             [Query Task](/api-reference/video-generation-v2-query) endpoint to
@@ -165,19 +164,19 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/VideoGenerationV2Resp'
-        '400':
-          $ref: '#/components/responses/Err400'
-        '401':
-          $ref: '#/components/responses/Err401'
-        '402':
-          $ref: '#/components/responses/Err402'
-        '422':
-          $ref: '#/components/responses/Err422'
-        '429':
-          $ref: '#/components/responses/Err429'
-        '500':
-          $ref: '#/components/responses/Err500'
+                $ref: "#/components/schemas/VideoGenerationV2Resp"
+        "400":
+          $ref: "#/components/responses/Err400"
+        "401":
+          $ref: "#/components/responses/Err401"
+        "402":
+          $ref: "#/components/responses/Err402"
+        "422":
+          $ref: "#/components/responses/Err422"
+        "429":
+          $ref: "#/components/responses/Err429"
+        "500":
+          $ref: "#/components/responses/Err500"
 components:
   schemas:
     VideoGenerationV2Req:
@@ -348,7 +347,7 @@ components:
 
             | Per-clip duration | [2, 15] s; total ≤ 15 s |
           items:
-            $ref: '#/components/schemas/ContentItem'
+            $ref: "#/components/schemas/ContentItem"
         resolution:
           type: string
           description: >-
@@ -435,12 +434,12 @@ components:
             support `adaptive` yet; specify a concrete ratio.
           enum:
             - adaptive
-            - '21:9'
-            - '16:9'
-            - '4:3'
-            - '1:1'
-            - '3:4'
-            - '9:16'
+            - "21:9"
+            - "16:9"
+            - "4:3"
+            - "1:1"
+            - "3:4"
+            - "9:16"
         extra:
           type: object
           description: >-
@@ -510,7 +509,7 @@ components:
             text: A boy playing basketball by the sea
         resolution: 2K
         duration: 5
-        ratio: '16:9'
+        ratio: "16:9"
     VideoGenerationV2Resp:
       type: object
       properties:
@@ -518,7 +517,7 @@ components:
           type: string
           description: ID of the task, used to query the task status and result later.
       example:
-        task_id: '424010985738629'
+        task_id: "424010985738629"
     ContentItem:
       type: object
       required:
@@ -620,7 +619,7 @@ components:
           description: Always `error`.
           example: error
         error:
-          $ref: '#/components/schemas/OaiErrorDetail'
+          $ref: "#/components/schemas/OaiErrorDetail"
         request_id:
           type: string
           description: Request trace ID (for troubleshooting).
@@ -647,7 +646,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
@@ -655,14 +654,14 @@ components:
               message: >-
                 invalid params, content must include a non-empty text item
                 (prompt is required) (2013)
-              http_code: '400'
+              http_code: "400"
             request_id: 021785229015510a2c883cf675b9804d
     Err401:
       description: Authentication failed
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
@@ -670,59 +669,59 @@ components:
               message: >-
                 login fail: Please carry the API secret key in the
                 'Authorization' field of the request header (1004)
-              http_code: '401'
+              http_code: "401"
             request_id: 021785229015510a2c883cf675b9804d
     Err402:
       description: Insufficient balance/quota
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
               type: insufficient_balance_error
               message: insufficient balance (1008)
-              http_code: '402'
+              http_code: "402"
             request_id: 021785229015510a2c883cf675b9804d
     Err422:
       description: Input contains sensitive content
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
               type: unprocessable_entity_error
               message: video description contains sensitive content (1026)
-              http_code: '422'
+              http_code: "422"
             request_id: 021785229015510a2c883cf675b9804d
     Err429:
       description: Rate limit triggered
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
               type: rate_limit_error
               message: rate limit, please retry later (1002)
-              http_code: '429'
+              http_code: "429"
             request_id: 021785229015510a2c883cf675b9804d
     Err500:
       description: Server error
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
               type: server_error
               message: internal error (1000)
-              http_code: '500'
+              http_code: "500"
             request_id: 021785229015510a2c883cf675b9804d
   securitySchemes:
     bearerAuth:
@@ -737,5 +736,4 @@ components:
         - HTTP Authorization Scheme: `Bearer API_key`, used to verify account
         information, can be found in [Account Management>API
         Keys](https://platform.minimax.io/user-center/basic-information/interface-key).
-
 ````

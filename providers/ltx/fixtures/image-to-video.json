@@ -1,0 +1,68 @@
+{
+  "source": "docs-derived (no LTX key): shapes from raw/submit-image-to-video.md and raw/get-job-status.md (https://docs.ltx.io, 2026-12-08); ids and URLs invented",
+  "model": "image-to-video",
+  "input": {
+    "image_uri": "https://example.com/fox.png",
+    "prompt": "the fox starts running",
+    "model": "ltx-2-5-fast",
+    "duration": 6,
+    "resolution": "1280x720"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.ltx.io/v2/image-to-video",
+        "body": {
+          "image_uri": "https://example.com/fox.png",
+          "prompt": "the fox starts running",
+          "model": "ltx-2-5-fast",
+          "duration": 6,
+          "resolution": "1280x720"
+        }
+      },
+      "response": {
+        "status": 202,
+        "body": {
+          "id": "job-0001",
+          "created_at": "2026-12-08T10:00:00Z"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.ltx.io/v2/image-to-video/job-0001"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "job-0001",
+          "status": "processing"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.ltx.io/v2/image-to-video/job-0001"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "id": "job-0001",
+          "status": "completed",
+          "result": {
+            "video_url": "https://example.com/fox.mp4"
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://example.com/fox.mp4"]
+  }
+}

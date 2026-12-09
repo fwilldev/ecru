@@ -1,0 +1,789 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "kling",
+      "id": "text-to-video/kling-4.0",
+      "modality": "video",
+      "name": "Kling 4.0",
+      "pricing": [
+        {
+          "price": 0.157,
+          "unit": "per_second",
+          "variant": "settings.resolution=720p;settings.dynamic_range=sdr"
+        },
+        {
+          "price": 0.235,
+          "unit": "per_second",
+          "variant": "settings.resolution=1080p;settings.dynamic_range=sdr"
+        },
+        {
+          "price": 0.282,
+          "unit": "per_second",
+          "variant": "settings.resolution=1080p;settings.dynamic_range=hdr"
+        },
+        {
+          "price": 0.549,
+          "unit": "per_second",
+          "variant": "settings.resolution=4k;settings.dynamic_range=sdr"
+        },
+        {
+          "price": 0.627,
+          "unit": "per_second",
+          "variant": "settings.resolution=4k;settings.dynamic_range=hdr"
+        }
+      ],
+      "quantityField": "settings.duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Positive and negative descriptions; up to 26,000 English or 11,000 other characters.",
+            "type": "string"
+          },
+          "settings.aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "settings.duration": {
+            "description": "Seconds. Without it the prompt's duration applies, else 10 s.",
+            "maximum": 30,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "settings.dynamic_range": {
+            "default": "sdr",
+            "description": "hdr only at 1080p or 4k (extra charge).",
+            "enum": [
+              "sdr",
+              "hdr"
+            ],
+            "type": "string"
+          },
+          "settings.resolution": {
+            "default": "1080p",
+            "enum": [
+              "720p",
+              "1080p",
+              "4k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "settings.resolution",
+            "settings.dynamic_range"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "kling",
+      "id": "image-to-video/kling-4.0",
+      "modality": "video",
+      "name": "Kling 4.0",
+      "pricing": [
+        {
+          "price": 0.157,
+          "unit": "per_second",
+          "variant": "settings.resolution=720p;settings.dynamic_range=sdr"
+        },
+        {
+          "price": 0.235,
+          "unit": "per_second",
+          "variant": "settings.resolution=1080p;settings.dynamic_range=sdr"
+        },
+        {
+          "price": 0.282,
+          "unit": "per_second",
+          "variant": "settings.resolution=1080p;settings.dynamic_range=hdr"
+        },
+        {
+          "price": 0.549,
+          "unit": "per_second",
+          "variant": "settings.resolution=4k;settings.dynamic_range=sdr"
+        },
+        {
+          "price": 0.627,
+          "unit": "per_second",
+          "variant": "settings.resolution=4k;settings.dynamic_range=hdr"
+        }
+      ],
+      "quantityField": "settings.duration",
+      "schema": {
+        "properties": {
+          "frames": {
+            "description": "First frame and optional last frame (jpg/png, at most 30 MB, at least 300 px, aspect 2:5 to 5:2). The API also takes middle frames (up to 10 images).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "type": "{{role}}",
+                "url": "{{url}}"
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "prompt": {
+            "description": "Describe the motion between the frames; up to 26,000 English or 11,000 other characters.",
+            "type": "string",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "text": "{{text}}",
+                "type": "prompt"
+              }
+            }
+          },
+          "settings.duration": {
+            "description": "Seconds. Without it the prompt's duration applies, else 10 s.",
+            "maximum": 30,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "settings.dynamic_range": {
+            "default": "sdr",
+            "description": "hdr only at 1080p or 4k (extra charge).",
+            "enum": [
+              "sdr",
+              "hdr"
+            ],
+            "type": "string"
+          },
+          "settings.resolution": {
+            "default": "1080p",
+            "enum": [
+              "720p",
+              "1080p",
+              "4k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "frames"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "settings.resolution",
+            "settings.dynamic_range"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "kling",
+      "id": "text-to-video/kling-4.0-flash",
+      "modality": "video",
+      "name": "Kling 4.0 Flash",
+      "pricing": [
+        {
+          "price": 0.094,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "settings.duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Positive and negative descriptions; up to 26,000 English characters.",
+            "type": "string"
+          },
+          "settings.aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "settings.duration": {
+            "description": "Seconds. Without it the prompt's duration applies, else 10 s.",
+            "maximum": 20,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "settings.resolution": {
+            "default": "720p",
+            "enum": [
+              "720p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "kling",
+      "id": "image-to-video/kling-4.0-flash",
+      "modality": "video",
+      "name": "Kling 4.0 Flash",
+      "pricing": [
+        {
+          "price": 0.094,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "settings.duration",
+      "schema": {
+        "properties": {
+          "frames": {
+            "description": "First frame (jpg/png, at most 30 MB, at least 300 px).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 1,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "type": "{{role}}",
+                "url": "{{url}}"
+              },
+              "roleValues": {
+                "first": "first_frame"
+              },
+              "roles": [
+                "first"
+              ]
+            }
+          },
+          "prompt": {
+            "description": "Positive and negative descriptions; up to 26,000 English characters.",
+            "type": "string",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "text": "{{text}}",
+                "type": "prompt"
+              }
+            }
+          },
+          "settings.duration": {
+            "description": "Seconds. Without it the prompt's duration applies, else 10 s.",
+            "maximum": 20,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "settings.resolution": {
+            "default": "720p",
+            "enum": [
+              "720p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "frames"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "kling",
+      "id": "text-to-video/kling-3.0",
+      "modality": "video",
+      "name": "Kling 3.0",
+      "pricing": [
+        {
+          "price": 0.084,
+          "unit": "per_second",
+          "variant": "settings.resolution=720p;settings.audio=off"
+        },
+        {
+          "price": 0.126,
+          "unit": "per_second",
+          "variant": "settings.resolution=720p;settings.audio=native"
+        },
+        {
+          "price": 0.112,
+          "unit": "per_second",
+          "variant": "settings.resolution=1080p;settings.audio=off"
+        },
+        {
+          "price": 0.168,
+          "unit": "per_second",
+          "variant": "settings.resolution=1080p;settings.audio=native"
+        },
+        {
+          "price": 0.42,
+          "unit": "per_second",
+          "variant": "settings.resolution=4k;settings.audio=off"
+        },
+        {
+          "price": 0.42,
+          "unit": "per_second",
+          "variant": "settings.resolution=4k;settings.audio=native"
+        }
+      ],
+      "quantityField": "settings.duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Positive and negative descriptions.",
+            "type": "string"
+          },
+          "settings.aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "settings.audio": {
+            "default": "off",
+            "description": "native generates sound with the video (extra charge).",
+            "enum": [
+              "off",
+              "native"
+            ],
+            "type": "string"
+          },
+          "settings.duration": {
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "settings.multi_shot": {
+            "default": true,
+            "description": "Generate a multi-shot video.",
+            "type": "boolean"
+          },
+          "settings.resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p",
+              "4k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "settings.resolution",
+            "settings.audio"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "kling",
+      "id": "image-to-video/kling-3.0",
+      "modality": "video",
+      "name": "Kling 3.0",
+      "pricing": [
+        {
+          "price": 0.084,
+          "unit": "per_second",
+          "variant": "settings.resolution=720p;settings.audio=off"
+        },
+        {
+          "price": 0.126,
+          "unit": "per_second",
+          "variant": "settings.resolution=720p;settings.audio=native"
+        },
+        {
+          "price": 0.112,
+          "unit": "per_second",
+          "variant": "settings.resolution=1080p;settings.audio=off"
+        },
+        {
+          "price": 0.168,
+          "unit": "per_second",
+          "variant": "settings.resolution=1080p;settings.audio=native"
+        },
+        {
+          "price": 0.42,
+          "unit": "per_second",
+          "variant": "settings.resolution=4k;settings.audio=off"
+        },
+        {
+          "price": 0.42,
+          "unit": "per_second",
+          "variant": "settings.resolution=4k;settings.audio=native"
+        }
+      ],
+      "quantityField": "settings.duration",
+      "schema": {
+        "properties": {
+          "frames": {
+            "description": "First frame and optional last frame (jpg/png, at most 30 MB, at least 300 px).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "type": "{{role}}",
+                "url": "{{url}}"
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "prompt": {
+            "description": "Positive and negative descriptions.",
+            "type": "string",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "text": "{{text}}",
+                "type": "prompt"
+              }
+            }
+          },
+          "settings.audio": {
+            "default": "off",
+            "description": "native generates sound with the video (extra charge).",
+            "enum": [
+              "off",
+              "native"
+            ],
+            "type": "string"
+          },
+          "settings.duration": {
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "settings.multi_shot": {
+            "default": true,
+            "description": "Generate a multi-shot video.",
+            "type": "boolean"
+          },
+          "settings.resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p",
+              "4k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "frames"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "settings.resolution",
+            "settings.audio"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "kling-image",
+      "id": "image-generation/kling-4.0",
+      "modality": "image",
+      "name": "Kling Image 4.0",
+      "pricing": [
+        {
+          "price": 0.063,
+          "unit": "per_image",
+          "variant": "2k"
+        },
+        {
+          "price": 0.094,
+          "unit": "per_image",
+          "variant": "4k"
+        },
+        {
+          "price": 0.157,
+          "unit": "per_image",
+          "variant": "8k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "images": {
+            "description": "Reference images (jpg/png, at most 30 MB each, at least 300 px).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "type": "refer_image",
+                "url": "{{url}}"
+              }
+            }
+          },
+          "prompt": {
+            "description": "Refer to reference images by their order; up to 50,000 English or 21,000 other characters.",
+            "type": "string",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "text": "{{text}}",
+                "type": "prompt"
+              }
+            }
+          },
+          "settings.aspect_ratio": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "settings.resolution": {
+            "default": "2k",
+            "enum": [
+              "2k",
+              "4k",
+              "8k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "settings.resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "kling-image",
+      "id": "image-generation/kling-3.0",
+      "modality": "image",
+      "name": "Kling Image 3.0",
+      "pricing": [
+        {
+          "price": 0.028,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "images": {
+            "description": "Reference images (jpg/png).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "type": "refer_image",
+                "url": "{{url}}"
+              }
+            }
+          },
+          "prompt": {
+            "type": "string",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "text": "{{text}}",
+                "type": "prompt"
+              }
+            }
+          },
+          "settings.aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "settings.resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "kling-image",
+      "id": "image-generation/kling-image-o1",
+      "modality": "image",
+      "name": "Kling Image O1",
+      "pricing": [
+        {
+          "price": 0.028,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "images": {
+            "description": "Reference images (jpg/png).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "type": "refer_image",
+                "url": "{{url}}"
+              }
+            }
+          },
+          "prompt": {
+            "type": "string",
+            "x-ecru": {
+              "field": "contents",
+              "item": {
+                "text": "{{text}}",
+                "type": "prompt"
+              }
+            }
+          },
+          "settings.aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "auto",
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "settings.resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

@@ -1,1331 +1,1198 @@
 {
- "source": "https://docs.dev.runwayml.com/openapi.json (excerpt: paths only, 2026-12-08)",
- "paths": {
-  "/v1/model_catalog": {
-   "get": {
-    "tags": [
-     "Organization"
-    ],
-    "summary": "List available models",
-    "description": "List the endpoints and `model` values the organization associated with the API key has access to, grouped by model. An entry is `available` when model admission, the check a request makes on its `model` value before reading the body, accepts that value on that endpoint for the organization now, and `gated` with a reason when admission refuses it for a workspace policy or because the task it runs has been retired. A `model` value admission refuses for any other reason, such as no access or a release that has not reached the organization, has no entry. Deprecated and retired `model` values have no entry, and a request for a retired one is refused with a sunset error. A `model` value not yet announced has an entry only when admission accepts it, listed in `ungroupedEntries` and never `gated`. Checks that depend on the caller, the request or the moment run afterwards, at submission, and refuse with their own errors: the caller's region, the organization's country lock, daily task limits, credits, and provider outages.",
-    "x-codeSamples": [
-     {
-      "lang": "Shell",
-      "label": "cURL",
-      "source": "curl https://api.dev.runwayml.com/v1/model_catalog \\\n  -H \"Authorization: Bearer $RUNWAYML_API_SECRET\" \\\n  -H \"X-Runway-Version: 2024-11-06\""
-     }
-    ],
-    "parameters": [
-     {
-      "name": "includeSchema",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "enum": [
-        "true",
-        "false"
-       ]
-      },
-      "description": "When `true`, include a draft-2020-12 JSON Schema (`inputSchema`) for each `available` advertised entry. Covers static request shape; submit-time asset, cross-field, and policy checks still apply."
-     },
-     {
-      "name": "includePrice",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "enum": [
-        "true",
-        "false"
-       ]
-      },
-      "description": "When `true`, include advertised credit pricing (`price`) for each `available` advertised entry."
-     },
-     {
-      "name": "endpoint",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "minLength": 1
-      },
-      "description": "Filter entries to a single generation endpoint path (for example `/v1/text_to_image`). Returns 400 if the endpoint is unknown."
-     },
-     {
-      "name": "model",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "string",
-       "minLength": 1
-      },
-      "description": "Filter entries to a single `model` request name (for example `gen4_image`)."
-     },
-     {
-      "$ref": "#/components/parameters/X-Runway-Version"
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Success",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "schemaVersion": {
-           "type": "number",
-           "const": 1
-          },
-          "models": {
-           "description": "The models the organization has access to, with an entry per endpoint and `model` value. A `model` value admission refuses on an endpoint for a reason other than a workspace policy or a retired task, such as no access, has no entry. Deprecated and retired `model` values have no entry, and neither does a `model` value not yet announced that admission refuses.",
-           "readOnly": true,
-           "type": "array",
-           "items": {
-            "title": "CatalogModel",
-            "description": "A model, with the endpoints and `model` values that request it.",
-            "type": "object",
-            "properties": {
-             "id": {
-              "description": "The model's catalog identifier.",
-              "type": "string"
-             },
-             "name": {
-              "description": "The model's display name.",
-              "type": "string"
-             },
-             "medium": {
-              "description": "The kind of media the model produces.",
+  "source": "https://docs.dev.runwayml.com/openapi.json (excerpt: paths only, 2026-12-08)",
+  "paths": {
+    "/v1/model_catalog": {
+      "get": {
+        "tags": ["Organization"],
+        "summary": "List available models",
+        "description": "List the endpoints and `model` values the organization associated with the API key has access to, grouped by model. An entry is `available` when model admission, the check a request makes on its `model` value before reading the body, accepts that value on that endpoint for the organization now, and `gated` with a reason when admission refuses it for a workspace policy or because the task it runs has been retired. A `model` value admission refuses for any other reason, such as no access or a release that has not reached the organization, has no entry. Deprecated and retired `model` values have no entry, and a request for a retired one is refused with a sunset error. A `model` value not yet announced has an entry only when admission accepts it, listed in `ungroupedEntries` and never `gated`. Checks that depend on the caller, the request or the moment run afterwards, at submission, and refuse with their own errors: the caller's region, the organization's country lock, daily task limits, credits, and provider outages.",
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "cURL",
+            "source": "curl https://api.dev.runwayml.com/v1/model_catalog \\\n  -H \"Authorization: Bearer $RUNWAYML_API_SECRET\" \\\n  -H \"X-Runway-Version: 2024-11-06\""
+          }
+        ],
+        "parameters": [
+          {
+            "name": "includeSchema",
+            "in": "query",
+            "required": false,
+            "schema": {
               "type": "string",
-              "enum": [
-               "image",
-               "video",
-               "audio",
-               "mesh"
-              ]
-             },
-             "entries": {
-              "description": "Each endpoint and `model` value for this model, each answered on its own.",
-              "readOnly": true,
-              "minItems": 1,
-              "type": "array",
-              "items": {
-               "title": "CatalogEntry",
-               "description": "A `model` value one endpoint accepts, and whether the organization may request it there.",
-               "type": "object",
-               "properties": {
-                "path": {
-                 "description": "The endpoint path that accepts this `model` value.",
-                 "type": "string"
-                },
-                "requestName": {
-                 "description": "The value to send as `model` in a request to `path`.",
-                 "type": "string"
-                },
-                "state": {
-                 "description": "`available` when model admission accepts this `model` value on this endpoint for the organization now. `gated` when admission refuses it for a workspace policy or because the task it runs has been retired, explained in `reason`; a `model` value not yet announced is never `gated`. Admission does not cover the checks a request meets later at submission, which refuse with their own errors.",
-                 "type": "string",
-                 "enum": [
-                  "available",
-                  "gated"
-                 ]
-                },
-                "reason": {
-                 "description": "Why a request for a gated model would be refused.",
-                 "type": "string"
-                },
-                "reasonCode": {
-                 "description": "A stable code for `reason` on a gated entry, for clients that write their own message. Known codes: `sunset` when admission refuses because the task it runs has been retired; `admin_disabled`, `runway_disabled`, `not_purchased` or `region_restricted` when a workspace policy refuses it (`runway_disabled` when Runway turned the model off for the workspace and its admins cannot turn it on). New codes may be added; treat a code you do not recognize as absent and show `reason`.",
-                 "type": "string"
-                },
-                "price": {
-                 "description": "Advertised credit pricing when requested via `includePrice=true`, or `null` when no rate is published for this model. Omitted unless `includePrice=true` on an `available` advertised entry.",
-                 "anyOf": [
-                  {
-                   "title": "CatalogModelPrice",
-                   "description": "Advertised credit pricing for a model on this endpoint.",
-                   "type": "object",
-                   "properties": {
-                    "unit": {
-                     "description": "The billing unit that `credits` is quoted in.",
-                     "type": "string",
-                     "enum": [
-                      "credits_per_second",
-                      "credits_per_image",
-                      "credits_per_mesh",
-                      "credits_per_frame",
-                      "credits_per_input_character",
-                      "credits_per_output_second",
-                      "credits_per_input_second"
-                     ]
+              "enum": ["true", "false"]
+            },
+            "description": "When `true`, include a draft-2020-12 JSON Schema (`inputSchema`) for each `available` advertised entry. Covers static request shape; submit-time asset, cross-field, and policy checks still apply."
+          },
+          {
+            "name": "includePrice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"]
+            },
+            "description": "When `true`, include advertised credit pricing (`price`) for each `available` advertised entry."
+          },
+          {
+            "name": "endpoint",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Filter entries to a single generation endpoint path (for example `/v1/text_to_image`). Returns 400 if the endpoint is unknown."
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Filter entries to a single `model` request name (for example `gen4_image`)."
+          },
+          {
+            "$ref": "#/components/parameters/X-Runway-Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "schemaVersion": {
+                      "type": "number",
+                      "const": 1
                     },
-                    "credits": {
-                     "description": "Base or default rate in the declared unit. Caller-selected options such as audio, higher resolutions, reference inputs, or per-task minimums can increase cost.",
-                     "type": "number"
+                    "models": {
+                      "description": "The models the organization has access to, with an entry per endpoint and `model` value. A `model` value admission refuses on an endpoint for a reason other than a workspace policy or a retired task, such as no access, has no entry. Deprecated and retired `model` values have no entry, and neither does a `model` value not yet announced that admission refuses.",
+                      "readOnly": true,
+                      "type": "array",
+                      "items": {
+                        "title": "CatalogModel",
+                        "description": "A model, with the endpoints and `model` values that request it.",
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "description": "The model's catalog identifier.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The model's display name.",
+                            "type": "string"
+                          },
+                          "medium": {
+                            "description": "The kind of media the model produces.",
+                            "type": "string",
+                            "enum": ["image", "video", "audio", "mesh"]
+                          },
+                          "entries": {
+                            "description": "Each endpoint and `model` value for this model, each answered on its own.",
+                            "readOnly": true,
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "title": "CatalogEntry",
+                              "description": "A `model` value one endpoint accepts, and whether the organization may request it there.",
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "description": "The endpoint path that accepts this `model` value.",
+                                  "type": "string"
+                                },
+                                "requestName": {
+                                  "description": "The value to send as `model` in a request to `path`.",
+                                  "type": "string"
+                                },
+                                "state": {
+                                  "description": "`available` when model admission accepts this `model` value on this endpoint for the organization now. `gated` when admission refuses it for a workspace policy or because the task it runs has been retired, explained in `reason`; a `model` value not yet announced is never `gated`. Admission does not cover the checks a request meets later at submission, which refuse with their own errors.",
+                                  "type": "string",
+                                  "enum": ["available", "gated"]
+                                },
+                                "reason": {
+                                  "description": "Why a request for a gated model would be refused.",
+                                  "type": "string"
+                                },
+                                "reasonCode": {
+                                  "description": "A stable code for `reason` on a gated entry, for clients that write their own message. Known codes: `sunset` when admission refuses because the task it runs has been retired; `admin_disabled`, `runway_disabled`, `not_purchased` or `region_restricted` when a workspace policy refuses it (`runway_disabled` when Runway turned the model off for the workspace and its admins cannot turn it on). New codes may be added; treat a code you do not recognize as absent and show `reason`.",
+                                  "type": "string"
+                                },
+                                "price": {
+                                  "description": "Advertised credit pricing when requested via `includePrice=true`, or `null` when no rate is published for this model. Omitted unless `includePrice=true` on an `available` advertised entry.",
+                                  "anyOf": [
+                                    {
+                                      "title": "CatalogModelPrice",
+                                      "description": "Advertised credit pricing for a model on this endpoint.",
+                                      "type": "object",
+                                      "properties": {
+                                        "unit": {
+                                          "description": "The billing unit that `credits` is quoted in.",
+                                          "type": "string",
+                                          "enum": [
+                                            "credits_per_second",
+                                            "credits_per_image",
+                                            "credits_per_mesh",
+                                            "credits_per_frame",
+                                            "credits_per_input_character",
+                                            "credits_per_output_second",
+                                            "credits_per_input_second"
+                                          ]
+                                        },
+                                        "credits": {
+                                          "description": "Base or default rate in the declared unit. Caller-selected options such as audio, higher resolutions, reference inputs, or per-task minimums can increase cost.",
+                                          "type": "number"
+                                        },
+                                        "maximumCredits": {
+                                          "description": "Highest rate in the declared unit when caller-selected options change the rate.",
+                                          "type": "number"
+                                        },
+                                        "minimumCredits": {
+                                          "description": "Known request-level minimum charge in credits.",
+                                          "type": "number"
+                                        },
+                                        "defaultCredits": {
+                                          "description": "Charge in credits when the request omits the billable quantity.",
+                                          "type": "number"
+                                        },
+                                        "unitsPerCharge": {
+                                          "description": "Quantity of the declared unit covered by each `credits` charge; defaults to 1.",
+                                          "type": "number"
+                                        },
+                                        "quantityRounding": {
+                                          "description": "Rounding applied after dividing the billable quantity by `unitsPerCharge`.",
+                                          "type": "string",
+                                          "enum": ["floor", "ceil"]
+                                        }
+                                      },
+                                      "required": ["unit", "credits"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "inputSchema": {
+                                  "description": "JSON Schema (draft-2020-12) for the request body accepted by `path` for this `model` value, tailored to the organization\u2019s enabled features. Omitted unless `includeSchema=true` on an `available` advertised entry.",
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {}
+                                }
+                              },
+                              "required": ["path", "requestName", "state"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["id", "name", "medium", "entries"],
+                        "additionalProperties": false
+                      }
                     },
-                    "maximumCredits": {
-                     "description": "Highest rate in the declared unit when caller-selected options change the rate.",
-                     "type": "number"
-                    },
-                    "minimumCredits": {
-                     "description": "Known request-level minimum charge in credits.",
-                     "type": "number"
-                    },
-                    "defaultCredits": {
-                     "description": "Charge in credits when the request omits the billable quantity.",
-                     "type": "number"
-                    },
-                    "unitsPerCharge": {
-                     "description": "Quantity of the declared unit covered by each `credits` charge; defaults to 1.",
-                     "type": "number"
-                    },
-                    "quantityRounding": {
-                     "description": "Rounding applied after dividing the billable quantity by `unitsPerCharge`.",
-                     "type": "string",
-                     "enum": [
-                      "floor",
-                      "ceil"
-                     ]
+                    "ungroupedEntries": {
+                      "description": "Entries for `model` values that belong to no model listed in `models`, including every `model` value not yet announced.",
+                      "readOnly": true,
+                      "type": "array",
+                      "items": {
+                        "title": "CatalogEntry",
+                        "description": "A `model` value one endpoint accepts, and whether the organization may request it there.",
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "description": "The endpoint path that accepts this `model` value.",
+                            "type": "string"
+                          },
+                          "requestName": {
+                            "description": "The value to send as `model` in a request to `path`.",
+                            "type": "string"
+                          },
+                          "state": {
+                            "description": "`available` when model admission accepts this `model` value on this endpoint for the organization now. `gated` when admission refuses it for a workspace policy or because the task it runs has been retired, explained in `reason`; a `model` value not yet announced is never `gated`. Admission does not cover the checks a request meets later at submission, which refuse with their own errors.",
+                            "type": "string",
+                            "enum": ["available", "gated"]
+                          },
+                          "reason": {
+                            "description": "Why a request for a gated model would be refused.",
+                            "type": "string"
+                          },
+                          "reasonCode": {
+                            "description": "A stable code for `reason` on a gated entry, for clients that write their own message. Known codes: `sunset` when admission refuses because the task it runs has been retired; `admin_disabled`, `runway_disabled`, `not_purchased` or `region_restricted` when a workspace policy refuses it (`runway_disabled` when Runway turned the model off for the workspace and its admins cannot turn it on). New codes may be added; treat a code you do not recognize as absent and show `reason`.",
+                            "type": "string"
+                          },
+                          "price": {
+                            "description": "Advertised credit pricing when requested via `includePrice=true`, or `null` when no rate is published for this model. Omitted unless `includePrice=true` on an `available` advertised entry.",
+                            "anyOf": [
+                              {
+                                "title": "CatalogModelPrice",
+                                "description": "Advertised credit pricing for a model on this endpoint.",
+                                "type": "object",
+                                "properties": {
+                                  "unit": {
+                                    "description": "The billing unit that `credits` is quoted in.",
+                                    "type": "string",
+                                    "enum": [
+                                      "credits_per_second",
+                                      "credits_per_image",
+                                      "credits_per_mesh",
+                                      "credits_per_frame",
+                                      "credits_per_input_character",
+                                      "credits_per_output_second",
+                                      "credits_per_input_second"
+                                    ]
+                                  },
+                                  "credits": {
+                                    "description": "Base or default rate in the declared unit. Caller-selected options such as audio, higher resolutions, reference inputs, or per-task minimums can increase cost.",
+                                    "type": "number"
+                                  },
+                                  "maximumCredits": {
+                                    "description": "Highest rate in the declared unit when caller-selected options change the rate.",
+                                    "type": "number"
+                                  },
+                                  "minimumCredits": {
+                                    "description": "Known request-level minimum charge in credits.",
+                                    "type": "number"
+                                  },
+                                  "defaultCredits": {
+                                    "description": "Charge in credits when the request omits the billable quantity.",
+                                    "type": "number"
+                                  },
+                                  "unitsPerCharge": {
+                                    "description": "Quantity of the declared unit covered by each `credits` charge; defaults to 1.",
+                                    "type": "number"
+                                  },
+                                  "quantityRounding": {
+                                    "description": "Rounding applied after dividing the billable quantity by `unitsPerCharge`.",
+                                    "type": "string",
+                                    "enum": ["floor", "ceil"]
+                                  }
+                                },
+                                "required": ["unit", "credits"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "inputSchema": {
+                            "description": "JSON Schema (draft-2020-12) for the request body accepted by `path` for this `model` value, tailored to the organization\u2019s enabled features. Omitted unless `includeSchema=true` on an `available` advertised entry.",
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
+                          }
+                        },
+                        "required": ["path", "requestName", "state"],
+                        "additionalProperties": false
+                      }
                     }
-                   },
-                   "required": [
-                    "unit",
-                    "credits"
-                   ],
-                   "additionalProperties": false
                   },
-                  {
-                   "type": "null"
-                  }
-                 ]
-                },
-                "inputSchema": {
-                 "description": "JSON Schema (draft-2020-12) for the request body accepted by `path` for this `model` value, tailored to the organization\u2019s enabled features. Omitted unless `includeSchema=true` on an `available` advertised entry.",
-                 "type": "object",
-                 "propertyNames": {
-                  "type": "string"
-                 },
-                 "additionalProperties": {}
+                  "required": ["schemaVersion", "models", "ungroupedEntries"],
+                  "additionalProperties": false
                 }
-               },
-               "required": [
-                "path",
-                "requestName",
-                "state"
-               ],
-               "additionalProperties": false
               }
-             }
-            },
-            "required": [
-             "id",
-             "name",
-             "medium",
-             "entries"
-            ],
-            "additionalProperties": false
-           }
-          },
-          "ungroupedEntries": {
-           "description": "Entries for `model` values that belong to no model listed in `models`, including every `model` value not yet announced.",
-           "readOnly": true,
-           "type": "array",
-           "items": {
-            "title": "CatalogEntry",
-            "description": "A `model` value one endpoint accepts, and whether the organization may request it there.",
-            "type": "object",
-            "properties": {
-             "path": {
-              "description": "The endpoint path that accepts this `model` value.",
-              "type": "string"
-             },
-             "requestName": {
-              "description": "The value to send as `model` in a request to `path`.",
-              "type": "string"
-             },
-             "state": {
-              "description": "`available` when model admission accepts this `model` value on this endpoint for the organization now. `gated` when admission refuses it for a workspace policy or because the task it runs has been retired, explained in `reason`; a `model` value not yet announced is never `gated`. Admission does not cover the checks a request meets later at submission, which refuse with their own errors.",
-              "type": "string",
-              "enum": [
-               "available",
-               "gated"
-              ]
-             },
-             "reason": {
-              "description": "Why a request for a gated model would be refused.",
-              "type": "string"
-             },
-             "reasonCode": {
-              "description": "A stable code for `reason` on a gated entry, for clients that write their own message. Known codes: `sunset` when admission refuses because the task it runs has been retired; `admin_disabled`, `runway_disabled`, `not_purchased` or `region_restricted` when a workspace policy refuses it (`runway_disabled` when Runway turned the model off for the workspace and its admins cannot turn it on). New codes may be added; treat a code you do not recognize as absent and show `reason`.",
-              "type": "string"
-             },
-             "price": {
-              "description": "Advertised credit pricing when requested via `includePrice=true`, or `null` when no rate is published for this model. Omitted unless `includePrice=true` on an `available` advertised entry.",
-              "anyOf": [
-               {
-                "title": "CatalogModelPrice",
-                "description": "Advertised credit pricing for a model on this endpoint.",
-                "type": "object",
-                "properties": {
-                 "unit": {
-                  "description": "The billing unit that `credits` is quoted in.",
-                  "type": "string",
-                  "enum": [
-                   "credits_per_second",
-                   "credits_per_image",
-                   "credits_per_mesh",
-                   "credits_per_frame",
-                   "credits_per_input_character",
-                   "credits_per_output_second",
-                   "credits_per_input_second"
-                  ]
-                 },
-                 "credits": {
-                  "description": "Base or default rate in the declared unit. Caller-selected options such as audio, higher resolutions, reference inputs, or per-task minimums can increase cost.",
-                  "type": "number"
-                 },
-                 "maximumCredits": {
-                  "description": "Highest rate in the declared unit when caller-selected options change the rate.",
-                  "type": "number"
-                 },
-                 "minimumCredits": {
-                  "description": "Known request-level minimum charge in credits.",
-                  "type": "number"
-                 },
-                 "defaultCredits": {
-                  "description": "Charge in credits when the request omits the billable quantity.",
-                  "type": "number"
-                 },
-                 "unitsPerCharge": {
-                  "description": "Quantity of the declared unit covered by each `credits` charge; defaults to 1.",
-                  "type": "number"
-                 },
-                 "quantityRounding": {
-                  "description": "Rounding applied after dividing the billable quantity by `unitsPerCharge`.",
-                  "type": "string",
-                  "enum": [
-                   "floor",
-                   "ceil"
-                  ]
-                 }
-                },
-                "required": [
-                 "unit",
-                 "credits"
-                ],
-                "additionalProperties": false
-               },
-               {
-                "type": "null"
-               }
-              ]
-             },
-             "inputSchema": {
-              "description": "JSON Schema (draft-2020-12) for the request body accepted by `path` for this `model` value, tailored to the organization\u2019s enabled features. Omitted unless `includeSchema=true` on an `available` advertised entry.",
-              "type": "object",
-              "propertyNames": {
-               "type": "string"
-              },
-              "additionalProperties": {}
-             }
-            },
-            "required": [
-             "path",
-             "requestName",
-             "state"
-            ],
-            "additionalProperties": false
-           }
-          }
-         },
-         "required": [
-          "schemaVersion",
-          "models",
-          "ungroupedEntries"
-         ],
-         "additionalProperties": false
-        }
-       }
-      }
-     },
-     "304": {
-      "description": "Not Modified. The catalog matches the `ETag` sent in `If-None-Match`."
-     }
-    }
-   }
-  },
-  "/v1/organization": {
-   "get": {
-    "tags": [
-     "Organization"
-    ],
-    "summary": "Get organization information",
-    "description": "Get usage tier and credit balance information about the organization associated with the API key used to make the request.",
-    "x-codeSamples": [
-     {
-      "lang": "TypeScript",
-      "label": "Node SDK",
-      "source": "// npm install --save @runwayml/sdk\nimport RunwayML from '@runwayml/sdk';\n\n// The env var RUNWAYML_API_SECRET is expected to contain your API key.\nconst client = new RunwayML();\n\nconst details = await client.organization.retrieve();\nconsole.log(details.creditBalance);"
-     },
-     {
-      "lang": "Python",
-      "label": "Python SDK",
-      "source": "# pip install runwayml\nfrom runwayml import RunwayML\n\n# The env var RUNWAYML_API_SECRET is expected to contain your API key.\nclient = RunwayML()\n\ndetails = client.organization.retrieve()\nprint(details.creditBalance)"
-     }
-    ],
-    "parameters": [
-     {
-      "$ref": "#/components/parameters/X-Runway-Version"
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Success",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "tier": {
-           "title": "OrganizationTierDetails",
-           "description": "Limits associated with the organization's tier.",
-           "type": "object",
-           "properties": {
-            "maxMonthlyCreditSpend": {
-             "description": "The maximum number of credits that can be purchased in a month.",
-             "type": "integer",
-             "minimum": 0
-            },
-            "models": {
-             "description": "An object containing model-specific limits. Each key represents a model.",
-             "type": "object",
-             "propertyNames": {
-              "title": "ModelVariant",
-              "type": "string",
-              "enum": [
-               "trellis_2",
-               "hunyuan_3d_3_1_pro",
-               "tripo3d_h3_1",
-               "gen4.5",
-               "gen3a_turbo",
-               "gen4_turbo",
-               "ideogram_vector",
-               "recraft_v4_1_vector",
-               "gen4_image",
-               "gen4_image_turbo",
-               "gpt_image_2",
-               "gpt_image_2_5_flare",
-               "gpt_image_2_5_sunburst",
-               "gpt_image_2_6_flare",
-               "gpt_image_2_6_sunburst",
-               "act_two",
-               "gen4_aleph",
-               "veo3",
-               "veo3.1",
-               "veo3.1_fast",
-               "gemini_2.5_flash",
-               "gemini_image3_pro",
-               "gemini_image3.1_flash",
-               "gemini_image3.1_flash_lite",
-               "nano_banana_2.1",
-               "recraft_v4_1_flash",
-               "seedream5_pro_layers",
-               "seedream5_pro",
-               "seedream5_flash",
-               "seedream5.5",
-               "seedream5.5_layers",
-               "seedream5_lite",
-               "gemini_omni_flash",
-               "gemini_omni_flash_1.2",
-               "gemini_omni_flash_1.1",
-               "eleven_multilingual_v2",
-               "seed_audio",
-               "seed_audio_1_5",
-               "eleven_v3",
-               "eleven_v4",
-               "eleven_v4_turbo",
-               "gemini_3.8_flash_tts",
-               "gemini_3.8_flash_lite_tts",
-               "eleven_text_to_sound_v2",
-               "mirelo_sfx_2_0",
-               "eleven_music_v2_5",
-               "eleven_voice_isolation",
-               "eleven_voice_dubbing",
-               "eleven_multilingual_sts_v2",
-               "gwm1_avatars",
-               "gwm1_avatar_async_audio_to_video",
-               "gwm1_avatar_async_text_to_video",
-               "voice_processing",
-               "seedance2",
-               "seedance2_5",
-               "seedance2_5_flash",
-               "seedance2_fast",
-               "seedance2_mini",
-               "hailuo3",
-               "hailuo3_highspeed",
-               "hailuo3_lite",
-               "h3_max",
-               "wan3",
-               "wan3_prime",
-               "happywan",
-               "happywan_prime",
-               "grok_imagine_1_5",
-               "grok_imagine_1_5_lite",
-               "grok_imagine_image_2",
-               "muse_image",
-               "minimax_h3_image",
-               "bria_fibo_1_5",
-               "bria_fibo_edit_1_5",
-               "ideogram_4_0",
-               "ideogram_4_5",
-               "ideogram_4_6",
-               "magnific_precision_upscaler_v2",
-               "magnific_video_upscaler_creative",
-               "ruby",
-               "enhance_frame_rate",
-               "kling2.5_turbo_pro",
-               "kling_4_flash",
-               "kling_4",
-               "kling3.0_pro",
-               "kling3.0_4k",
-               "kling3.0_standard",
-               "klingO3_pro",
-               "klingO3_standard",
-               "klingO3_4k",
-               "happyhorse_1_0",
-               "aleph2",
-               "product_swap",
-               "product_ad",
-               "multi_shot_video",
-               "product_ugc",
-               "marketing_stock_image",
-               "product_campaign_image",
-               "ad_localization"
-              ]
-             },
-             "additionalProperties": {
-              "title": "ModelTierLimits",
-              "description": "Limits associated with the model.",
-              "type": "object",
-              "properties": {
-               "maxConcurrentGenerations": {
-                "description": "The maximum number of generations that can be run concurrently for this model. null means no limit.",
-                "anyOf": [
-                 {
-                  "type": "null"
-                 },
-                 {
-                  "type": "integer",
-                  "minimum": 0
-                 }
-                ]
-               },
-               "maxDailyGenerations": {
-                "description": "The maximum number of generations that can be created each day for this model. null means no limit.",
-                "anyOf": [
-                 {
-                  "type": "null"
-                 },
-                 {
-                  "type": "integer",
-                  "minimum": 0
-                 }
-                ]
-               }
-              },
-              "required": [
-               "maxConcurrentGenerations",
-               "maxDailyGenerations"
-              ],
-              "additionalProperties": false
-             }
             }
-           },
-           "required": [
-            "maxMonthlyCreditSpend",
-            "models"
-           ],
-           "additionalProperties": false
           },
-          "creditBalance": {
-           "description": "The number of credits remaining in the organization account.",
-           "type": "integer",
-           "minimum": 0
-          },
-          "usage": {
-           "title": "OrganizationUsageDetails",
-           "description": "Usage data for the organization.",
-           "type": "object",
-           "properties": {
-            "models": {
-             "type": "object",
-             "propertyNames": {
-              "title": "ModelVariant",
-              "type": "string",
-              "enum": [
-               "trellis_2",
-               "hunyuan_3d_3_1_pro",
-               "tripo3d_h3_1",
-               "gen4.5",
-               "gen3a_turbo",
-               "gen4_turbo",
-               "ideogram_vector",
-               "recraft_v4_1_vector",
-               "gen4_image",
-               "gen4_image_turbo",
-               "gpt_image_2",
-               "gpt_image_2_5_flare",
-               "gpt_image_2_5_sunburst",
-               "gpt_image_2_6_flare",
-               "gpt_image_2_6_sunburst",
-               "act_two",
-               "gen4_aleph",
-               "veo3",
-               "veo3.1",
-               "veo3.1_fast",
-               "gemini_2.5_flash",
-               "gemini_image3_pro",
-               "gemini_image3.1_flash",
-               "gemini_image3.1_flash_lite",
-               "nano_banana_2.1",
-               "recraft_v4_1_flash",
-               "seedream5_pro_layers",
-               "seedream5_pro",
-               "seedream5_flash",
-               "seedream5.5",
-               "seedream5.5_layers",
-               "seedream5_lite",
-               "gemini_omni_flash",
-               "gemini_omni_flash_1.2",
-               "gemini_omni_flash_1.1",
-               "eleven_multilingual_v2",
-               "seed_audio",
-               "seed_audio_1_5",
-               "eleven_v3",
-               "eleven_v4",
-               "eleven_v4_turbo",
-               "gemini_3.8_flash_tts",
-               "gemini_3.8_flash_lite_tts",
-               "eleven_text_to_sound_v2",
-               "mirelo_sfx_2_0",
-               "eleven_music_v2_5",
-               "eleven_voice_isolation",
-               "eleven_voice_dubbing",
-               "eleven_multilingual_sts_v2",
-               "gwm1_avatars",
-               "gwm1_avatar_async_audio_to_video",
-               "gwm1_avatar_async_text_to_video",
-               "voice_processing",
-               "seedance2",
-               "seedance2_5",
-               "seedance2_5_flash",
-               "seedance2_fast",
-               "seedance2_mini",
-               "hailuo3",
-               "hailuo3_highspeed",
-               "hailuo3_lite",
-               "h3_max",
-               "wan3",
-               "wan3_prime",
-               "happywan",
-               "happywan_prime",
-               "grok_imagine_1_5",
-               "grok_imagine_1_5_lite",
-               "grok_imagine_image_2",
-               "muse_image",
-               "minimax_h3_image",
-               "bria_fibo_1_5",
-               "bria_fibo_edit_1_5",
-               "ideogram_4_0",
-               "ideogram_4_5",
-               "ideogram_4_6",
-               "magnific_precision_upscaler_v2",
-               "magnific_video_upscaler_creative",
-               "ruby",
-               "enhance_frame_rate",
-               "kling2.5_turbo_pro",
-               "kling_4_flash",
-               "kling_4",
-               "kling3.0_pro",
-               "kling3.0_4k",
-               "kling3.0_standard",
-               "klingO3_pro",
-               "klingO3_standard",
-               "klingO3_4k",
-               "happyhorse_1_0",
-               "aleph2",
-               "product_swap",
-               "product_ad",
-               "multi_shot_video",
-               "product_ugc",
-               "marketing_stock_image",
-               "product_campaign_image",
-               "ad_localization"
-              ]
-             },
-             "additionalProperties": {
-              "title": "ModelUsage",
-              "description": "Usage data for the model.",
-              "type": "object",
-              "properties": {
-               "dailyGenerations": {
-                "description": "The number of generations that have been run for this model in the past day.",
-                "type": "integer",
-                "minimum": 0
-               }
-              },
-              "required": [
-               "dailyGenerations"
-              ],
-              "additionalProperties": false
-             }
-            }
-           },
-           "required": [
-            "models"
-           ],
-           "additionalProperties": false
+          "304": {
+            "description": "Not Modified. The catalog matches the `ETag` sent in `If-None-Match`."
           }
-         },
-         "required": [
-          "tier",
-          "creditBalance",
-          "usage"
-         ],
-         "additionalProperties": false
         }
-       }
       }
-     }
-    }
-   }
-  },
-  "/v1/uploads": {
-   "post": {
-    "tags": [
-     "Uploads"
-    ],
-    "summary": "Upload a file",
-    "description": "Uploads a temporary media file that can be referenced in API generation requests. The uploaded files will be automatically expired and deleted after a period of time. It is strongly recommended to use our SDKs for this which have a simplified interface that directly accepts file objects.",
-    "x-codeSamples": [
-     {
-      "lang": "TypeScript",
-      "label": "Node SDK",
-      "source": "// npm install --save @runwayml/sdk\nimport RunwayML from '@runwayml/sdk';\nimport fs from 'node:fs';\n\n// The env var RUNWAYML_API_SECRET is expected to contain your API key.\nconst client = new RunwayML();\n\nfilename = './funny-cats.mp4';\nconst uploadUri = await client.uploads.createEphemeral(\n  fs.createReadStream(filename),\n);\n\n// Use the runwayUri in generation requests\nconst task = await client.videoToVideo\n  .create({\n    model: 'aleph2',\n    videoUri: uploadUri,\n    promptText: 'Add the easter elements to the cat video',\n    keyframes: [\n      {\n        uri: 'https://example.com/easter-scene.jpg',\n        at: 0,\n      },\n    ],\n  })\n  .waitForTaskOutput();\n\nconsole.log(task);"
-     },
-     {
-      "lang": "Python",
-      "label": "Python SDK",
-      "source": "# pip install runwayml\nfrom runwayml import RunwayML\nfrom pathlib import Path\n\n# The env var RUNWAYML_API_SECRET is expected to contain your API key.\nclient = RunwayML()\n\nfile = Path('./funny-cats.mp4');\nupload_uri = client.uploads.create_ephemeral(\n  file=file,\n)\n\n# Use the upload_uri in generation requests\ntask = client.video_to_video.create(\n  model='aleph2',\n  video_uri=upload_uri,\n  prompt_text='Add the easter elements to the cat video',\n  keyframes=[\n    {\n      'uri': 'https://example.com/easter-scene.jpg',\n      'at': 0,\n    },\n  ],\n).wait_for_task_output()\n\nprint(task)"
-     }
-    ],
-    "parameters": [
-     {
-      "$ref": "#/components/parameters/X-Runway-Version"
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-         "filename": {
-          "description": "The filename of the file to upload. Must have a valid extension and be a supported media type (image, video, or audio).",
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 255
-         },
-         "type": {
-          "description": "The type of upload to create",
-          "type": "string",
-          "enum": [
-           "ephemeral"
-          ]
-         }
-        },
-        "required": [
-         "filename",
-         "type"
-        ]
-       }
-      }
-     }
     },
-    "responses": {
-     "200": {
-      "description": "The upload URL and Runway URI have been successfully created.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "uploadUrl": {
-           "description": "The URL to upload your media file to with a POST request.",
-           "type": "string",
-           "format": "uri"
+    "/v1/organization": {
+      "get": {
+        "tags": ["Organization"],
+        "summary": "Get organization information",
+        "description": "Get usage tier and credit balance information about the organization associated with the API key used to make the request.",
+        "x-codeSamples": [
+          {
+            "lang": "TypeScript",
+            "label": "Node SDK",
+            "source": "// npm install --save @runwayml/sdk\nimport RunwayML from '@runwayml/sdk';\n\n// The env var RUNWAYML_API_SECRET is expected to contain your API key.\nconst client = new RunwayML();\n\nconst details = await client.organization.retrieve();\nconsole.log(details.creditBalance);"
           },
-          "fields": {
-           "description": "Fields that must be included in the file upload request as form data.",
-           "type": "object",
-           "propertyNames": {
-            "type": "string"
-           },
-           "additionalProperties": {
-            "type": "string"
-           }
-          },
-          "runwayUri": {
-           "description": "The Runway upload URI to use in other API generation requests",
-           "type": "string",
-           "pattern": "^runway:\\/\\/.*"
+          {
+            "lang": "Python",
+            "label": "Python SDK",
+            "source": "# pip install runwayml\nfrom runwayml import RunwayML\n\n# The env var RUNWAYML_API_SECRET is expected to contain your API key.\nclient = RunwayML()\n\ndetails = client.organization.retrieve()\nprint(details.creditBalance)"
           }
-         },
-         "required": [
-          "uploadUrl",
-          "fields",
-          "runwayUri"
-         ],
-         "additionalProperties": false
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "You have exceeded the rate limit for this endpoint.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "error": {
-           "type": "string"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Runway-Version"
           }
-         },
-         "required": [
-          "error"
-         ],
-         "additionalProperties": false
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tier": {
+                      "title": "OrganizationTierDetails",
+                      "description": "Limits associated with the organization's tier.",
+                      "type": "object",
+                      "properties": {
+                        "maxMonthlyCreditSpend": {
+                          "description": "The maximum number of credits that can be purchased in a month.",
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "models": {
+                          "description": "An object containing model-specific limits. Each key represents a model.",
+                          "type": "object",
+                          "propertyNames": {
+                            "title": "ModelVariant",
+                            "type": "string",
+                            "enum": [
+                              "trellis_2",
+                              "hunyuan_3d_3_1_pro",
+                              "tripo3d_h3_1",
+                              "gen4.5",
+                              "gen3a_turbo",
+                              "gen4_turbo",
+                              "ideogram_vector",
+                              "recraft_v4_1_vector",
+                              "gen4_image",
+                              "gen4_image_turbo",
+                              "gpt_image_2",
+                              "gpt_image_2_5_flare",
+                              "gpt_image_2_5_sunburst",
+                              "gpt_image_2_6_flare",
+                              "gpt_image_2_6_sunburst",
+                              "act_two",
+                              "gen4_aleph",
+                              "veo3",
+                              "veo3.1",
+                              "veo3.1_fast",
+                              "gemini_2.5_flash",
+                              "gemini_image3_pro",
+                              "gemini_image3.1_flash",
+                              "gemini_image3.1_flash_lite",
+                              "nano_banana_2.1",
+                              "recraft_v4_1_flash",
+                              "seedream5_pro_layers",
+                              "seedream5_pro",
+                              "seedream5_flash",
+                              "seedream5.5",
+                              "seedream5.5_layers",
+                              "seedream5_lite",
+                              "gemini_omni_flash",
+                              "gemini_omni_flash_1.2",
+                              "gemini_omni_flash_1.1",
+                              "eleven_multilingual_v2",
+                              "seed_audio",
+                              "seed_audio_1_5",
+                              "eleven_v3",
+                              "eleven_v4",
+                              "eleven_v4_turbo",
+                              "gemini_3.8_flash_tts",
+                              "gemini_3.8_flash_lite_tts",
+                              "eleven_text_to_sound_v2",
+                              "mirelo_sfx_2_0",
+                              "eleven_music_v2_5",
+                              "eleven_voice_isolation",
+                              "eleven_voice_dubbing",
+                              "eleven_multilingual_sts_v2",
+                              "gwm1_avatars",
+                              "gwm1_avatar_async_audio_to_video",
+                              "gwm1_avatar_async_text_to_video",
+                              "voice_processing",
+                              "seedance2",
+                              "seedance2_5",
+                              "seedance2_5_flash",
+                              "seedance2_fast",
+                              "seedance2_mini",
+                              "hailuo3",
+                              "hailuo3_highspeed",
+                              "hailuo3_lite",
+                              "h3_max",
+                              "wan3",
+                              "wan3_prime",
+                              "happywan",
+                              "happywan_prime",
+                              "grok_imagine_1_5",
+                              "grok_imagine_1_5_lite",
+                              "grok_imagine_image_2",
+                              "muse_image",
+                              "minimax_h3_image",
+                              "bria_fibo_1_5",
+                              "bria_fibo_edit_1_5",
+                              "ideogram_4_0",
+                              "ideogram_4_5",
+                              "ideogram_4_6",
+                              "magnific_precision_upscaler_v2",
+                              "magnific_video_upscaler_creative",
+                              "ruby",
+                              "enhance_frame_rate",
+                              "kling2.5_turbo_pro",
+                              "kling_4_flash",
+                              "kling_4",
+                              "kling3.0_pro",
+                              "kling3.0_4k",
+                              "kling3.0_standard",
+                              "klingO3_pro",
+                              "klingO3_standard",
+                              "klingO3_4k",
+                              "happyhorse_1_0",
+                              "aleph2",
+                              "product_swap",
+                              "product_ad",
+                              "multi_shot_video",
+                              "product_ugc",
+                              "marketing_stock_image",
+                              "product_campaign_image",
+                              "ad_localization"
+                            ]
+                          },
+                          "additionalProperties": {
+                            "title": "ModelTierLimits",
+                            "description": "Limits associated with the model.",
+                            "type": "object",
+                            "properties": {
+                              "maxConcurrentGenerations": {
+                                "description": "The maximum number of generations that can be run concurrently for this model. null means no limit.",
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                ]
+                              },
+                              "maxDailyGenerations": {
+                                "description": "The maximum number of generations that can be created each day for this model. null means no limit.",
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                ]
+                              }
+                            },
+                            "required": ["maxConcurrentGenerations", "maxDailyGenerations"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["maxMonthlyCreditSpend", "models"],
+                      "additionalProperties": false
+                    },
+                    "creditBalance": {
+                      "description": "The number of credits remaining in the organization account.",
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "usage": {
+                      "title": "OrganizationUsageDetails",
+                      "description": "Usage data for the organization.",
+                      "type": "object",
+                      "properties": {
+                        "models": {
+                          "type": "object",
+                          "propertyNames": {
+                            "title": "ModelVariant",
+                            "type": "string",
+                            "enum": [
+                              "trellis_2",
+                              "hunyuan_3d_3_1_pro",
+                              "tripo3d_h3_1",
+                              "gen4.5",
+                              "gen3a_turbo",
+                              "gen4_turbo",
+                              "ideogram_vector",
+                              "recraft_v4_1_vector",
+                              "gen4_image",
+                              "gen4_image_turbo",
+                              "gpt_image_2",
+                              "gpt_image_2_5_flare",
+                              "gpt_image_2_5_sunburst",
+                              "gpt_image_2_6_flare",
+                              "gpt_image_2_6_sunburst",
+                              "act_two",
+                              "gen4_aleph",
+                              "veo3",
+                              "veo3.1",
+                              "veo3.1_fast",
+                              "gemini_2.5_flash",
+                              "gemini_image3_pro",
+                              "gemini_image3.1_flash",
+                              "gemini_image3.1_flash_lite",
+                              "nano_banana_2.1",
+                              "recraft_v4_1_flash",
+                              "seedream5_pro_layers",
+                              "seedream5_pro",
+                              "seedream5_flash",
+                              "seedream5.5",
+                              "seedream5.5_layers",
+                              "seedream5_lite",
+                              "gemini_omni_flash",
+                              "gemini_omni_flash_1.2",
+                              "gemini_omni_flash_1.1",
+                              "eleven_multilingual_v2",
+                              "seed_audio",
+                              "seed_audio_1_5",
+                              "eleven_v3",
+                              "eleven_v4",
+                              "eleven_v4_turbo",
+                              "gemini_3.8_flash_tts",
+                              "gemini_3.8_flash_lite_tts",
+                              "eleven_text_to_sound_v2",
+                              "mirelo_sfx_2_0",
+                              "eleven_music_v2_5",
+                              "eleven_voice_isolation",
+                              "eleven_voice_dubbing",
+                              "eleven_multilingual_sts_v2",
+                              "gwm1_avatars",
+                              "gwm1_avatar_async_audio_to_video",
+                              "gwm1_avatar_async_text_to_video",
+                              "voice_processing",
+                              "seedance2",
+                              "seedance2_5",
+                              "seedance2_5_flash",
+                              "seedance2_fast",
+                              "seedance2_mini",
+                              "hailuo3",
+                              "hailuo3_highspeed",
+                              "hailuo3_lite",
+                              "h3_max",
+                              "wan3",
+                              "wan3_prime",
+                              "happywan",
+                              "happywan_prime",
+                              "grok_imagine_1_5",
+                              "grok_imagine_1_5_lite",
+                              "grok_imagine_image_2",
+                              "muse_image",
+                              "minimax_h3_image",
+                              "bria_fibo_1_5",
+                              "bria_fibo_edit_1_5",
+                              "ideogram_4_0",
+                              "ideogram_4_5",
+                              "ideogram_4_6",
+                              "magnific_precision_upscaler_v2",
+                              "magnific_video_upscaler_creative",
+                              "ruby",
+                              "enhance_frame_rate",
+                              "kling2.5_turbo_pro",
+                              "kling_4_flash",
+                              "kling_4",
+                              "kling3.0_pro",
+                              "kling3.0_4k",
+                              "kling3.0_standard",
+                              "klingO3_pro",
+                              "klingO3_standard",
+                              "klingO3_4k",
+                              "happyhorse_1_0",
+                              "aleph2",
+                              "product_swap",
+                              "product_ad",
+                              "multi_shot_video",
+                              "product_ugc",
+                              "marketing_stock_image",
+                              "product_campaign_image",
+                              "ad_localization"
+                            ]
+                          },
+                          "additionalProperties": {
+                            "title": "ModelUsage",
+                            "description": "Usage data for the model.",
+                            "type": "object",
+                            "properties": {
+                              "dailyGenerations": {
+                                "description": "The number of generations that have been run for this model in the past day.",
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": ["dailyGenerations"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["models"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["tier", "creditBalance", "usage"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
         }
-       }
       }
-     }
-    }
-   }
-  },
-  "/v1/tasks/{id}": {
-   "get": {
-    "tags": [
-     "Task management"
-    ],
-    "summary": "Get task detail",
-    "description": "Return details about a task. Consumers of this API should not expect updates more frequent than once every five seconds for a given task.",
-    "x-codeSamples": [
-     {
-      "lang": "TypeScript",
-      "label": "Node SDK",
-      "source": "// npm install --save @runwayml/sdk\nimport RunwayML from '@runwayml/sdk';\n\n// The env var RUNWAYML_API_SECRET is expected to contain your API key.\nconst client = new RunwayML();\n\n// Fetch the current state of the task:\nconst task = await client.tasks.retrieve(\n  '17f20503-6c24-4c16-946b-35dbbce2af2f'\n);\n\n// Or, wait for the task to succeed or fail:\nconst task = await client.tasks\n  .retrieve('17f20503-6c24-4c16-946b-35dbbce2af2f')\n  .waitForTaskOutput();"
-     },
-     {
-      "lang": "Python",
-      "label": "Python SDK",
-      "source": "# pip install runwayml\nfrom runwayml import RunwayML\n\n# The env var RUNWAYML_API_SECRET is expected to contain your API key.\nclient = RunwayML()\n\ntask_id = '17f20503-6c24-4c16-946b-35dbbce2af2f'\n\n# Fetch the current state of the task:\ntask = client.tasks.retrieve(id=task_id)\nprint(task)\n\n# Or, wait for the task to succeed or fail:\ntask = client.tasks.retrieve(id=task_id).wait_for_task_output()\nprint(task)"
-     }
-    ],
-    "parameters": [
-     {
-      "name": "id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "format": "uuid",
-       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-      },
-      "description": "The ID of a previously-submitted task that has not been canceled or deleted."
-     },
-     {
-      "$ref": "#/components/parameters/X-Runway-Version"
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Success",
-      "content": {
-       "application/json": {
-        "schema": {
-         "oneOf": [
+    },
+    "/v1/uploads": {
+      "post": {
+        "tags": ["Uploads"],
+        "summary": "Upload a file",
+        "description": "Uploads a temporary media file that can be referenced in API generation requests. The uploaded files will be automatically expired and deleted after a period of time. It is strongly recommended to use our SDKs for this which have a simplified interface that directly accepts file objects.",
+        "x-codeSamples": [
           {
-           "description": "A pending task",
-           "type": "object",
-           "properties": {
-            "id": {
-             "description": "The ID of the task being returned.",
-             "type": "string",
-             "format": "uuid",
-             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-            },
-            "createdAt": {
-             "description": "The timestamp that the task was submitted at.",
-             "type": "string",
-             "format": "date-time",
-             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
-            },
-            "status": {
-             "type": "string",
-             "const": "PENDING"
-            },
-            "estimatedCost": {
-             "description": "Estimated cost, computed against current pricing.",
-             "type": "object",
-             "properties": {
-              "credits": {
-               "description": "Estimated cost of the generation in credits.",
-               "type": "number"
-              }
-             },
-             "required": [
-              "credits"
-             ],
-             "additionalProperties": false
-            }
-           },
-           "required": [
-            "id",
-            "createdAt",
-            "status",
-            "estimatedCost"
-           ],
-           "additionalProperties": false
+            "lang": "TypeScript",
+            "label": "Node SDK",
+            "source": "// npm install --save @runwayml/sdk\nimport RunwayML from '@runwayml/sdk';\nimport fs from 'node:fs';\n\n// The env var RUNWAYML_API_SECRET is expected to contain your API key.\nconst client = new RunwayML();\n\nfilename = './funny-cats.mp4';\nconst uploadUri = await client.uploads.createEphemeral(\n  fs.createReadStream(filename),\n);\n\n// Use the runwayUri in generation requests\nconst task = await client.videoToVideo\n  .create({\n    model: 'aleph2',\n    videoUri: uploadUri,\n    promptText: 'Add the easter elements to the cat video',\n    keyframes: [\n      {\n        uri: 'https://example.com/easter-scene.jpg',\n        at: 0,\n      },\n    ],\n  })\n  .waitForTaskOutput();\n\nconsole.log(task);"
           },
           {
-           "description": "A throttled task",
-           "type": "object",
-           "properties": {
-            "id": {
-             "description": "The ID of the task being returned.",
-             "type": "string",
-             "format": "uuid",
-             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-            },
-            "createdAt": {
-             "description": "The timestamp that the task was submitted at.",
-             "type": "string",
-             "format": "date-time",
-             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
-            },
-            "status": {
-             "type": "string",
-             "const": "THROTTLED"
-            },
-            "estimatedCost": {
-             "description": "Estimated cost, computed against current pricing.",
-             "type": "object",
-             "properties": {
-              "credits": {
-               "description": "Estimated cost of the generation in credits.",
-               "type": "number"
-              }
-             },
-             "required": [
-              "credits"
-             ],
-             "additionalProperties": false
-            }
-           },
-           "required": [
-            "id",
-            "createdAt",
-            "status",
-            "estimatedCost"
-           ],
-           "additionalProperties": false
-          },
+            "lang": "Python",
+            "label": "Python SDK",
+            "source": "# pip install runwayml\nfrom runwayml import RunwayML\nfrom pathlib import Path\n\n# The env var RUNWAYML_API_SECRET is expected to contain your API key.\nclient = RunwayML()\n\nfile = Path('./funny-cats.mp4');\nupload_uri = client.uploads.create_ephemeral(\n  file=file,\n)\n\n# Use the upload_uri in generation requests\ntask = client.video_to_video.create(\n  model='aleph2',\n  video_uri=upload_uri,\n  prompt_text='Add the easter elements to the cat video',\n  keyframes=[\n    {\n      'uri': 'https://example.com/easter-scene.jpg',\n      'at': 0,\n    },\n  ],\n).wait_for_task_output()\n\nprint(task)"
+          }
+        ],
+        "parameters": [
           {
-           "description": "A cancelled or deleted task",
-           "type": "object",
-           "properties": {
-            "id": {
-             "description": "The ID of the task being returned.",
-             "type": "string",
-             "format": "uuid",
-             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-            },
-            "createdAt": {
-             "description": "The timestamp that the task was submitted at.",
-             "type": "string",
-             "format": "date-time",
-             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
-            },
-            "status": {
-             "type": "string",
-             "const": "CANCELLED"
-            },
-            "cost": {
-             "description": "Final cost in credits for a terminal task. Fully refunded tasks report 0; tasks that later returned unused prepaid credits report what remains charged.",
-             "type": "object",
-             "properties": {
-              "credits": {
-               "description": "Credits charged for this task.",
-               "type": "integer"
-              }
-             },
-             "required": [
-              "credits"
-             ],
-             "additionalProperties": false
-            }
-           },
-           "required": [
-            "id",
-            "createdAt",
-            "status",
-            "cost"
-           ],
-           "additionalProperties": false
-          },
-          {
-           "description": "A running task",
-           "type": "object",
-           "properties": {
-            "id": {
-             "description": "The ID of the task being returned.",
-             "type": "string",
-             "format": "uuid",
-             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-            },
-            "createdAt": {
-             "description": "The timestamp that the task was submitted at.",
-             "type": "string",
-             "format": "date-time",
-             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
-            },
-            "status": {
-             "type": "string",
-             "const": "RUNNING"
-            },
-            "progress": {
-             "type": "number",
-             "minimum": 0,
-             "maximum": 1
-            },
-            "estimatedCost": {
-             "description": "Estimated cost, computed against current pricing.",
-             "type": "object",
-             "properties": {
-              "credits": {
-               "description": "Estimated cost of the generation in credits.",
-               "type": "number"
-              }
-             },
-             "required": [
-              "credits"
-             ],
-             "additionalProperties": false
-            }
-           },
-           "required": [
-            "id",
-            "createdAt",
-            "status",
-            "progress",
-            "estimatedCost"
-           ],
-           "additionalProperties": false
-          },
-          {
-           "description": "A failed task",
-           "type": "object",
-           "properties": {
-            "id": {
-             "description": "The ID of the task being returned.",
-             "type": "string",
-             "format": "uuid",
-             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-            },
-            "createdAt": {
-             "description": "The timestamp that the task was submitted at.",
-             "type": "string",
-             "format": "date-time",
-             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
-            },
-            "status": {
-             "type": "string",
-             "const": "FAILED"
-            },
-            "failure": {
-             "description": "A human-friendly reason for the failure. We do not recommend returning this to users directly without adding context.",
-             "type": "string"
-            },
-            "failureCode": {
-             "description": "A machine-readable error code for the failure. See https://docs.dev.runwayml.com/errors/task-failures/ for more information.",
-             "type": "string"
-            },
-            "cost": {
-             "description": "Final cost in credits for a terminal task. Fully refunded tasks report 0; tasks that later returned unused prepaid credits report what remains charged.",
-             "type": "object",
-             "properties": {
-              "credits": {
-               "description": "Credits charged for this task.",
-               "type": "integer"
-              }
-             },
-             "required": [
-              "credits"
-             ],
-             "additionalProperties": false
-            }
-           },
-           "required": [
-            "id",
-            "createdAt",
-            "status",
-            "failure",
-            "cost"
-           ],
-           "additionalProperties": false
-          },
-          {
-           "description": "A succeeded task",
-           "type": "object",
-           "properties": {
-            "id": {
-             "description": "The ID of the task being returned.",
-             "type": "string",
-             "format": "uuid",
-             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-            },
-            "createdAt": {
-             "description": "The timestamp that the task was submitted at.",
-             "type": "string",
-             "format": "date-time",
-             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
-            },
-            "status": {
-             "type": "string",
-             "const": "SUCCEEDED"
-            },
-            "output": {
-             "description": "An array of URLs that return the output of the task. These URLs will expire within 24-48 hours; fetch the task again to get fresh URLs. It is expected that you download the assets at these URLs and store them in your own storage system.",
-             "type": "array",
-             "items": {
-              "type": "string",
-              "format": "uri"
-             }
-            },
-            "layers": {
-             "description": "Layer details for successful layer decomposition tasks. Each URI matches the output URL at the same index.",
-             "type": "array",
-             "items": {
-              "type": "object",
-              "properties": {
-               "uri": {
-                "description": "An ephemeral URL for this layer, matching output at the same index.",
-                "type": "string",
-                "format": "uri"
-               },
-               "name": {
-                "description": "The layer filename.",
-                "type": "string"
-               },
-               "zIndex": {
-                "description": "The layer stacking order returned by the model provider.",
-                "type": "number"
-               },
-               "boundingBox": {
-                "description": "The layer bounds in absolute and normalized coordinates, when returned by the model provider.",
+            "$ref": "#/components/parameters/X-Runway-Version"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
                 "properties": {
-                 "absolute": {
-                  "type": "array",
-                  "items": {
-                   "type": "number"
+                  "filename": {
+                    "description": "The filename of the file to upload. Must have a valid extension and be a supported media type (image, video, or audio).",
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 255
+                  },
+                  "type": {
+                    "description": "The type of upload to create",
+                    "type": "string",
+                    "enum": ["ephemeral"]
                   }
-                 },
-                 "normalized": {
-                  "type": "array",
-                  "items": {
-                   "type": "number"
-                  }
-                 }
                 },
-                "required": [
-                 "absolute",
-                 "normalized"
-                ],
-                "additionalProperties": false
-               }
-              },
-              "required": [
-               "uri"
-              ],
-              "additionalProperties": false
-             }
-            },
-            "cost": {
-             "description": "Final cost in credits for a terminal task. Fully refunded tasks report 0; tasks that later returned unused prepaid credits report what remains charged.",
-             "type": "object",
-             "properties": {
-              "credits": {
-               "description": "Credits charged for this task.",
-               "type": "integer"
+                "required": ["filename", "type"]
               }
-             },
-             "required": [
-              "credits"
-             ],
-             "additionalProperties": false
             }
-           },
-           "required": [
-            "id",
-            "createdAt",
-            "status",
-            "output",
-            "cost"
-           ],
-           "additionalProperties": false
           }
-         ],
-         "discriminator": {
-          "propertyName": "status"
-         }
         },
-        "examples": {
-         "pending": {
-          "title": "Pending task",
-          "summary": "An example of a pending task",
-          "value": {
-           "id": "17f20503-6c24-4c16-946b-35dbbce2af2f",
-           "status": "PENDING",
-           "createdAt": "2024-06-27T19:49:32.334Z",
-           "estimatedCost": {
-            "credits": 25
-           }
+        "responses": {
+          "200": {
+            "description": "The upload URL and Runway URI have been successfully created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uploadUrl": {
+                      "description": "The URL to upload your media file to with a POST request.",
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "fields": {
+                      "description": "Fields that must be included in the file upload request as form data.",
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "runwayUri": {
+                      "description": "The Runway upload URI to use in other API generation requests",
+                      "type": "string",
+                      "pattern": "^runway:\\/\\/.*"
+                    }
+                  },
+                  "required": ["uploadUrl", "fields", "runwayUri"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "You have exceeded the rate limit for this endpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
-         },
-         "throttled": {
-          "title": "Throttled task",
-          "summary": "An example of a throttled task",
-          "value": {
-           "id": "355e42da-b3f9-4b65-9be2-fb10bda026fc",
-           "status": "THROTTLED",
-           "createdAt": "2024-06-27T19:49:32.335Z",
-           "estimatedCost": {
-            "credits": 25
-           }
-          }
-         },
-         "running": {
-          "title": "Running task",
-          "summary": "An example of a running task",
-          "value": {
-           "id": "08388106-1b46-4f5c-bd46-1c1d7ee86892",
-           "status": "RUNNING",
-           "createdAt": "2024-06-27T19:49:32.335Z",
-           "progress": 0.2,
-           "estimatedCost": {
-            "credits": 25
-           }
-          }
-         },
-         "succeeded": {
-          "title": "Succeeded task",
-          "summary": "An example of a succeeded task",
-          "value": {
-           "id": "d2e3d1f4-1b3c-4b5c-8d46-1c1d7ee86892",
-           "status": "SUCCEEDED",
-           "createdAt": "2024-06-27T19:49:32.335Z",
-           "output": [
-            "https://example.com/output1.jpg",
-            "https://example.com/output2.jpg"
-           ],
-           "cost": {
-            "credits": 25
-           }
-          }
-         },
-         "failed": {
-          "title": "Failed task",
-          "summary": "An example of a failed task",
-          "value": {
-           "id": "6da960dd-ef88-40fc-9628-02e9b6a6a008",
-           "status": "FAILED",
-           "createdAt": "2024-06-27T19:49:32.335Z",
-           "failure": "The provided image was flagged by content moderation.",
-           "failureCode": "SAFETY.INPUT.IMAGE",
-           "cost": {
-            "credits": 0
-           }
-          }
-         }
         }
-       }
       }
-     },
-     "404": {
-      "description": "The task does not exist, or was deleted or canceled.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "error": {
-           "type": "string"
+    },
+    "/v1/tasks/{id}": {
+      "get": {
+        "tags": ["Task management"],
+        "summary": "Get task detail",
+        "description": "Return details about a task. Consumers of this API should not expect updates more frequent than once every five seconds for a given task.",
+        "x-codeSamples": [
+          {
+            "lang": "TypeScript",
+            "label": "Node SDK",
+            "source": "// npm install --save @runwayml/sdk\nimport RunwayML from '@runwayml/sdk';\n\n// The env var RUNWAYML_API_SECRET is expected to contain your API key.\nconst client = new RunwayML();\n\n// Fetch the current state of the task:\nconst task = await client.tasks.retrieve(\n  '17f20503-6c24-4c16-946b-35dbbce2af2f'\n);\n\n// Or, wait for the task to succeed or fail:\nconst task = await client.tasks\n  .retrieve('17f20503-6c24-4c16-946b-35dbbce2af2f')\n  .waitForTaskOutput();"
+          },
+          {
+            "lang": "Python",
+            "label": "Python SDK",
+            "source": "# pip install runwayml\nfrom runwayml import RunwayML\n\n# The env var RUNWAYML_API_SECRET is expected to contain your API key.\nclient = RunwayML()\n\ntask_id = '17f20503-6c24-4c16-946b-35dbbce2af2f'\n\n# Fetch the current state of the task:\ntask = client.tasks.retrieve(id=task_id)\nprint(task)\n\n# Or, wait for the task to succeed or fail:\ntask = client.tasks.retrieve(id=task_id).wait_for_task_output()\nprint(task)"
           }
-         },
-         "required": [
-          "error"
-         ],
-         "additionalProperties": false
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            },
+            "description": "The ID of a previously-submitted task that has not been canceled or deleted."
+          },
+          {
+            "$ref": "#/components/parameters/X-Runway-Version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "description": "A pending task",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "The ID of the task being returned.",
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "createdAt": {
+                          "description": "The timestamp that the task was submitted at.",
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "const": "PENDING"
+                        },
+                        "estimatedCost": {
+                          "description": "Estimated cost, computed against current pricing.",
+                          "type": "object",
+                          "properties": {
+                            "credits": {
+                              "description": "Estimated cost of the generation in credits.",
+                              "type": "number"
+                            }
+                          },
+                          "required": ["credits"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["id", "createdAt", "status", "estimatedCost"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "A throttled task",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "The ID of the task being returned.",
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "createdAt": {
+                          "description": "The timestamp that the task was submitted at.",
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "const": "THROTTLED"
+                        },
+                        "estimatedCost": {
+                          "description": "Estimated cost, computed against current pricing.",
+                          "type": "object",
+                          "properties": {
+                            "credits": {
+                              "description": "Estimated cost of the generation in credits.",
+                              "type": "number"
+                            }
+                          },
+                          "required": ["credits"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["id", "createdAt", "status", "estimatedCost"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "A cancelled or deleted task",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "The ID of the task being returned.",
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "createdAt": {
+                          "description": "The timestamp that the task was submitted at.",
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "const": "CANCELLED"
+                        },
+                        "cost": {
+                          "description": "Final cost in credits for a terminal task. Fully refunded tasks report 0; tasks that later returned unused prepaid credits report what remains charged.",
+                          "type": "object",
+                          "properties": {
+                            "credits": {
+                              "description": "Credits charged for this task.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": ["credits"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["id", "createdAt", "status", "cost"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "A running task",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "The ID of the task being returned.",
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "createdAt": {
+                          "description": "The timestamp that the task was submitted at.",
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "const": "RUNNING"
+                        },
+                        "progress": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "estimatedCost": {
+                          "description": "Estimated cost, computed against current pricing.",
+                          "type": "object",
+                          "properties": {
+                            "credits": {
+                              "description": "Estimated cost of the generation in credits.",
+                              "type": "number"
+                            }
+                          },
+                          "required": ["credits"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["id", "createdAt", "status", "progress", "estimatedCost"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "A failed task",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "The ID of the task being returned.",
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "createdAt": {
+                          "description": "The timestamp that the task was submitted at.",
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "const": "FAILED"
+                        },
+                        "failure": {
+                          "description": "A human-friendly reason for the failure. We do not recommend returning this to users directly without adding context.",
+                          "type": "string"
+                        },
+                        "failureCode": {
+                          "description": "A machine-readable error code for the failure. See https://docs.dev.runwayml.com/errors/task-failures/ for more information.",
+                          "type": "string"
+                        },
+                        "cost": {
+                          "description": "Final cost in credits for a terminal task. Fully refunded tasks report 0; tasks that later returned unused prepaid credits report what remains charged.",
+                          "type": "object",
+                          "properties": {
+                            "credits": {
+                              "description": "Credits charged for this task.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": ["credits"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["id", "createdAt", "status", "failure", "cost"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "A succeeded task",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "The ID of the task being returned.",
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "createdAt": {
+                          "description": "The timestamp that the task was submitted at.",
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "const": "SUCCEEDED"
+                        },
+                        "output": {
+                          "description": "An array of URLs that return the output of the task. These URLs will expire within 24-48 hours; fetch the task again to get fresh URLs. It is expected that you download the assets at these URLs and store them in your own storage system.",
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uri"
+                          }
+                        },
+                        "layers": {
+                          "description": "Layer details for successful layer decomposition tasks. Each URI matches the output URL at the same index.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "uri": {
+                                "description": "An ephemeral URL for this layer, matching output at the same index.",
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "name": {
+                                "description": "The layer filename.",
+                                "type": "string"
+                              },
+                              "zIndex": {
+                                "description": "The layer stacking order returned by the model provider.",
+                                "type": "number"
+                              },
+                              "boundingBox": {
+                                "description": "The layer bounds in absolute and normalized coordinates, when returned by the model provider.",
+                                "type": "object",
+                                "properties": {
+                                  "absolute": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "normalized": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    }
+                                  }
+                                },
+                                "required": ["absolute", "normalized"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": ["uri"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "cost": {
+                          "description": "Final cost in credits for a terminal task. Fully refunded tasks report 0; tasks that later returned unused prepaid credits report what remains charged.",
+                          "type": "object",
+                          "properties": {
+                            "credits": {
+                              "description": "Credits charged for this task.",
+                              "type": "integer"
+                            }
+                          },
+                          "required": ["credits"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["id", "createdAt", "status", "output", "cost"],
+                      "additionalProperties": false
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "status"
+                  }
+                },
+                "examples": {
+                  "pending": {
+                    "title": "Pending task",
+                    "summary": "An example of a pending task",
+                    "value": {
+                      "id": "17f20503-6c24-4c16-946b-35dbbce2af2f",
+                      "status": "PENDING",
+                      "createdAt": "2024-06-27T19:49:32.334Z",
+                      "estimatedCost": {
+                        "credits": 25
+                      }
+                    }
+                  },
+                  "throttled": {
+                    "title": "Throttled task",
+                    "summary": "An example of a throttled task",
+                    "value": {
+                      "id": "355e42da-b3f9-4b65-9be2-fb10bda026fc",
+                      "status": "THROTTLED",
+                      "createdAt": "2024-06-27T19:49:32.335Z",
+                      "estimatedCost": {
+                        "credits": 25
+                      }
+                    }
+                  },
+                  "running": {
+                    "title": "Running task",
+                    "summary": "An example of a running task",
+                    "value": {
+                      "id": "08388106-1b46-4f5c-bd46-1c1d7ee86892",
+                      "status": "RUNNING",
+                      "createdAt": "2024-06-27T19:49:32.335Z",
+                      "progress": 0.2,
+                      "estimatedCost": {
+                        "credits": 25
+                      }
+                    }
+                  },
+                  "succeeded": {
+                    "title": "Succeeded task",
+                    "summary": "An example of a succeeded task",
+                    "value": {
+                      "id": "d2e3d1f4-1b3c-4b5c-8d46-1c1d7ee86892",
+                      "status": "SUCCEEDED",
+                      "createdAt": "2024-06-27T19:49:32.335Z",
+                      "output": [
+                        "https://example.com/output1.jpg",
+                        "https://example.com/output2.jpg"
+                      ],
+                      "cost": {
+                        "credits": 25
+                      }
+                    }
+                  },
+                  "failed": {
+                    "title": "Failed task",
+                    "summary": "An example of a failed task",
+                    "value": {
+                      "id": "6da960dd-ef88-40fc-9628-02e9b6a6a008",
+                      "status": "FAILED",
+                      "createdAt": "2024-06-27T19:49:32.335Z",
+                      "failure": "The provided image was flagged by content moderation.",
+                      "failureCode": "SAFETY.INPUT.IMAGE",
+                      "cost": {
+                        "credits": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The task does not exist, or was deleted or canceled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
         }
-       }
-      }
-     }
-    }
-   },
-   "delete": {
-    "tags": [
-     "Task management"
-    ],
-    "summary": "Cancel or delete a task",
-    "description": "Tasks that are running, pending, or throttled can be canceled by invoking this method. Invoking this method for other tasks will delete them.\n\nRefund eligibility is based on the task status observed by the server during cancellation. If that check observes RUNNING, cancellation does not refund credits. Task execution can advance concurrently with cancellation, so neither a refund nor successful cancellation guarantees that generation stops. A prior GET response reporting PENDING or THROTTLED does not guarantee a refund. Deleting a completed task does not refund its charge.\n\nThe output data associated with a deleted task will be deleted from persistent storage in accordance with our data retention policy. Aborted and deleted tasks will not be able to be fetched again in the future.",
-    "x-codeSamples": [
-     {
-      "lang": "TypeScript",
-      "label": "Node SDK",
-      "source": "// npm install --save @runwayml/sdk\nimport RunwayML from '@runwayml/sdk';\n\n// The env var RUNWAYML_API_SECRET is expected to contain your API key.\nconst client = new RunwayML();\n\nawait client.tasks.delete('17f20503-6c24-4c16-946b-35dbbce2af2f');"
-     },
-     {
-      "lang": "Python",
-      "label": "Python SDK",
-      "source": "# pip install runwayml\nfrom runwayml import RunwayML\n\n# The env var RUNWAYML_API_SECRET is expected to contain your API key.\nclient = RunwayML()\n\nclient.tasks.delete(id='17f20503-6c24-4c16-946b-35dbbce2af2f')"
-     }
-    ],
-    "parameters": [
-     {
-      "name": "id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "format": "uuid",
-       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
       },
-      "description": "The ID of a previously-submitted task that has not been canceled or deleted."
-     },
-     {
-      "$ref": "#/components/parameters/X-Runway-Version"
-     }
-    ],
-    "responses": {
-     "204": {
-      "description": "This endpoint will produce a 204 No Content response indicating successful cancellation or deletion. Calling this endpoint for tasks which have already been deleted or aborted will result in a 404: for idempotency purposes, it is safe to ignore these 404 errors."
-     }
+      "delete": {
+        "tags": ["Task management"],
+        "summary": "Cancel or delete a task",
+        "description": "Tasks that are running, pending, or throttled can be canceled by invoking this method. Invoking this method for other tasks will delete them.\n\nRefund eligibility is based on the task status observed by the server during cancellation. If that check observes RUNNING, cancellation does not refund credits. Task execution can advance concurrently with cancellation, so neither a refund nor successful cancellation guarantees that generation stops. A prior GET response reporting PENDING or THROTTLED does not guarantee a refund. Deleting a completed task does not refund its charge.\n\nThe output data associated with a deleted task will be deleted from persistent storage in accordance with our data retention policy. Aborted and deleted tasks will not be able to be fetched again in the future.",
+        "x-codeSamples": [
+          {
+            "lang": "TypeScript",
+            "label": "Node SDK",
+            "source": "// npm install --save @runwayml/sdk\nimport RunwayML from '@runwayml/sdk';\n\n// The env var RUNWAYML_API_SECRET is expected to contain your API key.\nconst client = new RunwayML();\n\nawait client.tasks.delete('17f20503-6c24-4c16-946b-35dbbce2af2f');"
+          },
+          {
+            "lang": "Python",
+            "label": "Python SDK",
+            "source": "# pip install runwayml\nfrom runwayml import RunwayML\n\n# The env var RUNWAYML_API_SECRET is expected to contain your API key.\nclient = RunwayML()\n\nclient.tasks.delete(id='17f20503-6c24-4c16-946b-35dbbce2af2f')"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            },
+            "description": "The ID of a previously-submitted task that has not been canceled or deleted."
+          },
+          {
+            "$ref": "#/components/parameters/X-Runway-Version"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "This endpoint will produce a 204 No Content response indicating successful cancellation or deletion. Calling this endpoint for tasks which have already been deleted or aborted will result in a 404: for idempotency purposes, it is safe to ignore these 404 errors."
+          }
+        }
+      }
     }
-   }
   }
- }
 }

@@ -1,0 +1,1001 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "runway-gen4",
+      "id": "text_to_image#gen4_image",
+      "modality": "image",
+      "name": "Gen-4 Image",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image",
+          "variant": "ratio=1280:720"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_image",
+          "variant": "ratio=720:1280"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_image",
+          "variant": "ratio=720:720"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_image",
+          "variant": "ratio=960:720"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_image",
+          "variant": "ratio=720:960"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_image",
+          "variant": "ratio=1680:720"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "model": {
+            "const": "gen4_image",
+            "type": "string"
+          },
+          "promptText": {
+            "description": "What should appear in the output; reference images by their @tag.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "ratio": {
+            "default": "1920:1080",
+            "description": "The resolution of the output image.",
+            "enum": [
+              "1920:1080",
+              "1080:1920",
+              "1024:1024",
+              "1080:1080",
+              "1168:880",
+              "1360:768",
+              "1440:1080",
+              "1080:1440",
+              "1808:768",
+              "2112:912",
+              "1280:720",
+              "720:1280",
+              "720:720",
+              "960:720",
+              "720:960",
+              "1680:720"
+            ],
+            "type": "string"
+          },
+          "referenceImages": {
+            "description": "Up to three reference images.",
+            "items": {
+              "contentMediaType": "image/*",
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "uri": "{{url}}"
+              }
+            }
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "promptText",
+          "ratio",
+          "model"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "ratio"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "runway-gen4",
+      "id": "text_to_image#gen4_image_turbo",
+      "modality": "image",
+      "name": "Gen-4 Image Turbo",
+      "pricing": [
+        {
+          "price": 0.02,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "model": {
+            "const": "gen4_image_turbo",
+            "type": "string"
+          },
+          "promptText": {
+            "description": "What should appear in the output; reference images by their @tag.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "ratio": {
+            "default": "1920:1080",
+            "description": "The resolution of the output image.",
+            "enum": [
+              "1920:1080",
+              "1080:1920",
+              "1024:1024",
+              "1080:1080",
+              "1168:880",
+              "1360:768",
+              "1440:1080",
+              "1080:1440",
+              "1808:768",
+              "2112:912",
+              "1280:720",
+              "720:1280",
+              "720:720",
+              "960:720",
+              "720:960",
+              "1680:720"
+            ],
+            "type": "string"
+          },
+          "referenceImages": {
+            "description": "One to three reference images (required).",
+            "items": {
+              "contentMediaType": "image/*",
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "uri": "{{url}}"
+              }
+            }
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "promptText",
+          "ratio",
+          "referenceImages",
+          "model"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "gemini",
+      "id": "text_to_image#gemini_image3_pro",
+      "modality": "image",
+      "name": "Nano Banana Pro (Gemini 3 Pro Image)",
+      "pricing": [
+        {
+          "price": 0.4,
+          "unit": "per_image",
+          "variant": "ratio=4096:4096"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_image",
+          "variant": "ratio=3392:5056"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_image",
+          "variant": "ratio=5056:3392"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_image",
+          "variant": "ratio=3584:4800"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_image",
+          "variant": "ratio=4800:3584"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_image",
+          "variant": "ratio=3712:4608"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_image",
+          "variant": "ratio=4608:3712"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_image",
+          "variant": "ratio=3072:5504"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_image",
+          "variant": "ratio=5504:3072"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_image",
+          "variant": "ratio=6336:2688"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_image"
+        }
+      ],
+      "quantityField": "outputCount",
+      "schema": {
+        "properties": {
+          "model": {
+            "const": "gemini_image3_pro",
+            "type": "string"
+          },
+          "outputCount": {
+            "description": "Number of images to generate.",
+            "enum": [
+              1,
+              4
+            ],
+            "type": "integer"
+          },
+          "promptText": {
+            "description": "What should appear in the output.",
+            "maxLength": 45000,
+            "minLength": 3,
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "ratio": {
+            "default": "1024:1024",
+            "description": "The resolution of the output image (1K, 2K and 4K sizes).",
+            "enum": [
+              "1344:768",
+              "768:1344",
+              "1024:1024",
+              "1184:864",
+              "864:1184",
+              "1536:672",
+              "832:1248",
+              "1248:832",
+              "896:1152",
+              "1152:896",
+              "2048:2048",
+              "1696:2528",
+              "2528:1696",
+              "1792:2400",
+              "2400:1792",
+              "1856:2304",
+              "2304:1856",
+              "1536:2752",
+              "2752:1536",
+              "3168:1344",
+              "4096:4096",
+              "3392:5056",
+              "5056:3392",
+              "3584:4800",
+              "4800:3584",
+              "3712:4608",
+              "4608:3712",
+              "3072:5504",
+              "5504:3072",
+              "6336:2688"
+            ],
+            "type": "string"
+          },
+          "referenceImages": {
+            "description": "Up to 14 reference images.",
+            "items": {
+              "contentMediaType": "image/*",
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 14,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "uri": "{{url}}"
+              }
+            }
+          }
+        },
+        "required": [
+          "promptText",
+          "ratio",
+          "model"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "ratio"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image",
+        "image-edit"
+      ]
+    },
+    {
+      "family": "runway-gen4",
+      "id": "text_to_video#gen4.5",
+      "modality": "video",
+      "name": "Gen-4.5",
+      "pricing": [
+        {
+          "price": 0.12,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "2 to 10.": null,
+            "default": 5,
+            "description": "Seconds",
+            "maximum": 10,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "model": {
+            "const": "gen4.5",
+            "type": "string"
+          },
+          "promptText": {
+            "description": "What should appear in the output.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "ratio": {
+            "default": "1280:720",
+            "description": "The resolution of the output video.",
+            "enum": [
+              "1280:720",
+              "720:1280"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "promptText",
+          "ratio",
+          "duration",
+          "model"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "runway-gen4",
+      "id": "image_to_video#gen4.5",
+      "modality": "video",
+      "name": "Gen-4.5",
+      "pricing": [
+        {
+          "price": 0.12,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "2 to 10.": null,
+            "default": 5,
+            "description": "Seconds",
+            "maximum": 10,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "model": {
+            "const": "gen4.5",
+            "type": "string"
+          },
+          "promptImage": {
+            "contentMediaType": "image/*",
+            "description": "First frame.",
+            "format": "uri",
+            "type": "string"
+          },
+          "promptText": {
+            "description": "What should happen in the video.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "ratio": {
+            "default": "1280:720",
+            "description": "The resolution of the output video.",
+            "enum": [
+              "1280:720",
+              "720:1280",
+              "1104:832",
+              "960:960",
+              "832:1104",
+              "1584:672"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "promptText",
+          "promptImage",
+          "ratio",
+          "duration",
+          "model"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "runway-gen4",
+      "id": "image_to_video#gen4_turbo",
+      "modality": "video",
+      "name": "Gen-4 Turbo",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "2 to 10.": null,
+            "default": 5,
+            "description": "Seconds",
+            "maximum": 10,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "model": {
+            "const": "gen4_turbo",
+            "type": "string"
+          },
+          "promptImage": {
+            "contentMediaType": "image/*",
+            "description": "First frame.",
+            "format": "uri",
+            "type": "string"
+          },
+          "promptText": {
+            "description": "What should happen in the video.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "ratio": {
+            "default": "1280:720",
+            "description": "The resolution of the output video.",
+            "enum": [
+              "1280:720",
+              "720:1280",
+              "1104:832",
+              "832:1104",
+              "960:960",
+              "1584:672"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "promptImage",
+          "ratio",
+          "model"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "veo",
+      "id": "text_to_video#veo3.1",
+      "modality": "video",
+      "name": "Veo 3.1",
+      "pricing": [
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "audio=false"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "audio": {
+            "default": true,
+            "description": "Generate audio (changes the price).",
+            "type": "boolean"
+          },
+          "duration": {
+            "default": 8,
+            "enum": [
+              4,
+              6,
+              8
+            ],
+            "type": "number"
+          },
+          "model": {
+            "const": "veo3.1",
+            "type": "string"
+          },
+          "negativePrompt": {
+            "description": "What should not appear.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "promptText": {
+            "description": "What should appear in the output.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "ratio": {
+            "default": "1280:720",
+            "description": "The resolution of the output video.",
+            "enum": [
+              "1280:720",
+              "720:1280",
+              "1920:1080",
+              "1080:1920"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "promptText",
+          "ratio",
+          "model"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "audio"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "veo",
+      "id": "image_to_video#veo3.1",
+      "modality": "video",
+      "name": "Veo 3.1",
+      "pricing": [
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "audio=false"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "audio": {
+            "default": true,
+            "description": "Generate audio (changes the price).",
+            "type": "boolean"
+          },
+          "duration": {
+            "default": 8,
+            "enum": [
+              4,
+              6,
+              8
+            ],
+            "type": "number"
+          },
+          "model": {
+            "const": "veo3.1",
+            "type": "string"
+          },
+          "negativePrompt": {
+            "description": "What should not appear.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "promptImage": {
+            "description": "First frame and optional last frame.",
+            "items": {
+              "contentMediaType": "image/*",
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "position": "{{role}}",
+                "uri": "{{url}}"
+              },
+              "roleValues": {
+                "first": "first",
+                "last": "last"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "promptText": {
+            "description": "What should happen in the video.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "ratio": {
+            "default": "1280:720",
+            "description": "The resolution of the output video.",
+            "enum": [
+              "1280:720",
+              "720:1280",
+              "1920:1080",
+              "1080:1920"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "promptImage",
+          "ratio",
+          "model"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "audio"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "veo",
+      "id": "text_to_video#veo3.1_fast",
+      "modality": "video",
+      "name": "Veo 3.1 Fast",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "audio=false"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "audio": {
+            "default": true,
+            "description": "Generate audio (changes the price).",
+            "type": "boolean"
+          },
+          "duration": {
+            "default": 8,
+            "enum": [
+              4,
+              6,
+              8
+            ],
+            "type": "number"
+          },
+          "model": {
+            "const": "veo3.1_fast",
+            "type": "string"
+          },
+          "negativePrompt": {
+            "description": "What should not appear.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "promptText": {
+            "description": "What should appear in the output.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "ratio": {
+            "default": "1280:720",
+            "description": "The resolution of the output video.",
+            "enum": [
+              "1280:720",
+              "720:1280",
+              "1920:1080",
+              "1080:1920"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "promptText",
+          "ratio",
+          "model"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "audio"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "veo",
+      "id": "image_to_video#veo3.1_fast",
+      "modality": "video",
+      "name": "Veo 3.1 Fast",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "audio=false"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "audio": {
+            "default": true,
+            "description": "Generate audio (changes the price).",
+            "type": "boolean"
+          },
+          "duration": {
+            "default": 8,
+            "enum": [
+              4,
+              6,
+              8
+            ],
+            "type": "number"
+          },
+          "model": {
+            "const": "veo3.1_fast",
+            "type": "string"
+          },
+          "negativePrompt": {
+            "description": "What should not appear.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "promptImage": {
+            "description": "First frame and optional last frame.",
+            "items": {
+              "contentMediaType": "image/*",
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "position": "{{role}}",
+                "uri": "{{url}}"
+              },
+              "roleValues": {
+                "first": "first",
+                "last": "last"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "promptText": {
+            "description": "What should happen in the video.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "ratio": {
+            "default": "1280:720",
+            "description": "The resolution of the output video.",
+            "enum": [
+              "1280:720",
+              "720:1280",
+              "1920:1080",
+              "1080:1920"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "promptImage",
+          "ratio",
+          "model"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "audio"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "runway-aleph",
+      "id": "video_to_video#aleph2",
+      "modality": "video",
+      "name": "Aleph 2.0",
+      "schema": {
+        "properties": {
+          "model": {
+            "const": "aleph2",
+            "type": "string"
+          },
+          "promptText": {
+            "description": "How to change the video (optional).",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "videoUri": {
+            "2 to 30 seconds.": null,
+            "contentMediaType": "video/*",
+            "description": "The video to edit",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "videoUri",
+          "model"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "video-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

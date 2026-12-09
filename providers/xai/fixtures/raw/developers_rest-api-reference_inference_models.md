@@ -10,60 +10,60 @@ List all models available to the authenticating API key, including model names (
 
 ### Response Body
 
-* `data` (array\<object>, required) — A list of models with with minimalized information.
+- `data` (array\<object>, required) — A list of models with with minimalized information.
 
-  * `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
+  - `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
 
-  * `cached_prompt_text_token_price` (integer | null) — Price of a prompt text token (in USD cents per 100 million tokens) that was cached previously.
+  - `cached_prompt_text_token_price` (integer | null) — Price of a prompt text token (in USD cents per 100 million tokens) that was cached previously.
 
-  * `cached_prompt_text_token_price_long_context` (integer | null) — Price of the cached prompt text token for long context requests (USD cents per 100 million tokens).
+  - `cached_prompt_text_token_price_long_context` (integer | null) — Price of the cached prompt text token for long context requests (USD cents per 100 million tokens).
 
-  * `capabilities` (object)
+  - `capabilities` (object)
 
-    * `default_reasoning_effort` (string | null) — Model-wide default when effort is omitted; aliases may have their own defaults.
+    - `default_reasoning_effort` (string | null) — Model-wide default when effort is omitted; aliases may have their own defaults.
 
-    * `reasoning_effort` (array\<string>, required) — The values the model accepts for \`reasoning\_effort\` or \`reasoning.effort\`.
+    - `reasoning_effort` (array\<string>, required) — The values the model accepts for \`reasoning\_effort\` or \`reasoning.effort\`.
 
-  * `completion_text_token_price` (integer | null) — Price of the completion text token in USD cents per 100 million tokens.
+  - `completion_text_token_price` (integer | null) — Price of the completion text token in USD cents per 100 million tokens.
 
-  * `completion_text_token_price_long_context` (integer | null) — Price of the completion text token for long context requests (USD cents per 100 million tokens).
+  - `completion_text_token_price_long_context` (integer | null) — Price of the completion text token for long context requests (USD cents per 100 million tokens).
 
-  * `context_length` (integer | null) — The maximum context length supported by the model, in tokens.
+  - `context_length` (integer | null) — The maximum context length supported by the model, in tokens.
 
-  * `created` (integer, required) — Model creation time in Unix timestamp.
+  - `created` (integer, required) — Model creation time in Unix timestamp.
 
-  * `id` (string, required) — Model ID. Obtainable from \<https://console.x.ai/team/default/models> or \<https://docs.x.ai/docs/models>.
+  - `id` (string, required) — Model ID. Obtainable from \<https://console.x.ai/team/default/models> or \<https://docs.x.ai/docs/models>.
 
-  * `image_price` (integer | null) — Price per image in USD cents (image generation models).
+  - `image_price` (integer | null) — Price per image in USD cents (image generation models).
     The default tier: medium quality at the default (1k) resolution. See
     \`pricing\` for the full quality/resolution matrix.
 
-  * `long_context_threshold` (integer | null) — Token count at or above which the long context prices apply.
+  - `long_context_threshold` (integer | null) — Token count at or above which the long context prices apply.
 
-  * `object` (string, required) — The object type, which is always \`"model"\`.
+  - `object` (string, required) — The object type, which is always \`"model"\`.
 
-  * `owned_by` (string, required) — Owner of the model.
+  - `owned_by` (string, required) — Owner of the model.
 
-  * `pricing` (array\<object>) — Per-image prices by (quality, resolution) tier (image generation
+  - `pricing` (array\<object>) — Per-image prices by (quality, resolution) tier (image generation
     models). Omitted when the model prices all qualities identically
     (see \`image\_price\`).
 
-    * `price_per_image` (integer, required) — Price per generated image, in 1/100,000,000ths of a USD cent.
+    - `price_per_image` (integer, required) — Price per generated image, in 1/100,000,000ths of a USD cent.
 
-    * `quality` (string, required) — Quality tier this price applies to: \`"low"\`, \`"medium"\`, or \`"high"\`.
+    - `quality` (string, required) — Quality tier this price applies to: \`"low"\`, \`"medium"\`, or \`"high"\`.
       Medium is the default quality a request serves at when it leaves
       \`quality\` unset.
 
-    * `resolution` (string, required) — Output resolution this price applies to: \`"1k"\`, \`"1.5k"\`, or \`"2k"\`.
+    - `resolution` (string, required) — Output resolution this price applies to: \`"1k"\`, \`"1.5k"\`, or \`"2k"\`.
       1k is the default when a request leaves \`resolution\` unset.
 
-  * `prompt_image_token_price` (integer | null) — Price of the prompt image token in USD cents per 100 million tokens.
+  - `prompt_image_token_price` (integer | null) — Price of the prompt image token in USD cents per 100 million tokens.
 
-  * `prompt_text_token_price` (integer | null) — Price of the prompt text token in USD cents per 100 million tokens.
+  - `prompt_text_token_price` (integer | null) — Price of the prompt text token in USD cents per 100 million tokens.
 
-  * `prompt_text_token_price_long_context` (integer | null) — Price of the prompt text token for long context requests (USD cents per 100 million tokens).
+  - `prompt_text_token_price_long_context` (integer | null) — Price of the prompt text token for long context requests (USD cents per 100 million tokens).
 
-* `object` (string, required) — The object type of \`data\` field, which is always \`"list"\`.
+- `object` (string, required) — The object type of \`data\` field, which is always \`"list"\`.
 
 ### Code Examples
 
@@ -131,12 +131,7 @@ print(json.dumps(response.json(), indent=2))
       "completion_text_token_price_long_context": 160000,
       "long_context_threshold": 128000,
       "capabilities": {
-        "reasoning_effort": [
-          "low",
-          "medium",
-          "high",
-          "xhigh"
-        ],
+        "reasoning_effort": ["low", "medium", "high", "xhigh"],
         "default_reasoning_effort": "high"
       }
     },
@@ -154,7 +149,7 @@ print(json.dumps(response.json(), indent=2))
 }
 ```
 
-***
+---
 
 ## Get model
 
@@ -164,60 +159,60 @@ Get information about a model with its model\_id, including pricing.
 
 ### Path Parameters
 
-* `model_id` (string, required) — ID of the model to get.
+- `model_id` (string, required) — ID of the model to get.
 
 ### Response Body
 
-* `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
+- `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
 
-* `cached_prompt_text_token_price` (integer | null) — Price of a prompt text token (in USD cents per 100 million tokens) that was cached previously.
+- `cached_prompt_text_token_price` (integer | null) — Price of a prompt text token (in USD cents per 100 million tokens) that was cached previously.
 
-* `cached_prompt_text_token_price_long_context` (integer | null) — Price of the cached prompt text token for long context requests (USD cents per 100 million tokens).
+- `cached_prompt_text_token_price_long_context` (integer | null) — Price of the cached prompt text token for long context requests (USD cents per 100 million tokens).
 
-* `capabilities` (object)
+- `capabilities` (object)
 
-  * `default_reasoning_effort` (string | null) — Model-wide default when effort is omitted; aliases may have their own defaults.
+  - `default_reasoning_effort` (string | null) — Model-wide default when effort is omitted; aliases may have their own defaults.
 
-  * `reasoning_effort` (array\<string>, required) — The values the model accepts for \`reasoning\_effort\` or \`reasoning.effort\`.
+  - `reasoning_effort` (array\<string>, required) — The values the model accepts for \`reasoning\_effort\` or \`reasoning.effort\`.
 
-* `completion_text_token_price` (integer | null) — Price of the completion text token in USD cents per 100 million tokens.
+- `completion_text_token_price` (integer | null) — Price of the completion text token in USD cents per 100 million tokens.
 
-* `completion_text_token_price_long_context` (integer | null) — Price of the completion text token for long context requests (USD cents per 100 million tokens).
+- `completion_text_token_price_long_context` (integer | null) — Price of the completion text token for long context requests (USD cents per 100 million tokens).
 
-* `context_length` (integer | null) — The maximum context length supported by the model, in tokens.
+- `context_length` (integer | null) — The maximum context length supported by the model, in tokens.
 
-* `created` (integer, required) — Model creation time in Unix timestamp.
+- `created` (integer, required) — Model creation time in Unix timestamp.
 
-* `id` (string, required) — Model ID. Obtainable from \<https://console.x.ai/team/default/models> or \<https://docs.x.ai/docs/models>.
+- `id` (string, required) — Model ID. Obtainable from \<https://console.x.ai/team/default/models> or \<https://docs.x.ai/docs/models>.
 
-* `image_price` (integer | null) — Price per image in USD cents (image generation models).
+- `image_price` (integer | null) — Price per image in USD cents (image generation models).
   The default tier: medium quality at the default (1k) resolution. See
   \`pricing\` for the full quality/resolution matrix.
 
-* `long_context_threshold` (integer | null) — Token count at or above which the long context prices apply.
+- `long_context_threshold` (integer | null) — Token count at or above which the long context prices apply.
 
-* `object` (string, required) — The object type, which is always \`"model"\`.
+- `object` (string, required) — The object type, which is always \`"model"\`.
 
-* `owned_by` (string, required) — Owner of the model.
+- `owned_by` (string, required) — Owner of the model.
 
-* `pricing` (array\<object>) — Per-image prices by (quality, resolution) tier (image generation
+- `pricing` (array\<object>) — Per-image prices by (quality, resolution) tier (image generation
   models). Omitted when the model prices all qualities identically
   (see \`image\_price\`).
 
-  * `price_per_image` (integer, required) — Price per generated image, in 1/100,000,000ths of a USD cent.
+  - `price_per_image` (integer, required) — Price per generated image, in 1/100,000,000ths of a USD cent.
 
-  * `quality` (string, required) — Quality tier this price applies to: \`"low"\`, \`"medium"\`, or \`"high"\`.
+  - `quality` (string, required) — Quality tier this price applies to: \`"low"\`, \`"medium"\`, or \`"high"\`.
     Medium is the default quality a request serves at when it leaves
     \`quality\` unset.
 
-  * `resolution` (string, required) — Output resolution this price applies to: \`"1k"\`, \`"1.5k"\`, or \`"2k"\`.
+  - `resolution` (string, required) — Output resolution this price applies to: \`"1k"\`, \`"1.5k"\`, or \`"2k"\`.
     1k is the default when a request leaves \`resolution\` unset.
 
-* `prompt_image_token_price` (integer | null) — Price of the prompt image token in USD cents per 100 million tokens.
+- `prompt_image_token_price` (integer | null) — Price of the prompt image token in USD cents per 100 million tokens.
 
-* `prompt_text_token_price` (integer | null) — Price of the prompt text token in USD cents per 100 million tokens.
+- `prompt_text_token_price` (integer | null) — Price of the prompt text token in USD cents per 100 million tokens.
 
-* `prompt_text_token_price_long_context` (integer | null) — Price of the prompt text token for long context requests (USD cents per 100 million tokens).
+- `prompt_text_token_price_long_context` (integer | null) — Price of the prompt text token for long context requests (USD cents per 100 million tokens).
 
 ### Code Examples
 
@@ -272,7 +267,7 @@ print(json.dumps(response.json(), indent=2))
 }
 ```
 
-***
+---
 
 ## List language models
 
@@ -282,53 +277,53 @@ List all chat and image understanding models available to the authenticating API
 
 ### Response Body
 
-* `models` (array\<object>, required) — Array of available language models.
+- `models` (array\<object>, required) — Array of available language models.
 
-  * `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
+  - `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
 
-  * `cached_prompt_text_token_price` (integer, required) — Price of a prompt text token (in USD cents per 100 million tokens) that was cached previously.
+  - `cached_prompt_text_token_price` (integer, required) — Price of a prompt text token (in USD cents per 100 million tokens) that was cached previously.
 
-  * `cached_prompt_text_token_price_long_context` (integer, required) — Price of the cached prompt text token for long context requests (USD cents per 100 million tokens).
+  - `cached_prompt_text_token_price_long_context` (integer, required) — Price of the cached prompt text token for long context requests (USD cents per 100 million tokens).
     When 0, falls back to cached\_prompt\_text\_token\_price.
 
-  * `capabilities` (object)
+  - `capabilities` (object)
 
-    * `default_reasoning_effort` (string | null) — Model-wide default when effort is omitted; aliases may have their own defaults.
+    - `default_reasoning_effort` (string | null) — Model-wide default when effort is omitted; aliases may have their own defaults.
 
-    * `reasoning_effort` (array\<string>, required) — The values the model accepts for \`reasoning\_effort\` or \`reasoning.effort\`.
+    - `reasoning_effort` (array\<string>, required) — The values the model accepts for \`reasoning\_effort\` or \`reasoning.effort\`.
 
-  * `completion_text_token_price` (integer, required) — Price of the completion text token in USD cents per 100 million token.
+  - `completion_text_token_price` (integer, required) — Price of the completion text token in USD cents per 100 million token.
 
-  * `completion_text_token_price_long_context` (integer, required) — Price of the completion text token for long context requests (USD cents per 100 million tokens).
+  - `completion_text_token_price_long_context` (integer, required) — Price of the completion text token for long context requests (USD cents per 100 million tokens).
     When 0, the standard completion\_text\_token\_price applies.
 
-  * `created` (integer, required) — Creation time of the model in Unix timestamp.
+  - `created` (integer, required) — Creation time of the model in Unix timestamp.
 
-  * `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
+  - `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
 
-  * `id` (string, required) — Model ID. Obtainable from \<https://console.x.ai/team/default/models> or \<https://docs.x.ai/docs/models>.
+  - `id` (string, required) — Model ID. Obtainable from \<https://console.x.ai/team/default/models> or \<https://docs.x.ai/docs/models>.
 
-  * `input_modalities` (array\<string>, required) — The input modalities supported by the model, e.g. \`"text"\`, \`"image"\`.
+  - `input_modalities` (array\<string>, required) — The input modalities supported by the model, e.g. \`"text"\`, \`"image"\`.
 
-  * `long_context_threshold` (integer, required) — Token count at or above which the long context prices apply.
+  - `long_context_threshold` (integer, required) — Token count at or above which the long context prices apply.
     When 0, the model has no long context pricing tier.
 
-  * `object` (string, required) — The object type, which is always \`"model"\`.
+  - `object` (string, required) — The object type, which is always \`"model"\`.
 
-  * `output_modalities` (array\<string>, required) — The output modalities supported by the model, e.g. \`"text"\`, \`"image"\`.
+  - `output_modalities` (array\<string>, required) — The output modalities supported by the model, e.g. \`"text"\`, \`"image"\`.
 
-  * `owned_by` (string, required) — Owner of the model.
+  - `owned_by` (string, required) — Owner of the model.
 
-  * `prompt_image_token_price` (integer, required) — Price of the prompt image token in USD cents per 100 million token.
+  - `prompt_image_token_price` (integer, required) — Price of the prompt image token in USD cents per 100 million token.
 
-  * `prompt_text_token_price` (integer, required) — Price of the prompt text token in USD cents per 100 million token.
+  - `prompt_text_token_price` (integer, required) — Price of the prompt text token in USD cents per 100 million token.
 
-  * `prompt_text_token_price_long_context` (integer, required) — Price of the prompt text token for long context requests (USD cents per 100 million tokens).
+  - `prompt_text_token_price_long_context` (integer, required) — Price of the prompt text token for long context requests (USD cents per 100 million tokens).
     When 0, the standard prompt\_text\_token\_price applies at all context lengths.
 
-  * `search_price` (integer, required) — Price of the search in USD cents per 100 million searches.
+  - `search_price` (integer, required) — Price of the search in USD cents per 100 million searches.
 
-  * `version` (string, required) — Version of the model.
+  - `version` (string, required) — Version of the model.
 
 ### Code Examples
 
@@ -376,13 +371,8 @@ print(json.dumps(response.json(), indent=2))
       "object": "model",
       "owned_by": "xai",
       "version": "1.0",
-      "input_modalities": [
-        "text",
-        "image"
-      ],
-      "output_modalities": [
-        "text"
-      ],
+      "input_modalities": ["text", "image"],
+      "output_modalities": ["text"],
       "prompt_text_token_price": 12500,
       "cached_prompt_text_token_price": 2000,
       "prompt_image_token_price": 12500,
@@ -392,9 +382,7 @@ print(json.dumps(response.json(), indent=2))
       "cached_prompt_text_token_price_long_context": 0,
       "completion_text_token_price_long_context": 0,
       "long_context_threshold": 0,
-      "aliases": [
-        "grok-4.3-latest"
-      ]
+      "aliases": ["grok-4.3-latest"]
     },
     {
       "id": "grok-420-reasoning",
@@ -403,12 +391,8 @@ print(json.dumps(response.json(), indent=2))
       "object": "model",
       "owned_by": "xai",
       "version": "1.0",
-      "input_modalities": [
-        "text"
-      ],
-      "output_modalities": [
-        "text"
-      ],
+      "input_modalities": ["text"],
+      "output_modalities": ["text"],
       "prompt_text_token_price": 20000,
       "cached_prompt_text_token_price": 2000,
       "prompt_image_token_price": 0,
@@ -420,12 +404,7 @@ print(json.dumps(response.json(), indent=2))
       "long_context_threshold": 128000,
       "aliases": [],
       "capabilities": {
-        "reasoning_effort": [
-          "low",
-          "medium",
-          "high",
-          "xhigh"
-        ],
+        "reasoning_effort": ["low", "medium", "high", "xhigh"],
         "default_reasoning_effort": "high"
       }
     }
@@ -433,7 +412,7 @@ print(json.dumps(response.json(), indent=2))
 }
 ```
 
-***
+---
 
 ## Get language model
 
@@ -443,55 +422,55 @@ Get full information about a chat or image understanding model with its model\_i
 
 ### Path Parameters
 
-* `model_id` (string, required) — ID of the model to get.
+- `model_id` (string, required) — ID of the model to get.
 
 ### Response Body
 
-* `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
+- `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
 
-* `cached_prompt_text_token_price` (integer, required) — Price of a prompt text token (in USD cents per 100 million tokens) that was cached previously.
+- `cached_prompt_text_token_price` (integer, required) — Price of a prompt text token (in USD cents per 100 million tokens) that was cached previously.
 
-* `cached_prompt_text_token_price_long_context` (integer, required) — Price of the cached prompt text token for long context requests (USD cents per 100 million tokens).
+- `cached_prompt_text_token_price_long_context` (integer, required) — Price of the cached prompt text token for long context requests (USD cents per 100 million tokens).
   When 0, falls back to cached\_prompt\_text\_token\_price.
 
-* `capabilities` (object)
+- `capabilities` (object)
 
-  * `default_reasoning_effort` (string | null) — Model-wide default when effort is omitted; aliases may have their own defaults.
+  - `default_reasoning_effort` (string | null) — Model-wide default when effort is omitted; aliases may have their own defaults.
 
-  * `reasoning_effort` (array\<string>, required) — The values the model accepts for \`reasoning\_effort\` or \`reasoning.effort\`.
+  - `reasoning_effort` (array\<string>, required) — The values the model accepts for \`reasoning\_effort\` or \`reasoning.effort\`.
 
-* `completion_text_token_price` (integer, required) — Price of the completion text token in USD cents per 100 million token.
+- `completion_text_token_price` (integer, required) — Price of the completion text token in USD cents per 100 million token.
 
-* `completion_text_token_price_long_context` (integer, required) — Price of the completion text token for long context requests (USD cents per 100 million tokens).
+- `completion_text_token_price_long_context` (integer, required) — Price of the completion text token for long context requests (USD cents per 100 million tokens).
   When 0, the standard completion\_text\_token\_price applies.
 
-* `created` (integer, required) — Creation time of the model in Unix timestamp.
+- `created` (integer, required) — Creation time of the model in Unix timestamp.
 
-* `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
+- `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
 
-* `id` (string, required) — Model ID. Obtainable from \<https://console.x.ai/team/default/models> or \<https://docs.x.ai/docs/models>.
+- `id` (string, required) — Model ID. Obtainable from \<https://console.x.ai/team/default/models> or \<https://docs.x.ai/docs/models>.
 
-* `input_modalities` (array\<string>, required) — The input modalities supported by the model, e.g. \`"text"\`, \`"image"\`.
+- `input_modalities` (array\<string>, required) — The input modalities supported by the model, e.g. \`"text"\`, \`"image"\`.
 
-* `long_context_threshold` (integer, required) — Token count at or above which the long context prices apply.
+- `long_context_threshold` (integer, required) — Token count at or above which the long context prices apply.
   When 0, the model has no long context pricing tier.
 
-* `object` (string, required) — The object type, which is always \`"model"\`.
+- `object` (string, required) — The object type, which is always \`"model"\`.
 
-* `output_modalities` (array\<string>, required) — The output modalities supported by the model, e.g. \`"text"\`, \`"image"\`.
+- `output_modalities` (array\<string>, required) — The output modalities supported by the model, e.g. \`"text"\`, \`"image"\`.
 
-* `owned_by` (string, required) — Owner of the model.
+- `owned_by` (string, required) — Owner of the model.
 
-* `prompt_image_token_price` (integer, required) — Price of the prompt image token in USD cents per 100 million token.
+- `prompt_image_token_price` (integer, required) — Price of the prompt image token in USD cents per 100 million token.
 
-* `prompt_text_token_price` (integer, required) — Price of the prompt text token in USD cents per 100 million token.
+- `prompt_text_token_price` (integer, required) — Price of the prompt text token in USD cents per 100 million token.
 
-* `prompt_text_token_price_long_context` (integer, required) — Price of the prompt text token for long context requests (USD cents per 100 million tokens).
+- `prompt_text_token_price_long_context` (integer, required) — Price of the prompt text token for long context requests (USD cents per 100 million tokens).
   When 0, the standard prompt\_text\_token\_price applies at all context lengths.
 
-* `search_price` (integer, required) — Price of the search in USD cents per 100 million searches.
+- `search_price` (integer, required) — Price of the search in USD cents per 100 million searches.
 
-* `version` (string, required) — Version of the model.
+- `version` (string, required) — Version of the model.
 
 ### Code Examples
 
@@ -541,24 +520,17 @@ print(json.dumps(response.json(), indent=2))
   "object": "model",
   "owned_by": "xai",
   "version": "1.0.0",
-  "input_modalities": [
-    "text"
-  ],
-  "output_modalities": [
-    "text"
-  ],
+  "input_modalities": ["text"],
+  "output_modalities": ["text"],
   "prompt_text_token_price": 20000,
   "cached_prompt_text_token_price": 0,
   "prompt_image_token_price": 0,
   "completion_text_token_price": 100000,
-  "aliases": [
-    "grok-4",
-    "grok-4-latest"
-  ]
+  "aliases": ["grok-4", "grok-4-latest"]
 }
 ```
 
-***
+---
 
 ## List image generation models
 
@@ -568,44 +540,44 @@ List all image generation models available to the authenticating API key with fu
 
 ### Response Body
 
-* `models` (array\<object>, required) — Array of available image generation models.
+- `models` (array\<object>, required) — Array of available image generation models.
 
-  * `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
+  - `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
 
-  * `created` (integer, required) — Model creation time in Unix timestamp.
+  - `created` (integer, required) — Model creation time in Unix timestamp.
 
-  * `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
+  - `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
 
-  * `id` (string, required) — Model ID.
+  - `id` (string, required) — Model ID.
 
-  * `image_price` (integer, required) — Price of a single image in USD cents.
+  - `image_price` (integer, required) — Price of a single image in USD cents.
     The default tier: medium quality at the default (1k) resolution. See
     \`pricing\` for the full quality/resolution matrix.
 
-  * `input_modalities` (array\<string>, required) — The input modalities supported by the model.
+  - `input_modalities` (array\<string>, required) — The input modalities supported by the model.
 
-  * `max_prompt_length` (integer, required)
+  - `max_prompt_length` (integer, required)
 
-  * `object` (string, required) — The object type, which is always \`"model"\`.
+  - `object` (string, required) — The object type, which is always \`"model"\`.
 
-  * `output_modalities` (array\<string>, required) — The output modalities supported by the model.
+  - `output_modalities` (array\<string>, required) — The output modalities supported by the model.
 
-  * `owned_by` (string, required) — Owner of the model.
+  - `owned_by` (string, required) — Owner of the model.
 
-  * `pricing` (array\<object>) — Per-image prices by (quality, resolution) tier. One entry per
+  - `pricing` (array\<object>) — Per-image prices by (quality, resolution) tier. One entry per
     combination the model serves; omitted when the model prices all
     qualities identically (see \`image\_price\`).
 
-    * `price_per_image` (integer, required) — Price per generated image, in 1/100,000,000ths of a USD cent.
+    - `price_per_image` (integer, required) — Price per generated image, in 1/100,000,000ths of a USD cent.
 
-    * `quality` (string, required) — Quality tier this price applies to: \`"low"\`, \`"medium"\`, or \`"high"\`.
+    - `quality` (string, required) — Quality tier this price applies to: \`"low"\`, \`"medium"\`, or \`"high"\`.
       Medium is the default quality a request serves at when it leaves
       \`quality\` unset.
 
-    * `resolution` (string, required) — Output resolution this price applies to: \`"1k"\`, \`"1.5k"\`, or \`"2k"\`.
+    - `resolution` (string, required) — Output resolution this price applies to: \`"1k"\`, \`"1.5k"\`, or \`"2k"\`.
       1k is the default when a request leaves \`resolution\` unset.
 
-  * `version` (string, required) — Version of the model.
+  - `version` (string, required) — Version of the model.
 
 ### Code Examples
 
@@ -663,7 +635,7 @@ print(json.dumps(response.json(), indent=2))
 }
 ```
 
-***
+---
 
 ## Get image generation model
 
@@ -673,46 +645,46 @@ Get full information about an image generation model with its model\_id.
 
 ### Path Parameters
 
-* `model_id` (string, required) — ID of the model to get.
+- `model_id` (string, required) — ID of the model to get.
 
 ### Response Body
 
-* `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
+- `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
 
-* `created` (integer, required) — Model creation time in Unix timestamp.
+- `created` (integer, required) — Model creation time in Unix timestamp.
 
-* `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
+- `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
 
-* `id` (string, required) — Model ID.
+- `id` (string, required) — Model ID.
 
-* `image_price` (integer, required) — Price of a single image in USD cents.
+- `image_price` (integer, required) — Price of a single image in USD cents.
   The default tier: medium quality at the default (1k) resolution. See
   \`pricing\` for the full quality/resolution matrix.
 
-* `input_modalities` (array\<string>, required) — The input modalities supported by the model.
+- `input_modalities` (array\<string>, required) — The input modalities supported by the model.
 
-* `max_prompt_length` (integer, required)
+- `max_prompt_length` (integer, required)
 
-* `object` (string, required) — The object type, which is always \`"model"\`.
+- `object` (string, required) — The object type, which is always \`"model"\`.
 
-* `output_modalities` (array\<string>, required) — The output modalities supported by the model.
+- `output_modalities` (array\<string>, required) — The output modalities supported by the model.
 
-* `owned_by` (string, required) — Owner of the model.
+- `owned_by` (string, required) — Owner of the model.
 
-* `pricing` (array\<object>) — Per-image prices by (quality, resolution) tier. One entry per
+- `pricing` (array\<object>) — Per-image prices by (quality, resolution) tier. One entry per
   combination the model serves; omitted when the model prices all
   qualities identically (see \`image\_price\`).
 
-  * `price_per_image` (integer, required) — Price per generated image, in 1/100,000,000ths of a USD cent.
+  - `price_per_image` (integer, required) — Price per generated image, in 1/100,000,000ths of a USD cent.
 
-  * `quality` (string, required) — Quality tier this price applies to: \`"low"\`, \`"medium"\`, or \`"high"\`.
+  - `quality` (string, required) — Quality tier this price applies to: \`"low"\`, \`"medium"\`, or \`"high"\`.
     Medium is the default quality a request serves at when it leaves
     \`quality\` unset.
 
-  * `resolution` (string, required) — Output resolution this price applies to: \`"1k"\`, \`"1.5k"\`, or \`"2k"\`.
+  - `resolution` (string, required) — Output resolution this price applies to: \`"1k"\`, \`"1.5k"\`, or \`"2k"\`.
     1k is the default when a request leaves \`resolution\` unset.
 
-* `version` (string, required) — Version of the model.
+- `version` (string, required) — Version of the model.
 
 ### Code Examples
 
@@ -770,7 +742,7 @@ print(json.dumps(response.json(), indent=2))
 }
 ```
 
-***
+---
 
 ## List video generation models
 
@@ -780,26 +752,26 @@ List all video generation models available to the authenticating API key with fu
 
 ### Response Body
 
-* `models` (array\<object>, required) — Array of available video generation models.
+- `models` (array\<object>, required) — Array of available video generation models.
 
-  * `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
+  - `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
 
-  * `created` (integer, required) — Model creation time in Unix timestamp.
+  - `created` (integer, required) — Model creation time in Unix timestamp.
 
-  * `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
+  - `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
 
-  * `id` (string, required) — Model ID.
+  - `id` (string, required) — Model ID.
 
-  * `input_modalities` (array\<string>, required) — The input modalities supported by the model (e.g. "text", "image";
+  - `input_modalities` (array\<string>, required) — The input modalities supported by the model (e.g. "text", "image";
     "audio" for models accepting reference audio).
 
-  * `object` (string, required) — The object type, which is always \`"model"\`.
+  - `object` (string, required) — The object type, which is always \`"model"\`.
 
-  * `output_modalities` (array\<string>, required) — The output modalities supported by the model (e.g. "video").
+  - `output_modalities` (array\<string>, required) — The output modalities supported by the model (e.g. "video").
 
-  * `owned_by` (string, required) — Owner of the model.
+  - `owned_by` (string, required) — Owner of the model.
 
-  * `version` (string, required) — Version of the model.
+  - `version` (string, required) — Version of the model.
 
 ### Code Examples
 
@@ -847,20 +819,15 @@ print(json.dumps(response.json(), indent=2))
       "object": "model",
       "owned_by": "xai",
       "version": "1.0.0",
-      "input_modalities": [
-        "text",
-        "image"
-      ],
-      "output_modalities": [
-        "video"
-      ],
+      "input_modalities": ["text", "image"],
+      "output_modalities": ["video"],
       "aliases": []
     }
   ]
 }
 ```
 
-***
+---
 
 ## Get video generation model
 
@@ -870,28 +837,28 @@ Get full information about a video generation model with its model\_id.
 
 ### Path Parameters
 
-* `model_id` (string, required) — ID of the model to get.
+- `model_id` (string, required) — ID of the model to get.
 
 ### Response Body
 
-* `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
+- `aliases` (array\<string>, required) — Alias ID(s) of the model that user can use in a request's model field.
 
-* `created` (integer, required) — Model creation time in Unix timestamp.
+- `created` (integer, required) — Model creation time in Unix timestamp.
 
-* `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
+- `fingerprint` (string, required) — Fingerprint of the xAI system configuration hosting the model.
 
-* `id` (string, required) — Model ID.
+- `id` (string, required) — Model ID.
 
-* `input_modalities` (array\<string>, required) — The input modalities supported by the model (e.g. "text", "image";
+- `input_modalities` (array\<string>, required) — The input modalities supported by the model (e.g. "text", "image";
   "audio" for models accepting reference audio).
 
-* `object` (string, required) — The object type, which is always \`"model"\`.
+- `object` (string, required) — The object type, which is always \`"model"\`.
 
-* `output_modalities` (array\<string>, required) — The output modalities supported by the model (e.g. "video").
+- `output_modalities` (array\<string>, required) — The output modalities supported by the model (e.g. "video").
 
-* `owned_by` (string, required) — Owner of the model.
+- `owned_by` (string, required) — Owner of the model.
 
-* `version` (string, required) — Version of the model.
+- `version` (string, required) — Version of the model.
 
 ### Code Examples
 
@@ -941,13 +908,8 @@ print(json.dumps(response.json(), indent=2))
   "object": "model",
   "owned_by": "xai",
   "version": "1.0",
-  "input_modalities": [
-    "text",
-    "image"
-  ],
-  "output_modalities": [
-    "video"
-  ],
+  "input_modalities": ["text", "image"],
+  "output_modalities": ["video"],
   "aliases": []
 }
 ```

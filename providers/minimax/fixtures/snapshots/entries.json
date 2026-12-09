@@ -1,0 +1,950 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "minimax-h3-image",
+      "id": "MiniMax-H3-Image",
+      "modality": "image",
+      "name": "MiniMax H3 Image",
+      "pricing": [
+        {
+          "price": 0.02179,
+          "unit": "per_image",
+          "variant": "1K"
+        },
+        {
+          "price": 0.02333,
+          "unit": "per_image",
+          "variant": "2K"
+        },
+        {
+          "price": 0.03439,
+          "unit": "per_image",
+          "variant": "4K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "area": {
+            "default": "4K",
+            "description": "Output area tier (1024², 2048² or 4096² pixels).",
+            "enum": [
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "aspect_ratio": {
+            "default": "auto",
+            "description": "`auto` lets prompt enhancement decide.",
+            "enum": [
+              "auto",
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "disable_prompt_enhanced": {
+            "default": false,
+            "description": "Use the prompt as written; then the aspect ratio must not be auto.",
+            "type": "boolean"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Up to 32000 characters.",
+            "maxLength": 32000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "area"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "minimax-h3-image",
+      "id": "MiniMax-H3-Image-Highspeed",
+      "modality": "image",
+      "name": "MiniMax H3 Image Highspeed",
+      "pricing": [
+        {
+          "price": 0.03529,
+          "unit": "per_image",
+          "variant": "1K"
+        },
+        {
+          "price": 0.03622,
+          "unit": "per_image",
+          "variant": "2K"
+        },
+        {
+          "price": 0.06501,
+          "unit": "per_image",
+          "variant": "4K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "area": {
+            "default": "4K",
+            "description": "Output area tier (1024², 2048² or 4096² pixels).",
+            "enum": [
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "aspect_ratio": {
+            "default": "auto",
+            "description": "`auto` lets prompt enhancement decide.",
+            "enum": [
+              "auto",
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "disable_prompt_enhanced": {
+            "default": false,
+            "description": "Use the prompt as written; then the aspect ratio must not be auto.",
+            "type": "boolean"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Up to 32000 characters.",
+            "maxLength": 32000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "area"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "minimax-h3-image",
+      "id": "edit:MiniMax-H3-Image",
+      "modality": "image",
+      "name": "MiniMax H3 Image Edit",
+      "pricing": [
+        {
+          "price": 0.02654,
+          "unit": "per_image",
+          "variant": "1K"
+        },
+        {
+          "price": 0.02658,
+          "unit": "per_image",
+          "variant": "2K"
+        },
+        {
+          "price": 0.03656,
+          "unit": "per_image",
+          "variant": "4K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "area": {
+            "default": "4K",
+            "description": "Output area tier (1024², 2048² or 4096² pixels).",
+            "enum": [
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "aspect_ratio": {
+            "default": "auto",
+            "description": "`auto` follows the references and the prompt.",
+            "enum": [
+              "auto",
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "images": {
+            "description": "1 to 16 reference images (JPG, PNG, WEBP, HEIC; 128–8192 px).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "image_url": "{{url}}"
+              }
+            }
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "The edit, up to 32000 characters; refer to images as image 1, image 2, ….",
+            "maxLength": 32000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "images"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "references": {
+            "each": 0.0045,
+            "included": 1
+          },
+          "variantFields": [
+            "area"
+          ]
+        }
+      },
+      "tasks": [
+        "image-edit"
+      ]
+    },
+    {
+      "family": "minimax-image-01",
+      "id": "image-01",
+      "modality": "image",
+      "name": "MiniMax Image-01",
+      "pricing": [
+        {
+          "price": 0.0035,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "16:9",
+              "4:3",
+              "3:2",
+              "2:3",
+              "3:4",
+              "9:16",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Up to 1500 characters.",
+            "maxLength": 1500,
+            "type": "string"
+          },
+          "prompt_optimizer": {
+            "default": false,
+            "type": "boolean"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "subject_reference": {
+            "contentMediaType": "image/*",
+            "description": "Optional character reference (a person's photo) for image-to-image.",
+            "items": {
+              "contentMediaType": "image/*",
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "image_file": "{{url}}",
+                "type": "character"
+              }
+            }
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "minimax-h3",
+      "id": "MiniMax-H3",
+      "modality": "video",
+      "name": "MiniMax H3",
+      "pricing": [
+        {
+          "price": 0.038,
+          "unit": "per_second",
+          "variant": "480P"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "768P"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "2K"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 5,
+            "description": "Seconds.",
+            "maximum": 15,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "frames": {
+            "description": "First frame and optional last frame (JPG, PNG, WEBP; 256–5760 px, at most 30 MB). With frames the aspect ratio follows the image.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "image_url": {
+                  "url": "{{url}}"
+                },
+                "role": "{{role}}",
+                "type": "image_url"
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Video with sound (default) or silent.",
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "Up to 7000 characters.",
+            "maxLength": 7000,
+            "type": "string",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "ratio": {
+            "default": "16:9",
+            "description": "Aspect ratio for text-to-video (image-to-video follows the image).",
+            "enum": [
+              "16:9",
+              "21:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "768P",
+            "enum": [
+              "480P",
+              "768P",
+              "2K"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "minimax-h3",
+      "id": "MiniMax-H3-Highspeed",
+      "modality": "video",
+      "name": "MiniMax H3 Highspeed",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "480P"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_second",
+          "variant": "768P"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 5,
+            "description": "Seconds.",
+            "maximum": 15,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "frames": {
+            "description": "First frame and optional last frame (JPG, PNG, WEBP; 256–5760 px, at most 30 MB). With frames the aspect ratio follows the image.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "image_url": {
+                  "url": "{{url}}"
+                },
+                "role": "{{role}}",
+                "type": "image_url"
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Video with sound (default) or silent.",
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "Up to 7000 characters.",
+            "maxLength": 7000,
+            "type": "string",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "ratio": {
+            "default": "16:9",
+            "description": "Aspect ratio for text-to-video (image-to-video follows the image).",
+            "enum": [
+              "16:9",
+              "21:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "768P",
+            "enum": [
+              "480P",
+              "768P"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "minimax-h3",
+      "id": "MiniMax-H3-Lite",
+      "modality": "video",
+      "name": "MiniMax H3 Lite",
+      "pricing": [
+        {
+          "price": 0.025,
+          "unit": "per_second",
+          "variant": "480P"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "768P"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 5,
+            "description": "Seconds.",
+            "maximum": 15,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "frames": {
+            "description": "First frame and optional last frame (JPG, PNG, WEBP; 256–5760 px, at most 30 MB). With frames the aspect ratio follows the image.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "image_url": {
+                  "url": "{{url}}"
+                },
+                "role": "{{role}}",
+                "type": "image_url"
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Video with sound (default) or silent.",
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "Up to 7000 characters.",
+            "maxLength": 7000,
+            "type": "string",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "ratio": {
+            "default": "16:9",
+            "description": "Aspect ratio for text-to-video (image-to-video follows the image).",
+            "enum": [
+              "16:9",
+              "21:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "768P",
+            "enum": [
+              "480P",
+              "768P"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "minimax-h3",
+      "id": "MiniMax-H3-Max",
+      "modality": "video",
+      "name": "MiniMax H3 Max",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "480P"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "768P"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 5,
+            "description": "Seconds.",
+            "maximum": 15,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "extra.prompt_expansion_mode": {
+            "default": "balanced",
+            "description": "Prompt expansion (H3 Max only).",
+            "enum": [
+              "disabled",
+              "balanced",
+              "quality"
+            ],
+            "type": "string"
+          },
+          "frames": {
+            "description": "First frame and optional last frame (JPG, PNG, WEBP; 256–5760 px, at most 30 MB). With frames the aspect ratio follows the image.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "image_url": {
+                  "url": "{{url}}"
+                },
+                "role": "{{role}}",
+                "type": "image_url"
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Video with sound (default) or silent.",
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "Up to 7000 characters.",
+            "maxLength": 7000,
+            "type": "string",
+            "x-ecru": {
+              "field": "content",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "ratio": {
+            "default": "16:9",
+            "description": "Aspect ratio for text-to-video (image-to-video follows the image).",
+            "enum": [
+              "16:9",
+              "21:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "768P",
+            "enum": [
+              "480P",
+              "768P"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "hailuo-2.3",
+      "id": "MiniMax-Hailuo-2.3",
+      "modality": "video",
+      "name": "MiniMax Hailuo 2.3",
+      "pricing": [
+        {
+          "price": 0.28,
+          "unit": "per_request",
+          "variant": "duration=6;resolution=768P"
+        },
+        {
+          "price": 0.56,
+          "unit": "per_request",
+          "variant": "duration=10;resolution=768P"
+        },
+        {
+          "price": 0.49,
+          "unit": "per_request",
+          "variant": "duration=6;resolution=1080P"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 6,
+            "description": "Seconds; 10 s only at 768P.",
+            "enum": [
+              6,
+              10
+            ],
+            "type": "integer"
+          },
+          "fast_pretreatment": {
+            "default": false,
+            "description": "Shorter prompt optimization.",
+            "type": "boolean"
+          },
+          "first_frame_image": {
+            "description": "Optional first frame (image-to-video).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Up to 2000 characters; camera moves as [Pan left], [Push in], ….",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt_optimizer": {
+            "default": true,
+            "type": "boolean"
+          },
+          "resolution": {
+            "default": "768P",
+            "enum": [
+              "768P",
+              "1080P"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "duration",
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "hailuo-2.3",
+      "id": "MiniMax-Hailuo-2.3-Fast",
+      "modality": "video",
+      "name": "MiniMax Hailuo 2.3 Fast",
+      "pricing": [
+        {
+          "price": 0.19,
+          "unit": "per_request",
+          "variant": "duration=6;resolution=768P"
+        },
+        {
+          "price": 0.32,
+          "unit": "per_request",
+          "variant": "duration=10;resolution=768P"
+        },
+        {
+          "price": 0.33,
+          "unit": "per_request",
+          "variant": "duration=6;resolution=1080P"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 6,
+            "description": "Seconds; 10 s only at 768P.",
+            "enum": [
+              6,
+              10
+            ],
+            "type": "integer"
+          },
+          "fast_pretreatment": {
+            "default": false,
+            "description": "Shorter prompt optimization.",
+            "type": "boolean"
+          },
+          "first_frame_image": {
+            "description": "First frame (JPG, PNG, WEBP; under 20 MB).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Up to 2000 characters; camera moves as [Pan left], [Push in], ….",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt_optimizer": {
+            "default": true,
+            "type": "boolean"
+          },
+          "resolution": {
+            "default": "768P",
+            "enum": [
+              "768P",
+              "1080P"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_frame_image"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "duration",
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

@@ -1,0 +1,588 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "description": "Image generation and editing",
+      "id": "gemini-nano-banana-3",
+      "modality": "image",
+      "name": "Nano Banana 3",
+      "pricing": [
+        {
+          "price": 0.0336,
+          "unit": "per_image",
+          "variant": "response_format.image_size=1K"
+        },
+        {
+          "price": 0.0504,
+          "unit": "per_image",
+          "variant": "response_format.image_size=2K"
+        },
+        {
+          "price": 0.113,
+          "unit": "per_image",
+          "variant": "response_format.image_size=4K"
+        },
+        {
+          "price": 0.3402,
+          "unit": "per_image",
+          "variant": "response_format.image_size=8K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "references": {
+            "description": "Reference or edit images (public URLs).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 14,
+            "type": "array",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "type": "image",
+                "uri": "{{url}}"
+              }
+            }
+          },
+          "response_format.aspect_ratio": {
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9",
+              "1:4",
+              "4:1",
+              "1:8",
+              "8:1"
+            ],
+            "type": "string"
+          },
+          "response_format.image_size": {
+            "description": "Default: the input image's size, else 1K (unverified).",
+            "enum": [
+              "1K",
+              "2K",
+              "4K",
+              "8K"
+            ],
+            "type": "string"
+          },
+          "response_format.type": {
+            "const": "image"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "response_format.image_size"
+          ]
+        }
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "description": "Video generation and editing",
+      "id": "gemini-omni-1.2-flash",
+      "modality": "video",
+      "name": "Gemini Omni 1.2 Flash",
+      "pricing": [
+        {
+          "price": 0.023,
+          "unit": "per_second",
+          "variant": "response_format.resolution=360p"
+        },
+        {
+          "price": 0.07,
+          "unit": "per_second",
+          "variant": "response_format.resolution=720p"
+        },
+        {
+          "price": 0.104,
+          "unit": "per_second",
+          "variant": "response_format.resolution=1080p"
+        },
+        {
+          "price": 0.209,
+          "unit": "per_second",
+          "variant": "response_format.resolution=4k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "frames": {
+            "description": "Image-to-video (one image) or first and last frame (two; 3-10 s only).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "type": "image",
+                "uri": "{{url}}"
+              }
+            }
+          },
+          "prompt": {
+            "type": "string",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "references": {
+            "description": "Subject reference images (up to 6 across all durations).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "type": "array",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "type": "image",
+                "uri": "{{url}}"
+              }
+            }
+          },
+          "response_format.aspect_ratio": {
+            "description": "Default 16:9.",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "response_format.duration": {
+            "description": "Video length, 3 to 15 seconds.",
+            "enum": [
+              "3s",
+              "4s",
+              "5s",
+              "6s",
+              "7s",
+              "8s",
+              "9s",
+              "10s",
+              "11s",
+              "12s",
+              "13s",
+              "14s",
+              "15s"
+            ],
+            "type": "string"
+          },
+          "response_format.resolution": {
+            "default": "720p",
+            "description": "1080p and 4k are upscaled.",
+            "enum": [
+              "360p",
+              "720p",
+              "1080p",
+              "4k"
+            ],
+            "type": "string"
+          },
+          "response_format.type": {
+            "const": "video"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "response_format.resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "t2v",
+        "i2v",
+        "r2v"
+      ]
+    },
+    {
+      "family": "nano-banana",
+      "id": "gemini-nano-banana-2.1",
+      "modality": "image",
+      "name": "Nano Banana 2.1",
+      "pricing": [
+        {
+          "price": 0.0336,
+          "unit": "per_image",
+          "variant": "response_format.image_size=1K"
+        },
+        {
+          "price": 0.0504,
+          "unit": "per_image",
+          "variant": "response_format.image_size=2K"
+        },
+        {
+          "price": 0.113,
+          "unit": "per_image",
+          "variant": "response_format.image_size=4K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "references": {
+            "description": "Reference or edit images (public URLs).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 14,
+            "type": "array",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "type": "image",
+                "uri": "{{url}}"
+              }
+            }
+          },
+          "response_format.aspect_ratio": {
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9",
+              "1:4",
+              "4:1",
+              "1:8",
+              "8:1"
+            ],
+            "type": "string"
+          },
+          "response_format.image_size": {
+            "description": "Default: the input image's size, else 1K (unverified).",
+            "enum": [
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "response_format.type": {
+            "const": "image"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "response_format.image_size"
+          ]
+        }
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "nano-banana",
+      "id": "gemini-3.1-flash-image",
+      "modality": "image",
+      "name": "Nano Banana 2",
+      "pricing": [
+        {
+          "price": 0.045,
+          "unit": "per_image",
+          "variant": "response_format.image_size=0.5K"
+        },
+        {
+          "price": 0.067,
+          "unit": "per_image",
+          "variant": "response_format.image_size=1K"
+        },
+        {
+          "price": 0.101,
+          "unit": "per_image",
+          "variant": "response_format.image_size=2K"
+        },
+        {
+          "price": 0.151,
+          "unit": "per_image",
+          "variant": "response_format.image_size=4K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "references": {
+            "description": "Reference or edit images (public URLs).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 14,
+            "type": "array",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "type": "image",
+                "uri": "{{url}}"
+              }
+            }
+          },
+          "response_format.aspect_ratio": {
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9",
+              "1:4",
+              "4:1",
+              "1:8",
+              "8:1"
+            ],
+            "type": "string"
+          },
+          "response_format.image_size": {
+            "description": "Default: the input image's size, else 1K (unverified).",
+            "enum": [
+              "0.5K",
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "response_format.type": {
+            "const": "image"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "response_format.image_size"
+          ]
+        }
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "nano-banana",
+      "id": "gemini-3-pro-image",
+      "modality": "image",
+      "name": "Nano Banana Pro",
+      "pricing": [
+        {
+          "price": 0.134,
+          "unit": "per_image",
+          "variant": "response_format.image_size=1K"
+        },
+        {
+          "price": 0.24,
+          "unit": "per_image",
+          "variant": "response_format.image_size=4K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "references": {
+            "description": "Reference or edit images (public URLs).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 14,
+            "type": "array",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "type": "image",
+                "uri": "{{url}}"
+              }
+            }
+          },
+          "response_format.aspect_ratio": {
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9",
+              "1:4",
+              "4:1",
+              "1:8",
+              "8:1"
+            ],
+            "type": "string"
+          },
+          "response_format.image_size": {
+            "description": "Default: the input image's size, else 1K (unverified).",
+            "enum": [
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "response_format.type": {
+            "const": "image"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "response_format.image_size"
+          ]
+        }
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "nano-banana",
+      "id": "gemini-3.1-flash-lite-image",
+      "modality": "image",
+      "name": "Nano Banana 2 Lite",
+      "pricing": [
+        {
+          "price": 0.0336,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "text": "{{text}}",
+                "type": "text"
+              }
+            }
+          },
+          "references": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "field": "input",
+              "item": {
+                "type": "image",
+                "uri": "{{url}}"
+              }
+            }
+          },
+          "response_format.aspect_ratio": {
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "response_format.type": {
+            "const": "image"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

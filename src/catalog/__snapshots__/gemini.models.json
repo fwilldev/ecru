@@ -1,0 +1,591 @@
+[
+  {
+    "provider": "gemini",
+    "model": "gemini-nano-banana-3",
+    "name": "Nano Banana 3",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "response_format.aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "1:4",
+          "4:1",
+          "1:8",
+          "8:1"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "response_format.image_size",
+        "options": [
+          "1K",
+          "2K",
+          "4K",
+          "8K"
+        ]
+      }
+    ],
+    "extra": {
+      "references": {
+        "type": "json",
+        "description": "Reference or edit images (public URLs)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0336
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "response_format.image_size": "1K"
+          },
+          "unit": "image",
+          "usd": 0.0336
+        },
+        {
+          "variant": {
+            "response_format.image_size": "2K"
+          },
+          "unit": "image",
+          "usd": 0.0504
+        },
+        {
+          "variant": {
+            "response_format.image_size": "4K"
+          },
+          "unit": "image",
+          "usd": 0.113
+        },
+        {
+          "variant": {
+            "response_format.image_size": "8K"
+          },
+          "unit": "image",
+          "usd": 0.3402
+        }
+      ],
+      "variantFields": [
+        "response_format.image_size"
+      ],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "input",
+      "item": {
+        "text": "{{text}}",
+        "type": "text"
+      }
+    },
+    "fixed": {
+      "response_format.type": "image"
+    },
+    "description": "Image generation and editing",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "gemini",
+    "model": "gemini-omni-1.2-flash",
+    "name": "Gemini Omni 1.2 Flash",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v",
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "response_format.aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "response_format.resolution",
+        "options": [
+          "360p",
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {
+      "references": {
+        "type": "json",
+        "description": "Subject reference images (up to 6 across all durations)."
+      },
+      "response_format.duration": {
+        "type": "string",
+        "description": "Video length, 3 to 15 seconds.",
+        "enum": [
+          "3s",
+          "4s",
+          "5s",
+          "6s",
+          "7s",
+          "8s",
+          "9s",
+          "10s",
+          "11s",
+          "12s",
+          "13s",
+          "14s",
+          "15s"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "input",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first"
+          ],
+          "item": {
+            "type": "image",
+            "uri": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.023
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "response_format.resolution": "360p"
+          },
+          "unit": "second",
+          "usd": 0.023
+        },
+        {
+          "variant": {
+            "response_format.resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.07
+        },
+        {
+          "variant": {
+            "response_format.resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.104
+        },
+        {
+          "variant": {
+            "response_format.resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 0.209
+        }
+      ],
+      "variantFields": [
+        "response_format.resolution"
+      ],
+      "defaults": {
+        "response_format.resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "input",
+      "item": {
+        "text": "{{text}}",
+        "type": "text"
+      }
+    },
+    "fixed": {
+      "response_format.type": "video"
+    },
+    "description": "Video generation and editing",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "gemini",
+    "model": "gemini-nano-banana-2.1",
+    "name": "Nano Banana 2.1",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "response_format.aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "1:4",
+          "4:1",
+          "1:8",
+          "8:1"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "response_format.image_size",
+        "options": [
+          "1K",
+          "2K",
+          "4K"
+        ]
+      }
+    ],
+    "extra": {
+      "references": {
+        "type": "json",
+        "description": "Reference or edit images (public URLs)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0336
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "response_format.image_size": "1K"
+          },
+          "unit": "image",
+          "usd": 0.0336
+        },
+        {
+          "variant": {
+            "response_format.image_size": "2K"
+          },
+          "unit": "image",
+          "usd": 0.0504
+        },
+        {
+          "variant": {
+            "response_format.image_size": "4K"
+          },
+          "unit": "image",
+          "usd": 0.113
+        }
+      ],
+      "variantFields": [
+        "response_format.image_size"
+      ],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "input",
+      "item": {
+        "text": "{{text}}",
+        "type": "text"
+      }
+    },
+    "fixed": {
+      "response_format.type": "image"
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "gemini",
+    "model": "gemini-3.1-flash-image",
+    "name": "Nano Banana 2",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "response_format.aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "1:4",
+          "4:1",
+          "1:8",
+          "8:1"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "response_format.image_size",
+        "options": [
+          "0.5K",
+          "1K",
+          "2K",
+          "4K"
+        ]
+      }
+    ],
+    "extra": {
+      "references": {
+        "type": "json",
+        "description": "Reference or edit images (public URLs)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.045
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "response_format.image_size": "0.5K"
+          },
+          "unit": "image",
+          "usd": 0.045
+        },
+        {
+          "variant": {
+            "response_format.image_size": "1K"
+          },
+          "unit": "image",
+          "usd": 0.067
+        },
+        {
+          "variant": {
+            "response_format.image_size": "2K"
+          },
+          "unit": "image",
+          "usd": 0.101
+        },
+        {
+          "variant": {
+            "response_format.image_size": "4K"
+          },
+          "unit": "image",
+          "usd": 0.151
+        }
+      ],
+      "variantFields": [
+        "response_format.image_size"
+      ],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "input",
+      "item": {
+        "text": "{{text}}",
+        "type": "text"
+      }
+    },
+    "fixed": {
+      "response_format.type": "image"
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "gemini",
+    "model": "gemini-3-pro-image",
+    "name": "Nano Banana Pro",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "response_format.aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9",
+          "1:4",
+          "4:1",
+          "1:8",
+          "8:1"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "response_format.image_size",
+        "options": [
+          "1K",
+          "2K",
+          "4K"
+        ]
+      }
+    ],
+    "extra": {
+      "references": {
+        "type": "json",
+        "description": "Reference or edit images (public URLs)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.134
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "response_format.image_size": "1K"
+          },
+          "unit": "image",
+          "usd": 0.134
+        },
+        {
+          "variant": {
+            "response_format.image_size": "4K"
+          },
+          "unit": "image",
+          "usd": 0.24
+        }
+      ],
+      "variantFields": [
+        "response_format.image_size"
+      ],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "input",
+      "item": {
+        "text": "{{text}}",
+        "type": "text"
+      }
+    },
+    "fixed": {
+      "response_format.type": "image"
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "gemini",
+    "model": "gemini-3.1-flash-lite-image",
+    "name": "Nano Banana 2 Lite",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "response_format.aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9"
+        ]
+      }
+    ],
+    "extra": {
+      "references": {
+        "type": "json"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0336
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0336
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "input",
+      "item": {
+        "text": "{{text}}",
+        "type": "text"
+      }
+    },
+    "fixed": {
+      "response_format.type": "image"
+    },
+    "required": [
+      "prompt"
+    ]
+  }
+]

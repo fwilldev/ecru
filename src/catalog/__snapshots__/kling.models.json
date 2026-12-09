@@ -1,0 +1,931 @@
+[
+  {
+    "provider": "kling",
+    "model": "text-to-video/kling-4.0",
+    "name": "Kling 4.0",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "settings.aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "21:9"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "settings.duration",
+        "min": 3,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "settings.resolution",
+        "options": [
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "default": "1080p"
+      }
+    ],
+    "extra": {
+      "settings.dynamic_range": {
+        "type": "string",
+        "description": "hdr only at 1080p or 4k (extra charge).",
+        "default": "sdr",
+        "enum": [
+          "sdr",
+          "hdr"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.157
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "settings.resolution": "720p",
+            "settings.dynamic_range": "sdr"
+          },
+          "unit": "second",
+          "usd": 0.157
+        },
+        {
+          "variant": {
+            "settings.resolution": "1080p",
+            "settings.dynamic_range": "sdr"
+          },
+          "unit": "second",
+          "usd": 0.235
+        },
+        {
+          "variant": {
+            "settings.resolution": "1080p",
+            "settings.dynamic_range": "hdr"
+          },
+          "unit": "second",
+          "usd": 0.282
+        },
+        {
+          "variant": {
+            "settings.resolution": "4k",
+            "settings.dynamic_range": "sdr"
+          },
+          "unit": "second",
+          "usd": 0.549
+        },
+        {
+          "variant": {
+            "settings.resolution": "4k",
+            "settings.dynamic_range": "hdr"
+          },
+          "unit": "second",
+          "usd": 0.627
+        }
+      ],
+      "variantFields": [
+        "settings.resolution",
+        "settings.dynamic_range"
+      ],
+      "quantityField": "settings.duration",
+      "defaults": {
+        "settings.dynamic_range": "sdr",
+        "settings.resolution": "1080p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "kling",
+    "model": "image-to-video/kling-4.0",
+    "name": "Kling 4.0",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "settings.duration",
+        "min": 3,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "settings.resolution",
+        "options": [
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "default": "1080p"
+      }
+    ],
+    "extra": {
+      "settings.dynamic_range": {
+        "type": "string",
+        "description": "hdr only at 1080p or 4k (extra charge).",
+        "default": "sdr",
+        "enum": [
+          "sdr",
+          "hdr"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "contents",
+          "max": 2,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "type": "{{role}}",
+            "url": "{{url}}"
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.157
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "settings.resolution": "720p",
+            "settings.dynamic_range": "sdr"
+          },
+          "unit": "second",
+          "usd": 0.157
+        },
+        {
+          "variant": {
+            "settings.resolution": "1080p",
+            "settings.dynamic_range": "sdr"
+          },
+          "unit": "second",
+          "usd": 0.235
+        },
+        {
+          "variant": {
+            "settings.resolution": "1080p",
+            "settings.dynamic_range": "hdr"
+          },
+          "unit": "second",
+          "usd": 0.282
+        },
+        {
+          "variant": {
+            "settings.resolution": "4k",
+            "settings.dynamic_range": "sdr"
+          },
+          "unit": "second",
+          "usd": 0.549
+        },
+        {
+          "variant": {
+            "settings.resolution": "4k",
+            "settings.dynamic_range": "hdr"
+          },
+          "unit": "second",
+          "usd": 0.627
+        }
+      ],
+      "variantFields": [
+        "settings.resolution",
+        "settings.dynamic_range"
+      ],
+      "quantityField": "settings.duration",
+      "defaults": {
+        "settings.dynamic_range": "sdr",
+        "settings.resolution": "1080p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "contents",
+      "item": {
+        "text": "{{text}}",
+        "type": "prompt"
+      }
+    },
+    "required": [
+      "prompt",
+      "frames"
+    ]
+  },
+  {
+    "provider": "kling",
+    "model": "text-to-video/kling-4.0-flash",
+    "name": "Kling 4.0 Flash",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "settings.aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "21:9"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "settings.duration",
+        "min": 3,
+        "max": 20,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "settings.resolution",
+        "options": [
+          "720p"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.094
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.094
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "settings.duration",
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "kling",
+    "model": "image-to-video/kling-4.0-flash",
+    "name": "Kling 4.0 Flash",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "settings.duration",
+        "min": 3,
+        "max": 20,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "settings.resolution",
+        "options": [
+          "720p"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "contents",
+          "max": 1,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first"
+          ],
+          "item": {
+            "type": "{{role}}",
+            "url": "{{url}}"
+          },
+          "roleValues": {
+            "first": "first_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.094
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.094
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "settings.duration",
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "contents",
+      "item": {
+        "text": "{{text}}",
+        "type": "prompt"
+      }
+    },
+    "required": [
+      "prompt",
+      "frames"
+    ]
+  },
+  {
+    "provider": "kling",
+    "model": "text-to-video/kling-3.0",
+    "name": "Kling 3.0",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "settings.aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "settings.duration",
+        "min": 3,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "settings.resolution",
+        "options": [
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {
+      "settings.multi_shot": {
+        "type": "boolean",
+        "description": "Generate a multi-shot video.",
+        "default": true
+      }
+    },
+    "media": {
+      "audio": [
+        {
+          "field": "settings.audio",
+          "max": 1
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.084
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "settings.resolution": "720p",
+            "settings.audio": "off"
+          },
+          "unit": "second",
+          "usd": 0.084
+        },
+        {
+          "variant": {
+            "settings.resolution": "720p",
+            "settings.audio": "native"
+          },
+          "unit": "second",
+          "usd": 0.126
+        },
+        {
+          "variant": {
+            "settings.resolution": "1080p",
+            "settings.audio": "off"
+          },
+          "unit": "second",
+          "usd": 0.112
+        },
+        {
+          "variant": {
+            "settings.resolution": "1080p",
+            "settings.audio": "native"
+          },
+          "unit": "second",
+          "usd": 0.168
+        },
+        {
+          "variant": {
+            "settings.resolution": "4k",
+            "settings.audio": "off"
+          },
+          "unit": "second",
+          "usd": 0.42
+        },
+        {
+          "variant": {
+            "settings.resolution": "4k",
+            "settings.audio": "native"
+          },
+          "unit": "second",
+          "usd": 0.42
+        }
+      ],
+      "variantFields": [
+        "settings.resolution",
+        "settings.audio"
+      ],
+      "quantityField": "settings.duration",
+      "defaults": {
+        "settings.audio": "off",
+        "settings.resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "kling",
+    "model": "image-to-video/kling-3.0",
+    "name": "Kling 3.0",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "settings.duration",
+        "min": 3,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "settings.resolution",
+        "options": [
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {
+      "settings.multi_shot": {
+        "type": "boolean",
+        "description": "Generate a multi-shot video.",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "contents",
+          "max": 2,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "type": "{{role}}",
+            "url": "{{url}}"
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ],
+      "audio": [
+        {
+          "field": "settings.audio",
+          "max": 1
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.084
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "settings.resolution": "720p",
+            "settings.audio": "off"
+          },
+          "unit": "second",
+          "usd": 0.084
+        },
+        {
+          "variant": {
+            "settings.resolution": "720p",
+            "settings.audio": "native"
+          },
+          "unit": "second",
+          "usd": 0.126
+        },
+        {
+          "variant": {
+            "settings.resolution": "1080p",
+            "settings.audio": "off"
+          },
+          "unit": "second",
+          "usd": 0.112
+        },
+        {
+          "variant": {
+            "settings.resolution": "1080p",
+            "settings.audio": "native"
+          },
+          "unit": "second",
+          "usd": 0.168
+        },
+        {
+          "variant": {
+            "settings.resolution": "4k",
+            "settings.audio": "off"
+          },
+          "unit": "second",
+          "usd": 0.42
+        },
+        {
+          "variant": {
+            "settings.resolution": "4k",
+            "settings.audio": "native"
+          },
+          "unit": "second",
+          "usd": 0.42
+        }
+      ],
+      "variantFields": [
+        "settings.resolution",
+        "settings.audio"
+      ],
+      "quantityField": "settings.duration",
+      "defaults": {
+        "settings.audio": "off",
+        "settings.resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "contents",
+      "item": {
+        "text": "{{text}}",
+        "type": "prompt"
+      }
+    },
+    "required": [
+      "prompt",
+      "frames"
+    ]
+  },
+  {
+    "provider": "kling",
+    "model": "image-generation/kling-4.0",
+    "name": "Kling Image 4.0",
+    "family": "kling-image",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "settings.aspect_ratio",
+        "options": [
+          "auto",
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9"
+        ],
+        "default": "auto"
+      },
+      {
+        "kind": "resolution",
+        "field": "settings.resolution",
+        "options": [
+          "2k",
+          "4k",
+          "8k"
+        ],
+        "default": "2k"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "contents",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "type": "refer_image",
+            "url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.063
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "settings.resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.063
+        },
+        {
+          "variant": {
+            "settings.resolution": "4k"
+          },
+          "unit": "image",
+          "usd": 0.094
+        },
+        {
+          "variant": {
+            "settings.resolution": "8k"
+          },
+          "unit": "image",
+          "usd": 0.157
+        }
+      ],
+      "variantFields": [
+        "settings.resolution"
+      ],
+      "defaults": {
+        "settings.resolution": "2k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "contents",
+      "item": {
+        "text": "{{text}}",
+        "type": "prompt"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "kling",
+    "model": "image-generation/kling-3.0",
+    "name": "Kling Image 3.0",
+    "family": "kling-image",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "settings.aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "resolution",
+        "field": "settings.resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "contents",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "type": "refer_image",
+            "url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.028
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.028
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "contents",
+      "item": {
+        "text": "{{text}}",
+        "type": "prompt"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "kling",
+    "model": "image-generation/kling-image-o1",
+    "name": "Kling Image O1",
+    "family": "kling-image",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "settings.aspect_ratio",
+        "options": [
+          "auto",
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "resolution",
+        "field": "settings.resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "contents",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "type": "refer_image",
+            "url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.028
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.028
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "contents",
+      "item": {
+        "text": "{{text}}",
+        "type": "prompt"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  }
+]

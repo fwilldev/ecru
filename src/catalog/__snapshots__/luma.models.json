@@ -1,0 +1,437 @@
+[
+  {
+    "provider": "luma",
+    "model": "ray-3.2",
+    "name": "Ray 3.2",
+    "family": "luma-ray",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "3:1",
+          "2:1",
+          "21:9",
+          "16:9",
+          "4:3",
+          "3:2",
+          "1:1",
+          "4:5",
+          "3:4",
+          "2:3",
+          "9:16",
+          "1:2",
+          "1:3"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "video.resolution",
+        "options": [
+          "360p",
+          "540p",
+          "720p",
+          "1080p"
+        ]
+      }
+    ],
+    "extra": {
+      "video.duration": {
+        "type": "string",
+        "description": "Video duration.",
+        "enum": [
+          "5s",
+          "10s"
+        ]
+      },
+      "video.hdr": {
+        "type": "boolean",
+        "description": "HDR video. Needs HDR access."
+      },
+      "video.loop": {
+        "type": "boolean",
+        "description": "Seamless loop. Not valid with 10s or HDR."
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "video.end_frame",
+          "max": 1,
+          "roles": [
+            "last"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        },
+        {
+          "field": "video.start_frame",
+          "max": 1,
+          "roles": [
+            "first"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.225
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "video.resolution": "540p",
+            "video.duration": "5s"
+          },
+          "unit": "request",
+          "usd": 0.225
+        },
+        {
+          "variant": {
+            "video.resolution": "540p",
+            "video.duration": "10s"
+          },
+          "unit": "request",
+          "usd": 0.45
+        },
+        {
+          "variant": {
+            "video.resolution": "720p",
+            "video.duration": "5s"
+          },
+          "unit": "request",
+          "usd": 0.45
+        },
+        {
+          "variant": {
+            "video.resolution": "720p",
+            "video.duration": "10s"
+          },
+          "unit": "request",
+          "usd": 0.9
+        },
+        {
+          "variant": {
+            "video.resolution": "1080p",
+            "video.duration": "5s"
+          },
+          "unit": "request",
+          "usd": 1.8
+        },
+        {
+          "variant": {
+            "video.resolution": "1080p",
+            "video.duration": "10s"
+          },
+          "unit": "request",
+          "usd": 3.6
+        }
+      ],
+      "variantFields": [
+        "video.resolution",
+        "video.duration"
+      ],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "type": "video"
+    },
+    "required": [
+      "type",
+      "prompt"
+    ]
+  },
+  {
+    "provider": "luma",
+    "model": "uni-1",
+    "name": "Uni-1",
+    "family": "luma-uni",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "3:1",
+          "2:1",
+          "21:9",
+          "16:9",
+          "4:3",
+          "3:2",
+          "1:1",
+          "4:5",
+          "3:4",
+          "2:3",
+          "9:16",
+          "1:2",
+          "1:3"
+        ]
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Output image format.",
+        "enum": [
+          "png",
+          "jpeg"
+        ]
+      },
+      "style": {
+        "type": "string",
+        "description": "Style preset.",
+        "enum": [
+          "auto",
+          "manga"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_ref",
+          "max": 9,
+          "list": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "fixed": {
+      "type": "image"
+    },
+    "required": [
+      "type",
+      "prompt"
+    ]
+  },
+  {
+    "provider": "luma",
+    "model": "uni-1-max",
+    "name": "Uni-1 Max",
+    "family": "luma-uni",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "3:1",
+          "2:1",
+          "21:9",
+          "16:9",
+          "4:3",
+          "3:2",
+          "1:1",
+          "4:5",
+          "3:4",
+          "2:3",
+          "9:16",
+          "1:2",
+          "1:3"
+        ]
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Output image format.",
+        "enum": [
+          "png",
+          "jpeg"
+        ]
+      },
+      "style": {
+        "type": "string",
+        "description": "Style preset.",
+        "enum": [
+          "auto",
+          "manga"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_ref",
+          "max": 9,
+          "list": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "fixed": {
+      "type": "image"
+    },
+    "required": [
+      "type",
+      "prompt"
+    ]
+  },
+  {
+    "provider": "luma",
+    "model": "uni-1#edit",
+    "name": "Uni-1 Edit",
+    "family": "luma-uni",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "3:1",
+          "2:1",
+          "21:9",
+          "16:9",
+          "4:3",
+          "3:2",
+          "1:1",
+          "4:5",
+          "3:4",
+          "2:3",
+          "9:16",
+          "1:2",
+          "1:3"
+        ]
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Output image format.",
+        "enum": [
+          "png",
+          "jpeg"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_ref",
+          "max": 8,
+          "list": true,
+          "required": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "fixed": {
+      "type": "image_edit"
+    },
+    "required": [
+      "type",
+      "prompt",
+      "image_ref"
+    ]
+  },
+  {
+    "provider": "luma",
+    "model": "uni-1-max#edit",
+    "name": "Uni-1 Max Edit",
+    "family": "luma-uni",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "3:1",
+          "2:1",
+          "21:9",
+          "16:9",
+          "4:3",
+          "3:2",
+          "1:1",
+          "4:5",
+          "3:4",
+          "2:3",
+          "9:16",
+          "1:2",
+          "1:3"
+        ]
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Output image format.",
+        "enum": [
+          "png",
+          "jpeg"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_ref",
+          "max": 8,
+          "list": true,
+          "required": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "fixed": {
+      "type": "image_edit"
+    },
+    "required": [
+      "type",
+      "prompt",
+      "image_ref"
+    ]
+  }
+]

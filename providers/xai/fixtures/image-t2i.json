@@ -1,7 +1,11 @@
 {
   "source": "docs-derived (no xAI key): request and response shapes from https://docs.grok.com/developers/rest-api-reference/inference/images.md (raw/developers_rest-api-reference_inference_images.md, 2026-12-08); URL invented",
   "model": "grok-imagine-image-2.0",
-  "input": { "prompt": "a red fox in snow, studio light", "aspect_ratio": "16:9", "resolution": "2k" },
+  "input": {
+    "prompt": "a red fox in snow, studio light",
+    "aspect_ratio": "16:9",
+    "resolution": "2k"
+  },
   "exchanges": [
     {
       "step": "submit",
@@ -19,7 +23,9 @@
       "response": {
         "status": 200,
         "body": {
-          "data": [{ "url": "https://imgen.x.ai/xai-imgen/fox-0001.jpeg", "mime_type": "image/jpeg" }],
+          "data": [
+            { "url": "https://imgen.x.ai/xai-imgen/fox-0001.jpeg", "mime_type": "image/jpeg" }
+          ],
           "usage": { "cost_in_usd_ticks": 400000000 }
         }
       }

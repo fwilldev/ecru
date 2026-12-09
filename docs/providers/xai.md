@@ -19,13 +19,13 @@ Facts sheet for `providers/xai/`. Checked 2026-12-08 on xAI's own docs (docs.x.a
 
 Live from `GET /v1/image-generation-models` and `GET /v1/video-generation-models` (key required; `{models: [{id, input_modalities, output_modalities, aliases, …}]}`). The lists have no input schema; the image list's `pricing` is in 1e-8 cents per quality/resolution tier, which Ecru cannot scale, the video list has no price. `overrides/` add schema, USD list price, name and family per model:
 
-| Model | Tasks | Price (pricing page) | Notes |
-| --- | --- | --- | --- |
-| `grok-imagine-image-2.0` | t2i | $0.04 / image | `quality` low/medium/auto (auto = low for generation), 1k/2k |
-| `grok-imagine-image` | t2i | $0.02 / image | |
-| `grok-imagine-video-1.5` | t2v, i2v, r2v | $0.08 / s | 480p/720p/1080p, 1–15 s, `last_frame`, up to 14 reference images (R2V ≤ 720p) |
-| `grok-imagine-video-1.5-lite` | t2v, i2v | $0.02 / s | 1080p by upscaling 720p |
-| `grok-imagine-video` | t2v, i2v, r2v | $0.05 / s | up to 720p, up to 7 references (R2V ≤ 10 s) |
+| Model                         | Tasks         | Price (pricing page) | Notes                                                                         |
+| ----------------------------- | ------------- | -------------------- | ----------------------------------------------------------------------------- |
+| `grok-imagine-image-2.0`      | t2i           | $0.04 / image        | `quality` low/medium/auto (auto = low for generation), 1k/2k                  |
+| `grok-imagine-image`          | t2i           | $0.02 / image        |                                                                               |
+| `grok-imagine-video-1.5`      | t2v, i2v, r2v | $0.08 / s            | 480p/720p/1080p, 1–15 s, `last_frame`, up to 14 reference images (R2V ≤ 720p) |
+| `grok-imagine-video-1.5-lite` | t2v, i2v      | $0.02 / s            | 1080p by upscaling 720p                                                       |
+| `grok-imagine-video`          | t2v, i2v, r2v | $0.05 / s            | up to 720p, up to 7 references (R2V ≤ 10 s)                                   |
 
 Defaults per the docs: video duration 8 s, resolution 480p, aspect ratio 16:9; image aspect `auto`, resolution 1k. A model the lists add later appears with a prompt-only schema and no price.
 

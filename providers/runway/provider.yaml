@@ -5,7 +5,7 @@
 # router) and the Runway model travels as a `const` `model` field in the input.
 # Catalog: curated static list from Runway's public OpenAPI and pricing docs (fixtures/raw/,
 # 2026-12-08). The live `GET /v1/model_catalog` exists but nests entries per model and prices in
-# credits, which catalog.yaml cannot map (docs/providers/runway.md). Built without a key: untested.
+# credits, which catalog.yaml cannot map. Built without a key: untested.
 id: runway
 name: Runway
 docs: https://docs.dev.runwayml.com

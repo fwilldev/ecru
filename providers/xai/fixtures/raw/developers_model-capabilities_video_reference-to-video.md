@@ -10,14 +10,14 @@ In the Vercel AI SDK, set `providerOptions.xai.mode` to `"reference-to-video"` a
 
 With many references, give each one a single role and a fixed place in the scene, keep the cast small, and keep props static.
 
-| Limit | Value |
-|-------|-------|
-| Reference images | Up to **14** per request on `grok-imagine-video-1.5`; up to **7** on `grok-imagine-video` |
-| Voice references | Up to **3** per request on `grok-imagine-video-1.5`, preset voices selected by `voice_id` (see [Reference audio](#reference-audio)) |
-| Pinned frames | `grok-imagine-video-1.5` only: `image` as the first frame alongside references, `last_frame`, and up to **4** `keyframes` (see [First & Last frame](#first--last-frame) and [Keyframes](#keyframes)) |
-| Required input | At least one reference image, voice, `last_frame`, or `keyframes` entry |
-| Duration | Up to **15 seconds** on `grok-imagine-video-1.5`; up to **10 seconds** on `grok-imagine-video` |
-| Resolution | Up to **720p** |
+| Limit            | Value                                                                                                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reference images | Up to **14** per request on `grok-imagine-video-1.5`; up to **7** on `grok-imagine-video`                                                                                                            |
+| Voice references | Up to **3** per request on `grok-imagine-video-1.5`, preset voices selected by `voice_id` (see [Reference audio](#reference-audio))                                                                  |
+| Pinned frames    | `grok-imagine-video-1.5` only: `image` as the first frame alongside references, `last_frame`, and up to **4** `keyframes` (see [First & Last frame](#first--last-frame) and [Keyframes](#keyframes)) |
+| Required input   | At least one reference image, voice, `last_frame`, or `keyframes` entry                                                                                                                              |
+| Duration         | Up to **15 seconds** on `grok-imagine-video-1.5`; up to **10 seconds** on `grok-imagine-video`                                                                                                       |
+| Resolution       | Up to **720p**                                                                                                                                                                                       |
 
 Refer to reference images in the prompt by their position in the list, starting at `<IMAGE_0>` for the first image, then `<IMAGE_1>`, and so on. If you also set `image` to pin the first frame, it takes `<IMAGE_0>` and your reference images start at `<IMAGE_1>`.
 
@@ -26,22 +26,19 @@ import { xai } from "@ai-sdk/xai";
 import { experimental_generateVideo as generateVideo } from "ai";
 
 const result = await generateVideo({
-    model: xai.video("grok-imagine-video-1.5"),
-    prompt: "slow zoom in on the white fashion runway stage. then, the model from <IMAGE_0> walks in from the back of the shot from the white opening, and gracefully walk out onto the front of the white stage platform. they wear the shirt from <IMAGE_1> and black flared jeans. they look dramatically at the camera. high quality slow motion shot. fun, playful. skin pores. highly detailed faces. perfect shot. they reach the end of the runway and look at the camera as the camera slowly zooms. subtle smile.",
-    duration: 10,
-    aspectRatio: "16:9",
-    providerOptions: {
-        xai: {
-            mode: "reference-to-video",
-            referenceImageUrls: [
-                "<IMAGE_URL_1>",
-                "<IMAGE_URL_2>",
-                "<IMAGE_URL_3>",
-            ],
-            resolution: "720p",
-            pollTimeoutMs: 600000,
-        },
+  model: xai.video("grok-imagine-video-1.5"),
+  prompt:
+    "slow zoom in on the white fashion runway stage. then, the model from <IMAGE_0> walks in from the back of the shot from the white opening, and gracefully walk out onto the front of the white stage platform. they wear the shirt from <IMAGE_1> and black flared jeans. they look dramatically at the camera. high quality slow motion shot. fun, playful. skin pores. highly detailed faces. perfect shot. they reach the end of the runway and look at the camera as the camera slowly zooms. subtle smile.",
+  duration: 10,
+  aspectRatio: "16:9",
+  providerOptions: {
+    xai: {
+      mode: "reference-to-video",
+      referenceImageUrls: ["<IMAGE_URL_1>", "<IMAGE_URL_2>", "<IMAGE_URL_3>"],
+      resolution: "720p",
+      pollTimeoutMs: 600000,
     },
+  },
 });
 
 const videoUrl = result.providerMetadata?.xai?.videoUrl;
@@ -268,20 +265,20 @@ print(response.url)
 
 On `grok-imagine-video-1.5`, `last_frame` pins the exact last frame of the clip. The video ends arriving on that image rather than re-rendering it as a reference. `image` combined with `reference_images`, `reference_audios`, or `last_frame` is the matching first-frame pin.
 
-| Request shape | Result |
-|---------------|--------|
-| `image` + `last_frame` | Pinned first and last frame. The model interpolates between the two. |
-| `last_frame` only | Pinned last frame. The model generates the opening and lands on the pinned image. |
+| Request shape                                          | Result                                                                                 |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `image` + `last_frame`                                 | Pinned first and last frame. The model interpolates between the two.                   |
+| `last_frame` only                                      | Pinned last frame. The model generates the opening and lands on the pinned image.      |
 | `last_frame` + `reference_images` / `reference_audios` | Pinned last frame with reference guidance. Add `image` to pin the first frame as well. |
 
 `prompt` is optional in every first & last frame request. Include one to steer motion and camera work between the frames; omit it to let the frames alone drive the clip.
 
 `last_frame` uses the same URL, data-URI, and `file_id` shapes as [image-to-video](/developers/model-capabilities/video/image-to-video). Set the pins in each SDK like this:
 
-| Pin | REST | Python SDK | Vercel AI SDK |
-|-----|------|------------|---------------|
-| First frame | `image` | `image_url` or `image_file_id` | `frameImages` entry with `frameType: "first_frame"` |
-| Last frame | `last_frame` | `last_frame_url` or `last_frame_file_id` | `frameImages` entry with `frameType: "last_frame"` |
+| Pin         | REST         | Python SDK                               | Vercel AI SDK                                       |
+| ----------- | ------------ | ---------------------------------------- | --------------------------------------------------- |
+| First frame | `image`      | `image_url` or `image_file_id`           | `frameImages` entry with `frameType: "first_frame"` |
+| Last frame  | `last_frame` | `last_frame_url` or `last_frame_file_id` | `frameImages` entry with `frameType: "last_frame"`  |
 
 The Vercel AI SDK options need `@ai-sdk/xai` 5.0.8 or later.
 
@@ -387,21 +384,21 @@ On `grok-imagine-video-1.5`, `keyframes` pins images at chosen moments inside th
 
 Keyframes cover the interior of the clip; the endpoints keep their own fields. Pin the opening with `image` and the closing with `last_frame`, and combine any of the three with `reference_images` or `reference_audios`. `prompt` is optional whenever a frame is pinned.
 
-| Constraint | Detail |
-|------------|--------|
-| Count | At most 4 keyframes per request. |
-| Timing | `timestamp_s` must fall strictly inside the clip: greater than 0 and less than `duration`. |
-| Spacing | Anchors snap to a 1/3-second grid. Two keyframes that round to the same slot are rejected, so keep them at least 1/3 s apart. |
-| Inputs | Each `image` accepts the same URL, data-URI, and `file_id` shapes as [image-to-video](/developers/model-capabilities/video/image-to-video). |
+| Constraint | Detail                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Count      | At most 4 keyframes per request.                                                                                                            |
+| Timing     | `timestamp_s` must fall strictly inside the clip: greater than 0 and less than `duration`.                                                  |
+| Spacing    | Anchors snap to a 1/3-second grid. Two keyframes that round to the same slot are rejected, so keep them at least 1/3 s apart.               |
+| Inputs     | Each `image` accepts the same URL, data-URI, and `file_id` shapes as [image-to-video](/developers/model-capabilities/video/image-to-video). |
 
 The SDKs name the keyframe fields differently:
 
-| Field | REST | Python SDK | Vercel AI SDK |
-|-------|------|------------|---------------|
-| List | `keyframes` | `keyframes` | `providerOptions.xai.keyframes` |
-| Image | `image` object | `image_url` or `image_file_id` | `imageUrl` |
-| Time in seconds | `timestamp_s` | `timestamp` | `timestampSeconds` |
-| Endpoints | `image`, `last_frame` | `image_url`, `last_frame_url` | `frameImages` |
+| Field           | REST                  | Python SDK                     | Vercel AI SDK                   |
+| --------------- | --------------------- | ------------------------------ | ------------------------------- |
+| List            | `keyframes`           | `keyframes`                    | `providerOptions.xai.keyframes` |
+| Image           | `image` object        | `image_url` or `image_file_id` | `imageUrl`                      |
+| Time in seconds | `timestamp_s`         | `timestamp`                    | `timestampSeconds`              |
+| Endpoints       | `image`, `last_frame` | `image_url`, `last_frame_url`  | `frameImages`                   |
 
 For example, a Python SDK entry is `{"image_url": "<KEYFRAME_URL_1>", "timestamp": 2.0}`. The Vercel AI SDK options need `@ai-sdk/xai` 5.0.8 or later.
 
@@ -411,8 +408,8 @@ Pins work best when they share a scene: generate one still, then make the others
 
 ## Related
 
-* [Video Generation](/developers/model-capabilities/video/generation) — Generate videos from text prompts
-* [Image-to-Video](/developers/model-capabilities/video/image-to-video) — Animate a still image
-* [Video Editing](/developers/model-capabilities/video/editing) — Edit existing videos
-* [API Reference](/developers/rest-api-reference) — Full endpoint documentation
-* [Image & Video API Landing Page](https://x.ai/api/imagine) — Showcase of the image & video API in action
+- [Video Generation](/developers/model-capabilities/video/generation) — Generate videos from text prompts
+- [Image-to-Video](/developers/model-capabilities/video/image-to-video) — Animate a still image
+- [Video Editing](/developers/model-capabilities/video/editing) — Edit existing videos
+- [API Reference](/developers/rest-api-reference) — Full endpoint documentation
+- [Image & Video API Landing Page](https://x.ai/api/imagine) — Showcase of the image & video API in action

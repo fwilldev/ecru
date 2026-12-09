@@ -27,18 +27,18 @@
 
 ### Headers
 
-| Field | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `Content-Type` | string | Yes | `application/json` | - | Data Exchange Format |
-| `Authorization` | string | Yes | - | - | Authentication information, refer to API authentication |
+| Field           | Type   | Required | Default            | Enum | Description                                             |
+| --------------- | ------ | -------: | ------------------ | ---- | ------------------------------------------------------- |
+| `Content-Type`  | string |      Yes | `application/json` | -    | Data Exchange Format                                    |
+| `Authorization` | string |      Yes | -                  | -    | Authentication information, refer to API authentication |
 
 ### Query Params
 
-| Field | Type | Required | Default | Enum | Description |
-|---|---|---:|---|---|---|
-| `start_time` | int | Yes | - | - | Query start time, Unix timestamp, unit: ms |
-| `end_time` | int | Yes | - | - | Query end time, Unix timestamp, unit: ms |
-| `resource_pack_name` | string | No | - | - | Resource package name, used to precisely specify a resource package to query |
+| Field                | Type   | Required | Default | Enum | Description                                                                  |
+| -------------------- | ------ | -------: | ------- | ---- | ---------------------------------------------------------------------------- |
+| `start_time`         | int    |      Yes | -       | -    | Query start time, Unix timestamp, unit: ms                                   |
+| `end_time`           | int    |      Yes | -       | -    | Query end time, Unix timestamp, unit: ms                                     |
+| `resource_pack_name` | string |       No | -       | -    | Resource package name, used to precisely specify a resource package to query |
 
 ### Request Example
 
@@ -59,7 +59,8 @@ curl --request GET \
   "data": {
     "code": 0, // Error codes; specific definitions see Error codes
     "msg": "string", // Error information
-    "resource_pack_subscribe_infos": [ // Resource package list
+    "resource_pack_subscribe_infos": [
+      // Resource package list
       {
         "resource_pack_name": "Video Generation - 10,000 entries", // Resource package name
         "resource_pack_id": "509f3fd3d4ab4a3f9eec5db27aa44f27", // Resource package ID

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (`pixverse`: POST /openapi/v2/<endpoint>, poll
+# /openapi/v2/video/result/<id>, multipart image upload returning `img_id`). Catalog: static (no model
+# list). Public docs only (fixtures/raw/, 2026-12-08): untested with a real key.
+id: pixverse
+name: PixVerse
+docs: https://docs.platform.pixverse.ai
+capabilities: [video]
+# Inputs and outputs are moderated (error codes 500052, 500054, 500063; task status 7 = moderation).
+content: filtered
+auth:
+  type: key
+  env: [PIXVERSE_API_KEY]
+  header: API-KEY
+hosts: [app-api.pixverse.ai]
+# No key_check/balance: GET /openapi/v2/account/balance requires an `Ai-trace-id` header per request,
+# which provider.yaml routes cannot send.
+signup:
+  url: https://platform.pixverse.ai
+  affiliate: false
+router_spec: builtin
+untested: true

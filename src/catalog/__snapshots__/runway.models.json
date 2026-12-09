@@ -1,0 +1,1044 @@
+[
+  {
+    "provider": "runway",
+    "model": "text_to_image#gen4_image",
+    "name": "Gen-4 Image",
+    "family": "runway-gen4",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "1920:1080",
+          "1080:1920",
+          "1024:1024",
+          "1080:1080",
+          "1168:880",
+          "1360:768",
+          "1440:1080",
+          "1080:1440",
+          "1808:768",
+          "2112:912",
+          "1280:720",
+          "720:1280",
+          "720:720",
+          "960:720",
+          "720:960",
+          "1680:720"
+        ],
+        "default": "1920:1080"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "referenceImages",
+          "max": 3,
+          "list": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "uri": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "ratio": "1280:720"
+          },
+          "unit": "image",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "ratio": "720:1280"
+          },
+          "unit": "image",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "ratio": "720:720"
+          },
+          "unit": "image",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "ratio": "960:720"
+          },
+          "unit": "image",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "ratio": "720:960"
+          },
+          "unit": "image",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "ratio": "1680:720"
+          },
+          "unit": "image",
+          "usd": 0.05
+        },
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [
+        "ratio"
+      ],
+      "defaults": {
+        "ratio": "1920:1080"
+      },
+      "floor": false
+    },
+    "promptField": "promptText",
+    "fixed": {
+      "model": "gen4_image"
+    },
+    "required": [
+      "promptText",
+      "ratio",
+      "model"
+    ]
+  },
+  {
+    "provider": "runway",
+    "model": "text_to_image#gen4_image_turbo",
+    "name": "Gen-4 Image Turbo",
+    "family": "runway-gen4",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "1920:1080",
+          "1080:1920",
+          "1024:1024",
+          "1080:1080",
+          "1168:880",
+          "1360:768",
+          "1440:1080",
+          "1080:1440",
+          "1808:768",
+          "2112:912",
+          "1280:720",
+          "720:1280",
+          "720:720",
+          "960:720",
+          "720:960",
+          "1680:720"
+        ],
+        "default": "1920:1080"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "referenceImages",
+          "max": 3,
+          "list": true,
+          "required": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "uri": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.02
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "promptText",
+    "fixed": {
+      "model": "gen4_image_turbo"
+    },
+    "required": [
+      "promptText",
+      "ratio",
+      "referenceImages",
+      "model"
+    ]
+  },
+  {
+    "provider": "runway",
+    "model": "text_to_image#gemini_image3_pro",
+    "name": "Nano Banana Pro (Gemini 3 Pro Image)",
+    "family": "gemini",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "1344:768",
+          "768:1344",
+          "1024:1024",
+          "1184:864",
+          "864:1184",
+          "1536:672",
+          "832:1248",
+          "1248:832",
+          "896:1152",
+          "1152:896",
+          "2048:2048",
+          "1696:2528",
+          "2528:1696",
+          "1792:2400",
+          "2400:1792",
+          "1856:2304",
+          "2304:1856",
+          "1536:2752",
+          "2752:1536",
+          "3168:1344",
+          "4096:4096",
+          "3392:5056",
+          "5056:3392",
+          "3584:4800",
+          "4800:3584",
+          "3712:4608",
+          "4608:3712",
+          "3072:5504",
+          "5504:3072",
+          "6336:2688"
+        ],
+        "default": "1024:1024"
+      }
+    ],
+    "extra": {
+      "outputCount": {
+        "type": "integer",
+        "description": "Number of images to generate.",
+        "enum": [
+          "1",
+          "4"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "referenceImages",
+          "max": 14,
+          "list": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "uri": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.2
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "ratio": "4096:4096"
+          },
+          "unit": "image",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "ratio": "3392:5056"
+          },
+          "unit": "image",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "ratio": "5056:3392"
+          },
+          "unit": "image",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "ratio": "3584:4800"
+          },
+          "unit": "image",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "ratio": "4800:3584"
+          },
+          "unit": "image",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "ratio": "3712:4608"
+          },
+          "unit": "image",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "ratio": "4608:3712"
+          },
+          "unit": "image",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "ratio": "3072:5504"
+          },
+          "unit": "image",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "ratio": "5504:3072"
+          },
+          "unit": "image",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "ratio": "6336:2688"
+          },
+          "unit": "image",
+          "usd": 0.4
+        },
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.2
+        }
+      ],
+      "variantFields": [
+        "ratio"
+      ],
+      "quantityField": "outputCount",
+      "defaults": {
+        "ratio": "1024:1024"
+      },
+      "floor": false
+    },
+    "promptField": "promptText",
+    "fixed": {
+      "model": "gemini_image3_pro"
+    },
+    "required": [
+      "promptText",
+      "ratio",
+      "model"
+    ]
+  },
+  {
+    "provider": "runway",
+    "model": "text_to_video#gen4.5",
+    "name": "Gen-4.5",
+    "family": "runway-gen4",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 10,
+        "step": 1
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "1280:720",
+          "720:1280"
+        ],
+        "default": "1280:720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.12
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "promptText",
+    "fixed": {
+      "model": "gen4.5"
+    },
+    "required": [
+      "promptText",
+      "ratio",
+      "duration",
+      "model"
+    ]
+  },
+  {
+    "provider": "runway",
+    "model": "image_to_video#gen4.5",
+    "name": "Gen-4.5",
+    "family": "runway-gen4",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 10,
+        "step": 1
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "1280:720",
+          "720:1280",
+          "1104:832",
+          "960:960",
+          "832:1104",
+          "1584:672"
+        ],
+        "default": "1280:720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "promptImage",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.12
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "promptText",
+    "fixed": {
+      "model": "gen4.5"
+    },
+    "required": [
+      "promptText",
+      "promptImage",
+      "ratio",
+      "duration",
+      "model"
+    ]
+  },
+  {
+    "provider": "runway",
+    "model": "image_to_video#gen4_turbo",
+    "name": "Gen-4 Turbo",
+    "family": "runway-gen4",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 10,
+        "step": 1
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "1280:720",
+          "720:1280",
+          "1104:832",
+          "832:1104",
+          "960:960",
+          "1584:672"
+        ],
+        "default": "1280:720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "promptImage",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "promptText",
+    "fixed": {
+      "model": "gen4_turbo"
+    },
+    "required": [
+      "promptImage",
+      "ratio",
+      "model"
+    ]
+  },
+  {
+    "provider": "runway",
+    "model": "text_to_video#veo3.1",
+    "name": "Veo 3.1",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 8,
+        "options": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "1280:720",
+          "720:1280",
+          "1920:1080",
+          "1080:1920"
+        ],
+        "default": "1280:720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "negativePrompt": {
+        "type": "string",
+        "description": "What should not appear."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.2
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.2
+        },
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.4
+        }
+      ],
+      "variantFields": [
+        "audio"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "audio": true,
+        "duration": 8
+      },
+      "floor": false
+    },
+    "promptField": "promptText",
+    "fixed": {
+      "model": "veo3.1"
+    },
+    "required": [
+      "promptText",
+      "ratio",
+      "model"
+    ]
+  },
+  {
+    "provider": "runway",
+    "model": "image_to_video#veo3.1",
+    "name": "Veo 3.1",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 8,
+        "options": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "1280:720",
+          "720:1280",
+          "1920:1080",
+          "1080:1920"
+        ],
+        "default": "1280:720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "negativePrompt": {
+        "type": "string",
+        "description": "What should not appear."
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "promptImage",
+          "max": 2,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "position": "{{role}}",
+            "uri": "{{url}}"
+          },
+          "roleValues": {
+            "first": "first",
+            "last": "last"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.2
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.2
+        },
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.4
+        }
+      ],
+      "variantFields": [
+        "audio"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "audio": true,
+        "duration": 8
+      },
+      "floor": false
+    },
+    "promptField": "promptText",
+    "fixed": {
+      "model": "veo3.1"
+    },
+    "required": [
+      "promptImage",
+      "ratio",
+      "model"
+    ]
+  },
+  {
+    "provider": "runway",
+    "model": "text_to_video#veo3.1_fast",
+    "name": "Veo 3.1 Fast",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 8,
+        "options": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "1280:720",
+          "720:1280",
+          "1920:1080",
+          "1080:1920"
+        ],
+        "default": "1280:720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "negativePrompt": {
+        "type": "string",
+        "description": "What should not appear."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.15
+        }
+      ],
+      "variantFields": [
+        "audio"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "audio": true,
+        "duration": 8
+      },
+      "floor": false
+    },
+    "promptField": "promptText",
+    "fixed": {
+      "model": "veo3.1_fast"
+    },
+    "required": [
+      "promptText",
+      "ratio",
+      "model"
+    ]
+  },
+  {
+    "provider": "runway",
+    "model": "image_to_video#veo3.1_fast",
+    "name": "Veo 3.1 Fast",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 8,
+        "options": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "1280:720",
+          "720:1280",
+          "1920:1080",
+          "1080:1920"
+        ],
+        "default": "1280:720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "negativePrompt": {
+        "type": "string",
+        "description": "What should not appear."
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "promptImage",
+          "max": 2,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "position": "{{role}}",
+            "uri": "{{url}}"
+          },
+          "roleValues": {
+            "first": "first",
+            "last": "last"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.15
+        }
+      ],
+      "variantFields": [
+        "audio"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "audio": true,
+        "duration": 8
+      },
+      "floor": false
+    },
+    "promptField": "promptText",
+    "fixed": {
+      "model": "veo3.1_fast"
+    },
+    "required": [
+      "promptImage",
+      "ratio",
+      "model"
+    ]
+  },
+  {
+    "provider": "runway",
+    "model": "video_to_video#aleph2",
+    "name": "Aleph 2.0",
+    "family": "runway-aleph",
+    "modality": "video",
+    "tasks": [
+      "v2v"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "videos": [
+        {
+          "field": "videoUri",
+          "max": 1,
+          "required": true
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "promptText",
+    "fixed": {
+      "model": "aleph2"
+    },
+    "required": [
+      "videoUri",
+      "model"
+    ]
+  }
+]

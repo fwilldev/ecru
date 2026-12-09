@@ -1,0 +1,667 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "pixverse",
+      "id": "video/text/generate#c1",
+      "modality": "video",
+      "name": "PixVerse C1",
+      "pricing": [
+        {
+          "price": 0.027,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.036,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.044,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.084,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.036,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.044,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.058,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.107,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=true"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "1:1",
+              "2:3",
+              "3:2",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "generate_audio_switch": {
+            "default": false,
+            "type": "boolean"
+          },
+          "model": {
+            "const": "c1"
+          },
+          "prompt": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "quality": {
+            "default": "720p",
+            "enum": [
+              "360p",
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "duration",
+          "quality",
+          "aspect_ratio"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality",
+            "generate_audio_switch"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "pixverse",
+      "id": "video/text/generate#v6",
+      "modality": "video",
+      "name": "PixVerse V6",
+      "pricing": [
+        {
+          "price": 0.022,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.031,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.031,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.053,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.102,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=true"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "1:1",
+              "2:3",
+              "3:2",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "generate_audio_switch": {
+            "default": false,
+            "type": "boolean"
+          },
+          "model": {
+            "const": "v6"
+          },
+          "prompt": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "quality": {
+            "default": "720p",
+            "enum": [
+              "360p",
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "duration",
+          "quality",
+          "aspect_ratio"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality",
+            "generate_audio_switch"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "pixverse",
+      "id": "video/text/generate#v6-max",
+      "modality": "video",
+      "name": "PixVerse V6 Max",
+      "pricing": [
+        {
+          "price": 0.027,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.049,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.098,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.049,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.067,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.124,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=true"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "1:1",
+              "2:3",
+              "3:2",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "generate_audio_switch": {
+            "default": false,
+            "type": "boolean"
+          },
+          "model": {
+            "const": "v6-max"
+          },
+          "prompt": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "quality": {
+            "default": "720p",
+            "enum": [
+              "360p",
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "duration",
+          "quality",
+          "aspect_ratio"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality",
+            "generate_audio_switch"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "pixverse",
+      "id": "video/img/generate#c1",
+      "modality": "video",
+      "name": "PixVerse C1",
+      "pricing": [
+        {
+          "price": 0.027,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.036,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.044,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.084,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.036,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.044,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.058,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.107,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=true"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "generate_audio_switch": {
+            "default": false,
+            "type": "boolean"
+          },
+          "img_id": {
+            "contentMediaType": "image/*",
+            "description": "Uploaded first-frame image",
+            "format": "uri",
+            "type": "string"
+          },
+          "model": {
+            "const": "c1"
+          },
+          "prompt": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "quality": {
+            "default": "720p",
+            "enum": [
+              "360p",
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "img_id",
+          "duration",
+          "quality"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality",
+            "generate_audio_switch"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "pixverse",
+      "id": "video/img/generate#v6",
+      "modality": "video",
+      "name": "PixVerse V6",
+      "pricing": [
+        {
+          "price": 0.022,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.031,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.031,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.053,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.102,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=true"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "generate_audio_switch": {
+            "default": false,
+            "type": "boolean"
+          },
+          "img_id": {
+            "contentMediaType": "image/*",
+            "description": "Uploaded first-frame image",
+            "format": "uri",
+            "type": "string"
+          },
+          "model": {
+            "const": "v6"
+          },
+          "prompt": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "quality": {
+            "default": "720p",
+            "enum": [
+              "360p",
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "img_id",
+          "duration",
+          "quality"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality",
+            "generate_audio_switch"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "pixverse",
+      "id": "video/img/generate#v6-max",
+      "modality": "video",
+      "name": "PixVerse V6 Max",
+      "pricing": [
+        {
+          "price": 0.027,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.049,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.098,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=false"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "quality=360p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.049,
+          "unit": "per_second",
+          "variant": "quality=540p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.067,
+          "unit": "per_second",
+          "variant": "quality=720p;generate_audio_switch=true"
+        },
+        {
+          "price": 0.124,
+          "unit": "per_second",
+          "variant": "quality=1080p;generate_audio_switch=true"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "generate_audio_switch": {
+            "default": false,
+            "type": "boolean"
+          },
+          "img_id": {
+            "contentMediaType": "image/*",
+            "description": "Uploaded first-frame image",
+            "format": "uri",
+            "type": "string"
+          },
+          "model": {
+            "const": "v6-max"
+          },
+          "prompt": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "quality": {
+            "default": "720p",
+            "enum": [
+              "360p",
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "img_id",
+          "duration",
+          "quality"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality",
+            "generate_audio_switch"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

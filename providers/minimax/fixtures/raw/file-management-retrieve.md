@@ -1,4 +1,5 @@
 > ## Documentation Index
+>
 > Fetch the complete documentation index at: https://platform.minimax.io/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
@@ -6,11 +7,9 @@
 
 > Retrieve files on the MiniMax API Platform.
 
-
-
 ## OpenAPI
 
-````yaml api-reference/file/management/api/openapi.json GET /v1/files/retrieve
+```yaml api-reference/file/management/api/openapi.json GET /v1/files/retrieve
 openapi: 3.1.0
 info:
   title: MiniMax File Management API
@@ -44,21 +43,21 @@ paths:
             type: integer
             format: int64
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RetrieveFileResp'
+                $ref: "#/components/schemas/RetrieveFileResp"
 components:
   schemas:
     RetrieveFileResp:
       type: object
       properties:
         file:
-          $ref: '#/components/schemas/FileObject'
+          $ref: "#/components/schemas/FileObject"
         base_resp:
-          $ref: '#/components/schemas/ListRetrieveDeleteFileBaseResp'
+          $ref: "#/components/schemas/ListRetrieveDeleteFileBaseResp"
       example:
         file:
           file_id: ${file_id}
@@ -126,5 +125,4 @@ components:
         - HTTP Authorization Scheme: `Bearer API_key`, can be found in [Account
         Management>API
         Keys](https://platform.minimax.io/user-center/basic-information/interface-key).
-
-````
+```

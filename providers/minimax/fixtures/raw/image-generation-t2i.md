@@ -1,4 +1,5 @@
 > ## Documentation Index
+>
 > Fetch the complete documentation index at: https://platform.minimax.io/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
@@ -6,11 +7,9 @@
 
 > Use this API to generate images from text input.
 
-
-
 ## OpenAPI
 
-````yaml api-reference/image/generation/api/text-to-image.json POST /v1/image_generation
+```yaml api-reference/image/generation/api/text-to-image.json POST /v1/image_generation
 openapi: 3.1.0
 info:
   title: MiniMax Image Generation API
@@ -42,19 +41,19 @@ paths:
               - application/json
             default: application/json
       requestBody:
-        description: ''
+        description: ""
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ImageGenerationReq'
+              $ref: "#/components/schemas/ImageGenerationReq"
         required: true
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ImageGenerationResp'
+                $ref: "#/components/schemas/ImageGenerationResp"
 components:
   schemas:
     ImageGenerationReq:
@@ -65,7 +64,7 @@ components:
       properties:
         model:
           type: string
-          description: 'Model name. Options: `image-01`.'
+          description: "Model name. Options: `image-01`."
           enum:
             - image-01
         prompt:
@@ -84,14 +83,14 @@ components:
             - `9:16` (720x1280)
             - `21:9` (1344x576)
           enum:
-            - '1:1'
-            - '16:9'
-            - '4:3'
-            - '3:2'
-            - '2:3'
-            - '3:4'
-            - '9:16'
-            - '21:9'
+            - "1:1"
+            - "16:9"
+            - "4:3"
+            - "3:2"
+            - "2:3"
+            - "3:4"
+            - "9:16"
+            - "21:9"
         width:
           type: integer
           description: >-
@@ -122,31 +121,31 @@ components:
             Random seed. Using the same seed and parameters produces
             reproducible images. If not provided, a random seed is generated for
             each image.
-        'n':
+        "n":
           type: integer
           default: 1
           minimum: 1
           maximum: 9
-          description: 'Number of images to generate per request. Range [1, 9]. Default: 1.'
+          description: "Number of images to generate per request. Range [1, 9]. Default: 1."
         prompt_optimizer:
           type: boolean
           default: false
-          description: 'Enable automatic optimization of prompt. Default: `false`.'
+          description: "Enable automatic optimization of prompt. Default: `false`."
       example:
         model: image-01
         prompt: >-
           A man in a white t-shirt, full-body, standing front view, outdoors,
           with the Venice Beach sign in the background, Los Angeles. Fashion
           photography in 90s documentary style, film grain, photorealistic.
-        aspect_ratio: '16:9'
+        aspect_ratio: "16:9"
         response_format: url
-        'n': 3
+        "n": 3
         prompt_optimizer: true
     ImageGenerationResp:
       type: object
       properties:
         data:
-          $ref: '#/components/schemas/DataObject'
+          $ref: "#/components/schemas/DataObject"
         metadata:
           type: object
           properties:
@@ -161,7 +160,7 @@ components:
           type: string
           description: Trace ID for request tracking
         base_resp:
-          $ref: '#/components/schemas/BaseResp'
+          $ref: "#/components/schemas/BaseResp"
       example:
         id: 03ff3cd0820949eb8a410056b5f21d38
         data:
@@ -170,8 +169,8 @@ components:
             - XXX
             - XXX
         metadata:
-          failed_count: '0'
-          success_count: '3'
+          failed_count: "0"
+          success_count: "3"
         base_resp:
           status_code: 0
           status_msg: success
@@ -235,5 +234,4 @@ components:
         - HTTP Authorization Scheme: `Bearer API_key`, can be found in [Account
         Management>API
         Keys](https://platform.minimax.io/user-center/basic-information/interface-key).
-
-````
+```

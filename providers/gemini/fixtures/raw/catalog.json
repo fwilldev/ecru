@@ -1,0 +1,26 @@
+{
+  "_source": "Shape of GET https://generativelanguage.googleapis.com/v1beta/models (ai.google.dev/gemini-api/docs/models REST reference: models[] with name, baseModelId, displayName, supportedGenerationMethods, plus nextPageToken); ids and tokens invented, 2026-12-08. Unverified without a key.",
+  "models": [
+    {
+      "name": "models/gemini-nano-banana-3",
+      "baseModelId": "gemini-nano-banana-3",
+      "displayName": "Nano Banana 3",
+      "description": "Image generation and editing",
+      "supportedGenerationMethods": ["generateContent"]
+    },
+    {
+      "name": "models/gemini-omni-1.2-flash",
+      "baseModelId": "gemini-omni-1.2-flash",
+      "displayName": "Gemini Omni 1.2 Flash",
+      "description": "Video generation and editing",
+      "supportedGenerationMethods": ["generateContent"]
+    },
+    {
+      "name": "models/gemini-3.6-flash",
+      "baseModelId": "gemini-3.6-flash",
+      "displayName": "Gemini 3.6 Flash",
+      "supportedGenerationMethods": ["generateContent"]
+    }
+  ],
+  "nextPageToken": ""
+}

@@ -51,9 +51,9 @@ The `result` object on a completed job is a map of output labels to URLs. The av
 
 We recommend waiting at least **5 seconds** between polls. Choose a slightly different delay each time to spread out requests when polling multiple jobs.
 
-* Stop polling when the status is `completed` or `failed`.
-* Retry transient `5xx` responses and network failures on polling and download `GET` requests with exponential backoff. The examples below omit retry logic for brevity.
-* A `404` means the job doesn't exist or has expired (see retention below).
+- Stop polling when the status is `completed` or `failed`.
+- Retry transient `5xx` responses and network failures on polling and download `GET` requests with exponential backoff. The examples below omit retry logic for brevity.
+- A `404` means the job doesn't exist or has expired (see retention below).
 
 ## Retention
 
@@ -65,8 +65,8 @@ When you check a completed video generation job, each LTX-hosted file in `result
 
 Errors appear in two places but use the same `{ type, message }` shape:
 
-* **HTTP errors** on `POST` or `GET` requests — validation, auth, rate limits, etc.
-* **Job failures** inside the status response when a job fails during processing. Polling a failed job still returns `200`.
+- **HTTP errors** on `POST` or `GET` requests — validation, auth, rate limits, etc.
+- **Job failures** inside the status response when a job fails during processing. Polling a failed job still returns `200`.
 
 Your error handling logic can use the same `type` checks (e.g., `invalid_request_error`) regardless of where the error appears. See [Error Handling](/errors) for the full list.
 
@@ -149,10 +149,7 @@ let status;
 do {
   const pollDelayMs = 5000 + Math.random() * 1000;
   await new Promise((resolve) => setTimeout(resolve, pollDelayMs));
-  const res = await fetch(
-    `https://api.ltx.io/v2/text-to-video/${job.id}`,
-    { headers },
-  );
+  const res = await fetch(`https://api.ltx.io/v2/text-to-video/${job.id}`, { headers });
   if (!res.ok) {
     throw new Error(`Poll failed with status ${res.status}`);
   }

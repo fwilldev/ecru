@@ -1,0 +1,76 @@
+{
+  "source": "docs-derived (no MiniMax key): shapes from raw/video-generation-v2-create.md and raw/video-generation-v2-query.md (https://platform.minimax.io, 2026-12-08); ids and URLs invented",
+  "model": "MiniMax-H3",
+  "input": {
+    "content": [
+      {
+        "type": "text",
+        "text": "a red fox running through snow"
+      }
+    ],
+    "resolution": "720p",
+    "duration": 5
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.minimax.io/v2/video_generation",
+        "body": {
+          "content": [
+            {
+              "type": "text",
+              "text": "a red fox running through snow"
+            }
+          ],
+          "resolution": "720p",
+          "duration": 5,
+          "model": "MiniMax-H3"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task_id": "task-0001"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.minimax.io/v2/query/video_generation/task-0001"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task": {
+            "status": "running"
+          }
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.minimax.io/v2/query/video_generation/task-0001"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "task": {
+            "status": "succeeded",
+            "content": {
+              "url": "https://example.com/fox.mp4"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://example.com/fox.mp4"]
+  }
+}

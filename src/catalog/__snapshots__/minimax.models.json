@@ -1,0 +1,1072 @@
+[
+  {
+    "provider": "minimax",
+    "model": "MiniMax-H3-Image",
+    "name": "MiniMax H3 Image",
+    "family": "minimax-h3-image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9"
+        ],
+        "default": "auto"
+      }
+    ],
+    "extra": {
+      "area": {
+        "type": "string",
+        "description": "Output area tier (1024², 2048² or 4096² pixels).",
+        "default": "4K",
+        "enum": [
+          "1K",
+          "2K",
+          "4K"
+        ]
+      },
+      "disable_prompt_enhanced": {
+        "type": "boolean",
+        "description": "Use the prompt as written; then the aspect ratio must not be auto.",
+        "default": false
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.02179
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "area": "1K"
+          },
+          "unit": "image",
+          "usd": 0.02179
+        },
+        {
+          "variant": {
+            "area": "2K"
+          },
+          "unit": "image",
+          "usd": 0.02333
+        },
+        {
+          "variant": {
+            "area": "4K"
+          },
+          "unit": "image",
+          "usd": 0.03439
+        }
+      ],
+      "variantFields": [
+        "area"
+      ],
+      "defaults": {
+        "area": "4K"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "minimax",
+    "model": "MiniMax-H3-Image-Highspeed",
+    "name": "MiniMax H3 Image Highspeed",
+    "family": "minimax-h3-image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9"
+        ],
+        "default": "auto"
+      }
+    ],
+    "extra": {
+      "area": {
+        "type": "string",
+        "description": "Output area tier (1024², 2048² or 4096² pixels).",
+        "default": "4K",
+        "enum": [
+          "1K",
+          "2K",
+          "4K"
+        ]
+      },
+      "disable_prompt_enhanced": {
+        "type": "boolean",
+        "description": "Use the prompt as written; then the aspect ratio must not be auto.",
+        "default": false
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03529
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "area": "1K"
+          },
+          "unit": "image",
+          "usd": 0.03529
+        },
+        {
+          "variant": {
+            "area": "2K"
+          },
+          "unit": "image",
+          "usd": 0.03622
+        },
+        {
+          "variant": {
+            "area": "4K"
+          },
+          "unit": "image",
+          "usd": 0.06501
+        }
+      ],
+      "variantFields": [
+        "area"
+      ],
+      "defaults": {
+        "area": "4K"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "minimax",
+    "model": "edit:MiniMax-H3-Image",
+    "name": "MiniMax H3 Image Edit",
+    "family": "minimax-h3-image",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "21:9"
+        ],
+        "default": "auto"
+      }
+    ],
+    "extra": {
+      "area": {
+        "type": "string",
+        "description": "Output area tier (1024², 2048² or 4096² pixels).",
+        "default": "4K",
+        "enum": [
+          "1K",
+          "2K",
+          "4K"
+        ]
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 16,
+          "list": true,
+          "required": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "image_url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.02654
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "area": "1K"
+          },
+          "unit": "image",
+          "usd": 0.02654
+        },
+        {
+          "variant": {
+            "area": "2K"
+          },
+          "unit": "image",
+          "usd": 0.02658
+        },
+        {
+          "variant": {
+            "area": "4K"
+          },
+          "unit": "image",
+          "usd": 0.03656
+        }
+      ],
+      "variantFields": [
+        "area"
+      ],
+      "defaults": {
+        "area": "4K"
+      },
+      "floor": false,
+      "references": {
+        "each": 0.0045,
+        "included": 1,
+        "fields": [
+          "images"
+        ]
+      }
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "images"
+    ]
+  },
+  {
+    "provider": "minimax",
+    "model": "image-01",
+    "name": "MiniMax Image-01",
+    "family": "minimax-image-01",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "4:3",
+          "3:2",
+          "2:3",
+          "3:4",
+          "9:16",
+          "21:9"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "prompt_optimizer": {
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "subject_reference",
+          "max": 1,
+          "list": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "image_file": "{{url}}",
+            "type": "character"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0035
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0035
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "minimax",
+    "model": "MiniMax-H3",
+    "name": "MiniMax H3",
+    "family": "minimax-h3",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "16:9",
+          "21:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480P",
+          "768P",
+          "2K"
+        ],
+        "default": "768P"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "content",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "image_url": {
+              "url": "{{url}}"
+            },
+            "role": "{{role}}",
+            "type": "image_url"
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.038
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480P"
+          },
+          "unit": "second",
+          "usd": 0.038
+        },
+        {
+          "variant": {
+            "resolution": "768P"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "resolution": "2K"
+          },
+          "unit": "second",
+          "usd": 0.13
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "768P"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "content",
+      "item": {
+        "text": "{{text}}",
+        "type": "text"
+      }
+    },
+    "required": [
+      "prompt",
+      "resolution",
+      "duration"
+    ]
+  },
+  {
+    "provider": "minimax",
+    "model": "MiniMax-H3-Highspeed",
+    "name": "MiniMax H3 Highspeed",
+    "family": "minimax-h3",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "16:9",
+          "21:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480P",
+          "768P"
+        ],
+        "default": "768P"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "content",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "image_url": {
+              "url": "{{url}}"
+            },
+            "role": "{{role}}",
+            "type": "image_url"
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480P"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "resolution": "768P"
+          },
+          "unit": "second",
+          "usd": 0.06
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "768P"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "content",
+      "item": {
+        "text": "{{text}}",
+        "type": "text"
+      }
+    },
+    "required": [
+      "prompt",
+      "resolution",
+      "duration"
+    ]
+  },
+  {
+    "provider": "minimax",
+    "model": "MiniMax-H3-Lite",
+    "name": "MiniMax H3 Lite",
+    "family": "minimax-h3",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "16:9",
+          "21:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480P",
+          "768P"
+        ],
+        "default": "768P"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "content",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "image_url": {
+              "url": "{{url}}"
+            },
+            "role": "{{role}}",
+            "type": "image_url"
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.025
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480P"
+          },
+          "unit": "second",
+          "usd": 0.025
+        },
+        {
+          "variant": {
+            "resolution": "768P"
+          },
+          "unit": "second",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "768P"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "content",
+      "item": {
+        "text": "{{text}}",
+        "type": "text"
+      }
+    },
+    "required": [
+      "prompt",
+      "resolution",
+      "duration"
+    ]
+  },
+  {
+    "provider": "minimax",
+    "model": "MiniMax-H3-Max",
+    "name": "MiniMax H3 Max",
+    "family": "minimax-h3",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "16:9",
+          "21:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480P",
+          "768P"
+        ],
+        "default": "768P"
+      }
+    ],
+    "extra": {
+      "extra.prompt_expansion_mode": {
+        "type": "string",
+        "description": "Prompt expansion (H3 Max only).",
+        "default": "balanced",
+        "enum": [
+          "disabled",
+          "balanced",
+          "quality"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "content",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "image_url": {
+              "url": "{{url}}"
+            },
+            "role": "{{role}}",
+            "type": "image_url"
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480P"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "resolution": "768P"
+          },
+          "unit": "second",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "768P"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "promptItem": {
+      "field": "content",
+      "item": {
+        "text": "{{text}}",
+        "type": "text"
+      }
+    },
+    "required": [
+      "prompt",
+      "resolution",
+      "duration"
+    ]
+  },
+  {
+    "provider": "minimax",
+    "model": "MiniMax-Hailuo-2.3",
+    "name": "MiniMax Hailuo 2.3",
+    "family": "hailuo-2.3",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 10,
+        "step": 1,
+        "options": [
+          6,
+          10
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "768P",
+          "1080P"
+        ],
+        "default": "768P"
+      }
+    ],
+    "extra": {
+      "fast_pretreatment": {
+        "type": "boolean",
+        "description": "Shorter prompt optimization.",
+        "default": false
+      },
+      "prompt_optimizer": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "first_frame_image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.28
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "duration": "6",
+            "resolution": "768P"
+          },
+          "unit": "request",
+          "usd": 0.28
+        },
+        {
+          "variant": {
+            "duration": "10",
+            "resolution": "768P"
+          },
+          "unit": "request",
+          "usd": 0.56
+        },
+        {
+          "variant": {
+            "duration": "6",
+            "resolution": "1080P"
+          },
+          "unit": "request",
+          "usd": 0.49
+        }
+      ],
+      "variantFields": [
+        "duration",
+        "resolution"
+      ],
+      "defaults": {
+        "duration": 6,
+        "resolution": "768P"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "minimax",
+    "model": "MiniMax-Hailuo-2.3-Fast",
+    "name": "MiniMax Hailuo 2.3 Fast",
+    "family": "hailuo-2.3",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 10,
+        "step": 1,
+        "options": [
+          6,
+          10
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "768P",
+          "1080P"
+        ],
+        "default": "768P"
+      }
+    ],
+    "extra": {
+      "fast_pretreatment": {
+        "type": "boolean",
+        "description": "Shorter prompt optimization.",
+        "default": false
+      },
+      "prompt_optimizer": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "first_frame_image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.19
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "duration": "6",
+            "resolution": "768P"
+          },
+          "unit": "request",
+          "usd": 0.19
+        },
+        {
+          "variant": {
+            "duration": "10",
+            "resolution": "768P"
+          },
+          "unit": "request",
+          "usd": 0.32
+        },
+        {
+          "variant": {
+            "duration": "6",
+            "resolution": "1080P"
+          },
+          "unit": "request",
+          "usd": 0.33
+        }
+      ],
+      "variantFields": [
+        "duration",
+        "resolution"
+      ],
+      "defaults": {
+        "duration": 6,
+        "resolution": "768P"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "first_frame_image"
+    ]
+  }
+]

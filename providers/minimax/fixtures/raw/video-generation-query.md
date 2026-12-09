@@ -1,14 +1,13 @@
 > ## Documentation Index
+>
 > Fetch the complete documentation index at: https://platform.minimax.io/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Query Video Generation Task Status
 
-
-
 ## OpenAPI
 
-````yaml api-reference/video/generation/api/openapi.json GET /v1/query/video_generation
+```yaml api-reference/video/generation/api/openapi.json GET /v1/query/video_generation
 openapi: 3.1.0
 info:
   title: MiniMax API
@@ -37,12 +36,12 @@ paths:
           schema:
             type: string
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/QueryVideoGenerationTaskResp'
+                $ref: "#/components/schemas/QueryVideoGenerationTaskResp"
 components:
   schemas:
     QueryVideoGenerationTaskResp:
@@ -52,7 +51,7 @@ components:
           type: string
           description: The queried task ID.
         status:
-          $ref: '#/components/schemas/VideoProcessStatus'
+          $ref: "#/components/schemas/VideoProcessStatus"
         file_id:
           type: string
           description: >-
@@ -69,11 +68,11 @@ components:
             Returned when the task succeeds. The height of the generated video
             (in pixels).
         base_resp:
-          $ref: '#/components/schemas/QueryVideoGenerationTaskBaseResp'
+          $ref: "#/components/schemas/QueryVideoGenerationTaskBaseResp"
       example:
-        task_id: '176843862716480'
+        task_id: "176843862716480"
         status: Success
-        file_id: '176844028768320'
+        file_id: "176844028768320"
         video_width: 1920
         video_height: 1080
         base_resp:
@@ -124,5 +123,4 @@ components:
         - HTTP Authorization Scheme: `Bearer API_key`, can be found in [Account
         Management>API
         Keys](https://platform.minimax.io/user-center/basic-information/interface-key).
-
-````
+```

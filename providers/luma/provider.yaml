@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (`luma`: POST https://agents.lumalabs.ai/v1/generations
+# with `{model, ...input}`, poll /generations/<id>, multipart upload to /files returning a file id).
+# Catalog: static (docs.agents.lumalabs.ai documents no generation-model list endpoint; checked 2026-12-09).
+# Built without a key: untested.
+id: luma
+name: Luma
+docs: https://docs.agents.lumalabs.ai/api/resources/generations/methods/create/
+terms: https://lumalabs.ai/legal/tos
+capabilities: [image, video]
+# The docs mention moderation of inputs (pre-moderated file artifacts) and trust-and-safety attribution
+# via the `user` field; no adult content is offered.
+content: filtered
+auth:
+  type: key
+  env: [LUMA_API_KEY]
+hosts: [agents.lumalabs.ai]
+signup:
+  url: https://lumalabs.ai/api
+  affiliate: false
+router_spec: builtin
+untested: true

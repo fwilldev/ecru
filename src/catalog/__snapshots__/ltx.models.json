@@ -1,0 +1,1626 @@
+[
+  {
+    "provider": "ltx",
+    "model": "text-to-video#ltx-2-5-fast",
+    "name": "LTX-2.5 Fast",
+    "family": "ltx",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "camera",
+        "field": "camera_motion",
+        "presets": [
+          "dolly_in",
+          "dolly_out",
+          "dolly_left",
+          "dolly_right",
+          "jib_up",
+          "jib_down",
+          "static",
+          "focus_shift"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 20,
+        "step": 1,
+        "options": [
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "720x720",
+          "1080x720",
+          "720x1080",
+          "1920x1080",
+          "1080x1920",
+          "1080x1080",
+          "1620x1080",
+          "1080x1620",
+          "2560x1440",
+          "1440x2560",
+          "1440x1440",
+          "2160x1440",
+          "1440x2160",
+          "3840x2160",
+          "2160x3840",
+          "2160x2160",
+          "3240x2160",
+          "2160x3240"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.09
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "resolution": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "resolution": "720x720"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "resolution": "1080x720"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "resolution": "720x1080"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "resolution": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "resolution": "1080x1080"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "resolution": "1620x1080"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "resolution": "1080x1620"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "resolution": "2560x1440"
+          },
+          "unit": "second",
+          "usd": 0.19
+        },
+        {
+          "variant": {
+            "resolution": "1440x2560"
+          },
+          "unit": "second",
+          "usd": 0.19
+        },
+        {
+          "variant": {
+            "resolution": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.19
+        },
+        {
+          "variant": {
+            "resolution": "2160x1440"
+          },
+          "unit": "second",
+          "usd": 0.19
+        },
+        {
+          "variant": {
+            "resolution": "1440x2160"
+          },
+          "unit": "second",
+          "usd": 0.19
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160"
+          },
+          "unit": "second",
+          "usd": 0.3
+        },
+        {
+          "variant": {
+            "resolution": "2160x3840"
+          },
+          "unit": "second",
+          "usd": 0.3
+        },
+        {
+          "variant": {
+            "resolution": "2160x2160"
+          },
+          "unit": "second",
+          "usd": 0.3
+        },
+        {
+          "variant": {
+            "resolution": "3240x2160"
+          },
+          "unit": "second",
+          "usd": 0.3
+        },
+        {
+          "variant": {
+            "resolution": "2160x3240"
+          },
+          "unit": "second",
+          "usd": 0.3
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 6,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "ltx-2-5-fast"
+    },
+    "required": [
+      "prompt",
+      "resolution",
+      "duration"
+    ]
+  },
+  {
+    "provider": "ltx",
+    "model": "text-to-video#ltx-2-5-pro",
+    "name": "LTX-2.5 Pro",
+    "family": "ltx",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "camera",
+        "field": "camera_motion",
+        "presets": [
+          "dolly_in",
+          "dolly_out",
+          "dolly_left",
+          "dolly_right",
+          "jib_up",
+          "jib_down",
+          "static",
+          "focus_shift"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 10,
+        "step": 1,
+        "options": [
+          6,
+          8,
+          10
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "720x720",
+          "1080x720",
+          "720x1080",
+          "1920x1080",
+          "1080x1920",
+          "1080x1080",
+          "1620x1080",
+          "1080x1620",
+          "2560x1440",
+          "1440x2560",
+          "1440x1440",
+          "2160x1440",
+          "1440x2160",
+          "3840x2160",
+          "2160x3840",
+          "2160x2160",
+          "3240x2160",
+          "2160x3240"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.12
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "720x720"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "1080x720"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "720x1080"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.17
+        },
+        {
+          "variant": {
+            "resolution": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.17
+        },
+        {
+          "variant": {
+            "resolution": "1080x1080"
+          },
+          "unit": "second",
+          "usd": 0.17
+        },
+        {
+          "variant": {
+            "resolution": "1620x1080"
+          },
+          "unit": "second",
+          "usd": 0.17
+        },
+        {
+          "variant": {
+            "resolution": "1080x1620"
+          },
+          "unit": "second",
+          "usd": 0.17
+        },
+        {
+          "variant": {
+            "resolution": "2560x1440"
+          },
+          "unit": "second",
+          "usd": 0.25
+        },
+        {
+          "variant": {
+            "resolution": "1440x2560"
+          },
+          "unit": "second",
+          "usd": 0.25
+        },
+        {
+          "variant": {
+            "resolution": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.25
+        },
+        {
+          "variant": {
+            "resolution": "2160x1440"
+          },
+          "unit": "second",
+          "usd": 0.25
+        },
+        {
+          "variant": {
+            "resolution": "1440x2160"
+          },
+          "unit": "second",
+          "usd": 0.25
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160"
+          },
+          "unit": "second",
+          "usd": 0.39
+        },
+        {
+          "variant": {
+            "resolution": "2160x3840"
+          },
+          "unit": "second",
+          "usd": 0.39
+        },
+        {
+          "variant": {
+            "resolution": "2160x2160"
+          },
+          "unit": "second",
+          "usd": 0.39
+        },
+        {
+          "variant": {
+            "resolution": "3240x2160"
+          },
+          "unit": "second",
+          "usd": 0.39
+        },
+        {
+          "variant": {
+            "resolution": "2160x3240"
+          },
+          "unit": "second",
+          "usd": 0.39
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 6,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "ltx-2-5-pro"
+    },
+    "required": [
+      "prompt",
+      "resolution",
+      "duration"
+    ]
+  },
+  {
+    "provider": "ltx",
+    "model": "text-to-video#ltx-2-3-fast",
+    "name": "LTX-2.3 Fast",
+    "family": "ltx",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "camera",
+        "field": "camera_motion",
+        "presets": [
+          "dolly_in",
+          "dolly_out",
+          "dolly_left",
+          "dolly_right",
+          "jib_up",
+          "jib_down",
+          "static",
+          "focus_shift"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 20,
+        "step": 1,
+        "options": [
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "1920x1080",
+          "1080x1920",
+          "2560x1440",
+          "1440x2560",
+          "3840x2160",
+          "2160x3840"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "resolution": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "resolution": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "resolution": "2560x1440"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "1440x2560"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160"
+          },
+          "unit": "second",
+          "usd": 0.24
+        },
+        {
+          "variant": {
+            "resolution": "2160x3840"
+          },
+          "unit": "second",
+          "usd": 0.24
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 6,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "ltx-2-3-fast"
+    },
+    "required": [
+      "prompt",
+      "resolution",
+      "duration"
+    ]
+  },
+  {
+    "provider": "ltx",
+    "model": "text-to-video#ltx-2-3-pro",
+    "name": "LTX-2.3 Pro",
+    "family": "ltx",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "camera",
+        "field": "camera_motion",
+        "presets": [
+          "dolly_in",
+          "dolly_out",
+          "dolly_left",
+          "dolly_right",
+          "jib_up",
+          "jib_down",
+          "static",
+          "focus_shift"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 10,
+        "step": 1,
+        "options": [
+          6,
+          8,
+          10
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "1920x1080",
+          "1080x1920",
+          "2560x1440",
+          "1440x2560",
+          "3840x2160",
+          "2160x3840"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "resolution": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "resolution": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "resolution": "2560x1440"
+          },
+          "unit": "second",
+          "usd": 0.16
+        },
+        {
+          "variant": {
+            "resolution": "1440x2560"
+          },
+          "unit": "second",
+          "usd": 0.16
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160"
+          },
+          "unit": "second",
+          "usd": 0.32
+        },
+        {
+          "variant": {
+            "resolution": "2160x3840"
+          },
+          "unit": "second",
+          "usd": 0.32
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 6,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "ltx-2-3-pro"
+    },
+    "required": [
+      "prompt",
+      "resolution",
+      "duration"
+    ]
+  },
+  {
+    "provider": "ltx",
+    "model": "image-to-video#ltx-2-5-fast",
+    "name": "LTX-2.5 Fast",
+    "family": "ltx",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "camera",
+        "field": "camera_motion",
+        "presets": [
+          "dolly_in",
+          "dolly_out",
+          "dolly_left",
+          "dolly_right",
+          "jib_up",
+          "jib_down",
+          "static",
+          "focus_shift"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 20,
+        "step": 1,
+        "options": [
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "720x720",
+          "1080x720",
+          "720x1080",
+          "1920x1080",
+          "1080x1920",
+          "1080x1080",
+          "1620x1080",
+          "1080x1620",
+          "2560x1440",
+          "1440x2560",
+          "1440x1440",
+          "2160x1440",
+          "1440x2160",
+          "3840x2160",
+          "2160x3840",
+          "2160x2160",
+          "3240x2160",
+          "2160x3240"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_uri",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "last_frame_uri",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.09
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "resolution": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "resolution": "720x720"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "resolution": "1080x720"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "resolution": "720x1080"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "resolution": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "resolution": "1080x1080"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "resolution": "1620x1080"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "resolution": "1080x1620"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "resolution": "2560x1440"
+          },
+          "unit": "second",
+          "usd": 0.19
+        },
+        {
+          "variant": {
+            "resolution": "1440x2560"
+          },
+          "unit": "second",
+          "usd": 0.19
+        },
+        {
+          "variant": {
+            "resolution": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.19
+        },
+        {
+          "variant": {
+            "resolution": "2160x1440"
+          },
+          "unit": "second",
+          "usd": 0.19
+        },
+        {
+          "variant": {
+            "resolution": "1440x2160"
+          },
+          "unit": "second",
+          "usd": 0.19
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160"
+          },
+          "unit": "second",
+          "usd": 0.3
+        },
+        {
+          "variant": {
+            "resolution": "2160x3840"
+          },
+          "unit": "second",
+          "usd": 0.3
+        },
+        {
+          "variant": {
+            "resolution": "2160x2160"
+          },
+          "unit": "second",
+          "usd": 0.3
+        },
+        {
+          "variant": {
+            "resolution": "3240x2160"
+          },
+          "unit": "second",
+          "usd": 0.3
+        },
+        {
+          "variant": {
+            "resolution": "2160x3240"
+          },
+          "unit": "second",
+          "usd": 0.3
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 6,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "ltx-2-5-fast"
+    },
+    "required": [
+      "prompt",
+      "image_uri",
+      "resolution",
+      "duration"
+    ]
+  },
+  {
+    "provider": "ltx",
+    "model": "image-to-video#ltx-2-5-pro",
+    "name": "LTX-2.5 Pro",
+    "family": "ltx",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "camera",
+        "field": "camera_motion",
+        "presets": [
+          "dolly_in",
+          "dolly_out",
+          "dolly_left",
+          "dolly_right",
+          "jib_up",
+          "jib_down",
+          "static",
+          "focus_shift"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 10,
+        "step": 1,
+        "options": [
+          6,
+          8,
+          10
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "720x720",
+          "1080x720",
+          "720x1080",
+          "1920x1080",
+          "1080x1920",
+          "1080x1080",
+          "1620x1080",
+          "1080x1620",
+          "2560x1440",
+          "1440x2560",
+          "1440x1440",
+          "2160x1440",
+          "1440x2160",
+          "3840x2160",
+          "2160x3840",
+          "2160x2160",
+          "3240x2160",
+          "2160x3240"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_uri",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "last_frame_uri",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.12
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "720x720"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "1080x720"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "720x1080"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.17
+        },
+        {
+          "variant": {
+            "resolution": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.17
+        },
+        {
+          "variant": {
+            "resolution": "1080x1080"
+          },
+          "unit": "second",
+          "usd": 0.17
+        },
+        {
+          "variant": {
+            "resolution": "1620x1080"
+          },
+          "unit": "second",
+          "usd": 0.17
+        },
+        {
+          "variant": {
+            "resolution": "1080x1620"
+          },
+          "unit": "second",
+          "usd": 0.17
+        },
+        {
+          "variant": {
+            "resolution": "2560x1440"
+          },
+          "unit": "second",
+          "usd": 0.25
+        },
+        {
+          "variant": {
+            "resolution": "1440x2560"
+          },
+          "unit": "second",
+          "usd": 0.25
+        },
+        {
+          "variant": {
+            "resolution": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.25
+        },
+        {
+          "variant": {
+            "resolution": "2160x1440"
+          },
+          "unit": "second",
+          "usd": 0.25
+        },
+        {
+          "variant": {
+            "resolution": "1440x2160"
+          },
+          "unit": "second",
+          "usd": 0.25
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160"
+          },
+          "unit": "second",
+          "usd": 0.39
+        },
+        {
+          "variant": {
+            "resolution": "2160x3840"
+          },
+          "unit": "second",
+          "usd": 0.39
+        },
+        {
+          "variant": {
+            "resolution": "2160x2160"
+          },
+          "unit": "second",
+          "usd": 0.39
+        },
+        {
+          "variant": {
+            "resolution": "3240x2160"
+          },
+          "unit": "second",
+          "usd": 0.39
+        },
+        {
+          "variant": {
+            "resolution": "2160x3240"
+          },
+          "unit": "second",
+          "usd": 0.39
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 6,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "ltx-2-5-pro"
+    },
+    "required": [
+      "prompt",
+      "image_uri",
+      "resolution",
+      "duration"
+    ]
+  },
+  {
+    "provider": "ltx",
+    "model": "image-to-video#ltx-2-3-fast",
+    "name": "LTX-2.3 Fast",
+    "family": "ltx",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "camera",
+        "field": "camera_motion",
+        "presets": [
+          "dolly_in",
+          "dolly_out",
+          "dolly_left",
+          "dolly_right",
+          "jib_up",
+          "jib_down",
+          "static",
+          "focus_shift"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 20,
+        "step": 1,
+        "options": [
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "1920x1080",
+          "1080x1920",
+          "2560x1440",
+          "1440x2560",
+          "3840x2160",
+          "2160x3840"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_uri",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "last_frame_uri",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "resolution": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "resolution": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "resolution": "2560x1440"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "1440x2560"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160"
+          },
+          "unit": "second",
+          "usd": 0.24
+        },
+        {
+          "variant": {
+            "resolution": "2160x3840"
+          },
+          "unit": "second",
+          "usd": 0.24
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 6,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "ltx-2-3-fast"
+    },
+    "required": [
+      "prompt",
+      "image_uri",
+      "resolution",
+      "duration"
+    ]
+  },
+  {
+    "provider": "ltx",
+    "model": "image-to-video#ltx-2-3-pro",
+    "name": "LTX-2.3 Pro",
+    "family": "ltx",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "camera",
+        "field": "camera_motion",
+        "presets": [
+          "dolly_in",
+          "dolly_out",
+          "dolly_left",
+          "dolly_right",
+          "jib_up",
+          "jib_down",
+          "static",
+          "focus_shift"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 10,
+        "step": 1,
+        "options": [
+          6,
+          8,
+          10
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "1920x1080",
+          "1080x1920",
+          "2560x1440",
+          "1440x2560",
+          "3840x2160",
+          "2160x3840"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_uri",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "last_frame_uri",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "resolution": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "resolution": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "resolution": "2560x1440"
+          },
+          "unit": "second",
+          "usd": 0.16
+        },
+        {
+          "variant": {
+            "resolution": "1440x2560"
+          },
+          "unit": "second",
+          "usd": 0.16
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160"
+          },
+          "unit": "second",
+          "usd": 0.32
+        },
+        {
+          "variant": {
+            "resolution": "2160x3840"
+          },
+          "unit": "second",
+          "usd": 0.32
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 6,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "ltx-2-3-pro"
+    },
+    "required": [
+      "prompt",
+      "image_uri",
+      "resolution",
+      "duration"
+    ]
+  }
+]

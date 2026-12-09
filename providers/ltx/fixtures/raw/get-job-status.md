@@ -14,7 +14,6 @@ The download URLs in `result` are signed and expire one hour after you check the
 
 Job status is available for up to 24 hours after the job reaches a terminal state, and can be removed sooner. Once a job is removed, this endpoint returns `404`. Download or re-host outputs as soon as the job completes. See [retention](/async-jobs#retention).
 
-
 Reference: https://docs.ltx.io/api-documentation/api-reference/async-video-generation/get-job-status
 
 ## Authentication
@@ -112,11 +111,10 @@ print(status["status"])  # pending, processing, completed, or failed
 ```typescript
 const response = await fetch(
   "https://api.ltx.io/v2/text-to-video/a1b2c3d4e5f67890abcdef1234567890",
-  { headers: { "Authorization": "Bearer YOUR_API_KEY" } }
+  { headers: { Authorization: "Bearer YOUR_API_KEY" } },
 );
 const status = await response.json();
 console.log(status.status); // pending, processing, completed, or failed
-
 ```
 
 ```go

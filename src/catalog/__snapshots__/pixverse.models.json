@@ -1,0 +1,878 @@
+[
+  {
+    "provider": "pixverse",
+    "model": "video/text/generate#c1",
+    "name": "PixVerse C1",
+    "family": "pixverse",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "1:1",
+          "2:3",
+          "3:2",
+          "21:9"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "generate_audio_switch": {
+        "type": "boolean",
+        "default": false
+      },
+      "quality": {
+        "type": "string",
+        "default": "720p",
+        "enum": [
+          "360p",
+          "540p",
+          "720p",
+          "1080p"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.027
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.027
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.036
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.044
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.084
+        },
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.036
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.044
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.058
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.107
+        }
+      ],
+      "variantFields": [
+        "quality",
+        "generate_audio_switch"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "generate_audio_switch": false,
+        "quality": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "c1"
+    },
+    "required": [
+      "prompt",
+      "duration",
+      "quality",
+      "aspect_ratio"
+    ]
+  },
+  {
+    "provider": "pixverse",
+    "model": "video/text/generate#v6",
+    "name": "PixVerse V6",
+    "family": "pixverse",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "1:1",
+          "2:3",
+          "3:2",
+          "21:9"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "generate_audio_switch": {
+        "type": "boolean",
+        "default": false
+      },
+      "quality": {
+        "type": "string",
+        "default": "720p",
+        "enum": [
+          "360p",
+          "540p",
+          "720p",
+          "1080p"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.022
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.022
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.031
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.031
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.053
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.102
+        }
+      ],
+      "variantFields": [
+        "quality",
+        "generate_audio_switch"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "generate_audio_switch": false,
+        "quality": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "v6"
+    },
+    "required": [
+      "prompt",
+      "duration",
+      "quality",
+      "aspect_ratio"
+    ]
+  },
+  {
+    "provider": "pixverse",
+    "model": "video/text/generate#v6-max",
+    "name": "PixVerse V6 Max",
+    "family": "pixverse",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "1:1",
+          "2:3",
+          "3:2",
+          "21:9"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "generate_audio_switch": {
+        "type": "boolean",
+        "default": false
+      },
+      "quality": {
+        "type": "string",
+        "default": "720p",
+        "enum": [
+          "360p",
+          "540p",
+          "720p",
+          "1080p"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.027
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.027
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.049
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.098
+        },
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.049
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.067
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.124
+        }
+      ],
+      "variantFields": [
+        "quality",
+        "generate_audio_switch"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "generate_audio_switch": false,
+        "quality": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "v6-max"
+    },
+    "required": [
+      "prompt",
+      "duration",
+      "quality",
+      "aspect_ratio"
+    ]
+  },
+  {
+    "provider": "pixverse",
+    "model": "video/img/generate#c1",
+    "name": "PixVerse C1",
+    "family": "pixverse",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "generate_audio_switch": {
+        "type": "boolean",
+        "default": false
+      },
+      "quality": {
+        "type": "string",
+        "default": "720p",
+        "enum": [
+          "360p",
+          "540p",
+          "720p",
+          "1080p"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "img_id",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.027
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.027
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.036
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.044
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.084
+        },
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.036
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.044
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.058
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.107
+        }
+      ],
+      "variantFields": [
+        "quality",
+        "generate_audio_switch"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "generate_audio_switch": false,
+        "quality": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "c1"
+    },
+    "required": [
+      "prompt",
+      "img_id",
+      "duration",
+      "quality"
+    ]
+  },
+  {
+    "provider": "pixverse",
+    "model": "video/img/generate#v6",
+    "name": "PixVerse V6",
+    "family": "pixverse",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "generate_audio_switch": {
+        "type": "boolean",
+        "default": false
+      },
+      "quality": {
+        "type": "string",
+        "default": "720p",
+        "enum": [
+          "360p",
+          "540p",
+          "720p",
+          "1080p"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "img_id",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.022
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.022
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.031
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.031
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.053
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.102
+        }
+      ],
+      "variantFields": [
+        "quality",
+        "generate_audio_switch"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "generate_audio_switch": false,
+        "quality": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "v6"
+    },
+    "required": [
+      "prompt",
+      "img_id",
+      "duration",
+      "quality"
+    ]
+  },
+  {
+    "provider": "pixverse",
+    "model": "video/img/generate#v6-max",
+    "name": "PixVerse V6 Max",
+    "family": "pixverse",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "generate_audio_switch": {
+        "type": "boolean",
+        "default": false
+      },
+      "quality": {
+        "type": "string",
+        "default": "720p",
+        "enum": [
+          "360p",
+          "540p",
+          "720p",
+          "1080p"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "img_id",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.027
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.027
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.049
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.098
+        },
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.049
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.067
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.124
+        }
+      ],
+      "variantFields": [
+        "quality",
+        "generate_audio_switch"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "generate_audio_switch": false,
+        "quality": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "v6-max"
+    },
+    "required": [
+      "prompt",
+      "img_id",
+      "duration",
+      "quality"
+    ]
+  }
+]

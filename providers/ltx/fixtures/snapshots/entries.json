@@ -1,0 +1,1271 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "ltx",
+      "id": "text-to-video#ltx-2-5-fast",
+      "modality": "video",
+      "name": "LTX-2.5 Fast",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=1080x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1620x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1620"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=2160x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=3240x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x3240"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "camera_motion": {
+            "enum": [
+              "dolly_in",
+              "dolly_out",
+              "dolly_left",
+              "dolly_right",
+              "jib_up",
+              "jib_down",
+              "static",
+              "focus_shift"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 6,
+            "enum": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20
+            ],
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "model": {
+            "const": "ltx-2-5-fast"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "720x720",
+              "1080x720",
+              "720x1080",
+              "1920x1080",
+              "1080x1920",
+              "1080x1080",
+              "1620x1080",
+              "1080x1620",
+              "2560x1440",
+              "1440x2560",
+              "1440x1440",
+              "2160x1440",
+              "1440x2160",
+              "3840x2160",
+              "2160x3840",
+              "2160x2160",
+              "3240x2160",
+              "2160x3240"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "ltx",
+      "id": "text-to-video#ltx-2-5-pro",
+      "modality": "video",
+      "name": "LTX-2.5 Pro",
+      "pricing": [
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1080x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1620x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1620"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=2160x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=3240x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x3240"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "camera_motion": {
+            "enum": [
+              "dolly_in",
+              "dolly_out",
+              "dolly_left",
+              "dolly_right",
+              "jib_up",
+              "jib_down",
+              "static",
+              "focus_shift"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 6,
+            "enum": [
+              6,
+              8,
+              10
+            ],
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "model": {
+            "const": "ltx-2-5-pro"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "720x720",
+              "1080x720",
+              "720x1080",
+              "1920x1080",
+              "1080x1920",
+              "1080x1080",
+              "1620x1080",
+              "1080x1620",
+              "2560x1440",
+              "1440x2560",
+              "1440x1440",
+              "2160x1440",
+              "1440x2160",
+              "3840x2160",
+              "2160x3840",
+              "2160x2160",
+              "3240x2160",
+              "2160x3240"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "ltx",
+      "id": "text-to-video#ltx-2-3-fast",
+      "modality": "video",
+      "name": "LTX-2.3 Fast",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.24,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.24,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "camera_motion": {
+            "enum": [
+              "dolly_in",
+              "dolly_out",
+              "dolly_left",
+              "dolly_right",
+              "jib_up",
+              "jib_down",
+              "static",
+              "focus_shift"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 6,
+            "enum": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20
+            ],
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "model": {
+            "const": "ltx-2-3-fast"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "1920x1080",
+              "1080x1920",
+              "2560x1440",
+              "1440x2560",
+              "3840x2160",
+              "2160x3840"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "ltx",
+      "id": "text-to-video#ltx-2-3-pro",
+      "modality": "video",
+      "name": "LTX-2.3 Pro",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.16,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.16,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.32,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.32,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "camera_motion": {
+            "enum": [
+              "dolly_in",
+              "dolly_out",
+              "dolly_left",
+              "dolly_right",
+              "jib_up",
+              "jib_down",
+              "static",
+              "focus_shift"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 6,
+            "enum": [
+              6,
+              8,
+              10
+            ],
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "model": {
+            "const": "ltx-2-3-pro"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "1920x1080",
+              "1080x1920",
+              "2560x1440",
+              "1440x2560",
+              "3840x2160",
+              "2160x3840"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "ltx",
+      "id": "image-to-video#ltx-2-5-fast",
+      "modality": "video",
+      "name": "LTX-2.5 Fast",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=1080x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1620x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1620"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=2160x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=3240x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x3240"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "camera_motion": {
+            "enum": [
+              "dolly_in",
+              "dolly_out",
+              "dolly_left",
+              "dolly_right",
+              "jib_up",
+              "jib_down",
+              "static",
+              "focus_shift"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 6,
+            "enum": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20
+            ],
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "image_uri": {
+            "contentMediaType": "image/*",
+            "description": "First frame",
+            "format": "uri",
+            "type": "string"
+          },
+          "last_frame_uri": {
+            "contentMediaType": "image/*",
+            "description": "Last frame (cannot be combined with automatic duration)",
+            "format": "uri",
+            "type": "string"
+          },
+          "model": {
+            "const": "ltx-2-5-fast"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "720x720",
+              "1080x720",
+              "720x1080",
+              "1920x1080",
+              "1080x1920",
+              "1080x1080",
+              "1620x1080",
+              "1080x1620",
+              "2560x1440",
+              "1440x2560",
+              "1440x1440",
+              "2160x1440",
+              "1440x2160",
+              "3840x2160",
+              "2160x3840",
+              "2160x2160",
+              "3240x2160",
+              "2160x3240"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image_uri",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "ltx",
+      "id": "image-to-video#ltx-2-5-pro",
+      "modality": "video",
+      "name": "LTX-2.5 Pro",
+      "pricing": [
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1080x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1620x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1620"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=2160x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=3240x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x3240"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "camera_motion": {
+            "enum": [
+              "dolly_in",
+              "dolly_out",
+              "dolly_left",
+              "dolly_right",
+              "jib_up",
+              "jib_down",
+              "static",
+              "focus_shift"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 6,
+            "enum": [
+              6,
+              8,
+              10
+            ],
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "image_uri": {
+            "contentMediaType": "image/*",
+            "description": "First frame",
+            "format": "uri",
+            "type": "string"
+          },
+          "last_frame_uri": {
+            "contentMediaType": "image/*",
+            "description": "Last frame (cannot be combined with automatic duration)",
+            "format": "uri",
+            "type": "string"
+          },
+          "model": {
+            "const": "ltx-2-5-pro"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "720x720",
+              "1080x720",
+              "720x1080",
+              "1920x1080",
+              "1080x1920",
+              "1080x1080",
+              "1620x1080",
+              "1080x1620",
+              "2560x1440",
+              "1440x2560",
+              "1440x1440",
+              "2160x1440",
+              "1440x2160",
+              "3840x2160",
+              "2160x3840",
+              "2160x2160",
+              "3240x2160",
+              "2160x3240"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image_uri",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "ltx",
+      "id": "image-to-video#ltx-2-3-fast",
+      "modality": "video",
+      "name": "LTX-2.3 Fast",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.24,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.24,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "camera_motion": {
+            "enum": [
+              "dolly_in",
+              "dolly_out",
+              "dolly_left",
+              "dolly_right",
+              "jib_up",
+              "jib_down",
+              "static",
+              "focus_shift"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 6,
+            "enum": [
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20
+            ],
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "image_uri": {
+            "contentMediaType": "image/*",
+            "description": "First frame",
+            "format": "uri",
+            "type": "string"
+          },
+          "last_frame_uri": {
+            "contentMediaType": "image/*",
+            "description": "Last frame (cannot be combined with automatic duration)",
+            "format": "uri",
+            "type": "string"
+          },
+          "model": {
+            "const": "ltx-2-3-fast"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "1920x1080",
+              "1080x1920",
+              "2560x1440",
+              "1440x2560",
+              "3840x2160",
+              "2160x3840"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image_uri",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "ltx",
+      "id": "image-to-video#ltx-2-3-pro",
+      "modality": "video",
+      "name": "LTX-2.3 Pro",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.16,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.16,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.32,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.32,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "camera_motion": {
+            "enum": [
+              "dolly_in",
+              "dolly_out",
+              "dolly_left",
+              "dolly_right",
+              "jib_up",
+              "jib_down",
+              "static",
+              "focus_shift"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 6,
+            "enum": [
+              6,
+              8,
+              10
+            ],
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "image_uri": {
+            "contentMediaType": "image/*",
+            "description": "First frame",
+            "format": "uri",
+            "type": "string"
+          },
+          "last_frame_uri": {
+            "contentMediaType": "image/*",
+            "description": "Last frame (cannot be combined with automatic duration)",
+            "format": "uri",
+            "type": "string"
+          },
+          "model": {
+            "const": "ltx-2-3-pro"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "1920x1080",
+              "1080x1920",
+              "2560x1440",
+              "1440x2560",
+              "3840x2160",
+              "2160x3840"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image_uri",
+          "resolution",
+          "duration"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

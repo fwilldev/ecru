@@ -21,16 +21,28 @@
           "image": { "url": "https://example.com/fox.png" }
         }
       },
-      "response": { "status": 200, "body": { "request_id": "a3d1008e-4544-40d4-d075-000000000001" } }
+      "response": {
+        "status": 200,
+        "body": { "request_id": "a3d1008e-4544-40d4-d075-000000000001" }
+      }
     },
     {
       "step": "poll",
-      "request": { "method": "GET", "url": "https://api.x.ai/v1/videos/a3d1008e-4544-40d4-d075-000000000001" },
-      "response": { "status": 200, "body": { "status": "pending", "progress": 40, "model": "grok-imagine-video-1.5" } }
+      "request": {
+        "method": "GET",
+        "url": "https://api.x.ai/v1/videos/a3d1008e-4544-40d4-d075-000000000001"
+      },
+      "response": {
+        "status": 200,
+        "body": { "status": "pending", "progress": 40, "model": "grok-imagine-video-1.5" }
+      }
     },
     {
       "step": "poll",
-      "request": { "method": "GET", "url": "https://api.x.ai/v1/videos/a3d1008e-4544-40d4-d075-000000000001" },
+      "request": {
+        "method": "GET",
+        "url": "https://api.x.ai/v1/videos/a3d1008e-4544-40d4-d075-000000000001"
+      },
       "response": {
         "status": 200,
         "body": {
@@ -48,6 +60,8 @@
     }
   ],
   "expect": {
-    "outputs": ["https://vidgen.x.ai/xai-vidgen-bucket/xai-video-a3d1008e-4544-40d4-d075-000000000001.mp4"]
+    "outputs": [
+      "https://vidgen.x.ai/xai-vidgen-bucket/xai-video-a3d1008e-4544-40d4-d075-000000000001.mp4"
+    ]
   }
 }

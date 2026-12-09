@@ -1,0 +1,275 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Curated Vidu models from the Vidu platform API docs (https://platform.vidu.com/docs/llms.txt, Q3 pages and
+# image-generation; fixtures/raw/, 2026-12-09). Static: no model list endpoint. Ids are `<endpoint>#<model>`:
+# the router gets only the endpoint, the Vidu model is the `const` `model` field.
+# Prices: the router's own price catalog (source https://platform.vidu.com/docs/overview/pricing), USD per second,
+# listed for audio-video output (silent output may cost less: unverified). Images have no listed price here.
+# Media: `images` takes public URLs or data URIs (the router's upload makes data URIs).
+models:
+  - id: text2video#viduq3-pro
+    name: Vidu Q3 Pro
+    family: vidu-q3
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "540p", unit: per_second, price: 0.0395 }
+      - { variant: "720p", unit: per_second, price: 0.0878 }
+      - { variant: "1080p", unit: per_second, price: 0.1053 }
+    schema:
+      type: object
+      required: [model, prompt]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        model: { type: string, const: viduq3-pro }
+        prompt: { type: string, maxLength: 20000, description: Text prompt. }
+        duration:
+          { type: integer, minimum: 1, maximum: 16, default: 5, description: Seconds, 1 to 16. }
+        resolution:
+          {
+            type: string,
+            enum: [540p, 720p, 1080p],
+            default: 720p,
+            description: Output resolution.,
+          }
+        aspect_ratio:
+          {
+            type: string,
+            enum: ["16:9", "9:16", "3:4", "4:3", "1:1"],
+            default: "16:9",
+            description: Aspect ratio.,
+          }
+        audio:
+          {
+            type: boolean,
+            default: true,
+            description: Direct audio-video output (dialogue and sound effects).,
+          }
+        seed: { type: integer, minimum: 0, description: Random seed; 0 or empty is random. }
+  - id: text2video#viduq3-turbo
+    name: Vidu Q3 Turbo
+    family: vidu-q3
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "540p", unit: per_second, price: 0.0176 }
+      - { variant: "720p", unit: per_second, price: 0.0439 }
+      - { variant: "1080p", unit: per_second, price: 0.0571 }
+    schema:
+      type: object
+      required: [model, prompt]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        model: { type: string, const: viduq3-turbo }
+        prompt: { type: string, maxLength: 20000, description: Text prompt. }
+        duration:
+          { type: integer, minimum: 1, maximum: 16, default: 5, description: Seconds, 1 to 16. }
+        resolution:
+          {
+            type: string,
+            enum: [540p, 720p, 1080p],
+            default: 720p,
+            description: Output resolution.,
+          }
+        aspect_ratio:
+          {
+            type: string,
+            enum: ["16:9", "9:16", "3:4", "4:3", "1:1"],
+            default: "16:9",
+            description: Aspect ratio.,
+          }
+        audio:
+          {
+            type: boolean,
+            default: true,
+            description: Direct audio-video output (dialogue and sound effects).,
+          }
+        seed: { type: integer, minimum: 0, description: Random seed; 0 or empty is random. }
+  - id: img2video#viduq3-pro
+    name: Vidu Q3 Pro
+    family: vidu-q3
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "540p", unit: per_second, price: 0.0395 }
+      - { variant: "720p", unit: per_second, price: 0.0878 }
+      - { variant: "1080p", unit: per_second, price: 0.1053 }
+    schema:
+      type: object
+      required: [model, images]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        model: { type: string, const: viduq3-pro }
+        prompt: { type: string, maxLength: 20000, description: Text prompt. }
+        images:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items: { type: string, format: uri }
+          description: Start frame (png, jpeg, webp).
+        duration:
+          { type: integer, minimum: 1, maximum: 16, default: 5, description: Seconds, 1 to 16. }
+        resolution:
+          {
+            type: string,
+            enum: [540p, 720p, 1080p],
+            default: 720p,
+            description: Output resolution.,
+          }
+        audio:
+          {
+            type: boolean,
+            default: true,
+            description: Direct audio-video output (dialogue and sound effects).,
+          }
+        seed: { type: integer, minimum: 0, description: Random seed; 0 or empty is random. }
+  - id: img2video#viduq3-turbo
+    name: Vidu Q3 Turbo
+    family: vidu-q3
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "540p", unit: per_second, price: 0.0176 }
+      - { variant: "720p", unit: per_second, price: 0.0439 }
+      - { variant: "1080p", unit: per_second, price: 0.0571 }
+    schema:
+      type: object
+      required: [model, images]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        model: { type: string, const: viduq3-turbo }
+        prompt: { type: string, maxLength: 20000, description: Text prompt. }
+        images:
+          type: array
+          minItems: 1
+          maxItems: 1
+          items: { type: string, format: uri }
+          description: Start frame (png, jpeg, webp).
+        duration:
+          { type: integer, minimum: 1, maximum: 16, default: 5, description: Seconds, 1 to 16. }
+        resolution:
+          {
+            type: string,
+            enum: [540p, 720p, 1080p],
+            default: 720p,
+            description: Output resolution.,
+          }
+        audio:
+          {
+            type: boolean,
+            default: true,
+            description: Direct audio-video output (dialogue and sound effects).,
+          }
+        seed: { type: integer, minimum: 0, description: Random seed; 0 or empty is random. }
+  - id: start-end2video#viduq3-pro
+    name: Vidu Q3 Pro
+    family: vidu-q3
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "540p", unit: per_second, price: 0.0395 }
+      - { variant: "720p", unit: per_second, price: 0.0878 }
+      - { variant: "1080p", unit: per_second, price: 0.1053 }
+    schema:
+      type: object
+      required: [model, images]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        model: { type: string, const: viduq3-pro }
+        prompt: { type: string, maxLength: 20000, description: Text prompt. }
+        images:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items: { type: string, format: uri }
+          description: Start frame, then end frame (same resolution).
+        duration:
+          { type: integer, minimum: 1, maximum: 16, default: 5, description: Seconds, 1 to 16. }
+        resolution:
+          {
+            type: string,
+            enum: [540p, 720p, 1080p],
+            default: 720p,
+            description: Output resolution.,
+          }
+        audio:
+          {
+            type: boolean,
+            default: true,
+            description: Direct audio-video output (dialogue and sound effects).,
+          }
+        seed: { type: integer, minimum: 0, description: Random seed; 0 or empty is random. }
+  - id: start-end2video#viduq3-turbo
+    name: Vidu Q3 Turbo
+    family: vidu-q3
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "540p", unit: per_second, price: 0.0176 }
+      - { variant: "720p", unit: per_second, price: 0.0439 }
+      - { variant: "1080p", unit: per_second, price: 0.0571 }
+    schema:
+      type: object
+      required: [model, images]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        model: { type: string, const: viduq3-turbo }
+        prompt: { type: string, maxLength: 20000, description: Text prompt. }
+        images:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items: { type: string, format: uri }
+          description: Start frame, then end frame (same resolution).
+        duration:
+          { type: integer, minimum: 1, maximum: 16, default: 5, description: Seconds, 1 to 16. }
+        resolution:
+          {
+            type: string,
+            enum: [540p, 720p, 1080p],
+            default: 720p,
+            description: Output resolution.,
+          }
+        audio:
+          {
+            type: boolean,
+            default: true,
+            description: Direct audio-video output (dialogue and sound effects).,
+          }
+        seed: { type: integer, minimum: 0, description: Random seed; 0 or empty is random. }
+  - id: reference2image#viduq2
+    name: Vidu Q2 Image
+    family: vidu-q2
+    modality: image
+    tasks: [text-to-image, image-edit]
+    schema:
+      type: object
+      required: [model, prompt]
+      properties:
+        model: { type: string, const: viduq2 }
+        prompt:
+          {
+            type: string,
+            maxLength: 2000,
+            description: Text prompt; with no images this is text-to-image.,
+          }
+        images:
+          type: array
+          maxItems: 7
+          items: { type: string, format: uri }
+          description: Reference images (0 to 7).
+        aspect_ratio:
+          {
+            type: string,
+            enum: ["16:9", "9:16", "1:1", "3:4", "4:3", "21:9", "2:3", "3:2", auto],
+            default: "16:9",
+            description: Aspect ratio; auto follows the first image.,
+          }
+        resolution:
+          { type: string, enum: [1080p, 2K, 4K], default: 1080p, description: Output resolution. }
+        seed: { type: integer, minimum: 0, description: Random seed. }

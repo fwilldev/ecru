@@ -4,7 +4,7 @@
 # a Bearer API key; Kling's docs present this as the API for all models. The legacy AK/SK JWT route
 # (`videos/*`, `images/*`) is not used, so its env names are not listed. Catalog: static, transcribed
 # from Kling's public API docs (fixtures/raw/, 2026-12-08); Kling has no model list endpoint.
-# Built without a key: untested with a real key (docs/providers/kling.md).
+# Built without a key: untested with a real key.
 id: kling
 name: Kling AI
 docs: https://kling.ai/document-api/guides/get-started/quick-start

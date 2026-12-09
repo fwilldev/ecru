@@ -1,12 +1,11 @@
 > ## Documentation Index
+>
 > Fetch the complete documentation index at: https://platform.minimax.io/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
 # Create Text-to-Video Generation Task
 
 > Use this API to create a video generation task from text input.
-
-
 
 ## OpenAPI
 
@@ -42,19 +41,19 @@ paths:
               - application/json
             default: application/json
       requestBody:
-        description: ''
+        description: ""
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/VideoGenerationReq'
+              $ref: "#/components/schemas/VideoGenerationReq"
         required: true
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/VideoGenerationResp'
+                $ref: "#/components/schemas/VideoGenerationResp"
 components:
   schemas:
     VideoGenerationReq:
@@ -139,9 +138,9 @@ components:
           type: string
           description: The video generation task ID, used for querying status.
         base_resp:
-          $ref: '#/components/schemas/BaseResp'
+          $ref: "#/components/schemas/BaseResp"
       example:
-        task_id: '106916112212032'
+        task_id: "106916112212032"
         base_resp:
           status_code: 0
           status_msg: success
@@ -188,5 +187,4 @@ components:
         - HTTP Authorization Scheme: `Bearer API_key`, can be found in [Account
         Management>API
         Keys](https://platform.minimax.io/user-center/basic-information/interface-key).
-
 ````

@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (`vidu`: POST https://api.vidu.com/ent/v2/<endpoint> with the
+# input as the body, poll /ent/v2/tasks/<id>/creations, data-URI upload). The router's `model` is the endpoint;
+# catalog ids are `<endpoint>#<vidu model>` (Ecru strips `#...`) and the Vidu model travels as a `const` `model`.
+# Catalog: static (no model list endpoint in https://platform.vidu.com/docs/llms.txt; checked 2026-12-09).
+# Built without a key: untested.
+id: vidu
+name: Vidu
+docs: https://platform.vidu.com/docs/overview/introduction.md
+terms: https://www.vidu.com/terms
+capabilities: [image, video]
+# No adult-content offering is documented; the API returns moderation errors (error-codes page).
+content: filtered
+auth:
+  type: key
+  env: [VIDU_API_KEY]
+  header: Authorization
+  prefix: "Token "
+hosts: [api.vidu.com]
+# No key_check/balance: GET /ent/v2/credits is free but answers in credits (not USD) and its docs list a
+# required `show_detail` parameter on a GET, so it is left out.
+signup:
+  url: https://platform.vidu.com/
+  affiliate: false
+router_spec: builtin
+untested: true

@@ -31,7 +31,7 @@ API Key authentication must be used to call Kling AI API. The sensitivity of thi
 - Step 3: In the popup, name your **API Key** and confirm. The **API Key** will then be displayed on the page.
 - Step 4: Copy the **API Key**. It will only be shown once — please store it securely.
 - Step 5: Add the **API Key** to the **Request Header** as an **Authorization** field.
-    - Format: **Authorization = "Bearer XXX"**, where XXX is the **API Key** obtained in Step 1 (Note: include a space between "Bearer" and the key.)
+  - Format: **Authorization = "Bearer XXX"**, where XXX is the **API Key** obtained in Step 1 (Note: include a space between "Bearer" and the key.)
 
 ### API Key Management
 
@@ -41,8 +41,8 @@ API Key authentication must be used to call Kling AI API. The sensitivity of thi
 
 - Step-1：Obtain **AccessKey** + **SecretKey**
 - Step-2：For each API request, you need to generate an API Token using the following encryption method; put Authorization = Bearer \<API Token\> in the Request Header
-    - Encryption Method：Follow JWT（Json Web Token, RFC 7519）standard
-    - A JWT consists of three parts: Header, Payload, and Signature.
+  - Encryption Method：Follow JWT（Json Web Token, RFC 7519）standard
+  - A JWT consists of three parts: Header, Payload, and Signature.
 
 ```python
 import time
@@ -109,5 +109,5 @@ public class JWTDemo {
 ```
 
 - Step-3: Use the API Token generated in Step 2 to construct the Authorization header and include it in the request header.
-    - Format: Authorization: Bearer XXX, where XXX is the API Token generated in Step 2.
-    - Note: There should be a space between Bearer and XXX.
+  - Format: Authorization: Bearer XXX, where XXX is the API Token generated in Step 2.
+  - Note: There should be a space between Bearer and XXX.

@@ -1,4 +1,5 @@
 > ## Documentation Index
+>
 > Fetch the complete documentation index at: https://platform.minimax.io/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
@@ -62,10 +63,10 @@ Explore MiniMax model and tool pricing, choose an Audio Package, or learn about 
 
 [Recharge Now](https://platform.minimax.io/user-center/payment/balance)
 
-| **Model** | **Input** \$ / M tokens | **Output** \$ / M tokens | **Prompt caching Read** \$ / M tokens |
-| :- | :-: | :-: | :-: |
-| **MiniMax-M4** | \$0.80 | \$3.10 | \$0.05 |
-| **MiniMax-M3.1-Flash** | \$0.15 | \$0.60 | \$0.015 |
+| **Model**              | **Input** \$ / M tokens | **Output** \$ / M tokens | **Prompt caching Read** \$ / M tokens |
+| :--------------------- | :---------------------: | :----------------------: | :-----------------------------------: |
+| **MiniMax-M4**         |         \$0.80          |          \$3.10          |                \$0.05                 |
+| **MiniMax-M3.1-Flash** |         \$0.15          |          \$0.60          |                \$0.015                |
 
 > [!NOTE]
 >
@@ -78,17 +79,17 @@ Explore MiniMax model and tool pricing, choose an Audio Package, or learn about 
 >
 > > [tab] Standard
 > >
-> > | **Model** | **Input** \$ / M tokens | **Output** \$ / M tokens | **Prompt caching Read** \$ / M tokens |
-> > | :- | :-: | :-: | :-: |
-> > | **MiniMax-M3** ≤ 512k input tokens Permanent 50% off | ~~\$0.60~~ \$0.30 | ~~\$2.40~~ \$1.20 | ~~\$0.12~~ \$0.06 |
-> > | **MiniMax-M3** > 512k input tokens\* Permanent 50% off | ~~\$1.20~~ \$0.60 | ~~\$4.80~~ \$2.40 | ~~\$0.24~~ \$0.12 |
+> > | **Model**                                              | **Input** \$ / M tokens | **Output** \$ / M tokens | **Prompt caching Read** \$ / M tokens |
+> > | :----------------------------------------------------- | :---------------------: | :----------------------: | :-----------------------------------: |
+> > | **MiniMax-M3** ≤ 512k input tokens Permanent 50% off   |    ~~\$0.60~~ \$0.30    |    ~~\$2.40~~ \$1.20     |           ~~\$0.12~~ \$0.06           |
+> > | **MiniMax-M3** > 512k input tokens\* Permanent 50% off |    ~~\$1.20~~ \$0.60    |    ~~\$4.80~~ \$2.40     |           ~~\$0.24~~ \$0.12           |
 >
 > > [tab] Priority\*
 > >
-> > | **Model** | **Input** \$ / M tokens | **Output** \$ / M tokens | **Prompt caching Read** \$ / M tokens |
-> > | :- | :-: | :-: | :-: |
-> > | **MiniMax-M3** ≤ 512k input tokens Permanent 50% off | ~~\$0.90~~ \$0.45 | ~~\$3.60~~ \$1.80 | ~~\$0.18~~ \$0.09 |
-> > | **MiniMax-M3** > 512k input tokens Permanent 50% off | ~~\$1.80~~ \$0.90 | ~~\$7.20~~ \$3.60 | ~~\$0.36~~ \$0.18 |
+> > | **Model**                                            | **Input** \$ / M tokens | **Output** \$ / M tokens | **Prompt caching Read** \$ / M tokens |
+> > | :--------------------------------------------------- | :---------------------: | :----------------------: | :-----------------------------------: |
+> > | **MiniMax-M3** ≤ 512k input tokens Permanent 50% off |    ~~\$0.90~~ \$0.45    |    ~~\$3.60~~ \$1.80     |           ~~\$0.18~~ \$0.09           |
+> > | **MiniMax-M3** > 512k input tokens Permanent 50% off |    ~~\$1.80~~ \$0.90    |    ~~\$7.20~~ \$3.60     |           ~~\$0.36~~ \$0.18           |
 > >
 > > \* Priority provides priority admission for faster response times and improved request reliability. Set `service_tier` to `priority` to enable it. Pricing is 1.5x standard.
 
@@ -161,12 +162,13 @@ Explore MiniMax model and tool pricing, choose an Audio Package, or learn about 
       <td>\$0.025</td>
       <td>\$0.02</td>
     </tr>
+
   </tbody>
 </table>
 
-* **Image input**: The first **5 images** per task are free; additional images are billed per image. The unit price does not vary with image or output video resolution.
-* **Video input**: Billed by input duration at the output resolution of the selected model.
-* **Task types**: For the same model and resolution, all task types share the same unit price. Audio input is free.
+- **Image input**: The first **5 images** per task are free; additional images are billed per image. The unit price does not vary with image or output video resolution.
+- **Video input**: Billed by input duration at the output resolution of the selected model.
+- **Task types**: For the same model and resolution, all task types share the same unit price. Audio input is free.
 
 > [accordion] View flagship model task types
 >
@@ -205,6 +207,7 @@ Explore MiniMax model and tool pricing, choose an Audio Package, or learn about 
 >       <td>Supported</td>
 >       <td>Image, video, audio</td>
 >     </tr>
+>
 >   </tbody>
 > </table>
 
@@ -333,13 +336,14 @@ Explore MiniMax model and tool pricing, choose an Audio Package, or learn about 
       <td>\$0.04\
       first 5 free</td>
     </tr>
+
   </tbody>
 </table>
 
-* **Image input**: The free quota applies per task; additional images are billed per image.
-* **Video input**: Applies to reference tasks only. Billed by input duration at the output resolution of the selected model.
-* **Audio input**: Free for all extended models.
-* **MiniMax-H3-RH**: Request with `model=MiniMax-H3` and `resolution=480P`; there is no separate model name.
+- **Image input**: The free quota applies per task; additional images are billed per image.
+- **Video input**: Applies to reference tasks only. Billed by input duration at the output resolution of the selected model.
+- **Audio input**: Free for all extended models.
+- **MiniMax-H3-RH**: Request with `model=MiniMax-H3` and `resolution=480P`; there is no separate model name.
 
 > [accordion] View extended model task types
 >
@@ -394,6 +398,7 @@ Explore MiniMax model and tool pricing, choose an Audio Package, or learn about 
 >       <td>Supported</td>
 >       <td>Image, video, audio</td>
 >     </tr>
+>
 >   </tbody>
 > </table>
 
@@ -401,34 +406,34 @@ Explore MiniMax model and tool pricing, choose an Audio Package, or learn about 
 
 Regenerate a 768P video produced by MiniMax-H3 into 2K.
 
-| **Model / API** | **Spec** | **Output Video** per second | **Input Video** per second | **Input Image** per image beyond free quota |
-| :- | :- | -: | -: | -: |
-| MiniMax-H3-Regeneration | 768P → 2K | \$0.05 | \$0.05 | \$0.025 |
+| **Model / API**         | **Spec**  | **Output Video** per second | **Input Video** per second | **Input Image** per image beyond free quota |
+| :---------------------- | :-------- | --------------------------: | -------------------------: | ------------------------------------------: |
+| MiniMax-H3-Regeneration | 768P → 2K |                      \$0.05 |                     \$0.05 |                                     \$0.025 |
 
-* Input materials from the original task are billed again: the first **5 images** are free and additional images are billed per image; video is billed by the original input duration; audio is free.
-* The regeneration fee is charged separately from the original task fee and includes the regenerated video output fee and input material fees.
+- Input materials from the original task are billed again: the first **5 images** are free and additional images are billed per image; video is billed by the original input duration; audio is free.
+- The regeneration fee is charged separately from the original task fee and includes the regenerated video output fee and input material fees.
 
 ### Context-IR
 
-| **Model / API** | **Input Price** per M tokens | **Output Price** per M tokens |
-| :- | -: | -: |
-| MiniMax-H3-Context-IR | \$0.90 | \$3.60 |
+| **Model / API**       | **Input Price** per M tokens | **Output Price** per M tokens |
+| :-------------------- | ---------------------------: | ----------------------------: |
+| MiniMax-H3-Context-IR |                       \$0.90 |                        \$3.60 |
 
 > [accordion] Legacy Models
 >
-> | Model | Price |
-> | :- | :- |
-> | MiniMax-Hailuo-2.3-Fast | \$0.19 per 768P, 6s video |
+> | Model                   | Price                      |
+> | :---------------------- | :------------------------- |
+> | MiniMax-Hailuo-2.3-Fast | \$0.19 per 768P, 6s video  |
 > | MiniMax-Hailuo-2.3-Fast | \$0.32 per 768P, 10s video |
 > | MiniMax-Hailuo-2.3-Fast | \$0.33 per 1080P, 6s video |
-> | MiniMax-Hailuo-2.3 | \$0.28 per 768P, 6s video |
-> | MiniMax-Hailuo-2.3 | \$0.56 per 768P, 10s video |
-> | MiniMax-Hailuo-2.3 | \$0.49 per 1080P, 6s video |
-> | MiniMax-Hailuo-02 | \$0.28 per 768P, 6s video |
-> | MiniMax-Hailuo-02 | \$0.56 per 768P, 10s video |
-> | MiniMax-Hailuo-02 | \$0.49 per 1080P, 6s video |
-> | MiniMax-Hailuo-02 | \$0.10 per 512P, 6s video |
-> | MiniMax-Hailuo-02 | \$0.15 per 512P, 10s video |
+> | MiniMax-Hailuo-2.3      | \$0.28 per 768P, 6s video  |
+> | MiniMax-Hailuo-2.3      | \$0.56 per 768P, 10s video |
+> | MiniMax-Hailuo-2.3      | \$0.49 per 1080P, 6s video |
+> | MiniMax-Hailuo-02       | \$0.28 per 768P, 6s video  |
+> | MiniMax-Hailuo-02       | \$0.56 per 768P, 10s video |
+> | MiniMax-Hailuo-02       | \$0.49 per 1080P, 6s video |
+> | MiniMax-Hailuo-02       | \$0.10 per 512P, 6s video  |
+> | MiniMax-Hailuo-02       | \$0.15 per 512P, 10s video |
 
 ## Image
 
@@ -440,10 +445,10 @@ Regenerate a 768P video produced by MiniMax-H3 into 2K.
 
 ### Image Generation
 
-| **Model** | **Input Text** \$ / M tokens | **Input Image** \$ / M tokens | **Output Image** \$ / M tokens |
-| :- | :-: | :-: | :-: |
-| **MiniMax-H3-Image** Standard | \$2.30 | \$1.50 | \$3.80 |
-| **MiniMax-H3-Image-Highspeed** Highspeed | \$2.30 | \$3.00 | \$7.60 |
+| **Model**                                | **Input Text** \$ / M tokens | **Input Image** \$ / M tokens | **Output Image** \$ / M tokens |
+| :--------------------------------------- | :--------------------------: | :---------------------------: | :----------------------------: |
+| **MiniMax-H3-Image** Standard            |            \$2.30            |            \$1.50             |             \$3.80             |
+| **MiniMax-H3-Image-Highspeed** Highspeed |            \$2.30            |            \$3.00             |             \$7.60             |
 
 ### Example cost per generated image
 
@@ -541,6 +546,7 @@ Regenerate a 768P video produced by MiniMax-H3 into 2K.
 >         Limited-time 50% off
 >       </td>
 >     </tr>
+>
 >   </tbody>
 > </table>
 
@@ -638,6 +644,7 @@ Regenerate a 768P video produced by MiniMax-H3 into 2K.
 >         Limited-time 50% off
 >       </td>
 >     </tr>
+>
 >   </tbody>
 > </table>
 
@@ -647,14 +654,14 @@ Regenerate a 768P video produced by MiniMax-H3 into 2K.
 
 ### H3-Image-Context-IR (Prompt Enhancement)
 
-| **Model / API** | **Input** \$ / M tokens |
-| :- | :-: |
-| H3-Image-Context-IR | \$2.30 |
+| **Model / API**     | **Input** \$ / M tokens |
+| :------------------ | :---------------------: |
+| H3-Image-Context-IR |         \$2.30          |
 
 > [accordion] Legacy Models
 >
-> | Model | Price |
-> | :- | :- |
+> | Model                  | Price              |
+> | :--------------------- | :----------------- |
 > | image-01 image-01-live | \$0.0035 per image |
 
 ## Audio
@@ -663,39 +670,39 @@ Regenerate a 768P video produced by MiniMax-H3 into 2K.
 
 **Automatic Speech Recognition (ASR)**
 
-| **API** | **Endpoint** | **Description** | **Price** |
-| :- | :- | :- | :- |
+| **API**            | **Endpoint**   | **Description**                                                                                 | **Price**     |
+| :----------------- | :------------- | :---------------------------------------------------------------------------------------------- | :------------ |
 | Speech Recognition | Speech-to-Text | Audio-to-text transcription with streaming, speaker diarization, and subtitle (srt/vtt) export. | \$0.38 / hour |
 
 **Text-to-Speech (TTS)**
 
-| **API** | **Model** | **Description** | **Price** |
-| :- | :- | :- | :- |
-| **T2A** (Sync) | speech-2.8-hd | Real-time synthesis with volume/pitch/speed/mixing controls and bitrate/sample-rate options. Best for short-form conversational audio. | \$100 / M characters |
-| **T2A** (Sync) | speech-2.8-turbo | Same capabilities as hd, optimized for speed and cost. | \$60 / M characters |
-| **T2A Async** | speech-2.8-hd | Asynchronous long-form synthesis, up to 1M characters per request, retrieved asynchronously. | \$100 / M characters |
-| **T2A Async** | speech-2.8-turbo | Same capabilities as hd, optimized for speed and cost. | \$60 / M characters |
+| **API**        | **Model**        | **Description**                                                                                                                        | **Price**            |
+| :------------- | :--------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :------------------- |
+| **T2A** (Sync) | speech-2.8-hd    | Real-time synthesis with volume/pitch/speed/mixing controls and bitrate/sample-rate options. Best for short-form conversational audio. | \$100 / M characters |
+| **T2A** (Sync) | speech-2.8-turbo | Same capabilities as hd, optimized for speed and cost.                                                                                 | \$60 / M characters  |
+| **T2A Async**  | speech-2.8-hd    | Asynchronous long-form synthesis, up to 1M characters per request, retrieved asynchronously.                                           | \$100 / M characters |
+| **T2A Async**  | speech-2.8-turbo | Same capabilities as hd, optimized for speed and cost.                                                                                 | \$60 / M characters  |
 
 **Voice Management**
 
-| **API** | **Description** | **Price** | **Notes** |
-| :- | :- | :- | :- |
-| **Voice Design** | Generate a voice (voice\_id) from a natural-language description; usable in both sync and async T2A endpoints. | \$3 per voice | Charged when the designed voice is first used for synthesis, not at generation time. In-API preview synthesis is billed at \$60 / M characters. |
+| **API**                 | **Description**                                                                                                        | **Price**       | **Notes**                                                                                                                                           |
+| :---------------------- | :--------------------------------------------------------------------------------------------------------------------- | :-------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Voice Design**        | Generate a voice (voice\_id) from a natural-language description; usable in both sync and async T2A endpoints.         | \$3 per voice   | Charged when the designed voice is first used for synthesis, not at generation time. In-API preview synthesis is billed at \$60 / M characters.     |
 | **Rapid Voice Cloning** | LLM-powered voice cloning that produces a high-fidelity replica in seconds, without long high-quality reference audio. | \$1.5 per voice | Charged when the cloned voice is first used for synthesis, not at cloning time. Preview characters are billed at the selected preview model's rate. |
 
 > [accordion] Legacy Models
 >
-> | API | Model | Price |
-> | :- | :- | :- |
-> | **T2A** | speech-2.6-turbo / speech-02-turbo | \$60/M characters |
-> | **T2A** | speech-2.6-hd / speech-02-hd | \$100/M characters |
+> | API     | Model                              | Price              |
+> | :------ | :--------------------------------- | :----------------- |
+> | **T2A** | speech-2.6-turbo / speech-02-turbo | \$60/M characters  |
+> | **T2A** | speech-2.6-hd / speech-02-hd       | \$100/M characters |
 
 ## MCP
 
 [Recharge Now](https://platform.minimax.io/user-center/payment/balance)
 
-| Model | Input Price |
-| :- | :- |
+| Model       | Input Price      |
+| :---------- | :--------------- |
 | **API-vlm** | \$0.01 / request |
 
 When API-vlm is called through M Plan, usage deducts from the included M Plan quota according to its pay-as-you-go price. If the included quota is exhausted and purchased Credits are available, additional usage can be automatically covered by purchased Credits.
@@ -704,21 +711,21 @@ When API-vlm is called through M Plan, usage deducts from the included M Plan qu
 
 [Recharge Now](https://platform.minimax.io/user-center/payment/balance)
 
-| Server Tool | Description | Price |
-| :- | :- | :- |
+| Server Tool     | Description                                                                                                                                                        | Price            |
+| :-------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------- |
 | **web\_search** | Web search; the model runs the search on the server and answers based on the results. See [Server Tools](https://platform.minimax.io/docs/guides/server-tools.md). | \$0.01 / request |
 
 ## Audio
 
 [Purchase Now](https://platform.minimax.io/console/resource-packs/buy/audio)
 
-| Category | Starter | Standard | Pro | Scale | Business | Customer Pricing |
-| :- | :- | :- | :- | :- | :- | :- |
-| **Monthly Subscription** | \$5 | \$30 | \$99 | \$249 | \$999 | / |
-| **3-month Subscription** (10% off) | \$13.5 | \$81 | \$267 | \$672 | \$2,697 | / |
-| **Yearly Subscription** (20% off) | \$48 | \$288 | \$950 | \$2,390 | \$9,590 | / |
-| **Audio points per month** | 100,000 | 300,000 | 1,100,000 | 3,300,000 | 20,000,000 | As many audio points as you need |
-| **Functions** | • Voice slots: 10 • RPM: 10 • Faster speed of generating speech • Supports T2A v2, T2A large v2 API • Supports all speech models | • Voice slots: 100 • RPM: 50 • Faster speed of generating speech • Supports T2A v2, T2A large v2 API • Supports all speech models | • Voice slots: 250 • RPM: 200  • Faster speed of generating speech • Supports T2A v2, T2A large v2 API • Supports all speech models | • Voice slots: 500 • RPM: 500 • Faster speed of generating speech • Supports T2A v2, T2A large v2 API • Supports all speech models | • Voice slots: 800 • RPM: 800 • Faster speed of generating speech • Supports T2A v2, T2A large v2 API • Supports all speech models | • Unlimited RPM/TPM • Priority access to model updates • More voices and more cloning options • Exclusive security and stability guarantees |
+| Category                           | Starter                                                                                                                          | Standard                                                                                                                          | Pro                                                                                                                                | Scale                                                                                                                              | Business                                                                                                                           | Customer Pricing                                                                                                                            |
+| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Monthly Subscription**           | \$5                                                                                                                              | \$30                                                                                                                              | \$99                                                                                                                               | \$249                                                                                                                              | \$999                                                                                                                              | /                                                                                                                                           |
+| **3-month Subscription** (10% off) | \$13.5                                                                                                                           | \$81                                                                                                                              | \$267                                                                                                                              | \$672                                                                                                                              | \$2,697                                                                                                                            | /                                                                                                                                           |
+| **Yearly Subscription** (20% off)  | \$48                                                                                                                             | \$288                                                                                                                             | \$950                                                                                                                              | \$2,390                                                                                                                            | \$9,590                                                                                                                            | /                                                                                                                                           |
+| **Audio points per month**         | 100,000                                                                                                                          | 300,000                                                                                                                           | 1,100,000                                                                                                                          | 3,300,000                                                                                                                          | 20,000,000                                                                                                                         | As many audio points as you need                                                                                                            |
+| **Functions**                      | • Voice slots: 10 • RPM: 10 • Faster speed of generating speech • Supports T2A v2, T2A large v2 API • Supports all speech models | • Voice slots: 100 • RPM: 50 • Faster speed of generating speech • Supports T2A v2, T2A large v2 API • Supports all speech models | • Voice slots: 250 • RPM: 200 • Faster speed of generating speech • Supports T2A v2, T2A large v2 API • Supports all speech models | • Voice slots: 500 • RPM: 500 • Faster speed of generating speech • Supports T2A v2, T2A large v2 API • Supports all speech models | • Voice slots: 800 • RPM: 800 • Faster speed of generating speech • Supports T2A v2, T2A large v2 API • Supports all speech models | • Unlimited RPM/TPM • Priority access to model updates • More voices and more cloning options • Exclusive security and stability guarantees |
 
 ## Payment Methods
 
@@ -726,13 +733,13 @@ MiniMax offers pay-as-you-go billing and Audio Packages. Choose a billing option
 
 ### Compare Billing Options
 
-| Feature | Pay-as-you-go | Audio Packages |
-| - | - | - |
-| Use cases | Use any MiniMax model or tool and pay for what you use, with the flexibility to support a wide range of business needs and API workloads. | For speech workloads where you expect to use the included audio points. |
-| How you pay | Add funds to your account and pay for what you use | Purchase an Audio Package |
-| Coverage | All MiniMax models and tools | All speech models |
-| Billing units | Varies by model, configuration, and type of usage | Audio points per month |
-| Get started | [Recharge Now](https://platform.minimax.io/user-center/payment/balance) | [View Audio Packages](#packages/speech) |
+| Feature       | Pay-as-you-go                                                                                                                             | Audio Packages                                                          |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Use cases     | Use any MiniMax model or tool and pay for what you use, with the flexibility to support a wide range of business needs and API workloads. | For speech workloads where you expect to use the included audio points. |
+| How you pay   | Add funds to your account and pay for what you use                                                                                        | Purchase an Audio Package                                               |
+| Coverage      | All MiniMax models and tools                                                                                                              | All speech models                                                       |
+| Billing units | Varies by model, configuration, and type of usage                                                                                         | Audio points per month                                                  |
+| Get started   | [Recharge Now](https://platform.minimax.io/user-center/payment/balance)                                                                   | [View Audio Packages](#packages/speech)                                 |
 
 ### Before You Buy
 
@@ -746,9 +753,9 @@ With pay-as-you-go billing, you use standard Open Platform API keys and pay from
 
 ### How Billing Works
 
-* **Payment:** API usage charges are deducted from your account balance.
-* **Billing units:** Depending on the service, charges are based on tokens, characters, duration, images, voices, or requests. See the relevant pricing table for the exact unit.
-* **Rates:** Rates vary by model, API, and configuration. For example, LLM input length and service tier, or video output resolution, can affect pricing.
+- **Payment:** API usage charges are deducted from your account balance.
+- **Billing units:** Depending on the service, charges are based on tokens, characters, duration, images, voices, or requests. See the relevant pricing table for the exact unit.
+- **Rates:** Rates vary by model, API, and configuration. For example, LLM input length and service tier, or video output resolution, can affect pricing.
 
 ### How Charges Are Calculated
 
@@ -764,13 +771,13 @@ Audio Packages include points for use with supported speech models and APIs. Bef
 
 ### Coverage
 
-| Feature | Audio Packages |
-| - | - |
-| Supported models | All speech models |
-| Supported APIs | T2A v2 and T2A large v2 |
-| Included points | Audio points per month |
+| Feature          | Audio Packages                                   |
+| ---------------- | ------------------------------------------------ |
+| Supported models | All speech models                                |
+| Supported APIs   | T2A v2 and T2A large v2                          |
+| Included points  | Audio points per month                           |
 | Package duration | 1 month, 3 months (10% off), or 1 year (20% off) |
-| Plan details | [Audio Packages](#packages/speech) |
+| Plan details     | [Audio Packages](#packages/speech)               |
 
 ### How Points Are Used
 
@@ -810,11 +817,11 @@ Find answers to common questions about pay-as-you-go billing and Audio Packages.
 >
 > The following rates apply to existing paying users.
 >
-> | **Model** | **Price** |
-> | :- | :-: |
-> | Music-3.0 | \$0.15 per track (up to 5 minutes) |
-> | Music-2.6 | \$0.15 per track (up to 5 minutes) |
-> | Lyrics Generation | \$0.01 per song |
-> | Music-2.5+ | \$0.15 per track (up to 5 minutes) |
-> | Music-2.5 | \$0.15 per track (up to 5 minutes) |
-> | Music-2.0 | \$0.03 per track (up to 5 minutes) |
+> | **Model**         |             **Price**              |
+> | :---------------- | :--------------------------------: |
+> | Music-3.0         | \$0.15 per track (up to 5 minutes) |
+> | Music-2.6         | \$0.15 per track (up to 5 minutes) |
+> | Lyrics Generation |          \$0.01 per song           |
+> | Music-2.5+        | \$0.15 per track (up to 5 minutes) |
+> | Music-2.5         | \$0.15 per track (up to 5 minutes) |
+> | Music-2.0         | \$0.03 per track (up to 5 minutes) |

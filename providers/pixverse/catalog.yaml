@@ -1,0 +1,204 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Static: PixVerse has no model list endpoint (docs.platform.pixverse.ai/llms.txt). Transcribed from
+# the public API docs (fixtures/raw/, 2026-12-08): the three current per-second-priced models
+# (C1, V6, V6 Max; older models use fixed-duration price tables and are left out).
+# The router's `model` is the endpoint path; ids are `<endpoint>#<model>` (Ecru strips `#…`) and the
+# PixVerse model travels as a const `model` field. Prices: USD per second from the pricing page
+# (225 credits = 1 USD), by quality and audio switch. Image-to-video wants the integer `img_id` of
+# an upload; whether the router's upload result reaches the field as an integer is unverified.
+models:
+  - id: video/text/generate#c1
+    name: PixVerse C1
+    family: pixverse
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "quality=360p;generate_audio_switch=false", unit: per_second, price: 0.027 }
+      - { variant: "quality=540p;generate_audio_switch=false", unit: per_second, price: 0.036 }
+      - { variant: "quality=720p;generate_audio_switch=false", unit: per_second, price: 0.044 }
+      - { variant: "quality=1080p;generate_audio_switch=false", unit: per_second, price: 0.084 }
+      - { variant: "quality=360p;generate_audio_switch=true", unit: per_second, price: 0.036 }
+      - { variant: "quality=540p;generate_audio_switch=true", unit: per_second, price: 0.044 }
+      - { variant: "quality=720p;generate_audio_switch=true", unit: per_second, price: 0.058 }
+      - { variant: "quality=1080p;generate_audio_switch=true", unit: per_second, price: 0.107 }
+    schema:
+      type: object
+      required: [prompt, duration, quality, aspect_ratio]
+      x-pricing: { variantFields: [quality, generate_audio_switch] }
+      properties:
+        model: { const: c1 }
+        prompt: { type: string, maxLength: 2048 }
+        aspect_ratio:
+          {
+            type: string,
+            enum: ["16:9", "9:16", "4:3", "3:4", "1:1", "2:3", "3:2", "21:9"],
+            default: "16:9",
+          }
+        duration: { type: integer, minimum: 1, maximum: 15 }
+        quality: { type: string, enum: ["360p", "540p", "720p", "1080p"], default: "720p" }
+        generate_audio_switch: { type: boolean, default: false }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+  - id: video/text/generate#v6
+    name: PixVerse V6
+    family: pixverse
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "quality=360p;generate_audio_switch=false", unit: per_second, price: 0.022 }
+      - { variant: "quality=540p;generate_audio_switch=false", unit: per_second, price: 0.031 }
+      - { variant: "quality=720p;generate_audio_switch=false", unit: per_second, price: 0.04 }
+      - { variant: "quality=1080p;generate_audio_switch=false", unit: per_second, price: 0.08 }
+      - { variant: "quality=360p;generate_audio_switch=true", unit: per_second, price: 0.031 }
+      - { variant: "quality=540p;generate_audio_switch=true", unit: per_second, price: 0.04 }
+      - { variant: "quality=720p;generate_audio_switch=true", unit: per_second, price: 0.053 }
+      - { variant: "quality=1080p;generate_audio_switch=true", unit: per_second, price: 0.102 }
+    schema:
+      type: object
+      required: [prompt, duration, quality, aspect_ratio]
+      x-pricing: { variantFields: [quality, generate_audio_switch] }
+      properties:
+        model: { const: v6 }
+        prompt: { type: string, maxLength: 2048 }
+        aspect_ratio:
+          {
+            type: string,
+            enum: ["16:9", "9:16", "4:3", "3:4", "1:1", "2:3", "3:2", "21:9"],
+            default: "16:9",
+          }
+        duration: { type: integer, minimum: 1, maximum: 15 }
+        quality: { type: string, enum: ["360p", "540p", "720p", "1080p"], default: "720p" }
+        generate_audio_switch: { type: boolean, default: false }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+  - id: video/text/generate#v6-max
+    name: PixVerse V6 Max
+    family: pixverse
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "quality=360p;generate_audio_switch=false", unit: per_second, price: 0.027 }
+      - { variant: "quality=540p;generate_audio_switch=false", unit: per_second, price: 0.04 }
+      - { variant: "quality=720p;generate_audio_switch=false", unit: per_second, price: 0.049 }
+      - { variant: "quality=1080p;generate_audio_switch=false", unit: per_second, price: 0.098 }
+      - { variant: "quality=360p;generate_audio_switch=true", unit: per_second, price: 0.04 }
+      - { variant: "quality=540p;generate_audio_switch=true", unit: per_second, price: 0.049 }
+      - { variant: "quality=720p;generate_audio_switch=true", unit: per_second, price: 0.067 }
+      - { variant: "quality=1080p;generate_audio_switch=true", unit: per_second, price: 0.124 }
+    schema:
+      type: object
+      required: [prompt, duration, quality, aspect_ratio]
+      x-pricing: { variantFields: [quality, generate_audio_switch] }
+      properties:
+        model: { const: v6-max }
+        prompt: { type: string, maxLength: 2048 }
+        aspect_ratio:
+          {
+            type: string,
+            enum: ["16:9", "9:16", "4:3", "3:4", "1:1", "2:3", "3:2", "21:9"],
+            default: "16:9",
+          }
+        duration: { type: integer, minimum: 1, maximum: 15 }
+        quality: { type: string, enum: ["360p", "540p", "720p", "1080p"], default: "720p" }
+        generate_audio_switch: { type: boolean, default: false }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+  - id: video/img/generate#c1
+    name: PixVerse C1
+    family: pixverse
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "quality=360p;generate_audio_switch=false", unit: per_second, price: 0.027 }
+      - { variant: "quality=540p;generate_audio_switch=false", unit: per_second, price: 0.036 }
+      - { variant: "quality=720p;generate_audio_switch=false", unit: per_second, price: 0.044 }
+      - { variant: "quality=1080p;generate_audio_switch=false", unit: per_second, price: 0.084 }
+      - { variant: "quality=360p;generate_audio_switch=true", unit: per_second, price: 0.036 }
+      - { variant: "quality=540p;generate_audio_switch=true", unit: per_second, price: 0.044 }
+      - { variant: "quality=720p;generate_audio_switch=true", unit: per_second, price: 0.058 }
+      - { variant: "quality=1080p;generate_audio_switch=true", unit: per_second, price: 0.107 }
+    schema:
+      type: object
+      required: [prompt, img_id, duration, quality]
+      x-pricing: { variantFields: [quality, generate_audio_switch] }
+      properties:
+        model: { const: c1 }
+        prompt: { type: string, maxLength: 2048 }
+        img_id:
+          {
+            type: string,
+            format: uri,
+            contentMediaType: "image/*",
+            description: Uploaded first-frame image,
+          }
+        duration: { type: integer, minimum: 1, maximum: 15 }
+        quality: { type: string, enum: ["360p", "540p", "720p", "1080p"], default: "720p" }
+        generate_audio_switch: { type: boolean, default: false }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+  - id: video/img/generate#v6
+    name: PixVerse V6
+    family: pixverse
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "quality=360p;generate_audio_switch=false", unit: per_second, price: 0.022 }
+      - { variant: "quality=540p;generate_audio_switch=false", unit: per_second, price: 0.031 }
+      - { variant: "quality=720p;generate_audio_switch=false", unit: per_second, price: 0.04 }
+      - { variant: "quality=1080p;generate_audio_switch=false", unit: per_second, price: 0.08 }
+      - { variant: "quality=360p;generate_audio_switch=true", unit: per_second, price: 0.031 }
+      - { variant: "quality=540p;generate_audio_switch=true", unit: per_second, price: 0.04 }
+      - { variant: "quality=720p;generate_audio_switch=true", unit: per_second, price: 0.053 }
+      - { variant: "quality=1080p;generate_audio_switch=true", unit: per_second, price: 0.102 }
+    schema:
+      type: object
+      required: [prompt, img_id, duration, quality]
+      x-pricing: { variantFields: [quality, generate_audio_switch] }
+      properties:
+        model: { const: v6 }
+        prompt: { type: string, maxLength: 2048 }
+        img_id:
+          {
+            type: string,
+            format: uri,
+            contentMediaType: "image/*",
+            description: Uploaded first-frame image,
+          }
+        duration: { type: integer, minimum: 1, maximum: 15 }
+        quality: { type: string, enum: ["360p", "540p", "720p", "1080p"], default: "720p" }
+        generate_audio_switch: { type: boolean, default: false }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+  - id: video/img/generate#v6-max
+    name: PixVerse V6 Max
+    family: pixverse
+    modality: video
+    tasks: [image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "quality=360p;generate_audio_switch=false", unit: per_second, price: 0.027 }
+      - { variant: "quality=540p;generate_audio_switch=false", unit: per_second, price: 0.04 }
+      - { variant: "quality=720p;generate_audio_switch=false", unit: per_second, price: 0.049 }
+      - { variant: "quality=1080p;generate_audio_switch=false", unit: per_second, price: 0.098 }
+      - { variant: "quality=360p;generate_audio_switch=true", unit: per_second, price: 0.04 }
+      - { variant: "quality=540p;generate_audio_switch=true", unit: per_second, price: 0.049 }
+      - { variant: "quality=720p;generate_audio_switch=true", unit: per_second, price: 0.067 }
+      - { variant: "quality=1080p;generate_audio_switch=true", unit: per_second, price: 0.124 }
+    schema:
+      type: object
+      required: [prompt, img_id, duration, quality]
+      x-pricing: { variantFields: [quality, generate_audio_switch] }
+      properties:
+        model: { const: v6-max }
+        prompt: { type: string, maxLength: 2048 }
+        img_id:
+          {
+            type: string,
+            format: uri,
+            contentMediaType: "image/*",
+            description: Uploaded first-frame image,
+          }
+        duration: { type: integer, minimum: 1, maximum: 15 }
+        quality: { type: string, enum: ["360p", "540p", "720p", "1080p"], default: "720p" }
+        generate_audio_switch: { type: boolean, default: false }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }

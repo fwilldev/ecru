@@ -1,4 +1,5 @@
 > ## Documentation Index
+>
 > Fetch the complete documentation index at: https://platform.minimax.io/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
@@ -12,10 +13,9 @@ Supported models: `MiniMax-H3-Image`, `MiniMax-H3-Image-Highspeed`; both take th
 >
 > The server waits up to 600 seconds; set the client timeout to at least 600 seconds. This endpoint is not idempotent: once a request is sent, the server finishes generation and charges for successful images even if the client times out or disconnects, and a retry generates and charges again. With the OpenAI SDK, set `max_retries=0` to turn off its default automatic retries.
 
-
 ## OpenAPI
 
-````yaml api-reference/image/generation/api/h3-image-edits.json POST /v1/images/edits
+```yaml api-reference/image/generation/api/h3-image-edits.json POST /v1/images/edits
 openapi: 3.1.0
 info:
   title: MiniMax H3-Image Edits API
@@ -54,15 +54,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/H3ImageEditReq'
+              $ref: "#/components/schemas/H3ImageEditReq"
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/H3ImageEditMultipartReq'
+              $ref: "#/components/schemas/H3ImageEditMultipartReq"
         description: >-
           Two formats are supported: `application/json`, or
           `multipart/form-data` compatible with the OpenAI SDK `images.edit`.
       responses:
-        '200':
+        "200":
           description: >-
             Returns `application/json` when `stream` is `false` (default). When
             `stream` is `true`, returns `text/event-stream` (SSE); the `data` of
@@ -72,10 +72,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ImagesResponse'
+                $ref: "#/components/schemas/ImagesResponse"
             text/event-stream:
               schema:
-                $ref: '#/components/schemas/ImageStreamEvent'
+                $ref: "#/components/schemas/ImageStreamEvent"
               examples:
                 Single image succeeded:
                   summary: Single image succeeded
@@ -98,7 +98,7 @@ paths:
                     created: 1792308691
                     model: MiniMax-H3-Image
                     image_index: 2
-                    code: '1027'
+                    code: "1027"
                     message: output image failed content safety check
                 All done:
                   summary: All done
@@ -124,7 +124,7 @@ paths:
                     error:
                       type: server_error
                       message: internal error (1000)
-                      http_code: '500'
+                      http_code: "500"
                     usage:
                       generated_images: 0
                       total_tokens: 0
@@ -136,12 +136,12 @@ paths:
                       output_tokens_details:
                         image_tokens: 0
                     request_id: 021792308678142a2c883cf675b9804d
-        '400':
-          $ref: '#/components/responses/Err400'
-        '401':
-          $ref: '#/components/responses/Err401'
-        '402':
-          $ref: '#/components/responses/Err402'
+        "400":
+          $ref: "#/components/responses/Err400"
+        "401":
+          $ref: "#/components/responses/Err401"
+        "402":
+          $ref: "#/components/responses/Err402"
           description: >-
             Insufficient balance or plan quota. The error code is in the
             parentheses at the end of `error.message`:
@@ -154,10 +154,10 @@ paths:
             - `2067`: usage limit reached and credit auto consumption is off
 
             - `2068`: the current plan tier does not support this model
-        '422':
-          $ref: '#/components/responses/Err422'
-        '429':
-          $ref: '#/components/responses/Err429'
+        "422":
+          $ref: "#/components/responses/Err422"
+        "429":
+          $ref: "#/components/responses/Err429"
           description: >-
             Rate limited. The error code is in the parentheses at the end of
             `error.message`:
@@ -167,8 +167,8 @@ paths:
             request counts as `n` images
 
             - `2056`: the M Plan usage limit is reached
-        '500':
-          $ref: '#/components/responses/Err500'
+        "500":
+          $ref: "#/components/responses/Err500"
       x-codeSamples:
         - lang: cURL
           label: cURL (JSON)
@@ -304,8 +304,8 @@ components:
 
             | Count | 1 to 16 |
           items:
-            $ref: '#/components/schemas/ImageInput'
-        'n':
+            $ref: "#/components/schemas/ImageInput"
+        "n":
           type: integer
           default: 1
           minimum: 1
@@ -333,7 +333,7 @@ components:
         aspect_ratio:
           type: string
           default: auto
-          example: '16:9'
+          example: "16:9"
           description: >-
             Output aspect ratio, default `auto`. Can only be set when `size` is
             omitted or `auto`; setting it while `size` is `WIDTHxHEIGHT` returns
@@ -493,7 +493,7 @@ components:
           items:
             type: string
             format: binary
-        'n':
+        "n":
           type: integer
           default: 1
           minimum: 1
@@ -521,7 +521,7 @@ components:
         aspect_ratio:
           type: string
           default: auto
-          example: '16:9'
+          example: "16:9"
           description: >-
             Output aspect ratio, default `auto`. Can only be set when `size` is
             omitted or `auto`; setting it while `size` is `WIDTHxHEIGHT` returns
@@ -648,7 +648,7 @@ components:
             `data[].error` for every item; if all images fail, a 402, 422 or 500
             error response is returned. Only successful images are charged.
           items:
-            $ref: '#/components/schemas/ImageObject'
+            $ref: "#/components/schemas/ImageObject"
         output_format:
           type: string
           enum:
@@ -657,7 +657,7 @@ components:
             - webp
           description: Format of the generated images.
         usage:
-          $ref: '#/components/schemas/ImageUsage'
+          $ref: "#/components/schemas/ImageUsage"
         request_id:
           type: string
           description: Request ID (the trace ID). Provide it when reporting an issue.
@@ -691,10 +691,10 @@ components:
         waiting, a comment line `: keepalive` is sent every 15 seconds and can
         be ignored.
       oneOf:
-        - $ref: '#/components/schemas/ImageStreamPartialSucceeded'
-        - $ref: '#/components/schemas/ImageStreamPartialFailed'
-        - $ref: '#/components/schemas/ImageStreamCompleted'
-        - $ref: '#/components/schemas/ImageStreamError'
+        - $ref: "#/components/schemas/ImageStreamPartialSucceeded"
+        - $ref: "#/components/schemas/ImageStreamPartialFailed"
+        - $ref: "#/components/schemas/ImageStreamCompleted"
+        - $ref: "#/components/schemas/ImageStreamError"
     ImageInput:
       type: object
       description: A single reference image.
@@ -819,7 +819,7 @@ components:
             - png
             - jpeg
             - webp
-          description: 'Image format: `png`, `jpeg`, or `webp`.'
+          description: "Image format: `png`, `jpeg`, or `webp`."
         revised_prompt:
           type: string
           description: >-
@@ -885,7 +885,7 @@ components:
           type: string
           description: Model name.
         usage:
-          $ref: '#/components/schemas/ImageUsage'
+          $ref: "#/components/schemas/ImageUsage"
         request_id:
           type: string
           description: Request ID (the trace ID). Provide it when reporting an issue.
@@ -908,14 +908,14 @@ components:
             - error
           description: Always `error`.
         error:
-          $ref: '#/components/schemas/OaiErrorDetail'
+          $ref: "#/components/schemas/OaiErrorDetail"
           description: >-
             Error details, the same as the `error` field of the HTTP error
             response of a non-streaming request. When all images fail,
             `http_code` is `422` (all failed the content safety check), `402`
             (all failed due to insufficient balance), or `500` (otherwise).
         usage:
-          $ref: '#/components/schemas/ImageUsage'
+          $ref: "#/components/schemas/ImageUsage"
           description: All values are 0.
         request_id:
           type: string
@@ -935,7 +935,7 @@ components:
           description: Always `error`.
           example: error
         error:
-          $ref: '#/components/schemas/OaiErrorDetail'
+          $ref: "#/components/schemas/OaiErrorDetail"
         created:
           type: integer
           description: Unix timestamp (seconds). Returned only when all images fail.
@@ -943,9 +943,9 @@ components:
           type: array
           description: Per-image failure reasons. Returned only when all images fail.
           items:
-            $ref: '#/components/schemas/ImageObject'
+            $ref: "#/components/schemas/ImageObject"
         usage:
-          $ref: '#/components/schemas/ImageUsage'
+          $ref: "#/components/schemas/ImageUsage"
           description: Returned only when all images fail.
         request_id:
           type: string
@@ -973,7 +973,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           examples:
             invalid_size:
               summary: Invalid parameters
@@ -982,7 +982,7 @@ components:
                 error:
                   type: bad_request_error
                   message: invalid params, images must contain at most 16 items (2013)
-                  http_code: '400'
+                  http_code: "400"
                 request_id: 021792308678142a2c883cf675b9804d
             b64_json:
               summary: b64_json constraint not met
@@ -994,14 +994,14 @@ components:
                     invalid params, b64_json total output area (n x width x
                     height) 33554432 exceeds 20000000 for png, use url or
                     jpeg/webp instead (2013)
-                  http_code: '400'
+                  http_code: "400"
                 request_id: 021792308678142a2c883cf675b9804d
     Err401:
       description: Authentication failed
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
@@ -1009,20 +1009,20 @@ components:
               message: >-
                 login fail: Please carry the API secret key in the
                 'Authorization' field of the request header (1004)
-              http_code: '401'
+              http_code: "401"
             request_id: 021792308678142a2c883cf675b9804d
     Err402:
       description: Insufficient balance
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
               type: insufficient_balance_error
               message: insufficient balance (1008)
-              http_code: '402'
+              http_code: "402"
             request_id: 021792308678142a2c883cf675b9804d
     Err422:
       description: >-
@@ -1031,7 +1031,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           examples:
             input_sensitive:
               summary: Input contains sensitive content
@@ -1039,8 +1039,8 @@ components:
                 type: error
                 error:
                   type: unprocessable_entity_error
-                  message: 'input content failed safety check: prompt (1026)'
-                  http_code: '422'
+                  message: "input content failed safety check: prompt (1026)"
+                  http_code: "422"
                 request_id: 021792308678142a2c883cf675b9804d
             all_images_failed:
               summary: All images withheld by the content safety check
@@ -1051,14 +1051,14 @@ components:
                   message: >-
                     no image generated: all 2 images failed content safety check
                     (1027)
-                  http_code: '422'
+                  http_code: "422"
                 created: 1792308678
                 data:
                   - error:
-                      code: '1027'
+                      code: "1027"
                       message: output image failed content safety check
                   - error:
-                      code: '1027'
+                      code: "1027"
                       message: output image failed content safety check
                 usage:
                   generated_images: 0
@@ -1076,20 +1076,20 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           example:
             type: error
             error:
               type: rate_limit_error
               message: rate limit exceeded(IPM) (1002)
-              http_code: '429'
+              http_code: "429"
             request_id: 021792308678142a2c883cf675b9804d
     Err500:
       description: Server error
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/OaiError'
+            $ref: "#/components/schemas/OaiError"
           examples:
             server_error:
               summary: Server error
@@ -1098,7 +1098,7 @@ components:
                 error:
                   type: server_error
                   message: internal error (1000)
-                  http_code: '500'
+                  http_code: "500"
                 request_id: 021792308678142a2c883cf675b9804d
             all_images_failed:
               summary: No image generated (server error involved)
@@ -1106,15 +1106,15 @@ components:
                 type: error
                 error:
                   type: server_error
-                  message: 'no image generated: 1 x 1027, 1 x 1000 (1000)'
-                  http_code: '500'
+                  message: "no image generated: 1 x 1027, 1 x 1000 (1000)"
+                  http_code: "500"
                 created: 1792308678
                 data:
                   - error:
-                      code: '1027'
+                      code: "1027"
                       message: output image failed content safety check
                   - error:
-                      code: '1000'
+                      code: "1000"
                       message: image generation failed
                 usage:
                   generated_images: 0
@@ -1139,5 +1139,4 @@ components:
         - HTTP Authorization Scheme: `Bearer API_key`, used to verify account
         information, can be found in [Account Management>API
         Keys](https://platform.minimax.io/user-center/basic-information/interface-key).
-
-````
+```

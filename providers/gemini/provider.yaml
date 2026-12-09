@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (`gemini`: POST /v1beta/interactions, image models
+# synchronous, video in background mode polled at GET /v1beta/interactions/<id>; no [upload], so
+# references go inline). Catalog: live GET /v1beta/models (key required) completed by static models
+# transcribed from ai.google.dev/gemini-api/docs (image-generation, omni, pricing; 2026-12-08).
+# Built without a key: untested with a real key.
+id: gemini
+name: Gemini API (Google AI Studio)
+docs: https://ai.google.dev/gemini-api/docs/omni
+terms: https://ai.google.dev/gemini-api/terms
+capabilities: [image, video, text]
+# Omni "applies content safety filters to both input prompts and generated video"; Nano Banana
+# output carries SynthID and the API blocks policy violations.
+content: filtered
+auth:
+  type: key
+  env: [GEMINI_API_KEY]
+  header: x-goog-api-key
+  prefix: ""
+hosts: [generativelanguage.googleapis.com]
+# Free list call; 400/403 on a bad key.
+key_check: { url: https://generativelanguage.googleapis.com/v1beta/models }
+signup:
+  url: https://aistudio.google.com/apikey
+  affiliate: false
+router_spec: builtin
+untested: true

@@ -1,0 +1,432 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "luma-ray",
+      "id": "ray-3.2",
+      "modality": "video",
+      "name": "Ray 3.2",
+      "pricing": [
+        {
+          "price": 0.225,
+          "unit": "per_request",
+          "variant": "video.resolution=540p;video.duration=5s"
+        },
+        {
+          "price": 0.45,
+          "unit": "per_request",
+          "variant": "video.resolution=540p;video.duration=10s"
+        },
+        {
+          "price": 0.45,
+          "unit": "per_request",
+          "variant": "video.resolution=720p;video.duration=5s"
+        },
+        {
+          "price": 0.9,
+          "unit": "per_request",
+          "variant": "video.resolution=720p;video.duration=10s"
+        },
+        {
+          "price": 1.8,
+          "unit": "per_request",
+          "variant": "video.resolution=1080p;video.duration=5s"
+        },
+        {
+          "price": 3.6,
+          "unit": "per_request",
+          "variant": "video.resolution=1080p;video.duration=10s"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "Output aspect ratio; the valid set depends on the model (the server validates).",
+            "enum": [
+              "3:1",
+              "2:1",
+              "21:9",
+              "16:9",
+              "4:3",
+              "3:2",
+              "1:1",
+              "4:5",
+              "3:4",
+              "2:3",
+              "9:16",
+              "1:2",
+              "1:3"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt.",
+            "maxLength": 6000,
+            "type": "string"
+          },
+          "type": {
+            "const": "video",
+            "type": "string"
+          },
+          "video.duration": {
+            "description": "Video duration.",
+            "enum": [
+              "5s",
+              "10s"
+            ],
+            "type": "string"
+          },
+          "video.end_frame": {
+            "contentMediaType": "image/*",
+            "description": "Last frame.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "item": {
+                "url": "{{url}}"
+              }
+            }
+          },
+          "video.hdr": {
+            "description": "HDR video. Needs HDR access.",
+            "type": "boolean"
+          },
+          "video.loop": {
+            "description": "Seamless loop. Not valid with 10s or HDR.",
+            "type": "boolean"
+          },
+          "video.resolution": {
+            "description": "Output resolution. 360p is the draft tier (SDR only).",
+            "enum": [
+              "360p",
+              "540p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "video.start_frame": {
+            "contentMediaType": "image/*",
+            "description": "First frame (image-to-video).",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "item": {
+                "url": "{{url}}"
+              }
+            }
+          }
+        },
+        "required": [
+          "type",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "video.resolution",
+            "video.duration"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "luma-uni",
+      "id": "uni-1",
+      "modality": "image",
+      "name": "Uni-1",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "Output aspect ratio; the valid set depends on the model (the server validates).",
+            "enum": [
+              "3:1",
+              "2:1",
+              "21:9",
+              "16:9",
+              "4:3",
+              "3:2",
+              "1:1",
+              "4:5",
+              "3:4",
+              "2:3",
+              "9:16",
+              "1:2",
+              "1:3"
+            ],
+            "type": "string"
+          },
+          "image_ref": {
+            "description": "Reference images for style or content (up to 9).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 9,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "url": "{{url}}"
+              }
+            }
+          },
+          "output_format": {
+            "description": "Output image format.",
+            "enum": [
+              "png",
+              "jpeg"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt.",
+            "maxLength": 6000,
+            "type": "string"
+          },
+          "style": {
+            "description": "Style preset.",
+            "enum": [
+              "auto",
+              "manga"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "const": "image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "luma-uni",
+      "id": "uni-1-max",
+      "modality": "image",
+      "name": "Uni-1 Max",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "Output aspect ratio; the valid set depends on the model (the server validates).",
+            "enum": [
+              "3:1",
+              "2:1",
+              "21:9",
+              "16:9",
+              "4:3",
+              "3:2",
+              "1:1",
+              "4:5",
+              "3:4",
+              "2:3",
+              "9:16",
+              "1:2",
+              "1:3"
+            ],
+            "type": "string"
+          },
+          "image_ref": {
+            "description": "Reference images for style or content (up to 9).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 9,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "url": "{{url}}"
+              }
+            }
+          },
+          "output_format": {
+            "description": "Output image format.",
+            "enum": [
+              "png",
+              "jpeg"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt.",
+            "maxLength": 6000,
+            "type": "string"
+          },
+          "style": {
+            "description": "Style preset.",
+            "enum": [
+              "auto",
+              "manga"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "const": "image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "luma-uni",
+      "id": "uni-1#edit",
+      "modality": "image",
+      "name": "Uni-1 Edit",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "Output aspect ratio.",
+            "enum": [
+              "3:1",
+              "2:1",
+              "21:9",
+              "16:9",
+              "4:3",
+              "3:2",
+              "1:1",
+              "4:5",
+              "3:4",
+              "2:3",
+              "9:16",
+              "1:2",
+              "1:3"
+            ],
+            "type": "string"
+          },
+          "image_ref": {
+            "description": "Images to edit or use as reference (up to 8).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "url": "{{url}}"
+              }
+            }
+          },
+          "output_format": {
+            "description": "Output image format.",
+            "enum": [
+              "png",
+              "jpeg"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Edit instruction.",
+            "maxLength": 6000,
+            "type": "string"
+          },
+          "type": {
+            "const": "image_edit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "prompt",
+          "image_ref"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-edit"
+      ]
+    },
+    {
+      "family": "luma-uni",
+      "id": "uni-1-max#edit",
+      "modality": "image",
+      "name": "Uni-1 Max Edit",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "Output aspect ratio.",
+            "enum": [
+              "3:1",
+              "2:1",
+              "21:9",
+              "16:9",
+              "4:3",
+              "3:2",
+              "1:1",
+              "4:5",
+              "3:4",
+              "2:3",
+              "9:16",
+              "1:2",
+              "1:3"
+            ],
+            "type": "string"
+          },
+          "image_ref": {
+            "description": "Images to edit or use as reference (up to 8).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "url": "{{url}}"
+              }
+            }
+          },
+          "output_format": {
+            "description": "Output image format.",
+            "enum": [
+              "png",
+              "jpeg"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Edit instruction.",
+            "maxLength": 6000,
+            "type": "string"
+          },
+          "type": {
+            "const": "image_edit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "prompt",
+          "image_ref"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-edit"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

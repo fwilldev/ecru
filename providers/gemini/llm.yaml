@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI-compatible chat completions (https://ai.google.dev/gemini-api/docs/openai, 2026-12-08).
+# GET <base>/models answers the OpenAI shape `{data: [{id: "models/<id>"}]}` (unverified, no key).
+# Default: gemini-3.6-flash from the model list (ai.google.dev/gemini-api/docs/models); the list has
+# no capability flags, so Gemini models count as vision-capable only for the default.
+api: openai
+base_url: https://generativelanguage.googleapis.com/v1beta/openai
+key_env: GEMINI_API_KEY
+models:
+  url: https://generativelanguage.googleapis.com/v1beta/openai/models
+default_model: gemini-3.6-flash

@@ -196,10 +196,13 @@ export function nest(flat: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(flat)) {
     const path = k.split(".");
-    let at = out;
-    for (let i = 0; i < path.length - 1; i++)
-      at = (at[path[i]!] ??= /^\d+$/.test(path[i + 1]!) ? [] : {}) as Record<string, unknown>;
-    at[path.at(-1)!] = v;
+    const last = path.pop() ?? k;
+    let at: Record<string, unknown> = out;
+    path.forEach((seg, i) => {
+      const next = /^\d+$/.test(path[i + 1] ?? last) ? [] : {};
+      at = (at[seg] ??= next) as Record<string, unknown>;
+    });
+    at[last] = v;
   }
   return out;
 }

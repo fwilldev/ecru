@@ -24,8 +24,8 @@ Errors use this structure:
 
 The same `{ type, message }` shape surfaces in two places:
 
-* **[HTTP errors](#http-errors):** in the response body of a failed `POST` or `GET` request.
-* **[Job failures](#job-failures):** in the `error` field of a job with `status: "failed"`.
+- **[HTTP errors](#http-errors):** in the response body of a failed `POST` or `GET` request.
+- **[Job failures](#job-failures):** in the `error` field of a job with `status: "failed"`.
 
 ## HTTP errors
 

@@ -1,4 +1,5 @@
 > ## Documentation Index
+>
 > Fetch the complete documentation index at: https://platform.minimax.io/docs/llms.txt
 > Use this file to discover all available pages before exploring further.
 
@@ -6,11 +7,9 @@
 
 > Returns a list of all available models compatible with OpenAI API specification.
 
-
-
 ## OpenAPI
 
-````yaml api-reference/models/openai/api/list-models.json GET /v1/models
+```yaml api-reference/models/openai/api/list-models.json GET /v1/models
 openapi: 3.1.0
 info:
   title: MiniMax Models API
@@ -31,7 +30,7 @@ paths:
         OpenAI API specification.
       operationId: listModels
       responses:
-        '200':
+        "200":
           description: A list of available models.
           content:
             application/json:
@@ -86,5 +85,4 @@ components:
         `HTTP: Bearer Auth`
          - Security Scheme Type: http
          - HTTP Authorization Scheme: Bearer API_key, used for account verification, can be viewed in [Account Management > API Keys](https://platform.minimax.io/user-center/basic-information/interface-key)
-
-````
+```

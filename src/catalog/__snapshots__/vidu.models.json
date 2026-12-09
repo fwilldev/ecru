@@ -1,0 +1,661 @@
+[
+  {
+    "provider": "vidu",
+    "model": "text2video#viduq3-pro",
+    "name": "Vidu Q3 Pro",
+    "family": "vidu-q3",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "3:4",
+          "4:3",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 16,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0395
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "540p"
+          },
+          "unit": "second",
+          "usd": 0.0395
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.0878
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.1053
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "viduq3-pro"
+    },
+    "required": [
+      "model",
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vidu",
+    "model": "text2video#viduq3-turbo",
+    "name": "Vidu Q3 Turbo",
+    "family": "vidu-q3",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "3:4",
+          "4:3",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 16,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0176
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "540p"
+          },
+          "unit": "second",
+          "usd": 0.0176
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.0439
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.0571
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "viduq3-turbo"
+    },
+    "required": [
+      "model",
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vidu",
+    "model": "img2video#viduq3-pro",
+    "name": "Vidu Q3 Pro",
+    "family": "vidu-q3",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 16,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 1,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0395
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "540p"
+          },
+          "unit": "second",
+          "usd": 0.0395
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.0878
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.1053
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "viduq3-pro"
+    },
+    "required": [
+      "model",
+      "images"
+    ]
+  },
+  {
+    "provider": "vidu",
+    "model": "img2video#viduq3-turbo",
+    "name": "Vidu Q3 Turbo",
+    "family": "vidu-q3",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 16,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 1,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0176
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "540p"
+          },
+          "unit": "second",
+          "usd": 0.0176
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.0439
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.0571
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "viduq3-turbo"
+    },
+    "required": [
+      "model",
+      "images"
+    ]
+  },
+  {
+    "provider": "vidu",
+    "model": "start-end2video#viduq3-pro",
+    "name": "Vidu Q3 Pro",
+    "family": "vidu-q3",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 16,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 2,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0395
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "540p"
+          },
+          "unit": "second",
+          "usd": 0.0395
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.0878
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.1053
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "viduq3-pro"
+    },
+    "required": [
+      "model",
+      "images"
+    ]
+  },
+  {
+    "provider": "vidu",
+    "model": "start-end2video#viduq3-turbo",
+    "name": "Vidu Q3 Turbo",
+    "family": "vidu-q3",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 16,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 2,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0176
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "540p"
+          },
+          "unit": "second",
+          "usd": 0.0176
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.0439
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.0571
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "model": "viduq3-turbo"
+    },
+    "required": [
+      "model",
+      "images"
+    ]
+  },
+  {
+    "provider": "vidu",
+    "model": "reference2image#viduq2",
+    "name": "Vidu Q2 Image",
+    "family": "vidu-q2",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "3:4",
+          "4:3",
+          "21:9",
+          "2:3",
+          "3:2",
+          "auto"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1080p",
+          "2K",
+          "4K"
+        ],
+        "default": "1080p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 7,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "fixed": {
+      "model": "viduq2"
+    },
+    "required": [
+      "model",
+      "prompt"
+    ]
+  }
+]

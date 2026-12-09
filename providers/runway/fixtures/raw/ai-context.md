@@ -243,17 +243,17 @@ your composition. Check the aspect ratio guidance before assuming a crop is safe
 
 ## Where to go next
 
-| Resource | Contents |
-| --- | --- |
-| <https://docs.dev.runwayml.com/api.md> | Every endpoint, with per-model request fields and allowed values |
-| <https://docs.dev.runwayml.com/openapi.json> | Machine-readable OpenAPI 3.1 specification |
-| <https://docs.dev.runwayml.com/llms.txt> | Index of all documentation bundles |
-| <https://docs.dev.runwayml.com/llms-full.txt> | Complete documentation as one file |
-| <https://docs.dev.runwayml.com/guides/using-the-api.md> | Worked examples in Node, Python, and HTTP |
-| <https://docs.dev.runwayml.com/guides/models.md> | Current models and their capabilities |
+| Resource                                                       | Contents                                                                                                    |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| <https://docs.dev.runwayml.com/api.md>                         | Every endpoint, with per-model request fields and allowed values                                            |
+| <https://docs.dev.runwayml.com/openapi.json>                   | Machine-readable OpenAPI 3.1 specification                                                                  |
+| <https://docs.dev.runwayml.com/llms.txt>                       | Index of all documentation bundles                                                                          |
+| <https://docs.dev.runwayml.com/llms-full.txt>                  | Complete documentation as one file                                                                          |
+| <https://docs.dev.runwayml.com/guides/using-the-api.md>        | Worked examples in Node, Python, and HTTP                                                                   |
+| <https://docs.dev.runwayml.com/guides/models.md>               | Current models and their capabilities                                                                       |
 | <https://docs.dev.runwayml.com/guides/professional-outputs.md> | HDR and pipeline formats from Gen-4.5 and Aleph 2.0, plus resolution, frame rate, and SDR-to-HDR conversion |
-| <https://docs.dev.runwayml.com/guides/pricing.md> | Credit costs, the single source of truth |
-| <https://docs.dev.runwayml.com/guides/go-live.md> | Checklist before shipping to production |
-| <https://docs.dev.runwayml.com/changelog.md> | What changed and when |
+| <https://docs.dev.runwayml.com/guides/pricing.md>              | Credit costs, the single source of truth                                                                    |
+| <https://docs.dev.runwayml.com/guides/go-live.md>              | Checklist before shipping to production                                                                     |
+| <https://docs.dev.runwayml.com/changelog.md>                   | What changed and when                                                                                       |
 
 Any documentation page can be read as Markdown by appending `.md` to its path.

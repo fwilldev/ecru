@@ -19,7 +19,7 @@ legacy v1 endpoints (Hailuo 2.3/02, image-01). MiniMax's current flagships need 
   /v1/files/retrieve?file_id= (`file.download_url`); POST /v1/image_generation (`data.image_urls`, 24 h).
 New endpoints answer errors with HTTP 4xx and `error.message`; v1 answers 200 with `base_resp`.
 References: data URIs are documented for every image field, so [upload] is `data_uri`.
-Built from public docs without a key (docs/providers/minimax.md).
+Built from public docs without a key.
 """
 
 [example]

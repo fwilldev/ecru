@@ -19,13 +19,14 @@ import { xai } from "@ai-sdk/xai";
 import { experimental_generateVideo as generateVideo } from "ai";
 
 const result = await generateVideo({
-    model: xai.video("grok-imagine-video-1.5"),
-    prompt: "A glowing crystal-powered rocket launching from the red dunes of Mars, ancient alien ruins lighting up in the background as it soars into a sky full of unfamiliar constellations",
-    duration: 10,
-    aspectRatio: "16:9",
-    providerOptions: {
-        xai: { resolution: "720p" },
-    },
+  model: xai.video("grok-imagine-video-1.5"),
+  prompt:
+    "A glowing crystal-powered rocket launching from the red dunes of Mars, ancient alien ruins lighting up in the background as it soars into a sky full of unfamiliar constellations",
+  duration: 10,
+  aspectRatio: "16:9",
+  providerOptions: {
+    xai: { resolution: "720p" },
+  },
 });
 
 const videoUrl = result.providerMetadata?.xai?.videoUrl;
@@ -120,19 +121,19 @@ print(response.url)
 
 Video generation is an **asynchronous process** that typically takes up to several minutes to complete. The exact time varies based on:
 
-* **Prompt complexity** — More detailed scenes require additional processing
-* **Duration** — Longer videos take more time to generate
-* **Resolution** — Higher resolutions (1080p vs 480p) increase processing time
-* **Video editing** — Editing existing videos adds overhead compared to image-to-video or text-to-video
+- **Prompt complexity** — More detailed scenes require additional processing
+- **Duration** — Longer videos take more time to generate
+- **Resolution** — Higher resolutions (1080p vs 480p) increase processing time
+- **Video editing** — Editing existing videos adds overhead compared to image-to-video or text-to-video
 
 ## Video workflows
 
 Use the page that matches the kind of video output you want to create:
 
-* [Reference-to-Video](/developers/model-capabilities/video/reference-to-video): Guide a generated video with reference images; on `grok-imagine-video-1.5`, add voice references and pin exact first, key, or last frames.
-* [Image-to-Video](/developers/model-capabilities/video/image-to-video): Animate a still image.
-* [Video Editing](/developers/model-capabilities/video/editing): Modify an existing video with `grok-imagine-video`.
-* [Video Extension](/developers/model-capabilities/video/extension): Continue an existing video from its last frame with `grok-imagine-video`.
+- [Reference-to-Video](/developers/model-capabilities/video/reference-to-video): Guide a generated video with reference images; on `grok-imagine-video-1.5`, add voice references and pin exact first, key, or last frames.
+- [Image-to-Video](/developers/model-capabilities/video/image-to-video): Animate a still image.
+- [Video Editing](/developers/model-capabilities/video/editing): Modify an existing video with `grok-imagine-video`.
+- [Video Extension](/developers/model-capabilities/video/extension): Continue an existing video from its last frame with `grok-imagine-video`.
 
 To compare models, see [Capabilities and specifications](/developers/model-capabilities/video/overview#capabilities-and-specifications).
 
@@ -162,7 +163,7 @@ curl -X POST https://api.x.ai/v1/videos/generations \
 Response:
 
 ```json
-{"request_id": "d97415a1-5796-b7ec-379f-4e6819e08fdf"}
+{ "request_id": "d97415a1-5796-b7ec-379f-4e6819e08fdf" }
 ```
 
 **Step 2: Poll for the result**
@@ -176,11 +177,11 @@ curl -X GET "https://api.x.ai/v1/videos/{request_id}" \
 
 The response includes a `status` field with one of these values:
 
-| Status | Description |
-|--------|-------------|
+| Status    | Description                    |
+| --------- | ------------------------------ |
 | `pending` | Video is still being generated |
-| `done` | Video is ready |
-| `failed` | Video generation failed |
+| `done`    | Video is ready                 |
+| `failed`  | Video generation failed        |
 
 Response (when complete):
 
@@ -210,14 +211,14 @@ Video editing does not support custom `duration`. The edited video retains the d
 
 ### Aspect ratio
 
-| Ratio | Use case |
-|-------|----------|
-| `1:1` | Social media, thumbnails |
+| Ratio           | Use case                                      |
+| --------------- | --------------------------------------------- |
+| `1:1`           | Social media, thumbnails                      |
 | `16:9` / `9:16` | Widescreen, mobile, stories (default: `16:9`) |
-| `4:3` / `3:4` | Presentations, portraits |
-| `3:2` / `2:3` | Photography |
-| `21:9` | Cinematic widescreen |
-| `5:2` | Web banners, wide headers |
+| `4:3` / `3:4`   | Presentations, portraits                      |
+| `3:2` / `2:3`   | Photography                                   |
+| `21:9`          | Cinematic widescreen                          |
+| `5:2`           | Web banners, wide headers                     |
 
 Image-to-video output always matches the input image's aspect ratio; `aspect_ratio` is ignored.
 
@@ -225,11 +226,11 @@ Video editing does not support custom `aspect_ratio` — the output matches the 
 
 ### Resolution
 
-| Resolution | Description |
-|------------|-------------|
-| `1080p` | Full HD quality |
-| `720p` | HD quality |
-| `480p` | Standard definition, faster processing (default) |
+| Resolution | Description                                      |
+| ---------- | ------------------------------------------------ |
+| `1080p`    | Full HD quality                                  |
+| `720p`     | HD quality                                       |
+| `480p`     | Standard definition, faster processing (default) |
 
 **Note:** `grok-imagine-video-1.5` renders `1080p` natively for text-to-video and image-to-video; reference-to-video goes up to `720p`. `grok-imagine-video-1.5-lite` reaches 1080p for text-to-video and image-to-video by upscaling 720p. `grok-imagine-video` supports up to 720p.
 
@@ -274,13 +275,13 @@ import { xai } from "@ai-sdk/xai";
 import { experimental_generateVideo as generateVideo } from "ai";
 
 const result = await generateVideo({
-    model: xai.video("grok-imagine-video-1.5"),
-    prompt: "Timelapse of a flower blooming in a sunlit garden",
-    duration: 10,
-    aspectRatio: "16:9",
-    providerOptions: {
-        xai: { resolution: "720p" },
-    },
+  model: xai.video("grok-imagine-video-1.5"),
+  prompt: "Timelapse of a flower blooming in a sunlit garden",
+  duration: 10,
+  aspectRatio: "16:9",
+  providerOptions: {
+    xai: { resolution: "720p" },
+  },
 });
 
 const videoUrl = result.providerMetadata?.xai?.videoUrl;
@@ -378,15 +379,15 @@ print(f"Duration: {response.duration}s")
 
 The video generation endpoint supports multiple modes, determined by which fields are set. Edit and extend use dedicated endpoints; generation modes share `/v1/videos/generations`:
 
-| Mode | REST API fields | AI SDK shape | Description |
-|------|-----------------|--------------|-------------|
-| Text-to-video | `prompt` only | `prompt: "..."` | Generates video from a text prompt alone. |
-| Image-to-video | `prompt` + `image` | `prompt: { image, text }` | Generates video with the provided image as the starting frame. |
-| Reference-to-video | `prompt` + `reference_images` or `reference_audios` | `prompt: "..."` + `providerOptions.xai.{ mode: "reference-to-video", referenceImageUrls }` | Generates video guided by reference images and/or a preset voice on `grok-imagine-video-1.5`. |
-| First & Last frame | `last_frame`, optionally with `image` and/or `prompt` | REST body `last_frame` (no dedicated AI SDK field) | On `grok-imagine-video-1.5`, pins the exact last frame. Add `image` to also pin the first frame and interpolate between the two. `prompt` is optional whenever a frame is pinned. Can be combined with `reference_images` / `reference_audios`. |
-| Keyframes | `keyframes` (up to 4 `{image, timestamp_s}` entries), optionally with `image`, `last_frame`, and/or `prompt` | REST body `keyframes` (no dedicated AI SDK field) | On `grok-imagine-video-1.5`, pins images at exact moments strictly inside the clip, on a 1/3-second grid. Combine with `image` / `last_frame` for the endpoints and with `reference_images` / `reference_audios` for guidance. |
-| Edit-video | `/v1/videos/edits` + `video` | `prompt: "..."` + `providerOptions.xai.{ mode: "edit-video", videoUrl }` | Modifies an existing video based on the prompt. |
-| Extend-video | `/v1/videos/extensions` + `video` | `prompt: "..."` + `providerOptions.xai.{ mode: "extend-video", videoUrl }` | Extends an existing video from its last frame. |
+| Mode               | REST API fields                                                                                              | AI SDK shape                                                                               | Description                                                                                                                                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text-to-video      | `prompt` only                                                                                                | `prompt: "..."`                                                                            | Generates video from a text prompt alone.                                                                                                                                                                                                       |
+| Image-to-video     | `prompt` + `image`                                                                                           | `prompt: { image, text }`                                                                  | Generates video with the provided image as the starting frame.                                                                                                                                                                                  |
+| Reference-to-video | `prompt` + `reference_images` or `reference_audios`                                                          | `prompt: "..."` + `providerOptions.xai.{ mode: "reference-to-video", referenceImageUrls }` | Generates video guided by reference images and/or a preset voice on `grok-imagine-video-1.5`.                                                                                                                                                   |
+| First & Last frame | `last_frame`, optionally with `image` and/or `prompt`                                                        | REST body `last_frame` (no dedicated AI SDK field)                                         | On `grok-imagine-video-1.5`, pins the exact last frame. Add `image` to also pin the first frame and interpolate between the two. `prompt` is optional whenever a frame is pinned. Can be combined with `reference_images` / `reference_audios`. |
+| Keyframes          | `keyframes` (up to 4 `{image, timestamp_s}` entries), optionally with `image`, `last_frame`, and/or `prompt` | REST body `keyframes` (no dedicated AI SDK field)                                          | On `grok-imagine-video-1.5`, pins images at exact moments strictly inside the clip, on a 1/3-second grid. Combine with `image` / `last_frame` for the endpoints and with `reference_images` / `reference_audios` for guidance.                  |
+| Edit-video         | `/v1/videos/edits` + `video`                                                                                 | `prompt: "..."` + `providerOptions.xai.{ mode: "edit-video", videoUrl }`                   | Modifies an existing video based on the prompt.                                                                                                                                                                                                 |
+| Extend-video       | `/v1/videos/extensions` + `video`                                                                            | `prompt: "..."` + `providerOptions.xai.{ mode: "extend-video", videoUrl }`                 | Extends an existing video from its last frame.                                                                                                                                                                                                  |
 
 On `grok-imagine-video-1.5`, `image` combined with `reference_images`, `reference_audios`, `last_frame`, or `keyframes` is reference-to-video with a pinned first frame. The clip starts on that image rather than treating it as a style reference. `last_frame` or `keyframes` on its own (no `image`, no references) is valid: the model generates the rest of the clip around the pinned frames. `prompt` is optional for any request that includes `image`, `reference_images`, `last_frame`, or `keyframes`; it is required only for text-to-video. Classic `grok-imagine-video` still rejects `last_frame` and `keyframes` and rejects combining `image` with reference inputs.
 
@@ -398,25 +399,25 @@ See [First & Last frame](/developers/model-capabilities/video/reference-to-video
 
 When using the SDK's `generate()` or `extend()` methods, you can control how long to wait and how frequently to check for results:
 
-| Python SDK | AI SDK (`providerOptions.xai`) | Description | Default |
-|-----------|-------------|-------------|---------|
-| `timeout` | `pollTimeoutMs` | Maximum time to wait for the video to complete | 10 minutes |
-| `interval` | `pollIntervalMs` | Time between status checks | 1 second (Python), 5 seconds (AI SDK) |
+| Python SDK | AI SDK (`providerOptions.xai`) | Description                                    | Default                               |
+| ---------- | ------------------------------ | ---------------------------------------------- | ------------------------------------- |
+| `timeout`  | `pollTimeoutMs`                | Maximum time to wait for the video to complete | 10 minutes                            |
+| `interval` | `pollIntervalMs`               | Time between status checks                     | 1 second (Python), 5 seconds (AI SDK) |
 
 ```javascript customLanguage="javascriptAISDK"
 import { xai } from "@ai-sdk/xai";
 import { experimental_generateVideo as generateVideo } from "ai";
 
 const result = await generateVideo({
-    model: xai.video("grok-imagine-video-1.5"),
-    prompt: "Epic cinematic drone shot flying through mountain peaks",
-    duration: 15,
-    providerOptions: {
-        xai: {
-            pollTimeoutMs: 15 * 60 * 1000,  // Wait up to 15 minutes
-            pollIntervalMs: 5 * 1000,        // Check every 5 seconds
-        },
+  model: xai.video("grok-imagine-video-1.5"),
+  prompt: "Epic cinematic drone shot flying through mountain peaks",
+  duration: 15,
+  providerOptions: {
+    xai: {
+      pollTimeoutMs: 15 * 60 * 1000, // Wait up to 15 minutes
+      pollIntervalMs: 5 * 1000, // Check every 5 seconds
     },
+  },
 });
 
 const videoUrl = result.providerMetadata?.xai?.videoUrl;
@@ -495,16 +496,16 @@ while True:
 ```javascript customLanguage="javascriptWithoutSDK"
 // Step 1: Start generation
 const response = await fetch("https://api.x.ai/v1/videos/generations", {
-    method: "POST",
-    headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${process.env.XAI_API_KEY}`,
-    },
-    body: JSON.stringify({
-        model: "grok-imagine-video-1.5",
-        prompt: "A cat lounging in a sunbeam, tail gently swishing",
-        duration: 5,
-    }),
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${process.env.XAI_API_KEY}`,
+  },
+  body: JSON.stringify({
+    model: "grok-imagine-video-1.5",
+    prompt: "A cat lounging in a sunbeam, tail gently swishing",
+    duration: 5,
+  }),
 });
 
 const { request_id } = await response.json();
@@ -512,22 +513,22 @@ console.log(`Request ID: ${request_id}`);
 
 // Step 2: Poll for results
 while (true) {
-    const result = await fetch(`https://api.x.ai/v1/videos/${request_id}`, {
-        headers: { "Authorization": `Bearer ${process.env.XAI_API_KEY}` },
-    });
+  const result = await fetch(`https://api.x.ai/v1/videos/${request_id}`, {
+    headers: { Authorization: `Bearer ${process.env.XAI_API_KEY}` },
+  });
 
-    const data = await result.json();
+  const data = await result.json();
 
-    if (data.status === "done") {
-        console.log(`Video URL: ${data.video.url}`);
-        break;
-    } else if (data.status === "failed") {
-        console.log("Video generation failed");
-        break;
-    } else {
-        console.log("Still processing...");
-        await new Promise(resolve => setTimeout(resolve, 5000));
-    }
+  if (data.status === "done") {
+    console.log(`Video URL: ${data.video.url}`);
+    break;
+  } else if (data.status === "failed") {
+    console.log("Video generation failed");
+    break;
+  } else {
+    console.log("Still processing...");
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
 }
 ```
 
@@ -581,7 +582,7 @@ print(f"Request ID: {start_response.request_id}")
 # Poll for results
 while True:
     result = client.video.get(start_response.request_id)
-    
+
     if result.status == deferred_pb2.DeferredStatus.DONE:
         print(f"Video URL: {result.response.video.url}")
         break
@@ -595,11 +596,11 @@ while True:
 
 The available status values are:
 
-| Proto Value | Description |
-|-------------|-------------|
+| Proto Value                           | Description                    |
+| ------------------------------------- | ------------------------------ |
 | `deferred_pb2.DeferredStatus.PENDING` | Video is still being generated |
-| `deferred_pb2.DeferredStatus.DONE` | Video is ready |
-| `deferred_pb2.DeferredStatus.FAILED` | Video generation failed |
+| `deferred_pb2.DeferredStatus.DONE`    | Video is ready                 |
+| `deferred_pb2.DeferredStatus.FAILED`  | Video generation failed        |
 
 ## Error handling
 
@@ -626,9 +627,9 @@ except VideoGenerationError as e:
 
 The `VideoGenerationError` exception has the following attributes:
 
-| Attribute | Type | Description |
-|-----------|------|-------------|
-| `code` | `str` | An error code identifying the failure reason |
+| Attribute | Type  | Description                                     |
+| --------- | ----- | ----------------------------------------------- |
+| `code`    | `str` | An error code identifying the failure reason    |
 | `message` | `str` | A human-readable message describing the failure |
 
 When polling manually, a failed generation returns `status: "failed"` with an `error` object:
@@ -645,13 +646,13 @@ When polling manually, a failed generation returns `status: "failed"` with an `e
 
 The possible `error.code` values are:
 
-| Code | Meaning | What to do |
-|------|---------|------------|
-| `invalid_argument` | The request input is invalid, such as an unsupported duration, an invalid image or video input, a prompt that is too long, conflicting request modes, or content blocked by moderation. | Fix the request parameters or input media, then submit a new request. |
-| `permission_denied` | The API key or team does not have permission for the requested video operation. | Confirm the API key belongs to the right team and that the team has access to the requested capability. |
-| `failed_precondition` | The requested operation is not available for the selected model or settings, such as video editing, video extension, or a requested resolution that the model cannot process. | Change the model, mode, resolution, or other request settings. |
-| `service_unavailable` | Video generation is temporarily overloaded. | Retry the request later. |
-| `internal_error` | The service could not complete the generation because of an internal failure. | Retry the request. If the error persists, contact SpaceXSI support with the `request_id`. |
+| Code                  | Meaning                                                                                                                                                                                 | What to do                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `invalid_argument`    | The request input is invalid, such as an unsupported duration, an invalid image or video input, a prompt that is too long, conflicting request modes, or content blocked by moderation. | Fix the request parameters or input media, then submit a new request.                                   |
+| `permission_denied`   | The API key or team does not have permission for the requested video operation.                                                                                                         | Confirm the API key belongs to the right team and that the team has access to the requested capability. |
+| `failed_precondition` | The requested operation is not available for the selected model or settings, such as video editing, video extension, or a requested resolution that the model cannot process.           | Change the model, mode, resolution, or other request settings.                                          |
+| `service_unavailable` | Video generation is temporarily overloaded.                                                                                                                                             | Retry the request later.                                                                                |
+| `internal_error`      | The service could not complete the generation because of an internal failure.                                                                                                           | Retry the request. If the error persists, contact SpaceXSI support with the `request_id`.               |
 
 Authentication errors, missing models, and rate limits are returned synchronously as standard API errors before a video job is created, so they do not appear in the `error.code` field of a failed video result.
 
@@ -683,9 +684,9 @@ The SDK response includes the generated video and provider-specific metadata. In
 
 ```javascript customLanguage="javascriptAISDK"
 const result = await generateVideo({
-    model: xai.video("grok-imagine-video-1.5"),
-    prompt: "A futuristic city skyline at dusk",
-    duration: 5,
+  model: xai.video("grok-imagine-video-1.5"),
+  prompt: "A futuristic city skyline at dusk",
+  duration: 5,
 });
 
 console.log(result.providerMetadata?.xai?.videoUrl);
@@ -738,11 +739,11 @@ asyncio.run(generate_concurrently())
 
 ## Related
 
-* [Models](/developers/models) — Available video models and pricing
-* [Image-to-Video](/developers/model-capabilities/video/image-to-video) — Animate a still image
-* [Reference-to-Video](/developers/model-capabilities/video/reference-to-video) — Guide a video with reference images, or pin the first & last frame
-* [Video Editing](/developers/model-capabilities/video/editing) — Edit existing videos
-* [Video Extension](/developers/model-capabilities/video/extension) — Extend existing videos
-* [Image Generation](/developers/model-capabilities/images/generation) — Generate still images from text
-* [API Reference](/developers/rest-api-reference) — Full endpoint documentation
-* [Image & Video API Landing Page](https://x.ai/api/imagine) — Showcase of the image & video API in action
+- [Models](/developers/models) — Available video models and pricing
+- [Image-to-Video](/developers/model-capabilities/video/image-to-video) — Animate a still image
+- [Reference-to-Video](/developers/model-capabilities/video/reference-to-video) — Guide a video with reference images, or pin the first & last frame
+- [Video Editing](/developers/model-capabilities/video/editing) — Edit existing videos
+- [Video Extension](/developers/model-capabilities/video/extension) — Extend existing videos
+- [Image Generation](/developers/model-capabilities/images/generation) — Generate still images from text
+- [API Reference](/developers/rest-api-reference) — Full endpoint documentation
+- [Image & Video API Landing Page](https://x.ai/api/imagine) — Showcase of the image & video API in action
