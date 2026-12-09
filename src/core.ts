@@ -567,6 +567,10 @@ export interface OAuthStatus {
   email: string | null;
   /** The plan-use scope was granted. */
   plan: boolean;
+  /** A sign-in is waiting for the browser right now. */
+  pending: boolean;
+  /** Why the last sign-in failed (redacted by the core); absent after a success or cancel. */
+  error?: string;
   /** Sign-out only: false when the remote revocation was not confirmed. */
   revoked?: boolean;
 }

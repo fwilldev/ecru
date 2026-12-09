@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, LogIn, LogOut } from "lucide-react";
+import { ExternalLink, LoaderCircle, LogIn, LogOut } from "lucide-react";
 import { Badge, Button, Input, Switch, toast } from "../../components";
 import {
   CLAUDE_CODE_ENABLED,
@@ -24,8 +24,9 @@ const fail = (title: string) => (e: unknown) =>
   toast({ tone: "err", title, description: String(e) });
 
 /**
- * "Continue with ChatGPT" (Sign in with ChatGPT, https://developers.openai.com/siwc/ui-ux-guidelines):
- * the plan-use wording, the signed-in account, a Manage usage link, sign out. Tokens stay in the core.
+ * "Continue with ChatGPT" (Sign in with ChatGPT, https://developers.openai.com/siwc/ui-ux-guidelines).
+ * Every state is shown in the row (not only as a toast): not connected, waiting for the browser,
+ * connected with or without plan use, and the last error from the core. Tokens stay in the core.
  */
 export function ChatGptAccount({ id, onSignedIn }: { id: string; onSignedIn?: () => void }) {
   const { t } = useTranslation();
@@ -33,20 +34,46 @@ export function ChatGptAccount({ id, onSignedIn }: { id: string; onSignedIn?: ()
   const [busy, setBusy] = useState(false);
   const [welcome, setWelcome] = useState(false);
 
+  const reload = useCallback(
+    () =>
+      inTauri ? oauthStatus(id).then(setStatus, fail(t("subscriptions.loadFailed"))) : undefined,
+    [id, t],
+  );
   useEffect(() => {
-    if (inTauri) void oauthStatus(id).then(setStatus, fail(t("subscriptions.loadFailed")));
-  }, [id, t]);
+    void reload();
+    // The user comes back from the browser: the sign-in may have finished meanwhile.
+    const onVisible = () => document.visibilityState === "visible" && void reload();
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [reload]);
+  // A sign-in started by another mount of this row (Settings vs onboarding) finishes without us.
+  const otherPending = !busy && !!status?.pending;
+  useEffect(() => {
+    if (!otherPending) return;
+    const timer = window.setInterval(() => void reload(), 1500);
+    return () => window.clearInterval(timer);
+  }, [otherPending, reload]);
 
   const signIn = (consent: boolean) => {
     setBusy(true);
+    setWelcome(false);
+    setStatus((s) => s && { ...s, pending: true, error: undefined });
     oauthSignIn(id, consent)
       .then((s) => {
-        setStatus(s);
         setWelcome(s.plan);
-        return loadAi().then(() => s);
+        if (s.plan) onSignedIn?.();
+        return loadAi();
       })
-      .then((s) => s.plan && onSignedIn?.(), fail(t("subscriptions.signInFailed")))
-      .finally(() => setBusy(false));
+      .catch(() => undefined)
+      .finally(() => {
+        setBusy(false);
+        // The core keeps the outcome (account, plan, or the redacted error): read it back.
+        void reload();
+      });
   };
   const signOut = () =>
     oauthSignOut(id)
@@ -57,6 +84,9 @@ export function ChatGptAccount({ id, onSignedIn }: { id: string; onSignedIn?: ()
         return loadAi();
       })
       .catch(fail(t("subscriptions.signOutFailed")));
+
+  const pending = busy || !!status?.pending;
+  const error = !pending ? status?.error : undefined;
 
   return (
     <div className="ai-provider">
@@ -71,14 +101,30 @@ export function ChatGptAccount({ id, onSignedIn }: { id: string; onSignedIn?: ()
               })}
             </p>
           )}
-          {status?.signedIn && !status.plan && (
+          {status?.signedIn && !status.plan && !pending && (
             <p className="t-meta err-text">{t("subscriptions.chatgpt.planOff")}</p>
           )}
-          {welcome && <p className="t-meta">{t("subscriptions.chatgpt.using")}</p>}
+          {welcome && status?.plan && <p className="t-meta">{t("subscriptions.chatgpt.using")}</p>}
+          {pending && (
+            <p className="t-meta" role="status">
+              <LoaderCircle className="spin" aria-hidden /> {t("subscriptions.chatgpt.waiting")}
+            </p>
+          )}
+          {error && (
+            <p className="t-meta err-text" role="alert">
+              {t("subscriptions.chatgpt.failed", { reason: error })}
+            </p>
+          )}
         </div>
         <div className="ai-provider-actions">
-          {status?.plan && <Badge tone="ok">{t("subscriptions.chatgpt.usingBadge")}</Badge>}
-          {busy ? (
+          {status?.signedIn && !pending && (
+            <Badge tone={status.plan ? "ok" : "warn"}>
+              {status.plan
+                ? t("subscriptions.chatgpt.usingBadge")
+                : t("subscriptions.chatgpt.planOffBadge")}
+            </Badge>
+          )}
+          {pending ? (
             <Button size="sm" onClick={() => void oauthCancel(id)}>
               {t("subscriptions.cancel")}
             </Button>
@@ -90,7 +136,7 @@ export function ChatGptAccount({ id, onSignedIn }: { id: string; onSignedIn?: ()
               disabled={!inTauri}
               onClick={() => signIn(false)}
             >
-              {t("subscriptions.chatgpt.continue")}
+              {error ? t("subscriptions.tryAgain") : t("subscriptions.chatgpt.continue")}
             </Button>
           ) : (
             <>

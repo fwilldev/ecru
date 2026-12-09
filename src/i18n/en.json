@@ -781,7 +781,6 @@
   },
   "subscriptions": {
     "loadFailed": "Could not read the sign-in state",
-    "signInFailed": "Sign-in failed",
     "signOutFailed": "Sign-out failed",
     "saveFailed": "Could not save",
     "openFailed": "Could not open the page",
@@ -790,6 +789,7 @@
     "account": "your ChatGPT account",
     "signOut": "Sign out",
     "cancel": "Cancel",
+    "tryAgain": "Try again",
     "save": "Save",
     "title": "Use your subscription",
     "chatgpt": {
@@ -799,7 +799,10 @@
       "enablePlan": "Enable ChatGPT plan use",
       "planOff": "Signed in, but ChatGPT plan use is not enabled, so Ecru does not send requests.",
       "using": "You're using your ChatGPT plan. Eligible prompt AI requests count against it. Manage usage in ChatGPT settings.",
-      "usingBadge": "Using ChatGPT plan",
+      "usingBadge": "Using your ChatGPT plan",
+      "planOffBadge": "Plan use not enabled",
+      "waiting": "Waiting for the browser… Finish signing in there, then come back.",
+      "failed": "Sign-in failed: {{reason}}",
       "manage": "Manage usage"
     },
     "claude": {

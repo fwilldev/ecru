@@ -31,6 +31,7 @@ const HTTP_TIMEOUT: Duration = Duration::from_secs(20);
 const REFRESH_MARGIN: u64 = 120;
 const CLOCK_SKEW: u64 = 5;
 const HOST_ID_SETTING: &str = "oauth.hostId";
+const CANCELLED: &str = "sign-in cancelled";
 
 /// provider.yaml `auth.oauth`.
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -93,6 +94,8 @@ struct Discovery {
 pub struct OAuthState {
     refresh: tokio::sync::Mutex<()>,
     pending: Mutex<HashMap<String, Arc<Notify>>>,
+    /// Last failed sign-in per package, so a row that was re-mounted meanwhile still shows it.
+    last_error: Mutex<HashMap<String, String>>,
 }
 
 fn now() -> u64 {
@@ -265,6 +268,28 @@ fn tokens_of(v: &Value, previous: Option<&Tokens>) -> Result<Tokens, String> {
     })
 }
 
+/// Granted scopes when the token response carries no `scope`: the callback's, else the claim of the
+/// access token (a JWT in the documented flow; read, not trusted for anything but the plan hint).
+fn fallback_scopes(callback: Option<&String>, access_token: &str) -> Vec<String> {
+    let split = |s: &str| s.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
+    if let Some(s) = callback.filter(|s| !s.trim().is_empty()) {
+        return split(s);
+    }
+    let claims = access_token
+        .split('.')
+        .nth(1)
+        .and_then(|p| b64url_decode(p).ok())
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+    match claims.as_ref().map(|c| (&c["scope"], &c["scp"])) {
+        Some((Value::String(s), _)) => split(s),
+        Some((_, Value::Array(a))) => a
+            .iter()
+            .filter_map(|x| x.as_str().map(str::to_owned))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
 /// DER prefix of a SHA-256 DigestInfo (RFC 8017 §9.2, note 1).
 const SHA256_DIGEST_INFO: [u8; 19] = [
     0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01, 0x05,
@@ -311,16 +336,26 @@ pub fn validate_id_token(
         return bad("not a JWT");
     };
     let header: Value = serde_json::from_slice(&b64url_decode(h)?).map_err(|_| "bad header")?;
-    let kid = header["kid"].as_str().filter(|k| !k.is_empty());
-    if header["alg"] != "RS256" || kid.is_none() {
+    if header["alg"] != "RS256" {
         return bad("signing algorithm");
     }
-    let key = jwks["keys"].as_array().into_iter().flatten().find(|k| {
-        k["kid"].as_str() == kid
-            && k["kty"] == "RSA"
-            && k.get("alg").is_none_or(|a| a == "RS256")
-            && k.get("use").is_none_or(|u| u == "sig")
-    });
+    let kid = header["kid"].as_str().filter(|k| !k.is_empty());
+    let usable: Vec<&Value> = jwks["keys"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|k| {
+            k["kty"] == "RSA"
+                && k.get("alg").is_none_or(|a| a == "RS256")
+                && k.get("use").is_none_or(|u| u == "sig")
+        })
+        .collect();
+    // Without a `kid` only an unambiguous key set is usable (RFC 7515 §4.1.4); the signature is still checked.
+    let key = match kid {
+        Some(kid) => usable.into_iter().find(|k| k["kid"].as_str() == Some(kid)),
+        None if usable.len() == 1 => usable.first().copied(),
+        None => None,
+    };
     let Some(key) = key else {
         return bad("unknown signing key");
     };
@@ -433,7 +468,7 @@ async fn wait_callback(
     };
     tokio::select! {
         r = tokio::time::timeout(SIGN_IN_TIMEOUT, wait) => r.map_err(|_| "sign-in timed out; try again".to_owned())?,
-        _ = cancel.notified() => Err("sign-in cancelled".into()),
+        _ = cancel.notified() => Err(CANCELLED.into()),
     }
 }
 
@@ -447,14 +482,32 @@ pub struct SignIn<'a> {
     pub consent: bool,
 }
 
+/// A failed sign-in; `registration` is the client id OpenAI issued before the failure, so the retry
+/// reuses it instead of registering Ecru once more.
+#[derive(Debug)]
+pub struct SignInError {
+    pub message: String,
+    pub registration: Option<String>,
+}
+
+impl<T: Into<String>> From<T> for SignInError {
+    fn from(message: T) -> Self {
+        Self {
+            message: message.into(),
+            registration: None,
+        }
+    }
+}
+
 /// Runs the browser flow and returns the validated record to save. `open` gets the authorization URL.
 pub async fn sign_in(
     http: &reqwest::Client,
     p: SignIn<'_>,
     open: impl FnOnce(&str) -> Result<(), String>,
     cancel: Arc<Notify>,
-) -> Result<Record, String> {
+) -> Result<Record, SignInError> {
     let d = discover(http, p.spec, p.manifest).await?;
+    log::info!("chatgpt sign-in: discovery ok");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .map_err(|e| format!("cannot open the sign-in callback port: {e}"))?;
@@ -499,9 +552,20 @@ pub async fn sign_in(
         }
     }
     open(url.as_str())?;
+    log::info!(
+        "chatgpt sign-in: browser opened (registered client: {}, consent prompt: {}), waiting on port {port}",
+        saved.is_some(),
+        p.consent
+    );
     let cb = wait_callback(listener, cancel).await?;
+    let mut names: Vec<&str> = cb.keys().map(String::as_str).collect();
+    names.sort_unstable();
+    log::info!("chatgpt sign-in: callback received with params {names:?}");
     if cb.get("state") != Some(&state) {
         return Err("the sign-in answer does not belong to this attempt; try again".into());
+    }
+    if cb.get("iss").is_some_and(|i| *i != d.issuer) {
+        return Err("the sign-in answer comes from another issuer; try again".into());
     }
     if let Some(err) = cb.get("error") {
         return Err(if err == "access_denied" {
@@ -511,6 +575,7 @@ pub async fn sign_in(
                 "sign-in failed: {err} {}",
                 cb.get("error_description").map_or("", String::as_str)
             )
+            .into()
         });
     }
     let client_id = match (saved, cb.get("client_id")) {
@@ -525,26 +590,76 @@ pub async fn sign_in(
         }
         (Some(r), _) => r.client_id.clone(),
     };
+    let registered = saved.is_none().then(|| client_id.clone());
+    exchange(http, &p, &d, &cb, &client_id, &redirect, &verifier, &nonce)
+        .await
+        .map(|(tokens, claims)| {
+            let email = claims["email"]
+                .as_str()
+                .filter(|e| !e.is_empty())
+                .map(str::to_owned)
+                .or_else(|| saved.and_then(|r| r.email.clone()));
+            Record {
+                client_id: client_id.clone(),
+                subject: claims["sub"].as_str().unwrap_or_default().to_owned(),
+                email,
+                tokens: Some(tokens),
+            }
+        })
+        .map_err(|message| SignInError {
+            message,
+            registration: registered,
+        })
+}
+
+/// Step 3 onward: code exchange and ID-token validation; returns the tokens and the ID-token claims.
+#[allow(clippy::too_many_arguments)]
+async fn exchange(
+    http: &reqwest::Client,
+    p: &SignIn<'_>,
+    d: &Discovery,
+    cb: &HashMap<String, String>,
+    client_id: &str,
+    redirect: &str,
+    verifier: &str,
+    nonce: &str,
+) -> Result<(Tokens, Value), String> {
+    let saved = p.saved.filter(|r| !r.client_id.is_empty());
     let code = cb.get("code").ok_or("the sign-in answer has no code")?;
     let v = token_request(
         http,
         &d.token_endpoint,
         form(&[
             ("grant_type", "authorization_code"),
-            ("client_id", &client_id),
+            ("client_id", client_id),
             ("code", code),
-            ("code_verifier", &verifier),
-            ("redirect_uri", &redirect),
+            ("code_verifier", verifier),
+            ("redirect_uri", redirect),
             ("resource", &p.spec.resource),
         ]),
     )
     .await
-    .map_err(|(code, msg)| match code.as_deref() {
-        Some("invalid_grant") => "the sign-in code was not accepted; sign in again".to_owned(),
-        _ => format!("code exchange failed: {msg}"),
+    .map_err(|(code, msg)| {
+        // The server's own description is the only clue to why; it carries no secret.
+        log::warn!("chatgpt sign-in: code exchange rejected: {msg}");
+        match code.as_deref() {
+            Some("invalid_grant") => {
+                format!("the sign-in code was not accepted ({msg}); sign in again")
+            }
+            _ => format!("code exchange failed: {msg}"),
+        }
     })?;
-    let tokens = tokens_of(&v, None)?;
+    let mut tokens = tokens_of(&v, None)?;
     keys::remember(tokens.secrets());
+    if v["scope"].as_str().is_none() {
+        tokens.scopes = fallback_scopes(cb.get("scope"), &tokens.access_token);
+    }
+    log::info!(
+        "chatgpt sign-in: token exchange ok (scope in response: {}, refresh token: {}, granted: {:?})",
+        v["scope"].is_string(),
+        tokens.refresh_token.is_some(),
+        tokens.scopes
+    );
     let id_token = tokens
         .id_token
         .as_deref()
@@ -554,27 +669,17 @@ pub async fn sign_in(
         reqwest::Url::parse(&d.jwks_uri).map_err(|e| e.to_string())?,
     )
     .await?;
-    let claims = validate_id_token(id_token, &jwks, &d.issuer, &client_id, &nonce, now())?;
-    let subject = claims["sub"].as_str().unwrap_or_default().to_owned();
+    let claims = validate_id_token(id_token, &jwks, &d.issuer, client_id, nonce, now())?;
+    log::info!("chatgpt sign-in: ID token ok");
     if let Some(r) = saved
         && !r.subject.is_empty()
-        && r.subject != subject
+        && claims["sub"] != r.subject.as_str()
     {
         return Err(
             "signed in with a different account than the saved one; nothing was changed".into(),
         );
     }
-    let email = claims["email"]
-        .as_str()
-        .filter(|e| !e.is_empty())
-        .map(str::to_owned)
-        .or_else(|| saved.and_then(|r| r.email.clone()));
-    Ok(Record {
-        client_id,
-        subject,
-        email,
-        tokens: Some(tokens),
-    })
+    Ok((tokens, claims))
 }
 
 /// Machine-readable refresh errors that mean "sign in again" (errors-and-recovery › Refresh errors).
@@ -716,6 +821,11 @@ pub struct OAuthStatus {
     pub email: Option<String>,
     /// The required scope (ChatGPT plan use) was granted.
     pub plan: bool,
+    /// A sign-in is waiting for the browser right now.
+    pub pending: bool,
+    /// Why the last sign-in failed (redacted); cleared by the next attempt. Cancelling is no error.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
     /// Revocation on the last sign-out was not confirmed (sign_out only).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub revoked: Option<bool>,
@@ -727,8 +837,17 @@ pub fn status_of(spec: &OAuthSpec, rec: Option<&Record>) -> OAuthStatus {
         signed_in: t.is_some(),
         email: rec.and_then(|r| r.email.clone()),
         plan: t.is_some_and(|t| t.scopes.contains(&spec.required_scope)),
+        pending: false,
+        error: None,
         revoked: None,
     }
+}
+
+fn live_status(core: &Core, spec: &OAuthSpec, id: &str) -> Result<OAuthStatus, String> {
+    let mut s = status_of(spec, load(&core.keys, id)?.as_ref());
+    s.pending = core.llm.oauth.pending.lock().unwrap().contains_key(id);
+    s.error = core.llm.oauth.last_error.lock().unwrap().get(id).cloned();
+    Ok(s)
 }
 
 fn oauth_package(core: &Core, id: &str) -> Result<(Package, OAuthSpec), String> {
@@ -749,29 +868,66 @@ fn oauth_package(core: &Core, id: &str) -> Result<(Package, OAuthSpec), String> 
 #[tauri::command]
 pub fn oauth_status(core: State<Core>, provider_id: String) -> Result<OAuthStatus, String> {
     let (_, spec) = oauth_package(&core, &provider_id)?;
-    Ok(status_of(&spec, load(&core.keys, &provider_id)?.as_ref()))
+    live_status(&core, &spec, &provider_id)
 }
 
 /// Opens the system browser and waits for the redirect (up to 10 minutes, `oauth_cancel` stops it).
+/// Every failure except a cancel is kept for `oauth_status`, so the row shows it even after a remount.
 #[tauri::command]
 pub async fn oauth_sign_in(
     app: AppHandle,
     provider_id: String,
     consent: bool,
 ) -> Result<OAuthStatus, String> {
-    use tauri_plugin_opener::OpenerExt;
     let core = app.state::<Core>();
-    let (pkg, spec) = oauth_package(&core, &provider_id)?;
-    let m = pkg.manifest.clone().ok_or("invalid package")?;
-    let saved = load(&core.keys, &provider_id)?;
-    let host = host_id(&core)?;
+    let oauth = &core.llm.oauth;
+    oauth.last_error.lock().unwrap().remove(&provider_id);
     let cancel = Arc::new(Notify::new());
-    core.llm
-        .oauth
+    // A second click replaces the running attempt; the old one stops instead of idling 10 minutes.
+    if let Some(old) = oauth
         .pending
         .lock()
         .unwrap()
-        .insert(provider_id.clone(), cancel.clone());
+        .insert(provider_id.clone(), cancel.clone())
+    {
+        old.notify_one();
+    }
+    let result = run_sign_in(&app, &core, &provider_id, consent, cancel.clone()).await;
+    {
+        let mut pending = oauth.pending.lock().unwrap();
+        if pending
+            .get(&provider_id)
+            .is_some_and(|c| Arc::ptr_eq(c, &cancel))
+        {
+            pending.remove(&provider_id);
+        }
+    }
+    result.map_err(|e| {
+        let e = keys::redact(&e);
+        log::warn!("{provider_id} sign-in failed: {e}");
+        if e != CANCELLED {
+            oauth
+                .last_error
+                .lock()
+                .unwrap()
+                .insert(provider_id, e.clone());
+        }
+        e
+    })
+}
+
+async fn run_sign_in(
+    app: &AppHandle,
+    core: &Core,
+    provider_id: &str,
+    consent: bool,
+    cancel: Arc<Notify>,
+) -> Result<OAuthStatus, String> {
+    use tauri_plugin_opener::OpenerExt;
+    let (pkg, spec) = oauth_package(core, provider_id)?;
+    let m = pkg.manifest.clone().ok_or("invalid package")?;
+    let saved = load(&core.keys, provider_id)?;
+    let host = host_id(core)?;
     let opener = app.clone();
     let result = sign_in(
         &core.llm.http,
@@ -792,16 +948,30 @@ pub async fn oauth_sign_in(
         cancel,
     )
     .await;
-    core.llm.oauth.pending.lock().unwrap().remove(&provider_id);
-    let rec = result.map_err(|e| {
-        let e = keys::redact(&e);
-        log::warn!("{provider_id} sign-in failed: {e}");
-        e
-    })?;
-    save(&core.keys, &provider_id, &rec)?;
-    core.llm.forget_models(&provider_id);
+    let rec = match result {
+        Ok(rec) => rec,
+        Err(e) => {
+            if let Some(client_id) = e.registration {
+                let partial = Record {
+                    client_id,
+                    ..saved.unwrap_or_default()
+                };
+                match save(&core.keys, provider_id, &partial) {
+                    Ok(()) => log::info!("chatgpt sign-in: issued client id kept for the retry"),
+                    Err(s) => log::warn!("chatgpt sign-in: cannot keep the issued client id: {s}"),
+                }
+            }
+            return Err(e.message);
+        }
+    };
+    save(&core.keys, provider_id, &rec)
+        .map_err(|e| format!("signed in, but the sign-in could not be saved: {e}"))?;
+    core.llm.forget_models(provider_id);
     let status = status_of(&spec, Some(&rec));
-    log::info!("{provider_id}: signed in (plan use {})", status.plan);
+    log::info!(
+        "{provider_id}: signed in and saved (plan use {})",
+        status.plan
+    );
     Ok(status)
 }
 
@@ -819,7 +989,13 @@ pub async fn oauth_sign_out(app: AppHandle, provider_id: String) -> Result<OAuth
     let revoked = sign_out(&core.llm.http, &core.keys, &pkg).await?;
     core.llm.forget_models(&provider_id);
     log::info!("{provider_id}: signed out (revocation confirmed: {revoked})");
-    let mut s = status_of(&spec, load(&core.keys, &provider_id)?.as_ref());
+    core.llm
+        .oauth
+        .last_error
+        .lock()
+        .unwrap()
+        .remove(&provider_id);
+    let mut s = live_status(&core, &spec, &provider_id)?;
     s.revoked = Some(revoked);
     Ok(s)
 }
@@ -965,6 +1141,13 @@ pub(crate) mod tests {
             &claims("n1"),
         );
         assert!(fails(&unknown, "n1", "oaiapp_1").contains("unknown signing key"));
+        // No `kid`: refused while two RSA keys are published, accepted with a single one.
+        let no_kid = sign(&serde_json::json!({ "alg": "RS256" }), &claims("n1"));
+        assert!(fails(&no_kid, "n1", "oaiapp_1").contains("unknown signing key"));
+        let single = serde_json::json!({ "keys": [jwks()["keys"][1].clone()] });
+        assert!(
+            validate_id_token(&no_kid, &single, "https://auth.test", "oaiapp_1", "n1", at).is_ok()
+        );
         // Keys below 2048 bits are refused outright.
         assert!(!verify_rs256(&[0xff; 128], &[1, 0, 1], b"x", &[1; 128]));
     }
@@ -978,6 +1161,7 @@ pub(crate) mod tests {
         scope: Mutex<String>,
         refreshes: Mutex<u32>,
         dead_refresh: Mutex<bool>,
+        dead_code: Mutex<bool>,
         revoked: Mutex<Vec<String>>,
     }
 
@@ -1098,6 +1282,13 @@ pub(crate) mod tests {
                         );
                     }
                     assert_eq!(q["grant_type"], "authorization_code");
+                    if *issuer.dead_code.lock().unwrap() {
+                        return (
+                            400,
+                            json(),
+                            r#"{"error":"invalid_grant","error_description":"code expired"}"#.into(),
+                        );
+                    }
                     assert_eq!(q["client_id"], "oaiapp_1");
                     assert!(q["redirect_uri"].starts_with("http://127.0.0.1:"));
                     *issuer.verifier_ok.lock().unwrap() = Some(
@@ -1105,16 +1296,21 @@ pub(crate) mod tests {
                     );
                     let mut c = claims(&issuer.nonce.lock().unwrap());
                     c["iss"] = base.clone().into();
-                    (
-                        200,
-                        json(),
-                        serde_json::json!({
-                            "access_token": "at-0", "refresh_token": "rt-0",
-                            "id_token": sign(&rs256(), &c), "token_type": "Bearer",
-                            "expires_in": 3600, "scope": issuer.scope.lock().unwrap().clone()
-                        })
-                        .to_string(),
-                    )
+                    let scope = issuer.scope.lock().unwrap().clone();
+                    let mut out = serde_json::json!({
+                        "access_token": "at-0", "refresh_token": "rt-0",
+                        "id_token": sign(&rs256(), &c), "token_type": "Bearer", "expires_in": 3600
+                    });
+                    if scope == "@jwt" {
+                        out["access_token"] = format!(
+                            "h.{}.s",
+                            b64url(br#"{"scope":"openid chatgpt.tokens.use.direct"}"#)
+                        )
+                        .into();
+                    } else if !scope.is_empty() {
+                        out["scope"] = scope.into();
+                    }
+                    (200, json(), out.to_string())
                 }
                 ("POST", "/api/accounts/oauth/revoke") => {
                     issuer
@@ -1276,7 +1472,8 @@ pub(crate) mod tests {
             Arc::new(Notify::new()),
         )
         .await
-        .unwrap_err();
+        .unwrap_err()
+        .message;
         assert!(e.contains("another registration"), "{e}");
 
         // Sign-out revokes the refresh token and keeps the registration.
@@ -1289,6 +1486,140 @@ pub(crate) mod tests {
         );
         assert!(token(false).await.unwrap_err().contains("not signed in"));
         server.abort();
+    }
+
+    #[tokio::test]
+    async fn granted_scopes_fall_back_to_callback_then_access_token() {
+        let issuer = Arc::new(Issuer::default());
+        let (base, server) = mock_issuer(issuer.clone()).await;
+        let m = manifest(&base, "http://api.test");
+        let spec = m.auth.oauth.clone().unwrap();
+        let http = crate::llm::LlmState::new().http;
+        let run = |token_scope: &str, callback_scope: Option<&'static str>| {
+            *issuer.scope.lock().unwrap() = token_scope.into();
+            let answer: Answer = Box::new(move |q| {
+                let mut v = reply(q, Some("oaiapp_1"));
+                v.extend(callback_scope.map(|s| ("scope".to_owned(), s.to_owned())));
+                v
+            });
+            sign_in(
+                &http,
+                SignIn {
+                    spec: &spec,
+                    manifest: &m,
+                    host_id: "urn:uuid:h1",
+                    saved: None,
+                    consent: false,
+                },
+                browser(issuer.clone(), answer),
+                Arc::new(Notify::new()),
+            )
+        };
+        let plan = |r: Record| status_of(&spec, Some(&r)).plan;
+        // Callback only; the token response has no scope.
+        assert!(plan(
+            run("", Some("openid chatgpt.tokens.use.direct"))
+                .await
+                .unwrap()
+        ));
+        assert!(!plan(run("", Some("openid email")).await.unwrap()));
+        // Neither: the access token's own claim.
+        assert!(plan(run("@jwt", None).await.unwrap()));
+        // Nothing says plan use was granted: signed in, plan off, and the row can offer to enable it.
+        let r = run("", None).await.unwrap();
+        assert!(status_of(&spec, Some(&r)).signed_in && !plan(r));
+        // The response's scope wins over the callback's.
+        assert!(!plan(
+            run("openid", Some("chatgpt.tokens.use.direct"))
+                .await
+                .unwrap()
+        ));
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn rejected_code_keeps_the_registration_and_its_reason() {
+        let issuer = Arc::new(Issuer::default());
+        *issuer.scope.lock().unwrap() = "openid email".into();
+        *issuer.dead_code.lock().unwrap() = true;
+        let (base, server) = mock_issuer(issuer.clone()).await;
+        let m = manifest(&base, "http://api.test");
+        let spec = m.auth.oauth.clone().unwrap();
+        let http = crate::llm::LlmState::new().http;
+        let p = |saved| SignIn {
+            spec: &spec,
+            manifest: &m,
+            host_id: "urn:uuid:h1",
+            saved,
+            consent: false,
+        };
+        let e = sign_in(
+            &http,
+            p(None),
+            browser(issuer.clone(), Box::new(|q| reply(q, Some("oaiapp_1")))),
+            Arc::new(Notify::new()),
+        )
+        .await
+        .unwrap_err();
+        assert!(e.message.contains("not accepted") && e.message.contains("code expired"));
+        assert_eq!(e.registration.as_deref(), Some("oaiapp_1"));
+
+        // The retry reuses the kept client id: no second registration, and the callback may omit it.
+        *issuer.dead_code.lock().unwrap() = false;
+        let partial = Record {
+            client_id: "oaiapp_1".into(),
+            ..Record::default()
+        };
+        let retry: Answer = Box::new(|q| {
+            assert_eq!(q["client_id"], "oaiapp_1");
+            assert!(!q.contains_key("agent_name_hint") && !q.contains_key("id_token_hint"));
+            reply(q, None)
+        });
+        let rec = sign_in(
+            &http,
+            p(Some(&partial)),
+            browser(issuer.clone(), retry),
+            Arc::new(Notify::new()),
+        )
+        .await
+        .unwrap();
+        let st = status_of(&spec, Some(&rec));
+        assert!(st.signed_in && !st.plan && rec.subject == "user-1");
+
+        // A failure before the registration exists has nothing to keep; a foreign issuer is refused.
+        let e = sign_in(
+            &http,
+            p(None),
+            browser(
+                issuer.clone(),
+                Box::new(|q| {
+                    let mut v = reply(q, Some("oaiapp_1"));
+                    v.push(("iss".into(), "https://evil.test".into()));
+                    v
+                }),
+            ),
+            Arc::new(Notify::new()),
+        )
+        .await
+        .unwrap_err();
+        assert!(e.message.contains("another issuer") && e.registration.is_none());
+        server.abort();
+    }
+
+    #[test]
+    fn status_serializes_pending_and_error_for_the_row() {
+        let m = manifest("http://i.test", "http://api.test");
+        let spec = m.auth.oauth.clone().unwrap();
+        let s = status_of(&spec, None);
+        let v = serde_json::to_value(&s).unwrap();
+        assert_eq!(v["pending"], false);
+        assert!(v.get("error").is_none());
+        let v = serde_json::to_value(OAuthStatus {
+            error: Some("sign-in declined in the browser".into()),
+            ..s
+        })
+        .unwrap();
+        assert_eq!(v["error"], "sign-in declined in the browser");
     }
 
     #[tokio::test]
@@ -1322,7 +1653,8 @@ pub(crate) mod tests {
             ]
         }))
         .await
-        .unwrap_err();
+        .unwrap_err()
+        .message;
         assert!(e.contains("declined"), "{e}");
         let e = run(Box::new(|_| {
             vec![
@@ -1332,9 +1664,10 @@ pub(crate) mod tests {
             ]
         }))
         .await
-        .unwrap_err();
+        .unwrap_err()
+        .message;
         assert!(e.contains("does not belong"), "{e}");
-        let e = run(Box::new(|q| reply(q, None))).await.unwrap_err();
+        let e = run(Box::new(|q| reply(q, None))).await.unwrap_err().message;
         assert!(e.contains("no client id"), "{e}");
 
         // Signed in without plan use: the sign-in is kept, but no token is handed out for requests.
@@ -1373,7 +1706,10 @@ pub(crate) mod tests {
             tokio::time::sleep(Duration::from_millis(100)).await;
             c2.notify_one();
         });
-        let e = sign_in(&http, p(), |_| Ok(()), cancel).await.unwrap_err();
+        let e = sign_in(&http, p(), |_| Ok(()), cancel)
+            .await
+            .unwrap_err()
+            .message;
         assert!(e.contains("cancelled"), "{e}");
         server.abort();
     }
