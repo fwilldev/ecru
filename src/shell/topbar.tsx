@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RotateCw, Search, Settings2 } from "lucide-react";
+import { CircleHelp, RotateCw, Search, Settings2 } from "lucide-react";
 import { onRouterStatus, routerStatus, type RouterState, type RouterStatus } from "../core";
 import {
   Button,
@@ -19,6 +19,7 @@ import { saveDraft, spendOf, useStudio } from "../data/store";
 import { spendSummary, type SpendPart, type SpendTotal } from "../data/spend";
 import { UpdateNotice } from "../features/about/About";
 import { platform } from "../shortcuts/registry";
+import { openHelp } from "./overlays";
 import { JobsMenu, ProjectMenu } from "./projects";
 import { TABS, navigate, type Route } from "./routes";
 import { WindowControls, inTauri } from "./window-controls";
@@ -32,7 +33,7 @@ const ROUTER_TONE: Record<RouterState, Tone | undefined> = {
   stopped: undefined,
 };
 
-function useRouterStatus() {
+export function useRouterStatus() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<RouterStatus | null>(null);
   const shownBackup = useRef<string | null>(null);
@@ -188,6 +189,8 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
       </Tooltip>
 
       <ReloadButton />
+
+      <IconButton label={t("help.title")} icon={<CircleHelp />} onClick={() => openHelp()} />
 
       <IconButton
         label={t("nav.settings")}

@@ -104,7 +104,7 @@ export function ProvidersSection() {
           </Button>
         }
       >
-        <div className="settings-row">
+        <div className="settings-row" data-setting-id="providers.onboarding">
           <div>
             <p className="t-strong">{t("onboarding.reopenTitle")}</p>
             <p className="fg-2">{t("onboarding.reopenBody")}</p>
@@ -134,6 +134,7 @@ export function ProvidersSection() {
           <ProviderSearch providers={recommendedFirst(catalog.providers)} shortcut>
             {(shown) => (
               <div
+                data-setting-id="providers.keys"
                 className={cx("pv-list stagger", busy && "is-busy")}
                 aria-busy={busy || undefined}
               >
@@ -157,7 +158,7 @@ export function ProvidersSection() {
             )}
           </ProviderSearch>
         )}
-        <div className="settings-row pv-folder">
+        <div className="settings-row pv-folder" data-setting-id="providers.folder">
           <div>
             <p className="t-strong">{t("settings.providersFolder")}</p>
             <p className="fg-2">{t("settings.providersFolderBody")}</p>
@@ -171,7 +172,6 @@ export function ProvidersSection() {
           </Button>
         </div>
       </Section>
-      <ContentSettings />
     </>
   );
 }
@@ -562,7 +562,11 @@ export function ContentSettings() {
       {([SETTING_HIDE_EXPLICIT, SETTING_BLUR_ALL] as const).map((key) => {
         const on = key === SETTING_BLUR_ALL ? blurAllOf(values) : values[key] === "true";
         return (
-          <div key={key} className="settings-row">
+          <div
+            key={key}
+            className="settings-row"
+            data-setting-id={key === SETTING_BLUR_ALL ? "content.blurAll" : "content.hideExplicit"}
+          >
             <div>
               <p className="t-strong">{t(`settings.contentToggle.${key}.title`)}</p>
               <p className="fg-2">{t(`settings.contentToggle.${key}.body`)}</p>

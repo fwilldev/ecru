@@ -29,6 +29,7 @@ describe("system prompts", () => {
       "svg.create",
       "svg.edit",
       "svg.ops",
+      "tags",
     ]);
     for (const id of PROMPT_IDS) expect(DEFAULT_PROMPTS[id], id).toMatch(/in English/);
   });

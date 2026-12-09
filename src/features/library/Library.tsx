@@ -71,6 +71,8 @@ import {
   activeFilters,
   counted,
   filterAssets,
+  matches,
+  parseQuery,
   parseTags,
   type LibraryFilter,
   type ReviewState,
@@ -78,6 +80,7 @@ import {
 } from "./filter";
 import { gridLayout, inWindow, lassoHits, masonryLayout, range, type Box } from "./layout";
 import { Review } from "./Review";
+import { onJump } from "../search/search";
 
 const toggle = <T,>(list: T[], v: T) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
@@ -115,7 +118,7 @@ export function LibraryPage() {
     () => (globalThis.localStorage?.getItem(VIEW_KEY) as View | null) ?? "grid",
   );
   const [found, setFound] = useState<{ q: string; ids: Set<string> } | null>(null);
-  const hits = found && found.q === f.query.trim() ? found.ids : null;
+  const hits = found && found.q === parseQuery(f.query).text ? found.ids : null;
   const [picked, setPicked] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [menuTarget, setMenuTarget] = useState<Asset | null>(null);
@@ -142,7 +145,7 @@ export function LibraryPage() {
 
   // The router's full-text search (whole words, also review notes) next to the local text match.
   useEffect(() => {
-    const q = f.query.trim();
+    const q = parseQuery(f.query).text;
     if (!q || !live) return;
     let stale = false;
     const timer = setTimeout(() => {
@@ -155,6 +158,24 @@ export function LibraryPage() {
       clearTimeout(timer);
     };
   }, [f.query, live]);
+
+  // The global search: show its query, or open one hit (dropping a filter that hides it).
+  const [reveal, setReveal] = useState<string | null>(null);
+  useEffect(
+    () =>
+      onJump((jump) => {
+        setTrashOpen(false);
+        if (similar) actions.clearSimilar();
+        if (jump.query !== undefined) setF({ ...EMPTY_FILTER, query: jump.query });
+        if (jump.id) {
+          const a = assets.find((x) => x.id === jump.id);
+          if (jump.query === undefined && a && !matches(a, f, hits)) setF(EMPTY_FILTER);
+          actions.select(jump.id, true);
+          setReveal(jump.id);
+        }
+      }),
+    [assets, f, hits, similar],
+  );
 
   const list = useMemo(
     () => filterAssets(assets, f, sort, hits, similar?.ids ?? null),
@@ -530,6 +551,7 @@ export function LibraryPage() {
               <ContextMenuTrigger asChild>
                 <VirtualTiles
                   items={list}
+                  reveal={reveal}
                   masonry={view === "masonry"}
                   onLasso={(ids, add) => setPicked(add ? [...new Set([...picked, ...ids])] : ids)}
                   className={cx("lib-scroll", picked.length > 0 && "is-picking")}
@@ -850,8 +872,11 @@ function VirtualTiles({
   render,
   onLasso,
   className,
+  reveal,
 }: {
   items: Asset[];
+  /** Scrolls this asset into the middle once it is laid out. */
+  reveal?: string | null;
   masonry: boolean;
   render: (item: Asset) => ReactNode;
   onLasso: (ids: string[], add: boolean) => void;
@@ -882,6 +907,15 @@ function VirtualTiles({
         : gridLayout(items.length, box.w),
     [items, masonry, box.w],
   );
+  const revealed = useRef<string | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!reveal || revealed.current === reveal || !el || !box.w) return;
+    const b = layout.boxes[items.findIndex((a) => a.id === reveal)];
+    if (!b) return;
+    revealed.current = reveal;
+    el.scrollTop = Math.max(0, b.y - (box.h - b.h) / 2);
+  }, [reveal, layout, items, box.w, box.h]);
   const shown = box.w ? inWindow(layout.boxes, box.top - box.h, box.top + box.h * 2) : [];
   // Stagger only the first tiles of the initial mount; tiles recycled while scrolling never animate.
   const [intro, setIntro] = useState(true);

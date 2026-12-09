@@ -442,6 +442,17 @@ export const collectionRename = (from: string, to: string) =>
 export const collectionDelete = (name: string) => invoke<null>("collection_delete", { name });
 export const assetsSearch = (query: string, collection: string | null) =>
   invoke<string[]>("assets_search", { query, collection });
+export interface LibrarySearchItem {
+  id: string;
+  kind: string;
+  provider: string;
+  model: string;
+  prompt: string;
+}
+/** The library search the MCP tool `search_library` uses; `tag`, `prompt`, `providerTerm` are substrings. */
+export const librarySearch = (args: Record<string, unknown>) =>
+  invoke<{ total: number; items: LibrarySearchItem[] }>("library_search", { args });
+export const aboutIssues = () => invoke<null>("about_open", { link: "issues" });
 export interface SimilarResult {
   source: "router" | "local";
   items: { id: string; score: number }[];

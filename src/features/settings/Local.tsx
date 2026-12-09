@@ -47,7 +47,9 @@ export function LocalSection() {
 
   return (
     <Section label={t("settings.local")}>
-      <p className="fg-2 settings-intro">{t("local.intro")}</p>
+      <p className="fg-2 settings-intro" data-setting-id="local.servers">
+        {t("local.intro")}
+      </p>
       {!inTauri || (rows && !rows.length) ? (
         <EmptyState
           compact
@@ -66,7 +68,9 @@ export function LocalSection() {
       )}
       {llm.length > 0 && (
         <>
-          <div className="t-label ai-sub">{t("local.promptAi")}</div>
+          <div className="t-label ai-sub" data-setting-id="local.promptAi">
+            {t("local.promptAi")}
+          </div>
           <p className="fg-3 t-meta">{t("local.promptAiHint")}</p>
           <div className="ai-providers">
             {llm.map((p) => (

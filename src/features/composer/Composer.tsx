@@ -27,6 +27,7 @@ import { parseCharacter, serializeCharacter } from "../../characters/fields";
 import type { CatalogModel } from "../../catalog/types";
 import {
   Button,
+  Checkbox,
   EmptyState,
   IconButton,
   ModelPicker,
@@ -42,6 +43,7 @@ import {
   type ModelOption,
 } from "../../components";
 import { ASSET_MIME, mediaOf } from "../../data/assets";
+import { autoTagOn, setAutoTag } from "../../prompt-ai/autotag";
 import { PROVIDERS, offerKey } from "../../data/catalog";
 import { cameraValue, groupPresets, type Preset } from "../../presets/presets";
 import { AiSwitcher, useComposerAi } from "../prompt-ai/ComposerAi";
@@ -507,6 +509,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
               : t("composer.budgetLeft", { left: formatUsd(Math.max(0, left)) })}
           </div>
         )}
+        <AutoTag />
         <Button
           variant="primary"
           size="lg"
@@ -523,6 +526,26 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
         <PreflightLine blocker={blocker} model={model} live={isLive} preflight={preflight} />
       </div>
     </aside>
+  );
+}
+
+/** Remembered per install, off by default. */
+function AutoTag() {
+  const { t } = useTranslation();
+  const [on, setOn] = useState(autoTagOn);
+  return (
+    <Tooltip content={t("autoTag.hint")}>
+      <div className="auto-tag">
+        <Checkbox
+          checked={on}
+          onCheckedChange={(v) => {
+            setOn(v === true);
+            setAutoTag(v === true);
+          }}
+          label={t("autoTag.label")}
+        />
+      </div>
+    </Tooltip>
   );
 }
 

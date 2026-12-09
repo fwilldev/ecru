@@ -6,7 +6,7 @@ The router's own MCP endpoint is never exposed: the server lives in Ecru's Rust 
 
 ## Turning it on
 
-Settings › **MCP server** (off by default):
+Settings › Integrations › **MCP server** (off by default):
 
 | Setting                                 | Default | Meaning                                                                                                     |
 | --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |

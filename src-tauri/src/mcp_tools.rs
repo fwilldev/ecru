@@ -642,6 +642,27 @@ pub fn matches(it: &Item, args: &Value, hits: &HashSet<String>) -> bool {
     {
         return false;
     }
+    // The global search's prefixes `tag:`, `provider:`, `prompt:` (not in the MCP schema): every
+    // value, a string or a list, is a case-insensitive substring of the field.
+    let has = |hay: &str, k: &str| {
+        let hay = hay.to_lowercase();
+        let one = args[k].as_str().map(|v| vec![v]);
+        let all = one.unwrap_or_else(|| {
+            args[k]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect()
+        });
+        all.iter().all(|v| hay.contains(&v.to_lowercase()))
+    };
+    if !has(&prompt_of(it), "prompt")
+        || !has(a["tags"].as_str().unwrap_or(""), "tag")
+        || !has(provider_of(it), "providerTerm")
+    {
+        return false;
+    }
     let have = tags_of(a);
     if !args["tags"]
         .as_array()
@@ -724,6 +745,13 @@ async fn search(core: &Core, args: &Value) -> Result<Value, String> {
         .collect();
     let next = (offset + page.len() < found.len()).then_some(offset + page.len());
     Ok(json!({ "total": found.len(), "offset": offset, "nextOffset": next, "items": page }))
+}
+
+/// The window's global search: the same search as the MCP tool `search_library`.
+#[tauri::command]
+pub async fn library_search(app: tauri::AppHandle, args: Value) -> Result<Value, String> {
+    use tauri::Manager;
+    search(&app.state::<Core>(), &args).await
 }
 
 async fn asset(core: &Core, args: &Value) -> Result<Output, String> {
@@ -918,6 +946,14 @@ mod tests {
             json!({ "tags": ["cat", "hero"], "project": "film" })
         ));
         assert!(!ok(&cat, json!({ "tags": ["cat", "dog"] })));
+        assert!(ok(&cat, json!({ "tag": "HER" })));
+        assert!(!ok(&clip, json!({ "tag": "her" })));
+        assert!(!ok(&cat, json!({ "prompt": "no such words" })));
+        assert!(ok(
+            &cat,
+            json!({ "tag": ["cat", "hero"], "providerTerm": ["spicy"] })
+        ));
+        assert!(!ok(&clip, json!({ "providerTerm": ["spicy"] })));
         assert!(!ok(&cat, json!({ "project": "Other" })));
         assert!(ok(
             &cat,

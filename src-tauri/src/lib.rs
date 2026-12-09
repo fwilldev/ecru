@@ -433,6 +433,7 @@ fn about_open(app: AppHandle, link: String) -> Result<(), String> {
     let url = match link.as_str() {
         "repo" => "https://github.com/fwilldev/ecru",
         "website" => "https://willsoftwaresolutions.de",
+        "issues" => "https://github.com/fwilldev/ecru/issues",
         _ => return Err(format!("unknown link {link}")),
     };
     app.opener()
@@ -917,6 +918,7 @@ pub fn run() {
             organize::collection_rename,
             organize::collection_delete,
             organize::assets_search,
+            mcp_tools::library_search,
             organize::assets_similar,
             organize::assets_export_zip,
             tools::media_tool,

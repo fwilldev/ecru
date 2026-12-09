@@ -577,3 +577,185 @@ button.tb-stat {
 .pv-search input::-webkit-search-cancel-button {
   appearance: none;
 }
+
+/* Settings: categories on the left, the chosen one on the right; a Select on narrow windows. */
+.settings-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.settings-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-6) var(--sp-4);
+  border-right: 1px solid var(--line);
+  min-height: 0;
+  overflow-y: auto;
+}
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-nav-item {
+  height: var(--ctl-h);
+  padding: 0 var(--sp-2);
+  text-align: left;
+  color: var(--fg-2);
+  border-left: 2px solid transparent;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.settings-nav-item:hover {
+  color: var(--fg);
+  background: var(--fg-a04);
+}
+.settings-nav-item[aria-current="page"] {
+  color: var(--fg);
+  background: var(--fg-a08);
+  border-left-color: var(--fg);
+}
+.settings-nav-select {
+  display: none;
+}
+.settings-results {
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.settings-results .menu-item {
+  width: 100%;
+}
+.settings-results .menu-item:hover,
+.settings-results .menu-item:focus-visible {
+  background: var(--fg-a08);
+}
+.settings-col {
+  animation: ecru-rise-in var(--dur-base) var(--ease-emphasized);
+}
+@media (max-width: 760px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .settings-side {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .settings-nav {
+    display: none;
+  }
+  .settings-nav-select {
+    display: block;
+  }
+}
+/* A setting reached from search: a cream ring that fades out over about 1.5 s. */
+.is-flash {
+  outline: 1px solid transparent;
+  outline-offset: 6px;
+  animation: setting-flash calc(var(--dur-slow) * 4) var(--ease-out);
+}
+@keyframes setting-flash {
+  0%,
+  40% {
+    outline-color: var(--fg);
+    background-color: var(--fg-a08);
+  }
+  100% {
+    outline-color: transparent;
+    background-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-flash {
+    animation: none;
+    outline-color: var(--fg);
+  }
+}
+
+/* Global search rows in the command palette. */
+.search-hit {
+  height: auto;
+  min-height: 52px;
+  padding: var(--sp-1) var(--sp-2);
+}
+.search-thumb {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+.search-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.search-thumb > svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  color: var(--fg);
+}
+.search-hit-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.search-hit-text > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.search-hit mark {
+  color: var(--on-fg);
+  background: var(--fg-a88);
+}
+.search-chips {
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+
+/* Help & FAQ dialog. */
+.help-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.faq-item {
+  border-bottom: 1px solid var(--line);
+}
+.faq-item > summary {
+  padding: var(--sp-2) 0;
+  cursor: pointer;
+  font-weight: 500;
+}
+.faq-item > summary:hover {
+  color: var(--fg);
+}
+.faq-item p,
+.faq-item ul {
+  margin: 0 0 var(--sp-2);
+  color: var(--fg-2);
+}
+.help-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.auto-tag {
+  display: flex;
+  margin-bottom: var(--sp-2);
+}

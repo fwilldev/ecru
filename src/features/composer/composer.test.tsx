@@ -30,7 +30,7 @@ describe("Generate follows the blocker (one source)", () => {
     render(
       <TooltipProvider>
         <Composer onCollapse={() => undefined} />
-        <CommandPalette open onOpenChange={() => undefined} onShortcuts={() => undefined} />
+        <CommandPalette open onOpenChange={() => undefined} />
       </TooltipProvider>,
     );
     expect(getState().scenario).toBe("sample");

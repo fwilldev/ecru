@@ -75,7 +75,7 @@
   "palette": {
     "trigger": "Search or run a command",
     "title": "Command palette",
-    "placeholder": "Type a command or page",
+    "placeholder": "Search assets, settings, help or commands",
     "empty": "No matching commands",
     "navigation": "Navigation",
     "general": "General",
@@ -517,7 +517,23 @@
     "trashAutoBody": "Deletes trash items for good when Ecru starts and they are older than this.",
     "trashOff": "Never",
     "trashDays_one": "After {{count}} day",
-    "trashDays_other": "After {{count}} days"
+    "trashDays_other": "After {{count}} days",
+    "category": {
+      "providers": "Providers",
+      "prompts": "Prompts",
+      "local": "Local",
+      "content": "Content",
+      "appearance": "Appearance",
+      "integrations": "Integrations",
+      "about": "About"
+    },
+    "categories": "Settings categories",
+    "search": "Search settings",
+    "clearSearch": "Clear search",
+    "searchResults": "Matching settings",
+    "noResults": "No matching setting",
+    "router": "Router",
+    "trash": "Trash"
   },
   "ffmpeg": {
     "found": "ffmpeg found: {{version}}",
@@ -843,7 +859,7 @@
     "pickModel": "Pick a model",
     "modelsFailed": "Model list unavailable",
     "noProvider": "No prompt AI set up",
-    "noProviderBody": "Store an OpenRouter or SpicyAPI key, or start a local server, then pick a model in Settings › Prompt AI.",
+    "noProviderBody": "Store an OpenRouter or SpicyAPI key, or start a local server, then pick a model in Settings › Prompts.",
     "needPrompt": "Write a prompt or an idea first",
     "desktopOnly": "The prompt AI runs in the desktop app.",
     "failed": "Prompt AI failed",
@@ -870,14 +886,16 @@
       "suggest": "Suggest prompts",
       "describe": "Describe image",
       "shots": "Shot list",
-      "character": "Characters"
+      "character": "Characters",
+      "tags": "Auto-tag"
     },
     "taskHint": {
       "enhance": "Improves the Composer prompt",
       "suggest": "Turns a rough idea into 3 prompts that fit the task, references and character",
       "describe": "Writes a prompt from a reference image; needs a model that reads images",
       "shots": "Turns an idea into a list of shot prompts",
-      "character": "Character Studio: expands fields, suggests characters, outfits and field values"
+      "character": "Character Studio: expands fields, suggests characters, outfits and field values",
+      "tags": "Composer: 3 short tags for each result, preferring tags already in the library"
     },
     "intro": "The prompt AI writes and improves prompts with any OpenAI-compatible text model. Keys come from the providers above; local servers need none.",
     "perTask": "Model per task",
@@ -924,7 +942,8 @@
       "svg_create": "SVG: draw",
       "svg_edit": "SVG: edit whole file",
       "svg_ops": "SVG: edit operations (large files)",
-      "character_field": "Character: suggestions for one field"
+      "character_field": "Character: suggestions for one field",
+      "tags": "Auto-tag"
     },
     "recommended": "Recommended",
     "suggest": "Suggest",
@@ -1252,7 +1271,7 @@
       "notSet": "Not set up"
     },
     "loading": "Loading providers",
-    "signInInPromptAi": "Sign in or enable it under Settings › Prompt AI.",
+    "signInInPromptAi": "Sign in or enable it under Settings › Providers › Text providers.",
     "accountSoon": "Signing in with an account is not supported yet.",
     "routerSpec": "Router spec",
     "spec": {
@@ -1467,7 +1486,7 @@
     "aiPick": "Change the model for suggestions",
     "aiLoading": "Loading models…",
     "aiNone": "No prompt AI set up: Suggest, Expand and Suggest characters need one.",
-    "aiSetup": "Set up in Settings › Prompt AI",
+    "aiSetup": "Set up in Settings › Providers",
     "closeHint": "Your work in progress is kept; reopen the studio to continue.",
     "startOver": "Start over",
     "startOverConfirm": "Discard this character in progress? Generated images stay in the library.",
@@ -1896,7 +1915,7 @@
       "subscriptionsHint": "Prompt AI can run on your ChatGPT plan or your Claude subscription instead of a key.",
       "notRunning": "{{name}} · not running",
       "model": "Text model",
-      "modelHint": "Used to enhance prompts, plan shots and write characters. Describe keeps a model that reads images. Fine-tune per task in Settings › Prompt AI.",
+      "modelHint": "Used to enhance prompts, plan shots and write characters. Describe keeps a model that reads images. Fine-tune per task in Settings › Prompts.",
       "refusals": "Some text models refuse explicit prompts. If that happens, pick an abliterated or uncensored model; its name usually says so."
     },
     "local": {
@@ -2247,5 +2266,41 @@
     "confirmBodyUnknown_other": "{{count}} results with {{model}}; the price is not known in advance.",
     "allow": "Generate",
     "decline": "Decline"
+  },
+  "help": {
+    "title": "Help & FAQ",
+    "settingsBody": "Answers to common questions, keyboard shortcuts and where to report a problem.",
+    "open": "Open help",
+    "shortcutsBody": "Every keyboard shortcut. Press ? anywhere to show them.",
+    "showShortcuts": "Show shortcuts",
+    "search": "Search help",
+    "clearSearch": "Clear search",
+    "faq": "Frequently asked questions",
+    "noResults": "No matching question",
+    "more": "More help",
+    "versionUpdates": "Version and updates",
+    "issues": "Report an issue on GitHub"
+  },
+  "search": {
+    "prefixes": "Search in one field",
+    "prefix": {
+      "tag": "tag:",
+      "provider": "provider:",
+      "prompt": "prompt:"
+    },
+    "group": "Search",
+    "showAll_one": "Show all in Library ({{count}})",
+    "showAll_other": "Show all in Library ({{count}})",
+    "more_one": "{{count}} more",
+    "more_other": "{{count}} more",
+    "settings": "Settings",
+    "help": "Help",
+    "meta": "{{provider}} · {{model}}"
+  },
+  "autoTag": {
+    "label": "Auto-tag",
+    "hint": "Adds 3 tags from the prompt to the results, using the prompt AI (Settings › Prompts). The generation never waits for it.",
+    "failed": "Auto-tag skipped",
+    "noProvider": "No prompt AI is set up. Add a text provider in Settings › Providers."
   }
 }

@@ -597,7 +597,7 @@ The Composer's model picker shows one entry per model with all providers that of
 
 ## Text models for the prompt AI (`llm.yaml`, optional)
 
-The prompt AI (Enhance, Describe image, Shot list, Character Studio) talks to any OpenAI-compatible chat API. A package declares one in `llm.yaml` ([`config/schemas/llm.schema.json`](../config/schemas/llm.schema.json)); it then appears in **Settings › Prompt AI** with Test connection, its model list and the per-task choice. The core attaches the key; the frontend never sees it.
+The prompt AI (Enhance, Describe image, Shot list, Character Studio) talks to any OpenAI-compatible chat API. A package declares one in `llm.yaml` ([`config/schemas/llm.schema.json`](../config/schemas/llm.schema.json)); it then appears in **Settings › Providers › Text providers** with Test connection and its model list; the per-task choice is in **Settings › Prompts**. The core attaches the key; the frontend never sees it.
 
 ```yaml
 # yaml-language-server: $schema=../../config/schemas/llm.schema.json
@@ -637,7 +637,7 @@ models: { url: "https://api.openai.com/v1/models" }
 default_model: gpt-6-luna
 ```
 
-Local servers need no key: `providers/ollama/` (`http://localhost:11434/v1`) and `providers/lmstudio/` (`http://localhost:1234/v1`) are bundled. Any other keyless OpenAI-compatible server can be added in **Settings › Prompt AI › Custom endpoint** (name + base URL, stored in `app.db`); a server that needs a key gets a package like the one above in `<app data>/providers/`.
+Local servers need no key: `providers/ollama/` (`http://localhost:11434/v1`) and `providers/lmstudio/` (`http://localhost:1234/v1`) are bundled. Any other keyless OpenAI-compatible server can be added in **Settings › Providers › Custom endpoint** (name + base URL, stored in `app.db`); a server that needs a key gets a package like the one above in `<app data>/providers/`.
 
 Bundled: `providers/{openrouter,spicyapi,nanogpt,novita,openai,ollama,lmstudio}/llm.yaml`. Real model list samples for the tests are in `fixtures/raw/llm-models.json`.
 

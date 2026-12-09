@@ -4,6 +4,29 @@ import { SHORTCUTS, shortcutIds, type ShortcutGroup } from "../shortcuts/registr
 
 const GROUPS: ShortcutGroup[] = ["general", "navigation", "studio", "timeline"];
 
+export function ShortcutGroups() {
+  const { t } = useTranslation();
+  return (
+    <div className="shortcut-groups">
+      {GROUPS.map((g) => (
+        <section key={g}>
+          <h3 className="t-label">{t(`shortcuts.groups.${g}`)}</h3>
+          <ul className="shortcut-list">
+            {shortcutIds
+              .filter((id) => SHORTCUTS[id].group === g)
+              .map((id) => (
+                <li key={id}>
+                  <span>{t(`shortcuts.actions.${id}`)}</span>
+                  <Kbd shortcut={id} />
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function ShortcutsDialog({
   open,
   onOpenChange,
@@ -14,23 +37,7 @@ export function ShortcutsDialog({
   const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={t("shortcuts.title")} wide>
-      <div className="shortcut-groups">
-        {GROUPS.map((g) => (
-          <section key={g}>
-            <h3 className="t-label">{t(`shortcuts.groups.${g}`)}</h3>
-            <ul className="shortcut-list">
-              {shortcutIds
-                .filter((id) => SHORTCUTS[id].group === g)
-                .map((id) => (
-                  <li key={id}>
-                    <span>{t(`shortcuts.actions.${id}`)}</span>
-                    <Kbd shortcut={id} />
-                  </li>
-                ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+      <ShortcutGroups />
     </Dialog>
   );
 }

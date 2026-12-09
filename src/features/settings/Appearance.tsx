@@ -11,7 +11,7 @@ export function AppearanceSection() {
   const { on, dim } = useStudio((s) => s.background);
   return (
     <Section label={t("appearance.title")}>
-      <div className="settings-row">
+      <div className="settings-row" data-setting-id="appearance.background">
         <div>
           <p className="t-strong">{t("appearance.background")}</p>
           <p className="fg-2">{t("appearance.backgroundBody")}</p>

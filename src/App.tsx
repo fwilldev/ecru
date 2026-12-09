@@ -8,6 +8,8 @@ import { LorasPage, ReferencesPage, ToolsPage } from "./shell/pages";
 import { navigate, useRoute, type Route } from "./shell/routes";
 import { SettingsPage } from "./shell/settings-page";
 import { ShortcutsDialog } from "./shell/shortcuts-dialog";
+import { setShortcutsOpen, useOverlays } from "./shell/overlays";
+import { HelpDialog } from "./help/HelpDialog";
 import { TopBar } from "./shell/topbar";
 import { Onboarding, useFirstRun } from "./features/onboarding/Onboarding";
 import { AppBackground } from "./features/settings/Appearance";
@@ -39,12 +41,12 @@ const PAGES: Record<Route, ComponentType> = {
 export default function App() {
   const route = useRoute();
   const [palette, setPalette] = useState(false);
-  const [help, setHelp] = useState(false);
+  const help = useOverlays().shortcuts;
   const bg = useStudio((s) => s.background.on);
 
   useFirstRun();
   useShortcut("palette", () => setPalette((o) => !o));
-  useShortcut("help", () => setHelp(true), !palette);
+  useShortcut("help", () => setShortcutsOpen(true), !palette);
   useShortcut("settings", () => navigate("settings"));
   useEffect(() => {
     if (!inTauri) return;
@@ -86,12 +88,9 @@ export default function App() {
             </Suspense>
           </main>
         </div>
-        <CommandPalette
-          open={palette}
-          onOpenChange={setPalette}
-          onShortcuts={() => setHelp(true)}
-        />
-        <ShortcutsDialog open={help} onOpenChange={setHelp} />
+        <CommandPalette open={palette} onOpenChange={setPalette} />
+        <ShortcutsDialog open={help} onOpenChange={setShortcutsOpen} />
+        <HelpDialog />
         <Onboarding />
         <EditorHost />
         <AddToCharacterHost />

@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Boxes,
+  CircleHelp,
   Compass,
   Component,
   Database,
@@ -18,6 +19,7 @@ import {
   ScanSearch,
   Search,
   Settings2,
+  SlidersHorizontal,
   Spline,
   Wrench,
   UserSquare,
@@ -29,7 +31,20 @@ import { actions, blockerOf, getState, useStudio, type Scenario } from "../data/
 import { openOnboarding } from "../features/onboarding/state";
 import { studioView } from "../features/studio/view";
 import type { ShortcutId } from "../shortcuts/registry";
-import { TABS, navigate, type Route, type Tab } from "./routes";
+import { findFaq } from "../help/faq";
+import { PROVIDERS } from "../data/catalog";
+import { PREFIXES, parseQuery } from "../features/library/filter";
+import {
+  SEARCH_LIMIT,
+  excerpt,
+  openInLibrary,
+  search,
+  type Hit,
+  type Results,
+} from "../features/search/search";
+import { openHelp, setShortcutsOpen } from "./overlays";
+import { TABS, navigate, openSettings, type Route, type Tab } from "./routes";
+import { categoryOf, findSettings } from "./settings-registry";
 import { inTauri } from "./window-controls";
 
 const TAB_ICON: Record<Tab, ReactNode> = {
@@ -43,15 +58,68 @@ const TAB_ICON: Record<Tab, ReactNode> = {
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onShortcuts: () => void;
 }
 
-export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
+const DEBOUNCE_MS = 150;
+
+/** Library hits for the palette's text, debounced; null while nothing is searched. */
+function useAssetSearch(q: string): Results | null {
+  const [res, setRes] = useState<{ q: string; r: Results } | null>(null);
+  useEffect(() => {
+    if (!q.trim()) return;
+    let stale = false;
+    const id = setTimeout(() => {
+      void search(q).then((r) => !stale && setRes({ q, r }));
+    }, DEBOUNCE_MS);
+    return () => {
+      stale = true;
+      clearTimeout(id);
+    };
+  }, [q]);
+  return q.trim() && res ? res.r : null;
+}
+
+function HitRow({ hit, q }: { hit: Hit; q: string }) {
+  const { t } = useTranslation();
+  const hidden = useStudio((s) => s.blurAll && !s.revealed.has(hit.id));
+  const [before, match, after] = excerpt(hit.prompt, parseQuery(q));
+  return (
+    <>
+      <span className={hidden ? "search-thumb is-blurred" : "search-thumb"}>
+        {hit.thumb && <img src={hit.thumb} alt="" loading="lazy" decoding="async" />}
+        {hit.kind === "video" && <Play aria-hidden />}
+      </span>
+      <span className="search-hit-text">
+        <span className="t-meta fg-3">
+          {t("search.meta", {
+            provider: PROVIDERS[hit.provider] ?? hit.provider,
+            model: hit.model,
+          })}
+        </span>
+        <span>
+          {before}
+          {match && <mark>{match}</mark>}
+          {after}
+        </span>
+      </span>
+    </>
+  );
+}
+
+export function CommandPalette({ open, onOpenChange }: Props) {
   const { t } = useTranslation();
   const blocker = useStudio(blockerOf);
+  const [q, setQ] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const results = useAssetSearch(q);
+  const typed = q.trim();
+  const setOpen = (o: boolean) => {
+    if (!o) setQ("");
+    onOpenChange(o);
+  };
 
   const run = (fn: () => void) => () => {
-    onOpenChange(false);
+    setOpen(false);
     fn();
   };
 
@@ -62,11 +130,14 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
     fn: () => void,
     shortcut?: ShortcutId,
     blocked?: string,
+    /** Already matched by our own search: cmdk must not filter it again. */
+    found?: boolean,
   ) => (
     <Command.Item
       key={value}
       value={value}
       keywords={[label]}
+      forceMount={found}
       className="menu-item"
       disabled={!!blocked}
       onSelect={run(fn)}
@@ -113,7 +184,7 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
   return (
     <Command.Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={setOpen}
       label={t("palette.title")}
       overlayClassName="dialog-scrim"
       contentClassName="palette"
@@ -121,11 +192,89 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
     >
       <div className="cmd-input">
         <Search aria-hidden />
-        <Command.Input placeholder={t("palette.placeholder")} />
+        <Command.Input
+          ref={input}
+          value={q}
+          onValueChange={setQ}
+          placeholder={t("palette.placeholder")}
+        />
         <Kbd keys="escape" />
+      </div>
+      <div className="search-chips" aria-label={t("search.prefixes")}>
+        {PREFIXES.map((p) => (
+          <button
+            key={p}
+            type="button"
+            className="chip"
+            onClick={() => {
+              setQ((v) => `${p}:${v.replace(/^\s+/, "")}`);
+              input.current?.focus();
+            }}
+          >
+            {t(`search.prefix.${p}`)}
+          </button>
+        ))}
       </div>
       <Command.List className="cmd-list">
         <Command.Empty className="cmd-empty">{t("palette.empty")}</Command.Empty>
+        {results && results.hits.length > 0 && (
+          <Command.Group heading={t("search.group")} forceMount>
+            {results.hits.map((h) => (
+              <Command.Item
+                key={`asset-${h.id}`}
+                value={`asset-${h.id}`}
+                forceMount
+                className="menu-item search-hit"
+                onSelect={run(() => openInLibrary({ id: h.id }))}
+              >
+                <HitRow hit={h} q={q} />
+              </Command.Item>
+            ))}
+            <Command.Item
+              value="asset-all"
+              forceMount
+              className="menu-item"
+              onSelect={run(() => openInLibrary({ query: typed }))}
+            >
+              <Images />
+              <span className="menu-text">{t("search.showAll", { count: results.total })}</span>
+              {results.total > SEARCH_LIMIT && (
+                <span className="menu-aux t-meta">
+                  {t("search.more", { count: results.total - SEARCH_LIMIT })}
+                </span>
+              )}
+            </Command.Item>
+          </Command.Group>
+        )}
+        {typed && (
+          <Command.Group heading={t("search.settings")}>
+            {findSettings(typed, (k) => t(k)).map((st) =>
+              item(
+                `setting-${st.id}`,
+                <SlidersHorizontal />,
+                t(st.label),
+                () => openSettings(categoryOf(st.id), st.id),
+                undefined,
+                undefined,
+                true,
+              ),
+            )}
+          </Command.Group>
+        )}
+        <Command.Group heading={t("search.help")}>
+          {item("help", <CircleHelp />, t("help.title"), () => openHelp())}
+          {(typed ? findFaq(typed) : []).map((f) =>
+            item(
+              `faq-${f.id}`,
+              <CircleHelp />,
+              f.question,
+              () => openHelp(f.id),
+              undefined,
+              undefined,
+              true,
+            ),
+          )}
+        </Command.Group>
         <Command.Group heading={t("palette.navigation")}>
           {TABS.map((tab) =>
             item(
@@ -214,7 +363,13 @@ export function CommandPalette({ open, onOpenChange, onShortcuts }: Props) {
             item("onboarding", <Compass />, t("onboarding.palette"), () =>
               openOnboarding("welcome"),
             )}
-          {item("shortcuts", <Keyboard />, t("shortcuts.actions.help"), onShortcuts, "help")}
+          {item(
+            "shortcuts",
+            <Keyboard />,
+            t("shortcuts.actions.help"),
+            () => setShortcutsOpen(true),
+            "help",
+          )}
           {inTauri &&
             item("diagnostics", <FileArchive />, t("diagnostics.export"), () => void diagnostics())}
           {import.meta.env.DEV &&

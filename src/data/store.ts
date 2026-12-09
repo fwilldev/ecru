@@ -118,6 +118,7 @@ import {
 import { monthStart } from "./spend";
 import { inputKind } from "../features/tools/tools";
 import { SAMPLE_LORA_LIBRARY } from "./prompt-ai";
+import { autoTagOn, autoTags, vocabularyOf } from "../prompt-ai/autotag";
 import {
   clampScale,
   keepFor,
@@ -1715,8 +1716,25 @@ export const presetsOf = (s: Pick<State, "scenario" | "presets">) =>
   s.scenario === "live" ? s.presets : samplePresets();
 
 /** Resolves when a submitted job is done (its output assets) or rejects when it fails. */
-/** Job id → tag its results get when the job finishes. */
-const jobTags = new Map<string, string>();
+/** Job id → tags its results get when the job finishes (a character's name, auto-tags). */
+const jobTags = new Map<string, string[]>();
+/** Jobs still waiting for their auto-tags, and those of them already done (their result ids). */
+const autoPending = new Set<string>();
+const doneBeforeTags = new Map<string, string[]>();
+
+function tagJob(jobId: string, tags: string[]) {
+  autoPending.delete(jobId);
+  const made = doneBeforeTags.get(jobId);
+  doneBeforeTags.delete(jobId);
+  if (!made) {
+    if (tags.length) jobTags.set(jobId, [...(jobTags.get(jobId) ?? []), ...tags]);
+    return;
+  }
+  if (made.length && tags.length)
+    void assetsTag(made, tags, [])
+      .then(applyRouterAssets)
+      .catch(() => undefined);
+}
 const waiters = new Map<string, { resolve: (a: Asset[]) => void; reject: (e: Error) => void }>();
 /** Terminal job events, in case one arrives before its waiter is registered. */
 const finished = new Map<string, JobEvent>();
@@ -2088,10 +2106,36 @@ export const live = {
       !!model.lora?.source.includes("provider_upload") &&
       c.loras.some((l) => loraLibrary.find((x) => x.id === l.id)?.sourceKind === "localFile");
     const ch = state.characters.find((x) => x.id === c.character);
+    const charTag = ch && characterTag(ch.name);
+    // Auto-tag runs next to the job and never holds it up; its tags follow the results.
+    const auto =
+      autoTagOn() && c.prompt.trim()
+        ? autoTags(
+            c.prompt,
+            vocabularyOf(state.assets.flatMap((a) => a.tags)),
+            charTag ? [charTag] : [],
+          )
+        : null;
     set({ submitting: true, preflight: { state: "checking", uploading } });
     try {
-      await live.run(req, c.count, (preflight) => set({ preflight }), ch && characterTag(ch.name));
+      const ids = await live.run(req, c.count, (preflight) => set({ preflight }), charTag);
+      if (auto) {
+        ids.forEach((id) => autoPending.add(id));
+        auto.done.then(
+          (tags) => ids.forEach((id) => tagJob(id, tags)),
+          (err: unknown) => {
+            ids.forEach((id) => tagJob(id, []));
+            const msg = err instanceof Error ? err.message : String(err);
+            toast({
+              tone: "info",
+              title: t("autoTag.failed"),
+              description: msg === "noProvider" ? t("autoTag.noProvider") : msg,
+            });
+          },
+        );
+      }
     } catch (e) {
+      auto?.cancel();
       const msg = String(e instanceof Error ? e.message : e);
       set({ preflight: { state: "blocked", message: msg } });
       toast({
@@ -2129,7 +2173,7 @@ export const live = {
     for (let k = 0; k < count; k++) {
       const job = await jobSubmit(req);
       ids.push(job.id);
-      if (tag) jobTags.set(job.id, tag);
+      if (tag) jobTags.set(job.id, [tag]);
       const placeholder = toAsset(
         { id: job.id, asset: null, job, refs: req.threads, createdAt: job.created_at * 1000 },
         catalog(),
@@ -2146,12 +2190,12 @@ export const live = {
   onJob(e: JobEvent) {
     if (state.scenario !== "live") return;
     if (e.phase === "done" || e.phase === "failed" || e.phase === "cancelled") {
-      const tag = jobTags.get(e.id);
+      const tags = jobTags.get(e.id);
       jobTags.delete(e.id);
-      const made =
-        tag && e.phase === "done" ? e.items.filter((it) => it.asset).map((it) => it.id) : [];
-      if (tag && made.length)
-        void assetsTag(made, [tag], [])
+      const made = e.phase === "done" ? e.items.filter((it) => it.asset).map((it) => it.id) : [];
+      if (autoPending.has(e.id)) doneBeforeTags.set(e.id, made);
+      if (tags?.length && made.length)
+        void assetsTag(made, tags, [])
           .then(applyRouterAssets)
           .catch(() => undefined);
       settle(e);

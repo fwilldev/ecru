@@ -5,7 +5,7 @@ import "../../i18n";
 import { TooltipProvider } from "../../components";
 import { keySet, providerOpen, providersList, type ProviderInfo } from "../../core";
 import { live } from "../../data/store";
-import { ProvidersSection } from "./Providers";
+import { ContentSettings, ProvidersSection } from "./Providers";
 import { isLocal, localStatus } from "./local-status";
 
 const spicy: ProviderInfo = {
@@ -139,6 +139,7 @@ describe("Settings › Providers", () => {
     render(
       <TooltipProvider>
         <ProvidersSection />
+        <ContentSettings />
       </TooltipProvider>,
     );
     const card = within(await screen.findByRole("article", { name: "SpicyAPI" }));

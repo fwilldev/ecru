@@ -57,7 +57,7 @@ export function McpServerSection() {
   const state = !cfg?.enabled ? "off" : status?.error ? "error" : status?.running ? "on" : "off";
   return (
     <Section label={t("mcp.title")}>
-      <div className="settings-row">
+      <div className="settings-row" data-setting-id="integrations.mcp">
         <div>
           <p className="t-strong">{t("mcp.enable")}</p>
           <p className="fg-2">{t("mcp.enableBody")}</p>

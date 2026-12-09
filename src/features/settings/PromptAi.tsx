@@ -25,15 +25,21 @@ import { ChatGptAccount, ClaudeCodeCard } from "./Subscriptions";
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err) });
 
-export function PromptAiSection() {
+function useLoadAi() {
   const { t } = useTranslation();
-  const providers = useAi((s) => s.providers);
   useEffect(() => {
     if (inTauri) void loadAi().catch(fail(t("promptAi.loadFailed")));
   }, [t]);
+}
+
+/** Settings › Providers: text providers, subscriptions and custom endpoints. */
+export function TextProvidersSection() {
+  const { t } = useTranslation();
+  const providers = useAi((s) => s.providers);
+  useLoadAi();
 
   return (
-    <Section label={t("settings.promptAi")}>
+    <Section label={t("promptAi.providers")}>
       <p className="fg-2 settings-intro">{t("promptAi.intro")}</p>
       {!providers.length ? (
         <EmptyState
@@ -44,20 +50,7 @@ export function PromptAiSection() {
         />
       ) : (
         <>
-          <div className="t-label ai-sub">{t("promptAi.perTask")}</div>
-          <div className="ai-tasks">
-            {TASKS.map((task) => (
-              <div key={task} className="ai-task-row">
-                <div>
-                  <p className="t-strong">{t(`promptAi.task.${task}`)}</p>
-                  <p className="fg-3 t-meta">{t(`promptAi.taskHint.${task}`)}</p>
-                </div>
-                <TaskChoice task={task} />
-              </div>
-            ))}
-          </div>
-          <div className="t-label ai-sub">{t("promptAi.providers")}</div>
-          <div className="ai-providers">
+          <div className="ai-providers" data-setting-id="providers.text">
             {providers
               .filter((p) => p.api === "openai")
               .map((p) => (
@@ -80,6 +73,43 @@ export function PromptAiSection() {
         </>
       )}
       <AddEndpoint />
+    </Section>
+  );
+}
+
+/** Settings › Prompts: the model per task and the system prompts. */
+export function PromptsSection() {
+  const { t } = useTranslation();
+  const providers = useAi((s) => s.providers);
+  useLoadAi();
+
+  return (
+    <Section label={t("settings.promptAi")}>
+      <div className="t-label ai-sub">{t("promptAi.perTask")}</div>
+      {!providers.length ? (
+        <EmptyState
+          compact
+          icon={<Server />}
+          title={t("promptAi.noProvidersTitle")}
+          body={t(inTauri ? "promptAi.noProvidersBody" : "settings.desktopOnly")}
+        />
+      ) : (
+        <div className="ai-tasks" data-setting-id="prompts.tasks">
+          {TASKS.map((task) => (
+            <div
+              key={task}
+              className="ai-task-row"
+              data-setting-id={task === "tags" ? "prompts.autoTag" : undefined}
+            >
+              <div>
+                <p className="t-strong">{t(`promptAi.task.${task}`)}</p>
+                <p className="fg-3 t-meta">{t(`promptAi.taskHint.${task}`)}</p>
+              </div>
+              <TaskChoice task={task} />
+            </div>
+          ))}
+        </div>
+      )}
       <PromptEditor />
     </Section>
   );
@@ -188,7 +218,7 @@ function AddEndpoint() {
       })
       .catch(fail(t("promptAi.saveFailed")));
   return (
-    <div className="ai-add">
+    <div className="ai-add" data-setting-id="providers.endpoint">
       <div className="t-label ai-sub">{t("promptAi.customEndpoint")}</div>
       <p className="fg-3 t-meta">{t("promptAi.customHint")}</p>
       <div className="ai-add-row">
@@ -224,7 +254,7 @@ function PromptEditor() {
   const edited = id in overrides;
 
   return (
-    <div className="ai-prompts">
+    <div className="ai-prompts" data-setting-id="prompts.system">
       <div className="t-label ai-sub">{t("promptAi.systemPrompts")}</div>
       <Field
         label={t("promptAi.prompt")}

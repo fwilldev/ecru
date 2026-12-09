@@ -1,6 +1,7 @@
 /** Library filters (Phase 9): the same facets as the timeline plus rating, review, tags, collection, date. */
 import type { ContentLevel } from "../../catalog/types";
 import type { Asset, AssetKind } from "../../data/assets";
+import { PROVIDERS } from "../../data/catalog";
 
 export type ReviewState = NonNullable<Asset["reviewStatus"]>;
 export type Sort = "newest" | "oldest" | "cost" | "rating";
@@ -39,18 +40,54 @@ export const EMPTY_FILTER: LibraryFilter = {
 const dayStart = (d: string) => new Date(`${d}T00:00:00`).getTime();
 const dayEnd = (d: string) => new Date(`${d}T23:59:59.999`).getTime();
 
-/** Words of the search box found in the asset's own text (prompt, model, tags, notes, id). */
+export const PREFIXES = ["tag", "provider", "prompt"] as const;
+export type Prefix = (typeof PREFIXES)[number];
+
+/** A search box text: `tag:`, `provider:`, `prompt:` terms (quotes allow spaces) and the free words. */
+export interface Query {
+  text: string;
+  tag: string[];
+  provider: string[];
+  prompt: string[];
+}
+
+export function parseQuery(q: string): Query {
+  const out: Query = { text: "", tag: [], provider: [], prompt: [] };
+  out.text = q
+    .replace(/\b(tag|provider|prompt):(?:"([^"]*)"?|(\S*))/gi, (_, k: string, quoted, bare) => {
+      const v = String(quoted ?? bare ?? "").trim();
+      if (v) out[k.toLowerCase() as Prefix].push(v.toLowerCase());
+      return " ";
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+  return out;
+}
+
+const providerText = (id: string) => `${id} ${PROVIDERS[id] ?? ""}`.toLowerCase();
+
+/** Words of the search box found in the asset's own text (prompt, model, provider, tags, notes, id). */
 export function textMatch(a: Asset, query: string): boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const hay =
-    `${a.prompt} ${a.modelName} ${a.tags.join(" ")} ${a.notes ?? ""} ${a.id}`.toLowerCase();
+    `${a.prompt} ${a.modelName} ${providerText(a.provider)} ${a.tags.join(" ")} ${a.notes ?? ""} ${a.id}`.toLowerCase();
   return words.every((w) => hay.includes(w));
 }
 
+/** The prefixed terms of a query; each one must match. */
+export function fieldMatch(a: Asset, q: Query): boolean {
+  const tags = a.tags.map((t) => t.toLowerCase());
+  return (
+    q.tag.every((v) => tags.some((t) => t.includes(v))) &&
+    q.provider.every((v) => providerText(a.provider).includes(v)) &&
+    q.prompt.every((v) => a.prompt.toLowerCase().includes(v))
+  );
+}
+
 /**
- * `hits`: ids from the router's full-text search for the same query (it also searches review notes and
- * matches whole words); an asset passes the query when either side finds it.
+ * `hits`: ids from the router's full-text search for the free words of the query (it also searches
+ * review notes and matches whole words); an asset passes the free words when either side finds it.
  */
 export function matches(a: Asset, f: LibraryFilter, hits: Set<string> | null = null): boolean {
   if (f.kinds.length && !f.kinds.includes(a.kind)) return false;
@@ -63,8 +100,10 @@ export function matches(a: Asset, f: LibraryFilter, hits: Set<string> | null = n
   if (f.collection && !a.collections.includes(f.collection)) return false;
   if (f.from && a.createdAt < dayStart(f.from)) return false;
   if (f.to && a.createdAt > dayEnd(f.to)) return false;
-  if (f.query.trim() && !textMatch(a, f.query) && !hits?.has(a.id)) return false;
-  return true;
+  if (!f.query.trim()) return true;
+  const q = parseQuery(f.query);
+  if (!fieldMatch(a, q)) return false;
+  return !q.text || textMatch(a, q.text) || !!hits?.has(a.id);
 }
 
 const BY: Record<Sort, (a: Asset, b: Asset) => number> = {

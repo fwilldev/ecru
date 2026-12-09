@@ -15,7 +15,7 @@ export const DEFAULT_PROMPTS: Record<string, string> = Object.fromEntries(
 export const PROMPT_IDS = Object.keys(DEFAULT_PROMPTS).sort();
 
 /** Tasks with their own provider/model choice in Settings › Prompt AI. */
-export const TASKS = ["enhance", "suggest", "describe", "shots", "character"] as const;
+export const TASKS = ["enhance", "suggest", "describe", "shots", "character", "tags"] as const;
 /** `svg`: the SVG studio's own choice, set there rather than in Settings. */
 export type PromptTask = (typeof TASKS)[number] | "svg";
 
@@ -50,6 +50,8 @@ export interface AiContext {
   phrase?: string;
   /** Composer Suggest: the character's chosen outfit (`appended`: "wearing …" goes on the prompt), or any clothing. */
   outfit?: { prompt: string; appended: boolean } | "any";
+  /** Auto-tag: the library's most used tags, to prefer over new ones. */
+  vocabulary?: string[];
 }
 
 export type AiAction =
@@ -61,7 +63,8 @@ export type AiAction =
   | "characterSuggest"
   | "characterField"
   | "characterPhrase"
-  | "characterCaption";
+  | "characterCaption"
+  | "tags";
 
 /** Which task's provider/model an action uses and which system prompt file. */
 export function promptIdOf(action: AiAction, modality: "image" | "video"): string {
@@ -84,6 +87,8 @@ export function promptIdOf(action: AiAction, modality: "image" | "video"): strin
       return "character.phrase";
     case "characterCaption":
       return "character.caption";
+    case "tags":
+      return "tags";
   }
 }
 
@@ -151,6 +156,14 @@ export function buildMessages(
       break;
     case "characterPhrase":
       user = `Name: ${ctx.prompt.trim()}\nCharacter:\n${ctx.note?.trim() || "(no description)"}`;
+      break;
+    case "tags":
+      user = [
+        `Prompt: ${ctx.prompt.trim()}`,
+        ctx.vocabulary?.length ? `Existing tags: ${ctx.vocabulary.join(", ")}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
       break;
     case "suggest": {
       const text = suggestContext(ctx);
@@ -266,4 +279,43 @@ export function parseSuggestions(text: string): { name: string; description: str
         : null;
     })
     .filter((x): x is { name: string; description: string } => !!x && !!x.description);
+}
+
+/** Router tag rule: lower case, dashes instead of spaces, no characters outside letters, digits, `-`. */
+export function normalizeTag(tag: string): string {
+  return tag
+    .toLowerCase()
+    .trim()
+    .replace(/^#/, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/[^\p{L}\p{N}-]/gu, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/**
+ * Auto-tag's answer: a JSON array of strings (else comma or line separated), normalized, without
+ * duplicates and without `skip` (the character's tag, set anyway); at most 3.
+ */
+export function parseAutoTags(text: string, skip: string[] = []): string[] {
+  const clean = text.replace(/```\w*/g, "");
+  const start = clean.indexOf("[");
+  const end = clean.lastIndexOf("]");
+  let raw: string[] = [];
+  if (start >= 0 && end > start) {
+    try {
+      const arr: unknown = JSON.parse(clean.slice(start, end + 1));
+      if (Array.isArray(arr)) raw = arr.filter((x): x is string => typeof x === "string");
+    } catch {
+      // Not JSON: split below.
+    }
+  }
+  if (!raw.length) raw = clean.split(/[,\n]/);
+  const skipped = new Set(skip.map(normalizeTag));
+  const out: string[] = [];
+  for (const r of raw) {
+    const tag = normalizeTag(r.replace(/^\s*(\d+[.)]|[-*•])\s+/, ""));
+    if (tag && tag.length <= 32 && !skipped.has(tag) && !out.includes(tag)) out.push(tag);
+  }
+  return out.slice(0, 3);
 }
