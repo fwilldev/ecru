@@ -1,6 +1,7 @@
 mod affiliates;
 mod catalog;
 mod chains;
+mod claude_code;
 mod comfy_ws;
 mod comfyui;
 mod db;
@@ -16,6 +17,7 @@ mod library;
 mod llm;
 mod loras;
 mod media;
+mod oauth;
 mod organize;
 mod providers;
 mod references;
@@ -883,6 +885,12 @@ pub fn run() {
             chains::chain_run_delete,
             tray::tray_labels,
             llm::llm_providers,
+            oauth::oauth_status,
+            oauth::oauth_sign_in,
+            oauth::oauth_cancel,
+            oauth::oauth_sign_out,
+            oauth::oauth_manage_open,
+            claude_code::claude_code_status,
             llm::llm_models,
             llm::llm_chat,
             llm::llm_cancel,

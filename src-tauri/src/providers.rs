@@ -865,6 +865,8 @@ pub(crate) mod tests {
         assert_eq!(
             ids,
             [
+                "chatgpt",
+                "claude-code",
                 "cometapi",
                 "comfyui-local",
                 "fal",
@@ -986,6 +988,8 @@ pub(crate) mod tests {
             "openai",
             "ollama",
             "lmstudio",
+            "chatgpt",
+            "claude-code",
         ] {
             let pkg = reg.get(id).unwrap();
             assert!(pkg.errors.is_empty(), "{id}: {:?}", pkg.errors);
@@ -1234,6 +1238,7 @@ pub(crate) mod tests {
             optional_env: vec![],
             header: header.map(Into::into),
             prefix: prefix.map(Into::into),
+            oauth: None,
         };
         assert_eq!(
             auth(None, None).header_for("k"),

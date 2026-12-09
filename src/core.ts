@@ -66,7 +66,7 @@ export interface ProviderInfo {
   docs: string | null;
   terms: string | null;
   capabilities: string[];
-  /** `key`, `none` or `account` (reserved). */
+  /** `key`, `none`, `oauth` (browser sign-in) or `account` (reserved). */
   auth: string | null;
   keys: KeyStatus[];
   /** Resolved by the core: `affiliate` = labelled partner link (package flag and id set). */
@@ -108,10 +108,10 @@ export interface ProviderInfo {
 }
 
 export interface LlmSpec {
-  api: "openai";
-  base_url: string;
+  api: "openai" | "openai-responses" | "claude-code";
+  base_url?: string;
   key_env?: string;
-  models: { url: string; items?: string; id?: string; where?: Record<string, string> };
+  models: { url?: string; items?: string; id?: string; where?: Record<string, string> };
   default_model: string;
 }
 
@@ -504,6 +504,9 @@ export interface LlmProvider {
   keySet: boolean;
   local: boolean;
   custom: boolean;
+  api: "openai" | "openai-responses" | "claude-code";
+  /** `oauth`: browser sign-in; `keySet` then means signed in with plan use. */
+  auth: "key" | "oauth" | "none";
 }
 
 export interface LlmModel {
@@ -558,6 +561,37 @@ export const llmVisionSet = (providerId: string, model: string, vision: boolean)
 export const llmTasksGet = () => invoke<LlmTaskChoice[]>("llm_tasks_get");
 export const llmTaskSet = (task: string, providerId: string, model: string) =>
   invoke<null>("llm_task_set", { task, providerId, model });
+/** Browser sign-in (provider.yaml `auth.type: oauth`); tokens never leave the core. */
+export interface OAuthStatus {
+  signedIn: boolean;
+  email: string | null;
+  /** The plan-use scope was granted. */
+  plan: boolean;
+  /** Sign-out only: false when the remote revocation was not confirmed. */
+  revoked?: boolean;
+}
+export const oauthStatus = (providerId: string) =>
+  invoke<OAuthStatus>("oauth_status", { providerId });
+export const oauthSignIn = (providerId: string, consent = false) =>
+  invoke<OAuthStatus>("oauth_sign_in", { providerId, consent });
+export const oauthCancel = (providerId: string) => invoke<null>("oauth_cancel", { providerId });
+export const oauthSignOut = (providerId: string) =>
+  invoke<OAuthStatus>("oauth_sign_out", { providerId });
+export const oauthManageOpen = (providerId: string) =>
+  invoke<null>("oauth_manage_open", { providerId });
+
+/** The local Claude Code CLI (`claude auth status`); enabled and path live in settings. */
+export interface ClaudeCodeStatus {
+  enabled: boolean;
+  installed: boolean;
+  path: string | null;
+  loggedIn: boolean;
+  plan: string | null;
+}
+export const claudeCodeStatus = () => invoke<ClaudeCodeStatus>("claude_code_status");
+export const CLAUDE_CODE_ENABLED = "claudeCode.enabled";
+export const CLAUDE_CODE_PATH = "claudeCode.path";
+
 export const promptOverridesGet = () => invoke<Record<string, string>>("prompt_overrides_get");
 export const promptOverrideSet = (promptId: string, text: string | null) =>
   invoke<null>("prompt_override_set", { promptId, text });

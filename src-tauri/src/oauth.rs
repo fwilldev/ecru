@@ -67,11 +67,15 @@ pub struct Tokens {
 
 impl Tokens {
     fn secrets(&self) -> Vec<String> {
-        [Some(&self.access_token), self.refresh_token.as_ref(), self.id_token.as_ref()]
-            .into_iter()
-            .flatten()
-            .cloned()
-            .collect()
+        [
+            Some(&self.access_token),
+            self.refresh_token.as_ref(),
+            self.id_token.as_ref(),
+        ]
+        .into_iter()
+        .flatten()
+        .cloned()
+        .collect()
     }
 }
 
@@ -144,7 +148,10 @@ pub fn load(keys: &keys::KeyStore, provider: &str) -> Result<Option<Record>, Str
 
 fn save(keys: &keys::KeyStore, provider: &str, r: &Record) -> Result<(), String> {
     keys::remember(r.tokens.iter().flat_map(Tokens::secrets));
-    keys.set_private(&key_name(provider), &serde_json::to_string(r).expect("record"))
+    keys.set_private(
+        &key_name(provider),
+        &serde_json::to_string(r).expect("record"),
+    )
 }
 
 /// A stable, opaque `ext_agent_host_id` for this installation, created once.
@@ -175,13 +182,20 @@ async fn get_json(http: &reqwest::Client, url: reqwest::Url) -> Result<Value, St
     res.json().await.map_err(|e| e.without_url().to_string())
 }
 
-async fn discover(http: &reqwest::Client, spec: &OAuthSpec, m: &Manifest) -> Result<Discovery, String> {
+async fn discover(
+    http: &reqwest::Client,
+    spec: &OAuthSpec,
+    m: &Manifest,
+) -> Result<Discovery, String> {
     let base = spec.issuer.trim_end_matches('/');
     let url = crate::catalog::allowed_url(m, &format!("{base}/.well-known/openid-configuration"))?;
     let d: Discovery = serde_json::from_value(get_json(http, url).await?)
         .map_err(|e| format!("sign-in discovery is incomplete: {e}"))?;
     if d.issuer != spec.issuer {
-        return Err(format!("sign-in discovery names issuer {}, expected {}", d.issuer, spec.issuer));
+        return Err(format!(
+            "sign-in discovery names issuer {}, expected {}",
+            d.issuer, spec.issuer
+        ));
     }
     for u in [&d.authorization_endpoint, &d.token_endpoint, &d.jwks_uri]
         .into_iter()
@@ -217,7 +231,14 @@ async fn token_request(
         .as_str()
         .or(v["detail"].as_str())
         .unwrap_or_default();
-    Err((code.clone(), format!("HTTP {} {} {desc}", status.as_u16(), code.unwrap_or_default())))
+    Err((
+        code.clone(),
+        format!(
+            "HTTP {} {} {desc}",
+            status.as_u16(),
+            code.unwrap_or_default()
+        ),
+    ))
 }
 
 fn tokens_of(v: &Value, previous: Option<&Tokens>) -> Result<Tokens, String> {
@@ -226,7 +247,10 @@ fn tokens_of(v: &Value, previous: Option<&Tokens>) -> Result<Tokens, String> {
         None => previous.map(|p| p.scopes.clone()).unwrap_or_default(),
     };
     Ok(Tokens {
-        access_token: v["access_token"].as_str().ok_or("no access token")?.to_owned(),
+        access_token: v["access_token"]
+            .as_str()
+            .ok_or("no access token")?
+            .to_owned(),
         // Rotating: a refresh returns the replacement; keep the old one only if none came back.
         refresh_token: v["refresh_token"]
             .as_str()
@@ -306,8 +330,12 @@ pub fn validate_id_token(
         return bad("signing key");
     };
     let signed = format!("{h}.{p}");
-    if !verify_rs256(&b64url_decode(n)?, &b64url_decode(e)?, signed.as_bytes(), &b64url_decode(s)?)
-    {
+    if !verify_rs256(
+        &b64url_decode(n)?,
+        &b64url_decode(e)?,
+        signed.as_bytes(),
+        &b64url_decode(s)?,
+    ) {
         return bad("signature");
     }
     let claims: Value = serde_json::from_slice(&b64url_decode(p)?).map_err(|_| "bad claims")?;
@@ -337,7 +365,10 @@ pub fn validate_id_token(
     if claims["sub"].as_str().is_none_or(|s| s.trim().is_empty()) {
         return bad("subject");
     }
-    if claims.get("sid").is_some_and(|s| s.as_str().is_none_or(|s| s.trim().is_empty())) {
+    if claims
+        .get("sid")
+        .is_some_and(|s| s.as_str().is_none_or(|s| s.trim().is_empty()))
+    {
         return bad("session id");
     }
     Ok(claims)
@@ -347,7 +378,12 @@ pub fn validate_id_token(
 
 /// One parsed loopback request: path and query pairs.
 fn parse_request(head: &str) -> Option<(String, HashMap<String, String>)> {
-    let target = head.lines().next()?.strip_prefix("GET ")?.split(' ').next()?;
+    let target = head
+        .lines()
+        .next()?
+        .strip_prefix("GET ")?
+        .split(' ')
+        .next()?;
     let u = reqwest::Url::parse(&format!("http://127.0.0.1{target}")).ok()?;
     Some((u.path().to_owned(), u.query_pairs().into_owned().collect()))
 }
@@ -448,7 +484,10 @@ pub async fn sign_in(
             .append_pair("ext_agent_host_id", p.host_id);
         match saved {
             None => {
-                q.append_pair("agent_name_hint", p.spec.agent_name.as_deref().unwrap_or("Ecru"));
+                q.append_pair(
+                    "agent_name_hint",
+                    p.spec.agent_name.as_deref().unwrap_or("Ecru"),
+                );
             }
             Some(r) => {
                 if let Some(t) = r.tokens.as_ref().and_then(|t| t.id_token.as_deref()) {
@@ -480,9 +519,13 @@ pub async fn sign_in(
     }
     let client_id = match (saved, cb.get("client_id")) {
         (None, Some(id)) if !id.is_empty() && id != DYNAMIC_CLIENT => id.clone(),
-        (None, _) => return Err("registration incomplete: no client id came back; try again".into()),
+        (None, _) => {
+            return Err("registration incomplete: no client id came back; try again".into());
+        }
         (Some(r), Some(id)) if *id != r.client_id => {
-            return Err("the sign-in came back for another registration; nothing was changed".into());
+            return Err(
+                "the sign-in came back for another registration; nothing was changed".into(),
+            );
         }
         (Some(r), _) => r.client_id.clone(),
     };
@@ -506,15 +549,24 @@ pub async fn sign_in(
     })?;
     let tokens = tokens_of(&v, None)?;
     keys::remember(tokens.secrets());
-    let id_token = tokens.id_token.as_deref().ok_or("the sign-in returned no ID token")?;
-    let jwks = get_json(http, reqwest::Url::parse(&d.jwks_uri).map_err(|e| e.to_string())?).await?;
+    let id_token = tokens
+        .id_token
+        .as_deref()
+        .ok_or("the sign-in returned no ID token")?;
+    let jwks = get_json(
+        http,
+        reqwest::Url::parse(&d.jwks_uri).map_err(|e| e.to_string())?,
+    )
+    .await?;
     let claims = validate_id_token(id_token, &jwks, &d.issuer, &client_id, &nonce, now())?;
     let subject = claims["sub"].as_str().unwrap_or_default().to_owned();
     if let Some(r) = saved
         && !r.subject.is_empty()
         && r.subject != subject
     {
-        return Err("signed in with a different account than the saved one; nothing was changed".into());
+        return Err(
+            "signed in with a different account than the saved one; nothing was changed".into(),
+        );
     }
     let email = claims["email"]
         .as_str()
@@ -558,9 +610,12 @@ pub async fn access_token(
     let _g = state.refresh.lock().await;
     let mut rec = load(keys, &pkg.id)?.unwrap_or_default();
     let Some(t) = rec.tokens.clone() else {
-        return Err(format!("{}: not signed in; sign in under Settings › Prompt AI", m.name));
+        return Err(format!(
+            "{}: not signed in; sign in under Settings › Prompt AI",
+            m.name
+        ));
     };
-    if !t.scopes.iter().any(|s| *s == spec.required_scope) {
+    if !t.scopes.contains(&spec.required_scope) {
         return Err(format!(
             "{}: plan use isn't enabled for this sign-in; enable it under Settings › Prompt AI",
             m.name
@@ -595,7 +650,10 @@ pub async fn access_token(
         Err((code, _)) if terminal_refresh(code.as_deref()) => {
             rec.tokens = None;
             save(keys, &pkg.id, &rec)?;
-            Err(format!("{}: the sign-in is no longer valid; sign in again", m.name))
+            Err(format!(
+                "{}: the sign-in is no longer valid; sign in again",
+                m.name
+            ))
         }
         Err((Some(c), _)) if c == "invalid_client" => Err(format!(
             "{}: the saved registration was rejected (invalid_client); sign out and sign in again",
@@ -617,7 +675,10 @@ pub async fn sign_out(
     let Some(mut rec) = load(keys, &pkg.id)? else {
         return Ok(true);
     };
-    let mut revoked = rec.tokens.as_ref().is_none_or(|t| t.refresh_token.is_none());
+    let mut revoked = rec
+        .tokens
+        .as_ref()
+        .is_none_or(|t| t.refresh_token.is_none());
     if let (false, Some(refresh)) = (
         revoked,
         rec.tokens.as_ref().and_then(|t| t.refresh_token.clone()),
@@ -671,7 +732,7 @@ pub fn status_of(spec: &OAuthSpec, rec: Option<&Record>) -> OAuthStatus {
     OAuthStatus {
         signed_in: t.is_some(),
         email: rec.and_then(|r| r.email.clone()),
-        plan: t.is_some_and(|t| t.scopes.iter().any(|s| *s == spec.required_scope)),
+        plan: t.is_some_and(|t| t.scopes.contains(&spec.required_scope)),
         revoked: None,
     }
 }
@@ -884,7 +945,9 @@ pub(crate) mod tests {
             c[k] = v;
             sign(&rs256(), &c)
         };
-        assert!(fails(&with("iss", "https://evil.test".into()), "n1", "oaiapp_1").contains("issuer"));
+        assert!(
+            fails(&with("iss", "https://evil.test".into()), "n1", "oaiapp_1").contains("issuer")
+        );
         assert!(fails(&with("exp", (at - 60).into()), "n1", "oaiapp_1").contains("expired"));
         assert!(fails(&with("sub", "".into()), "n1", "oaiapp_1").contains("subject"));
         assert!(fails(&with("sid", " ".into()), "n1", "oaiapp_1").contains("session"));
@@ -894,11 +957,19 @@ pub(crate) mod tests {
         let parts: Vec<&str> = ok.split('.').collect();
         let mut c = claims("n1");
         c["sub"] = "someone-else".into();
-        let forged = format!("{}.{}.{}", parts[0], b64url(c.to_string().as_bytes()), parts[2]);
+        let forged = format!(
+            "{}.{}.{}",
+            parts[0],
+            b64url(c.to_string().as_bytes()),
+            parts[2]
+        );
         assert!(fails(&forged, "n1", "oaiapp_1").contains("signature"));
         let none = format!("{}.{}.", b64url(br#"{"alg":"none","kid":"k1"}"#), parts[1]);
         assert!(fails(&none, "n1", "oaiapp_1").contains("algorithm"));
-        let unknown = sign(&serde_json::json!({ "alg": "RS256", "kid": "k9" }), &claims("n1"));
+        let unknown = sign(
+            &serde_json::json!({ "alg": "RS256", "kid": "k9" }),
+            &claims("n1"),
+        );
         assert!(fails(&unknown, "n1", "oaiapp_1").contains("unknown signing key"));
         // Keys below 2048 bits are refused outright.
         assert!(!verify_rs256(&[0xff; 128], &[1, 0, 1], b"x", &[1; 128]));
@@ -1122,7 +1193,8 @@ pub(crate) mod tests {
     #[tokio::test]
     async fn sign_in_registers_validates_refreshes_and_signs_out() {
         let issuer = Arc::new(Issuer::default());
-        *issuer.scope.lock().unwrap() = "chatgpt.tokens.use.direct email offline_access openid".into();
+        *issuer.scope.lock().unwrap() =
+            "chatgpt.tokens.use.direct email offline_access openid".into();
         let (base, server) = mock_issuer(issuer.clone()).await;
         let m = manifest(&base, "http://api.test");
         let spec = m.auth.oauth.clone().unwrap();
@@ -1146,11 +1218,19 @@ pub(crate) mod tests {
             assert!(!q.contains_key("id_token_hint") && !q.contains_key("prompt"));
             reply(q, Some("oaiapp_1"))
         });
-        let rec = sign_in(&http, p(None, false), browser(issuer.clone(), first), Arc::new(Notify::new()))
-            .await
-            .unwrap();
+        let rec = sign_in(
+            &http,
+            p(None, false),
+            browser(issuer.clone(), first),
+            Arc::new(Notify::new()),
+        )
+        .await
+        .unwrap();
         assert_eq!(*issuer.verifier_ok.lock().unwrap(), Some(true));
-        assert_eq!((rec.client_id.as_str(), rec.subject.as_str()), ("oaiapp_1", "user-1"));
+        assert_eq!(
+            (rec.client_id.as_str(), rec.subject.as_str()),
+            ("oaiapp_1", "user-1")
+        );
         assert_eq!(rec.email.as_deref(), Some("first-user"));
         assert!(status_of(&spec, Some(&rec)).plan);
 
@@ -1165,7 +1245,10 @@ pub(crate) mod tests {
         assert_eq!(token(false).await.unwrap(), "at-0");
         assert_eq!(token(true).await.unwrap(), "at-1");
         let mut r = load(&store, "chatgpt").unwrap().unwrap();
-        assert_eq!(r.tokens.as_ref().unwrap().refresh_token.as_deref(), Some("rt-1"));
+        assert_eq!(
+            r.tokens.as_ref().unwrap().refresh_token.as_deref(),
+            Some("rt-1")
+        );
         r.tokens.as_mut().unwrap().expires_at = now() + 30;
         save(&store, "chatgpt", &r).unwrap();
         assert_eq!(token(false).await.unwrap(), "at-2");
@@ -1181,22 +1264,35 @@ pub(crate) mod tests {
             assert_eq!(q["prompt"], "consent");
             reply(q, None)
         });
-        let rec2 = sign_in(&http, p(Some(&saved), true), browser(issuer.clone(), again), Arc::new(Notify::new()))
-            .await
-            .unwrap();
+        let rec2 = sign_in(
+            &http,
+            p(Some(&saved), true),
+            browser(issuer.clone(), again),
+            Arc::new(Notify::new()),
+        )
+        .await
+        .unwrap();
         assert_eq!(rec2.client_id, "oaiapp_1");
         // A callback for another registration is rejected.
         let other: Answer = Box::new(|q| reply(q, Some("oaiapp_9")));
-        let e = sign_in(&http, p(Some(&saved), false), browser(issuer.clone(), other), Arc::new(Notify::new()))
-            .await
-            .unwrap_err();
+        let e = sign_in(
+            &http,
+            p(Some(&saved), false),
+            browser(issuer.clone(), other),
+            Arc::new(Notify::new()),
+        )
+        .await
+        .unwrap_err();
         assert!(e.contains("another registration"), "{e}");
 
         // Sign-out revokes the refresh token and keeps the registration.
         assert!(sign_out(&http, &store, &pkg).await.unwrap());
         assert_eq!(issuer.revoked.lock().unwrap().as_slice(), ["rt-2"]);
         let kept = load(&store, "chatgpt").unwrap().unwrap();
-        assert_eq!((kept.client_id.as_str(), kept.tokens.is_none()), ("oaiapp_1", true));
+        assert_eq!(
+            (kept.client_id.as_str(), kept.tokens.is_none()),
+            ("oaiapp_1", true)
+        );
         assert!(token(false).await.unwrap_err().contains("not signed in"));
         server.abort();
     }
@@ -1216,7 +1312,14 @@ pub(crate) mod tests {
             saved: None,
             consent: false,
         };
-        let run = |a: Answer| sign_in(&http, p(), browser(issuer.clone(), a), Arc::new(Notify::new()));
+        let run = |a: Answer| {
+            sign_in(
+                &http,
+                p(),
+                browser(issuer.clone(), a),
+                Arc::new(Notify::new()),
+            )
+        };
 
         let e = run(Box::new(|q| {
             vec![
@@ -1249,15 +1352,23 @@ pub(crate) mod tests {
         let pkg = package(&m);
         save(&store, "chatgpt", &rec).unwrap();
         let state = OAuthState::default();
-        let e = access_token(&http, &state, &store, &pkg, false).await.unwrap_err();
+        let e = access_token(&http, &state, &store, &pkg, false)
+            .await
+            .unwrap_err();
         assert!(e.contains("plan use isn't enabled"), "{e}");
 
         // A dead refresh token clears the tokens and asks for a new sign-in.
         let mut rec = rec;
-        rec.tokens.as_mut().unwrap().scopes.push("chatgpt.tokens.use.direct".into());
+        rec.tokens
+            .as_mut()
+            .unwrap()
+            .scopes
+            .push("chatgpt.tokens.use.direct".into());
         save(&store, "chatgpt", &rec).unwrap();
         *issuer.dead_refresh.lock().unwrap() = true;
-        let e = access_token(&http, &state, &store, &pkg, true).await.unwrap_err();
+        let e = access_token(&http, &state, &store, &pkg, true)
+            .await
+            .unwrap_err();
         assert!(e.contains("sign in again"), "{e}");
         assert!(load(&store, "chatgpt").unwrap().unwrap().tokens.is_none());
 

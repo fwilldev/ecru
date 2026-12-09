@@ -18,6 +18,7 @@ import { live } from "../../data/store";
 import { loadAi, useAi } from "../../prompt-ai/state";
 import { inTauri } from "../../shell/window-controls";
 import { ProviderRow } from "./PromptAi";
+import { ClaudeCodePath } from "./Subscriptions";
 import { WorkflowImport } from "./WorkflowImport";
 
 const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
@@ -74,6 +75,7 @@ export function LocalSection() {
           </div>
         </>
       )}
+      <ClaudeCodePath />
     </Section>
   );
 }

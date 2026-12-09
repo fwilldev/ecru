@@ -14,6 +14,8 @@ const provider = (p: Partial<LlmProvider>): LlmProvider => ({
   defaultModel: "qwen/qwen3.7-flash",
   keyEnv: "OPENROUTER_API_KEY",
   keySet: true,
+  api: "openai",
+  auth: "key",
   local: false,
   custom: false,
   ...p,

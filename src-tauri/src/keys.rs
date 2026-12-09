@@ -202,21 +202,6 @@ impl KeyStore {
         }
     }
 
-    pub fn delete_private(&self, name: &str) -> Result<(), String> {
-        match &self.backend {
-            Backend::Keyring => match entry(name)?.delete_credential() {
-                Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-                Err(e) => Err(format!("keychain could not delete {name}: {e}")),
-            },
-            Backend::File(path) => {
-                let _g = self.file_lock.lock().unwrap();
-                let mut map = read_file(path)?;
-                map.remove(name);
-                write_file(path, &map)
-            }
-        }
-    }
-
     fn validate_name(&self, name: &str) -> Result<(), String> {
         if self.names.read().unwrap().iter().any(|n| n == name) {
             Ok(())
@@ -353,8 +338,6 @@ mod tests {
         );
         assert!(store.env().unwrap().is_empty());
         assert!(store.set("oauth.chatgpt", "x").is_err());
-        store.delete_private("oauth.chatgpt").unwrap();
-        assert_eq!(store.get_private("oauth.chatgpt").unwrap(), None);
     }
 
     #[test]

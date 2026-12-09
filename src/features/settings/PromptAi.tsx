@@ -20,6 +20,7 @@ import { DEFAULT_PROMPTS, PROMPT_IDS, TASKS } from "../../prompt-ai/prompts";
 import { loadAi, loadModels, setOverride, useAi } from "../../prompt-ai/state";
 import { inTauri } from "../../shell/window-controls";
 import { TaskChoice } from "../prompt-ai/TaskChoice";
+import { ChatGptAccount, ClaudeCodeCard } from "./Subscriptions";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err) });
@@ -57,10 +58,25 @@ export function PromptAiSection() {
           </div>
           <div className="t-label ai-sub">{t("promptAi.providers")}</div>
           <div className="ai-providers">
-            {providers.map((p) => (
-              <ProviderRow key={p.id} p={p} />
-            ))}
+            {providers
+              .filter((p) => p.api === "openai")
+              .map((p) => (
+                <ProviderRow key={p.id} p={p} />
+              ))}
           </div>
+          {providers.some((p) => p.auth === "oauth" || p.api === "claude-code") && (
+            <>
+              <div className="t-label ai-sub">{t("subscriptions.title")}</div>
+              <div className="ai-providers">
+                {providers
+                  .filter((p) => p.auth === "oauth")
+                  .map((p) => (
+                    <ChatGptAccount key={p.id} id={p.id} />
+                  ))}
+                {providers.some((p) => p.api === "claude-code") && <ClaudeCodeCard />}
+              </div>
+            </>
+          )}
         </>
       )}
       <AddEndpoint />

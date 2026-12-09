@@ -43,6 +43,7 @@ import { navigate } from "../../shell/routes";
 import { inTauri } from "../../shell/window-controls";
 import { CreateAccount } from "../settings/PartnerLinks";
 import { TermsDialog } from "../about/Terms";
+import { ChatGptAccount, ClaudeCodeCard } from "../settings/Subscriptions";
 import { ContentSettings, KeyRow, ProviderSearch } from "../settings/Providers";
 import {
   STEPS,
@@ -416,9 +417,14 @@ function PromptAiStep() {
             disabled: !usable(p),
             label: usable(p)
               ? p.name
-              : t(p.local ? "onboarding.promptAi.notRunning" : "onboarding.promptAi.needsKey", {
-                  name: p.name,
-                }),
+              : t(
+                  p.local
+                    ? "onboarding.promptAi.notRunning"
+                    : p.auth === "key"
+                      ? "onboarding.promptAi.needsKey"
+                      : "onboarding.promptAi.needsSetup",
+                  { name: p.name },
+                ),
           }))}
           onValueChange={(id) => void chooseProvider(id).catch(saveFailed)}
         />
@@ -443,6 +449,18 @@ function PromptAiStep() {
           }
         />
       </div>
+      <div className="t-label ai-sub">{t("onboarding.promptAi.subscriptions")}</div>
+      <p className="fg-3 t-meta">{t("onboarding.promptAi.subscriptionsHint")}</p>
+      {providers
+        .filter((p) => p.auth === "oauth")
+        .map((p) => (
+          <ChatGptAccount
+            key={p.id}
+            id={p.id}
+            onSignedIn={() => void chooseProvider(p.id).catch(saveFailed)}
+          />
+        ))}
+      {providers.some((p) => p.api === "claude-code") && <ClaudeCodeCard />}
       <p className="fg-3 t-meta">{t("onboarding.promptAi.refusals")}</p>
       <div className="t-label ai-sub">{t("onboarding.promptAi.local")}</div>
       <ul className="onb-checks">

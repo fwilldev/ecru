@@ -779,6 +779,45 @@
       "style_product": "Product"
     }
   },
+  "subscriptions": {
+    "loadFailed": "Could not read the sign-in state",
+    "signInFailed": "Sign-in failed",
+    "signOutFailed": "Sign-out failed",
+    "saveFailed": "Could not save",
+    "openFailed": "Could not open the page",
+    "notRevoked": "Signed out here, but ChatGPT did not confirm the disconnect. You can disconnect Ecru in ChatGPT settings.",
+    "signedInAs": "Signed in as {{account}}",
+    "account": "your ChatGPT account",
+    "signOut": "Sign out",
+    "cancel": "Cancel",
+    "save": "Save",
+    "title": "Use your subscription",
+    "chatgpt": {
+      "title": "Use your ChatGPT plan",
+      "body": "Eligible prompt AI requests use your ChatGPT plan or credits. Text only; it does not generate images or videos. Plan usage is shared with your other apps and set in ChatGPT settings.",
+      "continue": "Continue with ChatGPT",
+      "enablePlan": "Enable ChatGPT plan use",
+      "planOff": "Signed in, but ChatGPT plan use is not enabled, so Ecru does not send requests.",
+      "using": "You're using your ChatGPT plan. Eligible prompt AI requests count against it. Manage usage in ChatGPT settings.",
+      "usingBadge": "Using ChatGPT plan",
+      "manage": "Manage usage"
+    },
+    "claude": {
+      "title": "Claude Code (local)",
+      "notice": "Uses your own Claude subscription through the official Claude Code CLI on this computer. Requests count against your plan's limits, and Anthropic's terms apply. Ecru never sees your login. Text only.",
+      "terms": "Anthropic's terms",
+      "enable": "Use Claude Code",
+      "notInstalled": "Claude Code was not found. Install it, or set its path under Settings › Local.",
+      "loggedOut": "Claude Code is not signed in. Run `claude auth login` in a terminal.",
+      "ready": "Claude Code is signed in ({{plan}} plan).",
+      "readyNoPlan": "Claude Code is signed in.",
+      "pathTitle": "Claude Code program",
+      "pathHint": "Leave empty to find `claude` on PATH and in the usual install folders.",
+      "pathPlaceholder": "/path/to/claude",
+      "found": "Found at {{path}}",
+      "notFound": "Not found"
+    }
+  },
   "promptAi": {
     "model": "Model",
     "modelHint": "Prompt AI provider and model per task.",
@@ -1197,6 +1236,7 @@
       "notSet": "Not set up"
     },
     "loading": "Loading providers",
+    "signInInPromptAi": "Sign in or enable it under Settings › Prompt AI.",
     "accountSoon": "Signing in with an account is not supported yet.",
     "routerSpec": "Router spec",
     "spec": {
@@ -1835,6 +1875,9 @@
       "local": "Local servers",
       "localHint": "Not running. Start Ollama or LM Studio and open this step again to use it.",
       "needsKey": "{{name}} · needs a key",
+      "needsSetup": "{{name}} · set up below",
+      "subscriptions": "Use a subscription",
+      "subscriptionsHint": "Prompt AI can run on your ChatGPT plan or your Claude subscription instead of a key.",
       "notRunning": "{{name}} · not running",
       "model": "Text model",
       "modelHint": "Used to enhance prompts, plan shots and write characters. Describe keeps a model that reads images. Fine-tune per task in Settings › Prompt AI.",

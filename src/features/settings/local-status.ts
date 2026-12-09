@@ -8,7 +8,7 @@ const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 export function isLocal(p: ProviderInfo): boolean {
   if (p.local) return true;
   try {
-    return !!p.llm && LOOPBACK.has(new URL(p.llm.base_url).hostname);
+    return !!p.llm?.base_url && LOOPBACK.has(new URL(p.llm.base_url).hostname);
   } catch {
     return false;
   }

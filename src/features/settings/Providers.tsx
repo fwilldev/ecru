@@ -318,6 +318,9 @@ function ProviderCard({
         />
       ))}
       {p.auth === "account" && <p className="fg-2">{t("providers.accountSoon")}</p>}
+      {(p.auth === "oauth" || p.llm?.api === "claude-code") && (
+        <p className="fg-2">{t("providers.signInInPromptAi")}</p>
+      )}
 
       <dl className="pv-facts">
         <dt className="t-label">{t("providers.routerSpec")}</dt>

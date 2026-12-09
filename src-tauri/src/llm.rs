@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, State, ipc::Channel};
 use tokio::sync::Notify;
 
-use crate::{Core, db, jobs, keys, library, providers::Package};
+use crate::{Core, claude_code, db, jobs, keys, library, oauth, providers::Package};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// Until the response headers arrive (a cold local model can take a while to load).
@@ -37,9 +37,21 @@ const VISION_POINTERS: [&str; 4] = [
     "/vision",
 ];
 
+/// Wire format (`llm.yaml` `api`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Api {
+    Openai,
+    OpenaiResponses,
+    ClaudeCode,
+}
+
 /// An OpenAI-compatible text API: from a package's `llm.yaml`, or a custom keyless endpoint.
 #[derive(Debug, Clone)]
 pub struct Endpoint {
+    pub api: Api,
+    /// `llm.yaml` `models.static`: a fixed list instead of a request.
+    pub static_models: Vec<LlmModel>,
     pub id: String,
     pub name: String,
     pub base_url: String,
@@ -54,6 +66,7 @@ pub struct Endpoint {
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct ModelsDef {
+    #[serde(default)]
     pub url: String,
     #[serde(default = "default_items")]
     pub items: String,
@@ -76,11 +89,38 @@ impl Endpoint {
     pub fn from_package(pkg: &Package) -> Option<Self> {
         let llm = pkg.llm.as_ref()?;
         let m = pkg.manifest.as_ref()?;
+        let api = match llm["api"].as_str()? {
+            "openai-responses" => Api::OpenaiResponses,
+            "claude-code" => Api::ClaudeCode,
+            _ => Api::Openai,
+        };
+        let static_models = llm["models"]["static"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|m| {
+                let id = m["id"].as_str()?.to_owned();
+                Some(LlmModel {
+                    name: m["name"].as_str().unwrap_or(&id).to_owned(),
+                    vision: m["vision"].as_bool(),
+                    price: None,
+                    id,
+                })
+            })
+            .collect();
+        let mut models: ModelsDef = serde_json::from_value(llm["models"].clone()).ok()?;
+        models.url = models.url.trim().to_owned();
         Some(Self {
+            api,
+            static_models,
             id: pkg.id.clone(),
             name: m.name.clone(),
-            base_url: llm["base_url"].as_str()?.trim_end_matches('/').to_owned(),
-            models: serde_json::from_value(llm["models"].clone()).ok()?,
+            base_url: llm["base_url"]
+                .as_str()
+                .unwrap_or_default()
+                .trim_end_matches('/')
+                .to_owned(),
+            models,
             default_model: llm["default_model"].as_str().map(Into::into),
             key_env: llm["key_env"].as_str().map(Into::into),
             extra_body: llm.get("extra_body").filter(|v| v.is_object()).cloned(),
@@ -91,6 +131,8 @@ impl Endpoint {
     pub fn custom(e: &db::LlmEndpoint) -> Self {
         let base = e.base_url.trim_end_matches('/').to_owned();
         Self {
+            api: Api::Openai,
+            static_models: Vec::new(),
             id: e.id.clone(),
             name: e.name.clone(),
             models: ModelsDef {
@@ -325,6 +367,75 @@ pub fn chunk_of(data: &str) -> Vec<Chunk> {
     out
 }
 
+/// Interprets one `data:` payload of the Responses streaming format. Success is only
+/// `response.completed`; failures carry the exact error code (usage limits etc.).
+pub fn responses_chunk_of(data: &str) -> Vec<Chunk> {
+    let Ok(v) = serde_json::from_str::<Value>(data) else {
+        return Vec::new();
+    };
+    match v["type"].as_str().unwrap_or_default() {
+        "response.output_text.delta" => v["delta"]
+            .as_str()
+            .filter(|d| !d.is_empty())
+            .map(|d| vec![Chunk::Text(d.into())])
+            .unwrap_or_default(),
+        "response.completed" => vec![Chunk::Finish("stop".into()), Chunk::Done],
+        "response.incomplete" => vec![
+            Chunk::Finish(
+                v.pointer("/response/incomplete_details/reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("length")
+                    .into(),
+            ),
+            Chunk::Done,
+        ],
+        "response.failed" => {
+            let e = v.pointer("/response/error").unwrap_or(&Value::Null);
+            vec![Chunk::Error(plan_error(
+                e["code"].as_str(),
+                e["message"].as_str(),
+            ))]
+        }
+        "error" => vec![Chunk::Error(plan_error(
+            v["code"]
+                .as_str()
+                .or(v.pointer("/error/code").and_then(Value::as_str)),
+            v["message"]
+                .as_str()
+                .or(v.pointer("/error/message").and_then(Value::as_str)),
+        ))],
+        _ => Vec::new(),
+    }
+}
+
+/// Recovery text for the documented ChatGPT-plan error codes (errors-and-recovery); others pass through.
+pub fn plan_error(code: Option<&str>, message: Option<&str>) -> String {
+    let hint = match code {
+        Some("subscription_sharing_usage_limit_exceeded") => {
+            "your ChatGPT plan or this app's limit is used up; review it under Manage usage in ChatGPT settings"
+        }
+        Some("subscription_sharing_user_not_eligible") => {
+            "ChatGPT plan use isn't available for this account or workspace"
+        }
+        Some(
+            "subscription_sharing_usage_unavailable" | "subscription_sharing_user_unavailable",
+        ) => "ChatGPT usage could not be checked right now; try again later",
+        Some("subscription_sharing_unsupported_capability") => {
+            "the ChatGPT plan route does not support this request"
+        }
+        Some("subscription_sharing_invalid_user") => {
+            "the sign-in is no longer valid; sign in again"
+        }
+        _ => "",
+    };
+    let msg = message.unwrap_or_default();
+    match (hint.is_empty(), code) {
+        (false, _) => format!("{hint} ({})", code.unwrap_or_default()),
+        (true, Some(c)) => format!("{c}: {msg}"),
+        (true, None) => msg.to_owned(),
+    }
+}
+
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum LlmEvent {
@@ -451,6 +562,58 @@ impl ChatRequest {
     }
 }
 
+impl ChatRequest {
+    /// The `POST /responses` body of the ChatGPT-plan route: `instructions` instead of system
+    /// messages, `input` array, `store: false`, `stream: true`, none of the unsupported fields.
+    pub fn responses_body(&self, images: &HashMap<String, String>) -> Result<Value, String> {
+        let mut instructions: Vec<String> = Vec::new();
+        if self.task.as_deref() == Some("character") {
+            instructions.push(ADULT_RULE.into());
+        }
+        let mut input = Vec::new();
+        for m in &self.messages {
+            let parts: Vec<Value> = match &m.content {
+                Content::Text(t) => vec![json!({ "type": text_kind(&m.role), "text": t })],
+                Content::Parts(parts) => parts
+                    .iter()
+                    .map(|p| match p {
+                        Part::Text { text } => {
+                            Ok(json!({ "type": text_kind(&m.role), "text": text }))
+                        }
+                        Part::Image { asset_id } => images
+                            .get(asset_id)
+                            .map(|u| json!({ "type": "input_image", "image_url": u }))
+                            .ok_or_else(|| format!("image {asset_id} is not loaded")),
+                    })
+                    .collect::<Result<_, _>>()?,
+            };
+            match m.role.as_str() {
+                "system" => instructions.extend(
+                    parts
+                        .iter()
+                        .filter_map(|p| p["text"].as_str().map(Into::into)),
+                ),
+                "user" | "assistant" => input.push(json!({ "role": m.role, "content": parts })),
+                r => return Err(format!("unknown message role `{r}`")),
+            }
+        }
+        let mut body =
+            json!({ "model": self.model, "input": input, "store": false, "stream": true });
+        if !instructions.is_empty() {
+            body["instructions"] = json!(instructions.join("\n\n"));
+        }
+        Ok(body)
+    }
+}
+
+fn text_kind(role: &str) -> &'static str {
+    if role == "assistant" {
+        "output_text"
+    } else {
+        "input_text"
+    }
+}
+
 fn excerpt(s: &str) -> String {
     let t: String = s.trim().chars().take(EXCERPT).collect();
     if s.trim().chars().count() > EXCERPT {
@@ -471,7 +634,16 @@ pub async fn stream_chat(
     cancel: Arc<Notify>,
     emit: &mut (dyn FnMut(LlmEvent) + Send),
 ) -> Result<Option<Value>, String> {
-    let url = ep.url(&format!("{}/chat/completions", ep.base_url))?;
+    let responses = ep.api == Api::OpenaiResponses;
+    let url = ep.url(&format!(
+        "{}/{}",
+        ep.base_url,
+        if responses {
+            "responses"
+        } else {
+            "chat/completions"
+        }
+    ))?;
     let started = Instant::now();
     let mut extra = ep.extra_body.is_some() || body.get("stream_options").is_some();
     let (mut res, status) = loop {
@@ -513,12 +685,19 @@ pub async fn stream_chat(
     };
     if !status.is_success() {
         let text = res.text().await.unwrap_or_default();
-        return Err(format!(
-            "{}: HTTP {}: {}",
-            ep.name,
-            status.as_u16(),
-            excerpt(&text)
-        ));
+        let detail = match serde_json::from_str::<Value>(&text) {
+            Ok(v) if responses => {
+                let e = v.get("error").unwrap_or(&v);
+                let code = e["code"].as_str();
+                let msg = e["message"].as_str().or(v["detail"].as_str());
+                match code {
+                    Some(c) if c.starts_with("subscription_sharing_") => plan_error(code, msg),
+                    _ => excerpt(&text),
+                }
+            }
+            _ => excerpt(&text),
+        };
+        return Err(format!("{}: HTTP {}: {}", ep.name, status.as_u16(), detail));
     }
     let mut parser = SseParser::default();
     let mut finish: Option<String> = None;
@@ -547,7 +726,12 @@ pub async fn stream_chat(
             None => parser.finish().into_iter().collect(),
         };
         for data in payloads {
-            for c in chunk_of(&data) {
+            let chunks = if responses {
+                responses_chunk_of(&data)
+            } else {
+                chunk_of(&data)
+            };
+            for c in chunks {
                 match c {
                     Chunk::Text(text) => emit(LlmEvent::Delta { text }),
                     Chunk::Finish(f) => finish = Some(f),
@@ -562,6 +746,12 @@ pub async fn stream_chat(
                     }
                 }
             }
+        }
+        if ended && responses {
+            return Err(format!(
+                "{}: the stream ended before response.completed",
+                ep.name
+            ));
         }
         if ended {
             // Some servers (older Ollama builds) close without `[DONE]`.
@@ -593,6 +783,9 @@ pub async fn fetch_models(
     ep: &Endpoint,
     key: Option<&str>,
 ) -> Result<Vec<LlmModel>, String> {
+    if !ep.static_models.is_empty() {
+        return Ok(ep.static_models.clone());
+    }
     let url = ep.url(&ep.models.url)?;
     let res = ep
         .auth(http.get(url), key)
@@ -620,6 +813,7 @@ pub struct LlmState {
     pub http: reqwest::Client,
     models: Mutex<HashMap<String, (Instant, Vec<LlmModel>)>>,
     running: Mutex<HashMap<String, Arc<Notify>>>,
+    pub oauth: oauth::OAuthState,
 }
 
 impl LlmState {
@@ -633,7 +827,12 @@ impl LlmState {
                 .expect("http client"),
             models: Mutex::default(),
             running: Mutex::default(),
+            oauth: oauth::OAuthState::default(),
         }
+    }
+
+    pub fn forget_models(&self, id: &str) {
+        self.models.lock().unwrap().remove(id);
     }
 }
 
@@ -657,6 +856,24 @@ fn endpoint(core: &Core, id: &str) -> Result<Endpoint, String> {
         .ok_or_else(|| format!("unknown prompt AI provider `{id}`"))
 }
 
+fn is_oauth(ep: &Endpoint) -> bool {
+    ep.package
+        .as_ref()
+        .and_then(|p| p.manifest.as_ref())
+        .is_some_and(|m| m.auth.kind == "oauth")
+}
+
+/// The credential of a request: the stored key, or a current sign-in access token (refreshed when
+/// due, or now when `force` after a 401).
+async fn credential(core: &Core, ep: &Endpoint, force: bool) -> Result<Option<String>, String> {
+    match ep.package.as_ref().filter(|_| is_oauth(ep)) {
+        Some(pkg) => oauth::access_token(&core.llm.http, &core.llm.oauth, &core.keys, pkg, force)
+            .await
+            .map(Some),
+        None => key_of(core, ep),
+    }
+}
+
 fn key_of(core: &Core, ep: &Endpoint) -> Result<Option<String>, String> {
     match &ep.key_env {
         Some(name) => match core.keys.get(name)? {
@@ -678,15 +895,43 @@ pub struct LlmProviderInfo {
     pub key_set: bool,
     pub local: bool,
     pub custom: bool,
+    pub api: Api,
+    /// `key`, `oauth` (browser sign-in) or `none`.
+    pub auth: &'static str,
 }
 
 #[tauri::command]
 pub fn llm_providers(core: State<Core>) -> Result<Vec<LlmProviderInfo>, String> {
     let stored: Vec<String> = core.keys.env()?.into_iter().map(|(k, _)| k).collect();
+    let settings = db::settings(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
     Ok(endpoints(&core)?
         .into_iter()
         .map(|e| LlmProviderInfo {
-            key_set: e.key_env.as_ref().is_none_or(|k| stored.contains(k)),
+            key_set: match e.api {
+                Api::ClaudeCode => claude_code::enabled(&settings),
+                _ if is_oauth(&e) => {
+                    let spec = e
+                        .package
+                        .as_ref()
+                        .and_then(|p| p.manifest.as_ref())
+                        .and_then(|m| m.auth.oauth.as_ref());
+                    spec.is_some_and(|s| {
+                        oauth::load(&core.keys, &e.id)
+                            .ok()
+                            .flatten()
+                            .is_some_and(|r| oauth::status_of(s, Some(&r)).plan)
+                    })
+                }
+                _ => e.key_env.as_ref().is_none_or(|k| stored.contains(k)),
+            },
+            api: e.api,
+            auth: if is_oauth(&e) {
+                "oauth"
+            } else if e.key_env.is_some() {
+                "key"
+            } else {
+                "none"
+            },
             local: e.is_local(),
             custom: e.package.is_none(),
             id: e.id,
@@ -718,7 +963,7 @@ pub async fn llm_models(
     let mut models = match cached {
         Some(m) => m,
         None => {
-            let key = key_of(&core, &ep)?;
+            let key = credential(&core, &ep, false).await?;
             let m = fetch_models(&core.llm.http, &ep, key.as_deref())
                 .await
                 .map_err(|e| keys::redact_with(&e, &key.into_iter().collect::<Vec<_>>()))?;
@@ -802,15 +1047,7 @@ pub async fn llm_chat(
     let mut paid: Option<Endpoint> = None;
     let result = async {
         let ep = endpoint(&core, &req.provider_id)?;
-        let key = key_of(&core, &ep)?;
-        secrets.extend(key.clone());
         let images = load_images(&core, &req.asset_ids()).await?;
-        let mut body = req.body(&images)?;
-        // OpenAI-compatible APIs send token usage only when asked; OpenRouter always does.
-        if ep.package.is_some() && !ep.is_local() {
-            body["stream_options"] = json!({ "include_usage": true });
-        }
-        paid = Some(ep.clone());
         log::info!(
             "prompt AI {}: {} {} ({} images)",
             req.task.as_deref().unwrap_or("chat"),
@@ -818,15 +1055,52 @@ pub async fn llm_chat(
             req.model,
             images.len()
         );
-        stream_chat(
-            &core.llm.http,
-            &ep,
-            key.as_deref(),
-            &body,
-            cancel,
-            &mut emit,
-        )
-        .await
+        if ep.api == Api::ClaudeCode {
+            let settings = db::settings(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
+            return claude_code::run(&core, &settings, &req, &images, cancel, &mut emit)
+                .await
+                .map(|()| None);
+        }
+        // Subscription sign-ins count against the user's plan, not as spend.
+        if !is_oauth(&ep) {
+            paid = Some(ep.clone());
+        }
+        let responses = ep.api == Api::OpenaiResponses;
+        let body = if responses {
+            req.responses_body(&images)?
+        } else {
+            let mut body = req.body(&images)?;
+            // OpenAI-compatible APIs send token usage only when asked; OpenRouter always does.
+            if ep.package.is_some() && !ep.is_local() {
+                body["stream_options"] = json!({ "include_usage": true });
+            }
+            body
+        };
+        let mut force = false;
+        loop {
+            let key = credential(&core, &ep, force).await?;
+            secrets.extend(key.clone());
+            let mut sent = false;
+            let r = stream_chat(
+                &core.llm.http,
+                &ep,
+                key.as_deref(),
+                &body,
+                cancel.clone(),
+                &mut |e| {
+                    sent = true;
+                    emit(e)
+                },
+            )
+            .await;
+            // A 401 on the sign-in token: refresh once and send the request again.
+            match &r {
+                Err(e) if is_oauth(&ep) && !force && !sent && e.contains(": HTTP 401") => {
+                    force = true
+                }
+                _ => return r,
+            }
+        }
     }
     .await;
     core.llm.running.lock().unwrap().remove(&req.id);
@@ -1367,5 +1641,181 @@ mod tests {
             .await
             .unwrap_err();
         assert!(e.contains("is not running at http://127.0.0.1:9/v1"), "{e}");
+    }
+
+    #[test]
+    fn responses_body_follows_the_plan_route_rules() {
+        let r = req(
+            Some("character"),
+            json!([
+                { "role": "system", "content": "Describe." },
+                { "role": "user", "content": [ { "type": "text", "text": "this" }, { "type": "image", "assetId": "a1" } ] },
+                { "role": "assistant", "content": "ok" }
+            ]),
+        );
+        let images = HashMap::from([("a1".to_owned(), "data:image/jpeg;base64,AA".to_owned())]);
+        let b = r.responses_body(&images).unwrap();
+        assert_eq!((&b["store"], &b["stream"]), (&json!(false), &json!(true)));
+        assert_eq!(b["instructions"], format!("{ADULT_RULE}\n\nDescribe."));
+        assert_eq!(
+            b["input"][0]["content"][0],
+            json!({ "type": "input_text", "text": "this" })
+        );
+        assert_eq!(b["input"][0]["content"][1]["type"], "input_image");
+        assert_eq!(b["input"][1]["content"][0]["type"], "output_text");
+        for unsupported in [
+            "temperature",
+            "max_output_tokens",
+            "metadata",
+            "user",
+            "previous_response_id",
+            "messages",
+        ] {
+            assert!(b.get(unsupported).is_none(), "{unsupported}");
+        }
+        assert!(
+            b["input"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|m| m["role"] != "system")
+        );
+    }
+
+    #[test]
+    fn responses_events_and_plan_errors() {
+        assert_eq!(
+            responses_chunk_of(r#"{"type":"response.output_text.delta","delta":"Hi"}"#),
+            vec![Chunk::Text("Hi".into())]
+        );
+        assert_eq!(
+            responses_chunk_of(r#"{"type":"response.completed","response":{}}"#),
+            vec![Chunk::Finish("stop".into()), Chunk::Done]
+        );
+        assert_eq!(
+            responses_chunk_of(
+                r#"{"type":"response.incomplete","response":{"incomplete_details":{"reason":"max_output_tokens"}}}"#
+            ),
+            vec![Chunk::Finish("max_output_tokens".into()), Chunk::Done]
+        );
+        let limit = responses_chunk_of(
+            r#"{"type":"response.failed","response":{"error":{"code":"subscription_sharing_usage_limit_exceeded","message":"x"}}}"#,
+        );
+        let [Chunk::Error(e)] = &limit[..] else {
+            panic!("{limit:?}")
+        };
+        assert!(
+            e.contains("Manage usage") && e.contains("subscription_sharing_usage_limit_exceeded"),
+            "{e}"
+        );
+        assert_eq!(responses_chunk_of(r#"{"type":"response.created"}"#), vec![]);
+    }
+
+    /// Mock Responses API behind a sign-in token: `/models` (slug list), `/responses` (SSE, bearer
+    /// and body checked, a 401 for a stale token, a stream cut before `response.completed`).
+    #[tokio::test]
+    async fn responses_route_streams_with_the_bearer_and_needs_completed() {
+        let (base, server) = crate::oauth::tests::serve(Arc::new(|method, path, auth, body| {
+            let json = "application/json".to_owned();
+            match (method, path) {
+                ("GET", "/v1/models") if auth == "Bearer at-0" => (200, json, r#"{"models":[{"slug":"gpt-x","display_name":"GPT X","visibility":"list"},{"slug":"hidden","display_name":"H","visibility":"hide"}]}"#.into()),
+                ("POST", "/v1/responses") if auth == "Bearer at-0" => {
+                    let b: Value = serde_json::from_str(body).unwrap();
+                    assert_eq!(b["store"], false);
+                    let sse = if b["model"] == "cut" {
+                        "data: {\"type\":\"response.output_text.delta\",\"delta\":\"A\"}\n\n".to_owned()
+                    } else {
+                        "data: {\"type\":\"response.output_text.delta\",\"delta\":\"A quiet \"}\n\ndata: {\"type\":\"response.output_text.delta\",\"delta\":\"harbour\"}\n\ndata: {\"type\":\"response.completed\",\"response\":{}}\n\n".to_owned()
+                    };
+                    (200, "text/event-stream".into(), sse)
+                }
+                _ => (401, json, r#"{"detail":"bad token"}"#.into()),
+            }
+        }))
+        .await;
+        let host = base.trim_start_matches("http://");
+        let mut m = crate::oauth::tests::manifest("https://auth.test", &base);
+        m.hosts.push(host.to_owned());
+        let mut pkg = crate::providers::tests::empty_package("chatgpt");
+        pkg.manifest = Some(m);
+        pkg.llm = Some(json!({
+            "api": "openai-responses", "base_url": format!("{base}/v1"), "default_model": "gpt-x",
+            "models": { "url": format!("{base}/v1/models"), "items": "/models", "id": "/slug", "name": "/display_name", "where": { "/visibility": "list" } }
+        }));
+        let ep = Endpoint::from_package(&pkg).unwrap();
+        assert_eq!(ep.api, Api::OpenaiResponses);
+        let http = LlmState::new().http;
+        let models = fetch_models(&http, &ep, Some("at-0")).await.unwrap();
+        assert_eq!(
+            models
+                .iter()
+                .map(|m| (m.id.as_str(), m.name.as_str()))
+                .collect::<Vec<_>>(),
+            [("gpt-x", "GPT X")]
+        );
+        assert!(
+            fetch_models(&http, &ep, Some("old"))
+                .await
+                .unwrap_err()
+                .contains("HTTP 401")
+        );
+
+        let body = |model: &str| {
+            let mut r = req(None, json!([{ "role": "user", "content": "x" }]));
+            r.model = model.into();
+            r.responses_body(&HashMap::new()).unwrap()
+        };
+        let mut events = Vec::new();
+        stream_chat(
+            &http,
+            &ep,
+            Some("at-0"),
+            &body("gpt-x"),
+            Arc::new(Notify::new()),
+            &mut |e| events.push(e),
+        )
+        .await
+        .unwrap();
+        let text: String = events
+            .iter()
+            .filter_map(|e| {
+                if let LlmEvent::Delta { text } = e {
+                    Some(text.as_str())
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(text, "A quiet harbour");
+        assert_eq!(
+            events.last(),
+            Some(&LlmEvent::Done {
+                finish_reason: Some("stop".into()),
+                cancelled: false
+            })
+        );
+        let e = stream_chat(
+            &http,
+            &ep,
+            Some("old"),
+            &body("gpt-x"),
+            Arc::new(Notify::new()),
+            &mut |_| {},
+        )
+        .await
+        .unwrap_err();
+        assert!(e.contains("HTTP 401"), "{e}");
+        let e = stream_chat(
+            &http,
+            &ep,
+            Some("at-0"),
+            &body("cut"),
+            Arc::new(Notify::new()),
+            &mut |_| {},
+        )
+        .await
+        .unwrap_err();
+        assert!(e.contains("before response.completed"), "{e}");
+        server.abort();
     }
 }
