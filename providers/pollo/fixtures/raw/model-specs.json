@@ -1,0 +1,149 @@
+[
+  {
+    "brand": "kling-ai",
+    "model": "kling-v3",
+    "type": "text2video",
+    "path": "/v1/generation/kling-ai/kling-v3/video"
+  },
+  {
+    "brand": "kling-ai",
+    "model": "kling-v3",
+    "type": "image2video",
+    "path": "/v1/generation/kling-ai/kling-v3/video"
+  },
+  {
+    "brand": "kling-ai",
+    "model": "kling-v3",
+    "type": "motion",
+    "path": "/v1/generation/kling-ai/kling-v3/motion"
+  },
+  {
+    "brand": "kling-ai",
+    "model": "kling-v3-image",
+    "type": "text2image",
+    "path": "/v1/generation/kling-ai/kling-v3-image/image"
+  },
+  {
+    "brand": "kling-ai",
+    "model": "kling-v3-image",
+    "type": "image2image",
+    "path": "/v1/generation/kling-ai/kling-v3-image/image"
+  },
+  {
+    "brand": "bytedance",
+    "model": "seedance-2-0",
+    "type": "text2video",
+    "path": "/v1/generation/bytedance/seedance-2-0/video"
+  },
+  {
+    "brand": "bytedance",
+    "model": "seedance-2-0",
+    "type": "image2video",
+    "path": "/v1/generation/bytedance/seedance-2-0/video"
+  },
+  {
+    "brand": "bytedance",
+    "model": "seedance-2-0",
+    "type": "ref2video",
+    "path": "/v1/generation/bytedance/seedance-2-0/video"
+  },
+  {
+    "brand": "minimax",
+    "model": "hailuo-03",
+    "type": "text2video",
+    "path": "/v1/generation/minimax/hailuo-03/video",
+    "deprecated": true
+  },
+  {
+    "brand": "minimax",
+    "model": "hailuo-03",
+    "type": "image2video",
+    "path": "/v1/generation/minimax/hailuo-03/video",
+    "deprecated": true
+  },
+  {
+    "brand": "minimax",
+    "model": "hailuo-03",
+    "type": "ref2video",
+    "path": "/v1/generation/minimax/hailuo-03/video",
+    "deprecated": true
+  },
+  {
+    "brand": "minimax",
+    "model": "hailuo-2-3",
+    "type": "text2video",
+    "path": "/v1/generation/minimax/hailuo-2-3/video"
+  },
+  {
+    "brand": "minimax",
+    "model": "hailuo-2-3",
+    "type": "image2video",
+    "path": "/v1/generation/minimax/hailuo-2-3/video"
+  },
+  {
+    "brand": "openai",
+    "model": "gpt-image-2",
+    "type": "text2image",
+    "path": "/v1/generation/openai/gpt-image-2/image"
+  },
+  {
+    "brand": "openai",
+    "model": "gpt-image-2",
+    "type": "image2image",
+    "path": "/v1/generation/openai/gpt-image-2/image"
+  },
+  {
+    "brand": "pollo-ai",
+    "model": "pollo-v2-5",
+    "type": "text2video",
+    "path": "/v1/generation/pollo-ai/pollo-v2-5/video"
+  },
+  {
+    "brand": "pollo-ai",
+    "model": "pollo-v2-5",
+    "type": "image2video",
+    "path": "/v1/generation/pollo-ai/pollo-v2-5/video"
+  },
+  {
+    "brand": "alibaba",
+    "model": "wan-v2-6",
+    "type": "text2video",
+    "path": "/v1/generation/alibaba/wan-v2-6/video"
+  },
+  {
+    "brand": "alibaba",
+    "model": "wan-v2-6",
+    "type": "image2video",
+    "path": "/v1/generation/alibaba/wan-v2-6/video"
+  },
+  {
+    "brand": "alibaba",
+    "model": "wan-v2-6",
+    "type": "ref2video",
+    "path": "/v1/generation/alibaba/wan-v2-6/video"
+  },
+  {
+    "brand": "google",
+    "model": "veo-3-1-fast",
+    "type": "text2video",
+    "path": "/v1/generation/google/veo-3-1-fast/video"
+  },
+  {
+    "brand": "google",
+    "model": "veo-3-1-fast",
+    "type": "image2video",
+    "path": "/v1/generation/google/veo-3-1-fast/video"
+  },
+  {
+    "brand": "google",
+    "model": "nano-banana-2",
+    "type": "text2image",
+    "path": "/v1/generation/google/nano-banana-2/image"
+  },
+  {
+    "brand": "google",
+    "model": "nano-banana-2",
+    "type": "image2image",
+    "path": "/v1/generation/google/nano-banana-2/image"
+  }
+]

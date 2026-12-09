@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (providers/apimart.toml there: POST
+# /v1/videos/generations, or /v1/images/generations for gpt-image-*, gemini-*-image-preview*,
+# nano-banana*, seedream-* and `image:` ids; poll /v1/tasks/{id}; multipart image upload).
+# Catalog: live from GET /v1/models?expand=parameters (key only, with JSON Schemas) plus a curated
+# static part from the public model pages and the public pricing API (fixtures/raw/, 2026-12-08).
+# Built without a key: untested with a real key (docs/providers/apimart.md).
+id: apimart
+name: APIMart
+docs: https://docs.apimart.ai
+terms: https://apimart.ai/terms
+capabilities: [image, video, text]
+# Terms §4 ban "inappropriate, harmful, illegal, or abusive content"; requests pass through to the
+# upstream vendors (OpenAI, Google, ByteDance, Kuaishou), whose filters apply.
+content: filtered
+auth:
+  type: key
+  env: [APIMART_API_KEY]
+hosts: [api.apimart.ai]
+# GET /v1/user/balance exists, but its unit "depends on system configuration" (USD, CNY or tokens),
+# so it is not used as a USD balance. The model list is free and needs a valid key.
+key_check:
+  url: https://api.apimart.ai/v1/models
+signup:
+  url: https://apimart.ai/register
+  affiliate: false
+router_spec: builtin
+# GET /v1/tasks/{id}: `data.progress`, 0 to 100 (docs "Get Task Status").
+progress:
+  fraction: /data/progress
+untested: true

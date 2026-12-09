@@ -1,0 +1,559 @@
+[
+  {
+    "provider": "apimart",
+    "model": "wan2.6",
+    "name": "wan2.6",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 1,
+        "step": 1
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string"
+      },
+      "resolution": {
+        "type": "string"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "model"
+    ],
+    "conditions": {
+      "anyOf": [
+        {
+          "required": [
+            "prompt"
+          ]
+        },
+        {
+          "required": [
+            "messages"
+          ]
+        },
+        {
+          "required": [
+            "image_urls"
+          ]
+        },
+        {
+          "required": [
+            "image_with_roles"
+          ]
+        },
+        {
+          "required": [
+            "video_urls"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "provider": "apimart",
+    "model": "gpt-image-2",
+    "name": "GPT Image 2",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k",
+          "4k"
+        ],
+        "default": "1k"
+      }
+    ],
+    "extra": {
+      "size": {
+        "type": "string",
+        "default": "1:1"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 15,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0085
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.0085
+        },
+        {
+          "variant": {
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.015
+        },
+        {
+          "variant": {
+            "resolution": "4k"
+          },
+          "unit": "image",
+          "usd": 0.022
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "model",
+      "prompt"
+    ],
+    "family": "gpt-image"
+  },
+  {
+    "provider": "apimart",
+    "model": "gemini-3-pro-image-preview",
+    "name": "Nano Banana Pro",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "default": "1K"
+      }
+    ],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Image aspect ratio.",
+        "enum": [
+          "auto",
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "21:9"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 14,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1K"
+          },
+          "unit": "image",
+          "usd": 0.02
+        },
+        {
+          "variant": {
+            "resolution": "2K"
+          },
+          "unit": "image",
+          "usd": 0.02
+        },
+        {
+          "variant": {
+            "resolution": "4K"
+          },
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "1K"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "apimart",
+    "model": "seedream-5-0-lite",
+    "name": "Seedream 5.0 Lite",
+    "family": "seedream",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "2K",
+          "3K",
+          "4K"
+        ],
+        "default": "2K"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Output image format.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "Image aspect ratio (`auto` matches the reference image).",
+        "default": "1:1",
+        "enum": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "21:9",
+          "auto"
+        ]
+      },
+      "watermark": {
+        "type": "boolean",
+        "description": "Add a watermark to the generated image.",
+        "default": false
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.028
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.028
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "apimart",
+    "model": "kling-v3",
+    "name": "Kling 3.0",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": false
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "std (720p), pro (1080p) or 4k.",
+        "default": "std",
+        "enum": [
+          "std",
+          "pro",
+          "4k"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0672
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "mode": "std",
+            "audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.0672
+        },
+        {
+          "variant": {
+            "mode": "std",
+            "audio": "true"
+          },
+          "unit": "second",
+          "usd": 0.1008
+        },
+        {
+          "variant": {
+            "mode": "pro",
+            "audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.0896
+        },
+        {
+          "variant": {
+            "mode": "pro",
+            "audio": "true"
+          },
+          "unit": "second",
+          "usd": 0.1344
+        },
+        {
+          "variant": {
+            "mode": "4k",
+            "audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.42856
+        },
+        {
+          "variant": {
+            "mode": "4k",
+            "audio": "true"
+          },
+          "unit": "second",
+          "usd": 0.42856
+        }
+      ],
+      "variantFields": [
+        "mode",
+        "audio"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "audio": false,
+        "duration": 5,
+        "mode": "std"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "apimart",
+    "model": "veo3.1-fast",
+    "name": "Veo 3.1 Fast",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 8,
+        "max": 8,
+        "step": 1,
+        "options": [
+          8
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 3,
+          "list": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.075
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.075
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.09375
+        },
+        {
+          "variant": {
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 0.225
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 8,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  }
+]

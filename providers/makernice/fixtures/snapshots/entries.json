@@ -1,0 +1,3277 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "id": "magi-2",
+      "modality": "video",
+      "name": "magi-2",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "seedance-2.5-flash",
+      "modality": "video",
+      "name": "seedance-2.5-flash",
+      "pricing": [
+        {
+          "price": 0.075744,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.170304,
+          "unit": "per_second",
+          "variant": "720p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "kling-4.0",
+      "modality": "video",
+      "name": "kling-4.0",
+      "pricing": [
+        {
+          "price": 0.168,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.252,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "seedance-2.5",
+      "modality": "video",
+      "name": "seedance-2.5",
+      "pricing": [
+        {
+          "price": 0.115296,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.2592,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.64152,
+          "unit": "per_second",
+          "variant": "1080p"
+        },
+        {
+          "price": 1.955,
+          "unit": "per_second",
+          "variant": "4k"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "adaptive",
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9",
+              "9:21"
+            ],
+            "type": "string"
+          },
+          "draft": {
+            "default": false,
+            "description": "480p only: a draft that can later be turned into a 1080p final.",
+            "type": "boolean"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p",
+              "4k"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "seedance-2.0",
+      "modality": "video",
+      "name": "seedance-2.0",
+      "pricing": [
+        {
+          "price": 0.1704,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.42528,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "seedance-2.0-fast",
+      "modality": "video",
+      "name": "seedance-2.0-fast",
+      "pricing": [
+        {
+          "price": 0.10272,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "minimax-h3",
+      "modality": "video",
+      "name": "minimax-h3",
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.072,
+          "unit": "per_second",
+          "variant": "768p"
+        },
+        {
+          "price": 0.156,
+          "unit": "per_second",
+          "variant": "2k"
+        },
+        {
+          "price": 0.192,
+          "unit": "per_second",
+          "variant": "4k"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "prompt_expansion": {
+            "default": "balanced",
+            "description": "How much the model may rewrite the prompt.",
+            "enum": [
+              "off",
+              "balanced",
+              "quality"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "2k",
+            "enum": [
+              "480p",
+              "768p",
+              "2k",
+              "4k"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "minimax-h3-max",
+      "modality": "video",
+      "name": "minimax-h3-max",
+      "pricing": [
+        {
+          "price": 0.045216,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.068544,
+          "unit": "per_second",
+          "variant": "768p"
+        },
+        {
+          "price": 0.1536,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "768p",
+            "enum": [
+              "480p",
+              "768p",
+              "1080p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "minimax-h3-max-turbo",
+      "modality": "video",
+      "name": "minimax-h3-max-turbo",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.048,
+          "unit": "per_second",
+          "variant": "768p"
+        },
+        {
+          "price": 0.096,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "prompt_expansion": {
+            "default": "balanced",
+            "description": "How much the model may rewrite the prompt.",
+            "enum": [
+              "off",
+              "balanced",
+              "quality"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "768p",
+            "enum": [
+              "480p",
+              "768p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "wan-3.0",
+      "modality": "video",
+      "name": "wan-3.0",
+      "pricing": [
+        {
+          "price": 0.039456,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.078903,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.157805,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "adaptive",
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "watermark": {
+            "description": "Adds the provider's AI-generated watermark.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "wan-3.0-prime",
+      "modality": "video",
+      "name": "wan-3.0-prime",
+      "pricing": [
+        {
+          "price": 0.061715,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.123429,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.246857,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "adaptive",
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "watermark": {
+            "description": "Adds the provider's AI-generated watermark.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "kling-3.0-pro",
+      "modality": "video",
+      "name": "kling-3.0-pro",
+      "pricing": [
+        {
+          "price": 0.16128,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "What to avoid.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "kling-3.0-standard",
+      "modality": "video",
+      "name": "kling-3.0-standard",
+      "pricing": [
+        {
+          "price": 0.12096,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "What to avoid.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "kling-3.0-4k",
+      "modality": "video",
+      "name": "kling-3.0-4k",
+      "pricing": [
+        {
+          "price": 0.514272,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "What to avoid.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "happy-horse-1.1",
+      "modality": "video",
+      "name": "happy-horse-1.1",
+      "pricing": [
+        {
+          "price": 0.168,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.216,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "seedream-5.5",
+      "modality": "image",
+      "name": "seedream-5.5",
+      "pricing": [
+        {
+          "price": 0.0176,
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "price": 0.0308,
+          "unit": "per_image",
+          "variant": "2k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "2:3",
+              "3:2",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "background": {
+            "default": "auto",
+            "description": "Transparent gives a PNG without background.",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "minimax-h3-image",
+      "modality": "image",
+      "name": "minimax-h3-image",
+      "pricing": [
+        {
+          "price": 0.036,
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "price": 0.036,
+          "unit": "per_image",
+          "variant": "2k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "1:2",
+              "2:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "16:9",
+              "9:21",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "seedream-5.0-pro",
+      "modality": "image",
+      "name": "seedream-5.0-pro",
+      "pricing": [
+        {
+          "price": 0.0396,
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "price": 0.0792,
+          "unit": "per_image",
+          "variant": "2k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "2:3",
+              "3:2"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          },
+          "watermark": {
+            "description": "Adds the provider's AI-generated watermark.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "seedream-5.0",
+      "modality": "image",
+      "name": "seedream-5.0",
+      "pricing": [
+        {
+          "price": 0.0336,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "2:3",
+              "3:2",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "watermark": {
+            "description": "Adds the provider's AI-generated watermark.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "qwen3-image",
+      "modality": "image",
+      "name": "qwen3-image",
+      "pricing": [
+        {
+          "price": 0.023658,
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "price": 0.023658,
+          "unit": "per_image",
+          "variant": "2k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "3:2",
+              "2:3",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "What to avoid.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "prompt_expansion": {
+            "default": "off",
+            "description": "How much the model may rewrite the prompt.",
+            "enum": [
+              "off",
+              "balanced"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "qwen3-pro-image",
+      "modality": "image",
+      "name": "qwen3-pro-image",
+      "pricing": [
+        {
+          "price": 0.032858,
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "price": 0.065716,
+          "unit": "per_image",
+          "variant": "2k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "3:2",
+              "2:3",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "What to avoid.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "prompt_expansion": {
+            "default": "off",
+            "description": "How much the model may rewrite the prompt.",
+            "enum": [
+              "off",
+              "balanced"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": [
+    {
+      "family": "happyhorse",
+      "match": "happy-horse-1.1",
+      "name": "HappyHorse 1.1",
+      "pricing": [
+        {
+          "price": 0.168,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.216,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "kling",
+      "match": "kling-3.0-4k",
+      "name": "Kling 3.0 4K",
+      "pricing": [
+        {
+          "price": 0.514272,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "What to avoid.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "family": "kling",
+      "match": "kling-3.0-pro",
+      "name": "Kling 3.0 Pro",
+      "pricing": [
+        {
+          "price": 0.16128,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "What to avoid.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "family": "kling",
+      "match": "kling-3.0-standard",
+      "name": "Kling 3.0 Standard",
+      "pricing": [
+        {
+          "price": 0.12096,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "9:16",
+              "16:9",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "What to avoid.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "family": "kling",
+      "match": "kling-4.0",
+      "name": "Kling 4.0",
+      "pricing": [
+        {
+          "price": 0.168,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.252,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "magi",
+      "match": "magi-2",
+      "name": "MAGI-2",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "family": "minimax-h3-image",
+      "match": "minimax-h3-image",
+      "name": "MiniMax H3 Image",
+      "pricing": [
+        {
+          "price": 0.036,
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "price": 0.036,
+          "unit": "per_image",
+          "variant": "2k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "1:2",
+              "2:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "16:9",
+              "9:21",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "minimax-h3",
+      "match": "minimax-h3-max-turbo",
+      "name": "MiniMax H3 Max Turbo",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.048,
+          "unit": "per_second",
+          "variant": "768p"
+        },
+        {
+          "price": 0.096,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "prompt_expansion": {
+            "default": "balanced",
+            "description": "How much the model may rewrite the prompt.",
+            "enum": [
+              "off",
+              "balanced",
+              "quality"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "768p",
+            "enum": [
+              "480p",
+              "768p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "minimax-h3",
+      "match": "minimax-h3-max",
+      "name": "MiniMax H3 Max",
+      "pricing": [
+        {
+          "price": 0.045216,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.068544,
+          "unit": "per_second",
+          "variant": "768p"
+        },
+        {
+          "price": 0.1536,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "768p",
+            "enum": [
+              "480p",
+              "768p",
+              "1080p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "minimax-h3",
+      "match": "minimax-h3",
+      "name": "MiniMax H3",
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.072,
+          "unit": "per_second",
+          "variant": "768p"
+        },
+        {
+          "price": 0.156,
+          "unit": "per_second",
+          "variant": "2k"
+        },
+        {
+          "price": 0.192,
+          "unit": "per_second",
+          "variant": "4k"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "prompt_expansion": {
+            "default": "balanced",
+            "description": "How much the model may rewrite the prompt.",
+            "enum": [
+              "off",
+              "balanced",
+              "quality"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "2k",
+            "enum": [
+              "480p",
+              "768p",
+              "2k",
+              "4k"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "qwen-image",
+      "match": "qwen3-image",
+      "name": "Qwen3 Image",
+      "pricing": [
+        {
+          "price": 0.023658,
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "price": 0.023658,
+          "unit": "per_image",
+          "variant": "2k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "3:2",
+              "2:3",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "What to avoid.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "prompt_expansion": {
+            "default": "off",
+            "description": "How much the model may rewrite the prompt.",
+            "enum": [
+              "off",
+              "balanced"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "qwen-image",
+      "match": "qwen3-pro-image",
+      "name": "Qwen3 Pro Image",
+      "pricing": [
+        {
+          "price": 0.032858,
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "price": 0.065716,
+          "unit": "per_image",
+          "variant": "2k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "3:2",
+              "2:3",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "What to avoid.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "prompt_expansion": {
+            "default": "off",
+            "description": "How much the model may rewrite the prompt.",
+            "enum": [
+              "off",
+              "balanced"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "seedance",
+      "match": "seedance-2.0-fast",
+      "name": "Seedance 2.0 Fast",
+      "pricing": [
+        {
+          "price": 0.10272,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "family": "seedance",
+      "match": "seedance-2.0",
+      "name": "Seedance 2.0",
+      "pricing": [
+        {
+          "price": 0.1704,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.42528,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 15,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "seedance",
+      "match": "seedance-2.5-flash",
+      "name": "Seedance 2.5 Flash",
+      "pricing": [
+        {
+          "price": 0.075744,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.170304,
+          "unit": "per_second",
+          "variant": "720p"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "seedance",
+      "match": "seedance-2.5",
+      "name": "Seedance 2.5",
+      "pricing": [
+        {
+          "price": 0.115296,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.2592,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.64152,
+          "unit": "per_second",
+          "variant": "1080p"
+        },
+        {
+          "price": 1.955,
+          "unit": "per_second",
+          "variant": "4k"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "adaptive",
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4",
+              "21:9",
+              "9:21"
+            ],
+            "type": "string"
+          },
+          "draft": {
+            "default": false,
+            "description": "480p only: a draft that can later be turned into a 1080p final.",
+            "type": "boolean"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p",
+              "4k"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "seedream",
+      "match": "seedream-5.0-pro",
+      "name": "Seedream 5.0 Pro",
+      "pricing": [
+        {
+          "price": 0.0396,
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "price": 0.0792,
+          "unit": "per_image",
+          "variant": "2k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "2:3",
+              "3:2"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          },
+          "watermark": {
+            "description": "Adds the provider's AI-generated watermark.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "seedream",
+      "match": "seedream-5.0",
+      "name": "Seedream 5.0",
+      "pricing": [
+        {
+          "price": 0.0336,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "2:3",
+              "3:2",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "watermark": {
+            "description": "Adds the provider's AI-generated watermark.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "family": "seedream",
+      "match": "seedream-5.5",
+      "name": "Seedream 5.5",
+      "pricing": [
+        {
+          "price": 0.0176,
+          "unit": "per_image",
+          "variant": "1k"
+        },
+        {
+          "price": 0.0308,
+          "unit": "per_image",
+          "variant": "2k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "2:3",
+              "3:2",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "background": {
+            "default": "auto",
+            "description": "Transparent gives a PNG without background.",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "default": "t2i",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2i"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "wan",
+      "match": "wan-3.0-prime",
+      "name": "Wan 3.0 Prime",
+      "pricing": [
+        {
+          "price": 0.061715,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.123429,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.246857,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "adaptive",
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "watermark": {
+            "description": "Adds the provider's AI-generated watermark.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    },
+    {
+      "family": "wan",
+      "match": "wan-3.0",
+      "name": "Wan 3.0",
+      "pricing": [
+        {
+          "price": 0.039456,
+          "unit": "per_second",
+          "variant": "480p"
+        },
+        {
+          "price": 0.078903,
+          "unit": "per_second",
+          "variant": "720p"
+        },
+        {
+          "price": 0.157805,
+          "unit": "per_second",
+          "variant": "1080p"
+        }
+      ],
+      "quantity_field": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "enum": [
+              "adaptive",
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; billed per second.",
+            "maximum": 30,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "generate_audio": {
+            "default": true,
+            "description": "Whether the video gets a soundtrack. The price stays the same.",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "t2v",
+            "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+            "enum": [
+              "t2v"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "watermark": {
+            "description": "Adds the provider's AI-generated watermark.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode",
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Seedream 5.5: input fields and text-mode prices from GET /v1/models and /v1/pricing
+# (price list v18, 2026-12-08; fixtures/raw/).
+match: seedream-5.5
+name: Seedream 5.5
+family: seedream
+schema:
+  type: object
+  required: [mode, prompt]
+  x-pricing:
+    variantFields: [resolution]
+  properties:
+    mode:
+      type: string
+      enum: [t2i]
+      default: t2i
+      description: "Generation mode; only text modes, because image modes need public https image URLs."
+    prompt:
+      type: string
+      minLength: 1
+      maxLength: 4000
+    resolution:
+      type: string
+      enum: ["1k", "2k"]
+      default: "1k"
+    aspect_ratio:
+      type: string
+      enum: ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2", "21:9"]
+    background:
+      type: string
+      description: Transparent gives a PNG without background.
+      enum: [auto, transparent, opaque]
+      default: auto
+pricing:
+  - variant: "1k"
+    unit: per_image
+    price: 0.0176
+  - variant: "2k"
+    unit: per_image
+    price: 0.0308

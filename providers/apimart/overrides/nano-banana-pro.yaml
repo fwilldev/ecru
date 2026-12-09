@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# The live list has no names; this one groups it with other providers' offers.
+match: [gemini-3-pro-image-preview, nano-banana-pro-ext]
+name: Nano Banana Pro
+family: nano-banana

@@ -1,0 +1,1944 @@
+[
+  {
+    "provider": "makernice",
+    "model": "magi-2",
+    "name": "MAGI-2",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "21:9"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "magi"
+  },
+  {
+    "provider": "makernice",
+    "model": "seedance-2.5-flash",
+    "name": "Seedance 2.5 Flash",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "adaptive",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16",
+          "21:9"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.075744
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.075744
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.170304
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "seedance"
+  },
+  {
+    "provider": "makernice",
+    "model": "kling-4.0",
+    "name": "Kling 4.0",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "21:9"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.168
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.168
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.252
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "kling"
+  },
+  {
+    "provider": "makernice",
+    "model": "seedance-2.5",
+    "name": "Seedance 2.5",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "adaptive",
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4",
+          "21:9",
+          "9:21"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "draft": {
+        "type": "boolean",
+        "description": "480p only: a draft that can later be turned into a 1080p final.",
+        "default": false
+      },
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.115296
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.115296
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.2592
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.64152
+        },
+        {
+          "variant": {
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 1.955
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "seedance"
+  },
+  {
+    "provider": "makernice",
+    "model": "seedance-2.0",
+    "name": "Seedance 2.0",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "21:9",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1704
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.1704
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.42528
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "seedance"
+  },
+  {
+    "provider": "makernice",
+    "model": "seedance-2.0-fast",
+    "name": "Seedance 2.0 Fast",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "21:9",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.10272
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.10272
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "seedance"
+  },
+  {
+    "provider": "makernice",
+    "model": "minimax-h3",
+    "name": "MiniMax H3",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "21:9",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "768p",
+          "2k",
+          "4k"
+        ],
+        "default": "2k"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      },
+      "prompt_expansion": {
+        "type": "string",
+        "description": "How much the model may rewrite the prompt.",
+        "default": "balanced",
+        "enum": [
+          "off",
+          "balanced",
+          "quality"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.06
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "resolution": "768p"
+          },
+          "unit": "second",
+          "usd": 0.072
+        },
+        {
+          "variant": {
+            "resolution": "2k"
+          },
+          "unit": "second",
+          "usd": 0.156
+        },
+        {
+          "variant": {
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 0.192
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "2k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "minimax-h3"
+  },
+  {
+    "provider": "makernice",
+    "model": "minimax-h3-max",
+    "name": "MiniMax H3 Max",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "21:9",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "768p",
+          "1080p"
+        ],
+        "default": "768p"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.045216
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.045216
+        },
+        {
+          "variant": {
+            "resolution": "768p"
+          },
+          "unit": "second",
+          "usd": 0.068544
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.1536
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "768p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "minimax-h3"
+  },
+  {
+    "provider": "makernice",
+    "model": "minimax-h3-max-turbo",
+    "name": "MiniMax H3 Max Turbo",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "21:9",
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "768p",
+          "1080p"
+        ],
+        "default": "768p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      },
+      "prompt_expansion": {
+        "type": "string",
+        "description": "How much the model may rewrite the prompt.",
+        "default": "balanced",
+        "enum": [
+          "off",
+          "balanced",
+          "quality"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "resolution": "768p"
+          },
+          "unit": "second",
+          "usd": 0.048
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.096
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "768p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "minimax-h3"
+  },
+  {
+    "provider": "makernice",
+    "model": "wan-3.0",
+    "name": "Wan 3.0",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "adaptive",
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      },
+      "watermark": {
+        "type": "boolean",
+        "description": "Adds the provider's AI-generated watermark."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.039456
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.039456
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.078903
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.157805
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "wan"
+  },
+  {
+    "provider": "makernice",
+    "model": "wan-3.0-prime",
+    "name": "Wan 3.0 Prime",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "adaptive",
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      },
+      "watermark": {
+        "type": "boolean",
+        "description": "Adds the provider's AI-generated watermark."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.061715
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.061715
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.123429
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.246857
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "wan"
+  },
+  {
+    "provider": "makernice",
+    "model": "kling-3.0-pro",
+    "name": "Kling 3.0 Pro",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "9:16",
+          "16:9",
+          "1:1"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.16128
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.16128
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "kling"
+  },
+  {
+    "provider": "makernice",
+    "model": "kling-3.0-standard",
+    "name": "Kling 3.0 Standard",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "9:16",
+          "16:9",
+          "1:1"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.12096
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.12096
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "kling"
+  },
+  {
+    "provider": "makernice",
+    "model": "kling-3.0-4k",
+    "name": "Kling 3.0 4K",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "9:16",
+          "16:9",
+          "1:1"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.514272
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.514272
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "kling"
+  },
+  {
+    "provider": "makernice",
+    "model": "happy-horse-1.1",
+    "name": "HappyHorse 1.1",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4"
+        ]
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2v",
+        "enum": [
+          "t2v"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.168
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.168
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.216
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "happyhorse"
+  },
+  {
+    "provider": "makernice",
+    "model": "seedream-5.5",
+    "name": "Seedream 5.5",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "2:3",
+          "3:2",
+          "21:9"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      }
+    ],
+    "extra": {
+      "background": {
+        "type": "string",
+        "description": "Transparent gives a PNG without background.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2i",
+        "enum": [
+          "t2i"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0176
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.0176
+        },
+        {
+          "variant": {
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.0308
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "1k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "seedream"
+  },
+  {
+    "provider": "makernice",
+    "model": "minimax-h3-image",
+    "name": "MiniMax H3 Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "1:2",
+          "2:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2i",
+        "enum": [
+          "t2i"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.036
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.036
+        },
+        {
+          "variant": {
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.036
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "1k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "minimax-h3-image"
+  },
+  {
+    "provider": "makernice",
+    "model": "seedream-5.0-pro",
+    "name": "Seedream 5.0 Pro",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "2:3",
+          "3:2"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2i",
+        "enum": [
+          "t2i"
+        ]
+      },
+      "watermark": {
+        "type": "boolean",
+        "description": "Adds the provider's AI-generated watermark."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0396
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.0396
+        },
+        {
+          "variant": {
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.0792
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "1k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "seedream"
+  },
+  {
+    "provider": "makernice",
+    "model": "seedream-5.0",
+    "name": "Seedream 5.0",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "2:3",
+          "3:2",
+          "21:9"
+        ]
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2i",
+        "enum": [
+          "t2i"
+        ]
+      },
+      "watermark": {
+        "type": "boolean",
+        "description": "Adds the provider's AI-generated watermark."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0336
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0336
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "seedream"
+  },
+  {
+    "provider": "makernice",
+    "model": "qwen3-image",
+    "name": "Qwen3 Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "3:2",
+          "2:3",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2i",
+        "enum": [
+          "t2i"
+        ]
+      },
+      "prompt_expansion": {
+        "type": "string",
+        "description": "How much the model may rewrite the prompt.",
+        "default": "off",
+        "enum": [
+          "off",
+          "balanced"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.023658
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.023658
+        },
+        {
+          "variant": {
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.023658
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "1k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "qwen-image"
+  },
+  {
+    "provider": "makernice",
+    "model": "qwen3-pro-image",
+    "name": "Qwen3 Pro Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "3:2",
+          "2:3",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "21:9"
+        ]
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "Generation mode; only text modes, because image modes need public https image URLs.",
+        "default": "t2i",
+        "enum": [
+          "t2i"
+        ]
+      },
+      "prompt_expansion": {
+        "type": "string",
+        "description": "How much the model may rewrite the prompt.",
+        "default": "off",
+        "enum": [
+          "off",
+          "balanced"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.032858
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.032858
+        },
+        {
+          "variant": {
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.065716
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "1k"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "mode",
+      "prompt"
+    ],
+    "family": "qwen-image"
+  }
+]

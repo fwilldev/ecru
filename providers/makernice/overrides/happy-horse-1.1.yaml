@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# HappyHorse 1.1: input fields and text-mode prices from GET /v1/models and /v1/pricing
+# (price list v18, 2026-12-08; fixtures/raw/).
+match: happy-horse-1.1
+name: HappyHorse 1.1
+family: happyhorse
+schema:
+  type: object
+  required: [mode, prompt]
+  x-pricing:
+    variantFields: [resolution]
+  properties:
+    mode:
+      type: string
+      enum: [t2v]
+      default: t2v
+      description: "Generation mode; only text modes, because image modes need public https image URLs."
+    prompt:
+      type: string
+      minLength: 1
+      maxLength: 2500
+    duration:
+      type: integer
+      minimum: 3
+      maximum: 15
+      default: 5
+      description: "Seconds; billed per second."
+    resolution:
+      type: string
+      enum: ["720p", "1080p"]
+      default: "720p"
+    aspect_ratio:
+      type: string
+      enum: ["16:9", "9:16", "1:1", "4:3", "3:4"]
+    seed:
+      type: integer
+      minimum: 0
+      maximum: 2147483647
+    generate_audio:
+      type: boolean
+      description: Whether the video gets a soundtrack. The price stays the same.
+      default: true
+pricing:
+  - variant: "720p"
+    unit: per_second
+    price: 0.168
+  - variant: "1080p"
+    unit: per_second
+    price: 0.216
+quantity_field: duration

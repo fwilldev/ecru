@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Live list: GET https://api.makernice.com/v1/models is public (no key) and lists ids, type, modes,
+# resolutions, durations and micro-USD prices, but no names and no JSON Schema. overrides/ (one file
+# per model, generated from that list and GET /v1/pricing on 2026-12-08) add name, family, schema and
+# USD prices; models added later get the defaults below until an override exists.
+# Only the text modes (t2v, t2i) are offered: image modes take public https URLs only (no data URIs)
+# and the router's built-in spec has no upload. One source per type, so each gets its own `mode`.
+sources:
+  - url: https://api.makernice.com/v1/models
+    auth: false
+    items: /data
+    filter: # every model lists its text mode first (2026-12-08)
+      - { pointer: /type, equals: video }
+      - { pointer: /modes/0/mode, equals: t2v }
+    sort: { pointer: /releasedAt, desc: true }
+    fields: { id: /id, modality: /type }
+    defaults:
+      tasks: [text-to-video]
+      schema:
+        type: object
+        required: [mode, prompt]
+        properties:
+          mode: { type: string, enum: [t2v], default: t2v }
+          prompt: { type: string, minLength: 1, maxLength: 4000 }
+  - url: https://api.makernice.com/v1/models
+    auth: false
+    items: /data
+    filter: # every model lists its text mode first (2026-12-08)
+      - { pointer: /type, equals: image }
+      - { pointer: /modes/0/mode, equals: t2i }
+    sort: { pointer: /releasedAt, desc: true }
+    fields: { id: /id, modality: /type }
+    defaults:
+      tasks: [text-to-image]
+      schema:
+        type: object
+        required: [mode, prompt]
+        properties:
+          mode: { type: string, enum: [t2i], default: t2i }
+          prompt: { type: string, minLength: 1, maxLength: 4000 }

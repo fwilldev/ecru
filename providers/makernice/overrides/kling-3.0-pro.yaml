@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Kling 3.0 Pro: input fields and text-mode prices from GET /v1/models and /v1/pricing
+# (price list v18, 2026-12-08; fixtures/raw/).
+match: kling-3.0-pro
+name: Kling 3.0 Pro
+family: kling
+schema:
+  type: object
+  required: [mode, prompt]
+  properties:
+    mode:
+      type: string
+      enum: [t2v]
+      default: t2v
+      description: "Generation mode; only text modes, because image modes need public https image URLs."
+    prompt:
+      type: string
+      minLength: 1
+      maxLength: 2500
+    duration:
+      type: integer
+      minimum: 3
+      maximum: 15
+      default: 5
+      description: "Seconds; billed per second."
+    aspect_ratio:
+      type: string
+      enum: ["9:16", "16:9", "1:1"]
+    generate_audio:
+      type: boolean
+      description: Whether the video gets a soundtrack. The price stays the same.
+      default: true
+    negative_prompt:
+      type: string
+      description: What to avoid.
+      maxLength: 2000
+pricing:
+  - unit: per_second
+    price: 0.16128
+quantity_field: duration

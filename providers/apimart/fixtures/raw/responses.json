@@ -1,0 +1,159 @@
+{
+  "https://api.apimart.ai/v1/models?expand=parameters&category=video": {
+    "success": true,
+    "object": "list",
+    "data": [
+      {
+        "id": "wan2.6",
+        "object": "model",
+        "created": 1626777600,
+        "owned_by": "alibaba",
+        "supported_endpoint_types": ["openai"],
+        "category": "video",
+        "capability_tags": ["Text to Video"],
+        "parameters": {
+          "operation": "video_generation",
+          "method": "POST",
+          "endpoint": "/v1/videos/generations",
+          "schema_version": "2026-07-30",
+          "source": "task_model_registry",
+          "input_schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["model"],
+            "anyOf": [
+              {
+                "required": ["prompt"]
+              },
+              {
+                "required": ["messages"]
+              },
+              {
+                "required": ["image_urls"]
+              },
+              {
+                "required": ["image_with_roles"]
+              },
+              {
+                "required": ["video_urls"]
+              }
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "const": "wan2.6"
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "duration": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "resolution": {
+                "type": "string"
+              },
+              "aspect_ratio": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "https://api.apimart.ai/v1/models?expand=parameters&category=image": {
+    "success": true,
+    "object": "list",
+    "data": [
+      {
+        "id": "gpt-image-2",
+        "object": "model",
+        "created": 1626777600,
+        "owned_by": "openai",
+        "supported_endpoint_types": ["openai"],
+        "category": "image",
+        "capability_tags": ["Text to Image", "Image to Image"],
+        "parameters": {
+          "operation": "image_generation",
+          "method": "POST",
+          "endpoint": "/v1/images/generations",
+          "schema_version": "2026-07-30",
+          "source": "task_model_registry",
+          "input_schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["model", "prompt"],
+            "properties": {
+              "model": {
+                "type": "string",
+                "const": "gpt-image-2"
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "image_urls": {
+                "type": "array",
+                "maxItems": 15,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "size": {
+                "type": "string",
+                "default": "1:1"
+              },
+              "resolution": {
+                "type": "string",
+                "enum": ["1k", "2k", "4k"],
+                "default": "1k"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "flux-2-pro",
+        "object": "model",
+        "created": 1626777600,
+        "owned_by": "black-forest-labs",
+        "supported_endpoint_types": ["openai"],
+        "category": "image",
+        "capability_tags": ["Text to Image", "Image to Image"],
+        "parameters": {
+          "operation": "image_generation",
+          "method": "POST",
+          "endpoint": "/v1/images/generations",
+          "schema_version": "2026-07-30",
+          "source": "task_model_registry",
+          "input_schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["model", "prompt"],
+            "properties": {
+              "model": {
+                "type": "string",
+                "const": "flux-2-pro"
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "image_urls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# MiniMax H3 Image: input fields and text-mode prices from GET /v1/models and /v1/pricing
+# (price list v18, 2026-12-08; fixtures/raw/).
+match: minimax-h3-image
+name: MiniMax H3 Image
+family: minimax-h3-image
+schema:
+  type: object
+  required: [mode, prompt]
+  x-pricing:
+    variantFields: [resolution]
+  properties:
+    mode:
+      type: string
+      enum: [t2i]
+      default: t2i
+      description: "Generation mode; only text modes, because image modes need public https image URLs."
+    prompt:
+      type: string
+      minLength: 1
+      maxLength: 4000
+    resolution:
+      type: string
+      enum: ["1k", "2k"]
+      default: "1k"
+    aspect_ratio:
+      type: string
+      enum:
+        - "1:1"
+        - "1:2"
+        - "2:1"
+        - "2:3"
+        - "3:2"
+        - "3:4"
+        - "4:3"
+        - "4:5"
+        - "5:4"
+        - "9:16"
+        - "16:9"
+        - "9:21"
+        - "21:9"
+pricing:
+  - variant: "1k"
+    unit: per_image
+    price: 0.036
+  - variant: "2k"
+    unit: per_image
+    price: 0.036

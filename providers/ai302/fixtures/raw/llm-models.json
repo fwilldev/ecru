@@ -1,0 +1,9 @@
+{
+  "data": [
+    { "id": "gemini-3.1-flash-lite", "object": "model" },
+    { "id": "qwen3.8-flash", "object": "model" },
+    { "id": "gpt-5.4-nano", "object": "model" },
+    { "id": "deepseek-chat", "object": "model" }
+  ],
+  "object": "list"
+}

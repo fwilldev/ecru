@@ -1,0 +1,440 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "nano-banana",
+      "id": "google/nano-banana-2/image",
+      "modality": "image",
+      "name": "Nano Banana 2",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "9:16",
+              "16:9",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "5:4",
+              "4:5",
+              "21:9",
+              "1:4",
+              "4:1",
+              "8:1",
+              "1:8"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "0.5K",
+            "enum": [
+              "0.5K",
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image",
+      "id": "openai/gpt-image-2/image",
+      "modality": "image",
+      "name": "GPT Image 2",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "3:2",
+              "2:3",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "21:9",
+              "4:5",
+              "5:4",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "quality": {
+            "default": "low",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1K",
+            "enum": [
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "kling-image",
+      "id": "kling-ai/kling-v3-image/image",
+      "modality": "image",
+      "name": "Kling 3.0 Image",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "3:2",
+              "2:3",
+              "3:4",
+              "4:3",
+              "16:9",
+              "9:16",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1K",
+            "enum": [
+              "1K",
+              "2K"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "kling",
+      "id": "kling-ai/kling-v3/video",
+      "modality": "video",
+      "name": "Kling 3.0",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "generateAudio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "std",
+            "enum": [
+              "std",
+              "pro",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "negativePrompt": {
+            "maxLength": 2500,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "veo",
+      "id": "google/veo-3-1-fast/video",
+      "modality": "video",
+      "name": "Veo 3.1 Fast",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 4,
+            "enum": [
+              4,
+              6,
+              8
+            ],
+            "type": "number"
+          },
+          "generateAudio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "prompt": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "pollo",
+      "id": "pollo-ai/pollo-v2-5/video",
+      "modality": "video",
+      "name": "Pollo 2.5",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              15
+            ],
+            "type": "number"
+          },
+          "generateAudio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "basic",
+            "enum": [
+              "basic",
+              "pro"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "hailuo",
+      "id": "minimax/hailuo-2-3/video",
+      "modality": "video",
+      "name": "Hailuo 2.3",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 6,
+            "enum": [
+              6,
+              10
+            ],
+            "type": "number"
+          },
+          "prompt": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "768p",
+            "enum": [
+              "768p",
+              "1080p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "wan",
+      "id": "alibaba/wan-v2-6/video",
+      "modality": "video",
+      "name": "Wan 2.6",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "1:1",
+            "enum": [
+              "16:9",
+              "1:1",
+              "4:3",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "maximum": 15,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "generateAudio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "multiShot": {
+            "default": false,
+            "type": "boolean"
+          },
+          "negativePrompt": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

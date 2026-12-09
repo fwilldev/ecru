@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Seedance 2.5 Flash: input fields and text-mode prices from GET /v1/models and /v1/pricing
+# (price list v18, 2026-12-08; fixtures/raw/).
+match: seedance-2.5-flash
+name: Seedance 2.5 Flash
+family: seedance
+schema:
+  type: object
+  required: [mode, prompt]
+  x-pricing:
+    variantFields: [resolution]
+  properties:
+    mode:
+      type: string
+      enum: [t2v]
+      default: t2v
+      description: "Generation mode; only text modes, because image modes need public https image URLs."
+    prompt:
+      type: string
+      minLength: 1
+      maxLength: 4000
+    duration:
+      type: integer
+      minimum: 4
+      maximum: 30
+      default: 5
+      description: "Seconds; billed per second."
+    resolution:
+      type: string
+      enum: ["480p", "720p"]
+      default: "720p"
+    aspect_ratio:
+      type: string
+      enum: [adaptive, "16:9", "4:3", "1:1", "3:4", "9:16", "21:9"]
+    seed:
+      type: integer
+      minimum: 0
+      maximum: 2147483647
+    generate_audio:
+      type: boolean
+      description: Whether the video gets a soundtrack. The price stays the same.
+      default: true
+pricing:
+  - variant: "480p"
+    unit: per_second
+    price: 0.075744
+  - variant: "720p"
+    unit: per_second
+    price: 0.170304
+quantity_field: duration

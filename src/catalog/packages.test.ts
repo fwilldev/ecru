@@ -63,6 +63,8 @@ const find = (list: CatalogModel[] | undefined, id: string) => {
 describe("schema → CatalogModel snapshots (real fixtures per package)", () => {
   it("covers every declarative package", () => {
     expect(Object.keys(models).sort()).toEqual([
+      "ai302",
+      "apimart",
       "bfl",
       "byteplus",
       "civitai",
@@ -76,6 +78,7 @@ describe("schema → CatalogModel snapshots (real fixtures per package)", () => 
       "kling",
       "ltx",
       "luma",
+      "makernice",
       "minimax",
       "mock",
       "mock-live",
@@ -83,6 +86,7 @@ describe("schema → CatalogModel snapshots (real fixtures per package)", () => 
       "openai",
       "piapi",
       "pixverse",
+      "pollo",
       "recraft",
       "replicate",
       "runware",

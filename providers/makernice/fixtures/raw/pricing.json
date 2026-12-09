@@ -1,0 +1,1278 @@
+{
+  "price_version": 18,
+  "data": [
+    {
+      "model": "seedance-2.5",
+      "mode": "t2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "115296",
+      "unit_price_usd": "0.115296",
+      "official_unit_price": "103000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "t2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "259200",
+      "unit_price_usd": "0.2592",
+      "official_unit_price": "231000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "t2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "641520",
+      "unit_price_usd": "0.64152",
+      "official_unit_price": "569000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "t2v",
+      "resolution": "4k",
+      "unit": "second",
+      "unit_price": "1955000",
+      "unit_price_usd": "1.955"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "i2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "115296",
+      "unit_price_usd": "0.115296",
+      "official_unit_price": "103000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "i2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "259200",
+      "unit_price_usd": "0.2592",
+      "official_unit_price": "231000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "i2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "641520",
+      "unit_price_usd": "0.64152",
+      "official_unit_price": "569000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "i2v",
+      "resolution": "4k",
+      "unit": "second",
+      "unit_price": "1955000",
+      "unit_price_usd": "1.955"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "flf",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "115296",
+      "unit_price_usd": "0.115296",
+      "official_unit_price": "103000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "flf",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "259200",
+      "unit_price_usd": "0.2592",
+      "official_unit_price": "231000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "flf",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "641520",
+      "unit_price_usd": "0.64152",
+      "official_unit_price": "569000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "flf",
+      "resolution": "4k",
+      "unit": "second",
+      "unit_price": "1955000",
+      "unit_price_usd": "1.955"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "r2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "115296",
+      "unit_price_usd": "0.115296",
+      "official_unit_price": "103000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "r2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "259200",
+      "unit_price_usd": "0.2592",
+      "official_unit_price": "231000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "r2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "641520",
+      "unit_price_usd": "0.64152",
+      "official_unit_price": "569000"
+    },
+    {
+      "model": "seedance-2.5",
+      "mode": "r2v",
+      "resolution": "4k",
+      "unit": "second",
+      "unit_price": "1955000",
+      "unit_price_usd": "1.955"
+    },
+    {
+      "model": "seedance-2.5-flash",
+      "mode": "t2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "75744",
+      "unit_price_usd": "0.075744",
+      "official_unit_price": "68000"
+    },
+    {
+      "model": "seedance-2.5-flash",
+      "mode": "t2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "170304",
+      "unit_price_usd": "0.170304",
+      "official_unit_price": "152000"
+    },
+    {
+      "model": "seedance-2.5-flash",
+      "mode": "i2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "75744",
+      "unit_price_usd": "0.075744",
+      "official_unit_price": "68000"
+    },
+    {
+      "model": "seedance-2.5-flash",
+      "mode": "i2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "170304",
+      "unit_price_usd": "0.170304",
+      "official_unit_price": "152000"
+    },
+    {
+      "model": "seedance-2.5-flash",
+      "mode": "flf",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "75744",
+      "unit_price_usd": "0.075744",
+      "official_unit_price": "68000"
+    },
+    {
+      "model": "seedance-2.5-flash",
+      "mode": "flf",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "170304",
+      "unit_price_usd": "0.170304",
+      "official_unit_price": "152000"
+    },
+    {
+      "model": "seedance-2.5-flash",
+      "mode": "r2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "75744",
+      "unit_price_usd": "0.075744",
+      "official_unit_price": "68000"
+    },
+    {
+      "model": "seedance-2.5-flash",
+      "mode": "r2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "170304",
+      "unit_price_usd": "0.170304",
+      "official_unit_price": "152000"
+    },
+    {
+      "model": "seedance-2.0",
+      "mode": "t2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "170400",
+      "unit_price_usd": "0.1704",
+      "official_unit_price": "151000"
+    },
+    {
+      "model": "seedance-2.0",
+      "mode": "t2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "425280",
+      "unit_price_usd": "0.42528",
+      "official_unit_price": "374000"
+    },
+    {
+      "model": "seedance-2.0",
+      "mode": "i2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "170400",
+      "unit_price_usd": "0.1704",
+      "official_unit_price": "151000"
+    },
+    {
+      "model": "seedance-2.0",
+      "mode": "i2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "425280",
+      "unit_price_usd": "0.42528",
+      "official_unit_price": "374000"
+    },
+    {
+      "model": "seedance-2.0",
+      "mode": "flf",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "170400",
+      "unit_price_usd": "0.1704",
+      "official_unit_price": "151000"
+    },
+    {
+      "model": "seedance-2.0",
+      "mode": "flf",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "425280",
+      "unit_price_usd": "0.42528",
+      "official_unit_price": "374000"
+    },
+    {
+      "model": "seedance-2.0",
+      "mode": "r2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "170400",
+      "unit_price_usd": "0.1704",
+      "official_unit_price": "151000"
+    },
+    {
+      "model": "seedance-2.0",
+      "mode": "r2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "425280",
+      "unit_price_usd": "0.42528",
+      "official_unit_price": "374000"
+    },
+    {
+      "model": "seedance-2.0-fast",
+      "mode": "t2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "102720",
+      "unit_price_usd": "0.10272",
+      "official_unit_price": "121000"
+    },
+    {
+      "model": "seedance-2.0-fast",
+      "mode": "i2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "102720",
+      "unit_price_usd": "0.10272",
+      "official_unit_price": "121000"
+    },
+    {
+      "model": "seedance-2.0-fast",
+      "mode": "flf",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "102720",
+      "unit_price_usd": "0.10272",
+      "official_unit_price": "121000"
+    },
+    {
+      "model": "seedance-2.0-fast",
+      "mode": "r2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "102720",
+      "unit_price_usd": "0.10272",
+      "official_unit_price": "121000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "t2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "60000",
+      "unit_price_usd": "0.06",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "t2v",
+      "resolution": "768p",
+      "unit": "second",
+      "unit_price": "72000",
+      "unit_price_usd": "0.072",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "t2v",
+      "resolution": "2k",
+      "unit": "second",
+      "unit_price": "156000",
+      "unit_price_usd": "0.156",
+      "official_unit_price": "130000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "t2v",
+      "resolution": "4k",
+      "unit": "second",
+      "unit_price": "192000",
+      "unit_price_usd": "0.192"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "i2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "60000",
+      "unit_price_usd": "0.06",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "i2v",
+      "resolution": "768p",
+      "unit": "second",
+      "unit_price": "72000",
+      "unit_price_usd": "0.072",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "i2v",
+      "resolution": "2k",
+      "unit": "second",
+      "unit_price": "156000",
+      "unit_price_usd": "0.156",
+      "official_unit_price": "130000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "i2v",
+      "resolution": "4k",
+      "unit": "second",
+      "unit_price": "192000",
+      "unit_price_usd": "0.192"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "flf",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "60000",
+      "unit_price_usd": "0.06",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "flf",
+      "resolution": "768p",
+      "unit": "second",
+      "unit_price": "72000",
+      "unit_price_usd": "0.072",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "flf",
+      "resolution": "2k",
+      "unit": "second",
+      "unit_price": "156000",
+      "unit_price_usd": "0.156",
+      "official_unit_price": "130000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "flf",
+      "resolution": "4k",
+      "unit": "second",
+      "unit_price": "192000",
+      "unit_price_usd": "0.192"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "r2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "60000",
+      "unit_price_usd": "0.06",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "r2v",
+      "resolution": "768p",
+      "unit": "second",
+      "unit_price": "72000",
+      "unit_price_usd": "0.072",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "r2v",
+      "resolution": "2k",
+      "unit": "second",
+      "unit_price": "156000",
+      "unit_price_usd": "0.156",
+      "official_unit_price": "130000"
+    },
+    {
+      "model": "minimax-h3",
+      "mode": "r2v",
+      "resolution": "4k",
+      "unit": "second",
+      "unit_price": "192000",
+      "unit_price_usd": "0.192"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "t2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "45216",
+      "unit_price_usd": "0.045216",
+      "official_unit_price": "50000"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "t2v",
+      "resolution": "768p",
+      "unit": "second",
+      "unit_price": "68544",
+      "unit_price_usd": "0.068544",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "t2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "153600",
+      "unit_price_usd": "0.1536"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "i2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "45216",
+      "unit_price_usd": "0.045216",
+      "official_unit_price": "50000"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "i2v",
+      "resolution": "768p",
+      "unit": "second",
+      "unit_price": "68544",
+      "unit_price_usd": "0.068544",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "i2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "153600",
+      "unit_price_usd": "0.1536"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "flf",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "45216",
+      "unit_price_usd": "0.045216",
+      "official_unit_price": "50000"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "flf",
+      "resolution": "768p",
+      "unit": "second",
+      "unit_price": "68544",
+      "unit_price_usd": "0.068544",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "flf",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "153600",
+      "unit_price_usd": "0.1536"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "r2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "45216",
+      "unit_price_usd": "0.045216",
+      "official_unit_price": "50000"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "r2v",
+      "resolution": "768p",
+      "unit": "second",
+      "unit_price": "68544",
+      "unit_price_usd": "0.068544",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "minimax-h3-max",
+      "mode": "r2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "153600",
+      "unit_price_usd": "0.1536"
+    },
+    {
+      "model": "minimax-h3-max-turbo",
+      "mode": "t2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "30000",
+      "unit_price_usd": "0.03"
+    },
+    {
+      "model": "minimax-h3-max-turbo",
+      "mode": "t2v",
+      "resolution": "768p",
+      "unit": "second",
+      "unit_price": "48000",
+      "unit_price_usd": "0.048"
+    },
+    {
+      "model": "minimax-h3-max-turbo",
+      "mode": "t2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "96000",
+      "unit_price_usd": "0.096"
+    },
+    {
+      "model": "minimax-h3-max-turbo",
+      "mode": "i2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "30000",
+      "unit_price_usd": "0.03"
+    },
+    {
+      "model": "minimax-h3-max-turbo",
+      "mode": "i2v",
+      "resolution": "768p",
+      "unit": "second",
+      "unit_price": "48000",
+      "unit_price_usd": "0.048"
+    },
+    {
+      "model": "minimax-h3-max-turbo",
+      "mode": "i2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "96000",
+      "unit_price_usd": "0.096"
+    },
+    {
+      "model": "minimax-h3-max-turbo",
+      "mode": "flf",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "30000",
+      "unit_price_usd": "0.03"
+    },
+    {
+      "model": "minimax-h3-max-turbo",
+      "mode": "flf",
+      "resolution": "768p",
+      "unit": "second",
+      "unit_price": "48000",
+      "unit_price_usd": "0.048"
+    },
+    {
+      "model": "minimax-h3-max-turbo",
+      "mode": "flf",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "96000",
+      "unit_price_usd": "0.096"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "t2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "39456",
+      "unit_price_usd": "0.039456",
+      "official_unit_price": "50000"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "t2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "78903",
+      "unit_price_usd": "0.078903",
+      "official_unit_price": "100000"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "t2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "157805",
+      "unit_price_usd": "0.157805",
+      "official_unit_price": "200000"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "i2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "39456",
+      "unit_price_usd": "0.039456",
+      "official_unit_price": "50000"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "i2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "78903",
+      "unit_price_usd": "0.078903",
+      "official_unit_price": "100000"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "i2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "157805",
+      "unit_price_usd": "0.157805",
+      "official_unit_price": "200000"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "flf",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "39456",
+      "unit_price_usd": "0.039456",
+      "official_unit_price": "50000"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "flf",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "78903",
+      "unit_price_usd": "0.078903",
+      "official_unit_price": "100000"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "flf",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "157805",
+      "unit_price_usd": "0.157805",
+      "official_unit_price": "200000"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "r2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "39456",
+      "unit_price_usd": "0.039456",
+      "official_unit_price": "50000"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "r2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "78903",
+      "unit_price_usd": "0.078903",
+      "official_unit_price": "100000"
+    },
+    {
+      "model": "wan-3.0",
+      "mode": "r2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "157805",
+      "unit_price_usd": "0.157805",
+      "official_unit_price": "200000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "t2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "61715",
+      "unit_price_usd": "0.061715",
+      "official_unit_price": "68000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "t2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "123429",
+      "unit_price_usd": "0.123429",
+      "official_unit_price": "140000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "t2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "246857",
+      "unit_price_usd": "0.246857",
+      "official_unit_price": "280000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "i2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "61715",
+      "unit_price_usd": "0.061715",
+      "official_unit_price": "68000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "i2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "123429",
+      "unit_price_usd": "0.123429",
+      "official_unit_price": "140000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "i2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "246857",
+      "unit_price_usd": "0.246857",
+      "official_unit_price": "280000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "flf",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "61715",
+      "unit_price_usd": "0.061715",
+      "official_unit_price": "68000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "flf",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "123429",
+      "unit_price_usd": "0.123429",
+      "official_unit_price": "140000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "flf",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "246857",
+      "unit_price_usd": "0.246857",
+      "official_unit_price": "280000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "r2v",
+      "resolution": "480p",
+      "unit": "second",
+      "unit_price": "61715",
+      "unit_price_usd": "0.061715",
+      "official_unit_price": "68000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "r2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "123429",
+      "unit_price_usd": "0.123429",
+      "official_unit_price": "140000"
+    },
+    {
+      "model": "wan-3.0-prime",
+      "mode": "r2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "246857",
+      "unit_price_usd": "0.246857",
+      "official_unit_price": "280000"
+    },
+    {
+      "model": "kling-3.0-pro",
+      "mode": "t2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "161280",
+      "unit_price_usd": "0.16128",
+      "official_unit_price": "168000"
+    },
+    {
+      "model": "kling-3.0-pro",
+      "mode": "i2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "161280",
+      "unit_price_usd": "0.16128",
+      "official_unit_price": "168000"
+    },
+    {
+      "model": "kling-3.0-pro",
+      "mode": "flf",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "161280",
+      "unit_price_usd": "0.16128",
+      "official_unit_price": "168000"
+    },
+    {
+      "model": "kling-3.0-standard",
+      "mode": "t2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "120960",
+      "unit_price_usd": "0.12096",
+      "official_unit_price": "126000"
+    },
+    {
+      "model": "kling-3.0-standard",
+      "mode": "i2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "120960",
+      "unit_price_usd": "0.12096",
+      "official_unit_price": "126000"
+    },
+    {
+      "model": "kling-3.0-standard",
+      "mode": "flf",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "120960",
+      "unit_price_usd": "0.12096",
+      "official_unit_price": "126000"
+    },
+    {
+      "model": "kling-3.0-4k",
+      "mode": "t2v",
+      "resolution": "4k",
+      "unit": "second",
+      "unit_price": "514272",
+      "unit_price_usd": "0.514272",
+      "official_unit_price": "420000"
+    },
+    {
+      "model": "kling-4.0",
+      "mode": "t2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "168000",
+      "unit_price_usd": "0.168"
+    },
+    {
+      "model": "kling-4.0",
+      "mode": "t2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "252000",
+      "unit_price_usd": "0.252"
+    },
+    {
+      "model": "kling-4.0",
+      "mode": "i2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "168000",
+      "unit_price_usd": "0.168"
+    },
+    {
+      "model": "kling-4.0",
+      "mode": "i2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "252000",
+      "unit_price_usd": "0.252"
+    },
+    {
+      "model": "kling-4.0",
+      "mode": "flf",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "168000",
+      "unit_price_usd": "0.168"
+    },
+    {
+      "model": "kling-4.0",
+      "mode": "flf",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "252000",
+      "unit_price_usd": "0.252"
+    },
+    {
+      "model": "kling-4.0",
+      "mode": "r2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "168000",
+      "unit_price_usd": "0.168"
+    },
+    {
+      "model": "kling-4.0",
+      "mode": "r2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "252000",
+      "unit_price_usd": "0.252"
+    },
+    {
+      "model": "happy-horse-1.1",
+      "mode": "t2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "168000",
+      "unit_price_usd": "0.168",
+      "official_unit_price": "140000"
+    },
+    {
+      "model": "happy-horse-1.1",
+      "mode": "t2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "216000",
+      "unit_price_usd": "0.216",
+      "official_unit_price": "180000"
+    },
+    {
+      "model": "happy-horse-1.1",
+      "mode": "i2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "168000",
+      "unit_price_usd": "0.168",
+      "official_unit_price": "140000"
+    },
+    {
+      "model": "happy-horse-1.1",
+      "mode": "i2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "216000",
+      "unit_price_usd": "0.216",
+      "official_unit_price": "180000"
+    },
+    {
+      "model": "happy-horse-1.1",
+      "mode": "r2v",
+      "resolution": "720p",
+      "unit": "second",
+      "unit_price": "168000",
+      "unit_price_usd": "0.168",
+      "official_unit_price": "140000"
+    },
+    {
+      "model": "happy-horse-1.1",
+      "mode": "r2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "216000",
+      "unit_price_usd": "0.216",
+      "official_unit_price": "180000"
+    },
+    {
+      "model": "magi-2",
+      "mode": "t2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "100000",
+      "unit_price_usd": "0.10",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "magi-2",
+      "mode": "i2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "100000",
+      "unit_price_usd": "0.10",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "magi-2",
+      "mode": "flf",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "100000",
+      "unit_price_usd": "0.10",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "magi-2",
+      "mode": "r2v",
+      "resolution": "1080p",
+      "unit": "second",
+      "unit_price": "100000",
+      "unit_price_usd": "0.10",
+      "official_unit_price": "80000"
+    },
+    {
+      "model": "seedream-5.0-pro",
+      "mode": "t2i",
+      "resolution": "1k",
+      "unit": "request",
+      "unit_price": "39600",
+      "unit_price_usd": "0.0396",
+      "official_unit_price": "45000"
+    },
+    {
+      "model": "seedream-5.0-pro",
+      "mode": "t2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "79200",
+      "unit_price_usd": "0.0792",
+      "official_unit_price": "90000"
+    },
+    {
+      "model": "seedream-5.0-pro",
+      "mode": "i2i",
+      "resolution": "1k",
+      "unit": "request",
+      "unit_price": "39600",
+      "unit_price_usd": "0.0396",
+      "official_unit_price": "45000",
+      "per_reference_price": "2640",
+      "per_reference_price_usd": "0.00264",
+      "free_references": 1
+    },
+    {
+      "model": "seedream-5.0-pro",
+      "mode": "i2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "79200",
+      "unit_price_usd": "0.0792",
+      "official_unit_price": "90000",
+      "per_reference_price": "2640",
+      "per_reference_price_usd": "0.00264",
+      "free_references": 1
+    },
+    {
+      "model": "seedream-5.0",
+      "mode": "t2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "33600",
+      "unit_price_usd": "0.0336",
+      "official_unit_price": "35000"
+    },
+    {
+      "model": "seedream-5.0",
+      "mode": "i2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "33600",
+      "unit_price_usd": "0.0336",
+      "official_unit_price": "35000"
+    },
+    {
+      "model": "seedream-5.5",
+      "mode": "t2i",
+      "resolution": "1k",
+      "unit": "request",
+      "unit_price": "17600",
+      "unit_price_usd": "0.0176"
+    },
+    {
+      "model": "seedream-5.5",
+      "mode": "t2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "30800",
+      "unit_price_usd": "0.0308"
+    },
+    {
+      "model": "seedream-5.5",
+      "mode": "i2i",
+      "resolution": "1k",
+      "unit": "request",
+      "unit_price": "17600",
+      "unit_price_usd": "0.0176",
+      "per_reference_price": "7040",
+      "per_reference_price_usd": "0.00704"
+    },
+    {
+      "model": "seedream-5.5",
+      "mode": "i2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "30800",
+      "unit_price_usd": "0.0308",
+      "per_reference_price": "7040",
+      "per_reference_price_usd": "0.00704"
+    },
+    {
+      "model": "minimax-h3-image",
+      "mode": "t2i",
+      "resolution": "1k",
+      "unit": "request",
+      "unit_price": "36000",
+      "unit_price_usd": "0.036"
+    },
+    {
+      "model": "minimax-h3-image",
+      "mode": "t2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "36000",
+      "unit_price_usd": "0.036"
+    },
+    {
+      "model": "minimax-h3-image",
+      "mode": "i2i",
+      "resolution": "1k",
+      "unit": "request",
+      "unit_price": "36000",
+      "unit_price_usd": "0.036",
+      "per_reference_price": "9600",
+      "per_reference_price_usd": "0.0096"
+    },
+    {
+      "model": "minimax-h3-image",
+      "mode": "i2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "36000",
+      "unit_price_usd": "0.036",
+      "per_reference_price": "9600",
+      "per_reference_price_usd": "0.0096"
+    },
+    {
+      "model": "qwen3-image",
+      "mode": "t2i",
+      "resolution": "1k",
+      "unit": "request",
+      "unit_price": "23658",
+      "unit_price_usd": "0.023658",
+      "official_unit_price": "30000"
+    },
+    {
+      "model": "qwen3-image",
+      "mode": "t2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "23658",
+      "unit_price_usd": "0.023658",
+      "official_unit_price": "30000"
+    },
+    {
+      "model": "qwen3-image",
+      "mode": "i2i",
+      "resolution": "1k",
+      "unit": "request",
+      "unit_price": "32916",
+      "unit_price_usd": "0.032916",
+      "official_unit_price": "30000"
+    },
+    {
+      "model": "qwen3-image",
+      "mode": "i2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "32916",
+      "unit_price_usd": "0.032916",
+      "official_unit_price": "30000"
+    },
+    {
+      "model": "qwen3-pro-image",
+      "mode": "t2i",
+      "resolution": "1k",
+      "unit": "request",
+      "unit_price": "32858",
+      "unit_price_usd": "0.032858",
+      "official_unit_price": "40000"
+    },
+    {
+      "model": "qwen3-pro-image",
+      "mode": "t2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "65716",
+      "unit_price_usd": "0.065716",
+      "official_unit_price": "75000"
+    },
+    {
+      "model": "qwen3-pro-image",
+      "mode": "i2i",
+      "resolution": "1k",
+      "unit": "request",
+      "unit_price": "42514",
+      "unit_price_usd": "0.042514",
+      "official_unit_price": "40000"
+    },
+    {
+      "model": "qwen3-pro-image",
+      "mode": "i2i",
+      "resolution": "2k",
+      "unit": "request",
+      "unit_price": "76800",
+      "unit_price_usd": "0.0768",
+      "official_unit_price": "75000"
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Videos: live from 302.AI's public video model list (GET /302/v2/model/video, no key; 81 models on
+# 2026-12-08; fixtures/raw/responses.json). It has ids, names and per-model parameter lists (not
+# JSON Schema) and a price text ("0.5 PTC/call", ranges), but no machine-readable prices. Its task
+# flags are booleans (/capabilities/t2v, /i2v), so the same list is read three times with disjoint
+# filters: text+image, text only, image only. Flagship families get schema and price from overrides/.
+# Images: static. The unified image API (/302/v2/image/generate) has no public model list (only a
+# kdocs.cn page and the key-only /v1/models?llm=0 with bare ids), and image ids need the router's
+# `image:` prefix unless they end in `-t2i`. Image prices from 302.AI's public price API
+# (https://dash-api.302.ai/products/price, fixtures/raw/prices.json); 302.AI bills in PTC, which its
+# price API prints as "$" (1 PTC = 1 USD).
+sources:
+  - url: https://api.302.ai/302/v2/model/video
+    auth: false
+    items: /models
+    filter:
+      - &not_special {
+          pointer: /model_name,
+          in: &special [vidu-template, pika-15, wan2.6-r2v],
+          not: true,
+        }
+      - &no_effects { pointer: /model_name, glob: "*-effect", not: true }
+      - &no_video_input { pointer: /model_name, glob: "*-video", not: true }
+      - { pointer: /capabilities/t2v, equals: true }
+      - { pointer: /capabilities/i2v, equals: true }
+    fields: &fields { id: /model_name, name: /display_name, description: /description_en }
+    defaults:
+      modality: video
+      tasks: [text-to-video, image-to-video]
+      schema:
+        type: object
+        required: [prompt]
+        properties:
+          prompt: { type: string }
+          image:
+            type: string
+            format: uri
+            description: First frame (URL or data URI). Without it the job is text to video.
+  - url: https://api.302.ai/302/v2/model/video
+    auth: false
+    items: /models
+    filter:
+      - *not_special
+      - *no_effects
+      - *no_video_input
+      - { pointer: /capabilities/t2v, equals: true }
+      - { pointer: /capabilities/i2v, equals: false }
+    fields: *fields
+    defaults:
+      modality: video
+      tasks: [text-to-video]
+      schema:
+        type: object
+        required: [prompt]
+        properties:
+          prompt: { type: string }
+  - url: https://api.302.ai/302/v2/model/video
+    auth: false
+    items: /models
+    filter:
+      - *not_special
+      - *no_effects
+      - *no_video_input
+      - { pointer: /capabilities/t2v, equals: false }
+      - { pointer: /capabilities/i2v, equals: true }
+    fields: *fields
+    defaults:
+      modality: video
+      tasks: [image-to-video]
+      schema:
+        type: object
+        required: [prompt, image]
+        properties:
+          prompt: { type: string }
+          image:
+            type: string
+            format: uri
+            description: First frame (URL or data URI).
+models:
+  - id: google-v4-preview-t2i
+    name: Imagen 4 Preview
+    family: imagen
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.1 }]
+    schema: &t2i
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        # 302.AI maps it per model ("partially supported"); the five common ratios.
+        aspect_ratio:
+          type: string
+          enum: ["1:1", "16:9", "9:16", "4:3", "3:4"]
+          default: "1:1"
+  - id: recraft-v3-t2i
+    name: Recraft V3
+    family: recraft
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.05 }]
+    schema: *t2i
+  - id: hidream-i1-full-t2i
+    name: HiDream I1 Full
+    family: hidream
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.05 }]
+    schema: &hidream
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        negative_prompt: { type: string }
+        aspect_ratio:
+          type: string
+          enum: ["1:1", "16:9", "9:16", "4:3", "3:4"]
+          default: "1:1"
+  - id: hidream-i1-fast-t2i
+    name: HiDream I1 Fast
+    family: hidream
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.01 }]
+    schema: *hidream
+  # The unified image API's own example model. No price for this id in the price API (unpriced).
+  - id: flux-kontext-max-t2i
+    name: FLUX.1 Kontext [max]
+    family: flux-kontext
+    modality: image
+    tasks: [text-to-image]
+    schema: *t2i
+  # The unified image API's own image-to-image example (one or several references). Unpriced: the
+  # price API lists Vidu reference-to-image products, but not under this id.
+  - id: image:viduq1
+    name: Vidu Q1 Reference to Image
+    family: vidu
+    modality: image
+    tasks: [image-to-image]
+    schema:
+      type: object
+      required: [prompt, image]
+      properties:
+        prompt: { type: string }
+        image:
+          type: array
+          minItems: 1
+          maxItems: 7
+          items: { type: string, format: uri }
+          description: Reference images (URLs or data URIs).
+        aspect_ratio:
+          type: string
+          enum: ["16:9", "9:16", "1:1"]
+          default: "16:9"

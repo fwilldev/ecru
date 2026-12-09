@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (providers/pollo.toml there: POST
+# /v1/generation/<brand>/<model>/<video|image> with {input}, poll /v1/generation/<taskId>/status,
+# cost from `costUsd`, no upload). Catalog: a curated static list from Pollo's per-model OpenAPI docs
+# (fixtures/raw/, 2026-12-08). Pollo's public model list (GET https://api.pollo.ai/api/v1/model-specs)
+# is not used: it has one item per model and task with the same `path`, and that path carries the
+# `/v1/generation/` prefix the spec adds again, so no item maps to the router's model id.
+# Built without a key: untested with a real key (docs/providers/pollo.md).
+id: pollo
+name: Pollo AI
+docs: https://docs.pollo.ai
+terms: https://pollo.ai/terms-and-conditions
+capabilities: [image, video]
+# Pollo moderates every input (API error family `MODERATION_*`, https://docs.pollo.ai/task/get-task-status.md)
+# and offers a sexual-content check before generation (https://docs.pollo.ai/moderation/moderate.md).
+content: filtered
+auth:
+  type: key
+  env: [POLLO_API_KEY]
+  header: x-api-key
+hosts: [pollo.ai]
+# Free: credit balance with its USD value (https://docs.pollo.ai/credits/balance.md).
+balance:
+  url: https://pollo.ai/api/platform/v1/credit/balance
+  value: /availableAmountUsd
+signup:
+  url: https://api.pollo.ai/api-keys
+  affiliate: false
+router_spec: builtin
+untested: true

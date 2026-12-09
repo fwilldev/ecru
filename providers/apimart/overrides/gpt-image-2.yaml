@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# The live list has no names; this one groups it with other providers' offers.
+match: gpt-image-2
+name: GPT Image 2
+family: gpt-image

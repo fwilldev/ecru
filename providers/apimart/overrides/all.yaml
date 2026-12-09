@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# The list's input schemas include `model` (a const the router sends itself).
+match: "*"
+hide: [model]

@@ -1,0 +1,945 @@
+[
+  {
+    "provider": "ai302",
+    "model": "official-kling-v2-1-master",
+    "name": "Kling v2.1 Master",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "official-kling-v2-6",
+    "name": "Kling v2.6",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "official-kling-v3",
+    "name": "Kling v3",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Official Kling image-to-video v3 model.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "minimaxi-hailuo-02",
+    "name": "Minimax Hailuo 02",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "minimaxi-hailuo-2.3",
+    "name": "Minimax Hailuo 2.3",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "minimaxi-hailuo-2.3-fast",
+    "name": "Minimax Hailuo 2.3 Fast",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "pika-22",
+    "name": "Pika 2.2",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "pixverse-v5.5",
+    "name": "PixVerse v5.5",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "ltx-095",
+    "name": "Ltx 095",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "viduq3-pro",
+    "name": "Vidu Q3 Pro",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "minimaxi-t2v-01",
+    "name": "Minimax T2V 01",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "hunyuan",
+    "name": "Hunyuan",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "vidu-q2",
+    "name": "Vidu Q2",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "wanx2.6-t2v",
+    "name": "Wan2.6 T2V",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "wan2.7-t2v",
+    "name": "Wan2.7 T2V",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "happyhorse-1.0-t2v",
+    "name": "HappyHorse 1.0 T2V",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "runway-gen4-turbo",
+    "name": "Runway Gen 4 Turbo",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "official-kling-o1-first-tail",
+    "name": "Kling O1",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "kling-o3",
+    "name": "Kling O3",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Official Kling image-to-video O3 model.",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "cogvideox-3",
+    "name": "Cogvideox 3",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "viduq2-pro",
+    "name": "Vidu Q2 Pro",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "302wan2.2-fast",
+    "name": "Wan2.2 Fast",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "wan2.2-i2v-flash",
+    "name": "Wan2.2 I2V Flash",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "wan2.7-i2v",
+    "name": "Wan2.7 I2V",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "wan2.7-r2v",
+    "name": "Wan2.7 R2V",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "happyhorse-1.0-i2v",
+    "name": "HappyHorse 1.0 I2V",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "google-v4-preview-t2i",
+    "name": "Imagen 4 Preview",
+    "family": "imagen",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "recraft-v3-t2i",
+    "name": "Recraft V3",
+    "family": "recraft",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "hidream-i1-full-t2i",
+    "name": "HiDream I1 Full",
+    "family": "hidream",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "hidream-i1-fast-t2i",
+    "name": "HiDream I1 Fast",
+    "family": "hidream",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "flux-kontext-max-t2i",
+    "name": "FLUX.1 Kontext [max]",
+    "family": "flux-kontext",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ai302",
+    "model": "image:viduq1",
+    "name": "Vidu Q1 Reference to Image",
+    "family": "vidu",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 7,
+          "list": true,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  }
+]

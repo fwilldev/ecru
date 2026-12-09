@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Qwen3 Pro Image: input fields and text-mode prices from GET /v1/models and /v1/pricing
+# (price list v18, 2026-12-08; fixtures/raw/).
+match: qwen3-pro-image
+name: Qwen3 Pro Image
+family: qwen-image
+schema:
+  type: object
+  required: [mode, prompt]
+  x-pricing:
+    variantFields: [resolution]
+  properties:
+    mode:
+      type: string
+      enum: [t2i]
+      default: t2i
+      description: "Generation mode; only text modes, because image modes need public https image URLs."
+    prompt:
+      type: string
+      minLength: 1
+      maxLength: 4000
+    resolution:
+      type: string
+      enum: ["1k", "2k"]
+      default: "1k"
+    aspect_ratio:
+      type: string
+      enum: ["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "21:9"]
+    prompt_expansion:
+      type: string
+      description: How much the model may rewrite the prompt.
+      enum: ["off", balanced]
+      default: "off"
+    negative_prompt:
+      type: string
+      description: What to avoid.
+      maxLength: 2000
+pricing:
+  - variant: "1k"
+    unit: per_image
+    price: 0.032858
+  - variant: "2k"
+    unit: per_image
+    price: 0.065716

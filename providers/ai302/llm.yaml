@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI-compatible chat at https://api.302.ai/v1; the model list (fixtures/raw/llm-models.json)
+# needs the key and carries no vision flag, so models are not flagged. Default: a cheap Gemini
+# Flash Lite model, taken from that list.
+api: openai
+base_url: https://api.302.ai/v1
+key_env: AI302_API_KEY
+models:
+  url: https://api.302.ai/v1/models?llm=1
+default_model: gemini-3.1-flash-lite

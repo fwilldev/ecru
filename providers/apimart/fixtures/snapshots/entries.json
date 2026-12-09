@@ -1,0 +1,521 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "id": "wan2.6",
+      "modality": "video",
+      "name": "wan2.6",
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": true,
+        "anyOf": [
+          {
+            "required": [
+              "prompt"
+            ]
+          },
+          {
+            "required": [
+              "messages"
+            ]
+          },
+          {
+            "required": [
+              "image_urls"
+            ]
+          },
+          {
+            "required": [
+              "image_with_roles"
+            ]
+          },
+          {
+            "required": [
+              "video_urls"
+            ]
+          }
+        ],
+        "properties": {
+          "aspect_ratio": {
+            "type": "string"
+          },
+          "duration": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "model": {
+            "const": "wan2.6",
+            "type": "string"
+          },
+          "prompt": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "model"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "gpt-image-2",
+      "modality": "image",
+      "name": "gpt-image-2",
+      "pricing": [
+        {
+          "price": 0.0085,
+          "unit": "per_image",
+          "variant": "resolution=1k"
+        },
+        {
+          "price": 0.015,
+          "unit": "per_image",
+          "variant": "resolution=2k"
+        },
+        {
+          "price": 0.022,
+          "unit": "per_image",
+          "variant": "resolution=4k"
+        }
+      ],
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": true,
+        "properties": {
+          "image_urls": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 15,
+            "type": "array"
+          },
+          "model": {
+            "const": "gpt-image-2",
+            "type": "string"
+          },
+          "prompt": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "1k",
+              "2k",
+              "4k"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1:1",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "nano-banana",
+      "id": "gemini-3-pro-image-preview",
+      "modality": "image",
+      "name": "Nano Banana Pro",
+      "pricing": [
+        {
+          "price": 0.02,
+          "unit": "per_image",
+          "variant": "resolution=1K"
+        },
+        {
+          "price": 0.02,
+          "unit": "per_image",
+          "variant": "resolution=2K"
+        },
+        {
+          "price": 0.03,
+          "unit": "per_image",
+          "variant": "resolution=4K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image_urls": {
+            "description": "Reference images for image-to-image or editing (up to 14, 30 MB each).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 14,
+            "type": "array"
+          },
+          "prompt": {
+            "description": "Text description for image generation.",
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1K",
+            "description": "Output image resolution.",
+            "enum": [
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "description": "Image aspect ratio.",
+            "enum": [
+              "auto",
+              "1:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "16:9",
+              "21:9"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "seedream",
+      "id": "seedream-5-0-lite",
+      "modality": "image",
+      "name": "Seedream 5.0 Lite",
+      "pricing": [
+        {
+          "price": 0.028,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image_urls": {
+            "description": "Reference images (jpeg/png, at most 10 MB each).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "description": "Output image format.",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text description for image generation.",
+            "type": "string"
+          },
+          "resolution": {
+            "default": "2K",
+            "description": "Image resolution (no 1K).",
+            "enum": [
+              "2K",
+              "3K",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1:1",
+            "description": "Image aspect ratio (`auto` matches the reference image).",
+            "enum": [
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "3:2",
+              "2:3",
+              "2:1",
+              "1:2",
+              "21:9",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "watermark": {
+            "default": false,
+            "description": "Add a watermark to the generated image.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "kling",
+      "id": "kling-v3",
+      "modality": "video",
+      "name": "Kling 3.0",
+      "pricing": [
+        {
+          "price": 0.0672,
+          "unit": "per_second",
+          "variant": "mode=std;audio=false"
+        },
+        {
+          "price": 0.1008,
+          "unit": "per_second",
+          "variant": "mode=std;audio=true"
+        },
+        {
+          "price": 0.0896,
+          "unit": "per_second",
+          "variant": "mode=pro;audio=false"
+        },
+        {
+          "price": 0.1344,
+          "unit": "per_second",
+          "variant": "mode=pro;audio=true"
+        },
+        {
+          "price": 0.42856,
+          "unit": "per_second",
+          "variant": "mode=4k;audio=false"
+        },
+        {
+          "price": 0.42856,
+          "unit": "per_second",
+          "variant": "mode=4k;audio=true"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "description": "Video aspect ratio.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "audio": {
+            "default": false,
+            "description": "Generate the video with audio.",
+            "type": "boolean"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Video duration in seconds.",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "image_urls": {
+            "description": "One image is the first frame; two are first and last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array"
+          },
+          "mode": {
+            "default": "std",
+            "description": "std (720p), pro (1080p) or 4k.",
+            "enum": [
+              "std",
+              "pro",
+              "4k"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "description": "Content to exclude.",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Describe scenes, actions and styles in detail; English is recommended.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "mode",
+            "audio"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "veo",
+      "id": "veo3.1-fast",
+      "modality": "video",
+      "name": "Veo 3.1 Fast",
+      "pricing": [
+        {
+          "price": 0.075,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.09375,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        },
+        {
+          "price": 0.225,
+          "unit": "per_second",
+          "variant": "resolution=4k"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "Video aspect ratio.",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 8,
+            "description": "Video duration in seconds (Veo 3 only supports 8).",
+            "enum": [
+              8
+            ],
+            "type": "integer"
+          },
+          "image_urls": {
+            "description": "Start frame and end frame (frame mode) or up to 3 reference images (10 MB each).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
+          "prompt": {
+            "description": "Text description for video generation.",
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "description": "Video resolution.",
+            "enum": [
+              "720p",
+              "1080p",
+              "4k"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": [
+    {
+      "hide": [
+        "model"
+      ],
+      "match": "*"
+    },
+    {
+      "family": "gpt-image",
+      "match": "gpt-image-2",
+      "name": "GPT Image 2"
+    },
+    {
+      "family": "kling",
+      "match": "kling-v3",
+      "name": "Kling 3.0"
+    },
+    {
+      "family": "nano-banana",
+      "match": [
+        "gemini-3-pro-image-preview",
+        "nano-banana-pro-ext"
+      ],
+      "name": "Nano Banana Pro"
+    },
+    {
+      "family": "seedream",
+      "match": [
+        "seedream-5-0-lite",
+        "seedream-5.0-lite",
+        "Seedream-5.0-lite"
+      ],
+      "name": "Seedream 5.0 Lite"
+    },
+    {
+      "family": "veo",
+      "match": [
+        "veo3.1-fast",
+        "veo3.1-fast-ext"
+      ],
+      "name": "Veo 3.1 Fast"
+    }
+  ]
+}

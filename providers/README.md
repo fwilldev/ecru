@@ -37,6 +37,10 @@ Provider packages: one folder per provider, discovered automatically. Adding a p
 | `ideogram`                                 | `router.toml` (sync, multipart text fields)       | static (text-to-image only)                          | untested                                                                                      |
 | `huggingface`                              | none                                              | none                                                 | text models only (`llm.yaml`); text-to-image answers raw bytes; untested                      |
 | `anthropic`, `groq`, `mistral`, `deepseek` | none                                              | none                                                 | text models only (`llm.yaml`); untested                                                       |
+| `ai302`            | built into the router                             | live video list + static images (`/302/v2/model/video`) | untested                                                                                      |
+| `apimart`          | built into the router                             | live (`/v1/models?expand=parameters`) + static          | untested; `docs/providers/apimart.md`                                                         |
+| `makernice`        | built into the router                             | live (`/v1/models`) + overrides                         | untested; `docs/providers/makernice.md`                                                       |
+| `pollo`            | built into the router                             | static (model-specs list not mappable)                  | untested; `docs/providers/pollo.md`                                                           |
 
 Checks: `pnpm check:specs` (pinned router `spec check` + replay of the top-level `fixtures/*.json`, also for built-in specs), `cargo test` (schemas, extraction snapshots in `fixtures/snapshots/`, mock end-to-end) and `pnpm test` (translation snapshots in `src/catalog/__snapshots__/`). `fixtures/raw/` holds real provider responses; each package documents their origin in `fixtures/README.md`.
 

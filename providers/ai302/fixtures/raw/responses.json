@@ -1,0 +1,2994 @@
+{
+  "https://api.302.ai/302/v2/model/video": {
+    "total": 81,
+    "models": [
+      {
+        "model_name": "runway-gen4-turbo",
+        "display_name": "Runway Gen 4 Turbo",
+        "price_text": "0.2 PTC/次",
+        "price_text_en": "0.2 PTC/call",
+        "provider": "Runway",
+        "provider_en": "Runway",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "尾帧，部分模型支持传入尾帧图",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "official-kling-v2-1-master",
+        "display_name": "Kling v2.1 Master",
+        "price_text": "1.5-3 PTC/次",
+        "price_text_en": "1.5-3 PTC/call",
+        "provider": "Kling可灵",
+        "provider_en": "Kling",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "mode",
+            "chinese_name": "生成视频的模式",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["std", "pro"]
+              }
+            },
+            "required": false,
+            "default": "std",
+            "description": "std（高性能）或 pro（高表现）",
+            "max_num": 1
+          },
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "9:16", "1:1"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面比例，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "尾帧，部分模型支持传入尾帧图",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "official-kling-v1-6-effect",
+        "display_name": "Kling v1.6 Effect",
+        "price_text": "价格：1积分=0.15PTC,积分扣除说明可查看https://app.klingai.com/cn/dev/document-api/quickStart/productIntroduction/effectsCenter",
+        "price_text_en": "Price: 1 point = 0.15 PTC. For details on point deductions, see https://app.klingai.com/cn/dev/document-api/quickStart/productIntroduction/effectsCenter",
+        "provider": "Kling可灵",
+        "provider_en": "Kling",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "effect_scene",
+            "chinese_name": "特效",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [
+                  "bloombloom",
+                  "dizzydizzy",
+                  "fuzzyfuzzy",
+                  "squish",
+                  "expansion",
+                  "hug",
+                  "kiss",
+                  "heart_gesture"
+                ]
+              }
+            },
+            "required": false,
+            "default": "std",
+            "description": "std（高性能）或 pro（高表现）",
+            "max_num": 1
+          },
+          {
+            "name": "mode",
+            "chinese_name": "生成视频的模式",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["std", "pro"]
+              }
+            },
+            "required": false,
+            "default": "std",
+            "description": "std（高性能）或 pro（高表现）",
+            "max_num": 1
+          },
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "9:16", "1:1"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面比例，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 2
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "official-kling-o1-first-tail",
+        "display_name": "Kling O1",
+        "price_text": "0.112-0.168 PTC/秒",
+        "price_text_en": "0.112-0.168 PTC/time",
+        "provider": "Kling可灵",
+        "provider_en": "Kling",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "mode",
+            "chinese_name": "生成视频的模式",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["std", "pro"]
+              }
+            },
+            "required": false,
+            "default": "std",
+            "description": "std（高性能）或 pro（高表现）",
+            "max_num": 1
+          },
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "9:16", "1:1"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面比例，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 1
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "official-kling-o1-refer-video",
+        "display_name": "Kling O1",
+        "price_text": "0.112-0.168 PTC/秒",
+        "price_text_en": "0.112-0.168 PTC/time",
+        "provider": "Kling可灵",
+        "provider_en": "Kling",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": false,
+          "v2v": true
+        },
+        "parameters": [
+          {
+            "name": "mode",
+            "chinese_name": "生成视频的模式",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["std", "pro"]
+              }
+            },
+            "required": false,
+            "default": "std",
+            "description": "std（高性能）或 pro（高表现）",
+            "max_num": 1
+          },
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "9:16", "1:1"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面比例，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 4
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          },
+          {
+            "name": "video",
+            "chinese_name": "视频链接",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "视频链接",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "official-kling-v2-6",
+        "display_name": "Kling v2.6",
+        "price_text": "0.07-0.14 PTC/秒",
+        "price_text_en": "0.07-0.14 PTC/time",
+        "provider": "Kling可灵",
+        "provider_en": "Kling",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "mode",
+            "chinese_name": "生成视频的模式",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["std", "pro"]
+              }
+            },
+            "required": false,
+            "default": "std",
+            "description": "std（高性能）或 pro（高表现）",
+            "max_num": 1
+          },
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "9:16", "1:1"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面比例，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "尾帧，部分模型支持传入尾帧图",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "kling-o3",
+        "display_name": "Kling O3",
+        "price_text": "0.084-0.336 PTC/秒",
+        "price_text_en": "0.084-0.336 PTC/time",
+        "provider": "Kling可灵",
+        "provider_en": "Kling",
+        "description": "来自于Kling可灵官方的图生视频O3模型。",
+        "description_en": "Official Kling image-to-video O3 model.",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "mode",
+            "chinese_name": "生成视频的模式",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["std", "pro"]
+              }
+            },
+            "required": false,
+            "default": "std",
+            "description": "std（高性能）或 pro（高表现）",
+            "max_num": 1
+          },
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "9:16", "1:1"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面比例，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          },
+          {
+            "name": "o1_type",
+            "chinese_name": "功能类型",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["referImage", "baseVideo", "referVideo", "firstTail"]
+              }
+            },
+            "required": true,
+            "default": null,
+            "description": "",
+            "max_num": 1
+          },
+          {
+            "name": "keep_original_sound",
+            "chinese_name": "是否保持原声",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "",
+            "max_num": 1
+          },
+          {
+            "name": "enable_audio",
+            "chinese_name": "是否生成配音",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "尾帧，部分模型支持传入尾帧图",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "official-kling-v3",
+        "display_name": "Kling v3",
+        "price_text": "0.036-0.36 $/秒",
+        "price_text_en": "0.036-0.36 $/time",
+        "provider": "Kling可灵",
+        "provider_en": "Kling",
+        "description": "来自于Kling可灵官方的图生视频v3模型。",
+        "description_en": "Official Kling image-to-video v3 model.",
+        "capabilities": {
+          "t2v": true,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "9:16", "1:1"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面比例，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：3-15",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "尾帧，部分模型支持传入尾帧图",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "cogvideox-3",
+        "display_name": "Cogvideox 3",
+        "price_text": "0.15 PTC/次",
+        "price_text_en": "0.15 PTC/call",
+        "provider": "CogVideoX智谱",
+        "provider_en": "CogVideoX",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "with_audio",
+            "chinese_name": "是否生成配音",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "",
+            "max_num": 1
+          },
+          {
+            "name": "size",
+            "chinese_name": "画面尺寸",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [
+                  "1280x720",
+                  "720x1280",
+                  "1024x1024",
+                  "1920x1080",
+                  "1080x1920",
+                  "2048x1080",
+                  "3840x2160"
+                ]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面比例，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "尾帧，部分模型支持传入尾帧图",
+            "max_num": 1
+          },
+          {
+            "name": "fps",
+            "chinese_name": "画面帧数",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [30, 60]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面帧数，部分供应商生效",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "minimaxi-t2v-01",
+        "display_name": "Minimax T2V 01",
+        "price_text": "0.5 PTC/次",
+        "price_text_en": "0.5 PTC/call",
+        "provider": "Minimax海螺",
+        "provider_en": "Minimax",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": false,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "minimaxi-hailuo-02",
+        "display_name": "Minimax Hailuo 02",
+        "price_text": "0.1-0.6 PTC/次",
+        "price_text_en": "0.1-0.6 PTC/call",
+        "provider": "Minimax海螺",
+        "provider_en": "Minimax",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [6, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "尾帧，部分模型支持传入尾帧图",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "清晰度",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["512P", "768P", "1080P"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "清晰度，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "minimaxi-hailuo-2.3",
+        "display_name": "Minimax Hailuo 2.3",
+        "price_text": "0.3-0.6 PTC/次",
+        "price_text_en": "0.3-0.6 PTC/call",
+        "provider": "Minimax海螺",
+        "provider_en": "Minimax",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [6, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "尾帧，部分模型支持传入尾帧图",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "清晰度",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["768P", "1080P"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "清晰度，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "minimaxi-hailuo-2.3-fast",
+        "display_name": "Minimax Hailuo 2.3 Fast",
+        "price_text": "0.2-0.4 PTC/次",
+        "price_text_en": "0.2-0.4 PTC/call",
+        "provider": "Minimax海螺",
+        "provider_en": "Minimax",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [6, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "尾帧，部分模型支持传入尾帧图",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "清晰度",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["768P", "1080P"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "清晰度，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "pika-15",
+        "display_name": "Pika 1.5",
+        "price_text": "0.7 PTC/次",
+        "price_text_en": "0.7 PTC/call",
+        "provider": "Pika",
+        "provider_en": "Pika",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "pikaffect",
+            "chinese_name": "特效",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [
+                  "Cake-ify",
+                  "Crumble",
+                  "Crush",
+                  "Decapitate",
+                  "Deflate",
+                  "Dissolve",
+                  "Explode",
+                  "Eye-pop",
+                  "Inflate",
+                  "Levitate",
+                  "Melt",
+                  "Peel",
+                  "Poke",
+                  "Squish",
+                  "Ta-da",
+                  "Tear",
+                  "Love Bomb"
+                ]
+              }
+            },
+            "required": true,
+            "default": null,
+            "description": "特效",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "pika-22",
+        "display_name": "Pika 2.2",
+        "price_text": "0.3-1.5 PTC/次",
+        "price_text_en": "0.3-1.5 PTC/call",
+        "provider": "Pika",
+        "provider_en": "Pika",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "清晰度",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["1080p", "720p"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "resolution",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "pixverse-v5.5",
+        "display_name": "PixVerse v5.5",
+        "price_text": "0.1-1.6 PTC/次",
+        "price_text_en": "0.1-1.6 PTC/call",
+        "provider": "PixVerse",
+        "provider_en": "PixVerse",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "4:3", "1:1", "3:4", "9:16"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面比例，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          },
+          {
+            "name": "quality",
+            "chinese_name": "清晰度",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["360p", "540p", "720p", "1080p"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "清晰度",
+            "max_num": 1
+          },
+          {
+            "name": "motion_mode",
+            "chinese_name": "模式",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["normal", "fast"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 8, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长，固定可选值：5、10",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "尾帧，部分模型支持传入尾帧图",
+            "max_num": 1
+          },
+          {
+            "name": "lip_sync_tts_content",
+            "chinese_name": "配音内容",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "",
+            "max_num": 1
+          },
+          {
+            "name": "lip_sync_tts_speaker_id",
+            "chinese_name": "配音音色id",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "ltx-095",
+        "display_name": "Ltx 095",
+        "price_text": "0.1 PTC/次",
+        "price_text_en": "0.1 PTC/call",
+        "provider": "Lightricks",
+        "provider_en": "Lightricks",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "负面提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "负面提示词",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "hunyuan",
+        "display_name": "Hunyuan",
+        "price_text": "0.6 PTC/次",
+        "price_text_en": "0.6 PTC/call",
+        "provider": "Hunyuan混元",
+        "provider_en": "Hunyuan混元",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": false,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "vidu-q2",
+        "display_name": "Vidu Q2",
+        "price_text": "0.1-1 PTC/次",
+        "price_text_en": "0.1-1 PTC/call",
+        "provider": "Vidu",
+        "provider_en": "Vidu",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": false,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "1:1", "9:16", "4:3", "3:4"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面比例，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长",
+            "max_num": 1
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "清晰度",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["540p", "720p", "1080p"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "清晰度，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "viduq2-pro",
+        "display_name": "Vidu Q2 Pro",
+        "price_text": "0.1-1.6 PTC/次",
+        "price_text_en": "0.1-1.6 PTC/call",
+        "provider": "Vidu",
+        "provider_en": "Vidu",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "1:1", "9:16", "4:3", "3:4"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "画面比例，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "时长",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "尾帧，部分模型支持传入尾帧图",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "清晰度",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["540p", "720p", "1080p"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "清晰度，不同的模型有不同的范围，具体见说明文档",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "vidu-template",
+        "display_name": "Vidu Template",
+        "price_text": "价格：请根据积分计算 1积分=0.05 PTC，官网价格链接:https://platform.vidu.cn/pricing",
+        "price_text_en": "Price: Please calculate based on points. 1 point = 0.05 PTC. Official pricing link:https://platform.vidu.cn/pricing",
+        "provider": "Vidu",
+        "provider_en": "Vidu",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string", "array"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          },
+          {
+            "name": "template",
+            "chinese_name": "模板，具体传参见 https://platform.vidu.cn/docs/templates",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "viduq3-pro",
+        "display_name": "Vidu Q3 Pro",
+        "price_text": "0.07-2.56 PTC/次",
+        "price_text_en": "0.07-2.56 PTC/call",
+        "provider": "Vidu",
+        "provider_en": "Vidu",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "prompt",
+            "chinese_name": "提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "视频生成的文本描述",
+            "max_num": 1
+          },
+          {
+            "name": "style",
+            "chinese_name": "风格",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；会转小写并校验在 ALLOW_STYLE 内，否则回退到 ALLOW_STYLE[0]",
+            "max_num": 1
+          },
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "直接透传给上游（代码未做枚举/范围校验）",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+              }
+            },
+            "required": false,
+            "default": 5,
+            "description": "仅对 viduq3-pro：1~16，非法则默认 5",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "分辨率",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["540p", "720p", "1080p"]
+              }
+            },
+            "required": false,
+            "default": "720p",
+            "description": "仅对 viduq3-pro：可选 540p/720p/1080p，其它值回退为 720p",
+            "max_num": 1
+          },
+          {
+            "name": "movement_amplitude",
+            "chinese_name": "运动幅度",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；只有当取值在 ALLOW_MOVEMENT_AMPLITUDE 内时才会透传给上游",
+            "max_num": 1
+          },
+          {
+            "name": "bgm",
+            "chinese_name": "背景音乐",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；当为 bool 时才会透传给上游",
+            "max_num": 1
+          },
+          {
+            "name": "audio",
+            "chinese_name": "生成音频",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "仅对 viduq3-pro：可选；当为 bool 时才会透传给上游",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "302wan2.2-fast",
+        "display_name": "Wan2.2 Fast",
+        "price_text": "0.05-0.11 PTC/次",
+        "price_text_en": "0.05-0.11 PTC/call",
+        "provider": "通义万相",
+        "provider_en": "Tongyi Wanxiang",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "image",
+            "chinese_name": "图片",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "图片，部分模型支持多图，具体见文档",
+            "max_num": 10
+          },
+          {
+            "name": "model",
+            "chinese_name": "模型名",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "模型名",
+            "max_num": 1
+          },
+          {
+            "name": "prompt",
+            "chinese_name": "文本提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "文本提示词",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "wan2.2-i2v-flash",
+        "display_name": "Wan2.2 I2V Flash",
+        "price_text": "0.02-0.04 PTC/秒",
+        "price_text_en": "0.02-0.04 PTC/time",
+        "provider": "通义万相",
+        "provider_en": "Tongyi Wanxiang",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "prompt",
+            "chinese_name": "提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "视频生成的文本描述（传到 input.prompt）",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "反向提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "反向提示词（传到 input.negative_prompt）",
+            "max_num": 1
+          },
+          {
+            "name": "prompt_extend",
+            "chinese_name": "提示词扩写",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": false,
+            "description": "可选；当为 bool 时才会透传到 parameters.prompt_extend；默认 False",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "参考图片",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "i2v 输入图；若传数组取第 1 张；会转 base64 后写入 input.img_url",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "分辨率",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["480P", "720P", "1080P"]
+              }
+            },
+            "required": false,
+            "default": "720P",
+            "description": "仅 wan2.2-i2v-flash：默认 720P；支持 480P/720P/1080P，非法则回退 720P；写入 parameters.resolution",
+            "max_num": 1
+          },
+          {
+            "name": "audio_url",
+            "chinese_name": "音频URL",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；存在则透传到 audio_url（顶层字段）",
+            "max_num": 1
+          },
+          {
+            "name": "audio",
+            "chinese_name": "生成音频",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；当为 bool 时才会透传到 parameters.audio",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "wanx2.6-t2v",
+        "display_name": "Wan2.6 T2V",
+        "price_text": "0.1-0.15 PTC/秒",
+        "price_text_en": "0.1-0.15 PTC/time",
+        "provider": "通义万相",
+        "provider_en": "Tongyi Wanxiang",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": false,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "prompt",
+            "chinese_name": "提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "视频生成的文本描述（传到 input.prompt）",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "反向提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "反向提示词（传到 input.negative_prompt）",
+            "max_num": 1
+          },
+          {
+            "name": "prompt_extend",
+            "chinese_name": "提示词扩写",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": false,
+            "description": "可选；当为 bool 时才会透传到 parameters.prompt_extend；默认 False",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 10, 15]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "仅 wan2.6-t2v：当 duration 为 5/10/15 时才会设置到 parameters.duration",
+            "max_num": 1
+          },
+          {
+            "name": "shot_type",
+            "chinese_name": "镜头类型",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["single", "multi"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "仅 wan2.6 系列：可选 single/multi，合法才会设置到 parameters.shot_type",
+            "max_num": 1
+          },
+          {
+            "name": "size",
+            "chinese_name": "视频尺寸",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [
+                  "1280*720",
+                  "720*1280",
+                  "960*960",
+                  "1088*832",
+                  "832*1088",
+                  "1920*1080",
+                  "1080*1920",
+                  "1440*1440",
+                  "1632*1248",
+                  "1248*1632"
+                ]
+              }
+            },
+            "required": false,
+            "default": "1920*1080",
+            "description": "仅 wan2.6-t2v：默认 1920*1080；传入值在白名单内才会设置到 parameters.size",
+            "max_num": 1
+          },
+          {
+            "name": "audio_url",
+            "chinese_name": "音频URL",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；存在则透传到 audio_url（顶层字段）",
+            "max_num": 1
+          },
+          {
+            "name": "audio",
+            "chinese_name": "生成音频",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；当为 bool 时才会透传到 parameters.audio",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "wan2.6-r2v",
+        "display_name": "Wan2.6 R2V",
+        "price_text": "0.1-0.15 PTC/秒",
+        "price_text_en": "0.1-0.15 PTC/time",
+        "provider": "通义万相",
+        "provider_en": "Tongyi Wanxiang",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "prompt",
+            "chinese_name": "提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "视频生成的文本描述（传到 input.prompt）",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "反向提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "反向提示词（传到 input.negative_prompt）",
+            "max_num": 1
+          },
+          {
+            "name": "prompt_extend",
+            "chinese_name": "提示词扩写",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": false,
+            "description": "可选；当为 bool 时才会透传到 parameters.prompt_extend；默认 False",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [5, 10]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "仅 wan2.6-r2v：当 duration 为 5/10 时才会设置到 parameters.duration",
+            "max_num": 1
+          },
+          {
+            "name": "shot_type",
+            "chinese_name": "镜头类型",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["single", "multi"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "仅 wan2.6 系列：可选 single/multi，合法才会设置到 parameters.shot_type",
+            "max_num": 1
+          },
+          {
+            "name": "video",
+            "chinese_name": "参考视频",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "r2v 输入参考视频；若非数组会包装成数组；写入 input.reference_video_urls",
+            "max_num": 1
+          },
+          {
+            "name": "size",
+            "chinese_name": "视频尺寸",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [
+                  "1280*720",
+                  "720*1280",
+                  "960*960",
+                  "1088*832",
+                  "832*1088",
+                  "1920*1080",
+                  "1080*1920",
+                  "1440*1440",
+                  "1632*1248",
+                  "1248*1632"
+                ]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "仅 wan2.6-r2v：传入值在白名单内才会设置到 parameters.size",
+            "max_num": 1
+          },
+          {
+            "name": "audio_url",
+            "chinese_name": "音频URL",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；存在则透传到 audio_url（顶层字段）",
+            "max_num": 1
+          },
+          {
+            "name": "audio",
+            "chinese_name": "生成音频",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；当为 bool 时才会透传到 parameters.audio",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "wan2.7-t2v",
+        "display_name": "Wan2.7 T2V",
+        "price_text": "0.1-0.15 PTC/秒",
+        "price_text_en": "0.1-0.15 PTC/time",
+        "provider": "通义万相",
+        "provider_en": "Tongyi Wanxiang",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": false,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "prompt",
+            "chinese_name": "提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": "",
+            "description": "视频生成的文本描述（input.prompt；缺省会置为空字符串）",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "反向提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": "",
+            "description": "反向提示词（input.negative_prompt；缺省会置为空字符串）",
+            "max_num": 1
+          },
+          {
+            "name": "audio_url",
+            "chinese_name": "音频URL",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "仅 wan2.7-t2v：存在则写入 input.audio_url",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "分辨率",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["720P", "1080P"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "可选；仅当为 720P/1080P 时写入 parameters.resolution",
+            "max_num": 1
+          },
+          {
+            "name": "ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "9:16", "1:1", "4:3", "3:4"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "可选；优先取 body.ratio，其次 body.aspect_ratio；合法才写入 parameters.ratio",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "interval": null,
+              "list": {
+                "options": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "可选；2~15 的 int 才写入 parameters.duration",
+            "max_num": 1
+          },
+          {
+            "name": "prompt_extend",
+            "chinese_name": "提示词扩写",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；当为 bool 时写入 parameters.prompt_extend",
+            "max_num": 1
+          },
+          {
+            "name": "watermark",
+            "chinese_name": "水印",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；当为 bool 时写入 parameters.watermark",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "wan2.7-i2v",
+        "display_name": "Wan2.7 I2V",
+        "price_text": "0.1-0.15 PTC/秒",
+        "price_text_en": "0.1-0.15 PTC/time",
+        "provider": "通义万相",
+        "provider_en": "Tongyi Wanxiang",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "prompt",
+            "chinese_name": "提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": "",
+            "description": "视频生成的文本描述（input.prompt；缺省会置为空字符串）",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "反向提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": "",
+            "description": "反向提示词（input.negative_prompt；缺省会置为空字符串）",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "首帧图片",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "仅 wan2.7-i2v：必填；作为 first_frame 写入 input.media；若为数组取第 1 张",
+            "max_num": 1
+          },
+          {
+            "name": "end_image",
+            "chinese_name": "尾帧图片",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "仅 wan2.7-i2v：可选；等价字段 end_image/last_image；作为 last_frame 写入 input.media；若为数组取第 1 张",
+            "max_num": 1
+          },
+          {
+            "name": "driving_audio",
+            "chinese_name": "驱动音频",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "仅 wan2.7-i2v：可选；等价字段 audio_url；作为 driving_audio 写入 input.media",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "分辨率",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["720P", "1080P"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "可选；仅当为 720P/1080P 时写入 parameters.resolution",
+            "max_num": 1
+          },
+          {
+            "name": "ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "9:16", "1:1", "4:3", "3:4"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "可选；优先取 body.ratio，其次 body.aspect_ratio；合法才写入 parameters.ratio",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "可选；2~15 的 int 才写入 parameters.duration",
+            "max_num": 1
+          },
+          {
+            "name": "prompt_extend",
+            "chinese_name": "提示词扩写",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；当为 bool 时写入 parameters.prompt_extend",
+            "max_num": 1
+          },
+          {
+            "name": "watermark",
+            "chinese_name": "水印",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "可选；当为 bool 时写入 parameters.watermark",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "wan2.7-r2v",
+        "display_name": "Wan2.7 R2V",
+        "price_text": "0.1-0.15 PTC/秒",
+        "price_text_en": "0.1-0.15 PTC/time",
+        "provider": "通义万相",
+        "provider_en": "Tongyi Wanxiang",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "prompt",
+            "chinese_name": "提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": "",
+            "description": "input.prompt；getattr(body,'prompt','') or ''",
+            "max_num": 1
+          },
+          {
+            "name": "negative_prompt",
+            "chinese_name": "反向提示词",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": "",
+            "description": "input.negative_prompt；getattr(body,'negative_prompt','') or ''",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "分辨率",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["720P", "1080P"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "仅当 body.resolution in ['720P','1080P'] 时写入 parameters.resolution",
+            "max_num": 1
+          },
+          {
+            "name": "ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "9:16", "1:1", "4:3", "3:4"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "优先 body.ratio，其次 body.aspect_ratio；合法才写入 parameters.ratio",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "interval",
+              "interval": {
+                "min": 2,
+                "max": 15,
+                "step": 1
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "int 且 2<=duration<=15 才写入 parameters.duration",
+            "max_num": 1
+          },
+          {
+            "name": "prompt_extend",
+            "chinese_name": "提示词扩写",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "bool 才写入 parameters.prompt_extend",
+            "max_num": 1
+          },
+          {
+            "name": "watermark",
+            "chinese_name": "水印",
+            "types": ["boolean"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "bool 才写入 parameters.watermark",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "首帧图片",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "仅 wan2.7-r2v：来自 body.first_frame 或 body.first_image；若为 list 取第1张；最多 1 张；写入 input.media(type=first_frame)",
+            "max_num": 1
+          },
+          {
+            "name": "reference_images",
+            "chinese_name": "参考图片",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "仅 wan2.7-r2v：实际取值来源优先级为 body.reference_images / body.images / body.image；最终要求 reference_image 总数 1~5（空的会跳过）",
+            "max_num": 5
+          },
+          {
+            "name": "reference_voice",
+            "chinese_name": "参考声音",
+            "types": ["string"],
+            "range": null,
+            "required": false,
+            "default": null,
+            "description": "仅 wan2.7-r2v：body.reference_voice 存在则写入 input.reference_voice",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "happyhorse-1.0-t2v",
+        "display_name": "HappyHorse 1.0 T2V",
+        "price_text": "0.156-0.276 PTC/秒",
+        "price_text_en": "0.156-0.276 PTC/time",
+        "provider": "通义万相",
+        "provider_en": "Tongyi Wanxiang",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": true,
+          "i2v": false,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "prompt",
+            "chinese_name": "提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "视频生成的文本描述（写入 input.prompt）",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "分辨率",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["720P", "1080P"]
+              }
+            },
+            "required": false,
+            "default": "720P",
+            "description": "可选；默认 720P；仅当 body.resolution 在白名单内时覆盖 parameters.resolution",
+            "max_num": 1
+          },
+          {
+            "name": "aspect_ratio",
+            "chinese_name": "画面比例",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["16:9", "9:16", "1:1", "4:3", "3:4"]
+              }
+            },
+            "required": false,
+            "default": null,
+            "description": "仅 happyhorse-1.0-t2v / happyhorse-1.0-r2v 支持；合法才写入 parameters.aspect_ratio（t2v 另外固定设置 ratio=16:9）",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+              }
+            },
+            "required": false,
+            "default": 5,
+            "description": "可选；默认 5；仅当 duration 在 3~15 内时覆盖 parameters.duration",
+            "max_num": 1
+          }
+        ]
+      },
+      {
+        "model_name": "happyhorse-1.0-i2v",
+        "display_name": "HappyHorse 1.0 I2V",
+        "price_text": "0.156-0.276 PTC/秒",
+        "price_text_en": "0.156-0.276 PTC/time",
+        "provider": "通义万相",
+        "provider_en": "Tongyi Wanxiang",
+        "description": "",
+        "description_en": "",
+        "capabilities": {
+          "t2v": false,
+          "i2v": true,
+          "v2v": false
+        },
+        "parameters": [
+          {
+            "name": "prompt",
+            "chinese_name": "提示词",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "视频生成的文本描述（写入 input.prompt）",
+            "max_num": 1
+          },
+          {
+            "name": "image",
+            "chinese_name": "首帧图片",
+            "types": ["string"],
+            "range": null,
+            "required": true,
+            "default": null,
+            "description": "happyhorse-1.0-i2v 必填；缺少会报错；若传数组取第 1 张作为 first_frame 写入 input.media",
+            "max_num": 1
+          },
+          {
+            "name": "resolution",
+            "chinese_name": "分辨率",
+            "types": ["string"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": ["720P", "1080P"]
+              }
+            },
+            "required": false,
+            "default": "720P",
+            "description": "可选；默认 720P；仅当 body.resolution 在白名单内时覆盖 parameters.resolution",
+            "max_num": 1
+          },
+          {
+            "name": "duration",
+            "chinese_name": "时长",
+            "types": ["integer"],
+            "range": {
+              "type": "list",
+              "list": {
+                "options": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+              }
+            },
+            "required": false,
+            "default": 5,
+            "description": "可选；默认 5；仅当 duration 在 3~15 内时覆盖 parameters.duration",
+            "max_num": 1
+          }
+        ]
+      }
+    ]
+  }
+}

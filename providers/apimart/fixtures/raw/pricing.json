@@ -1,0 +1,395 @@
+{
+  "https://api.apimart.ai/api/pricing/model?model=gpt-image-2": {
+    "data": {
+      "actual_discount": 4.03,
+      "default_spec": "default",
+      "default_spec_source": "unit_price",
+      "discount_percent": 96,
+      "discount_rate": 1,
+      "membership": {
+        "available": true,
+        "category": "image",
+        "enabled": true,
+        "group_ratio": 0.8,
+        "levels": [
+          {
+            "level": "gold",
+            "rate_bps": 8000,
+            "discounted": true,
+            "factor": 1,
+            "saving_percent": 95.9
+          },
+          {
+            "level": "platinum",
+            "rate_bps": 7600,
+            "discounted": true,
+            "factor": 0.95,
+            "saving_percent": 96.1
+          },
+          {
+            "level": "diamond",
+            "rate_bps": 7200,
+            "discounted": true,
+            "factor": 0.9,
+            "saving_percent": 96.3
+          }
+        ]
+      },
+      "model_name": "gpt-image-2",
+      "model_price": 0.21072,
+      "paid_price": 0.0085,
+      "quota_type": 1,
+      "resolution_discounts": {
+        "1K": 4.03,
+        "2K": 3.5,
+        "4K": 3.09
+      },
+      "resolution_enabled": true,
+      "resolution_paid_prices": {
+        "1K": 0.0085,
+        "2K": 0.015,
+        "4K": 0.022
+      },
+      "resolution_prices": {
+        "1K": 0.21072,
+        "2K": 0.42816,
+        "4K": 0.71157
+      }
+    },
+    "success": true
+  },
+  "https://api.apimart.ai/api/pricing/model?model=gemini-3-pro-image-preview": {
+    "data": {
+      "actual_discount": 14.92,
+      "default_spec": "default",
+      "default_spec_source": "unit_price",
+      "discount_percent": 85,
+      "discount_rate": 1,
+      "membership": {
+        "available": true,
+        "category": "image",
+        "enabled": true,
+        "group_ratio": 0.8,
+        "levels": [
+          {
+            "level": "gold",
+            "rate_bps": 8000,
+            "discounted": true,
+            "factor": 1,
+            "saving_percent": 85
+          },
+          {
+            "level": "platinum",
+            "rate_bps": 7600,
+            "discounted": true,
+            "factor": 0.95,
+            "saving_percent": 85.8
+          },
+          {
+            "level": "diamond",
+            "rate_bps": 7200,
+            "discounted": true,
+            "factor": 0.9,
+            "saving_percent": 86.5
+          }
+        ]
+      },
+      "model_name": "gemini-3-pro-image-preview",
+      "model_price": 0.134,
+      "paid_price": 0.02,
+      "quota_type": 1,
+      "resolution_discounts": {
+        "4K": 12.5
+      },
+      "resolution_enabled": true,
+      "resolution_paid_prices": {
+        "4K": 0.03
+      },
+      "resolution_prices": {
+        "4K": 0.24
+      }
+    },
+    "success": true
+  },
+  "https://api.apimart.ai/api/pricing/model?model=seedream-5.0-lite": {
+    "data": {
+      "actual_discount": 91.5,
+      "canonical_model_name": "doubao-seedream-5-0-lite",
+      "default_spec": "default",
+      "default_spec_source": "unit_price",
+      "discount_percent": 8,
+      "discount_rate": 1,
+      "membership": {
+        "available": true,
+        "category": "image",
+        "enabled": true,
+        "group_ratio": 0.8,
+        "levels": [
+          {
+            "level": "gold",
+            "rate_bps": 8000,
+            "discounted": true,
+            "factor": 1,
+            "saving_percent": 8.5
+          },
+          {
+            "level": "platinum",
+            "rate_bps": 7600,
+            "discounted": true,
+            "factor": 0.95,
+            "saving_percent": 13
+          },
+          {
+            "level": "diamond",
+            "rate_bps": 7200,
+            "discounted": true,
+            "factor": 0.9,
+            "saving_percent": 17.6
+          }
+        ]
+      },
+      "model_name": "seedream-5.0-lite",
+      "model_price": 0.0306,
+      "paid_price": 0.028,
+      "quota_type": 1
+    },
+    "success": true
+  },
+  "https://api.apimart.ai/api/pricing/model?model=kling-v3": {
+    "data": {
+      "actual_discount": 80,
+      "billing_tier_discounts": {
+        "4k": 80,
+        "4k-sound": 80,
+        "pro": 80,
+        "pro-sound": 80,
+        "sound": 80
+      },
+      "billing_tier_paid_prices": {
+        "4k": 0.42856,
+        "4k-sound": 0.42856,
+        "pro": 0.0896,
+        "pro-sound": 0.1344,
+        "sound": 0.1008
+      },
+      "billing_tiers": {
+        "4k": 0.5357,
+        "4k-sound": 0.5357,
+        "pro": 0.112,
+        "pro-sound": 0.168,
+        "sound": 0.126
+      },
+      "billing_type": "per_second",
+      "default_spec": "default",
+      "default_spec_source": "unit_price",
+      "discount_percent": 20,
+      "discount_rate": 1,
+      "membership": {
+        "available": true,
+        "category": "video",
+        "enabled": true,
+        "group_ratio": 0.8,
+        "levels": [
+          {
+            "level": "gold",
+            "rate_bps": 8000,
+            "discounted": true,
+            "factor": 1,
+            "saving_percent": 20
+          },
+          {
+            "level": "platinum",
+            "rate_bps": 7600,
+            "discounted": true,
+            "factor": 0.95,
+            "saving_percent": 24
+          },
+          {
+            "level": "diamond",
+            "rate_bps": 7200,
+            "discounted": true,
+            "factor": 0.9,
+            "saving_percent": 28
+          }
+        ]
+      },
+      "model_name": "kling-v3",
+      "model_price": 0.084,
+      "paid_price": 0.0672,
+      "quota_type": 1
+    },
+    "success": true
+  },
+  "https://api.apimart.ai/api/pricing/model?model=veo3.1-fast": {
+    "data": {
+      "actual_discount": 80,
+      "billing_type": "per_second",
+      "default_duration": 8,
+      "default_spec": "720P",
+      "default_spec_source": "unit_price",
+      "discount_percent": 85,
+      "discount_rate": 1,
+      "duration_options": [8],
+      "extend_billing_seconds": 8,
+      "membership": {
+        "available": true,
+        "category": "video",
+        "enabled": true,
+        "group_ratio": 0.8,
+        "levels": [
+          {
+            "level": "gold",
+            "rate_bps": 8000,
+            "discounted": true,
+            "factor": 1,
+            "saving_percent": 20
+          },
+          {
+            "level": "platinum",
+            "rate_bps": 7600,
+            "discounted": true,
+            "factor": 0.95,
+            "saving_percent": 24
+          },
+          {
+            "level": "diamond",
+            "rate_bps": 7200,
+            "discounted": true,
+            "factor": 0.9,
+            "saving_percent": 28
+          }
+        ]
+      },
+      "model_name": "veo3.1-fast",
+      "model_price": 0.09375,
+      "paid_price": 0.075,
+      "quota_type": 1,
+      "resolution_discounts": {
+        "720P": 80,
+        "1080P": 80,
+        "4K": 80
+      },
+      "resolution_enabled": true,
+      "resolution_paid_prices": {
+        "720P": 0.075,
+        "1080P": 0.09375,
+        "4K": 0.225
+      },
+      "resolution_prices": {
+        "720P": 0.09375,
+        "1080P": 0.1171875,
+        "4K": 0.28125
+      }
+    },
+    "success": true
+  },
+  "https://api.apimart.ai/api/pricing/model?model=gpt-4o-mini": {
+    "data": {
+      "billing_type": "tiered_token",
+      "default_spec": "token",
+      "default_spec_source": "token_billing",
+      "discount_percent": 20,
+      "discount_rate": 1,
+      "membership": {
+        "available": true,
+        "category": "text",
+        "enabled": true,
+        "group_ratio": 0.8,
+        "levels": [
+          {
+            "level": "gold",
+            "rate_bps": 8000,
+            "discounted": true,
+            "factor": 1,
+            "saving_percent": 20
+          },
+          {
+            "level": "platinum",
+            "rate_bps": 7600,
+            "discounted": true,
+            "factor": 0.95,
+            "saving_percent": 24
+          },
+          {
+            "level": "diamond",
+            "rate_bps": 7200,
+            "discounted": true,
+            "factor": 0.9,
+            "saving_percent": 28
+          }
+        ]
+      },
+      "model_name": "gpt-4o-mini",
+      "pricing": {
+        "billing_type": "tiered_token",
+        "source": "v2",
+        "origin": "manual",
+        "source_label": "\u4ece\u8001\u500d\u7387\u8fc1\u79fb \u00b7 2026-11-18",
+        "unit": "usd_per_million_tokens",
+        "pricing_mode": "standard",
+        "discount_rate": 1,
+        "group": "default",
+        "group_ratio": 0.8,
+        "price_factor": 0.8,
+        "time_rate": 1,
+        "rates": {
+          "input": 0.15,
+          "cached_input": 0.075,
+          "output": 0.6
+        },
+        "effective_rates": {
+          "input": 0.12,
+          "cached_input": 0.06,
+          "output": 0.48
+        },
+        "tier_count": 1,
+        "limits": {
+          "max_input_tokens": 128000,
+          "max_output_tokens": 16384,
+          "supports_cache_read": true,
+          "supports_cache_write": false
+        }
+      },
+      "quota_type": 0,
+      "token_price": {
+        "cached_input": 0.075,
+        "input": 0.15,
+        "output": 0.6,
+        "pricing_mode": "standard",
+        "source": "v2",
+        "unit": "usd_per_million_tokens",
+        "version": 2
+      },
+      "token_pricing": {
+        "version": 2,
+        "unit": "usd_per_million_tokens",
+        "priority": "v2_then_legacy_fallback",
+        "source_model": "gpt-4o-mini",
+        "requested_model": "gpt-4o-mini",
+        "model": {
+          "aliases": null,
+          "source": "manual",
+          "source_label": "\u4ece\u8001\u500d\u7387\u8fc1\u79fb \u00b7 2026-11-18",
+          "service_tier": "standard",
+          "pricing_mode": "standard",
+          "tier_metric": "input_tokens",
+          "tier_mode": "full_request",
+          "max_input_tokens": 128000,
+          "max_output_tokens": 16384,
+          "supports_cache_read": true,
+          "supports_cache_write": false,
+          "tiers": [
+            {
+              "up_to_input_tokens": null,
+              "input": 0.15,
+              "cached_input": 0.075,
+              "cache_write": null,
+              "output": 0.6
+            }
+          ]
+        }
+      }
+    },
+    "success": true
+  }
+}

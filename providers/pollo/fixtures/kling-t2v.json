@@ -1,0 +1,68 @@
+{
+  "source": "docs-derived (no Pollo key): request and response shapes from https://docs.pollo.ai/kling-ai/kling-v3.md and https://docs.pollo.ai/task/get-task-status.md (2026-12-08); ids and URLs invented",
+  "model": "kling-ai/kling-v3/video",
+  "input": { "prompt": "a red fox running through snow", "duration": 5, "mode": "std" },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://pollo.ai/api/platform/v1/generation/kling-ai/kling-v3/video",
+        "body": {
+          "input": { "prompt": "a red fox running through snow", "duration": 5, "mode": "std" }
+        }
+      },
+      "response": { "status": 200, "body": { "taskId": "task-0001", "status": "waiting" } }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://pollo.ai/api/platform/v1/generation/task-0001/status"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "taskId": "task-0001",
+          "credit": 10,
+          "costUsd": 0.6,
+          "generations": [
+            {
+              "id": "gen-0001",
+              "status": "processing",
+              "failMsg": null,
+              "url": null,
+              "mediaType": "video"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://pollo.ai/api/platform/v1/generation/task-0001/status"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "taskId": "task-0001",
+          "credit": 10,
+          "costUsd": 0.6,
+          "generations": [
+            {
+              "id": "gen-0001",
+              "status": "succeed",
+              "failMsg": null,
+              "url": "https://videocdn.pollo.example/task-0001/fox.mp4",
+              "cover": "https://videocdn.pollo.example/task-0001/fox.jpg",
+              "mediaType": "video"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": { "outputs": ["https://videocdn.pollo.example/task-0001/fox.mp4"], "cost": 0.6 }
+}

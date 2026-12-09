@@ -1,0 +1,872 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "description": "",
+      "id": "official-kling-v2-1-master",
+      "modality": "video",
+      "name": "Kling v2.1 Master",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI). Without it the job is text to video.",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "official-kling-v2-6",
+      "modality": "video",
+      "name": "Kling v2.6",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI). Without it the job is text to video.",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Official Kling image-to-video v3 model.",
+      "id": "official-kling-v3",
+      "modality": "video",
+      "name": "Kling v3",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI). Without it the job is text to video.",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "minimaxi-hailuo-02",
+      "modality": "video",
+      "name": "Minimax Hailuo 02",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI). Without it the job is text to video.",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "minimaxi-hailuo-2.3",
+      "modality": "video",
+      "name": "Minimax Hailuo 2.3",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI). Without it the job is text to video.",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "minimaxi-hailuo-2.3-fast",
+      "modality": "video",
+      "name": "Minimax Hailuo 2.3 Fast",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI). Without it the job is text to video.",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "pika-22",
+      "modality": "video",
+      "name": "Pika 2.2",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI). Without it the job is text to video.",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "pixverse-v5.5",
+      "modality": "video",
+      "name": "PixVerse v5.5",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI). Without it the job is text to video.",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "ltx-095",
+      "modality": "video",
+      "name": "Ltx 095",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI). Without it the job is text to video.",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "viduq3-pro",
+      "modality": "video",
+      "name": "Vidu Q3 Pro",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI). Without it the job is text to video.",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "minimaxi-t2v-01",
+      "modality": "video",
+      "name": "Minimax T2V 01",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "hunyuan",
+      "modality": "video",
+      "name": "Hunyuan",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "vidu-q2",
+      "modality": "video",
+      "name": "Vidu Q2",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "wanx2.6-t2v",
+      "modality": "video",
+      "name": "Wan2.6 T2V",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "wan2.7-t2v",
+      "modality": "video",
+      "name": "Wan2.7 T2V",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "happyhorse-1.0-t2v",
+      "modality": "video",
+      "name": "HappyHorse 1.0 T2V",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "runway-gen4-turbo",
+      "modality": "video",
+      "name": "Runway Gen 4 Turbo",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "official-kling-o1-first-tail",
+      "modality": "video",
+      "name": "Kling O1",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Official Kling image-to-video O3 model.",
+      "id": "kling-o3",
+      "modality": "video",
+      "name": "Kling O3",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "cogvideox-3",
+      "modality": "video",
+      "name": "Cogvideox 3",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "viduq2-pro",
+      "modality": "video",
+      "name": "Vidu Q2 Pro",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "302wan2.2-fast",
+      "modality": "video",
+      "name": "Wan2.2 Fast",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "wan2.2-i2v-flash",
+      "modality": "video",
+      "name": "Wan2.2 I2V Flash",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "wan2.7-i2v",
+      "modality": "video",
+      "name": "Wan2.7 I2V",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "wan2.7-r2v",
+      "modality": "video",
+      "name": "Wan2.7 R2V",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "id": "happyhorse-1.0-i2v",
+      "modality": "video",
+      "name": "HappyHorse 1.0 I2V",
+      "schema": {
+        "properties": {
+          "image": {
+            "description": "First frame (URL or data URI).",
+            "format": "uri",
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "imagen",
+      "id": "google-v4-preview-t2i",
+      "modality": "image",
+      "name": "Imagen 4 Preview",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "recraft",
+      "id": "recraft-v3-t2i",
+      "modality": "image",
+      "name": "Recraft V3",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "hidream",
+      "id": "hidream-i1-full-t2i",
+      "modality": "image",
+      "name": "HiDream I1 Full",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "hidream",
+      "id": "hidream-i1-fast-t2i",
+      "modality": "image",
+      "name": "HiDream I1 Fast",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "flux-kontext",
+      "id": "flux-kontext-max-t2i",
+      "modality": "image",
+      "name": "FLUX.1 Kontext [max]",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "vidu",
+      "id": "image:viduq1",
+      "modality": "image",
+      "name": "Vidu Q1 Reference to Image",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "image": {
+            "description": "Reference images (URLs or data URIs).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-image"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

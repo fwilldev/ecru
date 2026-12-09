@@ -865,7 +865,9 @@ pub(crate) mod tests {
         assert_eq!(
             ids,
             [
+                "ai302",
                 "anthropic",
+                "apimart",
                 "bfl",
                 "byteplus",
                 "chatgpt",
@@ -886,6 +888,7 @@ pub(crate) mod tests {
                 "local-ai-toolkit",
                 "ltx",
                 "luma",
+                "makernice",
                 "minimax",
                 "mistral",
                 "mock",
@@ -897,6 +900,7 @@ pub(crate) mod tests {
                 "openrouter",
                 "piapi",
                 "pixverse",
+                "pollo",
                 "recraft",
                 "replicate",
                 "runpod",
@@ -994,8 +998,10 @@ pub(crate) mod tests {
         assert_eq!(
             reg.key_names(),
             [
+                "AI302_API_KEY",
                 "AI_GATEWAY_API_KEY",
                 "ANTHROPIC_API_KEY",
+                "APIMART_API_KEY",
                 "BFL_API_KEY",
                 "BYTEPLUS_API_KEY",
                 "CIVITAI_API_KEY",
@@ -1012,6 +1018,7 @@ pub(crate) mod tests {
                 "KLING_API_KEY",
                 "LTX_API_KEY",
                 "LUMA_API_KEY",
+                "MAKERNICE_API_KEY",
                 "MINIMAX_API_KEY",
                 "MISTRAL_API_KEY",
                 "MOCK_API_KEY",
@@ -1021,6 +1028,7 @@ pub(crate) mod tests {
                 "OPENROUTER_API_KEY",
                 "PIAPI_API_KEY",
                 "PIXVERSE_API_KEY",
+                "POLLO_API_KEY",
                 "RECRAFT_API_TOKEN",
                 "REPLICATE_API_TOKEN",
                 "RUNPOD_API_KEY",

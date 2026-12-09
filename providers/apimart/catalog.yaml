@@ -1,0 +1,263 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Live: GET /v1/models?expand=parameters&category=… (key only) returns every model the key may use
+# with its category, capability tags and a JSON Schema of the request body; no names and no prices
+# (https://docs.apimart.ai/en/api-reference/texts/models/list.md, fixtures/raw/models-list.md).
+# Kept: models on the generation endpoint the router's built-in spec submits to. The spec routes by
+# id: image models reach /v1/images/generations only when the id matches one of its image globs;
+# every other id goes to /v1/videos/generations. Hence one image source per glob; other image
+# models (FLUX, Qwen-Image, Z-Image, Midjourney…) stay out until the spec routes them.
+# Prices are not in the list: the static models below carry them (public pricing API).
+sources:
+  - url: https://api.apimart.ai/v1/models?expand=parameters&category=video
+    items: /data
+    fields: &fields
+      id: /id
+      modality: /category
+      tasks: /capability_tags
+      schema: /parameters/input_schema
+    task_map: &tasks
+      Text to Image: text-to-image
+      Image to Image: image-to-image
+      Text to Video: text-to-video
+      Image to Video: image-to-video
+      Video to Video: video-to-video
+    filter:
+      - { pointer: /parameters/endpoint, equals: /v1/videos/generations }
+  - url: https://api.apimart.ai/v1/models?expand=parameters&category=image
+    items: /data
+    fields: *fields
+    task_map: *tasks
+    filter:
+      - { pointer: /parameters/endpoint, equals: /v1/images/generations }
+      - { pointer: /id, glob: "gpt-image-*" }
+  - url: https://api.apimart.ai/v1/models?expand=parameters&category=image
+    items: /data
+    fields: *fields
+    task_map: *tasks
+    filter:
+      - { pointer: /parameters/endpoint, equals: /v1/images/generations }
+      - { pointer: /id, glob: "gemini-*-image-preview*" }
+  - url: https://api.apimart.ai/v1/models?expand=parameters&category=image
+    items: /data
+    fields: *fields
+    task_map: *tasks
+    filter:
+      - { pointer: /parameters/endpoint, equals: /v1/images/generations }
+      - { pointer: /id, glob: "nano-banana*" }
+  - url: https://api.apimart.ai/v1/models?expand=parameters&category=image
+    items: /data
+    fields: *fields
+    task_map: *tasks
+    filter:
+      - { pointer: /parameters/endpoint, equals: /v1/images/generations }
+      - { pointer: /id, glob: "seedream-*" }
+# Curated flagships, shown also without a key: fields from the public model pages, prices from the
+# public pricing API (GET /api/pricing/model?model=…, `paid_price` / `resolution_paid_prices` /
+# `billing_tier_paid_prices`, default group; fixtures/raw/pricing.json, 2026-12-08). A live entry
+# with the same id keeps its own schema and takes the price from here. References go through the
+# router's image upload.
+models:
+  - id: gpt-image-2
+    name: GPT Image 2
+    family: gpt-image
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    pricing:
+      - { variant: "resolution=1k", unit: per_image, price: 0.0085 }
+      - { variant: "resolution=2k", unit: per_image, price: 0.015 }
+      - { variant: "resolution=4k", unit: per_image, price: 0.022 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        prompt:
+          type: string
+          description: Text description for image generation.
+        image_urls:
+          type: array
+          description: Reference images; switches to image-to-image mode (up to 15, 20 MB each).
+          maxItems: 15
+          items: { type: string, format: uri }
+        size:
+          type: string
+          description: Image aspect ratio (`auto` lets the server pick).
+          default: "1:1"
+          enum:
+            [
+              auto,
+              "1:1",
+              "3:2",
+              "2:3",
+              "4:3",
+              "3:4",
+              "5:4",
+              "4:5",
+              "16:9",
+              "9:16",
+              "2:1",
+              "1:2",
+              "3:1",
+              "1:3",
+              "21:9",
+              "9:21",
+            ]
+        resolution:
+          type: string
+          description: Output resolution tier.
+          default: 1k
+          enum: [1k, 2k, 4k]
+  - id: gemini-3-pro-image-preview
+    name: Nano Banana Pro
+    family: nano-banana
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    pricing:
+      - { variant: "resolution=1K", unit: per_image, price: 0.02 }
+      - { variant: "resolution=2K", unit: per_image, price: 0.02 }
+      - { variant: "resolution=4K", unit: per_image, price: 0.03 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        prompt:
+          type: string
+          description: Text description for image generation.
+        image_urls:
+          type: array
+          description: Reference images for image-to-image or editing (up to 14, 30 MB each).
+          maxItems: 14
+          items: { type: string, format: uri }
+        size:
+          type: string
+          description: Image aspect ratio.
+          enum: [auto, "1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"]
+        resolution:
+          type: string
+          description: Output image resolution.
+          default: 1K
+          enum: [1K, 2K, 4K]
+  - id: seedream-5-0-lite
+    name: Seedream 5.0 Lite
+    family: seedream
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    pricing:
+      - { unit: per_image, price: 0.028 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: Text description for image generation.
+        image_urls:
+          type: array
+          description: Reference images (jpeg/png, at most 10 MB each).
+          items: { type: string, format: uri }
+        size:
+          type: string
+          description: Image aspect ratio (`auto` matches the reference image).
+          default: "1:1"
+          enum: ["1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3", "2:1", "1:2", "21:9", auto]
+        resolution:
+          type: string
+          description: Image resolution (no 1K).
+          default: 2K
+          enum: [2K, 3K, 4K]
+        output_format:
+          type: string
+          description: Output image format.
+          default: jpeg
+          enum: [jpeg, png]
+        watermark:
+          type: boolean
+          description: Add a watermark to the generated image.
+          default: false
+  - id: kling-v3
+    name: Kling 3.0
+    family: kling
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "mode=std;audio=false", unit: per_second, price: 0.0672 }
+      - { variant: "mode=std;audio=true", unit: per_second, price: 0.1008 }
+      - { variant: "mode=pro;audio=false", unit: per_second, price: 0.0896 }
+      - { variant: "mode=pro;audio=true", unit: per_second, price: 0.1344 }
+      - { variant: "mode=4k;audio=false", unit: per_second, price: 0.42856 }
+      - { variant: "mode=4k;audio=true", unit: per_second, price: 0.42856 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [mode, audio] }
+      properties:
+        prompt:
+          type: string
+          description: Describe scenes, actions and styles in detail; English is recommended.
+        negative_prompt:
+          type: string
+          description: Content to exclude.
+        image_urls:
+          type: array
+          description: One image is the first frame; two are first and last frame.
+          maxItems: 2
+          items: { type: string, format: uri }
+        mode:
+          type: string
+          description: std (720p), pro (1080p) or 4k.
+          default: std
+          enum: [std, pro, 4k]
+        duration:
+          type: integer
+          description: Video duration in seconds.
+          default: 5
+          minimum: 3
+          maximum: 15
+        aspect_ratio:
+          type: string
+          description: Video aspect ratio.
+          default: "16:9"
+          enum: ["16:9", "9:16", "1:1"]
+        audio:
+          type: boolean
+          description: Generate the video with audio.
+          default: false
+  - id: veo3.1-fast
+    name: Veo 3.1 Fast
+    family: veo
+    modality: video
+    tasks: [text-to-video, image-to-video]
+    quantity_field: duration
+    pricing:
+      - { variant: "resolution=720p", unit: per_second, price: 0.075 }
+      - { variant: "resolution=1080p", unit: per_second, price: 0.09375 }
+      - { variant: "resolution=4k", unit: per_second, price: 0.225 }
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [resolution] }
+      properties:
+        prompt:
+          type: string
+          description: Text description for video generation.
+        image_urls:
+          type: array
+          description: Start frame and end frame (frame mode) or up to 3 reference images (10 MB each).
+          maxItems: 3
+          items: { type: string, format: uri }
+        duration:
+          type: integer
+          description: Video duration in seconds (Veo 3 only supports 8).
+          default: 8
+          enum: [8]
+        aspect_ratio:
+          type: string
+          description: Video aspect ratio.
+          enum: ["16:9", "9:16"]
+        resolution:
+          type: string
+          description: Video resolution.
+          default: 720p
+          enum: [720p, 1080p, 4k]

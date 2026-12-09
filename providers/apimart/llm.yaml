@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI-compatible chat (https://docs.apimart.ai/en/api-reference/texts/general/chat-completions.md).
+# The model list needs the key; `expand=category` adds `category` (chat/image/video/audio), so only
+# chat models are kept. Vision shows as the tag "Vision" in /capability_tags, which the generic
+# flag reader does not understand, so models are not flagged. Default: gpt-4o-mini, a cheap vision
+# model (USD 0.12 / 0.48 per million tokens, public pricing API on 2026-12-08).
+api: openai
+base_url: https://api.apimart.ai/v1
+key_env: APIMART_API_KEY
+models:
+  url: https://api.apimart.ai/v1/models?expand=category
+  where: { "/category": chat }
+default_model: gpt-4o-mini

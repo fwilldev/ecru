@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (providers/ai302.toml there: unified V2 video and
+# image APIs, async, multipart upload). Catalog: live video list plus a static image part
+# (catalog.yaml, fixtures/raw/, 2026-12-08). Built without a key: untested with a real key.
+id: ai302
+name: 302.AI
+docs: https://doc.302.ai
+capabilities: [image, video, text]
+# Requests pass through to the upstream model vendors, whose filters apply; 302.AI's own content
+# policy was not read (unverified), so the default level stays.
+content: filtered
+auth:
+  type: key
+  env: [AI302_API_KEY]
+hosts: [api.302.ai]
+# Free; 302.AI bills in PTC, 1 PTC = 1 USD (fixtures/raw/balance.md).
+balance:
+  url: https://api.302.ai/dashboard/balance
+  value: /data/balance
+signup:
+  url: https://302.ai
+  affiliate: false
+router_spec: builtin
+untested: true

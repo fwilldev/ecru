@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Seedream 5.0: input fields and text-mode prices from GET /v1/models and /v1/pricing
+# (price list v18, 2026-12-08; fixtures/raw/).
+match: seedream-5.0
+name: Seedream 5.0
+family: seedream
+schema:
+  type: object
+  required: [mode, prompt]
+  properties:
+    mode:
+      type: string
+      enum: [t2i]
+      default: t2i
+      description: "Generation mode; only text modes, because image modes need public https image URLs."
+    prompt:
+      type: string
+      minLength: 1
+      maxLength: 4000
+    aspect_ratio:
+      type: string
+      enum: ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2", "21:9"]
+    watermark:
+      type: boolean
+      description: "Adds the provider's AI-generated watermark."
+pricing:
+  - unit: per_image
+    price: 0.0336

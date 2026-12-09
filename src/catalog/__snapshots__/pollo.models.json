@@ -1,0 +1,437 @@
+[
+  {
+    "provider": "pollo",
+    "model": "google/nano-banana-2/image",
+    "name": "Nano Banana 2",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "1:1",
+          "9:16",
+          "16:9",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "5:4",
+          "4:5",
+          "21:9",
+          "1:4",
+          "4:1",
+          "8:1",
+          "1:8"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "0.5K",
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "default": "0.5K"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "pollo",
+    "model": "openai/gpt-image-2/image",
+    "name": "GPT Image 2",
+    "family": "gpt-image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "1:1",
+          "3:2",
+          "2:3",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "21:9",
+          "4:5",
+          "5:4",
+          "auto"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "default": "1K"
+      }
+    ],
+    "extra": {
+      "quality": {
+        "type": "string",
+        "default": "low",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "pollo",
+    "model": "kling-ai/kling-v3-image/image",
+    "name": "Kling 3.0 Image",
+    "family": "kling-image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "1:1",
+          "3:2",
+          "2:3",
+          "3:4",
+          "4:3",
+          "16:9",
+          "9:16",
+          "21:9"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1K",
+          "2K"
+        ],
+        "default": "1K"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "pollo",
+    "model": "kling-ai/kling-v3/video",
+    "name": "Kling 3.0",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio",
+        "default": true
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "default": "std",
+        "enum": [
+          "std",
+          "pro",
+          "4K"
+        ]
+      },
+      "negativePrompt": {
+        "type": "string"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "pollo",
+    "model": "google/veo-3-1-fast/video",
+    "name": "Veo 3.1 Fast",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 8,
+        "options": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p",
+          "4K"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "pollo",
+    "model": "pollo-ai/pollo-v2-5/video",
+    "name": "Pollo 2.5",
+    "family": "pollo",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 15,
+        "options": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          15
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "default": "basic",
+        "enum": [
+          "basic",
+          "pro"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "pollo",
+    "model": "minimax/hailuo-2-3/video",
+    "name": "Hailuo 2.3",
+    "family": "hailuo",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 10,
+        "options": [
+          6,
+          10
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "768p",
+          "1080p"
+        ],
+        "default": "768p"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "pollo",
+    "model": "alibaba/wan-v2-6/video",
+    "name": "Wan 2.6",
+    "family": "wan",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "1:1",
+          "4:3",
+          "3:4",
+          "9:16"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "multiShot": {
+        "type": "boolean",
+        "default": false
+      },
+      "negativePrompt": {
+        "type": "string"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  }
+]

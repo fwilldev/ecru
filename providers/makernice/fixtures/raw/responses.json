@@ -1,0 +1,4041 @@
+{
+  "https://api.makernice.com/v1/models": {
+    "data": [
+      {
+        "id": "seedance-2.5",
+        "type": "video",
+        "resolutions": ["480p", "720p", "1080p", "4k"],
+        "defaultResolution": "720p",
+        "durations": {
+          "min": 4,
+          "max": 30,
+          "default": 5
+        },
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "9:21"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "115296",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "259200",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "641520",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "4k",
+                "unit": "second",
+                "unitPrice": "1955000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "9:21"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "115296",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "259200",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "641520",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "4k",
+                "unit": "second",
+                "unitPrice": "1955000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "9:21"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "115296",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "259200",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "641520",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "4k",
+                "unit": "second",
+                "unitPrice": "1955000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "r2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 16,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "9:21"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "115296",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "259200",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "641520",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              },
+              {
+                "resolution": "4k",
+                "unit": "second",
+                "unitPrice": "1955000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "draft",
+                    "kind": "bool",
+                    "default": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seedance-2.5-flash",
+        "type": "video",
+        "resolutions": ["480p", "720p"],
+        "defaultResolution": "720p",
+        "durations": {
+          "min": 4,
+          "max": 30,
+          "default": 5
+        },
+        "releasedAt": "2026-11-17",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["adaptive", "16:9", "4:3", "1:1", "3:4", "9:16", "21:9"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "75744",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "170304",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "75744",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "170304",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "75744",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "170304",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "r2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 10,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": ["adaptive", "16:9", "4:3", "1:1", "3:4", "9:16", "21:9"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "75744",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "170304",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seedance-2.0",
+        "type": "video",
+        "resolutions": ["720p", "1080p"],
+        "defaultResolution": "720p",
+        "durations": {
+          "min": 4,
+          "max": 15,
+          "default": 5
+        },
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "170400",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "425280",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "170400",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "425280",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "170400",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "425280",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "r2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 9,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": ["16:9", "9:16", "4:3", "3:4"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "170400",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "425280",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seedance-2.0-fast",
+        "type": "video",
+        "resolutions": [],
+        "defaultResolution": null,
+        "durations": {
+          "min": 4,
+          "max": 15,
+          "default": 5
+        },
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "102720",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "102720",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "102720",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "r2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 9,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 6000
+              }
+            },
+            "aspectRatios": ["16:9", "9:16", "4:3", "3:4"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "102720",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "minimax-h3",
+        "type": "video",
+        "resolutions": ["480p", "768p", "2k", "4k"],
+        "defaultResolution": "2k",
+        "durations": {
+          "min": 5,
+          "max": 15,
+          "default": 5
+        },
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "60000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "768p",
+                "unit": "second",
+                "unitPrice": "72000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "second",
+                "unitPrice": "156000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "4k",
+                "unit": "second",
+                "unitPrice": "192000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 256,
+                "max": 5760
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "60000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "768p",
+                "unit": "second",
+                "unitPrice": "72000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "second",
+                "unitPrice": "156000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "4k",
+                "unit": "second",
+                "unitPrice": "192000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 256,
+                "max": 5760
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "60000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "768p",
+                "unit": "second",
+                "unitPrice": "72000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "second",
+                "unitPrice": "156000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "4k",
+                "unit": "second",
+                "unitPrice": "192000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "r2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 5,
+            "imageSize": {
+              "edgePx": {
+                "min": 256,
+                "max": 5760
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "60000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "768p",
+                "unit": "second",
+                "unitPrice": "72000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "second",
+                "unitPrice": "156000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "4k",
+                "unit": "second",
+                "unitPrice": "192000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "minimax-h3-max",
+        "type": "video",
+        "resolutions": ["480p", "768p", "1080p"],
+        "defaultResolution": "768p",
+        "durations": {
+          "min": 5,
+          "max": 15,
+          "default": 5
+        },
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "45216",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "768p",
+                "unit": "second",
+                "unitPrice": "68544",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "153600",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 256,
+                "max": 5760
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "45216",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "768p",
+                "unit": "second",
+                "unitPrice": "68544",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "153600",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 256,
+                "max": 5760
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "45216",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "768p",
+                "unit": "second",
+                "unitPrice": "68544",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "153600",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "r2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 4,
+            "imageSize": {
+              "edgePx": {
+                "min": 256,
+                "max": 5760
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "45216",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "768p",
+                "unit": "second",
+                "unitPrice": "68544",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "153600",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "minimax-h3-max-turbo",
+        "type": "video",
+        "resolutions": ["480p", "768p", "1080p"],
+        "defaultResolution": "768p",
+        "durations": {
+          "min": 5,
+          "max": 15,
+          "default": 5
+        },
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "30000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "768p",
+                "unit": "second",
+                "unitPrice": "48000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "96000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "30000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "768p",
+                "unit": "second",
+                "unitPrice": "48000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "96000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "30000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "768p",
+                "unit": "second",
+                "unitPrice": "48000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "96000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced", "quality"],
+                    "default": "balanced"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "wan-3.0",
+        "type": "video",
+        "resolutions": ["480p", "720p", "1080p"],
+        "defaultResolution": "720p",
+        "durations": {
+          "min": 2,
+          "max": 30,
+          "default": 5
+        },
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "39456",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "78903",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "157805",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 240,
+                "max": 8000
+              },
+              "aspect": {
+                "min": 0.125,
+                "max": 8
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "39456",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "78903",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "157805",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 240,
+                "max": 8000
+              },
+              "aspect": {
+                "min": 0.125,
+                "max": 8
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "39456",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "78903",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "157805",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "r2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 10,
+            "imageSize": {
+              "edgePx": {
+                "min": 240,
+                "max": 8000
+              },
+              "aspect": {
+                "min": 0.125,
+                "max": 8
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "39456",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "78903",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "157805",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "wan-3.0-prime",
+        "type": "video",
+        "resolutions": ["480p", "720p", "1080p"],
+        "defaultResolution": "720p",
+        "durations": {
+          "min": 2,
+          "max": 30,
+          "default": 5
+        },
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["adaptive", "16:9", "9:16", "1:1", "4:3", "3:4"],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "61715",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "123429",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "246857",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 240,
+                "max": 8000
+              },
+              "aspect": {
+                "min": 0.125,
+                "max": 8
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "61715",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "123429",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "246857",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 240,
+                "max": 8000
+              },
+              "aspect": {
+                "min": 0.125,
+                "max": 8
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "61715",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "123429",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "246857",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "r2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 10,
+            "imageSize": {
+              "edgePx": {
+                "min": 240,
+                "max": 8000
+              },
+              "aspect": {
+                "min": 0.125,
+                "max": 8
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "480p",
+                "unit": "second",
+                "unitPrice": "61715",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "123429",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "246857",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kling-3.0-pro",
+        "type": "video",
+        "resolutions": [],
+        "defaultResolution": null,
+        "durations": {
+          "min": 3,
+          "max": 15,
+          "default": 5
+        },
+        "maxPromptChars": 2500,
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["9:16", "16:9", "1:1"],
+            "prices": [
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "161280",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 100000
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "161280",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 100000
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "161280",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kling-3.0-standard",
+        "type": "video",
+        "resolutions": [],
+        "defaultResolution": null,
+        "durations": {
+          "min": 3,
+          "max": 15,
+          "default": 5
+        },
+        "maxPromptChars": 2500,
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["9:16", "16:9", "1:1"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "120960",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 100000
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "120960",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 100000
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "120960",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kling-3.0-4k",
+        "type": "video",
+        "resolutions": [],
+        "defaultResolution": null,
+        "durations": {
+          "min": 3,
+          "max": 15,
+          "default": 5
+        },
+        "maxPromptChars": 2500,
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["9:16", "16:9", "1:1"],
+            "prices": [
+              {
+                "resolution": "4k",
+                "unit": "second",
+                "unitPrice": "514272",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kling-4.0",
+        "type": "video",
+        "resolutions": ["720p", "1080p"],
+        "defaultResolution": "720p",
+        "durations": {
+          "min": 3,
+          "max": 30,
+          "default": 5
+        },
+        "releasedAt": "2026-10-29",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["16:9", "9:16", "1:1", "21:9"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "168000",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "252000",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 100000
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "168000",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "252000",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 100000
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "168000",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "252000",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "r2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 10,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 100000
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": ["16:9", "9:16", "1:1", "21:9"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "168000",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "252000",
+                "options": [
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "happy-horse-1.1",
+        "type": "video",
+        "resolutions": ["720p", "1080p"],
+        "defaultResolution": "720p",
+        "durations": {
+          "min": 3,
+          "max": 15,
+          "default": 5
+        },
+        "maxPromptChars": 2500,
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "168000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "216000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "imageSize": {
+              "edgePx": {
+                "min": 300,
+                "max": 100000
+              },
+              "aspect": {
+                "min": 0.4,
+                "max": 2.5
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "168000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "216000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "r2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 9,
+            "imageSize": {
+              "edgePx": {
+                "min": 400,
+                "max": 100000
+              }
+            },
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "720p",
+                "unit": "second",
+                "unitPrice": "168000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              },
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "216000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "magi-2",
+        "type": "video",
+        "resolutions": [],
+        "defaultResolution": null,
+        "durations": {
+          "min": 4,
+          "max": 30,
+          "default": 5
+        },
+        "releasedAt": "2026-12-03",
+        "modes": [
+          {
+            "mode": "t2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+            "prices": [
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "100000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2v",
+            "needs": {
+              "image": true,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+            "prices": [
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "100000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "flf",
+            "needs": {
+              "image": true,
+              "lastImage": true,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
+            "prices": [
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "100000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "r2v",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 10,
+            "aspectRatios": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+            "prices": [
+              {
+                "resolution": "1080p",
+                "unit": "second",
+                "unitPrice": "100000",
+                "options": [
+                  {
+                    "name": "seed",
+                    "kind": "int",
+                    "min": 0,
+                    "max": 2147483647
+                  },
+                  {
+                    "name": "generate_audio",
+                    "kind": "bool",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seedream-5.0-pro",
+        "type": "image",
+        "resolutions": ["1k", "2k"],
+        "defaultResolution": "1k",
+        "durations": null,
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2"],
+            "prices": [
+              {
+                "resolution": "1k",
+                "unit": "request",
+                "unitPrice": "39600",
+                "options": [
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "79200",
+                "options": [
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 10,
+            "aspectRatios": ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2"],
+            "prices": [
+              {
+                "resolution": "1k",
+                "unit": "request",
+                "unitPrice": "39600",
+                "perReferencePrice": "2640",
+                "freeReferences": 1,
+                "options": [
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "79200",
+                "perReferencePrice": "2640",
+                "freeReferences": 1,
+                "options": [
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seedream-5.0",
+        "type": "image",
+        "resolutions": [],
+        "defaultResolution": null,
+        "durations": null,
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2", "21:9"],
+            "prices": [
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "33600",
+                "options": [
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 14,
+            "aspectRatios": ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2", "21:9"],
+            "prices": [
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "33600",
+                "options": [
+                  {
+                    "name": "watermark",
+                    "kind": "bool"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "seedream-5.5",
+        "type": "image",
+        "resolutions": ["1k", "2k"],
+        "defaultResolution": "1k",
+        "durations": null,
+        "releasedAt": "2026-11-11",
+        "modes": [
+          {
+            "mode": "t2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2", "21:9"],
+            "prices": [
+              {
+                "resolution": "1k",
+                "unit": "request",
+                "unitPrice": "17600",
+                "options": [
+                  {
+                    "name": "background",
+                    "kind": "enum",
+                    "values": ["auto", "transparent", "opaque"],
+                    "default": "auto"
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "30800",
+                "options": [
+                  {
+                    "name": "background",
+                    "kind": "enum",
+                    "values": ["auto", "transparent", "opaque"],
+                    "default": "auto"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 10,
+            "aspectRatios": ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2", "21:9"],
+            "prices": [
+              {
+                "resolution": "1k",
+                "unit": "request",
+                "unitPrice": "17600",
+                "perReferencePrice": "7040",
+                "options": [
+                  {
+                    "name": "background",
+                    "kind": "enum",
+                    "values": ["auto", "transparent", "opaque"],
+                    "default": "auto"
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "30800",
+                "perReferencePrice": "7040",
+                "options": [
+                  {
+                    "name": "background",
+                    "kind": "enum",
+                    "values": ["auto", "transparent", "opaque"],
+                    "default": "auto"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "minimax-h3-image",
+        "type": "image",
+        "resolutions": ["1k", "2k"],
+        "defaultResolution": "1k",
+        "durations": null,
+        "releasedAt": "2026-11-11",
+        "modes": [
+          {
+            "mode": "t2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": [
+              "1:1",
+              "1:2",
+              "2:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "4:5",
+              "5:4",
+              "9:16",
+              "16:9",
+              "9:21",
+              "21:9"
+            ],
+            "prices": [
+              {
+                "resolution": "1k",
+                "unit": "request",
+                "unitPrice": "36000",
+                "options": []
+              },
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "36000",
+                "options": []
+              }
+            ]
+          },
+          {
+            "mode": "i2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 16,
+            "aspectRatios": [],
+            "prices": [
+              {
+                "resolution": "1k",
+                "unit": "request",
+                "unitPrice": "36000",
+                "perReferencePrice": "9600",
+                "options": []
+              },
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "36000",
+                "perReferencePrice": "9600",
+                "options": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "qwen3-image",
+        "type": "image",
+        "resolutions": ["1k", "2k"],
+        "defaultResolution": "1k",
+        "durations": null,
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "21:9"],
+            "prices": [
+              {
+                "resolution": "1k",
+                "unit": "request",
+                "unitPrice": "23658",
+                "options": [
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced"],
+                    "default": "off"
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "23658",
+                "options": [
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced"],
+                    "default": "off"
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 3,
+            "aspectRatios": ["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "21:9"],
+            "prices": [
+              {
+                "resolution": "1k",
+                "unit": "request",
+                "unitPrice": "32916",
+                "options": [
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced"],
+                    "default": "off"
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "32916",
+                "options": [
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced"],
+                    "default": "off"
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "qwen3-pro-image",
+        "type": "image",
+        "resolutions": ["1k", "2k"],
+        "defaultResolution": "1k",
+        "durations": null,
+        "releasedAt": "2026-10-11",
+        "modes": [
+          {
+            "mode": "t2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": false
+            },
+            "maxReferences": null,
+            "aspectRatios": ["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "21:9"],
+            "prices": [
+              {
+                "resolution": "1k",
+                "unit": "request",
+                "unitPrice": "32858",
+                "options": [
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced"],
+                    "default": "off"
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "65716",
+                "options": [
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced"],
+                    "default": "off"
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "mode": "i2i",
+            "needs": {
+              "image": false,
+              "lastImage": false,
+              "references": true
+            },
+            "maxReferences": 3,
+            "aspectRatios": ["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "21:9"],
+            "prices": [
+              {
+                "resolution": "1k",
+                "unit": "request",
+                "unitPrice": "42514",
+                "options": [
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced"],
+                    "default": "off"
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              },
+              {
+                "resolution": "2k",
+                "unit": "request",
+                "unitPrice": "76800",
+                "options": [
+                  {
+                    "name": "prompt_expansion",
+                    "kind": "enum",
+                    "values": ["off", "balanced"],
+                    "default": "off"
+                  },
+                  {
+                    "name": "negative_prompt",
+                    "kind": "string",
+                    "maxLength": 2000
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

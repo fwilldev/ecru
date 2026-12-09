@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# The live list has no names; this one groups it with other providers' offers.
+match: [seedream-5-0-lite, seedream-5.0-lite, Seedream-5.0-lite]
+name: Seedream 5.0 Lite
+family: seedream

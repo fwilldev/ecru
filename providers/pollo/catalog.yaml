@@ -1,0 +1,147 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Static on purpose: Pollo's public list (https://api.pollo.ai/api/v1/model-specs, keyless) has no
+# usable id field: `path` is `/v1/generation/<brand>/<model>/<kind>` while the built-in spec wants the
+# part after `/v1/generation/`, and each task is its own item with the same path (duplicates). Ids
+# below are those paths without the prefix (fixtures/raw/model-specs.json); fields are the text-to-*
+# variants of each model's OpenAPI input (fixtures/raw/<brand>--<model>.md, 2026-12-08).
+# No reference images: Pollo takes only public HTTP(S) URLs ("base64 not allowed") and the spec has no
+# upload, so Ecru's local files cannot be sent; image-to-video and image editing are left out.
+# No prices: the price list (https://api.pollo.ai/pricing) is behind a browser challenge and the docs
+# list none. The status response reports the charged `costUsd` (credits × $0.06) after each job.
+models:
+  - id: google/nano-banana-2/image
+    name: Nano Banana 2
+    family: nano-banana
+    modality: image
+    tasks: [text-to-image]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, minLength: 1, maxLength: 10000 }
+        aspectRatio:
+          type: string
+          enum:
+            [
+              "1:1",
+              "9:16",
+              "16:9",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "5:4",
+              "4:5",
+              "21:9",
+              "1:4",
+              "4:1",
+              "8:1",
+              "1:8",
+            ]
+          default: "1:1"
+        resolution: { type: string, enum: ["0.5K", "1K", "2K", "4K"], default: "0.5K" }
+  - id: openai/gpt-image-2/image
+    name: GPT Image 2
+    family: gpt-image
+    modality: image
+    tasks: [text-to-image]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, minLength: 1, maxLength: 32000 }
+        aspectRatio:
+          type: string
+          enum: ["1:1", "3:2", "2:3", "16:9", "9:16", "4:3", "3:4", "21:9", "4:5", "5:4", "auto"]
+          default: "1:1"
+        resolution: { type: string, enum: ["1K", "2K", "4K"], default: "1K" }
+        quality: { type: string, enum: [low, medium, high], default: low }
+  - id: kling-ai/kling-v3-image/image
+    name: Kling 3.0 Image
+    family: kling-image
+    modality: image
+    tasks: [text-to-image]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, minLength: 1, maxLength: 2500 }
+        aspectRatio:
+          type: string
+          enum: ["1:1", "3:2", "2:3", "3:4", "4:3", "16:9", "9:16", "21:9"]
+          default: "1:1"
+        resolution: { type: string, enum: ["1K", "2K"], default: "1K" }
+  - id: kling-ai/kling-v3/video
+    name: Kling 3.0
+    family: kling
+    modality: video
+    tasks: [text-to-video]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, minLength: 1, maxLength: 2500 }
+        negativePrompt: { type: string, maxLength: 2500 }
+        aspectRatio: { type: string, enum: ["16:9", "9:16", "1:1"], default: "16:9" }
+        duration: { type: integer, minimum: 3, maximum: 15, default: 5 }
+        mode: { type: string, enum: [std, pro, 4K], default: std }
+        generateAudio: { type: boolean, default: true }
+  - id: google/veo-3-1-fast/video
+    name: Veo 3.1 Fast
+    family: veo
+    modality: video
+    tasks: [text-to-video]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, minLength: 1, maxLength: 2000 }
+        aspectRatio: { type: string, enum: ["16:9", "9:16"], default: "16:9" }
+        duration: { type: number, enum: [4, 6, 8], default: 4 }
+        resolution: { type: string, enum: [720p, 1080p, 4K], default: 720p }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+        generateAudio: { type: boolean, default: true }
+  - id: pollo-ai/pollo-v2-5/video
+    name: Pollo 2.5
+    family: pollo
+    modality: video
+    tasks: [text-to-video]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, minLength: 1, maxLength: 2000 }
+        duration: { type: number, enum: [4, 5, 6, 7, 8, 9, 10, 11, 12, 15], default: 5 }
+        resolution: { type: string, enum: [480p, 720p, 1080p], default: 720p }
+        aspectRatio: { type: string, enum: ["16:9", "9:16"], default: "16:9" }
+        mode: { type: string, enum: [basic, pro], default: basic }
+        generateAudio: { type: boolean, default: true }
+  - id: minimax/hailuo-2-3/video
+    name: Hailuo 2.3
+    family: hailuo
+    modality: video
+    tasks: [text-to-video]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, minLength: 1, maxLength: 2000 }
+        resolution: { type: string, enum: [768p, 1080p], default: 768p }
+        duration: { type: number, enum: [6, 10], default: 6 }
+  - id: alibaba/wan-v2-6/video
+    name: Wan 2.6
+    family: wan
+    modality: video
+    tasks: [text-to-video]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, minLength: 1, maxLength: 2000 }
+        negativePrompt: { type: string, maxLength: 500 }
+        duration: { type: integer, minimum: 2, maximum: 15, default: 5 }
+        resolution: { type: string, enum: [720p, 1080p], default: 720p }
+        aspectRatio: { type: string, enum: ["16:9", "1:1", "4:3", "3:4", "9:16"], default: "1:1" }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+        generateAudio: { type: boolean, default: true }
+        multiShot: { type: boolean, default: false }
