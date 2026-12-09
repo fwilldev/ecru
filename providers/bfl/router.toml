@@ -1,0 +1,54 @@
+key = "bfl"
+name = "Black Forest Labs"
+catalog = []
+docs = "https://docs.bfl.ai"
+model_hint = "Endpoint name from https://docs.bfl.ai (e.g. `flux-2-pro`, `flux-kontext-pro`, `flux-3.1-image`); `input` = that endpoint's JSON body (`prompt`, `width`/`height` or `aspect_ratio`, `input_image` or `images`, `seed`, `safety_tolerance`, `output_format`)."
+base_url = "https://api.bfl.ai"
+cost_unit = "USD"
+cost_multiplier = 0.01
+notes = """
+Ecru spec for router v0.1.0. POST /v1/<model> returns {id, polling_url, cost (credits), input_mp,
+output_mp}; the router polls the returned polling_url (it points at the region that holds the task;
+never build it). Status Pending/Reasoning/Generating -> Ready (`result.sample`, a delivery.bfl.ai
+URL, valid about 1 hour, no key needed) or Error / Request Moderated / Content Moderated / Task not
+found. A failed task can also arrive as HTTP 503 with a normal JSON body. 1 credit = USD 0.01.
+References: BFL takes http(s) URLs or base64 in input_image(s); [upload] data_uri sends a data: URI,
+which BFL does not document (unverified). Built from the public docs without a key.
+"""
+
+[example]
+model = "flux-2-pro"
+input = { prompt = "a red paper lantern on a wooden table, soft window light, photo", width = 1024, height = 1024 }
+
+[auth]
+type = "header"
+name = "x-key"
+env = ["BFL_API_KEY"]
+
+[auth_check]
+url = "/v1/credits"
+
+[errors]
+message = ["/detail", "/details/Moderation Reasons"]
+
+[errors.kinds]
+moderation = ["request moderated", "content moderated", "moderation"]
+quota = ["insufficient credits", "payment required"]
+
+[submit]
+url = "/v1/{{model}}"
+body = { "$merge" = "{{input}}" }
+capture = { id = "/id", polling_url = "/polling_url" }
+cost = "/cost"
+
+[poll]
+url = "{{polling_url}}"
+status = "/status"
+success = ["Ready"]
+failure = ["Error", "Request Moderated", "Content Moderated", "Task not found"]
+error = ["/details/Moderation Reasons", "/result"]
+outputs = ["/result/sample"]
+
+[upload]
+type = "data_uri"
+usage = "The data: URI goes into `input_image`, `input_image_2` … (FLUX.2, Kontext) or `images` (FLUX.3); BFL documents URLs and base64, data URIs are unverified."

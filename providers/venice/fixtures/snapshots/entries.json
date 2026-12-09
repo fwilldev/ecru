@@ -1,0 +1,2580 @@
+{
+  "content": "permissive",
+  "entries": [
+    {
+      "description": "Venice SD35 is Venice's deployment of Stable Diffusion 3.5 Large, Stability AI's open-weight text-to-image model. It favors artistic and painterly styles over strict photorealism and accepts prompts of up to 1,500 characters.",
+      "id": "venice-sd35",
+      "modality": "image",
+      "name": "Venice SD35",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Seedream V5.5 is ByteDance Seed's Seedream 5.5, generating high-quality images at 1K, 1.5K, 2K, or 4K with improved realism and text rendering. It pairs with Seedream V5.5 Edit.",
+      "id": "seedream-v5-5",
+      "modality": "image",
+      "name": "Seedream V5.5",
+      "pricing": [
+        {
+          "price": 0.0255,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Grok Imagine 2.0 is the second generation of xAI's Grok Imagine image model, generating images at 1K or 2K from text, with low and medium quality settings. It pairs with Grok Imagine 2.0 Edit for changing existing images.",
+      "id": "grok-imagine-image-2-0",
+      "modality": "image",
+      "name": "Grok Imagine 2.0",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Krea 3 is the third generation of Krea's image model, rendering at up to 4K with built-in prompt expansion that fills in detail from short prompts. It offers medium and high quality settings and pairs with Krea 3 Edit for changing and combining images.",
+      "id": "krea-3",
+      "modality": "image",
+      "name": "Krea 3",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Krea 2 Turbo is the speed-optimized, open-weight version of Krea's Krea 2 image model, generating high-fidelity images at 1K or 2K in seconds. It suits rapid ideation and iteration.",
+      "id": "krea-2-turbo",
+      "modality": "image",
+      "name": "Krea 2 Turbo",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Flux 2 Pro is the Pro tier of Black Forest Labs' FLUX.2 image family, built for high-quality, prompt-faithful generation at speed. It handles detailed prompts of up to 3,000 characters.",
+      "id": "flux-2-pro",
+      "modality": "image",
+      "name": "Flux 2 Pro",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Flux 2 Max is the top tier of Black Forest Labs' FLUX.2 image family, aimed at realism, precision and consistency. It pairs with Flux 2 Max Edit for editing with up to 8 input images.",
+      "id": "flux-2-max",
+      "modality": "image",
+      "name": "Flux 2 Max",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Flux 3 is Black Forest Labs' flagship image model, with native 2K and 4K output, precise layout control and strong text rendering. It accepts prompts of up to 32,000 characters and pairs with Flux 3 Edit for local edits and multi-reference composition.",
+      "id": "flux-3-image",
+      "modality": "image",
+      "name": "Flux 3",
+      "pricing": [
+        {
+          "price": 0.12,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Generates detailed images up to 4K with precise composition, lifelike textures, and improved text rendering.",
+      "id": "flux-3-1-image",
+      "modality": "image",
+      "name": "Flux 3.1",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "A faster, lower-cost version of Flux 3.1 for high-volume image generation up to 4K.",
+      "id": "flux-3-1-image-fast",
+      "modality": "image",
+      "name": "Flux 3.1 Fast",
+      "pricing": [
+        {
+          "price": 0.02,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "GPT Image 2.5 Flare is the faster tier of OpenAI's GPT Image 2.5, built for quick, high-quality generation in creator and high-volume work. It renders at up to 4K and pairs with GPT Image 2.5 Flare Edit for scoped edits.",
+      "id": "gpt-image-2-5-flare",
+      "modality": "image",
+      "name": "GPT Image 2.5 Flare",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "GPT Image 2.5 Sunburst is the premium tier of OpenAI's GPT Image 2.5, built for precise, production-ready campaign and product imagery. It renders at up to 4K and pairs with GPT Image 2.5 Sunburst Edit for tightly controlled revisions.",
+      "id": "gpt-image-2-5-sunburst",
+      "modality": "image",
+      "name": "GPT Image 2.5 Sunburst",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "GPT Image 2.6 Sunburst is the high-fidelity tier of OpenAI's GPT Image 2.6, made for campaign and product work where detail matters. It renders at up to 4K and pairs with GPT Image 2.6 Sunburst Edit.",
+      "id": "gpt-image-2-6-sunburst",
+      "modality": "image",
+      "name": "GPT Image 2.6 Sunburst",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "GPT Image 2.6 Flare is the faster tier of OpenAI's GPT Image 2.6, giving high-fidelity results for campaign and product work at lower latency. It renders at up to 4K and pairs with GPT Image 2.6 Flare Edit.",
+      "id": "gpt-image-2-6-flare",
+      "modality": "image",
+      "name": "GPT Image 2.6 Flare",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "GPT Image 2 is OpenAI's image generation model, known for fine typography and high detail. It renders at up to 4K, offers low, medium and high quality settings, and pairs with GPT Image 2 Edit for edits that preserve composition.",
+      "id": "gpt-image-2",
+      "modality": "image",
+      "name": "GPT Image 2",
+      "pricing": [
+        {
+          "price": 0.27,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "GPT Image 1.5 is an earlier generation of OpenAI's GPT Image model, producing high-quality images in three aspect ratios. It pairs with GPT Image 1.5 Edit, which preserves composition, lighting and detail.",
+      "id": "gpt-image-1-5",
+      "modality": "image",
+      "name": "GPT Image 1.5",
+      "pricing": [
+        {
+          "price": 0.26,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Hunyuan Image 3.0 is Tencent's open-weight text-to-image model, served here as the Instruct version, which reasons about a prompt before generating. It suits detailed, instruction-heavy prompts of up to 3,000 characters.",
+      "id": "hunyuan-image-v3",
+      "modality": "image",
+      "name": "Hunyuan Image 3.0",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Ideogram V4 is Ideogram's image model, known for legible, accurate text inside images. It suits posters, logos and marketing graphics.",
+      "id": "ideogram-v4",
+      "modality": "image",
+      "name": "Ideogram V4",
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Ideogram V4.5 is Ideogram's typography-focused image model, rendering accurate text for posters, logos and designs at 1K or 2K. It offers low, medium and high quality settings and pairs with Ideogram V4.5 Edit.",
+      "id": "ideogram-v4-5",
+      "modality": "image",
+      "name": "Ideogram V4.5",
+      "pricing": [
+        {
+          "price": 0.26,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Ideogram V4.6 is Ideogram's typography-focused image model, rendering accurate text for posters, logos and designs at 1K, 2K or 4K. It offers low, medium and high quality settings and pairs with Ideogram V4.6 Edit.",
+      "id": "ideogram-v4-6",
+      "modality": "image",
+      "name": "Ideogram V4.6",
+      "pricing": [
+        {
+          "price": 0.13,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Krea v2 Large is Krea's high-fidelity text-to-image model, tuned for refined aesthetics and lifelike detail. It's the larger, higher-quality sibling of Krea v2 Medium.",
+      "id": "krea-v2-large",
+      "modality": "image",
+      "name": "Krea v2 Large",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Krea v2 Medium is Krea's cost-effective text-to-image model, balancing speed and quality. It's the lighter sibling of Krea v2 Large.",
+      "id": "krea-v2-medium",
+      "modality": "image",
+      "name": "Krea v2 Medium",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Luma Uni-1 is Luma AI's image model, which grounds prompts in web knowledge for faithful, high-fidelity results. It pairs with Luma Uni-1 Edit for text-guided edits that keep the source structure.",
+      "id": "luma-uni-1",
+      "modality": "image",
+      "name": "Luma Uni-1",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Luma Uni-1 Max runs Luma AI's Uni-1 at maximum fidelity, for hero-quality stills with web-grounded prompt adherence. It pairs with Luma Uni-1 Max Edit.",
+      "id": "luma-uni-1-max",
+      "modality": "image",
+      "name": "Luma Uni-1 Max",
+      "pricing": [
+        {
+          "price": 0.12,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "MiniMax H3 Image is MiniMax's image model for text-to-image generation, rendering at 1K, 2K and 4K in aspect ratios from 21:9 to 9:21. It pairs with MiniMax H3 Image Edit for changing and combining images.",
+      "id": "minimax-h3-image",
+      "modality": "image",
+      "name": "MiniMax H3 Image",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Muse Image is Meta's image model, known for faithful instruction following, accurate text and fine detail. It pairs with Muse Image Edit, which changes only what you ask and can compose from several reference images.",
+      "id": "muse-image",
+      "modality": "image",
+      "name": "Muse Image",
+      "pricing": [
+        {
+          "price": 0.02,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Nano Banana 2 is Google's Gemini-based image model, generating at up to 4K from prompts of up to 32,768 characters. It pairs with Nano Banana 2 Edit for fast, high-quality edits.",
+      "id": "nano-banana-2",
+      "modality": "image",
+      "name": "Nano Banana 2",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Nano Banana 2.1 is an update to Google's Gemini-based Nano Banana 2 image model, generating at up to 4K from prompts of up to 32,768 characters. It pairs with Nano Banana 2.1 Edit.",
+      "id": "nano-banana-2-1",
+      "modality": "image",
+      "name": "Nano Banana 2.1",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Nano Banana Pro is the Pro tier of Google's Gemini-based Nano Banana image models, generating at up to 4K from prompts of up to 32,768 characters. It pairs with Nano Banana Pro Edit for high-quality edits.",
+      "id": "nano-banana-pro",
+      "modality": "image",
+      "name": "Nano Banana Pro",
+      "pricing": [
+        {
+          "price": 0.18,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Nano Banana 2 Lite is the efficiency-focused tier of Google's Nano Banana 2 image models, built for fast, cost-effective generation. It pairs with Nano Banana 2 Lite Edit for quick multi-turn edits.",
+      "id": "nano-banana-2-lite",
+      "modality": "image",
+      "name": "Nano Banana 2 Lite",
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Recraft V4 is Recraft's image model, known for high-quality output and precise text rendering. It suits design, branding and marketing work.",
+      "id": "recraft-v4",
+      "modality": "image",
+      "name": "Recraft V4",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Recraft V4 Pro is the premium tier of Recraft V4, adding finer detail to its precise text rendering. It suits design, branding and product imagery where detail matters.",
+      "id": "recraft-v4-pro",
+      "modality": "image",
+      "name": "Recraft V4 Pro",
+      "pricing": [
+        {
+          "price": 0.29,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Seedream V4.5 is ByteDance Seed's image model, served unrestricted, with strong composition and detail. It pairs with Seedream V4.5 Edit for natural-language editing.",
+      "id": "seedream-v4",
+      "modality": "image",
+      "name": "Seedream V4.5",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Seedream V5 Lite is the fast tier of ByteDance Seed's Seedream 5.0 image models, giving high-quality images at lower latency. It pairs with Seedream V5 Lite Edit.",
+      "id": "seedream-v5-lite",
+      "modality": "image",
+      "name": "Seedream V5 Lite",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Seedream V5 Pro is the flagship tier of ByteDance Seed's Seedream 5.0, generating high-quality images at 1K or 2K. It pairs with Seedream V5 Pro Edit.",
+      "id": "seedream-v5-pro",
+      "modality": "image",
+      "name": "Seedream V5 Pro",
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Qwen Image 2 is Alibaba's Qwen Image 2.0 text-to-image model, with native 2K output and accurate typography. It pairs with Qwen Image 2 Edit for natural-language editing without masks.",
+      "id": "qwen-image-2",
+      "modality": "image",
+      "name": "Qwen Image 2",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Qwen Image 2 Pro is the highest-fidelity tier of Alibaba's Qwen Image 2.0, built for professional typography and detail. It pairs with Qwen Image 2 Pro Edit.",
+      "id": "qwen-image-2-pro",
+      "modality": "image",
+      "name": "Qwen Image 2 Pro",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Wan 2.7 is Alibaba's Wan 2.7 model in text-to-image mode, combining strong prompt understanding with high image quality. It handles prompts of up to 3,000 characters.",
+      "id": "wan-2-7-text-to-image",
+      "modality": "image",
+      "name": "Wan 2.7",
+      "pricing": [
+        {
+          "price": 0.0375,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Wan 2.7 Pro is the enhanced tier of Alibaba's Wan 2.7 for text-to-image generation, adding finer detail. It pairs with Wan 2.7 Pro Edit for editing with up to 9 input images.",
+      "id": "wan-2-7-pro-text-to-image",
+      "modality": "image",
+      "name": "Wan 2.7 Pro",
+      "pricing": [
+        {
+          "price": 0.09375,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Grok Imagine is xAI's image model, generating photorealistic images from text at 1K or 2K with reliable quality and low latency. It pairs with Grok Imagine Edit for changing elements and styles.",
+      "id": "grok-imagine-image",
+      "modality": "image",
+      "name": "Grok Imagine",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Lustify SDXL is a community fine-tune of Stable Diffusion XL, built for unrestricted, adult-oriented photorealistic images. It accepts prompts of up to 1,500 characters.",
+      "id": "lustify-sdxl",
+      "modality": "image",
+      "name": "Lustify SDXL",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Lustify v7 is version 7 of the Lustify community SDXL checkpoint, built for unrestricted, adult-oriented photorealistic images. It accepts prompts of up to 1,500 characters.",
+      "id": "lustify-v7",
+      "modality": "image",
+      "name": "Lustify v7",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Lustify v8 is version 8 of the Lustify community SDXL checkpoint, built for adult-oriented photorealistic images. It accepts prompts of up to 1,500 characters.",
+      "id": "lustify-v8",
+      "modality": "image",
+      "name": "Lustify v8",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Qwen Image is Alibaba's open-weight text-to-image model, known for close prompt adherence and accurate text rendering, including Chinese. It accepts prompts of up to 2,048 characters.",
+      "id": "qwen-image",
+      "modality": "image",
+      "name": "Qwen Image",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Anime (WAI) is WAI-Illustrious, a community anime checkpoint built on Illustrious XL, for anime illustration, including adult content. It accepts prompts of up to 1,500 characters.",
+      "id": "wai-Illustrious",
+      "modality": "image",
+      "name": "Anime (WAI)",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Z-Image Turbo is the distilled, fast version of Z-Image, an open-weight text-to-image model from Alibaba's Tongyi Lab. It produces high-quality images in a few steps, which makes it a good default for quick generation.",
+      "id": "z-image-turbo",
+      "modality": "image",
+      "name": "Z-Image Turbo",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Chroma is an open-weight community text-to-image model based on FLUX.1 schnell, trained for photorealistic generation. It accepts prompts of up to 7,500 characters.",
+      "id": "chroma",
+      "modality": "image",
+      "name": "Chroma",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Qwen Image 3 is the standard tier of Alibaba's Qwen Image 3.0, offering cost-efficient text-to-image generation at 1K or 2K with strong text rendering. It pairs with Qwen Image 3 Edit.",
+      "id": "qwen-image-3",
+      "modality": "image",
+      "name": "Qwen Image 3",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Qwen Image 3 Pro is the Pro tier of Alibaba's Qwen Image 3.0, built for close prompt adherence and strong text rendering at 1K or 2K. It pairs with Qwen Image 3 Pro Edit.",
+      "id": "qwen-image-3-pro",
+      "modality": "image",
+      "name": "Qwen Image 3 Pro",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Qwen Image 2.1 Turbo is the fast, cost-effective tier of Alibaba's open-weight Qwen-Image 2.1 series, balancing quality and speed at 1K or 2K. It pairs with Qwen Image 2.1 Turbo Edit.",
+      "id": "qwen-image-2-1-turbo",
+      "modality": "image",
+      "name": "Qwen Image 2.1 Turbo",
+      "pricing": [
+        {
+          "price": 0.02,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Qwen Image 2.1 Pro is the full-capacity Qwen-Image 2.1 model from Alibaba, compact and efficient while generating at 1K or 2K. It pairs with Qwen Image 2.1 Pro Edit, which takes up to 10 reference images.",
+      "id": "qwen-image-2-1-pro",
+      "modality": "image",
+      "name": "Qwen Image 2.1 Pro",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Text-to-image at 2K and 4K, in aspect ratios from 21:9 to 9:16.",
+      "id": "kling-v4-text-to-image",
+      "modality": "image",
+      "name": "Kling Image 4.0",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "MAI Image 2.7 is Microsoft's text-to-image model. It renders at 1K or 2K in seven aspect ratios and supports transparent backgrounds.",
+      "id": "mai-image-2-7",
+      "modality": "image",
+      "name": "MAI Image 2.7",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "MAI Image 2.7 Flash is the faster, lower-cost variant of Microsoft's MAI Image 2.7. It renders at 1K or 2K in seven aspect ratios and supports transparent backgrounds.",
+      "id": "mai-image-2-7-flash",
+      "modality": "image",
+      "name": "MAI Image 2.7 Flash",
+      "pricing": [
+        {
+          "price": 0.02,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safe_mode": {
+            "default": false,
+            "description": "Blur adult content when true. Off by default here.",
+            "type": "boolean"
+          },
+          "seed": {
+            "maximum": 999999999,
+            "minimum": -999999999,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": [
+    {
+      "content": "explicit",
+      "match": [
+        "lustify-*"
+      ]
+    },
+    {
+      "match": [
+        "venice-sd35",
+        "lustify-sdxl",
+        "lustify-v7",
+        "lustify-v8",
+        "wai-Illustrious",
+        "z-image-turbo",
+        "chroma"
+      ],
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "flux-3-1-image-fast",
+        "muse-image",
+        "qwen-image-2-1-turbo",
+        "mai-image-2-7-flash"
+      ],
+      "pricing": [
+        {
+          "price": 0.02,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "seedream-v5-5"
+      ],
+      "pricing": [
+        {
+          "price": 0.0255,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "flux-2-pro",
+        "grok-imagine-image",
+        "qwen-image"
+      ],
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "wan-2-7-text-to-image"
+      ],
+      "pricing": [
+        {
+          "price": 0.0375,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "krea-2-turbo",
+        "flux-3-1-image",
+        "krea-v2-medium",
+        "minimax-h3-image",
+        "qwen-image-3"
+      ],
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "luma-uni-1",
+        "recraft-v4",
+        "seedream-v4",
+        "seedream-v5-lite",
+        "qwen-image-2",
+        "qwen-image-3-pro",
+        "qwen-image-2-1-pro",
+        "mai-image-2-7"
+      ],
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "ideogram-v4",
+        "nano-banana-2-lite",
+        "seedream-v5-pro"
+      ],
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "grok-imagine-image-2-0",
+        "krea-3",
+        "gpt-image-2-5-flare",
+        "gpt-image-2-5-sunburst",
+        "krea-v2-large"
+      ],
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "kling-v4-text-to-image"
+      ],
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "flux-2-max",
+        "gpt-image-2-6-sunburst",
+        "gpt-image-2-6-flare",
+        "hunyuan-image-v3"
+      ],
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "wan-2-7-pro-text-to-image"
+      ],
+      "pricing": [
+        {
+          "price": 0.09375,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "nano-banana-2",
+        "nano-banana-2-1",
+        "qwen-image-2-pro"
+      ],
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "flux-3-image",
+        "luma-uni-1-max"
+      ],
+      "pricing": [
+        {
+          "price": 0.12,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "ideogram-v4-6"
+      ],
+      "pricing": [
+        {
+          "price": 0.13,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "nano-banana-pro"
+      ],
+      "pricing": [
+        {
+          "price": 0.18,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "gpt-image-1-5",
+        "ideogram-v4-5"
+      ],
+      "pricing": [
+        {
+          "price": 0.26,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "gpt-image-2"
+      ],
+      "pricing": [
+        {
+          "price": 0.27,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "recraft-v4-pro"
+      ],
+      "pricing": [
+        {
+          "price": 0.29,
+          "unit": "per_image"
+        }
+      ]
+    }
+  ]
+}

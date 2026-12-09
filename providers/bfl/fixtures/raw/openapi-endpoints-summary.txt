@@ -1,0 +1,463 @@
+
+===== GET /v1/finetune_details
+  param finetune_id query string | 
+  resp 200 application/json FinetuneDetailResponse ['finetune_details']
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== GET /v1/my_finetunes
+  resp 200 application/json MyFinetunesResponse ['finetunes']
+
+===== POST /v1/delete_finetune
+ body application/json DeleteFinetuneInputs required= ['finetune_id']
+    finetune_id : string | Name of the LoRA to delete.
+  resp 200 application/json DeleteFinetuneResponse ['status', 'message', 'deleted_finetune_id', 'timestamp']
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-pro-1.1
+ body application/json FluxPro11Inputs required= None
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : ['string', 'null'] default= | Text prompt for image generation.
+    image_prompt : ['string', 'null'] | Optional base64 encoded image to use with Flux Redux.
+    width : integer default=1024 minimum=256.0 maximum=1440.0 | Width of the generated image in pixels. Must be a multiple of 32.
+    height : integer default=768 minimum=256.0 maximum=1440.0 | Height of the generated image in pixels. Must be a multiple of 32.
+    prompt_upsampling : boolean default=False | Whether to perform upsampling on the prompt. If active, automatically modifies the prompt for more creative generation.
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | Output format for the generated image. Can be 'jpeg', 'png', or 'webp'.
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-dev
+ body application/json FluxDevInputs required= None
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string default= | Text prompt for image generation.
+    image_prompt : ['string', 'null'] | Optional base64 encoded image to use as a prompt for generation.
+    width : integer default=1024 minimum=256.0 maximum=1440.0 | Width of the generated image in pixels. Must be a multiple of 32.
+    height : integer default=768 minimum=256.0 maximum=1440.0 | Height of the generated image in pixels. Must be a multiple of 32.
+    steps : ['integer', 'null'] default=28 minimum=1.0 maximum=50.0 | Number of steps for the image generation process.
+    prompt_upsampling : boolean default=False | Whether to perform upsampling on the prompt. If active, automatically modifies the prompt for more creative generation.
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    guidance : ['number', 'null'] default=3.0 minimum=1.5 maximum=5.0 | Guidance scale for image generation. High guidance scales improve prompt adherence at the cost of reduced realism.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | Output format for the generated image. Can be 'jpeg', 'png', or 'webp'.
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-pro-1.1-ultra
+ body application/json FluxUltraInput required= None
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : ['string', 'null'] default= | The prompt to use for image generation.
+    prompt_upsampling : boolean default=False | Whether to perform upsampling on the prompt. If active, automatically modifies the prompt for more creative generation.
+    seed : ['integer', 'null'] | Optional seed for reproducibility. If not provided, a random seed will be used.
+    aspect_ratio : string default=16:9 | Aspect ratio of the image between 21:9 and 9:21
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | Output format for the generated image. Can be 'jpeg', 'png', or 'webp'.
+    raw : boolean default=False | Generate less processed, more natural-looking images
+    image_prompt : ['string', 'null'] | Optional image to remix in base64 format
+    image_prompt_strength : number default=0.1 minimum=0.0 maximum=1.0 | Blend between the prompt and the image prompt
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-pro-1.0-fill
+ body application/json FluxProFillInputs required= ['image']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    image : string | A Base64-encoded string representing the image you wish to modify. Can contain alpha mask if desired.
+    mask : ['string', 'null'] | A Base64-encoded string representing a mask for the areas you want to modify in the image. The mask should be the same dimensions as the image and in black and 
+    prompt : ['string', 'null'] default= | The description of the changes you want to make. This text guides the inpainting process, allowing you to specify features, styles, or modifications for the mas
+    steps : ['integer', 'null'] default=50 minimum=15.0 maximum=50.0 | Number of steps for the image generation process
+    prompt_upsampling : ['boolean', 'null'] default=False | Whether to perform upsampling on the prompt. If active, automatically modifies the prompt for more creative generation
+    seed : ['integer', 'null'] | Optional seed for reproducibility
+    guidance : ['number', 'null'] default=60 minimum=1.5 maximum=100.0 | Guidance strength for the image generation process
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | Output format for the generated image. Can be 'jpeg', 'png', or 'webp'.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-pro-1.0-expand
+ body application/json FluxProExpandInputs required= ['image']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    image : string | A Base64-encoded string representing the image you wish to expand.
+    top : ['integer', 'null'] default=0 minimum=0.0 maximum=2048.0 | Number of pixels to expand at the top of the image
+    bottom : ['integer', 'null'] default=0 minimum=0.0 maximum=2048.0 | Number of pixels to expand at the bottom of the image
+    left : ['integer', 'null'] default=0 minimum=0.0 maximum=2048.0 | Number of pixels to expand on the left side of the image
+    right : ['integer', 'null'] default=0 minimum=0.0 maximum=2048.0 | Number of pixels to expand on the right side of the image
+    prompt : ['string', 'null'] default= | The description of the changes you want to make. This text guides the expansion process, allowing you to specify features, styles, or modifications for the expa
+    steps : ['integer', 'null'] default=50 minimum=15.0 maximum=50.0 | Number of steps for the image generation process
+    prompt_upsampling : ['boolean', 'null'] default=False | Whether to perform upsampling on the prompt. If active, automatically modifies the prompt for more creative generation
+    seed : ['integer', 'null'] | Optional seed for reproducibility
+    guidance : ['number', 'null'] default=60 minimum=1.5 maximum=100.0 | Guidance strength for the image generation process
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | Output format for the generated image. Can be 'jpeg', 'png', or 'webp'.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-pro-1.1-ultra-finetuned
+ body application/json FinetuneFluxUltraInput required= ['finetune_id']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    finetune_id : string | Name of the LoRA to use. For LoRAs from other organizations (public or shared), use the format 'org-id/lora-name'.
+    finetune_strength : number default=1.2 minimum=0.0 maximum=2.0 | Strength of the fine-tuned model. 0.0 means no influence, 1.0 means full influence. Allowed values up to 2.0
+    prompt : ['string', 'null'] default= | The prompt to use for image generation.
+    seed : ['integer', 'null'] | Optional seed for reproducibility. If not provided, a random seed will be used.
+    aspect_ratio : string default=16:9 | Aspect ratio of the image between 21:9 and 9:21
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | Output format for the generated image. Can be 'jpeg', 'png', or 'webp'.
+    image_prompt : ['string', 'null'] | Optional image to remix in base64 format
+    image_prompt_strength : number default=0.1 minimum=0.0 maximum=1.0 | Blend between the prompt and the image prompt
+    prompt_upsampling : boolean default=False | Whether to perform upsampling on the prompt. If active, automatically modifies the prompt for more creative generation
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-2-flex
+ body application/json Flux2FlexInputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Text prompt for image generation.
+    prompt_upsampling : ['boolean', 'null'] default=True | Whether to use prompt upsampling.
+    input_image : ['string', 'null'] | Path to the input image.
+    input_image_2 : ['string', 'null'] | Path to the second input image.
+    input_image_3 : ['string', 'null'] | Path to the third input image.
+    input_image_4 : ['string', 'null'] | Path to the fourth input image.
+    input_image_5 : ['string', 'null'] | Path to the fifth input image.
+    input_image_6 : ['string', 'null'] | Path to the sixth input image.
+    input_image_7 : ['string', 'null'] | Path to the seventh input image.
+    input_image_8 : ['string', 'null'] | Path to the eighth input image.
+    input_image_blob_path : ['string', 'null'] | Blob path to the input image.
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    width : ['integer', 'null'] default=0 minimum=64.0 | Width of the image
+    height : ['integer', 'null'] default=0 minimum=64.0 | Height of the image
+    guidance : ['number', 'null'] default=5.0 minimum=1.5 maximum=10.0 | Guidance scale for image generation. High guidance scales improve prompt adherence at the cost of reduced realism.
+    steps : ['integer', 'null'] default=50 minimum=1.0 maximum=50.0 | Number of steps for image generation. Higher steps lead to more detailed and realistic images.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | 
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-2-klein-9b
+ body application/json Flux2KleinInputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Text prompt for image generation.
+    input_image : ['string', 'null'] | Path to the input image.
+    input_image_2 : ['string', 'null'] | Path to the second input image.
+    input_image_3 : ['string', 'null'] | Path to the third input image.
+    input_image_4 : ['string', 'null'] | Path to the fourth input image.
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    width : ['integer', 'null'] default=0 minimum=64.0 | Width of the image
+    height : ['integer', 'null'] default=0 minimum=64.0 | Height of the image
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | 
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-2-klein-9b-preview
+ body application/json Flux2KleinInputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Text prompt for image generation.
+    input_image : ['string', 'null'] | Path to the input image.
+    input_image_2 : ['string', 'null'] | Path to the second input image.
+    input_image_3 : ['string', 'null'] | Path to the third input image.
+    input_image_4 : ['string', 'null'] | Path to the fourth input image.
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    width : ['integer', 'null'] default=0 minimum=64.0 | Width of the image
+    height : ['integer', 'null'] default=0 minimum=64.0 | Height of the image
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | 
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-2-klein-4b
+ body application/json Flux2KleinInputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Text prompt for image generation.
+    input_image : ['string', 'null'] | Path to the input image.
+    input_image_2 : ['string', 'null'] | Path to the second input image.
+    input_image_3 : ['string', 'null'] | Path to the third input image.
+    input_image_4 : ['string', 'null'] | Path to the fourth input image.
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    width : ['integer', 'null'] default=0 minimum=64.0 | Width of the image
+    height : ['integer', 'null'] default=0 minimum=64.0 | Height of the image
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | 
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-2-max
+ body application/json Flux2Inputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Text prompt for image generation.
+    disable_pup : boolean default=False | Disable automatic prompt upsampling for this request. FLUX.2 [pro] and [max] apply prompt upsampling by default; set this to true to generate from your prompt e
+    input_image : ['string', 'null'] | Path to the input image.
+    input_image_2 : ['string', 'null'] | Path to the second input image.
+    input_image_3 : ['string', 'null'] | Path to the third input image.
+    input_image_4 : ['string', 'null'] | Path to the fourth input image.
+    input_image_5 : ['string', 'null'] | Path to the fifth input image.
+    input_image_6 : ['string', 'null'] | Path to the sixth input image.
+    input_image_7 : ['string', 'null'] | Path to the seventh input image.
+    input_image_8 : ['string', 'null'] | Path to the eighth input image.
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    width : ['integer', 'null'] default=0 minimum=64.0 | Width of the image
+    height : ['integer', 'null'] default=0 minimum=64.0 | Height of the image
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | 
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-2-pro-preview
+ body application/json Flux2Inputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Text prompt for image generation.
+    disable_pup : boolean default=False | Disable automatic prompt upsampling for this request. FLUX.2 [pro] and [max] apply prompt upsampling by default; set this to true to generate from your prompt e
+    input_image : ['string', 'null'] | Path to the input image.
+    input_image_2 : ['string', 'null'] | Path to the second input image.
+    input_image_3 : ['string', 'null'] | Path to the third input image.
+    input_image_4 : ['string', 'null'] | Path to the fourth input image.
+    input_image_5 : ['string', 'null'] | Path to the fifth input image.
+    input_image_6 : ['string', 'null'] | Path to the sixth input image.
+    input_image_7 : ['string', 'null'] | Path to the seventh input image.
+    input_image_8 : ['string', 'null'] | Path to the eighth input image.
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    width : ['integer', 'null'] default=0 minimum=64.0 | Width of the image
+    height : ['integer', 'null'] default=0 minimum=64.0 | Height of the image
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | 
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-2-pro
+ body application/json Flux2Inputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Text prompt for image generation.
+    disable_pup : boolean default=False | Disable automatic prompt upsampling for this request. FLUX.2 [pro] and [max] apply prompt upsampling by default; set this to true to generate from your prompt e
+    input_image : ['string', 'null'] | Path to the input image.
+    input_image_2 : ['string', 'null'] | Path to the second input image.
+    input_image_3 : ['string', 'null'] | Path to the third input image.
+    input_image_4 : ['string', 'null'] | Path to the fourth input image.
+    input_image_5 : ['string', 'null'] | Path to the fifth input image.
+    input_image_6 : ['string', 'null'] | Path to the sixth input image.
+    input_image_7 : ['string', 'null'] | Path to the seventh input image.
+    input_image_8 : ['string', 'null'] | Path to the eighth input image.
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    width : ['integer', 'null'] default=0 minimum=64.0 | Width of the image
+    height : ['integer', 'null'] default=0 minimum=64.0 | Height of the image
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | 
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-3-video
+ body application/json Flux3VideoInputsBody required= None
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-3-image
+ body application/json Flux3ImageInputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Free-form prompt describing the image.
+    images : ['string', 'array', 'null'] | Optional reference image(s) the prompt edits or draws from; each is an http(s) URL or base64, one to 10 total.
+    aspect_ratio : ['string', 'string'] default=auto enum=['21:9', '2:1', '16:9', '3:2', '7:5', '4:3', '5:4', '1:1', '4:5', '3:4', '5:7', '2:3', '9:16', '1:2', '9:21'] | Output aspect ratio. Under `auto` a ratio the prompt asks for wins, otherwise the output keeps the first reference image's framing; without references the promp
+    resolution : string enum=['768sq', '1k', '1.5k', '2k', '4k', 'match_input'] default=1k | Image resolution class, an equal-pixel-area tier: `768sq`, `1k` (default), `1.5k`, `2k`, or `4k`. Exact dimensions vary with the aspect ratio. `match_input` (ed
+    width : ['integer', 'null'] | Exact output width in pixels, [256, 6256]; set together with height. Overrides resolution and aspect_ratio.
+    height : ['integer', 'null'] | Exact output height in pixels, [256, 6256]; width x height at most 16822272 pixels, and at most 4194304 with reference images.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 4.
+    grounding : boolean default=True | When true (default) the prompt may be grounded in external research: web search and image search. When false, both are off.
+    version : string default=latest const=latest | Endpoint version. `latest` (default) serves the current release; dated pinnable release tags are added here as they are published.
+  resp 200 application/json AsyncResponse ['id', 'polling_url', 'cost', 'input_mp', 'output_mp']
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-3-image-klein
+ body application/json Flux3ImageKleinInputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Free-form prompt describing the image.
+    images : ['string', 'array', 'null'] | Optional reference image(s), each an http(s) URL or base64, one to 10 total. The first is the image being edited and sets the default output size.
+    aspect_ratio : ['string', 'string'] default=auto enum=['21:9', '2:1', '16:9', '3:2', '7:5', '4:3', '5:4', '1:1', '4:5', '3:4', '5:7', '2:3', '9:16', '1:2', '9:21'] | Output aspect ratio, as in flux-3-image. `auto` (default): for edits, the first reference's exact aspect; for text-to-image, a ratio picked from the prompt (pro
+    resolution : ['string', 'null'] enum=['768sq', '1k', '1.5k', '2k', '4k'] | Equal-area size tier, as in flux-3-image: `768sq`, `1k`, `1.5k`, `2k` or `4k`. Omitted: `1k` for text-to-image; for edits the first reference's own size, or its
+    width : ['integer', 'null'] | Exact output width in pixels, [64, 6256]; set together with height. Overrides resolution and aspect_ratio.
+    height : ['integer', 'null'] | Exact output height in pixels, [64, 6256]; width x height at most 16822272 pixels (16.8 MP, the largest 4k bin).
+    seed : ['integer', 'null'] minimum=0.0 maximum=4294967295.0 | Seed for reproducibility; random when omitted.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 4.
+    output_format : string enum=['jpeg', 'png'] default=jpeg | Output image format: `jpeg` (default) or `png`.
+    steps : ['integer', 'null'] minimum=1.0 maximum=16.0 | Denoising steps (default 16).
+  resp 200 application/json AsyncResponse ['id', 'polling_url', 'cost', 'input_mp', 'output_mp']
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-3.1-image
+ body application/json Flux31ImageInputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Free-form prompt describing the image.
+    images : ['string', 'array', 'null'] | Input image(s), up to 10 (9 with `mask`): URL or base64, 20 MB each at most.
+    mask : ['string', 'null'] | Mask for a local edit. Image 1 (the first of `images`) is the target image of the local edit: white may change, black is kept. URL or base64, at image 1's aspec
+    aspect_ratio : string enum=['21:9', '2:1', '16:9', '3:2', '7:5', '4:3', '5:4', '1:1', '4:5', '3:4', '5:7', '2:3', '9:16', '1:2', '9:21', 'match_first_image', 'auto'] default=auto | Output aspect ratio. `auto`: chosen from the prompt. `match_first_image`: the first image's. Ignored when `width` and `height` are set.
+    resolution : string enum=['1MP', '2MP', '4MP', '8MP', '12MP', '16MP', '1k', '2k', '4k', 'hd', 'fhd', 'qhd', 'uhd', 'match_first_image', 'auto'] default=auto | Output size. `1MP` to `16MP`: megapixels. `1k` / `2k` / `4k`: the pixels of a 1024 / 2048 / 4096 square. `hd` / `fhd` / `qhd` / `uhd`: 1280x720 / 1920x1080 / 25
+    width : ['integer', 'null'] | Output width in pixels; set together with `height`. width x height: 250000 to 16822272 pixels, aspect ratio within 8:1.
+    height : ['integer', 'null'] | Output height in pixels; set together with `width`.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 4.
+    grounding : string enum=['auto', 'force', 'off'] default=off | Web lookups for reference images and facts. `auto`: the model decides per request. `force`: always look things up. `off`: never look anything up.
+    bounding_boxes : ['array', 'null'] | Where objects go in the output, at most 32 boxes.
+    version : string default=latest const=latest | Version of the endpoint's behavior.
+    mode : string enum=['fast', 'quality'] default=quality | Speed and quality trade-off.
+    output_format : string enum=['jpeg', 'png'] default=jpeg | Output image format.
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-tools/video-upscale-v1
+ body application/json Flux3VideoUpscaleInputs required= ['input_video']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    input_video : string | The clip to upscale: base64-encoded mp4 (max 50MB) or an http(s) URL. The upscale covers the first 20 seconds; a clip slightly over that is upscaled up to the 2
+    prompt : string default= | Optional description of the clip's content, steering the enhanced detail. Leave empty for a neutral upscale.
+    creativity : integer enum=[0, 1] default=1 | Upscale behavior: 0 preserves the source precisely; 1 allows creative detail enhancement.
+    upscale_factor : number default=2.0 minimum=1.5 maximum=3.0 | Output scaling relative to the source resolution, between 1.5 and 3. The output preserves the source aspect ratio and is capped at a 13.75 MP frame: very large 
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 4.
+    webhook_url : ['string', 'null'] | URL to receive the result callback.
+    webhook_secret : ['string', 'null'] | Secret echoed in the webhook signature header.
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-tools/video-edit-v1
+ body application/json Flux3VideoVE2VNamedInputs required= ['video', 'prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    video : string | The video to edit, an http(s) URL or base64-encoded mp4.
+    prompt : string maxLength=4096 | Edit instruction, stripped of surrounding whitespace.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 4.
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-tools/outpainting-v1
+ body application/json FluxOutpaintingInputs required= ['input_image', 'width', 'height']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    input_image : string | Base64-encoded input (reference) image or HTTP(S) image URL.
+    width : integer minimum=64.0 | Target output width.
+    height : integer minimum=64.0 | Target output height.
+    auto_crop : boolean default=False | If True, crop the input image to the canvas bounds when it extends beyond the edges. If False, an error is raised instead.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=png enum=['jpeg', 'png', 'webp'] | 
+    prompt : ['string', 'null'] | Experimental: optional text guidance for the outpainted region. The model may not strictly follow this prompt; the visual content of the input image is the prim
+    reference_offset_x : ['integer', 'null'] | Left offset (px) of the reference image's top-left corner on the output canvas. Negative values are allowed. None = center horizontally.
+    reference_offset_y : ['integer', 'null'] | Top offset (px) of the reference image's top-left corner on the output canvas. Negative values are allowed. None = center vertically.
+    mode : string enum=['high', 'fast'] default=high | Quality/speed trade-off. 'high' (default): highest-fidelity results, recommended whenever fine detail, prompt adherence, or consistency with complex content in 
+    disable_pup : boolean default=False | Skip the image-aware prompt upsampler for lower latency. The prompt (or a default extension prompt) is sent directly to the generation model; quality in the ext
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-tools/vto-v1
+ body application/json Flux2KleinTryonInputs required= ['prompt', 'person', 'garment']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Text prompt for VTO generation.
+    person : string | Person image (maps internally to input_image).
+    garment : string | Image of one more garments (maps internally to input_image_2).
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | 
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-tools/vto-v2
+ body application/json Flux2KleinTryonInputs required= ['prompt', 'person', 'garment']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Text prompt for VTO generation.
+    person : string | Person image (maps internally to input_image).
+    garment : string | Image of one more garments (maps internally to input_image_2).
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=jpeg enum=['jpeg', 'png', 'webp'] | 
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-tools/erase-v1
+ body application/json Flux2EraseInputs required= ['image', 'mask']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    image : string | Base64-encoded input image or HTTP(S) image URL.
+    mask : string | Base64-encoded black/white mask or HTTP(S) image URL. White pixels indicate the object to remove; black pixels are preserved. Must have the same dimensions as t
+    dilate_pixels : integer default=10 minimum=0.0 maximum=25.0 | Number of pixels to dilate the mask by before removal. Dilation helps cover object edges. Maximum is 25 pixels.
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=png enum=['jpeg', 'png', 'webp'] | 
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-tools/deblur-v1
+ body application/json Flux2DeblurInputs required= ['image']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    image : string | Base64-encoded input image or HTTP(S) image URL.
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.
+    output_format : ['OutputFormat', 'null'] default=png enum=['jpeg', 'png', 'webp'] | 
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-kontext-max
+ body application/json FluxKontextProInputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Text prompt for image generation.
+    input_image : ['string', 'null'] | Base64 encoded image or URL to use with Kontext.
+    input_image_2 : ['string', 'null'] | Base64 encoded image or URL to use with Kontext. *Experimental Multiref*
+    input_image_3 : ['string', 'null'] | Base64 encoded image or URL to use with Kontext. *Experimental Multiref*
+    input_image_4 : ['string', 'null'] | Base64 encoded image or URL to use with Kontext. *Experimental Multiref*
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    aspect_ratio : ['string', 'null'] | Aspect ratio of the image between 21:9 and 9:21
+    output_format : ['OutputFormat', 'null'] default=png enum=['jpeg', 'png', 'webp'] | Output format for the generated image. Can be 'jpeg', 'png', or 'webp'.
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+    prompt_upsampling : boolean default=False | Whether to perform upsampling on the prompt. If active, automatically modifies the prompt for more creative generation.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== POST /v1/flux-kontext-pro
+ body application/json FluxKontextProInputs required= ['prompt']
+    user : ['string', 'null'] | Opaque identifier for the end user supplied by the calling platform.
+    prompt : string | Text prompt for image generation.
+    input_image : ['string', 'null'] | Base64 encoded image or URL to use with Kontext.
+    input_image_2 : ['string', 'null'] | Base64 encoded image or URL to use with Kontext. *Experimental Multiref*
+    input_image_3 : ['string', 'null'] | Base64 encoded image or URL to use with Kontext. *Experimental Multiref*
+    input_image_4 : ['string', 'null'] | Base64 encoded image or URL to use with Kontext. *Experimental Multiref*
+    seed : ['integer', 'null'] | Optional seed for reproducibility.
+    aspect_ratio : ['string', 'null'] | Aspect ratio of the image between 21:9 and 9:21
+    output_format : ['OutputFormat', 'null'] default=png enum=['jpeg', 'png', 'webp'] | Output format for the generated image. Can be 'jpeg', 'png', or 'webp'.
+    webhook_url : ['string', 'null'] | URL to receive webhook notifications
+    webhook_secret : ['string', 'null'] | Optional secret for webhook signature verification
+    prompt_upsampling : boolean default=False | Whether to perform upsampling on the prompt. If active, automatically modifies the prompt for more creative generation.
+    safety_tolerance : integer default=2 minimum=0.0 maximum=6.0 | Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== GET /v1/get_result
+  param id query string | 
+  resp 200 application/json None []
+  resp 422 application/json HTTPValidationError ['detail']
+
+===== GET /v1/credits
+  resp 200 application/json CreditsResponse ['credits']

@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Live: Venice's public image model list (no key needed; prices ride along). Schema: one shared
+# prompt-centred default (aspect ratios and resolutions differ per model and are not mapped; width and
+# height are rejected by the Qwen Image family, so they are left out). Prices: overrides/price-*.yaml,
+# generated from `model_spec.pricing` (flat `generation`, else the default resolution's price; quality
+# tiers of GPT Image, Grok Imagine and Krea 3 are not modelled, so those prices are unverified).
+# Image editing (`type=inpaint`) returns raw bytes and video returns a binary retrieve: not offered.
+sources:
+  - url: https://api.venice.ai/api/v1/models?type=image
+    auth: false
+    items: /data
+    filter:
+      - { pointer: /model_spec/offline, equals: true, not: true }
+    fields:
+      id: /id
+      name: /model_spec/name
+      description: /model_spec/description
+    defaults:
+      modality: image
+      tasks: [text-to-image]
+      schema:
+        type: object
+        required: [prompt]
+        properties:
+          prompt: { type: string }
+          negative_prompt: { type: string }
+          aspect_ratio:
+            type: string
+            description: For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square.
+          seed: { type: integer, minimum: -999999999, maximum: 999999999 }
+          safe_mode:
+            type: boolean
+            description: Blur adult content when true. Off by default here.
+            default: false

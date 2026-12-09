@@ -1,0 +1,48 @@
+{
+  "source": "Documented request/response of POST /v1/images/generations (https://developers.openai.com/api/docs/guides/image-generation, 2026-12-08); the image is made-up bytes, not a real run: no key.",
+  "model": "gpt-image-2.6-flare",
+  "input": {
+    "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+    "size": "1024x1024",
+    "quality": "low"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/images/generations",
+        "headers": {
+          "authorization": "Bearer <OPENAI_API_KEY>"
+        },
+        "body": {
+          "output_format": "png",
+          "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+          "size": "1024x1024",
+          "quality": "low",
+          "model": "gpt-image-2.6-flare"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "created": 1713833628,
+          "data": [
+            {
+              "b64_json": "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=="
+            }
+          ],
+          "usage": {
+            "total_tokens": 100,
+            "input_tokens": 50,
+            "output_tokens": 50
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["inline:image/png:34"]
+  }
+}

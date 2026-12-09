@@ -1,0 +1,14 @@
+{
+  "generation_id": "xtdZiqPwRxqY1Y7NExFmzB",
+  "generation_kind": "sampling",
+  "seed": 12345,
+  "data": [
+    {
+      "url": "https://ideogram.ai/api/images/ephemeral/xtdZiqPwRxqY1Y7NExFmzB.png",
+      "prompt": "A ceramic mug on a wooden table, soft window light",
+      "resolution": "2048x2048",
+      "seed": 12345,
+      "is_image_safe": true
+    }
+  ]
+}

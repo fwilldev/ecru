@@ -1,0 +1,347 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "ideogram",
+      "id": "ideogram-4-6",
+      "modality": "image",
+      "name": "Ideogram 4.6",
+      "pricing": [
+        {
+          "price": 0.008,
+          "unit": "per_image",
+          "variant": "quality=very_low"
+        },
+        {
+          "price": 0.03,
+          "unit": "per_image",
+          "variant": "quality=low"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_image",
+          "variant": "quality=medium"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_image",
+          "variant": "quality=high"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "magic_prompt": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "on",
+              "off"
+            ],
+            "type": "string"
+          },
+          "num_images": {
+            "default": 1,
+            "maximum": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "enum": [
+              "very_low",
+              "low",
+              "medium",
+              "high"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "size": {
+            "default": "auto",
+            "description": "auto, auto_2k, auto_4k or an exact WIDTHxHEIGHT (up to 4096x4096).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "ideogram",
+      "id": "ideogram-4-5",
+      "modality": "image",
+      "name": "Ideogram 4.5",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image",
+          "variant": "quality=low"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_image",
+          "variant": "quality=medium"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_image",
+          "variant": "quality=high"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "magic_prompt": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "on",
+              "off"
+            ],
+            "type": "string"
+          },
+          "num_images": {
+            "default": 1,
+            "maximum": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "size": {
+            "default": "auto",
+            "description": "auto, auto_2k, auto_4k or an exact WIDTHxHEIGHT (up to 4096x4096).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "ideogram",
+      "id": "ideogram-4",
+      "modality": "image",
+      "name": "Ideogram 4.0",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image",
+          "variant": "rendering_speed=turbo"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_image",
+          "variant": "rendering_speed=default"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_image",
+          "variant": "rendering_speed=quality"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "magic_prompt": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "on",
+              "off"
+            ],
+            "type": "string"
+          },
+          "num_images": {
+            "default": 1,
+            "maximum": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "rendering_speed": {
+            "default": "default",
+            "enum": [
+              "turbo",
+              "default",
+              "quality"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "ideogram",
+      "id": "ideogram-3",
+      "modality": "image",
+      "name": "Ideogram 3.0",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image",
+          "variant": "rendering_speed=turbo"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_image",
+          "variant": "rendering_speed=default"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_image",
+          "variant": "rendering_speed=quality"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1x1",
+            "enum": [
+              "auto",
+              "1x3",
+              "3x1",
+              "1x2",
+              "2x1",
+              "9x16",
+              "16x9",
+              "10x16",
+              "16x10",
+              "2x3",
+              "3x2",
+              "3x4",
+              "4x3",
+              "4x5",
+              "5x4",
+              "1x1"
+            ],
+            "type": "string"
+          },
+          "magic_prompt": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "on",
+              "off"
+            ],
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "num_images": {
+            "default": 1,
+            "maximum": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "rendering_speed": {
+            "default": "default",
+            "enum": [
+              "turbo",
+              "default",
+              "quality"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "style_type": {
+            "default": "general",
+            "enum": [
+              "auto",
+              "general",
+              "realistic",
+              "design",
+              "custom",
+              "fiction",
+              "stylized"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

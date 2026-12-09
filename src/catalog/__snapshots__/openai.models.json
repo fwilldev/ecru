@@ -1,0 +1,938 @@
+[
+  {
+    "provider": "openai",
+    "model": "gpt-image-2.6-sunburst",
+    "name": "GPT Image 2.6 Sunburst",
+    "family": "gpt-image-2.6",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "quality": {
+        "type": "string",
+        "description": "Price depends on it.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0247
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.0247
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.0435
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.0527
+        },
+        {
+          "variant": {
+            "quality": "xhigh"
+          },
+          "unit": "image",
+          "usd": 0.0937
+        },
+        {
+          "variant": {
+            "quality": "max"
+          },
+          "unit": "image",
+          "usd": 0.2107
+        }
+      ],
+      "variantFields": [
+        "quality"
+      ],
+      "defaults": {
+        "quality": "medium"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "openai",
+    "model": "edit:gpt-image-2.6-sunburst",
+    "name": "GPT Image 2.6 Sunburst Edit",
+    "family": "gpt-image-2.6",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "quality": {
+        "type": "string",
+        "description": "Price depends on it.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 16,
+          "list": true,
+          "required": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "image_url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0247
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.0247
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.0435
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.0527
+        },
+        {
+          "variant": {
+            "quality": "xhigh"
+          },
+          "unit": "image",
+          "usd": 0.0937
+        },
+        {
+          "variant": {
+            "quality": "max"
+          },
+          "unit": "image",
+          "usd": 0.2107
+        }
+      ],
+      "variantFields": [
+        "quality"
+      ],
+      "defaults": {
+        "quality": "medium"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "images"
+    ]
+  },
+  {
+    "provider": "openai",
+    "model": "gpt-image-2.6-flare",
+    "name": "GPT Image 2.6 Flare",
+    "family": "gpt-image-2.6",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "quality": {
+        "type": "string",
+        "description": "Price depends on it.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0247
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.0247
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.0435
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.0527
+        },
+        {
+          "variant": {
+            "quality": "xhigh"
+          },
+          "unit": "image",
+          "usd": 0.0937
+        },
+        {
+          "variant": {
+            "quality": "max"
+          },
+          "unit": "image",
+          "usd": 0.2107
+        }
+      ],
+      "variantFields": [
+        "quality"
+      ],
+      "defaults": {
+        "quality": "medium"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "openai",
+    "model": "edit:gpt-image-2.6-flare",
+    "name": "GPT Image 2.6 Flare Edit",
+    "family": "gpt-image-2.6",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "quality": {
+        "type": "string",
+        "description": "Price depends on it.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 16,
+          "list": true,
+          "required": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "image_url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0247
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.0247
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.0435
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.0527
+        },
+        {
+          "variant": {
+            "quality": "xhigh"
+          },
+          "unit": "image",
+          "usd": 0.0937
+        },
+        {
+          "variant": {
+            "quality": "max"
+          },
+          "unit": "image",
+          "usd": 0.2107
+        }
+      ],
+      "variantFields": [
+        "quality"
+      ],
+      "defaults": {
+        "quality": "medium"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "images"
+    ]
+  },
+  {
+    "provider": "openai",
+    "model": "gpt-image-2.5-sunburst",
+    "name": "GPT Image 2.5 Sunburst",
+    "family": "gpt-image-2.5",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "quality": {
+        "type": "string",
+        "description": "Price depends on it.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0059
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.0059
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.0132
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.0527
+        },
+        {
+          "variant": {
+            "quality": "xhigh"
+          },
+          "unit": "image",
+          "usd": 0.0937
+        },
+        {
+          "variant": {
+            "quality": "max"
+          },
+          "unit": "image",
+          "usd": 0.2107
+        }
+      ],
+      "variantFields": [
+        "quality"
+      ],
+      "defaults": {
+        "quality": "medium"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "openai",
+    "model": "edit:gpt-image-2.5-sunburst",
+    "name": "GPT Image 2.5 Sunburst Edit",
+    "family": "gpt-image-2.5",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "quality": {
+        "type": "string",
+        "description": "Price depends on it.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 16,
+          "list": true,
+          "required": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "image_url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0059
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.0059
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.0132
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.0527
+        },
+        {
+          "variant": {
+            "quality": "xhigh"
+          },
+          "unit": "image",
+          "usd": 0.0937
+        },
+        {
+          "variant": {
+            "quality": "max"
+          },
+          "unit": "image",
+          "usd": 0.2107
+        }
+      ],
+      "variantFields": [
+        "quality"
+      ],
+      "defaults": {
+        "quality": "medium"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "images"
+    ]
+  },
+  {
+    "provider": "openai",
+    "model": "gpt-image-2.5-flare",
+    "name": "GPT Image 2.5 Flare",
+    "family": "gpt-image-2.5",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "quality": {
+        "type": "string",
+        "description": "Price depends on it.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0059
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.0059
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.0132
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.0527
+        },
+        {
+          "variant": {
+            "quality": "xhigh"
+          },
+          "unit": "image",
+          "usd": 0.0937
+        },
+        {
+          "variant": {
+            "quality": "max"
+          },
+          "unit": "image",
+          "usd": 0.2107
+        }
+      ],
+      "variantFields": [
+        "quality"
+      ],
+      "defaults": {
+        "quality": "medium"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "openai",
+    "model": "edit:gpt-image-2.5-flare",
+    "name": "GPT Image 2.5 Flare Edit",
+    "family": "gpt-image-2.5",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "quality": {
+        "type": "string",
+        "description": "Price depends on it.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 16,
+          "list": true,
+          "required": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "image_url": "{{url}}"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0059
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.0059
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.0132
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.0527
+        },
+        {
+          "variant": {
+            "quality": "xhigh"
+          },
+          "unit": "image",
+          "usd": 0.0937
+        },
+        {
+          "variant": {
+            "quality": "max"
+          },
+          "unit": "image",
+          "usd": 0.2107
+        }
+      ],
+      "variantFields": [
+        "quality"
+      ],
+      "defaults": {
+        "quality": "medium"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "images"
+    ]
+  }
+]

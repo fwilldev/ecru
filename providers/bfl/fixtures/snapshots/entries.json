@@ -1,0 +1,905 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "flux.2",
+      "id": "flux-2-pro",
+      "modality": "image",
+      "name": "FLUX.2 Pro",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "minimum": 64,
+            "type": "integer"
+          },
+          "input_image": {
+            "description": "Reference or image to edit.",
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_2": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_3": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_4": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_5": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_6": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_7": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_8": {
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Pixels; leave empty for the model default.",
+            "minimum": 64,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "flux.2",
+      "id": "flux-2-max",
+      "modality": "image",
+      "name": "FLUX.2 Max",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "minimum": 64,
+            "type": "integer"
+          },
+          "input_image": {
+            "description": "Reference or image to edit.",
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_2": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_3": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_4": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_5": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_6": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_7": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_8": {
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Pixels; leave empty for the model default.",
+            "minimum": 64,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "flux.2",
+      "id": "flux-2-flex",
+      "modality": "image",
+      "name": "FLUX.2 Flex",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "guidance": {
+            "default": 5,
+            "maximum": 10,
+            "minimum": 1.5,
+            "type": "number"
+          },
+          "height": {
+            "minimum": 64,
+            "type": "integer"
+          },
+          "input_image": {
+            "description": "Reference or image to edit.",
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_2": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_3": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_4": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_5": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_6": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_7": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_8": {
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "steps": {
+            "default": 50,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "width": {
+            "description": "Pixels; leave empty for the model default.",
+            "minimum": 64,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "flux.2-klein-9b",
+      "id": "flux-2-klein-9b",
+      "modality": "image",
+      "name": "FLUX.2 Klein 9B",
+      "pricing": [
+        {
+          "price": 0.015,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "minimum": 64,
+            "type": "integer"
+          },
+          "input_image": {
+            "description": "Reference or image to edit.",
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_2": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_3": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_4": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_5": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_6": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_7": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_8": {
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Pixels; leave empty for the model default.",
+            "minimum": 64,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "flux.2-klein-4b",
+      "id": "flux-2-klein-4b",
+      "modality": "image",
+      "name": "FLUX.2 Klein 4B",
+      "pricing": [
+        {
+          "price": 0.014,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "minimum": 64,
+            "type": "integer"
+          },
+          "input_image": {
+            "description": "Reference or image to edit.",
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_2": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_3": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_4": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_5": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_6": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_7": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_8": {
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Pixels; leave empty for the model default.",
+            "minimum": 64,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "flux.1-kontext",
+      "id": "flux-kontext-pro",
+      "modality": "image",
+      "name": "FLUX.1 Kontext Pro",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "Between 21:9 and 9:21, for example 16:9.",
+            "type": "string"
+          },
+          "input_image": {
+            "description": "Reference or image to edit.",
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_2": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_3": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_4": {
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "png",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "prompt_upsampling": {
+            "default": false,
+            "type": "boolean"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "flux.1-kontext",
+      "id": "flux-kontext-max",
+      "modality": "image",
+      "name": "FLUX.1 Kontext Max",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "Between 21:9 and 9:21, for example 16:9.",
+            "type": "string"
+          },
+          "input_image": {
+            "description": "Reference or image to edit.",
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_2": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_3": {
+            "format": "uri",
+            "type": "string"
+          },
+          "input_image_4": {
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "png",
+            "enum": [
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "prompt_upsampling": {
+            "default": false,
+            "type": "boolean"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "flux.3",
+      "id": "flux-3-image",
+      "modality": "image",
+      "name": "FLUX.3 Image",
+      "pricing": [
+        {
+          "price": 0.041,
+          "unit": "per_image",
+          "variant": "resolution=768sq"
+        },
+        {
+          "price": 0.048,
+          "unit": "per_image",
+          "variant": "resolution=1k"
+        },
+        {
+          "price": 0.07,
+          "unit": "per_image",
+          "variant": "resolution=1.5k"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_image",
+          "variant": "resolution=2k"
+        },
+        {
+          "price": 0.607,
+          "unit": "per_image",
+          "variant": "resolution=4k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "auto",
+            "enum": [
+              "21:9",
+              "2:1",
+              "16:9",
+              "3:2",
+              "7:5",
+              "4:3",
+              "5:4",
+              "1:1",
+              "4:5",
+              "3:4",
+              "5:7",
+              "2:3",
+              "9:16",
+              "1:2",
+              "9:21",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "grounding": {
+            "default": true,
+            "description": "Lets the prompt use web and image search.",
+            "type": "boolean"
+          },
+          "images": {
+            "description": "Reference or edit images.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "768sq",
+              "1k",
+              "1.5k",
+              "2k",
+              "4k",
+              "match_input"
+            ],
+            "type": "string"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "flux.3-klein",
+      "id": "flux-3-image-klein",
+      "modality": "image",
+      "name": "FLUX.3 Image Klein",
+      "pricing": [
+        {
+          "price": 0.008,
+          "unit": "per_image",
+          "variant": "resolution=768sq"
+        },
+        {
+          "price": 0.009,
+          "unit": "per_image",
+          "variant": "resolution=1k"
+        },
+        {
+          "price": 0.011,
+          "unit": "per_image",
+          "variant": "resolution=1.5k"
+        },
+        {
+          "price": 0.014,
+          "unit": "per_image",
+          "variant": "resolution=2k"
+        },
+        {
+          "price": 0.036,
+          "unit": "per_image",
+          "variant": "resolution=4k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "auto",
+            "enum": [
+              "21:9",
+              "2:1",
+              "16:9",
+              "3:2",
+              "7:5",
+              "4:3",
+              "5:4",
+              "1:1",
+              "4:5",
+              "3:4",
+              "5:7",
+              "2:3",
+              "9:16",
+              "1:2",
+              "9:21",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "images": {
+            "description": "Reference or edit images.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "enum": [
+              "768sq",
+              "1k",
+              "1.5k",
+              "2k",
+              "4k"
+            ],
+            "type": "string"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "flux.3.1",
+      "id": "flux-3.1-image",
+      "modality": "image",
+      "name": "FLUX.3.1 Image",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image",
+          "variant": "resolution=1k"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_image",
+          "variant": "resolution=2k"
+        },
+        {
+          "price": 0.28,
+          "unit": "per_image",
+          "variant": "resolution=4k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "auto",
+            "enum": [
+              "21:9",
+              "2:1",
+              "16:9",
+              "3:2",
+              "7:5",
+              "4:3",
+              "5:4",
+              "1:1",
+              "4:5",
+              "3:4",
+              "5:7",
+              "2:3",
+              "9:16",
+              "1:2",
+              "9:21",
+              "auto",
+              "match_first_image"
+            ],
+            "type": "string"
+          },
+          "images": {
+            "description": "Reference or edit images.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "mode": {
+            "default": "quality",
+            "description": "Fast costs about half.",
+            "enum": [
+              "fast",
+              "quality"
+            ],
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "2k and 4k only.": null,
+            "default": "auto",
+            "description": "Quality-mode list prices exist for 1k",
+            "enum": [
+              "1k",
+              "2k",
+              "4k",
+              "hd",
+              "fhd",
+              "qhd",
+              "uhd",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "description": "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-to-image"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

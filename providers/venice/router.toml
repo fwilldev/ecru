@@ -1,0 +1,39 @@
+key = "venice"
+name = "Venice"
+catalog = []
+docs = "https://docs.venice.ai/api-reference/endpoint/image/generate"
+model_hint = "Image model id from GET https://api.venice.ai/api/v1/models?type=image (e.g. `z-image-turbo`, `lustify-v8`); `input` = `prompt`, optional `negative_prompt`, `aspect_ratio` or `width`/`height`, `resolution`, `seed`, `safe_mode`."
+base_url = "https://api.venice.ai"
+cost_unit = "USD"
+notes = """
+Ecru spec for router v0.1.0. Images are synchronous: POST /api/v1/image/generate returns
+`{id, images: [<base64>], timing}`; `format` defaults to webp, which `output_mime` labels. `safe_mode`
+unset = the key's setting decides (new keys: adult content unblurred). The answer has no price;
+Ecru's catalog uses the list prices. Video is not wired (binary retrieve). Built from the public docs
+and OpenAPI without a key (fixtures/README.md).
+"""
+
+[example]
+model = "z-image-turbo"
+input = { prompt = "a red paper lantern on a wooden table, soft window light, photo" }
+
+[auth]
+type = "bearer"
+env = ["VENICE_API_KEY"]
+
+[auth_check]
+url = "/api/v1/billing/balance"
+
+[errors]
+message = ["/error", "/message", "/details/_errors"]
+
+[errors.kinds]
+moderation = ["content policy", "content violation"]
+quota = ["insufficient balance", "insufficient funds"]
+invalid_input = ["invalid_request", "invalid request"]
+
+[submit]
+url = "/api/v1/image/generate"
+body = { format = "webp", "$merge" = "{{input}}", model = "{{model}}" }
+outputs_base64 = ["/images/*"]
+output_mime = "image/webp"

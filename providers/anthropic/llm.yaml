@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI SDK compatibility layer (https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk,
+# 2026-12-08): chat completions with streaming and image_url parts. Anthropic calls it a layer for
+# testing and comparing, not a long-term production path. Model list: `{data: [{id, display_name,
+# capabilities.image_input.supported}]}`, 20 per page by default, hence `limit=1000`.
+# Default: Haiku 5.5, the cheapest current model; every current model reads images.
+api: openai
+base_url: https://api.anthropic.com/v1
+key_env: ANTHROPIC_API_KEY
+models:
+  url: "https://api.anthropic.com/v1/models?limit=1000"
+  name: /display_name
+  vision: /capabilities/image_input/supported
+default_model: claude-haiku-5-5

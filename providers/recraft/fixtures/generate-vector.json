@@ -1,0 +1,43 @@
+{
+  "source": "Documented request (https://www.recraft.ai/docs/api-reference/endpoints) and answer shape ({created, credits, data[].url}) of POST /v1/images/generations, 2026-12-08. URL made up, not a real run: no key.",
+  "model": "recraftv4_1_vector",
+  "input": {
+    "prompt": "race car on a track",
+    "size": "16:9"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://external.api.recraft.ai/v1/images/generations",
+        "headers": {
+          "authorization": "Bearer <RECRAFT_API_TOKEN>"
+        },
+        "body": {
+          "prompt": "race car on a track",
+          "size": "16:9",
+          "model": "recraftv4_1_vector"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "created": 1796640000,
+          "credits": 80,
+          "data": [
+            {
+              "image_id": "c18a1988-45e7-4c00-82c4-4ad7d3dbce3a",
+              "url": "https://img.recraft.ai/fixture0.svg"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://img.recraft.ai/fixture0.svg"],
+    "cost": 0.08
+  }
+}

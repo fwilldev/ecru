@@ -1,0 +1,120 @@
+{
+  "source": "Documented request (recipes/sdxl) and answer shapes (guide/getting-started, imageGen output) of the orchestration API, 2026-12-08. Ids and URLs made up; not a real run: no key yet.",
+  "model": "sdxl",
+  "input": {
+    "model": "urn:air:sdxl:checkpoint:civitai:101055@128078",
+    "prompt": "masterpiece, best quality, portrait of a warrior in ornate armor",
+    "width": 1024,
+    "height": 1024
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://orchestration.civitai.com/v2/consumer/workflows",
+        "headers": {
+          "authorization": "Bearer <CIVITAI_API_KEY>"
+        },
+        "body": {
+          "steps": [
+            {
+              "$type": "imageGen",
+              "input": {
+                "engine": "sdcpp",
+                "ecosystem": "sdxl",
+                "operation": "createImage",
+                "model": "urn:air:sdxl:checkpoint:civitai:101055@128078",
+                "prompt": "masterpiece, best quality, portrait of a warrior in ornate armor",
+                "width": 1024,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "wf_fixture0001",
+          "status": "scheduled",
+          "steps": [
+            {
+              "name": "0",
+              "$type": "imageGen",
+              "status": "scheduled"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://orchestration.civitai.com/v2/consumer/workflows/wf_fixture0001",
+        "headers": {
+          "authorization": "Bearer <CIVITAI_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "wf_fixture0001",
+          "status": "processing",
+          "steps": [
+            {
+              "name": "0",
+              "$type": "imageGen",
+              "status": "processing"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://orchestration.civitai.com/v2/consumer/workflows/wf_fixture0001",
+        "headers": {
+          "authorization": "Bearer <CIVITAI_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "wf_fixture0001",
+          "status": "succeeded",
+          "steps": [
+            {
+              "name": "0",
+              "$type": "imageGen",
+              "status": "succeeded",
+              "output": {
+                "images": [
+                  {
+                    "id": "fixture0-0.jpg",
+                    "width": 1024,
+                    "height": 1024,
+                    "url": "https://orchestration.civitai.com/v2/consumer/blobs/fixture0?sig=REDACTED",
+                    "urlExpiresAt": "2027-04-15T17:18:54Z",
+                    "available": true,
+                    "nsfwLevel": "pg13"
+                  }
+                ],
+                "errors": []
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://orchestration.civitai.com/v2/consumer/blobs/fixture0?sig=REDACTED"]
+  }
+}

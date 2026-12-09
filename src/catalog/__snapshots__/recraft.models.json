@@ -1,0 +1,638 @@
+[
+  {
+    "provider": "recraft",
+    "model": "recraftv4_1",
+    "name": "Recraft V4.1",
+    "family": "recraft-v4.1",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "5:4",
+          "4:5"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "random_seed": {
+        "type": "integer"
+      },
+      "style": {
+        "type": "string",
+        "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.035
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.035
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "recraftv4_1_vector",
+    "name": "Recraft V4.1 Vector",
+    "family": "recraft-v4.1",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "5:4",
+          "4:5"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "random_seed": {
+        "type": "integer"
+      },
+      "style": {
+        "type": "string",
+        "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "recraftv4_1_pro",
+    "name": "Recraft V4.1 Pro",
+    "family": "recraft-v4.1",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "5:4",
+          "4:5"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "random_seed": {
+        "type": "integer"
+      },
+      "style": {
+        "type": "string",
+        "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.21
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.21
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "recraftv4_1_flash_v2",
+    "name": "Recraft V4.1 Flash V2",
+    "family": "recraft-v4.1",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "5:4",
+          "4:5"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "random_seed": {
+        "type": "integer"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.007
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.007
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "recraftv4",
+    "name": "Recraft V4",
+    "family": "recraft-v4",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "5:4",
+          "4:5"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "random_seed": {
+        "type": "integer"
+      },
+      "style": {
+        "type": "string",
+        "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "recraftv4_vector",
+    "name": "Recraft V4 Vector",
+    "family": "recraft-v4",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "5:4",
+          "4:5"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "random_seed": {
+        "type": "integer"
+      },
+      "style": {
+        "type": "string",
+        "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "recraftv3",
+    "name": "Recraft V3",
+    "family": "recraft-v3",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "5:4",
+          "4:5"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "random_seed": {
+        "type": "integer"
+      },
+      "style": {
+        "type": "string",
+        "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "recraftv3_vector",
+    "name": "Recraft V3 Vector",
+    "family": "recraft-v3",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "5:4",
+          "4:5"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "random_seed": {
+        "type": "integer"
+      },
+      "style": {
+        "type": "string",
+        "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "recraft",
+    "model": "edit:recraftv3",
+    "name": "Recraft V3 Image to Image",
+    "family": "recraft-v3",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {
+      "n": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "random_seed": {
+        "type": "integer"
+      },
+      "strength": {
+        "type": "number",
+        "description": "How far the result may move from the image.",
+        "default": 0.5,
+        "minimum": 0,
+        "maximum": 1
+      },
+      "style": {
+        "type": "string"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image_url",
+      "strength"
+    ]
+  }
+]

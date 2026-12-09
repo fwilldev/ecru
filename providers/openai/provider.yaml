@@ -1,10 +1,14 @@
 # yaml-language-server: $schema=../../config/schemas/provider.schema.json
-# Text models for the prompt AI only (no media package).
+# Text models for the prompt AI (llm.yaml) and gpt-image generation and editing (router.toml, catalog.yaml).
+# The image part was built from the public docs without a key: untested with a real key.
 id: openai
 name: OpenAI
 docs: https://developers.openai.com/api/docs
 terms: https://openai.com/policies/terms-of-use
-capabilities: [text]
+capabilities: [image, text]
+# Images are moderated (`moderation: auto`, `low` is less strict); the usage policies ban sexual violence,
+# non-consensual intimate content and anything sexualizing minors, but not adult content as such.
+content: filtered
 auth:
   type: key
   env: [OPENAI_API_KEY]
@@ -14,3 +18,5 @@ key_check: { url: https://api.openai.com/v1/models }
 signup:
   url: https://platform.openai.com/signup
   affiliate: false
+router_spec: router.toml
+untested: true

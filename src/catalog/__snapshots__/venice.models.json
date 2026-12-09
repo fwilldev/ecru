@@ -1,0 +1,2918 @@
+[
+  {
+    "provider": "venice",
+    "model": "venice-sd35",
+    "name": "Venice SD35",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Venice SD35 is Venice's deployment of Stable Diffusion 3.5 Large, Stability AI's open-weight text-to-image model. It favors artistic and painterly styles over strict photorealism and accepts prompts of up to 1,500 characters.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "seedream-v5-5",
+    "name": "Seedream V5.5",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0255
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0255
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Seedream V5.5 is ByteDance Seed's Seedream 5.5, generating high-quality images at 1K, 1.5K, 2K, or 4K with improved realism and text rendering. It pairs with Seedream V5.5 Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "grok-imagine-image-2-0",
+    "name": "Grok Imagine 2.0",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.07
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.07
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Grok Imagine 2.0 is the second generation of xAI's Grok Imagine image model, generating images at 1K or 2K from text, with low and medium quality settings. It pairs with Grok Imagine 2.0 Edit for changing existing images.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "krea-3",
+    "name": "Krea 3",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.07
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.07
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Krea 3 is the third generation of Krea's image model, rendering at up to 4K with built-in prompt expansion that fills in detail from short prompts. It offers medium and high quality settings and pairs with Krea 3 Edit for changing and combining images.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "krea-2-turbo",
+    "name": "Krea 2 Turbo",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Krea 2 Turbo is the speed-optimized, open-weight version of Krea's Krea 2 image model, generating high-fidelity images at 1K or 2K in seconds. It suits rapid ideation and iteration.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "flux-2-pro",
+    "name": "Flux 2 Pro",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Flux 2 Pro is the Pro tier of Black Forest Labs' FLUX.2 image family, built for high-quality, prompt-faithful generation at speed. It handles detailed prompts of up to 3,000 characters.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "flux-2-max",
+    "name": "Flux 2 Max",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.09
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Flux 2 Max is the top tier of Black Forest Labs' FLUX.2 image family, aimed at realism, precision and consistency. It pairs with Flux 2 Max Edit for editing with up to 8 input images.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "flux-3-image",
+    "name": "Flux 3",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.12
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Flux 3 is Black Forest Labs' flagship image model, with native 2K and 4K output, precise layout control and strong text rendering. It accepts prompts of up to 32,000 characters and pairs with Flux 3 Edit for local edits and multi-reference composition.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "flux-3-1-image",
+    "name": "Flux 3.1",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Generates detailed images up to 4K with precise composition, lifelike textures, and improved text rendering.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "flux-3-1-image-fast",
+    "name": "Flux 3.1 Fast",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.02
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "A faster, lower-cost version of Flux 3.1 for high-volume image generation up to 4K.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "gpt-image-2-5-flare",
+    "name": "GPT Image 2.5 Flare",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.07
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.07
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "GPT Image 2.5 Flare is the faster tier of OpenAI's GPT Image 2.5, built for quick, high-quality generation in creator and high-volume work. It renders at up to 4K and pairs with GPT Image 2.5 Flare Edit for scoped edits.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "gpt-image-2-5-sunburst",
+    "name": "GPT Image 2.5 Sunburst",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.07
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.07
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "GPT Image 2.5 Sunburst is the premium tier of OpenAI's GPT Image 2.5, built for precise, production-ready campaign and product imagery. It renders at up to 4K and pairs with GPT Image 2.5 Sunburst Edit for tightly controlled revisions.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "gpt-image-2-6-sunburst",
+    "name": "GPT Image 2.6 Sunburst",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.09
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "GPT Image 2.6 Sunburst is the high-fidelity tier of OpenAI's GPT Image 2.6, made for campaign and product work where detail matters. It renders at up to 4K and pairs with GPT Image 2.6 Sunburst Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "gpt-image-2-6-flare",
+    "name": "GPT Image 2.6 Flare",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.09
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "GPT Image 2.6 Flare is the faster tier of OpenAI's GPT Image 2.6, giving high-fidelity results for campaign and product work at lower latency. It renders at up to 4K and pairs with GPT Image 2.6 Flare Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "gpt-image-2",
+    "name": "GPT Image 2",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.27
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.27
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "GPT Image 2 is OpenAI's image generation model, known for fine typography and high detail. It renders at up to 4K, offers low, medium and high quality settings, and pairs with GPT Image 2 Edit for edits that preserve composition.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "gpt-image-1-5",
+    "name": "GPT Image 1.5",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.26
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.26
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "GPT Image 1.5 is an earlier generation of OpenAI's GPT Image model, producing high-quality images in three aspect ratios. It pairs with GPT Image 1.5 Edit, which preserves composition, lighting and detail.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "hunyuan-image-v3",
+    "name": "Hunyuan Image 3.0",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.09
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Hunyuan Image 3.0 is Tencent's open-weight text-to-image model, served here as the Instruct version, which reasons about a prompt before generating. It suits detailed, instruction-heavy prompts of up to 3,000 characters.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "ideogram-v4",
+    "name": "Ideogram V4",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.06
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.06
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Ideogram V4 is Ideogram's image model, known for legible, accurate text inside images. It suits posters, logos and marketing graphics.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "ideogram-v4-5",
+    "name": "Ideogram V4.5",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.26
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.26
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Ideogram V4.5 is Ideogram's typography-focused image model, rendering accurate text for posters, logos and designs at 1K or 2K. It offers low, medium and high quality settings and pairs with Ideogram V4.5 Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "ideogram-v4-6",
+    "name": "Ideogram V4.6",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.13
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.13
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Ideogram V4.6 is Ideogram's typography-focused image model, rendering accurate text for posters, logos and designs at 1K, 2K or 4K. It offers low, medium and high quality settings and pairs with Ideogram V4.6 Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "krea-v2-large",
+    "name": "Krea v2 Large",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.07
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.07
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Krea v2 Large is Krea's high-fidelity text-to-image model, tuned for refined aesthetics and lifelike detail. It's the larger, higher-quality sibling of Krea v2 Medium.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "krea-v2-medium",
+    "name": "Krea v2 Medium",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Krea v2 Medium is Krea's cost-effective text-to-image model, balancing speed and quality. It's the lighter sibling of Krea v2 Large.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "luma-uni-1",
+    "name": "Luma Uni-1",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Luma Uni-1 is Luma AI's image model, which grounds prompts in web knowledge for faithful, high-fidelity results. It pairs with Luma Uni-1 Edit for text-guided edits that keep the source structure.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "luma-uni-1-max",
+    "name": "Luma Uni-1 Max",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.12
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Luma Uni-1 Max runs Luma AI's Uni-1 at maximum fidelity, for hero-quality stills with web-grounded prompt adherence. It pairs with Luma Uni-1 Max Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "minimax-h3-image",
+    "name": "MiniMax H3 Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "MiniMax H3 Image is MiniMax's image model for text-to-image generation, rendering at 1K, 2K and 4K in aspect ratios from 21:9 to 9:21. It pairs with MiniMax H3 Image Edit for changing and combining images.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "muse-image",
+    "name": "Muse Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.02
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Muse Image is Meta's image model, known for faithful instruction following, accurate text and fine detail. It pairs with Muse Image Edit, which changes only what you ask and can compose from several reference images.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "nano-banana-2",
+    "name": "Nano Banana 2",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Nano Banana 2 is Google's Gemini-based image model, generating at up to 4K from prompts of up to 32,768 characters. It pairs with Nano Banana 2 Edit for fast, high-quality edits.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "nano-banana-2-1",
+    "name": "Nano Banana 2.1",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Nano Banana 2.1 is an update to Google's Gemini-based Nano Banana 2 image model, generating at up to 4K from prompts of up to 32,768 characters. It pairs with Nano Banana 2.1 Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "nano-banana-pro",
+    "name": "Nano Banana Pro",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.18
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.18
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Nano Banana Pro is the Pro tier of Google's Gemini-based Nano Banana image models, generating at up to 4K from prompts of up to 32,768 characters. It pairs with Nano Banana Pro Edit for high-quality edits.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "nano-banana-2-lite",
+    "name": "Nano Banana 2 Lite",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.06
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.06
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Nano Banana 2 Lite is the efficiency-focused tier of Google's Nano Banana 2 image models, built for fast, cost-effective generation. It pairs with Nano Banana 2 Lite Edit for quick multi-turn edits.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "recraft-v4",
+    "name": "Recraft V4",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Recraft V4 is Recraft's image model, known for high-quality output and precise text rendering. It suits design, branding and marketing work.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "recraft-v4-pro",
+    "name": "Recraft V4 Pro",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.29
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.29
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Recraft V4 Pro is the premium tier of Recraft V4, adding finer detail to its precise text rendering. It suits design, branding and product imagery where detail matters.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "seedream-v4",
+    "name": "Seedream V4.5",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Seedream V4.5 is ByteDance Seed's image model, served unrestricted, with strong composition and detail. It pairs with Seedream V4.5 Edit for natural-language editing.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "seedream-v5-lite",
+    "name": "Seedream V5 Lite",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Seedream V5 Lite is the fast tier of ByteDance Seed's Seedream 5.0 image models, giving high-quality images at lower latency. It pairs with Seedream V5 Lite Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "seedream-v5-pro",
+    "name": "Seedream V5 Pro",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.06
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.06
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Seedream V5 Pro is the flagship tier of ByteDance Seed's Seedream 5.0, generating high-quality images at 1K or 2K. It pairs with Seedream V5 Pro Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "qwen-image-2",
+    "name": "Qwen Image 2",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Qwen Image 2 is Alibaba's Qwen Image 2.0 text-to-image model, with native 2K output and accurate typography. It pairs with Qwen Image 2 Edit for natural-language editing without masks.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "qwen-image-2-pro",
+    "name": "Qwen Image 2 Pro",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Qwen Image 2 Pro is the highest-fidelity tier of Alibaba's Qwen Image 2.0, built for professional typography and detail. It pairs with Qwen Image 2 Pro Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "wan-2-7-text-to-image",
+    "name": "Wan 2.7",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0375
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0375
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Wan 2.7 is Alibaba's Wan 2.7 model in text-to-image mode, combining strong prompt understanding with high image quality. It handles prompts of up to 3,000 characters.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "wan-2-7-pro-text-to-image",
+    "name": "Wan 2.7 Pro",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.09375
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.09375
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Wan 2.7 Pro is the enhanced tier of Alibaba's Wan 2.7 for text-to-image generation, adding finer detail. It pairs with Wan 2.7 Pro Edit for editing with up to 9 input images.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "grok-imagine-image",
+    "name": "Grok Imagine",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Grok Imagine is xAI's image model, generating photorealistic images from text at 1K or 2K with reliable quality and low latency. It pairs with Grok Imagine Edit for changing elements and styles.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "lustify-sdxl",
+    "name": "Lustify SDXL",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "explicit",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Lustify SDXL is a community fine-tune of Stable Diffusion XL, built for unrestricted, adult-oriented photorealistic images. It accepts prompts of up to 1,500 characters.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "lustify-v7",
+    "name": "Lustify v7",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "explicit",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Lustify v7 is version 7 of the Lustify community SDXL checkpoint, built for unrestricted, adult-oriented photorealistic images. It accepts prompts of up to 1,500 characters.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "lustify-v8",
+    "name": "Lustify v8",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "explicit",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Lustify v8 is version 8 of the Lustify community SDXL checkpoint, built for adult-oriented photorealistic images. It accepts prompts of up to 1,500 characters.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "qwen-image",
+    "name": "Qwen Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Qwen Image is Alibaba's open-weight text-to-image model, known for close prompt adherence and accurate text rendering, including Chinese. It accepts prompts of up to 2,048 characters.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "wai-Illustrious",
+    "name": "Anime (WAI)",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Anime (WAI) is WAI-Illustrious, a community anime checkpoint built on Illustrious XL, for anime illustration, including adult content. It accepts prompts of up to 1,500 characters.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "z-image-turbo",
+    "name": "Z-Image Turbo",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Z-Image Turbo is the distilled, fast version of Z-Image, an open-weight text-to-image model from Alibaba's Tongyi Lab. It produces high-quality images in a few steps, which makes it a good default for quick generation.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "chroma",
+    "name": "Chroma",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.01
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.01
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Chroma is an open-weight community text-to-image model based on FLUX.1 schnell, trained for photorealistic generation. It accepts prompts of up to 7,500 characters.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "qwen-image-3",
+    "name": "Qwen Image 3",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Qwen Image 3 is the standard tier of Alibaba's Qwen Image 3.0, offering cost-efficient text-to-image generation at 1K or 2K with strong text rendering. It pairs with Qwen Image 3 Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "qwen-image-3-pro",
+    "name": "Qwen Image 3 Pro",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Qwen Image 3 Pro is the Pro tier of Alibaba's Qwen Image 3.0, built for close prompt adherence and strong text rendering at 1K or 2K. It pairs with Qwen Image 3 Pro Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "qwen-image-2-1-turbo",
+    "name": "Qwen Image 2.1 Turbo",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.02
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Qwen Image 2.1 Turbo is the fast, cost-effective tier of Alibaba's open-weight Qwen-Image 2.1 series, balancing quality and speed at 1K or 2K. It pairs with Qwen Image 2.1 Turbo Edit.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "qwen-image-2-1-pro",
+    "name": "Qwen Image 2.1 Pro",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Qwen Image 2.1 Pro is the full-capacity Qwen-Image 2.1 model from Alibaba, compact and efficient while generating at 1K or 2K. It pairs with Qwen Image 2.1 Pro Edit, which takes up to 10 reference images.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "kling-v4-text-to-image",
+    "name": "Kling Image 4.0",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "Text-to-image at 2K and 4K, in aspect ratios from 21:9 to 9:16.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "mai-image-2-7",
+    "name": "MAI Image 2.7",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "MAI Image 2.7 is Microsoft's text-to-image model. It renders at 1K or 2K in seven aspect ratios and supports transparent backgrounds.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "venice",
+    "model": "mai-image-2-7-flash",
+    "name": "MAI Image 2.7 Flash",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "For models that list aspect ratios (for example 1:1, 16:9, 9:16); the others take the 1024 square."
+      },
+      "safe_mode": {
+        "type": "boolean",
+        "description": "Blur adult content when true. Off by default here.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.02
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "safetyField": "safe_mode",
+    "description": "MAI Image 2.7 Flash is the faster, lower-cost variant of Microsoft's MAI Image 2.7. It renders at 1K or 2K in seven aspect ratios and supports transparent backgrounds.",
+    "required": [
+      "prompt"
+    ]
+  }
+]

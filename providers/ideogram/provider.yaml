@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Ideogram API v2 (https://developer.ideogram.ai). Built from the public docs and OpenAPI without a key:
+# untested with a real key (fixtures/README.md). Static catalog: there is no model list endpoint (the
+# model is part of the path). Only text-to-image: every edit/remix/upscale endpoint needs a binary
+# multipart file part, which the router cannot send; video needs binary frames too (text-to-video only).
+id: ideogram
+name: Ideogram
+docs: https://developer.ideogram.ai
+terms: https://ideogram.ai/legal/api-tos
+capabilities: [image]
+# Developer API Agreement 2.3.6(B) bans "obscene, lewd, lascivious, filthy, excessively violent,
+# pornographic" content and the terms ban sexually explicit output; prompts are checked (HTTP 422).
+content: filtered
+auth:
+  type: key
+  env: [IDEOGRAM_API_KEY]
+  header: Api-Key
+  prefix: ""
+hosts: [api.ideogram.ai]
+signup:
+  url: https://ideogram.ai/platform
+  affiliate: false
+router_spec: router.toml
+untested: true

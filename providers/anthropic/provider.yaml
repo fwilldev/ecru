@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Text models for the prompt AI only, through Anthropic's OpenAI SDK compatibility layer (llm.yaml).
+# Built from public docs without a key: untested with a real key (docs/providers/anthropic.md).
+id: anthropic
+name: Anthropic (Claude)
+docs: https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk
+terms: https://www.anthropic.com/legal/commercial-terms
+capabilities: [text]
+auth:
+  type: key
+  env: [ANTHROPIC_API_KEY]
+hosts: [api.anthropic.com]
+# Free model list; the API overview lists `Authorization: Bearer` as the primary auth header. Whether
+# it answers without `anthropic-version` is not settled by the docs (unverified).
+key_check: { url: "https://api.anthropic.com/v1/models?limit=1000" }
+signup:
+  url: https://platform.claude.com/
+  affiliate: false
+untested: true

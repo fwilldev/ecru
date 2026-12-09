@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Images (router.toml, catalog.yaml: the public model list) and text models for the prompt AI (llm.yaml).
+# Built from Venice's public docs and its public model list without a key: untested with a real key.
+# Video is not offered: /video/retrieve answers the finished job as a binary video/mp4 to a POST,
+# which the router's result step cannot express reliably; edits return raw bytes (router: skipped).
+id: venice
+name: Venice
+docs: https://docs.venice.ai
+terms: https://venice.ai/legal/tos
+capabilities: [image, text]
+# Venice documents "no content filtering": images are returned unblurred (`safe_mode: false`) for every
+# API user, and it ships adult-oriented models (Lustify, see overrides/lustify.yaml). The ToS bans
+# minors and non-consensual content. Not a filter, so permissive.
+content: permissive
+auth:
+  type: key
+  env: [VENICE_API_KEY]
+hosts: [api.venice.ai]
+# Free: USD balance (https://docs.venice.ai/api-reference/endpoint/billing/balance).
+balance:
+  url: https://api.venice.ai/api/v1/billing/balance
+  value: /balances/usd
+signup:
+  url: https://venice.ai/settings/api
+  affiliate: false
+router_spec: router.toml
+untested: true

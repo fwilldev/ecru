@@ -1,0 +1,237 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Static: Recraft has no model list endpoint (the model names are an enum in the OpenAPI,
+# https://www.recraft.ai/docs/api-reference/models_overview, 2026-12-08, fixtures/raw/). Prices per image
+# from https://www.recraft.ai/docs/api-reference/pricing (USD, $1 = 1,000 API units). Not listed: V2,
+# Styles models (need a style id or reference images), Utility and Pro-Vector variants, and the
+# multipart-only tools (inpaint, outpaint, upscale, vectorize, remove background).
+models:
+  - id: recraftv4_1
+    name: Recraft V4.1
+    family: recraft-v4.1
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.035 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        negative_prompt: { type: string }
+        size:
+          {
+            type: string,
+            enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2", "5:4", "4:5"],
+            default: "1:1",
+            description: Aspect ratio; when empty the size is picked from the prompt.,
+          }
+        style:
+          {
+            type: string,
+            description: "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+          }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+        random_seed: { type: integer }
+  - id: recraftv4_1_vector
+    name: Recraft V4.1 Vector
+    family: recraft-v4.1
+    modality: image
+    tasks: [text-to-image]
+    # Answers an SVG file.
+    pricing: [{ unit: per_image, price: 0.08 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        negative_prompt: { type: string }
+        size:
+          {
+            type: string,
+            enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2", "5:4", "4:5"],
+            default: "1:1",
+            description: Aspect ratio; when empty the size is picked from the prompt.,
+          }
+        style:
+          {
+            type: string,
+            description: "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+          }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+        random_seed: { type: integer }
+  - id: recraftv4_1_pro
+    name: Recraft V4.1 Pro
+    family: recraft-v4.1
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.21 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        negative_prompt: { type: string }
+        size:
+          {
+            type: string,
+            enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2", "5:4", "4:5"],
+            default: "1:1",
+            description: Aspect ratio; when empty the size is picked from the prompt.,
+          }
+        style:
+          {
+            type: string,
+            description: "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+          }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+        random_seed: { type: integer }
+  - id: recraftv4_1_flash_v2
+    name: Recraft V4.1 Flash V2
+    family: recraft-v4.1
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.007 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        negative_prompt: { type: string }
+        size:
+          {
+            type: string,
+            enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2", "5:4", "4:5"],
+            default: "1:1",
+            description: Aspect ratio; when empty the size is picked from the prompt.,
+          }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+        random_seed: { type: integer }
+  - id: recraftv4
+    name: Recraft V4
+    family: recraft-v4
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.04 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        negative_prompt: { type: string }
+        size:
+          {
+            type: string,
+            enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2", "5:4", "4:5"],
+            default: "1:1",
+            description: Aspect ratio; when empty the size is picked from the prompt.,
+          }
+        style:
+          {
+            type: string,
+            description: "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+          }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+        random_seed: { type: integer }
+  - id: recraftv4_vector
+    name: Recraft V4 Vector
+    family: recraft-v4
+    modality: image
+    tasks: [text-to-image]
+    # Answers an SVG file.
+    pricing: [{ unit: per_image, price: 0.08 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        negative_prompt: { type: string }
+        size:
+          {
+            type: string,
+            enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2", "5:4", "4:5"],
+            default: "1:1",
+            description: Aspect ratio; when empty the size is picked from the prompt.,
+          }
+        style:
+          {
+            type: string,
+            description: "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+          }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+        random_seed: { type: integer }
+  - id: recraftv3
+    name: Recraft V3
+    family: recraft-v3
+    modality: image
+    tasks: [text-to-image]
+    pricing: [{ unit: per_image, price: 0.04 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 1000 }
+        negative_prompt: { type: string }
+        size:
+          {
+            type: string,
+            enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2", "5:4", "4:5"],
+            default: "1:1",
+            description: Aspect ratio; when empty the size is picked from the prompt.,
+          }
+        style:
+          {
+            type: string,
+            description: "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+          }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+        random_seed: { type: integer }
+  - id: recraftv3_vector
+    name: Recraft V3 Vector
+    family: recraft-v3
+    modality: image
+    tasks: [text-to-image]
+    # Answers an SVG file.
+    pricing: [{ unit: per_image, price: 0.08 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 1000 }
+        negative_prompt: { type: string }
+        size:
+          {
+            type: string,
+            enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2", "5:4", "4:5"],
+            default: "1:1",
+            description: Aspect ratio; when empty the size is picked from the prompt.,
+          }
+        style:
+          {
+            type: string,
+            description: "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+          }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+        random_seed: { type: integer }
+  - id: edit:recraftv3
+    name: Recraft V3 Image to Image
+    family: recraft-v3
+    modality: image
+    tasks: [image-to-image]
+    pricing: [{ unit: per_image, price: 0.04 }]
+    schema:
+      type: object
+      required: [prompt, image_url, strength]
+      properties:
+        prompt: { type: string, maxLength: 1000 }
+        image_url: { type: string, format: uri, description: The image to transform. }
+        strength:
+          {
+            type: number,
+            minimum: 0,
+            maximum: 1,
+            default: 0.5,
+            description: How far the result may move from the image.,
+          }
+        negative_prompt: { type: string }
+        style: { type: string }
+        n: { type: integer, minimum: 1, maximum: 6, default: 1 }
+        random_seed: { type: integer }

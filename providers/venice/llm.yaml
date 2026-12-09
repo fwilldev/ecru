@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI-compatible (https://docs.venice.ai, 2026-12-08). The model list is public; vision is
+# `model_spec.capabilities.supportsVision`. Default: Z.ai GLM 5.3 Flash, a cheap vision model on the list
+# that day (USD 0.15 per million input tokens). Venice routes some models to third parties; the
+# list's `privacy` field says which.
+api: openai
+base_url: https://api.venice.ai/api/v1
+key_env: VENICE_API_KEY
+models:
+  url: https://api.venice.ai/api/v1/models
+  name: /model_spec/name
+  vision: /model_spec/capabilities/supportsVision
+default_model: z-ai-glm-5-3-flash

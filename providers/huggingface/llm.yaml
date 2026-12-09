@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI-compatible router (https://huggingface.co/docs/inference-providers, 2026-12-08). The public
+# list (`GET /v1/models`, ~100 models) carries `architecture.input_modalities` for vision; prices per
+# provider are in `providers[].pricing`. The token needs the "Inference Providers" permission.
+# Default: the cheapest vision model on the list that day (about USD 0.12 per million tokens in + out).
+api: openai
+base_url: https://router.huggingface.co/v1
+key_env: HF_TOKEN
+models:
+  url: https://router.huggingface.co/v1/models
+default_model: zai-org/GLM-5.3-Flash

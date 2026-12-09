@@ -1,0 +1,35 @@
+{
+  "source": "Documented request/response of POST /api/v1/image/generate (https://docs.venice.ai/api-reference/endpoint/image/generate, 2026-12-08); the image is a 1x1 WebP, not a real run: no key yet.",
+  "model": "z-image-turbo",
+  "input": { "prompt": "a red paper lantern on a wooden table, soft window light, photo" },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.venice.ai/api/v1/image/generate",
+        "headers": { "authorization": "Bearer <VENICE_API_KEY>" },
+        "body": {
+          "format": "webp",
+          "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+          "model": "z-image-turbo"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "generate-image-1234567890",
+          "images": ["UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=="],
+          "timing": {
+            "inferenceDuration": 1840,
+            "inferencePreprocessingTime": 22,
+            "inferenceQueueTime": 31,
+            "total": 1893
+          }
+        }
+      }
+    }
+  ],
+  "expect": { "outputs": ["inline:image/webp:34"] }
+}

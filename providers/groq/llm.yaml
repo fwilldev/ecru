@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# OpenAI-compatible (https://console.groq.com/docs/openai, 2026-12-08). The model list has no name
+# and no vision flag (`{data: [{id, owned_by, active, context_window}]}`). Default: Qwen3.8 27B, the
+# only self-serve vision model that day (preview; USD 0.80 / 4.00 per million tokens). Text tasks:
+# openai/gpt-oss-120b or openai/gpt-oss-20b (production, text only).
+api: openai
+base_url: https://api.groq.com/openai/v1
+key_env: GROQ_API_KEY
+models:
+  url: https://api.groq.com/openai/v1/models
+default_model: qwen/qwen3.8-27b

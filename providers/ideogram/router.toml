@@ -1,0 +1,45 @@
+key = "ideogram"
+name = "Ideogram"
+catalog = []
+docs = "https://developer.ideogram.ai"
+model_hint = "Model path segment of `POST /v2/image/generate/{model}`: `ideogram-4-6`, `ideogram-4-5`, `ideogram-4`, `ideogram-3`; `input` = that endpoint's fields (`prompt`, `quality`, `size`, `rendering_speed`, `aspect_ratio`, `num_images`, `seed`, ...)."
+base_url = "https://api.ideogram.ai"
+cost_unit = "USD"
+notes = """
+Ecru spec for router v0.1.0. Text-to-image is synchronous (the request times out after 265 s with a
+503 and is still billed): POST /v2/image/generate/{model} answers {generation_id, data: [{url,
+is_image_safe}]}; image links expire after 24 h and need no key. ideogram-4 takes JSON, the other
+generate endpoints are documented as multipart/form-data, which the router sends as text fields.
+An image classified unsafe comes back with an empty url and is billed. No price in the answer (pricing
+page: https://ideogram.ai/features/api-pricing). Built from the public docs and OpenAPI without a key.
+"""
+
+[example]
+model = "ideogram-4-5"
+input = { prompt = "Knit running shoes in neon coral on a warm stone paper sweep, soft window light" }
+
+[auth]
+type = "header"
+name = "Api-Key"
+env = ["IDEOGRAM_API_KEY"]
+
+[errors]
+message = ["/error", "/detail", "/message"]
+
+[errors.kinds]
+moderation = ["content_policy", "content policy", "safety"]
+quota = ["insufficient", "balance"]
+
+[submit]
+url = "/v2/image/generate/{{model}}"
+multipart = true
+body = { "$merge" = "{{input}}" }
+outputs = ["/data/*/url"]
+
+[[route]]
+models = ["ideogram-4"]
+
+[route.submit]
+url = "/v2/image/generate/{{model}}"
+body = { "$merge" = "{{input}}" }
+outputs = ["/data/*/url"]

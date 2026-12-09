@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Black Forest Labs API (https://docs.bfl.ai). Built from the public docs and OpenAPI without a key:
+# untested with a real key (fixtures/README.md). Static catalog: BFL has no model list endpoint.
+id: bfl
+name: Black Forest Labs
+docs: https://docs.bfl.ai
+terms: https://bfl.ai/legal/terms-of-service
+capabilities: [image]
+# Requests are moderated (`Request Moderated` / `Content Moderated`); `safety_tolerance` (0 strictest,
+# default 2) only loosens it up to 4-6, and the usage policy bans sexual deepfakes and CSAM.
+content: filtered
+auth:
+  type: key
+  env: [BFL_API_KEY]
+  header: x-key
+# Free: credit balance (1 credit = USD 0.01, https://docs.bfl.ai/quick_start/pricing).
+balance:
+  url: https://api.bfl.ai/v1/credits
+  value: /credits
+  divisor: 100
+hosts: [api.bfl.ai]
+signup:
+  url: https://dashboard.bfl.ai/
+  affiliate: false
+router_spec: router.toml
+untested: true

@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Hugging Face Inference Providers: text models for the prompt AI only (llm.yaml). Built from the public
+# docs and the public model list without a key: untested with a real key (fixtures/README.md).
+# Text-to-image is not offered: the task API (https://huggingface.co/docs/inference-providers/tasks/text-to-image)
+# answers with the raw image bytes, which the router cannot take from a synchronous submit.
+id: huggingface
+name: Hugging Face
+docs: https://huggingface.co/docs/inference-providers
+terms: https://huggingface.co/terms-of-service
+capabilities: [text]
+auth:
+  type: key
+  env: [HF_TOKEN]
+hosts: [router.huggingface.co]
+signup:
+  url: https://huggingface.co/join
+  affiliate: false
+untested: true

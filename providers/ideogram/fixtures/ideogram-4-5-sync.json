@@ -1,0 +1,45 @@
+{
+  "source": "Documented request and sync answer of POST /v2/image/generate/ideogram-4-5 (https://developer.ideogram.ai/v2/api-reference/images/generate, 2026-12-08). The docs show the request as multipart/form-data; the replay compares the JSON body the router renders. Ids and URL made up; not a real run: no key yet.",
+  "model": "ideogram-4-5",
+  "input": {
+    "prompt": "Knit running shoes in neon coral on a warm stone paper sweep, soft window light",
+    "quality": "medium"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.ideogram.ai/v2/image/generate/ideogram-4-5",
+        "headers": {
+          "api-key": "<IDEOGRAM_API_KEY>"
+        },
+        "body": {
+          "prompt": "Knit running shoes in neon coral on a warm stone paper sweep, soft window light",
+          "quality": "medium"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "generation_id": "xtdZiqPwRxqY1Y7NExFmzB",
+          "generation_kind": "sampling",
+          "seed": 12345,
+          "data": [
+            {
+              "url": "https://ideogram.ai/api/images/ephemeral/fixture0.png?exp=1743867804&sig=REDACTED",
+              "prompt": "Knit running shoes in neon coral on a warm stone paper sweep, soft window light",
+              "resolution": "2048x2048",
+              "seed": 12345,
+              "is_image_safe": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://ideogram.ai/api/images/ephemeral/fixture0.png?exp=1743867804&sig=REDACTED"]
+  }
+}

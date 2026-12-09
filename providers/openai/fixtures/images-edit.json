@@ -1,0 +1,51 @@
+{
+  "source": "Documented JSON edit request of POST /v1/images/edits (images[].image_url), 2026-12-08; answer shape as for generations. Not a real run.",
+  "model": "edit:gpt-image-2.6-flare",
+  "input": {
+    "prompt": "Add a watercolor effect to this image",
+    "images": [
+      {
+        "image_url": "https://example.com/source-image.png"
+      }
+    ],
+    "quality": "high"
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/images/edits",
+        "headers": {
+          "authorization": "Bearer <OPENAI_API_KEY>"
+        },
+        "body": {
+          "output_format": "png",
+          "prompt": "Add a watercolor effect to this image",
+          "images": [
+            {
+              "image_url": "https://example.com/source-image.png"
+            }
+          ],
+          "quality": "high",
+          "model": "gpt-image-2.6-flare"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "created": 1713833628,
+          "data": [
+            {
+              "b64_json": "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=="
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["inline:image/png:34"]
+  }
+}

@@ -1,0 +1,421 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Static: BFL has no model list endpoint (https://docs.bfl.ai, OpenAPI https://api.bfl.ai/openapi.json,
+# fixtures/raw/openapi-endpoints-summary.txt, 2026-12-08). The model id is the endpoint name
+# (POST /v1/<id>). Fields from the OpenAPI; prices from https://bfl.ai/pricing (2026-12-08), 1 credit =
+# USD 0.01. FLUX.2 is billed per megapixel (first MP shown); FLUX 3 / 3.1 per image by resolution tier.
+# Not listed: video (FLUX 3 Video, `flux-3-video`), tools (fill, expand, erase, deblur, try-on), FLUX
+# Kontext prices (not on the pricing page), finetunes (dashboard-managed ids).
+models:
+  - id: flux-2-pro
+    name: FLUX.2 Pro
+    family: flux.2
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    # Price: the first megapixel; extra output and reference megapixels cost more (pricing page), so this is a lower bound.
+    pricing:
+      - { unit: per_image, price: 0.03 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        width:
+          { type: integer, minimum: 64, description: Pixels; leave empty for the model default. }
+        height: { type: integer, minimum: 64 }
+        seed: { type: integer }
+        safety_tolerance:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 4,
+            default: 2,
+            description: "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+          }
+        output_format: { type: string, enum: [jpeg, png], default: jpeg }
+        input_image: { type: string, format: uri, description: Reference or image to edit. }
+        input_image_2: { type: string, format: uri }
+        input_image_3: { type: string, format: uri }
+        input_image_4: { type: string, format: uri }
+        input_image_5: { type: string, format: uri }
+        input_image_6: { type: string, format: uri }
+        input_image_7: { type: string, format: uri }
+        input_image_8: { type: string, format: uri }
+  - id: flux-2-max
+    name: FLUX.2 Max
+    family: flux.2
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    # Price: the first megapixel; extra output and reference megapixels cost more (pricing page), so this is a lower bound.
+    pricing:
+      - { unit: per_image, price: 0.07 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        width:
+          { type: integer, minimum: 64, description: Pixels; leave empty for the model default. }
+        height: { type: integer, minimum: 64 }
+        seed: { type: integer }
+        safety_tolerance:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 4,
+            default: 2,
+            description: "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+          }
+        output_format: { type: string, enum: [jpeg, png], default: jpeg }
+        input_image: { type: string, format: uri, description: Reference or image to edit. }
+        input_image_2: { type: string, format: uri }
+        input_image_3: { type: string, format: uri }
+        input_image_4: { type: string, format: uri }
+        input_image_5: { type: string, format: uri }
+        input_image_6: { type: string, format: uri }
+        input_image_7: { type: string, format: uri }
+        input_image_8: { type: string, format: uri }
+  - id: flux-2-flex
+    name: FLUX.2 Flex
+    family: flux.2
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    # Price: the first megapixel; extra output and reference megapixels cost more (pricing page), so this is a lower bound.
+    pricing:
+      - { unit: per_image, price: 0.05 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        width:
+          { type: integer, minimum: 64, description: Pixels; leave empty for the model default. }
+        height: { type: integer, minimum: 64 }
+        seed: { type: integer }
+        safety_tolerance:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 4,
+            default: 2,
+            description: "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+          }
+        output_format: { type: string, enum: [jpeg, png], default: jpeg }
+        input_image: { type: string, format: uri, description: Reference or image to edit. }
+        input_image_2: { type: string, format: uri }
+        input_image_3: { type: string, format: uri }
+        input_image_4: { type: string, format: uri }
+        input_image_5: { type: string, format: uri }
+        input_image_6: { type: string, format: uri }
+        input_image_7: { type: string, format: uri }
+        input_image_8: { type: string, format: uri }
+        guidance: { type: number, minimum: 1.5, maximum: 10, default: 5 }
+        steps: { type: integer, minimum: 1, maximum: 50, default: 50 }
+  - id: flux-2-klein-9b
+    name: FLUX.2 Klein 9B
+    family: flux.2-klein-9b
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    # Price: the first megapixel; extra output and reference megapixels cost more (pricing page), so this is a lower bound.
+    pricing:
+      - { unit: per_image, price: 0.015 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        width:
+          { type: integer, minimum: 64, description: Pixels; leave empty for the model default. }
+        height: { type: integer, minimum: 64 }
+        seed: { type: integer }
+        safety_tolerance:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 4,
+            default: 2,
+            description: "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+          }
+        output_format: { type: string, enum: [jpeg, png], default: jpeg }
+        input_image: { type: string, format: uri, description: Reference or image to edit. }
+        input_image_2: { type: string, format: uri }
+        input_image_3: { type: string, format: uri }
+        input_image_4: { type: string, format: uri }
+        input_image_5: { type: string, format: uri }
+        input_image_6: { type: string, format: uri }
+        input_image_7: { type: string, format: uri }
+        input_image_8: { type: string, format: uri }
+  - id: flux-2-klein-4b
+    name: FLUX.2 Klein 4B
+    family: flux.2-klein-4b
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    # Price: the first megapixel; extra output and reference megapixels cost more (pricing page), so this is a lower bound.
+    pricing:
+      - { unit: per_image, price: 0.014 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        width:
+          { type: integer, minimum: 64, description: Pixels; leave empty for the model default. }
+        height: { type: integer, minimum: 64 }
+        seed: { type: integer }
+        safety_tolerance:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 4,
+            default: 2,
+            description: "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+          }
+        output_format: { type: string, enum: [jpeg, png], default: jpeg }
+        input_image: { type: string, format: uri, description: Reference or image to edit. }
+        input_image_2: { type: string, format: uri }
+        input_image_3: { type: string, format: uri }
+        input_image_4: { type: string, format: uri }
+        input_image_5: { type: string, format: uri }
+        input_image_6: { type: string, format: uri }
+        input_image_7: { type: string, format: uri }
+        input_image_8: { type: string, format: uri }
+  - id: flux-kontext-pro
+    name: FLUX.1 Kontext Pro
+    family: flux.1-kontext
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    # No price: FLUX Kontext is not on the pricing page (the submit answer carries `cost`).
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        aspect_ratio: { type: string, description: "Between 21:9 and 9:21, for example 16:9." }
+        seed: { type: integer }
+        prompt_upsampling: { type: boolean, default: false }
+        safety_tolerance:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 4,
+            default: 2,
+            description: "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+          }
+        output_format: { type: string, enum: [jpeg, png, webp], default: png }
+        input_image: { type: string, format: uri, description: Reference or image to edit. }
+        input_image_2: { type: string, format: uri }
+        input_image_3: { type: string, format: uri }
+        input_image_4: { type: string, format: uri }
+  - id: flux-kontext-max
+    name: FLUX.1 Kontext Max
+    family: flux.1-kontext
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    # No price: FLUX Kontext is not on the pricing page (the submit answer carries `cost`).
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        aspect_ratio: { type: string, description: "Between 21:9 and 9:21, for example 16:9." }
+        seed: { type: integer }
+        prompt_upsampling: { type: boolean, default: false }
+        safety_tolerance:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 4,
+            default: 2,
+            description: "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+          }
+        output_format: { type: string, enum: [jpeg, png, webp], default: png }
+        input_image: { type: string, format: uri, description: Reference or image to edit. }
+        input_image_2: { type: string, format: uri }
+        input_image_3: { type: string, format: uri }
+        input_image_4: { type: string, format: uri }
+  - id: flux-3-image
+    name: FLUX.3 Image
+    family: flux.3
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    pricing:
+      - { variant: "resolution=768sq", unit: per_image, price: 0.041 }
+      - { variant: "resolution=1k", unit: per_image, price: 0.048 }
+      - { variant: "resolution=1.5k", unit: per_image, price: 0.07 }
+      - { variant: "resolution=2k", unit: per_image, price: 0.1 }
+      - { variant: "resolution=4k", unit: per_image, price: 0.607 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        aspect_ratio:
+          {
+            type: string,
+            enum:
+              [
+                "21:9",
+                "2:1",
+                "16:9",
+                "3:2",
+                "7:5",
+                "4:3",
+                "5:4",
+                "1:1",
+                "4:5",
+                "3:4",
+                "5:7",
+                "2:3",
+                "9:16",
+                "1:2",
+                "9:21",
+                auto,
+              ],
+            default: auto,
+          }
+        resolution: { type: string, enum: [768sq, 1k, 1.5k, 2k, 4k, match_input], default: 1k }
+        images:
+          {
+            type: array,
+            maxItems: 10,
+            items: { type: string, format: uri },
+            description: Reference or edit images.,
+          }
+        safety_tolerance:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 4,
+            default: 2,
+            description: "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+          }
+        grounding:
+          { type: boolean, default: true, description: Lets the prompt use web and image search. }
+  - id: flux-3-image-klein
+    name: FLUX.3 Image Klein
+    family: flux.3-klein
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    pricing:
+      - { variant: "resolution=768sq", unit: per_image, price: 0.008 }
+      - { variant: "resolution=1k", unit: per_image, price: 0.009 }
+      - { variant: "resolution=1.5k", unit: per_image, price: 0.011 }
+      - { variant: "resolution=2k", unit: per_image, price: 0.014 }
+      - { variant: "resolution=4k", unit: per_image, price: 0.036 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        aspect_ratio:
+          {
+            type: string,
+            enum:
+              [
+                "21:9",
+                "2:1",
+                "16:9",
+                "3:2",
+                "7:5",
+                "4:3",
+                "5:4",
+                "1:1",
+                "4:5",
+                "3:4",
+                "5:7",
+                "2:3",
+                "9:16",
+                "1:2",
+                "9:21",
+                auto,
+              ],
+            default: auto,
+          }
+        resolution: { type: string, enum: [768sq, 1k, 1.5k, 2k, 4k], default: 1k }
+        images:
+          {
+            type: array,
+            maxItems: 10,
+            items: { type: string, format: uri },
+            description: Reference or edit images.,
+          }
+        seed: { type: integer }
+        safety_tolerance:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 4,
+            default: 2,
+            description: "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+          }
+        output_format: { type: string, enum: [jpeg, png], default: jpeg }
+  - id: flux-3.1-image
+    name: FLUX.3.1 Image
+    family: flux.3.1
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    # Quality-mode list prices (regular, not the 50 % launch discount until 17 Dec); mode=fast is cheaper, so estimates are an upper bound there.
+    pricing:
+      - { variant: "resolution=1k", unit: per_image, price: 0.03 }
+      - { variant: "resolution=2k", unit: per_image, price: 0.06 }
+      - { variant: "resolution=4k", unit: per_image, price: 0.28 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        aspect_ratio:
+          {
+            type: string,
+            enum:
+              [
+                "21:9",
+                "2:1",
+                "16:9",
+                "3:2",
+                "7:5",
+                "4:3",
+                "5:4",
+                "1:1",
+                "4:5",
+                "3:4",
+                "5:7",
+                "2:3",
+                "9:16",
+                "1:2",
+                "9:21",
+                auto,
+                match_first_image,
+              ],
+            default: auto,
+          }
+        resolution:
+          {
+            type: string,
+            enum: [1k, 2k, 4k, hd, fhd, qhd, uhd, auto],
+            default: auto,
+            description: Quality-mode list prices exist for 1k,
+            2k and 4k only.,
+          }
+        mode:
+          {
+            type: string,
+            enum: [fast, quality],
+            default: quality,
+            description: Fast costs about half.,
+          }
+        images:
+          {
+            type: array,
+            maxItems: 10,
+            items: { type: string, format: uri },
+            description: Reference or edit images.,
+          }
+        safety_tolerance:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 4,
+            default: 2,
+            description: "0 is the strictest; without an approved organization policy the maximum is 4 to 6 by model.",
+          }
+        output_format: { type: string, enum: [jpeg, png], default: jpeg }

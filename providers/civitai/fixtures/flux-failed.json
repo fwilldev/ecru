@@ -1,0 +1,77 @@
+{
+  "source": "Documented failed workflow shape (reason `no_provider_available`), orchestration docs 2026-12-08. Not a real run.",
+  "model": "flux",
+  "input": {
+    "prompt": "a cat astronaut floating through neon space",
+    "width": 1024,
+    "height": 1024
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://orchestration.civitai.com/v2/consumer/workflows",
+        "headers": {
+          "authorization": "Bearer <CIVITAI_API_KEY>"
+        },
+        "body": {
+          "steps": [
+            {
+              "$type": "imageGen",
+              "input": {
+                "engine": "flux",
+                "prompt": "a cat astronaut floating through neon space",
+                "width": 1024,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "wf_fixture0003",
+          "status": "scheduled"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://orchestration.civitai.com/v2/consumer/workflows/wf_fixture0003",
+        "headers": {
+          "authorization": "Bearer <CIVITAI_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "wf_fixture0003",
+          "status": "failed",
+          "steps": [
+            {
+              "name": "0",
+              "$type": "imageGen",
+              "status": "failed",
+              "jobs": [
+                {
+                  "status": "failed",
+                  "reason": "no_provider_available",
+                  "blockedReason": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": "no_provider_available"
+  }
+}

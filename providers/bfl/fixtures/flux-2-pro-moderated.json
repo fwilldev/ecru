@@ -1,0 +1,62 @@
+{
+  "source": "Documented `Request Moderated` result (docs.bfl.ai get_result), 2026-12-08. Not a real run.",
+  "model": "flux-2-pro",
+  "input": {
+    "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+    "width": 1024,
+    "height": 1024
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.bfl.ai/v1/flux-2-pro",
+        "headers": {
+          "x-key": "<BFL_API_KEY>"
+        },
+        "body": {
+          "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+          "width": 1024,
+          "height": 1024
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "fixture-0002",
+          "polling_url": "https://api.bfl.ai/v1/get_result?id=fixture-0002",
+          "cost": 3.0
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bfl.ai/v1/get_result?id=fixture-0002",
+        "headers": {
+          "x-key": "<BFL_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "fixture-0002",
+          "status": "Request Moderated",
+          "result": null,
+          "progress": null,
+          "details": {
+            "Moderation Reasons": ["Violence", "Sexual Content", "Self Harm"]
+          },
+          "preview": null
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": "Sexual Content"
+  }
+}

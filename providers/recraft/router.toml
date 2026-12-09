@@ -1,0 +1,53 @@
+key = "recraft"
+name = "Recraft"
+catalog = []
+docs = "https://www.recraft.ai/docs/api-reference/endpoints"
+model_hint = "Recraft model id (e.g. `recraftv4_1`, `recraftv4_1_vector` for SVG); `edit:` + the id runs image-to-image. `input` = `prompt`, `size` (a ratio like `16:9`), `style`, `negative_prompt`, `n`, `random_seed`; edits take `image_url` and `strength`."
+base_url = "https://external.api.recraft.ai"
+cost_unit = "USD"
+cost_multiplier = 0.001
+notes = """
+Ecru spec for router v0.1.0. Synchronous JSON API: POST /v1/images/generations answers
+{created, credits, data: [{image_id, url}]} (`response_format: url` default, links live about 24 h and
+need no key). `credits` is the cost in API units ($1 = 1,000 units). `*_vector` models return an SVG
+file at the URL. Image-to-image (`edit:` prefix): POST /v1/images/imageToImage as JSON with `image_url`
+(URL or data URL). Built from the public docs and OpenAPI without a key (fixtures/README.md).
+"""
+
+[example]
+model = "recraftv4_1"
+input = { prompt = "a red paper lantern on a wooden table, soft window light", size = "1:1" }
+
+[auth]
+type = "bearer"
+env = ["RECRAFT_API_TOKEN"]
+
+[auth_check]
+url = "/v1/users/me"
+
+[errors]
+message = ["/message", "/error/message", "/error"]
+
+[errors.kinds]
+moderation = ["moderation", "content policy", "nsfw"]
+quota = ["insufficient", "not enough credits", "units"]
+
+[submit]
+url = "/v1/images/generations"
+body = { "$merge" = "{{input}}", model = "{{model}}" }
+outputs = ["/data/*/url"]
+cost = "/credits"
+
+[upload]
+type = "data_uri"
+usage = "The data: URL goes into `image_url` (image-to-image)."
+
+[[route]]
+strip_prefix = "edit:"
+models = ["edit:*"]
+
+[route.submit]
+url = "/v1/images/imageToImage"
+body = { "$merge" = "{{input}}", model = "{{model}}" }
+outputs = ["/data/*/url"]
+cost = "/credits"

@@ -1,0 +1,799 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "gpt-image-2.6",
+      "id": "gpt-image-2.6-sunburst",
+      "modality": "image",
+      "name": "GPT Image 2.6 Sunburst",
+      "pricing": [
+        {
+          "price": 0.0247,
+          "unit": "per_image",
+          "variant": "quality=low"
+        },
+        {
+          "price": 0.0435,
+          "unit": "per_image",
+          "variant": "quality=medium"
+        },
+        {
+          "price": 0.0527,
+          "unit": "per_image",
+          "variant": "quality=high"
+        },
+        {
+          "price": 0.0937,
+          "unit": "per_image",
+          "variant": "quality=xhigh"
+        },
+        {
+          "price": 0.2107,
+          "unit": "per_image",
+          "variant": "quality=max"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "moderation": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Price depends on it.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image-2.6",
+      "id": "edit:gpt-image-2.6-sunburst",
+      "modality": "image",
+      "name": "GPT Image 2.6 Sunburst Edit",
+      "pricing": [
+        {
+          "price": 0.0247,
+          "unit": "per_image",
+          "variant": "quality=low"
+        },
+        {
+          "price": 0.0435,
+          "unit": "per_image",
+          "variant": "quality=medium"
+        },
+        {
+          "price": 0.0527,
+          "unit": "per_image",
+          "variant": "quality=high"
+        },
+        {
+          "price": 0.0937,
+          "unit": "per_image",
+          "variant": "quality=xhigh"
+        },
+        {
+          "price": 0.2107,
+          "unit": "per_image",
+          "variant": "quality=max"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "image_url": "{{url}}"
+              }
+            }
+          },
+          "moderation": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Price depends on it.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "images"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image-2.6",
+      "id": "gpt-image-2.6-flare",
+      "modality": "image",
+      "name": "GPT Image 2.6 Flare",
+      "pricing": [
+        {
+          "price": 0.0247,
+          "unit": "per_image",
+          "variant": "quality=low"
+        },
+        {
+          "price": 0.0435,
+          "unit": "per_image",
+          "variant": "quality=medium"
+        },
+        {
+          "price": 0.0527,
+          "unit": "per_image",
+          "variant": "quality=high"
+        },
+        {
+          "price": 0.0937,
+          "unit": "per_image",
+          "variant": "quality=xhigh"
+        },
+        {
+          "price": 0.2107,
+          "unit": "per_image",
+          "variant": "quality=max"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "moderation": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Price depends on it.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image-2.6",
+      "id": "edit:gpt-image-2.6-flare",
+      "modality": "image",
+      "name": "GPT Image 2.6 Flare Edit",
+      "pricing": [
+        {
+          "price": 0.0247,
+          "unit": "per_image",
+          "variant": "quality=low"
+        },
+        {
+          "price": 0.0435,
+          "unit": "per_image",
+          "variant": "quality=medium"
+        },
+        {
+          "price": 0.0527,
+          "unit": "per_image",
+          "variant": "quality=high"
+        },
+        {
+          "price": 0.0937,
+          "unit": "per_image",
+          "variant": "quality=xhigh"
+        },
+        {
+          "price": 0.2107,
+          "unit": "per_image",
+          "variant": "quality=max"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "image_url": "{{url}}"
+              }
+            }
+          },
+          "moderation": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Price depends on it.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "images"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image-2.5",
+      "id": "gpt-image-2.5-sunburst",
+      "modality": "image",
+      "name": "GPT Image 2.5 Sunburst",
+      "pricing": [
+        {
+          "price": 0.0059,
+          "unit": "per_image",
+          "variant": "quality=low"
+        },
+        {
+          "price": 0.0132,
+          "unit": "per_image",
+          "variant": "quality=medium"
+        },
+        {
+          "price": 0.0527,
+          "unit": "per_image",
+          "variant": "quality=high"
+        },
+        {
+          "price": 0.0937,
+          "unit": "per_image",
+          "variant": "quality=xhigh"
+        },
+        {
+          "price": 0.2107,
+          "unit": "per_image",
+          "variant": "quality=max"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "moderation": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Price depends on it.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image-2.5",
+      "id": "edit:gpt-image-2.5-sunburst",
+      "modality": "image",
+      "name": "GPT Image 2.5 Sunburst Edit",
+      "pricing": [
+        {
+          "price": 0.0059,
+          "unit": "per_image",
+          "variant": "quality=low"
+        },
+        {
+          "price": 0.0132,
+          "unit": "per_image",
+          "variant": "quality=medium"
+        },
+        {
+          "price": 0.0527,
+          "unit": "per_image",
+          "variant": "quality=high"
+        },
+        {
+          "price": 0.0937,
+          "unit": "per_image",
+          "variant": "quality=xhigh"
+        },
+        {
+          "price": 0.2107,
+          "unit": "per_image",
+          "variant": "quality=max"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "image_url": "{{url}}"
+              }
+            }
+          },
+          "moderation": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Price depends on it.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "images"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image-2.5",
+      "id": "gpt-image-2.5-flare",
+      "modality": "image",
+      "name": "GPT Image 2.5 Flare",
+      "pricing": [
+        {
+          "price": 0.0059,
+          "unit": "per_image",
+          "variant": "quality=low"
+        },
+        {
+          "price": 0.0132,
+          "unit": "per_image",
+          "variant": "quality=medium"
+        },
+        {
+          "price": 0.0527,
+          "unit": "per_image",
+          "variant": "quality=high"
+        },
+        {
+          "price": 0.0937,
+          "unit": "per_image",
+          "variant": "quality=xhigh"
+        },
+        {
+          "price": 0.2107,
+          "unit": "per_image",
+          "variant": "quality=max"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "moderation": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Price depends on it.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image-2.5",
+      "id": "edit:gpt-image-2.5-flare",
+      "modality": "image",
+      "name": "GPT Image 2.5 Flare Edit",
+      "pricing": [
+        {
+          "price": 0.0059,
+          "unit": "per_image",
+          "variant": "quality=low"
+        },
+        {
+          "price": 0.0132,
+          "unit": "per_image",
+          "variant": "quality=medium"
+        },
+        {
+          "price": 0.0527,
+          "unit": "per_image",
+          "variant": "quality=high"
+        },
+        {
+          "price": 0.0937,
+          "unit": "per_image",
+          "variant": "quality=xhigh"
+        },
+        {
+          "price": 0.2107,
+          "unit": "per_image",
+          "variant": "quality=max"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "image_url": "{{url}}"
+              }
+            }
+          },
+          "moderation": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Price depends on it.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024, 1024x1536 or a custom WxH (multiples of 16, edges up to 3840, 0.65 to 8.3 megapixels, ratio up to 3:1).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "images"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "quality"
+          ]
+        }
+      },
+      "tasks": [
+        "image-to-image"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

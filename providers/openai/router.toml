@@ -1,0 +1,53 @@
+key = "openai"
+name = "OpenAI"
+catalog = []
+docs = "https://developers.openai.com/api/docs/guides/image-generation"
+model_hint = "gpt-image model id (e.g. `gpt-image-2.6-sunburst`) for text-to-image; `edit:` + the id edits images. `input` = `prompt`, `size`, `quality`, `background`, `moderation`, `n`; edits take `images`."
+base_url = "https://api.openai.com"
+cost_unit = "USD"
+notes = """
+Ecru spec for router v0.1.0. Both routes are synchronous and answer base64 only: `data[].b64_json`
+(GPT image models cannot return URLs); the spec fixes `output_format = png` so `output_mime` is right.
+Generation: POST /v1/images/generations (JSON). Edit (`edit:` prefix): POST /v1/images/edits as JSON with
+`images: [{image_url}]` (an https URL or a base64 data URL, 1-16 images) instead of multipart. The answer
+has token `usage` but no price. Built from the public docs without a key (fixtures/README.md).
+"""
+
+[example]
+model = "gpt-image-2.6-flare"
+input = { prompt = "a red paper lantern on a wooden table, soft window light, photo", size = "1024x1024", quality = "low" }
+
+[auth]
+type = "bearer"
+env = ["OPENAI_API_KEY"]
+
+[auth_check]
+url = "/v1/models"
+
+[errors]
+message = ["/error/message"]
+
+[errors.kinds]
+moderation = ["moderation_blocked", "safety system"]
+quota = ["insufficient_quota", "billing"]
+invalid_input = ["invalid_request_error"]
+
+[submit]
+url = "/v1/images/generations"
+body = { output_format = "png", "$merge" = "{{input}}", model = "{{model}}" }
+outputs_base64 = ["/data/*/b64_json"]
+output_mime = "image/png"
+
+[upload]
+type = "data_uri"
+usage = "The data: URI goes into `images[].image_url` (edits)."
+
+[[route]]
+strip_prefix = "edit:"
+models = ["edit:*"]
+
+[route.submit]
+url = "/v1/images/edits"
+body = { output_format = "png", "$merge" = "{{input}}", model = "{{model}}" }
+outputs_base64 = ["/data/*/b64_json"]
+output_mime = "image/png"

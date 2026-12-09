@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Recraft API (https://www.recraft.ai/docs/api-reference). Built from the public docs and OpenAPI
+# without a key: untested with a real key (fixtures/README.md). Static catalog: no model list endpoint.
+# `*_vector` models answer an SVG file; the app stores it as an SVG asset through its generic SVG
+# handling (svg::is_svg on job outputs), no change needed.
+id: recraft
+name: Recraft
+docs: https://www.recraft.ai/docs/api-reference/getting-started
+terms: https://www.recraft.ai/terms
+capabilities: [image]
+# Terms ban non-consensual intimate imagery; the docs mention no content filter parameter and no adult
+# positioning, so the default level applies.
+content: filtered
+auth:
+  type: key
+  env: [RECRAFT_API_TOKEN]
+hosts: [external.api.recraft.ai]
+# Free: `credits` is the balance in API units ($1 = 1,000 units, https://www.recraft.ai/docs/api-reference/pricing).
+balance:
+  url: https://external.api.recraft.ai/v1/users/me
+  value: /credits
+  divisor: 1000
+signup:
+  url: https://www.recraft.ai/app/api/api-keys
+  affiliate: false
+router_spec: router.toml
+untested: true

@@ -1,0 +1,10 @@
+{
+  "id": "your-task-id",
+  "status": "Request Moderated",
+  "result": null,
+  "progress": null,
+  "details": {
+    "Moderation Reasons": ["Violence", "Sexual Content", "Self Harm"]
+  },
+  "preview": null
+}

@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Text models for the prompt AI only (llm.yaml). Built from public docs without a key: untested with
+# a real key (docs/providers/groq.md).
+id: groq
+name: Groq
+docs: https://console.groq.com/docs/openai
+terms: https://console.groq.com/docs/legal/services-agreement
+capabilities: [text]
+auth:
+  type: key
+  env: [GROQ_API_KEY]
+hosts: [api.groq.com]
+key_check: { url: https://api.groq.com/openai/v1/models }
+signup:
+  url: https://console.groq.com/keys
+  affiliate: false
+untested: true

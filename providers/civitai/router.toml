@@ -1,0 +1,64 @@
+key = "civitai"
+name = "Civitai"
+catalog = []
+docs = "https://developer.civitai.com/orchestration/"
+model_hint = "`sdxl` (checkpoint by AIR URN in `model`, LoRAs in `loras` as {AIR: strength}), `flux`, `wan` (Wan 3.0 image-to-video). `input` = the step's fields without engine/ecosystem/operation."
+base_url = "https://orchestration.civitai.com"
+cost_unit = "Buzz"
+notes = """
+Ecru spec for router v0.1.0. Generic workflow path: POST /v2/consumer/workflows with
+{steps: [{$type, input}]} (no `wait`, so it returns at once) -> GET /v2/consumer/workflows/{id}. The
+step's engine/ecosystem/operation are fixed per route, so the Ecru model id picks the route: `sdxl`
+(sdcpp engine), `wan` (videoGen, Wan v3.0 image-to-video), anything else is sent as the imageGen
+`engine` (`flux`). Image outputs `steps/0/output/images[].url`, video `output/video/url` (signed,
+expiring). 1 Buzz = USD 0.001 (derived from Civitai's FLUX.3 recipe page, unverified). References: the
+image goes in as a URL or data URI (`startImage`; data URIs are not documented, hence unverified).
+"""
+
+[example]
+model = "sdxl"
+input = { model = "urn:air:sdxl:checkpoint:civitai:101055@128078", prompt = "masterpiece, best quality, portrait of a warrior in ornate armor", width = 1024, height = 1024 }
+
+[auth]
+type = "bearer"
+env = ["CIVITAI_API_KEY"]
+
+[errors]
+message = ["/detail", "/title", "/errors"]
+
+[errors.kinds]
+moderation = ["blocked", "moderation", "mature"]
+quota = ["insufficient buzz", "insufficient funds"]
+
+[submit]
+url = "/v2/consumer/workflows"
+body = { steps = [{ "$type" = "imageGen", input = { engine = "{{model}}", "$merge" = "{{input}}" } }] }
+capture = { id = "/id" }
+
+[poll]
+url = "/v2/consumer/workflows/{{id}}"
+status = "/status"
+success = ["succeeded"]
+failure = ["failed", "canceled", "expired"]
+error = ["/steps/0/jobs/*/reason", "/steps/0/jobs/*/blockedReason"]
+outputs = ["/steps/0/output/images/*/url", "/steps/0/output/video/url"]
+
+[upload]
+type = "data_uri"
+usage = "The data: URI goes into `startImage` (wan). Documented there as a URL; data URI support is unverified."
+
+[[route]]
+models = ["sdxl"]
+
+[route.submit]
+url = "/v2/consumer/workflows"
+body = { steps = [{ "$type" = "imageGen", input = { engine = "sdcpp", ecosystem = "sdxl", operation = "createImage", "$merge" = "{{input}}" } }] }
+capture = { id = "/id" }
+
+[[route]]
+models = ["wan"]
+
+[route.submit]
+url = "/v2/consumer/workflows"
+body = { steps = [{ "$type" = "videoGen", input = { engine = "wan", version = "v3.0", operation = "image-to-video", "$merge" = "{{input}}" } }] }
+capture = { id = "/id" }

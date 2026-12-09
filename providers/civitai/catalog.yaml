@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Static, deliberately: Civitai's public service list (GET https://orchestration.civitai.com/v2/services,
+# fixtures/raw/services.json) has no input schemas, and the engine/ecosystem/operation each service needs
+# are body fields the router fixes per route (router.toml), so only models with a documented request
+# are listed: SDXL by checkpoint AIR (docs recipe `sdxl`), the generic `flux` engine and Wan 3.0
+# image-to-video (docs examples). Prices: Buzz × USD 0.001 from the service list's observed 24 h median
+# (`metrics.costBuzz.p50`), not a published price: unverified.
+models:
+  - id: sdxl
+    name: SDXL checkpoint (by AIR)
+    family: sdxl
+    modality: image
+    tasks: [text-to-image]
+    pricing:
+      - { unit: per_image, price: 0.006 }
+    schema:
+      type: object
+      required: [prompt, model]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        model:
+          type: string
+          description: Checkpoint AIR URN (civitai.com model page, "AIR" in the version details). The default is the docs example.
+          default: "urn:air:sdxl:checkpoint:civitai:101055@128078"
+        negativePrompt: { type: string, maxLength: 10000 }
+        width: { type: integer, minimum: 64, maximum: 2048, default: 1024 }
+        height: { type: integer, minimum: 64, maximum: 2048, default: 1024 }
+        cfgScale: { type: number, minimum: 0, maximum: 30, default: 7 }
+        steps: { type: integer, minimum: 1, maximum: 150, default: 20 }
+        seed: { type: integer }
+        loras:
+          type: object
+          description: 'LoRAs as a map of AIR URN to strength, for example {"urn:air:sdxl:lora:civitai:123456@789012": 0.8}. A map, not a list, so the LoRA picker does not apply.'
+          additionalProperties: { type: number }
+  - id: flux
+    name: FLUX (Civitai)
+    family: flux.1
+    modality: image
+    tasks: [text-to-image]
+    # Unverified: the docs example sends only prompt, width and height; no price known.
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string }
+        width: { type: integer, default: 1024 }
+        height: { type: integer, default: 1024 }
+  - id: wan
+    name: Wan 3.0 Image to Video
+    family: wan
+    modality: video
+    tasks: [image-to-video]
+    schema:
+      type: object
+      required: [prompt, startImage]
+      properties:
+        prompt: { type: string }
+        startImage:
+          {
+            type: string,
+            format: uri,
+            description: First frame.,
+            x-ui: { widget: upload, accept: ["image/*"] },
+          }
+        resolution:
+          {
+            type: string,
+            enum: [480p, 720p, 1080p],
+            default: 720p,
+            description: "Only 720p is shown in the docs; the others are unverified.",
+          }
+        duration: { type: integer, default: 5, description: Seconds. }
+        enablePromptExpansion: { type: boolean, default: false }

@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price of one image at the default resolution, from the public model list (fixtures/raw/catalog.json, 2026-12-08).
+match:
+  [
+    "grok-imagine-image-2-0",
+    "krea-3",
+    "gpt-image-2-5-flare",
+    "gpt-image-2-5-sunburst",
+    "krea-v2-large",
+  ]
+pricing: [{ unit: per_image, price: 0.07 }]

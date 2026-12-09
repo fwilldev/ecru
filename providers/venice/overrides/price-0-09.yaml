@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price of one image at the default resolution, from the public model list (fixtures/raw/catalog.json, 2026-12-08).
+match: ["flux-2-max", "gpt-image-2-6-sunburst", "gpt-image-2-6-flare", "hunyuan-image-v3"]
+pricing: [{ unit: per_image, price: 0.09 }]

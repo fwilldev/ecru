@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price of one image at the default resolution, from the public model list (fixtures/raw/catalog.json, 2026-12-08).
+match:
+  [
+    "venice-sd35",
+    "lustify-sdxl",
+    "lustify-v7",
+    "lustify-v8",
+    "wai-Illustrious",
+    "z-image-turbo",
+    "chroma",
+  ]
+pricing: [{ unit: per_image, price: 0.01 }]

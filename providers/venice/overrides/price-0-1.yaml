@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price of one image at the default resolution, from the public model list (fixtures/raw/catalog.json, 2026-12-08).
+match: ["nano-banana-2", "nano-banana-2-1", "qwen-image-2-pro"]
+pricing: [{ unit: per_image, price: 0.1 }]

@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Civitai Orchestration API (https://developer.civitai.com/orchestration/). Built from the public docs
+# and the public service list without a key: untested with a real key (fixtures/README.md).
+id: civitai
+name: Civitai
+docs: https://developer.civitai.com/orchestration/
+terms: https://civitai.com/content/tos
+capabilities: [image, video]
+# civitai.com's terms prohibit adult content (civitai.red's allow it with limits). Ecru cannot set the
+# workflow's `allowMatureContent` (a body field outside `input`), so the API decides by the Buzz
+# currency that pays: filtered.
+content: filtered
+auth:
+  type: key
+  env: [CIVITAI_API_KEY]
+hosts: [orchestration.civitai.com]
+signup:
+  url: https://civitai.com/user/account
+  affiliate: false
+router_spec: router.toml
+untested: true

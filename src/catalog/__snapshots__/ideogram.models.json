@@ -1,0 +1,398 @@
+[
+  {
+    "provider": "ideogram",
+    "model": "ideogram-4-6",
+    "name": "Ideogram 4.6",
+    "family": "ideogram",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "background": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "magic_prompt": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "on",
+          "off"
+        ]
+      },
+      "num_images": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 8
+      },
+      "quality": {
+        "type": "string",
+        "default": "medium",
+        "enum": [
+          "very_low",
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, auto_2k, auto_4k or an exact WIDTHxHEIGHT (up to 4096x4096).",
+        "default": "auto"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.008
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "very_low"
+          },
+          "unit": "image",
+          "usd": 0.008
+        },
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ideogram",
+    "model": "ideogram-4-5",
+    "name": "Ideogram 4.5",
+    "family": "ideogram",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "background": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "magic_prompt": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "on",
+          "off"
+        ]
+      },
+      "num_images": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 8
+      },
+      "quality": {
+        "type": "string",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, auto_2k, auto_4k or an exact WIDTHxHEIGHT (up to 4096x4096).",
+        "default": "auto"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ideogram",
+    "model": "ideogram-4",
+    "name": "Ideogram 4.0",
+    "family": "ideogram",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "magic_prompt": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "on",
+          "off"
+        ]
+      },
+      "num_images": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 8
+      },
+      "rendering_speed": {
+        "type": "string",
+        "default": "default",
+        "enum": [
+          "turbo",
+          "default",
+          "quality"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "rendering_speed": "turbo"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "rendering_speed": "default"
+          },
+          "unit": "image",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "rendering_speed": "quality"
+          },
+          "unit": "image",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "ideogram",
+    "model": "ideogram-3",
+    "name": "Ideogram 3.0",
+    "family": "ideogram",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1x3",
+          "3x1",
+          "1x2",
+          "2x1",
+          "9x16",
+          "16x9",
+          "10x16",
+          "16x10",
+          "2x3",
+          "3x2",
+          "3x4",
+          "4x3",
+          "4x5",
+          "5x4",
+          "1x1"
+        ],
+        "default": "1x1"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "magic_prompt": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "on",
+          "off"
+        ]
+      },
+      "num_images": {
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 8
+      },
+      "rendering_speed": {
+        "type": "string",
+        "default": "default",
+        "enum": [
+          "turbo",
+          "default",
+          "quality"
+        ]
+      },
+      "style_type": {
+        "type": "string",
+        "default": "general",
+        "enum": [
+          "auto",
+          "general",
+          "realistic",
+          "design",
+          "custom",
+          "fiction",
+          "stylized"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "rendering_speed": "turbo"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "rendering_speed": "default"
+          },
+          "unit": "image",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "rendering_speed": "quality"
+          },
+          "unit": "image",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  }
+]

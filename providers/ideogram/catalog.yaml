@@ -1,0 +1,126 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Static: Ideogram has no model list endpoint (docs https://developer.ideogram.ai, OpenAPI v2 files,
+# prices https://ideogram.ai/features/api-pricing "as of December 8, 2026", fixtures/raw/). Text-to-image
+# only (edit, remix, reframe and upscale need binary uploads). Prices are per image at up to 2K output,
+# without source images; 4K costs double and `num_images` multiplies, so estimates are lower bounds.
+models:
+  - id: ideogram-4-6
+    name: Ideogram 4.6
+    family: ideogram
+    modality: image
+    tasks: [text-to-image]
+    pricing:
+      - { variant: "quality=very_low", unit: per_image, price: 0.008 }
+      - { variant: "quality=low", unit: per_image, price: 0.03 }
+      - { variant: "quality=medium", unit: per_image, price: 0.06 }
+      - { variant: "quality=high", unit: per_image, price: 0.1 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        quality: { type: string, enum: [very_low, low, medium, high], default: medium }
+        size:
+          {
+            type: string,
+            default: auto,
+            description: "auto, auto_2k, auto_4k or an exact WIDTHxHEIGHT (up to 4096x4096).",
+          }
+        background: { type: string, enum: [auto, transparent, opaque], default: auto }
+        num_images: { type: integer, minimum: 1, maximum: 8, default: 1 }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+        magic_prompt: { type: string, enum: [auto, "on", "off"], default: auto }
+  - id: ideogram-4-5
+    name: Ideogram 4.5
+    family: ideogram
+    modality: image
+    tasks: [text-to-image]
+    # very_low is priced only with source images.
+    pricing:
+      - { variant: "quality=low", unit: per_image, price: 0.03 }
+      - { variant: "quality=medium", unit: per_image, price: 0.06 }
+      - { variant: "quality=high", unit: per_image, price: 0.1 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        quality: { type: string, enum: [low, medium, high], default: medium }
+        size:
+          {
+            type: string,
+            default: auto,
+            description: "auto, auto_2k, auto_4k or an exact WIDTHxHEIGHT (up to 4096x4096).",
+          }
+        background: { type: string, enum: [auto, transparent, opaque], default: auto }
+        num_images: { type: integer, minimum: 1, maximum: 8, default: 1 }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+        magic_prompt: { type: string, enum: [auto, "on", "off"], default: auto }
+  - id: ideogram-4
+    name: Ideogram 4.0
+    family: ideogram
+    modality: image
+    tasks: [text-to-image]
+    # Prices are those of the 2K tier; the 1K/2K `resolution` enum (38 values) is left out.
+    pricing:
+      - { variant: "rendering_speed=turbo", unit: per_image, price: 0.03 }
+      - { variant: "rendering_speed=default", unit: per_image, price: 0.06 }
+      - { variant: "rendering_speed=quality", unit: per_image, price: 0.1 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        rendering_speed: { type: string, enum: [turbo, default, quality], default: default }
+        num_images: { type: integer, minimum: 1, maximum: 8, default: 1 }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+        magic_prompt: { type: string, enum: [auto, "on", "off"], default: auto }
+  - id: ideogram-3
+    name: Ideogram 3.0
+    family: ideogram
+    modality: image
+    tasks: [text-to-image]
+    pricing:
+      - { variant: "rendering_speed=turbo", unit: per_image, price: 0.03 }
+      - { variant: "rendering_speed=default", unit: per_image, price: 0.06 }
+      - { variant: "rendering_speed=quality", unit: per_image, price: 0.09 }
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        negative_prompt: { type: string }
+        aspect_ratio:
+          {
+            type: string,
+            enum:
+              [
+                auto,
+                1x3,
+                3x1,
+                1x2,
+                2x1,
+                9x16,
+                16x9,
+                10x16,
+                16x10,
+                2x3,
+                3x2,
+                3x4,
+                4x3,
+                4x5,
+                5x4,
+                1x1,
+              ],
+            default: "1x1",
+          }
+        rendering_speed: { type: string, enum: [turbo, default, quality], default: default }
+        style_type:
+          {
+            type: string,
+            enum: [auto, general, realistic, design, custom, fiction, stylized],
+            default: general,
+          }
+        num_images: { type: integer, minimum: 1, maximum: 8, default: 1 }
+        seed: { type: integer, minimum: 0, maximum: 2147483647 }
+        magic_prompt: { type: string, enum: [auto, "on", "off"], default: auto }

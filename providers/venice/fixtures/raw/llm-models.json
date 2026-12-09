@@ -1,0 +1,90 @@
+{
+  "data": [
+    {
+      "context_length": 1000000,
+      "created": 1783555200,
+      "id": "gemini-3-5-flash-lite",
+      "model_spec": {
+        "name": "Gemini 3.5 Flash-Lite",
+        "capabilities": {
+          "supportsVision": true
+        },
+        "pricing": {
+          "input": {
+            "usd": 0.375,
+            "diem": 0.375
+          },
+          "cache_input": {
+            "usd": 0.0375,
+            "diem": 0.0375
+          },
+          "output": {
+            "usd": 3.125,
+            "diem": 3.125
+          }
+        }
+      },
+      "object": "model",
+      "owned_by": "venice.ai",
+      "type": "text"
+    },
+    {
+      "context_length": 1000000,
+      "created": 1787011200,
+      "id": "z-ai-glm-5-3",
+      "model_spec": {
+        "name": "GLM 5.3",
+        "capabilities": {
+          "supportsVision": false
+        },
+        "pricing": {
+          "input": {
+            "usd": 1.75,
+            "diem": 1.75
+          },
+          "cache_input": {
+            "usd": 0.325,
+            "diem": 0.325
+          },
+          "output": {
+            "usd": 5.5,
+            "diem": 5.5
+          }
+        }
+      },
+      "object": "model",
+      "owned_by": "venice.ai",
+      "type": "text"
+    },
+    {
+      "context_length": 1048576,
+      "created": 1787270400,
+      "id": "z-ai-glm-5-3-flash",
+      "model_spec": {
+        "name": "GLM 5.3 Flash",
+        "capabilities": {
+          "supportsVision": true
+        },
+        "pricing": {
+          "input": {
+            "usd": 0.15,
+            "diem": 0.15
+          },
+          "cache_input": {
+            "usd": 0.03,
+            "diem": 0.03
+          },
+          "output": {
+            "usd": 0.5,
+            "diem": 0.5
+          }
+        }
+      },
+      "object": "model",
+      "owned_by": "venice.ai",
+      "type": "text"
+    }
+  ],
+  "object": "list",
+  "type": "text"
+}

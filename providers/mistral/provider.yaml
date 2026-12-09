@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Text models for the prompt AI only (llm.yaml). Built from public docs without a key: untested with
+# a real key (docs/providers/mistral.md).
+id: mistral
+name: Mistral AI
+docs: https://docs.mistral.ai
+terms: https://legal.mistral.ai/terms
+capabilities: [text]
+auth:
+  type: key
+  env: [MISTRAL_API_KEY]
+hosts: [api.mistral.ai]
+key_check: { url: https://api.mistral.ai/v1/models }
+signup:
+  url: https://console.mistral.ai/
+  affiliate: false
+untested: true

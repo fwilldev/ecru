@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price of one image at the default resolution, from the public model list (fixtures/raw/catalog.json, 2026-12-08).
+match: ["krea-2-turbo", "flux-3-1-image", "krea-v2-medium", "minimax-h3-image", "qwen-image-3"]
+pricing: [{ unit: per_image, price: 0.04 }]

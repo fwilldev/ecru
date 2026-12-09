@@ -1,0 +1,80 @@
+{
+  "source": "Documented wan image-to-video request and videoGen output shape (orchestration docs, 2026-12-08). Not a real run.",
+  "model": "wan",
+  "input": {
+    "prompt": "The camera slowly pushes in as the subject turns toward the light",
+    "startImage": "https://image.civitai.com/fixture/start.jpeg",
+    "resolution": "720p",
+    "duration": 5
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://orchestration.civitai.com/v2/consumer/workflows",
+        "headers": {
+          "authorization": "Bearer <CIVITAI_API_KEY>"
+        },
+        "body": {
+          "steps": [
+            {
+              "$type": "videoGen",
+              "input": {
+                "engine": "wan",
+                "version": "v3.0",
+                "operation": "image-to-video",
+                "prompt": "The camera slowly pushes in as the subject turns toward the light",
+                "startImage": "https://image.civitai.com/fixture/start.jpeg",
+                "resolution": "720p",
+                "duration": 5
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "wf_fixture0002",
+          "status": "scheduled"
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://orchestration.civitai.com/v2/consumer/workflows/wf_fixture0002",
+        "headers": {
+          "authorization": "Bearer <CIVITAI_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "wf_fixture0002",
+          "status": "succeeded",
+          "steps": [
+            {
+              "name": "0",
+              "$type": "videoGen",
+              "status": "succeeded",
+              "output": {
+                "video": {
+                  "id": "blob_fixture",
+                  "url": "https://orchestration.civitai.com/v2/consumer/blobs/fixture1.mp4?sig=REDACTED"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://orchestration.civitai.com/v2/consumer/blobs/fixture1.mp4?sig=REDACTED"]
+  }
+}

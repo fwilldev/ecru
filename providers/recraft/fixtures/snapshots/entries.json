@@ -1,0 +1,547 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "recraft-v4.1",
+      "id": "recraftv4_1",
+      "modality": "image",
+      "name": "Recraft V4.1",
+      "pricing": [
+        {
+          "price": 0.035,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "random_seed": {
+            "type": "integer"
+          },
+          "size": {
+            "default": "1:1",
+            "description": "Aspect ratio; when empty the size is picked from the prompt.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "2:1",
+              "1:2",
+              "5:4",
+              "4:5"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "recraft-v4.1",
+      "id": "recraftv4_1_vector",
+      "modality": "image",
+      "name": "Recraft V4.1 Vector",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "random_seed": {
+            "type": "integer"
+          },
+          "size": {
+            "default": "1:1",
+            "description": "Aspect ratio; when empty the size is picked from the prompt.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "2:1",
+              "1:2",
+              "5:4",
+              "4:5"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "recraft-v4.1",
+      "id": "recraftv4_1_pro",
+      "modality": "image",
+      "name": "Recraft V4.1 Pro",
+      "pricing": [
+        {
+          "price": 0.21,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "random_seed": {
+            "type": "integer"
+          },
+          "size": {
+            "default": "1:1",
+            "description": "Aspect ratio; when empty the size is picked from the prompt.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "2:1",
+              "1:2",
+              "5:4",
+              "4:5"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "recraft-v4.1",
+      "id": "recraftv4_1_flash_v2",
+      "modality": "image",
+      "name": "Recraft V4.1 Flash V2",
+      "pricing": [
+        {
+          "price": 0.007,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "random_seed": {
+            "type": "integer"
+          },
+          "size": {
+            "default": "1:1",
+            "description": "Aspect ratio; when empty the size is picked from the prompt.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "2:1",
+              "1:2",
+              "5:4",
+              "4:5"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "recraft-v4",
+      "id": "recraftv4",
+      "modality": "image",
+      "name": "Recraft V4",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "random_seed": {
+            "type": "integer"
+          },
+          "size": {
+            "default": "1:1",
+            "description": "Aspect ratio; when empty the size is picked from the prompt.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "2:1",
+              "1:2",
+              "5:4",
+              "4:5"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "recraft-v4",
+      "id": "recraftv4_vector",
+      "modality": "image",
+      "name": "Recraft V4 Vector",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "random_seed": {
+            "type": "integer"
+          },
+          "size": {
+            "default": "1:1",
+            "description": "Aspect ratio; when empty the size is picked from the prompt.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "2:1",
+              "1:2",
+              "5:4",
+              "4:5"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "recraft-v3",
+      "id": "recraftv3",
+      "modality": "image",
+      "name": "Recraft V3",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "random_seed": {
+            "type": "integer"
+          },
+          "size": {
+            "default": "1:1",
+            "description": "Aspect ratio; when empty the size is picked from the prompt.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "2:1",
+              "1:2",
+              "5:4",
+              "4:5"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "recraft-v3",
+      "id": "recraftv3_vector",
+      "modality": "image",
+      "name": "Recraft V3 Vector",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "random_seed": {
+            "type": "integer"
+          },
+          "size": {
+            "default": "1:1",
+            "description": "Aspect ratio; when empty the size is picked from the prompt.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "2:1",
+              "1:2",
+              "5:4",
+              "4:5"
+            ],
+            "type": "string"
+          },
+          "style": {
+            "description": "For example realistic_image, digital_illustration, vector_illustration (vector models); omit for the model default.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "recraft-v3",
+      "id": "edit:recraftv3",
+      "modality": "image",
+      "name": "Recraft V3 Image to Image",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "image_url": {
+            "description": "The image to transform.",
+            "format": "uri",
+            "type": "string"
+          },
+          "n": {
+            "default": 1,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "random_seed": {
+            "type": "integer"
+          },
+          "strength": {
+            "default": 0.5,
+            "description": "How far the result may move from the image.",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "style": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "image_url",
+          "strength"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-image"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

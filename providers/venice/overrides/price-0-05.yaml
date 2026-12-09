@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Price of one image at the default resolution, from the public model list (fixtures/raw/catalog.json, 2026-12-08).
+match:
+  [
+    "luma-uni-1",
+    "recraft-v4",
+    "seedream-v4",
+    "seedream-v5-lite",
+    "qwen-image-2",
+    "qwen-image-3-pro",
+    "qwen-image-2-1-pro",
+    "mai-image-2-7",
+  ]
+pricing: [{ unit: per_image, price: 0.05 }]

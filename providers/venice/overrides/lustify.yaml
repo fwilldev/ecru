@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# Venice's docs name the Lustify models as designed for adult / uncensored generation.
+match: ["lustify-*"]
+content: explicit

@@ -1,0 +1,133 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "Qwen/Qwen4-35B-A3B",
+      "object": "model",
+      "created": 1796265946,
+      "owned_by": "Qwen",
+      "architecture": {
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["text"]
+      },
+      "reasoning": {
+        "mandatory": false,
+        "default_enabled": true,
+        "supported_efforts": ["xhigh", "high", "low", "none"],
+        "default_effort": "high"
+      },
+      "providers": [
+        {
+          "provider": "akashml",
+          "status": "live",
+          "pricing": {
+            "input": 0.06,
+            "output": 0.36,
+            "input_cache_read": 0.003
+          }
+        },
+        {
+          "provider": "featherless-ai",
+          "status": "live",
+          "pricing": {
+            "input": 0.06,
+            "output": 0.36,
+            "input_cache_read": 0.003
+          }
+        }
+      ]
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "object": "model",
+      "created": 1792204838,
+      "owned_by": "deepseek-ai",
+      "architecture": {
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["text"]
+      },
+      "reasoning": {
+        "mandatory": false,
+        "default_enabled": true,
+        "supported_efforts": ["max", "high", "low", "none"],
+        "default_effort": "high"
+      },
+      "providers": [
+        {
+          "provider": "baseten",
+          "status": "live",
+          "pricing": {
+            "input": 0.3,
+            "output": 1.2,
+            "input_cache_read": 0.007
+          }
+        },
+        {
+          "provider": "cloudflare",
+          "status": "live",
+          "pricing": {
+            "input": 0.075,
+            "output": 0.3,
+            "input_cache_read": 0.003
+          }
+        }
+      ]
+    },
+    {
+      "id": "zai-org/GLM-5.3-Flash",
+      "object": "model",
+      "created": 1787640194,
+      "owned_by": "zai-org",
+      "architecture": {
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["text"]
+      },
+      "reasoning": {
+        "mandatory": true,
+        "default_enabled": true,
+        "supported_efforts": ["max", "high", "low"],
+        "default_effort": "max"
+      },
+      "providers": [
+        {
+          "provider": "baseten",
+          "status": "live",
+          "pricing": {
+            "input": 0.15,
+            "output": 0.5,
+            "input_cache_read": 0.03
+          }
+        },
+        {
+          "provider": "cohere",
+          "status": "live",
+          "pricing": {
+            "input": 0.105,
+            "output": 0.34,
+            "input_cache_read": 0.02
+          }
+        }
+      ]
+    },
+    {
+      "id": "google/gemma-3-4b-it",
+      "object": "model",
+      "created": 1740086407,
+      "owned_by": "google",
+      "architecture": {
+        "input_modalities": ["text", "image"],
+        "output_modalities": ["text"]
+      },
+      "providers": [
+        {
+          "provider": "deepinfra",
+          "status": "live",
+          "pricing": {
+            "input": 0.05,
+            "output": 0.1
+          }
+        }
+      ]
+    }
+  ]
+}

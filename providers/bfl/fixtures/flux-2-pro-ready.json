@@ -1,0 +1,83 @@
+{
+  "source": "Documented submit/poll shapes (https://docs.bfl.ai/api-reference, 'Results and errors' guide), 2026-12-08. Ids and URLs made up; not a real run: no key yet.",
+  "model": "flux-2-pro",
+  "input": {
+    "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+    "width": 1024,
+    "height": 1024
+  },
+  "exchanges": [
+    {
+      "step": "submit",
+      "request": {
+        "method": "POST",
+        "url": "https://api.bfl.ai/v1/flux-2-pro",
+        "headers": {
+          "x-key": "<BFL_API_KEY>"
+        },
+        "body": {
+          "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+          "width": 1024,
+          "height": 1024
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "fixture-0001",
+          "polling_url": "https://api.bfl.ai/v1/get_result?id=fixture-0001",
+          "cost": 3.0,
+          "input_mp": 0,
+          "output_mp": 1.05
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bfl.ai/v1/get_result?id=fixture-0001",
+        "headers": {
+          "x-key": "<BFL_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "fixture-0001",
+          "status": "Pending",
+          "result": null
+        }
+      }
+    },
+    {
+      "step": "poll",
+      "request": {
+        "method": "GET",
+        "url": "https://api.bfl.ai/v1/get_result?id=fixture-0001",
+        "headers": {
+          "x-key": "<BFL_API_KEY>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "fixture-0001",
+          "status": "Ready",
+          "result": {
+            "sample": "https://delivery.bfl.ai/results/fixture0.jpeg?se=REDACTED&sig=REDACTED",
+            "prompt": "a red paper lantern on a wooden table, soft window light, photo",
+            "duration": 4.2
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "outputs": ["https://delivery.bfl.ai/results/fixture0.jpeg?se=REDACTED&sig=REDACTED"],
+    "cost": 0.03
+  }
+}
