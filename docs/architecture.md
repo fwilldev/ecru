@@ -337,7 +337,7 @@ Tokens, keyframes, list and finish animations, the reduced-motion rule and the "
 
 ## MCP server
 
-Other AI programs drive Ecru through its own MCP server ([`mcp-server.md`](mcp-server.md)): Streamable HTTP on `127.0.0.1` with a Bearer token (`mcp.rs`), ten tools (`mcp_tools.rs`), and `ecru mcp-stdio` as a stdio bridge for Claude Desktop. Catalog, input building, estimates and characters stay in the frontend: the core asks the window over the `mcp-bridge` event (`src/features/mcp/bridge.ts`) and then generates through `jobs::preflight` / `jobs::send` like the Composer. MCP jobs are recorded in `app.db` `mcp_jobs` (daily limit, ledger source, tags, "Started by" in the Inspector). Off by default; the router's own MCP endpoint is never exposed.
+Other AI programs drive Ecru through its own MCP server ([`mcp-server.md`](mcp-server.md)): Streamable HTTP on `127.0.0.1` with a Bearer token (`mcp.rs`), ten tools (`mcp_tools.rs`), and `ecru mcp-stdio` as a stdio bridge for Claude Desktop. Catalog, input building, estimates and characters stay in the frontend: the core asks the window over the `mcp-bridge` event (`src/features/mcp/bridge.ts`) and then generates through `jobs::preflight` / `jobs::send` like the Composer. MCP jobs are recorded in `app.db` `mcp_jobs` (ledger source, tags, "Started by" in the Inspector). Off by default; the router's own MCP endpoint is never exposed.
 
 ## Updates and channels (Phase 1c)
 

@@ -2204,7 +2204,7 @@
   "mcp": {
     "title": "MCP server",
     "enable": "Let AI apps control Ecru",
-    "enableBody": "Claude Desktop, Claude Code, Cursor and other MCP clients on this computer can generate images and videos, search the library and check costs. Only local connections with the token are accepted.",
+    "enableBody": "Claude Desktop, Claude Code, Cursor and other MCP clients on this computer can generate images and videos, search the library and check costs. Only local connections with the token are accepted. Generations follow the same budgets as the Composer.",
     "state": {
       "on": "Running on 127.0.0.1:{{port}}",
       "off": "Off",
@@ -2212,10 +2212,6 @@
     },
     "port": "Port",
     "portBody": "Local port of the server (1024 to 65535). Clients need the new configuration after a change.",
-    "maxUsd": "Max USD per MCP generation",
-    "maxUsdBody": "A generate call whose estimate (all results together) is higher is refused.",
-    "dailyUsd": "MCP daily limit (USD)",
-    "dailyUsdBody": "All MCP generations in the last 24 hours; used so far: {{used}} of {{limit}}.",
     "confirm": "Ask in Ecru before each paid generation",
     "confirmSettingBody": "Ecru shows a dialog for every paid MCP generation; without an answer within two minutes it is refused.",
     "token": "Token",
@@ -2247,6 +2243,8 @@
     "confirmTitle": "{{client}} wants to generate",
     "confirmBody_one": "{{count}} result with {{model}} for about {{cost}}.",
     "confirmBody_other": "{{count}} results with {{model}} for about {{cost}}.",
+    "confirmBodyUnknown_one": "{{count}} result with {{model}}; the price is not known in advance.",
+    "confirmBodyUnknown_other": "{{count}} results with {{model}}; the price is not known in advance.",
     "allow": "Generate",
     "decline": "Decline"
   }

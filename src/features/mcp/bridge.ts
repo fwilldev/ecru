@@ -133,14 +133,12 @@ export interface Plan {
   tags: string[];
 }
 
-const priced = (m: CatalogModel) => !!(m.pricing || m.priceHint);
-
 /**
  * `auto`: the Composer's model when it does the task (the user's latest choice), else the
- * provider default from Settings › Providers, else the cheapest priced model for the task.
+ * provider default from Settings › Providers, else the cheapest model for the task (unpriced ones last).
  */
 export function autoModel(task: Task, ctx: PlanContext): CatalogModel | undefined {
-  const fits = ctx.catalog.filter((m) => m.tasks.includes(task) && priced(m));
+  const fits = ctx.catalog.filter((m) => m.tasks.includes(task));
   const last = fits.find((m) => offerKey(m) === ctx.lastOffer);
   if (last) return last;
   const modality = task === "t2v" || task === "i2v" ? "video" : "image";
@@ -189,7 +187,7 @@ export function planGenerate(a: PlanArgs, ctx: PlanContext): Plan {
   } else {
     task = a.task ? MCP_TASKS[a.task] : fromImage ? "edit" : "t2i";
     model = autoModel(task, ctx);
-    if (!model) throw new Error(`no priced model for ${taskName(task) ?? task}; see list_models`);
+    if (!model) throw new Error(`no model for ${taskName(task) ?? task}; see list_models`);
   }
 
   let outfit: string | undefined;

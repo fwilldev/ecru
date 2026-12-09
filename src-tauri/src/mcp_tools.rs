@@ -1,7 +1,7 @@
 //! The MCP server's tools. Library, projects, tags and jobs are answered here from the router and
 //! app.db; models, estimates, input building and characters come from the open window
 //! (`Host::bridge`), so they follow exactly what the Composer does. Generation goes the Composer's way
-//! too (preflight, budgets, `jobs::send`), plus the MCP limits and the optional confirmation.
+//! too (preflight, budgets, `jobs::send`), plus the optional confirmation.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use crate::{
     Core, db, jobs,
     library::{self, Item},
-    mcp::{self, Config, Output, Server},
+    mcp::{self, Output, Server},
 };
 
 const BRIDGE_WAIT: Duration = Duration::from_secs(45);
@@ -59,7 +59,7 @@ fn object(properties: Value, required: &[&str]) -> Value {
 fn plan_properties() -> serde_json::Map<String, Value> {
     let v = json!({
         "prompt": { "type": "string", "maxLength": 8000, "description": "What to create. Optional for upscale." },
-        "model": { "type": "string", "maxLength": 300, "description": "Model id from list_models (`provider:model`), or `auto`: the model last used in Ecru's Composer when it fits the task, else the user's default, else the cheapest priced one." },
+        "model": { "type": "string", "maxLength": 300, "description": "Model id from list_models (`provider:model`), or `auto`: the model last used in Ecru's Composer when it fits the task, else the user's default, else the cheapest one." },
         "task": { "enum": TASKS, "description": "Default: text-to-image, or image-to-image when references are given." },
         "aspect_ratio": { "type": "string", "maxLength": 20, "description": "One of the model's ratios, e.g. `16:9` (list_models shows them)." },
         "resolution": { "type": "string", "maxLength": 20, "description": "One of the model's resolutions, e.g. `1080p`." },
@@ -112,14 +112,14 @@ pub fn definitions() -> Vec<Value> {
         tool(
             "estimate_cost",
             "Estimate cost",
-            "Price of a planned generation in USD, as Ecru's Composer computes it (provider quote when available, else the catalog price), and whether Ecru's MCP limits allow it. Costs nothing.",
+            "Price of a planned generation in USD, as Ecru's Composer computes it (provider quote when available, else the catalog price), and whether Ecru's budgets allow it. Costs nothing.",
             object(Value::Object(plan_properties()), &[]),
             true,
         ),
         tool(
             "generate",
             "Generate image or video",
-            "Starts a paid generation in Ecru. Results appear in Ecru's Studio, timeline and library. Refused when over the MCP limits or budgets set in Ecru; the user may have to confirm it in Ecru. Returns job ids (or the results with `wait`).",
+            "Starts a paid generation in Ecru. Results appear in Ecru's Studio, timeline and library. Refused when over the budgets set in Ecru; the user may have to confirm it in Ecru. Returns job ids (or the results with `wait`).",
             object(Value::Object(generate), &[]),
             false,
         ),
@@ -199,7 +199,7 @@ pub fn definitions() -> Vec<Value> {
         tool(
             "spend_status",
             "Spend status",
-            "Spending today and this month (Ecru's ledger), budgets, and the MCP limits with what MCP used in the last 24 hours.",
+            "Spending today and this month (Ecru's ledger), budgets, and whether Ecru asks before paid MCP generations.",
             object(json!({}), &[]),
             true,
         ),
@@ -296,7 +296,7 @@ pub async fn call(s: &Server, client: &str, name: &str, args: Value) -> Result<O
                 .remove("project.current")
                 .filter(|p| !p.is_empty());
             v["budgets"] = json!(jobs::budgets(core, project.as_deref()).await?);
-            v["mcp"] = limits_view(core)?;
+            v["confirmInEcru"] = json!(mcp::config(core)?.confirm);
             Ok(Output::json(v))
         }
         _ => Err(format!("unknown tool: {name}")),
@@ -328,18 +328,6 @@ fn visible(core: &Core, ids: Vec<String>) -> Result<Vec<String>, String> {
         return Err(format!("asset not found: {id}"));
     }
     Ok(ids)
-}
-
-fn limits_view(core: &Core) -> Result<Value, String> {
-    let conn = core.db.lock().unwrap();
-    let cfg = Config::of(&db::settings(&conn).map_err(|e| e.to_string())?);
-    let used = mcp::used_since(&conn, crate::loras::now() - 86_400).map_err(|e| e.to_string())?;
-    Ok(json!({
-        "maxUsdPerGeneration": cfg.max_usd,
-        "dailyLimitUsd": cfg.daily_usd,
-        "usedLast24hUsd": used,
-        "confirmInEcru": cfg.confirm,
-    }))
 }
 
 /* Generation */
@@ -390,17 +378,9 @@ async fn estimate(s: &Server, args: Value) -> Result<Output, String> {
     let core = s.host.core();
     let p = plan(s, &args).await?;
     let per_job = p.request.estimated_cost_usd;
-    let limits = limits_view(core)?;
-    let cfg = {
-        let conn = core.db.lock().unwrap();
-        Config::of(&db::settings(&conn).map_err(|e| e.to_string())?)
-    };
-    let used = limits["usedLast24hUsd"].as_f64().unwrap_or(0.0);
-    let check = mcp::check_limits(per_job, p.count, used, &cfg);
     let budgets = jobs::budgets(core, p.request.project.as_deref()).await?;
-    let budget = per_job.map_or(Ok(()), |e| {
-        jobs::check_budgets(Some(e * f64::from(p.count)), &budgets)
-    });
+    // The Composer's rule: without an estimate a job passes while budget is left.
+    let budget = jobs::check_budgets(per_job.map(|e| e * f64::from(p.count)), &budgets);
     Ok(Output::json(json!({
         "model": { "id": p.model.id, "name": p.model.name, "content": p.model.content },
         "count": p.count,
@@ -408,10 +388,9 @@ async fn estimate(s: &Server, args: Value) -> Result<Output, String> {
         "totalUsd": per_job.map(|e| e * f64::from(p.count)),
         "lowerBound": p.floor,
         "priceSource": p.price_source,
-        "allowed": check.is_ok() && budget.is_ok(),
-        "problem": check.err().or(budget.err()),
+        "allowed": budget.is_ok(),
+        "problem": budget.err(),
         "budgets": budgets,
-        "mcp": limits,
     })))
 }
 
@@ -419,16 +398,10 @@ async fn generate(s: &Server, client: &str, args: Value) -> Result<Output, Strin
     let core = s.host.core();
     let p = plan(s, &args).await?;
     let per_job = p.request.estimated_cost_usd;
-    let guard = s.shared.limit.lock().await;
-    let (cfg, used) = {
-        let conn = core.db.lock().unwrap();
-        let cfg = Config::of(&db::settings(&conn).map_err(|e| e.to_string())?);
-        let used =
-            mcp::used_since(&conn, crate::loras::now() - 86_400).map_err(|e| e.to_string())?;
-        (cfg, used)
-    };
-    let total = mcp::check_limits(per_job, p.count, used, &cfg)?;
-    if cfg.confirm && total > 0.0 {
+    let cfg = mcp::config(core)?;
+    let total = per_job.map(|e| e * f64::from(p.count));
+    // An unknown price may be a paid one, so it is asked about too.
+    if cfg.confirm && total != Some(0.0) {
         s.host.show_window();
         let asked = json!({
             "client": client,
@@ -470,7 +443,6 @@ async fn generate(s: &Server, client: &str, args: Value) -> Result<Output, Strin
         s.host.watch(&id);
         ids.push(id);
     }
-    drop(guard);
     let wait = args["wait"].as_bool().unwrap_or(false);
     let timeout = Duration::from_secs(args["timeout_seconds"].as_u64().unwrap_or(120));
     let mut jobs_out = Vec::new();

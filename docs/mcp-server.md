@@ -12,8 +12,6 @@ Settings › **MCP server** (off by default):
 | --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
 | Let AI apps control Ecru                | off     | Starts the server on `127.0.0.1:<port>`.                                                                    |
 | Port                                    | 7457    | 1024 to 65535. Clients need a new configuration after a change.                                             |
-| Max USD per MCP generation              | 0.50    | A `generate` call whose estimate (all results together) is higher is refused.                               |
-| MCP daily limit (USD)                   | 5.00    | All MCP generations in the last 24 hours (rolling), ledger amounts once known, estimates while running.     |
 | Ask in Ecru before each paid generation | off     | Ecru shows a dialog per paid MCP generation; no answer within two minutes means no.                         |
 | Token                                   | —       | Show, copy, renew. Kept in the OS keychain (or the file key store), never in `app.db`. Renew drops clients. |
 
@@ -65,7 +63,7 @@ Any other client: Streamable HTTP at `http://127.0.0.1:<port>/mcp` with `Authori
 | Tool              | What it does                                                                                                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `list_models`     | Usable models (providers with a key, "Hide explicit models" applied): id `provider:model`, price, content label, tasks, accepted aspect ratios, resolutions, durations, max references. Filters `task`, `provider`, `query`, `limit`. |
-| `estimate_cost`   | Price of a planned generation exactly as the Composer computes it (provider quote, else catalog), whether MCP limits and budgets allow it.                                                                                            |
+| `estimate_cost`   | Price of a planned generation exactly as the Composer computes it (provider quote, else catalog), whether the budgets allow it.                                                                                                       |
 | `generate`        | Prompt, `model` (or `auto`), `task`, `aspect_ratio`, `resolution`, `duration`, `negative_prompt`, `seed`, `count` (1–4), `references` (asset ids), `character` + `outfit`, `project`, `tags`, `wait` + `timeout_seconds`.             |
 | `get_job`         | Status, progress, cost, result assets (with path) of a job.                                                                                                                                                                           |
 | `search_library`  | Words in prompt, tags, notes, provider, model (plus the router's full-text search); filters `kind`, `provider`, `model`, `project`, `tags`, `from`/`to` (UTC dates), `sort`, paging. Trashed assets never appear.                     |
@@ -73,11 +71,11 @@ Any other client: Streamable HTTP at `http://127.0.0.1:<port>/mcp` with `Authori
 | `list_characters` | Characters with outfits and reference asset ids.                                                                                                                                                                                      |
 | `list_projects`   | Projects with asset counts and budgets, and the open project.                                                                                                                                                                         |
 | `tag_asset`       | Adds/removes tags on assets.                                                                                                                                                                                                          |
-| `spend_status`    | Today and this month from the ledger (local days, as the top bar), budgets, MCP limits and MCP use in the last 24 hours.                                                                                                              |
+| `spend_status`    | Today and this month from the ledger (local days, as the top bar), budgets, whether Ecru asks before paid MCP generations.                                                                                                            |
 
 There is no delete over MCP. Arguments are validated against each tool's JSON Schema (draft 2020-12); a bad argument is a JSON-RPC error naming the field.
 
-**`model: "auto"`** takes the model last used in the Composer when it does the task (the user's latest choice), else the provider default from Settings › Providers, else the cheapest priced model for the task. A model without a price is never picked, and is refused when named, because the limits cannot be checked without an estimate.
+**`model: "auto"`** takes the model last used in the Composer when it does the task (the user's latest choice), else the provider default from Settings › Providers, else the cheapest model for the task (unpriced models last). Unpriced models are treated as in the Composer: the job passes while budget is left.
 
 ## How a generation runs
 
@@ -87,7 +85,7 @@ client ── tools/call generate ──> mcp.rs (token, session, schema)
                                     │   catalog model, slots (references, character via fillFromCharacter),
                                     │   buildInput, character phrase, provider quote or estimateCost
                                     │ <── JobRequest + estimate + tags
-                                    │ content rule (hidden explicit models), MCP limits (one lock),
+                                    │ content rule (hidden explicit models), app budgets (as Composer),
                                     │ optional confirm dialog in the window
                                     │ jobs::preflight → jobs::send (budgets, references, POST /v1/jobs)
                                     │ app.db mcp_jobs (client, estimate, tags) → jobs::watch
@@ -105,10 +103,10 @@ The window must be open (it may be hidden in the tray): when it does not answer 
 - **No keys and no foreign files** over MCP: tools return library metadata and paths of Ecru's own assets (inside the router home); previews are read only from there. Trashed assets do not exist for MCP.
 - **Logs** record client, tool, outcome and duration, never arguments or prompts; the token is registered for key redaction.
 - **Content rules**: models come from the same filtered catalog as the Composer ("Hide explicit models"), and the core refuses an explicit model when the setting is on.
-- **Costs**: per-call cap, rolling 24 h limit, Ecru's global and project budgets, optional confirmation. Every MCP job is recorded in `app.db` `mcp_jobs`; the spend ledger reports its client as `source`, and the Inspector shows "Started by <client> (MCP)".
+- **Costs**: no MCP-specific limits; exactly the Composer's rules (global and project budgets, preflight, estimate), plus the optional confirmation (also asked when the price is unknown). Every MCP job is recorded in `app.db` `mcp_jobs`; the spend ledger reports its client as `source`, and the Inspector shows "Started by <client> (MCP)".
 
 ## Protocol details
 
-Streamable HTTP, responses are always `application/json` (the server never opens an SSE stream; `GET` answers 405). Protocol versions `2025-11-25`, `2025-06-18`, `2025-03-26` (the client's when listed, else the newest). Methods: `initialize`, `ping`, `tools/list`, `tools/call`; notifications are accepted with 202. Batches are refused. Tool failures come back as results with `isError: true` and a readable message (`limit:`, `budget:`, `declined:`, `preflight:`, `router:` prefixes).
+Streamable HTTP, responses are always `application/json` (the server never opens an SSE stream; `GET` answers 405). Protocol versions `2025-11-25`, `2025-06-18`, `2025-03-26` (the client's when listed, else the newest). Methods: `initialize`, `ping`, `tools/list`, `tools/call`; notifications are accepted with 202. Batches are refused. Tool failures come back as results with `isError: true` and a readable message (`budget:`, `declined:`, `preflight:`, `router:` prefixes).
 
-Code: `src-tauri/src/mcp.rs` (transport, auth, sessions, limits, stdio bridge, commands), `src-tauri/src/mcp_tools.rs` (tools), `src/features/mcp/` (bridge, confirm dialog), `src/features/settings/McpServer.tsx`.
+Code: `src-tauri/src/mcp.rs` (transport, auth, sessions, stdio bridge, commands), `src-tauri/src/mcp_tools.rs` (tools), `src/features/mcp/` (bridge, confirm dialog), `src/features/settings/McpServer.tsx`.

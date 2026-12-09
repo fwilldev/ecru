@@ -963,8 +963,6 @@ export const onTrainingEvent = (cb: (t: Training) => void): Promise<UnlistenFn> 
 export interface McpConfig {
   enabled: boolean;
   port: number;
-  maxUsd: number;
-  dailyUsd: number;
   confirm: boolean;
 }
 
@@ -974,8 +972,6 @@ export interface McpStatus {
   error: string | null;
   clients: { name: string; version: string; lastSeen: number }[];
   calls: { at: number; client: string; tool: string; ok: boolean; ms: number }[];
-  /** MCP generations in the last 24 hours. */
-  usedUsd: number;
 }
 
 export type McpClientKind = "claude-desktop" | "claude-code" | "cursor";

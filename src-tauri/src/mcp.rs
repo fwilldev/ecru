@@ -36,36 +36,24 @@ const VERSION_HEADER: &str = "mcp-protocol-version";
 
 pub const ENABLED: &str = "mcp.enabled";
 pub const PORT: &str = "mcp.port";
-pub const MAX_USD: &str = "mcp.maxUsdPerGeneration";
-pub const DAILY_USD: &str = "mcp.dailyLimitUsd";
 pub const CONFIRM: &str = "mcp.confirmPaid";
 
 const INSTRUCTIONS: &str = "Ecru is a desktop studio for AI images and videos. Call list_models to \
 pick a model (prices in USD), estimate_cost before paid work, then generate. Results land in Ecru's \
 library and timeline; search_library and get_asset find them again. Every paid generation counts \
-against Ecru's MCP limits and budgets.";
+against Ecru's budgets.";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
     pub enabled: bool,
     pub port: u16,
-    /// Cap for one `generate` call (estimate × count).
-    pub max_usd: f64,
-    /// Cap for all MCP generations in the last 24 hours.
-    pub daily_usd: f64,
     /// Ask in Ecru before each paid generation.
     pub confirm: bool,
 }
 
 impl Config {
     pub fn of(s: &BTreeMap<String, String>) -> Config {
-        let usd = |k: &str, d: f64| {
-            s.get(k)
-                .and_then(|v| v.parse::<f64>().ok())
-                .filter(|v| v.is_finite() && *v >= 0.0)
-                .unwrap_or(d)
-        };
         Config {
             enabled: s.get(ENABLED).is_some_and(|v| v == "true"),
             port: s
@@ -73,50 +61,9 @@ impl Config {
                 .and_then(|v| v.parse().ok())
                 .filter(|p| *p >= 1024)
                 .unwrap_or(DEFAULT_PORT),
-            max_usd: usd(MAX_USD, 0.5),
-            daily_usd: usd(DAILY_USD, 5.0),
             confirm: s.get(CONFIRM).is_some_and(|v| v == "true"),
         }
     }
-}
-
-/// Refuses an MCP generation over the per-call cap or the rolling 24 h limit; returns its total.
-/// Without a price nothing can be checked, so such a model is refused.
-/// Amounts in messages: small limits keep a third digit, so 0.001 is not shown as 0.00.
-fn usd(v: f64) -> String {
-    if v != 0.0 && v.abs() < 0.1 {
-        format!("{v:.3}")
-    } else {
-        format!("{v:.2}")
-    }
-}
-
-pub fn check_limits(
-    per_job: Option<f64>,
-    count: u32,
-    used_24h: f64,
-    cfg: &Config,
-) -> Result<f64, String> {
-    let per_job = per_job.ok_or(
-        "limit:this model has no published price, so Ecru cannot check its MCP limits; pick a model that list_models shows with a price",
-    )?;
-    let total = per_job * f64::from(count);
-    if total > cfg.max_usd + 1e-9 {
-        return Err(format!(
-            "limit:this generation would cost about {} USD, more than the {} USD Ecru allows per MCP generation (Settings › MCP server)",
-            usd(total),
-            usd(cfg.max_usd)
-        ));
-    }
-    if used_24h + total > cfg.daily_usd + 1e-9 {
-        return Err(format!(
-            "limit:MCP generations used {} of {} USD in the last 24 hours and this one needs {} USD (Settings › MCP server)",
-            usd(used_24h),
-            usd(cfg.daily_usd),
-            usd(total)
-        ));
-    }
-    Ok(total)
 }
 
 /* Jobs started over MCP (app.db `mcp_jobs`) */
@@ -139,18 +86,6 @@ pub fn record_job(
         ],
     )
     .map(|_| ())
-}
-
-/// USD of MCP jobs since `at`: the ledger's amount once there is one, the estimate while a job runs,
-/// nothing for a job that finished without a charge.
-pub fn used_since(conn: &Connection, at: i64) -> rusqlite::Result<f64> {
-    conn.query_row(
-        "SELECT COALESCE(SUM(CASE WHEN s.key IS NOT NULL THEN s.usd WHEN m.finished = 1 THEN 0
-           ELSE m.estimate_usd END), 0)
-         FROM mcp_jobs m LEFT JOIN spend s ON s.key = 'job:' || m.job_id WHERE m.at >= ?1",
-        [at],
-        |r| r.get(0),
-    )
 }
 
 /// Client name per MCP job id.
@@ -188,7 +123,7 @@ pub fn label_items(conn: &Connection, items: &mut [library::Item]) {
     }
 }
 
-/// A finished MCP job: its ledger row first, then marked finished (so the daily limit never sees a
+/// A finished MCP job: its ledger row first, then marked finished (so the ledger never misses a
 /// finished job without its charge); when done its outputs get the requested tags. Returns the
 /// patched router assets and whether the ledger changed; idempotent.
 pub async fn finished(core: &Core, job: &Value) -> (Vec<Value>, bool) {
@@ -269,8 +204,6 @@ pub struct Shared {
     calls: Mutex<VecDeque<CallLog>>,
     pending: Mutex<HashMap<String, Reply>>,
     error: Mutex<Option<String>>,
-    /// Serializes limit check and submit, so two calls cannot both use the last dollar.
-    pub limit: tokio::sync::Mutex<()>,
 }
 
 impl Shared {
@@ -740,7 +673,7 @@ fn ensure_token(core: &Core) -> Result<String, String> {
     Ok(t)
 }
 
-fn config(core: &Core) -> Result<Config, String> {
+pub fn config(core: &Core) -> Result<Config, String> {
     Ok(Config::of(
         &db::settings(&core.db.lock().unwrap()).map_err(|e| e.to_string())?,
     ))
@@ -798,16 +731,12 @@ pub struct Status {
     pub error: Option<String>,
     pub clients: Vec<Client>,
     pub calls: Vec<CallLog>,
-    /// MCP generations in the last 24 hours (ledger amounts, estimates while running).
-    pub used_usd: f64,
 }
 
 #[tauri::command]
 pub fn mcp_status(app: AppHandle) -> Result<Status, String> {
     let core = app.state::<Core>();
     let mcp = app.state::<Mcp>();
-    let used_usd = used_since(&core.db.lock().unwrap(), crate::loras::now() - 86_400)
-        .map_err(|e| e.to_string())?;
     let mut clients: Vec<Client> = mcp
         .shared
         .sessions
@@ -823,7 +752,6 @@ pub fn mcp_status(app: AppHandle) -> Result<Status, String> {
         error: mcp.shared.error.lock().unwrap().clone(),
         clients,
         calls: mcp.shared.calls.lock().unwrap().iter().cloned().collect(),
-        used_usd,
     })
 }
 
@@ -832,14 +760,8 @@ pub async fn mcp_configure(
     app: AppHandle,
     enabled: Option<bool>,
     port: Option<u16>,
-    max_usd: Option<f64>,
-    daily_usd: Option<f64>,
     confirm: Option<bool>,
 ) -> Result<Status, String> {
-    let usd_ok = |v: Option<f64>| v.is_none_or(|u| u.is_finite() && u >= 0.0);
-    if !usd_ok(max_usd) || !usd_ok(daily_usd) {
-        return Err("a limit must be a positive amount".into());
-    }
     if port.is_some_and(|p| p < 1024) {
         return Err("the port must be between 1024 and 65535".into());
     }
@@ -853,12 +775,6 @@ pub async fn mcp_configure(
         }
         if let Some(v) = port {
             set(PORT, v.to_string())?;
-        }
-        if let Some(v) = max_usd {
-            set(MAX_USD, v.to_string())?;
-        }
-        if let Some(v) = daily_usd {
-            set(DAILY_USD, v.to_string())?;
         }
         if let Some(v) = confirm {
             set(CONFIRM, v.to_string())?;
@@ -1174,56 +1090,25 @@ mod tests {
     }
 
     #[test]
-    fn limits_cap_each_call_and_the_last_24_hours() {
+    fn config_defaults_and_bad_values() {
         let cfg = Config::of(&BTreeMap::new());
-        assert_eq!(
-            (cfg.port, cfg.max_usd, cfg.daily_usd),
-            (DEFAULT_PORT, 0.5, 5.0)
-        );
+        assert_eq!(cfg.port, DEFAULT_PORT);
         assert!(!cfg.enabled && !cfg.confirm);
-        assert_eq!(
-            check_limits(Some(0.1), 3, 0.0, &cfg),
-            Ok(0.30000000000000004)
-        );
-        assert_eq!(check_limits(Some(0.0), 4, 4.99, &cfg), Ok(0.0));
-        let e = check_limits(Some(0.2), 3, 0.0, &cfg).unwrap_err();
-        assert!(e.starts_with("limit:") && e.contains("0.50 USD"), "{e}");
-        let e = check_limits(Some(0.4), 1, 4.7, &cfg).unwrap_err();
-        assert!(e.contains("last 24 hours"), "{e}");
-        assert!(check_limits(Some(0.3), 1, 4.7, &cfg).is_ok());
-        assert!(
-            check_limits(None, 1, 0.0, &cfg)
-                .unwrap_err()
-                .contains("no published price")
-        );
-
-        let s: BTreeMap<String, String> = [
-            (ENABLED, "true"),
-            (PORT, "80"),
-            (MAX_USD, "-1"),
-            (DAILY_USD, "12.5"),
-            (CONFIRM, "true"),
-        ]
-        .into_iter()
-        .map(|(k, v)| (k.to_owned(), v.to_owned()))
-        .collect();
+        let s: BTreeMap<String, String> = [(ENABLED, "true"), (PORT, "80"), (CONFIRM, "true")]
+            .into_iter()
+            .map(|(k, v)| (k.to_owned(), v.to_owned()))
+            .collect();
         let cfg = Config::of(&s);
         assert!(cfg.enabled && cfg.confirm);
-        assert_eq!(
-            (cfg.port, cfg.max_usd, cfg.daily_usd),
-            (DEFAULT_PORT, 0.5, 12.5)
-        );
+        assert_eq!(cfg.port, DEFAULT_PORT);
     }
 
     #[test]
-    fn mcp_jobs_count_ledger_amounts_then_estimates() {
+    fn mcp_jobs_label_jobs_and_ledger_rows() {
         let dir = tempfile::tempdir().unwrap();
         let conn = db::open(&dir.path().join("app.db")).unwrap();
         record_job(&conn, "j1", "Claude Code", 0.2, &["cat".into()]).unwrap();
         record_job(&conn, "j2", "Cursor", 0.1, &[]).unwrap();
-        record_job(&conn, "j3", "Cursor", 0.4, &[]).unwrap();
-        assert!((used_since(&conn, 0).unwrap() - 0.7).abs() < 1e-9);
-        // j1 charged 0.05; j3 failed without a charge.
         crate::spend::record(
             &conn,
             &crate::spend::Entry {
@@ -1238,10 +1123,6 @@ mod tests {
             },
         )
         .unwrap();
-        conn.execute("UPDATE mcp_jobs SET finished = 1 WHERE job_id = 'j3'", [])
-            .unwrap();
-        assert!((used_since(&conn, 0).unwrap() - 0.15).abs() < 1e-9);
-        assert_eq!(used_since(&conn, crate::loras::now() + 10).unwrap(), 0.0);
 
         let mut job = json!({ "id": "j2" });
         label(&conn, &mut job);

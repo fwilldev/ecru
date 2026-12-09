@@ -3,7 +3,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { Badge, Button, Input, Section, Switch, toast } from "../../components";
-import { formatUsd } from "../../catalog/price";
 import {
   mcpClientConfig,
   mcpConfigure,
@@ -85,25 +84,6 @@ export function McpServerSection() {
             value={cfg.port}
             valid={(n) => Number.isInteger(n) && n >= 1024 && n <= 65535}
             onSave={(port) => configure({ port })}
-          />
-          <NumberRow
-            key={`max:${cfg.maxUsd}`}
-            title={t("mcp.maxUsd")}
-            body={t("mcp.maxUsdBody")}
-            value={cfg.maxUsd}
-            valid={(n) => n >= 0}
-            onSave={(maxUsd) => configure({ maxUsd })}
-          />
-          <NumberRow
-            key={`daily:${cfg.dailyUsd}`}
-            title={t("mcp.dailyUsd")}
-            body={t("mcp.dailyUsdBody", {
-              used: formatUsd(status.usedUsd),
-              limit: formatUsd(cfg.dailyUsd),
-            })}
-            value={cfg.dailyUsd}
-            valid={(n) => n >= 0}
-            onSave={(dailyUsd) => configure({ dailyUsd })}
           />
           <div className="settings-row">
             <div>

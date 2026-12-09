@@ -480,9 +480,14 @@ pub async fn budget_set(app: AppHandle, scope: String, usd: Option<f64>) -> Resu
         return db::set_project_budget(&core.db.lock().unwrap(), &scope, usd)
             .map_err(|e| e.to_string());
     }
+    budget_rule(&core, usd).await
+}
+
+/// Sets (or with `None` removes) the global router budget.
+pub async fn budget_rule(core: &Core, usd: Option<f64>) -> Result<(), String> {
     match usd {
         Some(limit) => router(
-            &core,
+            core,
             reqwest::Method::PUT,
             "/v1/budgets",
             Some(&json!({ "name": GLOBAL_BUDGET, "limit_usd": limit })),
@@ -491,7 +496,7 @@ pub async fn budget_set(app: AppHandle, scope: String, usd: Option<f64>) -> Resu
         .map(|_| ()),
         None => {
             let path = format!("/v1/budgets/{GLOBAL_BUDGET}");
-            match router(&core, reqwest::Method::DELETE, &path, None).await {
+            match router(core, reqwest::Method::DELETE, &path, None).await {
                 Err(e) if e.contains("HTTP 404") => Ok(()),
                 r => r.map(|_| ()),
             }

@@ -9,7 +9,7 @@ interface Ask {
   model: string;
   prompt: string;
   count: number;
-  usd: number;
+  usd: number | null;
   answer: (ok: boolean) => void;
 }
 
@@ -29,7 +29,7 @@ export function askConfirm(args: Record<string, unknown>): Promise<boolean> {
       model: String(args.model ?? ""),
       prompt: typeof args.prompt === "string" ? args.prompt : "",
       count: Number(args.count ?? 1),
-      usd: Number(args.usd ?? 0),
+      usd: typeof args.usd === "number" ? args.usd : null,
       answer: (ok) => {
         clearTimeout(timer);
         if (current === ask) {
@@ -58,11 +58,11 @@ export function McpConfirmHost() {
       open
       onOpenChange={(o) => !o && ask.answer(false)}
       title={t("mcp.confirmTitle", { client: ask.client })}
-      description={t("mcp.confirmBody", {
-        count: ask.count,
-        model: ask.model,
-        cost: formatUsd(ask.usd),
-      })}
+      description={
+        ask.usd === null
+          ? t("mcp.confirmBodyUnknown", { count: ask.count, model: ask.model })
+          : t("mcp.confirmBody", { count: ask.count, model: ask.model, cost: formatUsd(ask.usd) })
+      }
       footer={
         <>
           <Button variant="ghost" data-autofocus onClick={() => ask.answer(false)}>

@@ -4386,15 +4386,16 @@ async fn mcp_server_round_trip_against_the_mock() {
         assert_eq!(r["error"]["code"], -32602, "{r}");
         assert!(r["error"]["message"].as_str().unwrap().contains("/count"));
 
-        // Limits: per-call cap, then the confirmation the user declines.
-        crate::db::set_setting(&fake.core.db.lock().unwrap(), mcp::MAX_USD, "0.001").unwrap();
+        // The app's own budget (as in the Composer), then the confirmation the user declines.
+        let budget = |usd: Option<f64>| crate::jobs::budget_rule(&fake.core, usd);
+        budget(Some(0.001)).await.unwrap();
         let (v, err, _) = c.tool("generate", json!({ "prompt": "a red paper lantern" })).await;
-        println!("generate over the cap: {v}");
-        assert!(err && v.as_str().unwrap().contains("per MCP generation"), "{v}");
+        println!("generate over the budget: {v}");
+        assert!(err && v.as_str().unwrap().contains("ecru-global"), "{v}");
         let (v, _, _) = c.tool("estimate_cost", json!({ "prompt": "a red paper lantern", "count": 2 })).await;
         println!("estimate_cost: {v}");
         assert_eq!((v["perJobUsd"].as_f64(), v["allowed"].as_bool()), (Some(0.002), Some(false)));
-        crate::db::set_setting(&fake.core.db.lock().unwrap(), mcp::MAX_USD, "0.5").unwrap();
+        budget(None).await.unwrap();
         crate::db::set_setting(&fake.core.db.lock().unwrap(), mcp::CONFIRM, "true").unwrap();
         let (v, err, _) = c.tool("generate", json!({ "prompt": "a red paper lantern" })).await;
         assert!(err && v.as_str().unwrap().starts_with("declined:"), "{v}");
@@ -4428,7 +4429,7 @@ async fn mcp_server_round_trip_against_the_mock() {
         assert!(v["projects"].as_array().unwrap().iter().any(|p| p["name"] == "MCP Test"), "{v}");
         let (v, _, _) = c.tool("spend_status", json!({})).await;
         println!("spend_status: {v}");
-        assert!((v["mcp"]["usedLast24hUsd"].as_f64().unwrap() - 0.002).abs() < 1e-9, "{v}");
+        assert_eq!(v["confirmInEcru"], true, "{v}");
         let (v, err, _) = c.tool("get_asset", json!({ "id": "nope" })).await;
         assert!(err && v == "asset not found", "{v}");
         assert_eq!(
