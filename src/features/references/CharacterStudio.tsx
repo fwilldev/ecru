@@ -252,7 +252,15 @@ export function CharacterStudio({
     const s = slotSpec(slot);
     const refs = s.refs.filter((x): x is string => !!x);
     if (!s.model || refs.length !== s.refs.length) return null;
-    return { view: s.view, model: s.model, prompt: s.prompt, refs, count, draft };
+    return {
+      view: s.view,
+      model: s.model,
+      prompt: s.prompt,
+      refs,
+      count,
+      draft,
+      character: name.trim() || undefined,
+    };
   };
 
   const generate = async (slots: Slot[]) => {

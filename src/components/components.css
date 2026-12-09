@@ -955,6 +955,11 @@
   font-size: var(--text-meta);
   line-height: var(--lh-meta);
 }
+.toast-action {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: var(--sp-1);
+}
 .toast-close {
   grid-row: 1;
   grid-column: 3;

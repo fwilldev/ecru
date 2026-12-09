@@ -26,7 +26,10 @@ export type ShortcutGroup = "general" | "navigation" | "studio" | "timeline";
 export const SHORTCUTS = {
   palette: { keys: "mod+k", group: "general" },
   help: { keys: "?", group: "general" },
-  settings: { keys: "mod+,", group: "general" },
+  // Capture phase: a focused component that stops the key (image editor, menus) must not swallow it.
+  settings: { keys: "mod+,", group: "general", capture: true },
+  // Not while typing: text fields keep their own undo.
+  undoDelete: { keys: "mod+z", group: "general", fields: false },
   "providers.search": { keys: "/", alt: "mod+f", group: "general" },
   "nav.studio": { keys: "mod+1", group: "navigation" },
   "nav.library": { keys: "mod+2", group: "navigation" },
@@ -39,6 +42,7 @@ export const SHORTCUTS = {
   "asset.useAsRef": { keys: "r", group: "studio" },
   "asset.adjust": { keys: "e", group: "studio" },
   "asset.close": { keys: "escape", group: "studio" },
+  "asset.openInStudio": { keys: "o", group: "studio" },
   "timeline.prev": { keys: "arrowleft", group: "timeline" },
   "timeline.next": { keys: "arrowright", group: "timeline" },
   "timeline.up": { keys: "arrowup", group: "timeline" },
@@ -52,7 +56,10 @@ export const SHORTCUTS = {
   // "," and "." are unshifted on both US and German layouts.
   "timeline.timeIn": { keys: ".", group: "timeline" },
   "timeline.timeOut": { keys: ",", group: "timeline" },
-} as const satisfies Record<string, { keys: string; alt?: string; group: ShortcutGroup }>;
+} as const satisfies Record<
+  string,
+  { keys: string; alt?: string; group: ShortcutGroup; capture?: boolean; fields?: boolean }
+>;
 
 export type ShortcutId = keyof typeof SHORTCUTS;
 
@@ -114,15 +121,24 @@ export function matches(e: KeyLike, keys: string, os: Platform = platform): bool
   const symbol = key.length === 1 && !/[a-z0-9]/i.test(key);
   if (!symbol && e.shiftKey !== want.has("shift")) return false;
   if (/^[0-9]$/.test(key) && e.code) return e.code === `Digit${key}`;
-  return e.key.toLowerCase() === key.toLowerCase();
+  return e.key.toLowerCase() === key.toLowerCase() || (!!e.code && e.code === PHYSICAL[key]);
 }
 
-function isEditable(target: EventTarget | null): boolean {
+/**
+ * Physical key of punctuation, so a combo still fires when a layout or a held modifier reports
+ * another character for it (e.g. Cmd+, reported as ";" or "<" on some layouts).
+ */
+const PHYSICAL: Record<string, string> = { ",": "Comma", ".": "Period" };
+
+export function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
 }
 
-/** Runs `handler` when the shortcut fires. Modifier-less shortcuts never fire while typing. */
+/**
+ * Runs `handler` when the shortcut fires. Modifier-less shortcuts (and those with `fields: false`)
+ * never fire while typing.
+ */
 export function useShortcut(id: ShortcutId, handler: () => void, enabled = true) {
   const ref = useRef(handler);
   useEffect(() => {
@@ -130,16 +146,17 @@ export function useShortcut(id: ShortcutId, handler: () => void, enabled = true)
   });
   useEffect(() => {
     if (!enabled) return;
-    const entry: { keys: string; alt?: string } = SHORTCUTS[id];
-    const { keys, alt } = entry;
-    const bare = !keys.includes("+");
+    const entry: { keys: string; alt?: string; capture?: boolean; fields?: boolean } =
+      SHORTCUTS[id];
+    const { keys, alt, capture = false } = entry;
+    const typing = keys.includes("+") && entry.fields !== false;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || !(matches(e, keys) || (alt && matches(e, alt)))) return;
-      if (bare && isEditable(e.target)) return;
+      if (!typing && isEditable(e.target)) return;
       e.preventDefault();
       ref.current();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, capture);
+    return () => window.removeEventListener("keydown", onKey, capture);
   }, [id, enabled]);
 }

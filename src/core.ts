@@ -384,7 +384,32 @@ export const budgetsGet = (project: string | null) =>
   invoke<BudgetView[]>("budgets_get", { project });
 export const budgetSet = (scope: string, usd: number | null) =>
   invoke<null>("budget_set", { scope, usd });
-export const assetsDelete = (ids: string[]) => invoke<null>("assets_delete", { ids });
+/* Trash (src-tauri/src/trash.rs): deleted assets wait here until the trash is emptied. */
+export type TrashKind = "removed" | "file";
+export interface TrashEntry {
+  assetId: string;
+  kind: TrashKind;
+  originalPath: string;
+  trashPath: string | null;
+  /** Unix milliseconds. */
+  deletedAt: number;
+  /** The file is no longer where the entry expects it. */
+  missing: boolean;
+  item: LibraryItem | null;
+}
+export const assetsTrash = (ids: string[], kind: TrashKind) =>
+  invoke<null>("assets_trash", { ids, kind });
+export const trashList = () => invoke<TrashEntry[]>("trash_list");
+export const trashRestore = (ids: string[]) =>
+  invoke<{ items: LibraryItem[]; failed: string[] }>("trash_restore", { ids });
+export const trashPurge = (ids: string[]) => invoke<null>("trash_purge", { ids });
+/** Router assets the core patched on its own (character tags). */
+export const onAssetsPatched = (cb: (list: RouterAsset[]) => void): Promise<UnlistenFn> =>
+  listen<RouterAsset[]>("assets-patched", (e) => cb(e.payload));
+/** macOS app menu "Settings…" entry. */
+export const appMenu = (settings: string) => invoke<null>("app_menu", { settings });
+export const onOpenSettings = (cb: () => void): Promise<UnlistenFn> =>
+  listen("open-settings", () => cb());
 export const jobsDismiss = (ids: string[]) => invoke<null>("jobs_dismiss", { ids });
 export const assetsRate = (ids: string[], rating: number) =>
   invoke<null>("assets_rate", { ids, rating });

@@ -201,6 +201,16 @@ const MIGRATIONS: &[&str] = &[
         updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );
     CREATE INDEX spend_at ON spend (at);",
+    // Trash (trash.rs): deleted assets stay in the router until the trash is emptied. `kind` is
+    // `removed` (file left in place) or `file` (moved to `trash_path`); `snapshot` is the library item.
+    "CREATE TABLE trash (
+        asset_id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        original_path TEXT NOT NULL,
+        trash_path TEXT,
+        deleted_at INTEGER NOT NULL,
+        snapshot TEXT NOT NULL
+    );",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
@@ -304,6 +314,63 @@ pub fn dismissed_jobs(conn: &Connection) -> rusqlite::Result<HashSet<String>> {
     conn.prepare("SELECT job_id FROM dismissed_jobs")?
         .query_map([], |r| r.get(0))?
         .collect()
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrashRow {
+    pub asset_id: String,
+    pub kind: String,
+    pub original_path: String,
+    pub trash_path: Option<String>,
+    /// Unix milliseconds.
+    pub deleted_at: i64,
+    pub snapshot: String,
+}
+
+pub fn trash(conn: &Connection) -> rusqlite::Result<Vec<TrashRow>> {
+    conn.prepare(
+        "SELECT asset_id, kind, original_path, trash_path, deleted_at, snapshot FROM trash
+         ORDER BY deleted_at DESC",
+    )?
+    .query_map([], |r| {
+        Ok(TrashRow {
+            asset_id: r.get(0)?,
+            kind: r.get(1)?,
+            original_path: r.get(2)?,
+            trash_path: r.get(3)?,
+            deleted_at: r.get(4)?,
+            snapshot: r.get(5)?,
+        })
+    })?
+    .collect()
+}
+
+pub fn trashed_ids(conn: &Connection) -> rusqlite::Result<HashSet<String>> {
+    conn.prepare("SELECT asset_id FROM trash")?
+        .query_map([], |r| r.get(0))?
+        .collect()
+}
+
+pub fn put_trash(conn: &Connection, row: &TrashRow) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT OR REPLACE INTO trash (asset_id, kind, original_path, trash_path, deleted_at, snapshot)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        (
+            &row.asset_id,
+            &row.kind,
+            &row.original_path,
+            &row.trash_path,
+            row.deleted_at,
+            &row.snapshot,
+        ),
+    )?;
+    Ok(())
+}
+
+pub fn drop_trash(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM trash WHERE asset_id = ?1", [id])?;
+    Ok(())
 }
 
 pub fn projects(conn: &Connection) -> rusqlite::Result<Vec<Project>> {
@@ -1249,6 +1316,39 @@ mod tests {
             dismissed_jobs(&conn).unwrap(),
             HashSet::from(["j1".into(), "j2".into()])
         );
+    }
+
+    #[test]
+    fn trash_table_arrives_on_an_existing_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("app.db");
+        {
+            let mut conn = Connection::open(&path).unwrap();
+            let tx = conn.transaction().unwrap();
+            for sql in &MIGRATIONS[..MIGRATIONS.len() - 1] {
+                tx.execute_batch(sql).unwrap();
+            }
+            tx.pragma_update(None, "user_version", MIGRATIONS.len() as i64 - 1)
+                .unwrap();
+            tx.commit().unwrap();
+            set_setting(&conn, "k", "v").unwrap();
+        }
+        let conn = open(&path).unwrap();
+        assert_eq!(settings(&conn).unwrap()["k"], "v");
+        let row = TrashRow {
+            asset_id: "a1".into(),
+            kind: "file".into(),
+            original_path: "/lib/a1.png".into(),
+            trash_path: Some("/trash/a1-a1.png".into()),
+            deleted_at: 5,
+            snapshot: "{}".into(),
+        };
+        put_trash(&conn, &row).unwrap();
+        put_trash(&conn, &row).unwrap();
+        assert_eq!(trash(&conn).unwrap(), vec![row]);
+        assert_eq!(trashed_ids(&conn).unwrap(), HashSet::from(["a1".into()]));
+        drop_trash(&conn, "a1").unwrap();
+        assert!(trash(&conn).unwrap().is_empty());
     }
 
     #[test]

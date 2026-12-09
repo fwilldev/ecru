@@ -24,7 +24,7 @@ import { BG_DIM, SETTING_BG, SETTING_BG_DIM, backgroundOf, type Background } fro
 import { markFinished, toast } from "../components";
 import {
   assetImport,
-  assetsDelete,
+  assetsTrash,
   assetUpdate,
   assetsExportZip,
   assetsReview,
@@ -66,6 +66,12 @@ import {
   snippetsList,
   settingsGet,
   trayLabels,
+  trashList,
+  trashPurge,
+  trashRestore,
+  onAssetsPatched,
+  appMenu,
+  type TrashKind,
   type BudgetView,
   type Character,
   type JobEvent,
@@ -101,6 +107,14 @@ import {
 } from "./assets";
 import { SAMPLE_CATALOG, offerKey } from "./catalog";
 import { toAsset } from "./live";
+import {
+  SETTING_TRASH_DAYS,
+  characterTag,
+  expired,
+  restoreAssets,
+  trashAssets,
+  type TrashItem,
+} from "./trash";
 import { monthStart } from "./spend";
 import { inputKind } from "../features/tools/tools";
 import { SAMPLE_LORA_LIBRARY } from "./prompt-ai";
@@ -296,6 +310,14 @@ interface State {
   similar: { to: string; source: "router" | "local"; ids: string[] } | null;
   /** A tool opened from a context menu or the Inspector, pre-filled (Tools page). */
   toolRequest: ToolRequest | null;
+  /** Deleted assets waiting to be restored or emptied, newest first. */
+  trash: TrashItem[];
+  /** Assets waiting for the delete dialog's answer. */
+  deleting: string[] | null;
+  /** "Open in Studio": the timeline selects and centres this asset; `n` changes per request. */
+  focus: { id: string; n: number } | null;
+  /** Assets whose tags the tag dialog edits (context menus). */
+  tagging: string[] | null;
 }
 
 // Declared before `state`, whose initial Composer already reads them.
@@ -474,6 +496,10 @@ let state: State = {
   trainings: [],
   similar: null,
   toolRequest: null,
+  trash: [],
+  deleting: null,
+  focus: null,
+  tagging: null,
 };
 const listeners = new Set<() => void>();
 
@@ -1200,23 +1226,141 @@ export const actions = {
     track(up.id, 4000);
   },
 
+  /**
+   * Every delete goes through here: finished assets wait for the delete dialog (`confirmDelete`);
+   * running or failed jobs without an asset are dismissed right away. Assets outside the loaded
+   * project (a character's image) count as finished.
+   */
   remove(ids: string[]) {
-    if (state.scenario === "live") {
-      const assets = ids.filter((id) => findAsset(id)?.status === "done");
-      const jobsOnly = ids.filter((id) => !assets.includes(id));
-      // A failed cancel (the job just finished) must not keep the item.
-      const cancels = jobsOnly
-        .filter((id) => findAsset(id)?.status === "running")
-        .map((id) => jobCancel(findAsset(id)?.jobId || id).catch(() => null));
-      void Promise.all(cancels)
-        .then(() => Promise.all([assetsDelete(assets), jobsDismiss(jobsOnly)]))
-        .then(() => drop([...assets, ...jobsOnly]))
-        .catch((e: unknown) =>
-          toast({ tone: "err", title: t("jobs.deleteFailed"), description: String(e) }),
-        );
+    const isJob = (id: string) => {
+      const a = findAsset(id);
+      return !!a && a.status !== "done";
+    };
+    const jobsOnly = ids.filter(isJob);
+    const assets = ids.filter((id) => !isJob(id));
+    if (assets.length) set({ deleting: assets });
+    if (!jobsOnly.length) return;
+    if (state.scenario !== "live") return drop(jobsOnly);
+    // A failed cancel (the job just finished) must not keep the item.
+    const cancels = jobsOnly
+      .filter((id) => findAsset(id)?.status === "running")
+      .map((id) => jobCancel(findAsset(id)?.jobId || id).catch(() => null));
+    void Promise.all(cancels)
+      .then(() => jobsDismiss(jobsOnly))
+      .then(() => drop(jobsOnly))
+      .catch((e: unknown) =>
+        toast({ tone: "err", title: t("jobs.deleteFailed"), description: String(e) }),
+      );
+  },
+
+  cancelDelete() {
+    set({ deleting: null });
+  },
+
+  /** The delete dialog's answer: both ways go to the trash first, with an Undo toast. */
+  async confirmDelete(kind: TrashKind) {
+    const ids = state.deleting ?? [];
+    set({ deleting: null });
+    if (!ids.length) return;
+    try {
+      if (state.scenario === "live") {
+        await assetsTrash(ids, kind);
+        drop(ids, false);
+        await live.loadTrash();
+        void live.loadReferences();
+      } else {
+        set((s) => trashAssets(s.assets, s.trash, ids, kind, Date.now()));
+        drop(ids, false);
+      }
+    } catch (e) {
+      toast({ tone: "err", title: t("jobs.deleteFailed"), description: String(e) });
+      void live.loadTrash();
       return;
     }
-    drop(ids);
+    lastDeleted = ids;
+    toast({
+      tone: "info",
+      title: t("trash.deleted", { count: ids.length }),
+      action: { label: t("trash.undo"), run: () => void actions.undoDelete() },
+      duration: UNDO_MS,
+    });
+  },
+
+  /** Cmd/Ctrl+Z and the toast's Undo: the last deletion comes back. */
+  async undoDelete() {
+    const ids = lastDeleted.filter((id) => state.trash.some((x) => x.id === id));
+    lastDeleted = [];
+    if (ids.length) await actions.restore(ids);
+  },
+
+  async restore(ids: string[]) {
+    if (state.scenario !== "live") {
+      set((s) => restoreAssets(s.assets, s.trash, ids));
+      toast({ tone: "ok", title: t("trash.restored", { count: ids.length }) });
+      return;
+    }
+    try {
+      const { items, failed } = await trashRestore(ids);
+      const project = state.project?.toLowerCase();
+      const back = items
+        .filter((it) => !project || it.collections?.some((c) => c.toLowerCase() === project))
+        .map((it) => toAsset(it, catalog(), state.project));
+      set((s) => ({
+        assets: [...s.assets.filter((a) => !back.some((b) => b.id === a.id)), ...back].sort(
+          (a, b) => a.createdAt - b.createdAt,
+        ),
+      }));
+      if (items.length) toast({ tone: "ok", title: t("trash.restored", { count: items.length }) });
+      if (failed.length)
+        toast({ tone: "err", title: t("trash.restoreFailed", { count: failed.length }) });
+    } catch (e) {
+      toast({
+        tone: "err",
+        title: t("trash.restoreFailed", { count: ids.length }),
+        description: String(e),
+      });
+    }
+    await live.loadTrash();
+    void live.loadReferences();
+  },
+
+  /** Deletes trash entries for good (router entry; the file too for "Delete file"). */
+  async purge(ids: string[]) {
+    if (state.scenario !== "live") {
+      set((s) => ({ trash: s.trash.filter((x) => !ids.includes(x.id)) }));
+      return;
+    }
+    try {
+      await trashPurge(ids);
+    } catch (e) {
+      toast({ tone: "err", title: t("trash.purgeFailed"), description: String(e) });
+    }
+    await live.loadTrash();
+  },
+
+  /** Studio, the asset selected and centred in the timeline; another project switches to all assets. */
+  async openInStudio(id: string) {
+    if (!findAsset(id) && state.scenario === "live" && state.project)
+      await actions.setProject(null);
+    if (!findAsset(id)) {
+      toast({ tone: "warn", title: t("actions.openInStudioMissing") });
+      return;
+    }
+    navigate("studio");
+    set({ selected: id, inspector: false, focus: { id, n: ++focusSeq } });
+  },
+
+  /** The timeline has centred on the focused asset; a later visit starts as usual. */
+  focusDone() {
+    set({ focus: null });
+  },
+
+  openTags(ids: string[]) {
+    set({ tagging: ids });
+  },
+
+  closeTags() {
+    set({ tagging: null });
   },
 
   update(id: string, patch: Partial<Pick<Asset, "rating" | "tags" | "collections">>) {
@@ -1481,7 +1625,12 @@ function applyRouterAssets(list: RouterAsset[]) {
 export const toolError = (e: unknown) =>
   String(e instanceof Error ? e.message : e).replace(/^(router|ffmpeg|budget):/, "");
 
-function drop(ids: string[]) {
+/** Undo window of the delete toast. */
+const UNDO_MS = 10_000;
+let lastDeleted: string[] = [];
+let focusSeq = 0;
+
+function drop(ids: string[], announce = true) {
   const gone = new Set(ids);
   for (const id of ids) jobs.delete(id);
   set((s) => ({
@@ -1493,7 +1642,7 @@ function drop(ids: string[]) {
       slots: s.composer.slots.map((x) => (x && gone.has(x) ? null : x)),
     },
   }));
-  toast({ tone: "info", title: t("jobs.deleted", { count: ids.length }) });
+  if (announce) toast({ tone: "info", title: t("jobs.deleted", { count: ids.length }) });
 }
 
 /* Live mode: Rust core commands and events. */
@@ -1505,6 +1654,24 @@ export const PAGE_SIZE = 500;
 function restored(models: CatalogModel[]): ComposerState | null {
   const r = restoreLast(models, composerSettings[SETTING_LAST_MODEL]);
   return r && r.model.modality !== "audio" ? composerOn(r.model, r.task) : null;
+}
+
+const DRAFT_KEY = "ecru.composerDraft";
+
+/** Reload button: the Composer as it is survives the reload (session storage, this window only). */
+export function saveDraft() {
+  globalThis.sessionStorage?.setItem(DRAFT_KEY, JSON.stringify(state.composer));
+}
+
+function takeDraft(): ComposerState | null {
+  const raw = globalThis.sessionStorage?.getItem(DRAFT_KEY);
+  if (!raw) return null;
+  globalThis.sessionStorage.removeItem(DRAFT_KEY);
+  try {
+    return JSON.parse(raw) as ComposerState;
+  } catch {
+    return null;
+  }
 }
 
 /** Saves the Composer's model so it survives restarts (live only). */
@@ -1548,6 +1715,8 @@ export const presetsOf = (s: Pick<State, "scenario" | "presets">) =>
   s.scenario === "live" ? s.presets : samplePresets();
 
 /** Resolves when a submitted job is done (its output assets) or rejects when it fails. */
+/** Job id → tag its results get when the job finishes. */
+const jobTags = new Map<string, string>();
 const waiters = new Map<string, { resolve: (a: Asset[]) => void; reject: (e: Error) => void }>();
 /** Terminal job events, in case one arrives before its waiter is registered. */
 const finished = new Map<string, JobEvent>();
@@ -1601,6 +1770,8 @@ export const live = {
           void live.loadReferences();
         }
       });
+      void onAssetsPatched(applyRouterAssets);
+      void appMenu(t("nav.settingsMenu")).catch(() => undefined);
       void trayLabels({
         show: t("tray.show"),
         quit: t("tray.quit"),
@@ -1624,6 +1795,7 @@ export const live = {
     void projectsList()
       .then((projects) => set({ projects: projects ?? [] }))
       .catch(() => undefined);
+    await live.loadTrash();
     await Promise.all([live.loadCatalog(false), live.loadLibrary(false)]);
     void live.loadBudgets();
     void live.loadSpend();
@@ -1631,6 +1803,27 @@ export const live = {
     void live.loadReferences();
     void live.loadLoras();
     void live.loadTrainings();
+    const old = expired(state.trash, Number(settings[SETTING_TRASH_DAYS] ?? 0), Date.now());
+    if (old.length) void actions.purge(old);
+  },
+
+  async loadTrash() {
+    if (!inTauri || state.scenario !== "live") return;
+    try {
+      const list = await trashList();
+      set({
+        trash: list.map((e) => ({
+          id: e.assetId,
+          kind: e.kind,
+          path: e.originalPath,
+          deletedAt: e.deletedAt,
+          missing: e.missing,
+          asset: e.item ? toAsset(e.item, catalog(), null) : null,
+        })),
+      });
+    } catch {
+      // Retried with the next delete or start.
+    }
   },
 
   async loadSpend() {
@@ -1705,7 +1898,15 @@ export const live = {
     if (!inTauri || state.scenario !== "live") return;
     try {
       const [references, characters] = await Promise.all([referencesList(), charactersList()]);
-      set({ references: references ?? [], characters: characters ?? [] });
+      // Images in the trash stay in the character (the core keeps them on save) but are not shown.
+      const trashed = new Set(state.trash.map((x) => x.id));
+      set({
+        references: references ?? [],
+        characters: (characters ?? []).map((c) => ({
+          ...c,
+          images: c.images.filter((i) => !trashed.has(i.assetId)),
+        })),
+      });
     } catch {
       // Same as above: retried when the router turns healthy.
     }
@@ -1752,12 +1953,16 @@ export const live = {
       fullCatalog.models.filter((m) => usable.has(m.provider)),
       state.hideExplicit,
     );
+    const draft = takeDraft();
     const keep = models.some((m) => offerKey(m) === state.composer.offer);
     set((s) => ({
       catalog: models,
-      composer: keep
-        ? s.composer
-        : (restored(models) ?? withModel(liveComposer(models), models, undefined)),
+      composer:
+        draft && models.some((m) => offerKey(m) === draft.offer)
+          ? draft
+          : keep
+            ? s.composer
+            : (restored(models) ?? withModel(liveComposer(models), models, undefined)),
       assets: s.assets.map((a) => {
         const m = models.find((x) => x.provider === a.provider && x.model === a.model);
         return m ? { ...a, modelName: m.name, content: m.content } : a;
@@ -1882,9 +2087,10 @@ export const live = {
     const uploading =
       !!model.lora?.source.includes("provider_upload") &&
       c.loras.some((l) => loraLibrary.find((x) => x.id === l.id)?.sourceKind === "localFile");
+    const ch = state.characters.find((x) => x.id === c.character);
     set({ submitting: true, preflight: { state: "checking", uploading } });
     try {
-      await live.run(req, c.count, (preflight) => set({ preflight }));
+      await live.run(req, c.count, (preflight) => set({ preflight }), ch && characterTag(ch.name));
     } catch (e) {
       const msg = String(e instanceof Error ? e.message : e);
       set({ preflight: { state: "blocked", message: msg } });
@@ -1905,10 +2111,12 @@ export const live = {
   },
 
   /** Preflight, then `count` jobs; adds running placeholders and returns the job ids. */
+  /** `tag`: added to the job's results (a character's name, F5). */
   async run(
     req: JobRequest,
     count: number,
     onPreflight?: (p: PreflightState) => void,
+    tag?: string,
   ): Promise<string[]> {
     const pf = await jobPreflight(req);
     if (!pf.ready) {
@@ -1921,6 +2129,7 @@ export const live = {
     for (let k = 0; k < count; k++) {
       const job = await jobSubmit(req);
       ids.push(job.id);
+      if (tag) jobTags.set(job.id, tag);
       const placeholder = toAsset(
         { id: job.id, asset: null, job, refs: req.threads, createdAt: job.created_at * 1000 },
         catalog(),
@@ -1936,7 +2145,17 @@ export const live = {
 
   onJob(e: JobEvent) {
     if (state.scenario !== "live") return;
-    if (e.phase === "done" || e.phase === "failed" || e.phase === "cancelled") settle(e);
+    if (e.phase === "done" || e.phase === "failed" || e.phase === "cancelled") {
+      const tag = jobTags.get(e.id);
+      jobTags.delete(e.id);
+      const made =
+        tag && e.phase === "done" ? e.items.filter((it) => it.asset).map((it) => it.id) : [];
+      if (tag && made.length)
+        void assetsTag(made, [tag], [])
+          .then(applyRouterAssets)
+          .catch(() => undefined);
+      settle(e);
+    }
     const ours =
       !state.project || e.job.save_to?.collection?.toLowerCase() === state.project.toLowerCase();
     if (!ours) return;

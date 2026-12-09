@@ -28,6 +28,7 @@ mod tools;
 mod trainer_local;
 mod trainer_pod;
 mod training;
+mod trash;
 mod tray;
 
 use std::{
@@ -712,6 +713,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 tauri::async_runtime::spawn(jobs::resume(handle.clone()));
                 training::resume(handle.clone());
                 tauri::async_runtime::spawn(spend::backfill_once(handle.clone()));
+                tauri::async_runtime::spawn(references::tag_backfill_once(handle.clone()));
             }
             let _ = handle.emit("router-status", status);
         }
@@ -734,6 +736,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             handle.exit(0);
         });
     }
+
+    app.on_menu_event(|app, event| {
+        if event.id().as_ref() == SETTINGS_MENU_ID {
+            let _ = app.emit("open-settings", ());
+        }
+    });
 
     app.manage(Core {
         keys,
@@ -761,6 +769,36 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         comfy_ws: comfy_ws::Hub::default(),
         local_env,
     });
+    Ok(())
+}
+
+const SETTINGS_MENU_ID: &str = "settings";
+
+/// macOS: "Ecru › Settings… ⌘," in the standard app menu, labelled by the UI. Other platforms have no
+/// menu bar (custom title bar); Ctrl+, is handled in the UI there.
+#[tauri::command]
+fn app_menu(app: AppHandle, settings: String) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem};
+        let e = |e: tauri::Error| e.to_string();
+        let menu = Menu::default(&app).map_err(e)?;
+        if let Some(MenuItemKind::Submenu(first)) = menu.items().map_err(e)?.into_iter().next() {
+            let item =
+                MenuItem::with_id(&app, SETTINGS_MENU_ID, settings, true, Some("CmdOrCtrl+,"))
+                    .map_err(e)?;
+            // After "About Ecru", as in other Mac apps.
+            first
+                .insert_items(
+                    &[&PredefinedMenuItem::separator(&app).map_err(e)?, &item],
+                    1,
+                )
+                .map_err(e)?;
+        }
+        app.set_menu(menu).map_err(e)?;
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, settings);
     Ok(())
 }
 
@@ -848,7 +886,11 @@ pub fn run() {
             spend::spend_entries,
             jobs::budget_set,
             library::library_page,
-            library::assets_delete,
+            trash::assets_trash,
+            trash::trash_list,
+            trash::trash_restore,
+            trash::trash_purge,
+            app_menu,
             library::jobs_dismiss,
             library::assets_rate,
             library::asset_reveal,

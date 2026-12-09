@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Search, Settings2 } from "lucide-react";
+import { RotateCw, Search, Settings2 } from "lucide-react";
 import { onRouterStatus, routerStatus, type RouterState, type RouterStatus } from "../core";
 import {
+  Button,
+  Dialog,
   IconButton,
   Kbd,
   Popover,
@@ -13,7 +15,7 @@ import {
   type Tone,
 } from "../components";
 import { PROVIDERS } from "../data/catalog";
-import { spendOf, useStudio } from "../data/store";
+import { saveDraft, spendOf, useStudio } from "../data/store";
 import { spendSummary, type SpendPart, type SpendTotal } from "../data/spend";
 import { UpdateNotice } from "../features/about/About";
 import { platform } from "../shortcuts/registry";
@@ -146,7 +148,15 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
       <nav ref={nav} className="tabs ind ind-line" aria-label={t("nav.label")}>
         {TABS.map((tab) => (
           <Tooltip key={tab} content={t(`nav.${tab}`)} shortcut={`nav.${tab}`}>
-            <a href={`#/${tab}`} className="tab" aria-current={route === tab ? "page" : undefined}>
+            <a
+              href={`#/${tab}`}
+              className="tab"
+              aria-current={route === tab ? "page" : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(tab);
+              }}
+            >
               {t(`nav.${tab}`)}
             </a>
           </Tooltip>
@@ -177,6 +187,8 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
         </div>
       </Tooltip>
 
+      <ReloadButton />
+
       <IconButton
         label={t("nav.settings")}
         icon={<Settings2 />}
@@ -187,5 +199,42 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
 
       <WindowControls />
     </header>
+  );
+}
+
+/** The only way to reload the WebView; warns while jobs run or a LoRA upload is going up. */
+function ReloadButton() {
+  const { t } = useTranslation();
+  const running = useStudio((s) => s.assets.filter((a) => a.status === "running").length);
+  const uploading = useStudio((s) => !!s.preflight.uploading && s.submitting);
+  const [ask, setAsk] = useState(false);
+  const reload = () => {
+    saveDraft();
+    window.location.reload();
+  };
+  return (
+    <>
+      <IconButton
+        label={t("reload.label")}
+        icon={<RotateCw />}
+        onClick={() => (running || uploading ? setAsk(true) : reload())}
+      />
+      <Dialog
+        open={ask}
+        onOpenChange={setAsk}
+        title={t("reload.title")}
+        description={t(uploading ? "reload.uploading" : "reload.running", { count: running })}
+        footer={
+          <>
+            <Button variant="ghost" data-autofocus onClick={() => setAsk(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button variant="primary" onClick={reload}>
+              {t("reload.confirm")}
+            </Button>
+          </>
+        }
+      />
+    </>
   );
 }

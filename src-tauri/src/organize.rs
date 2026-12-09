@@ -44,6 +44,90 @@ pub fn merge_tags(current: &str, add: &[String], remove: &[String]) -> String {
     out.join(" ")
 }
 
+/// The tag string with `from` renamed to `to`; None when `from` is not on it.
+pub fn retag(current: &str, from: &str, to: &str) -> Option<String> {
+    let (from, to) = (clean_tag(from)?, clean_tag(to)?);
+    current.split_whitespace().any(|t| t == from).then(|| {
+        merge_tags(
+            current,
+            std::slice::from_ref(&to),
+            std::slice::from_ref(&from),
+        )
+    })
+}
+
+/// Adds `tag` to the assets that lack it; returns the patched router assets. Ids the router no
+/// longer knows (deleted for good) are skipped.
+pub async fn ensure_tag(core: &Core, ids: &[String], tag: &str) -> Result<Vec<Value>, String> {
+    let base = base(core)?;
+    let mut out = Vec::new();
+    let add = [tag.to_owned()];
+    for id in ids {
+        let path = format!("/v1/assets/{}", encode(id));
+        let current = match core.library.asset(id) {
+            Some(a) => a,
+            None => match router_at(&core.http, &base, reqwest::Method::GET, &path, None).await {
+                Err(e) if e.contains("(HTTP 404)") => continue,
+                got => got?,
+            },
+        };
+        let now = current["tags"].as_str().unwrap_or("");
+        let tags = merge_tags(now, &add, &[]);
+        if tags == now {
+            continue;
+        }
+        let body = json!({ "tags": tags });
+        out.push(
+            router_at(
+                &core.http,
+                &base,
+                reqwest::Method::PATCH,
+                &path,
+                Some(&body),
+            )
+            .await?,
+        );
+    }
+    core.library.patch_assets(&out);
+    Ok(out)
+}
+
+/// Renames a tag on every router asset that carries it; returns the patched assets.
+pub async fn rename_tag(core: &Core, from: &str, to: &str) -> Result<Vec<Value>, String> {
+    let base = base(core)?;
+    let all = router_at(
+        &core.http,
+        &base,
+        reqwest::Method::GET,
+        &format!("/v1/assets?limit={LIST_LIMIT}"),
+        None,
+    )
+    .await?;
+    let mut out = Vec::new();
+    for a in all["assets"].as_array().into_iter().flatten() {
+        let (Some(id), Some(tags)) = (
+            a["id"].as_str(),
+            retag(a["tags"].as_str().unwrap_or(""), from, to),
+        ) else {
+            continue;
+        };
+        let path = format!("/v1/assets/{}", encode(id));
+        let body = json!({ "tags": tags });
+        out.push(
+            router_at(
+                &core.http,
+                &base,
+                reqwest::Method::PATCH,
+                &path,
+                Some(&body),
+            )
+            .await?,
+        );
+    }
+    core.library.patch_assets(&out);
+    Ok(out)
+}
+
 /// `PATCH /v1/assets/{id}` body: the router replaces tags and description (Ecru's notes) when given.
 pub fn patch_body(tags: Option<&[String]>, notes: Option<&str>) -> Value {
     let mut body = json!({});
@@ -494,6 +578,18 @@ mod tests {
         assert_eq!(merge_tags("", &[], &[]), "");
         assert_eq!(clean_tag("  a  b "), Some("a-b".into()));
         assert_eq!(clean_tag("   "), None);
+    }
+
+    #[test]
+    fn character_tags_rename_only_where_present() {
+        assert_eq!(
+            retag("hero Mila night", "Mila", "Mira"),
+            Some("hero night Mira".into())
+        );
+        assert_eq!(retag("Mila Mira", "Mila", "Mira"), Some("Mira".into()));
+        assert_eq!(retag("Mila-Rose", "Mila Rose", "Mia"), Some("Mia".into()));
+        assert_eq!(retag("Milan", "Mila", "Mira"), None);
+        assert_eq!(retag("", "Mila", "Mira"), None);
     }
 
     #[test]

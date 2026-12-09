@@ -21,7 +21,8 @@
     "tools": "Tools",
     "references": "References",
     "loras": "LoRAs",
-    "settings": "Settings"
+    "settings": "Settings",
+    "settingsMenu": "Settings…"
   },
   "window": {
     "minimize": "Minimize",
@@ -112,7 +113,8 @@
         "inspect": "Open Inspector for the selection",
         "useAsRef": "Use selection as reference",
         "adjust": "Adjust the selected image",
-        "close": "Close Inspector"
+        "close": "Close Inspector",
+        "openInStudio": "Show the selection in the Studio timeline"
       },
       "timeline": {
         "prev": "Previous asset",
@@ -126,7 +128,8 @@
         "legend": "Show or hide the thread legend",
         "timeIn": "Stretch the time axis (also ⌥/Alt + scroll)",
         "timeOut": "Compress the time axis (also ⌥/Alt + scroll)"
-      }
+      },
+      "undoDelete": "Undo the last delete"
     }
   },
   "content": {
@@ -220,9 +223,6 @@
     "date": "Date",
     "from": "From",
     "to": "To",
-    "deleteBody": "The files are removed from the library. Threads to their results stay.",
-    "deleteTitle_one": "Delete {{count}} asset?",
-    "deleteTitle_other": "Delete {{count}} assets?",
     "deleteCollection": "Delete collection",
     "deleteCollectionTitle": "Delete collection {{name}}?",
     "deleteCollectionBody": "Its assets stay in the library and in other collections.",
@@ -512,7 +512,12 @@
     "budgetFailed": "Budget could not be saved",
     "budgetNoProject": "Pick a project in the top bar to give it a budget.",
     "promptAi": "Prompt AI",
-    "local": "Local"
+    "local": "Local",
+    "trashAuto": "Empty trash automatically",
+    "trashAutoBody": "Deletes trash items for good when Ecru starts and they are older than this.",
+    "trashOff": "Never",
+    "trashDays_one": "After {{count}} day",
+    "trashDays_other": "After {{count}} days"
   },
   "ffmpeg": {
     "found": "ffmpeg found: {{version}}",
@@ -1076,7 +1081,6 @@
     "remix": "Remix",
     "extractLastFrame": "Extract last frame",
     "upscale": "Upscale",
-    "download": "Download",
     "showInFolder": "Show in folder",
     "delete": "Delete",
     "continueClip": "Continue clip",
@@ -1085,7 +1089,13 @@
     "removeBackground": "Remove background",
     "adjust": "Adjust",
     "vectorize": "Vectorize",
-    "editVector": "Edit vector"
+    "editVector": "Edit vector",
+    "openInStudio": "Open in Studio",
+    "openInStudioMissing": "This asset is no longer in the library.",
+    "copyImage": "Copy image",
+    "imageCopied": "Image copied",
+    "tags": "Tags…",
+    "deleteAsk": "Delete…"
   },
   "timeline": {
     "meta_one": "{{count}} asset · {{cost}}",
@@ -1139,7 +1149,8 @@
     "retry": "Retry",
     "copyPrompt": "Copy prompt",
     "useAsStart": "Use as start frame",
-    "copied": "Prompt copied"
+    "copied": "Prompt copied",
+    "filtersCleared": "Timeline filters cleared to show the asset."
   },
   "inspector": {
     "title": "Inspector: {{model}}",
@@ -2143,5 +2154,49 @@
     "exportName": "ecru-vector",
     "exported": "Exported",
     "exportFailed": "Export failed"
+  },
+  "trash": {
+    "title": "Trash",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "deleteTitle_one": "Delete {{count}} asset?",
+    "deleteTitle_other": "Delete {{count}} assets?",
+    "removeFromEcru": "Remove from Ecru",
+    "removeBody_one": "The asset leaves Library, Studio and search. Its file stays on your computer:",
+    "removeBody_other": "The assets leave Library, Studio and search. Their files stay on your computer.",
+    "deleteFile": "Delete file",
+    "deleteFileBody_one": "The asset leaves Ecru and its file goes to Ecru's trash. Emptying the trash deletes it for good.",
+    "deleteFileBody_other": "The assets leave Ecru and their files go to Ecru's trash. Emptying the trash deletes them for good.",
+    "more": "+{{count}}",
+    "deleted_one": "Deleted {{count}} asset",
+    "deleted_other": "Deleted {{count}} assets",
+    "undo": "Undo",
+    "restored_one": "Restored {{count}} asset",
+    "restored_other": "Restored {{count}} assets",
+    "restoreFailed_one": "{{count}} asset could not be restored: its file is gone from the trash.",
+    "restoreFailed_other": "{{count}} assets could not be restored: their files are gone from the trash.",
+    "purgeFailed": "Could not delete from the trash",
+    "restore": "Restore",
+    "deleteForGood": "Delete permanently",
+    "empty": "Empty trash",
+    "emptyTitle": "The trash is empty",
+    "emptyBody": "Deleted assets wait here until you restore them or empty the trash.",
+    "emptyAskTitle_one": "Empty the trash ({{count}} item)?",
+    "emptyAskTitle_other": "Empty the trash ({{count}} items)?",
+    "purgeAskTitle_one": "Delete {{count}} item permanently?",
+    "purgeAskTitle_other": "Delete {{count}} items permanently?",
+    "purgeAskBody": "This cannot be undone. Files deleted with “Delete file” are removed from disk; files removed from Ecru stay where they are. Costs stay in the spend ledger.",
+    "kindFile": "File deleted",
+    "kindRemoved": "Removed from Ecru",
+    "meta": "{{kind}} · deleted {{when}}",
+    "missing": "File missing"
+  },
+  "reload": {
+    "label": "Reload",
+    "title": "Reload Ecru?",
+    "running_one": "{{count}} job is running. It keeps running in the background and shows up again after the reload.",
+    "running_other": "{{count}} jobs are running. They keep running in the background and show up again after the reload.",
+    "uploading": "A LoRA is being uploaded to the provider. Reloading now may cancel the upload.",
+    "confirm": "Reload"
   }
 }

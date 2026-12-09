@@ -298,6 +298,7 @@ export function CharacterDetail({
           prompt: viewPrompt(view, characterText(spec.fields)),
           refs: anchorsFor(view, ch.images),
           count: 1,
+          character: ch.name,
         }
       : null;
   };

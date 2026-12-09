@@ -15,6 +15,7 @@ import {
   FolderPlus,
   Images,
   LayoutGrid,
+  LocateFixed,
   ListChecks,
   Pencil,
   Plus,
@@ -63,7 +64,8 @@ import { Reveal } from "./Reveal";
 import { navigate } from "../../shell/routes";
 import { useShortcut } from "../../shortcuts/registry";
 import { Inspector } from "../inspector/Inspector";
-import { AssetMenuItems } from "../timeline/Timeline";
+import { AssetMenuItems } from "../inspector/AssetMenu";
+import { TrashView } from "./Trash";
 import {
   EMPTY_FILTER,
   activeFilters,
@@ -117,12 +119,17 @@ export function LibraryPage() {
   const [picked, setPicked] = useState<string[]>([]);
   const [anchor, setAnchor] = useState<string | null>(null);
   const [menuTarget, setMenuTarget] = useState<Asset | null>(null);
-  const [dialog, setDialog] = useState<null | "tags" | "collect" | "delete" | "newCollection">(
-    null,
-  );
+  const [dialog, setDialog] = useState<null | "tags" | "collect" | "newCollection">(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [dropping, setDropping] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<string[] | null>(null);
+  const trash = useStudio((s) => s.trash.length);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const inTrash = trashOpen && !similar;
+  const showCollection = (c: string | null) => {
+    setTrashOpen(false);
+    patch({ collection: c });
+  };
 
   const setBlur = (on: boolean) => {
     void actions.setContentSetting("blurAll", on);
@@ -212,7 +219,7 @@ export function LibraryPage() {
     actions.select(a.id, true);
   };
 
-  if (!assets.length) {
+  if (!assets.length && !trash) {
     return (
       <div className="page">
         <div className="page-body">
@@ -248,8 +255,8 @@ export function LibraryPage() {
             <button
               type="button"
               className="facet"
-              aria-pressed={!f.collection}
-              onClick={() => patch({ collection: null })}
+              aria-pressed={!f.collection && !inTrash}
+              onClick={() => showCollection(null)}
             >
               <span>{t("library.allAssets")}</span>
               <span className="t-mono">{assets.length}</span>
@@ -260,8 +267,8 @@ export function LibraryPage() {
                   <button
                     type="button"
                     className="facet"
-                    aria-pressed={f.collection === c}
-                    onClick={() => patch({ collection: f.collection === c ? null : c })}
+                    aria-pressed={f.collection === c && !inTrash}
+                    onClick={() => showCollection(f.collection === c && !inTrash ? null : c)}
                   >
                     <span className="facet-name">{c}</span>
                     <span className="t-mono">{count((a) => a.collections.includes(c))}</span>
@@ -290,6 +297,18 @@ export function LibraryPage() {
                 </ContextMenuContent>
               </ContextMenu>
             ))}
+            <button
+              type="button"
+              className="facet"
+              aria-pressed={inTrash}
+              onClick={() => setTrashOpen(true)}
+            >
+              <span className="facet-name">
+                <Trash2 aria-hidden />
+                {t("trash.title")}
+              </span>
+              <span className="t-mono">{trash}</span>
+            </button>
           </div>
         </Section>
         <Section label={t("timeline.filter.kind")}>
@@ -410,210 +429,224 @@ export function LibraryPage() {
         )}
       </ScrollArea>
 
-      <div className="lib-main">
-        <div className="lib-head">
-          <h1 className="t-page">{t("nav.library")}</h1>
-          <span className="t-mono fg-3">
-            {t("library.count", { n: list.length, total: assets.length })}
-          </span>
-          {similar && (
-            <span className="chip is-active">
-              <Sparkles aria-hidden />
-              {t(similar.source === "router" ? "library.similarTo" : "library.similarToLocal", {
-                name: similarTo?.modelName ?? similar.to,
-              })}
-              <button
-                type="button"
-                className="input-clear"
-                aria-label={t("library.clearSimilar")}
-                onClick={actions.clearSimilar}
-              >
-                <X aria-hidden />
-              </button>
+      {inTrash ? (
+        <div className="lib-main">
+          <TrashView />
+        </div>
+      ) : (
+        <div className="lib-main">
+          <div className="lib-head">
+            <h1 className="t-page">{t("nav.library")}</h1>
+            <span className="t-mono fg-3">
+              {t("library.count", { n: list.length, total: assets.length })}
             </span>
-          )}
-          <span className="spacer" />
-          <Input
-            className="lib-search"
-            icon={<Search aria-hidden />}
-            placeholder={t("library.search")}
-            aria-label={t("library.search")}
-            value={f.query}
-            onChange={(e) => patch({ query: e.target.value })}
-            trailing={
-              f.query && (
+            {similar && (
+              <span className="chip is-active">
+                <Sparkles aria-hidden />
+                {t(similar.source === "router" ? "library.similarTo" : "library.similarToLocal", {
+                  name: similarTo?.modelName ?? similar.to,
+                })}
                 <button
                   type="button"
                   className="input-clear"
-                  aria-label={t("library.clearSearch")}
-                  onClick={() => patch({ query: "" })}
+                  aria-label={t("library.clearSimilar")}
+                  onClick={actions.clearSimilar}
                 >
                   <X aria-hidden />
                 </button>
-              )
-            }
-          />
-          <Select
-            compact
-            aria-label={t("library.sort")}
-            value={sort}
-            onValueChange={(v) => setSort(v as Sort)}
-            options={SORTS.map((s) => ({ value: s, label: t(`library.sortBy.${s}`) }))}
-          />
-          <Segmented
-            aria-label={t("library.view")}
-            value={view}
-            onValueChange={(v) => v && changeView(v as View)}
-            options={[
-              { value: "grid", label: t("library.grid") },
-              { value: "masonry", label: t("library.masonry") },
-            ]}
-          />
-          <IconButton
-            label={t("library.selectAll")}
-            icon={<CheckCheck />}
-            onClick={() => setPicked(listIds)}
-          />
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={<ListChecks />}
-            disabled={!list.some((a) => a.status === "done")}
-            onClick={() =>
-              setReviewing(
-                pickedDone.length
-                  ? pickedDone
-                  : list.filter((a) => a.status === "done").map((a) => a.id),
-              )
-            }
-          >
-            {t("review.start")}
-          </Button>
-          <Switch checked={blur} onCheckedChange={setBlur} label={t("library.blurAll")} />
-        </div>
-
-        {list.length === 0 ? (
-          <div className="page-body">
-            <EmptyState
-              compact
-              icon={<Search />}
-              title={t("library.noMatchTitle")}
-              body={t("library.noMatchBody")}
+              </span>
+            )}
+            <span className="spacer" />
+            <Input
+              className="lib-search"
+              icon={<Search aria-hidden />}
+              placeholder={t("library.search")}
+              aria-label={t("library.search")}
+              value={f.query}
+              onChange={(e) => patch({ query: e.target.value })}
+              trailing={
+                f.query && (
+                  <button
+                    type="button"
+                    className="input-clear"
+                    aria-label={t("library.clearSearch")}
+                    onClick={() => patch({ query: "" })}
+                  >
+                    <X aria-hidden />
+                  </button>
+                )
+              }
             />
-          </div>
-        ) : (
-          <ContextMenu>
-            <ContextMenuTrigger asChild>
-              <VirtualTiles
-                items={list}
-                masonry={view === "masonry"}
-                onLasso={(ids, add) => setPicked(add ? [...new Set([...picked, ...ids])] : ids)}
-                className={cx("lib-scroll", picked.length > 0 && "is-picking")}
-                render={(a) => (
-                  <Tile
-                    a={a}
-                    picked={pickedSet.has(a.id)}
-                    current={selected === a.id}
-                    hidden={blur && a.status === "done" && !revealed.has(a.id)}
-                    onClick={(e) => click(e, a)}
-                    onMenu={() => setMenuTarget(a)}
-                    dragIds={
-                      a.status !== "done"
-                        ? null
-                        : pickedSet.has(a.id)
-                          ? pickedDone
-                          : selected === a.id
-                            ? [a.id]
-                            : null
-                    }
-                    onCheck={() => {
-                      setPicked(toggle(picked, a.id));
-                      setAnchor(a.id);
-                    }}
-                  />
-                )}
-              />
-            </ContextMenuTrigger>
-            <ContextMenuContent>
-              {menuTarget && (
-                <AssetMenuItems
-                  asset={menuTarget}
-                  Item={ContextMenuItem}
-                  Separator={ContextMenuSeparator}
-                />
-              )}
-            </ContextMenuContent>
-          </ContextMenu>
-        )}
-
-        {picked.length > 0 && (
-          <div className="selbar" role="toolbar" aria-label={t("library.bulk")}>
-            <span className="t-label">{t("library.selected", { count: picked.length })}</span>
-            <span className="t-mono fg-3">
-              {t("library.size", { mb: (pickedBytes / 1e6).toFixed(1) })}
-            </span>
-            <span className="tl-sep" />
-            <Button size="sm" variant="ghost" icon={<TagIcon />} onClick={() => setDialog("tags")}>
-              {t("library.addTags")}
-            </Button>
+            <Select
+              compact
+              aria-label={t("library.sort")}
+              value={sort}
+              onValueChange={(v) => setSort(v as Sort)}
+              options={SORTS.map((s) => ({ value: s, label: t(`library.sortBy.${s}`) }))}
+            />
+            <Segmented
+              aria-label={t("library.view")}
+              value={view}
+              onValueChange={(v) => v && changeView(v as View)}
+              options={[
+                { value: "grid", label: t("library.grid") },
+                { value: "masonry", label: t("library.masonry") },
+              ]}
+            />
+            <IconButton
+              label={t("library.selectAll")}
+              icon={<CheckCheck />}
+              onClick={() => setPicked(listIds)}
+            />
             <Button
               size="sm"
               variant="ghost"
-              icon={<FolderPlus />}
-              disabled={!pickedDone.length}
-              onClick={() => setDialog("collect")}
-            >
-              {t("library.addToCollection")}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<UserRoundPlus />}
-              disabled={!characterImages(picked).length}
-              onClick={() => openAddToCharacter(picked)}
-            >
-              {t("characters.addToCharacter")}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<FileArchive />}
-              disabled={!pickedDone.length}
-              onClick={() => void actions.exportZip(pickedDone)}
-            >
-              {t("library.exportZip")}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={<Star />}
-              disabled={!pickedDone.length}
-              onClick={() => setReviewing(pickedDone)}
+              icon={<ListChecks />}
+              disabled={!list.some((a) => a.status === "done")}
+              onClick={() =>
+                setReviewing(
+                  pickedDone.length
+                    ? pickedDone
+                    : list.filter((a) => a.status === "done").map((a) => a.id),
+                )
+              }
             >
               {t("review.start")}
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="is-danger"
-              icon={<Trash2 />}
-              onClick={() => setDialog("delete")}
-            >
-              {t("actions.delete")}
-            </Button>
-            <span className="tl-sep" />
-            <Button size="sm" variant="ghost" onClick={() => setPicked([])}>
-              {t("library.clear")}
-              <Kbd keys="escape" />
-            </Button>
+            <Switch checked={blur} onCheckedChange={setBlur} label={t("library.blurAll")} />
           </div>
-        )}
 
-        {inspector && selected && !reviewing && <Inspector list={list} onStep={step} />}
-        {reviewing && reviewing.length > 0 && (
-          <Review ids={reviewing} onClose={() => setReviewing(null)} />
-        )}
-      </div>
+          {list.length === 0 ? (
+            <div className="page-body">
+              <EmptyState
+                compact
+                icon={<Search />}
+                title={t("library.noMatchTitle")}
+                body={t("library.noMatchBody")}
+              />
+            </div>
+          ) : (
+            <ContextMenu>
+              <ContextMenuTrigger asChild>
+                <VirtualTiles
+                  items={list}
+                  masonry={view === "masonry"}
+                  onLasso={(ids, add) => setPicked(add ? [...new Set([...picked, ...ids])] : ids)}
+                  className={cx("lib-scroll", picked.length > 0 && "is-picking")}
+                  render={(a) => (
+                    <Tile
+                      a={a}
+                      picked={pickedSet.has(a.id)}
+                      current={selected === a.id}
+                      hidden={blur && a.status === "done" && !revealed.has(a.id)}
+                      onClick={(e) => click(e, a)}
+                      onMenu={() => setMenuTarget(a)}
+                      dragIds={
+                        a.status !== "done"
+                          ? null
+                          : pickedSet.has(a.id)
+                            ? pickedDone
+                            : selected === a.id
+                              ? [a.id]
+                              : null
+                      }
+                      onCheck={() => {
+                        setPicked(toggle(picked, a.id));
+                        setAnchor(a.id);
+                      }}
+                    />
+                  )}
+                />
+              </ContextMenuTrigger>
+              <ContextMenuContent>
+                {menuTarget && (
+                  <AssetMenuItems
+                    asset={menuTarget}
+                    Item={ContextMenuItem}
+                    Separator={ContextMenuSeparator}
+                  />
+                )}
+              </ContextMenuContent>
+            </ContextMenu>
+          )}
+
+          {picked.length > 0 && (
+            <div className="selbar" role="toolbar" aria-label={t("library.bulk")}>
+              <span className="t-label">{t("library.selected", { count: picked.length })}</span>
+              <span className="t-mono fg-3">
+                {t("library.size", { mb: (pickedBytes / 1e6).toFixed(1) })}
+              </span>
+              <span className="tl-sep" />
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<TagIcon />}
+                onClick={() => setDialog("tags")}
+              >
+                {t("library.addTags")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<FolderPlus />}
+                disabled={!pickedDone.length}
+                onClick={() => setDialog("collect")}
+              >
+                {t("library.addToCollection")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<UserRoundPlus />}
+                disabled={!characterImages(picked).length}
+                onClick={() => openAddToCharacter(picked)}
+              >
+                {t("characters.addToCharacter")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<FileArchive />}
+                disabled={!pickedDone.length}
+                onClick={() => void actions.exportZip(pickedDone)}
+              >
+                {t("library.exportZip")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<Star />}
+                disabled={!pickedDone.length}
+                onClick={() => setReviewing(pickedDone)}
+              >
+                {t("review.start")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="is-danger"
+                icon={<Trash2 />}
+                onClick={() => {
+                  actions.remove(picked);
+                  setPicked([]);
+                }}
+              >
+                {t("actions.deleteAsk")}
+              </Button>
+              <span className="tl-sep" />
+              <Button size="sm" variant="ghost" onClick={() => setPicked([])}>
+                {t("library.clear")}
+                <Kbd keys="escape" />
+              </Button>
+            </div>
+          )}
+
+          {inspector && selected && !reviewing && <Inspector list={list} onStep={step} />}
+          {reviewing && reviewing.length > 0 && (
+            <Review ids={reviewing} onClose={() => setReviewing(null)} />
+          )}
+        </div>
+      )}
 
       {dialog === "tags" && (
         <TagDialog
@@ -670,18 +703,6 @@ export function LibraryPage() {
           if (dropping) void actions.deleteCollection(dropping);
           if (f.collection === dropping) patch({ collection: null });
           setDropping(null);
-        }}
-      />
-      <Confirm
-        open={dialog === "delete"}
-        onOpenChange={(o) => !o && setDialog(null)}
-        title={t("library.deleteTitle", { count: picked.length })}
-        body={t("library.deleteBody")}
-        confirm={t("actions.delete")}
-        onConfirm={() => {
-          actions.remove(picked);
-          setPicked([]);
-          setDialog(null);
         }}
       />
     </div>
@@ -776,6 +797,20 @@ function Tile({
           <span className={cx("tile-review t-label", `is-${a.reviewStatus}`)}>
             {t(`review.status.${a.reviewStatus}`)}
           </span>
+        )}
+        {a.status === "done" && (
+          <button
+            type="button"
+            className="tile-open"
+            aria-label={t("actions.openInStudio")}
+            title={t("actions.openInStudio")}
+            onClick={(e) => {
+              e.stopPropagation();
+              void actions.openInStudio(a.id);
+            }}
+          >
+            <LocateFixed aria-hidden />
+          </button>
         )}
         <button
           type="button"
@@ -962,6 +997,24 @@ function FacetCheck({
       <Checkbox checked={checked} onCheckedChange={onChange} label={label} />
       <span className="t-mono fg-3">{n}</span>
     </div>
+  );
+}
+
+/** The tag dialog of the asset context menus ("Tags…"). */
+export function TagsHost() {
+  const ids = useStudio((s) => s.tagging);
+  const assets = useStudio((s) => s.assets);
+  if (!ids) return null;
+  return (
+    <TagDialog
+      open
+      onOpenChange={(o) => !o && actions.closeTags()}
+      assets={assets.filter((a) => ids.includes(a.id))}
+      onApply={(add, remove) => {
+        void actions.tagMany(ids, add, remove);
+        actions.closeTags();
+      }}
+    />
   );
 }
 

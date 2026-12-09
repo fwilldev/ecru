@@ -108,6 +108,7 @@ export function LoraWizard({ character, onBack }: { character: Character; onBack
         refs: anchors.slice(0, Math.max(1, Math.min(anchors.length, refsOf(model)))),
         count: 1,
         draft: true,
+        character: character.name,
       }))
     : [];
   const cost = steps.reduce((sum, s) => sum + (stepEstimate(s)?.totalUsd ?? 0), 0);

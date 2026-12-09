@@ -2,7 +2,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 import { Toast as R } from "radix-ui";
-import { IconButton } from "./button";
+import { Button, IconButton } from "./button";
 
 export type Tone = "ok" | "warn" | "err" | "info";
 
@@ -12,6 +12,10 @@ interface ToastItem {
   description?: ReactNode;
   tone: Tone;
   open: boolean;
+  /** One button, e.g. Undo; clicking it also closes the toast. */
+  action?: { label: string; run: () => void };
+  /** Milliseconds; the Toaster's 5 s otherwise. */
+  duration?: number;
 }
 
 let items: ToastItem[] = [];
@@ -23,7 +27,7 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
-export function toast(t: { title: ReactNode; description?: ReactNode; tone?: Tone }) {
+export function toast(t: Omit<ToastItem, "id" | "open" | "tone"> & { tone?: Tone }) {
   items = [...items, { id: nextId++, tone: "info", ...t, open: true }];
   emit();
 }
@@ -59,6 +63,13 @@ export function ToastCard({
       <Icon aria-hidden />
       <R.Title className="toast-title">{item.title}</R.Title>
       {item.description && <R.Description className="toast-desc">{item.description}</R.Description>}
+      {item.action && (
+        <R.Action asChild altText={item.action.label}>
+          <Button size="sm" className="toast-action" onClick={item.action.run}>
+            {item.action.label}
+          </Button>
+        </R.Action>
+      )}
       <R.Close asChild onClick={onClose}>
         <IconButton className="toast-close" label={t("common.dismiss")} icon={<X />} size="sm" />
       </R.Close>
@@ -91,7 +102,8 @@ export function Toaster({ children }: { children: ReactNode }) {
           open={item.open}
           onOpenChange={(o) => !o && close(item.id)}
           className={`toast tone-${item.tone}`}
-          type={item.tone === "err" ? "foreground" : "background"}
+          type={item.tone === "err" || item.action ? "foreground" : "background"}
+          duration={item.duration}
         >
           <ToastCard item={item} />
         </R.Root>

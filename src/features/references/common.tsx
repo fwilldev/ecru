@@ -8,6 +8,7 @@ import { ASSETS_MIME, ASSET_MIME, mediaOf } from "../../data/assets";
 import { findAsset, getState, useStudio } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
 import { ZoomImage } from "../inspector/ZoomImage";
+import { AssetContextMenu } from "../inspector/AssetMenu";
 
 /** Thumbnail URL of any library asset, also ones outside the current project. */
 export function thumbOf(id: string): string | undefined {
@@ -256,7 +257,13 @@ export function Lightbox({
               <IconButton label={t("common.close")} icon={<X />} size="sm" />
             </D.Close>
           </div>
-          <div className="cs-lightbox-body">{src && <ZoomImage key={id} src={src} />}</div>
+          <div className="cs-lightbox-body">
+            {src && (
+              <AssetContextMenu id={id}>
+                <ZoomImage key={id} src={src} />
+              </AssetContextMenu>
+            )}
+          </div>
           <div className="dialog-foot">
             <IconButton
               label={t("characters.prevImage")}

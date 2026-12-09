@@ -4,6 +4,7 @@ import type { CatalogModel } from "../catalog/types";
 import type { JobRequest } from "../core";
 import { makeAsset, newAssetId, rng, type Asset } from "../data/assets";
 import { actions, awaitJob, getState, live } from "../data/store";
+import { characterTag } from "../data/trash";
 import type { View } from "./characters";
 
 /** Aspect ratio per view, the first one the model offers. */
@@ -21,6 +22,8 @@ export interface Step {
   count: number;
   /** Cheapest price tier for the chosen aspect ratio (quality, resolution …) instead of the model defaults. */
   draft?: boolean;
+  /** The character's name: its results carry it as a tag (`characterTag`). */
+  character?: string;
 }
 
 export function stepValues(s: Pick<Step, "view" | "model" | "draft">): Values {
@@ -109,7 +112,8 @@ export async function runStep(s: Step, onJobs?: (ids: string[]) => void): Promis
     project: getState().project,
     threads: threads(s, input),
   };
-  const ids = await live.run(req, s.count);
+  const tag = s.character ? characterTag(s.character) : "";
+  const ids = await live.run(req, s.count, undefined, tag || undefined);
   onJobs?.(ids);
   const results = await Promise.all(ids.map(awaitJob));
   return results.flat().filter((a) => a.kind === "image");

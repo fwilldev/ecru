@@ -2036,3 +2036,99 @@ span.chip {
 .tile[draggable="true"]:active {
   cursor: grabbing;
 }
+
+/* Feature round A: Open in Studio on tiles, delete dialog, trash, asset menu areas. */
+.tile-open {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  background: var(--bg-0-a70);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+  color: var(--fg);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.tile-open svg {
+  width: 14px;
+  height: 14px;
+}
+.tile:hover .tile-open,
+.tile-open:focus-visible {
+  opacity: 1;
+}
+.facet-name svg {
+  width: 14px;
+  height: 14px;
+  margin-right: var(--sp-2);
+  vertical-align: -2px;
+}
+.asset-menu-area {
+  display: contents;
+}
+.trash-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.trash-thumb {
+  display: block;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  background: var(--bg-2);
+  border-radius: var(--r-ctl);
+}
+.trash-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.trash-ways {
+  display: grid;
+  gap: var(--sp-1);
+  margin: var(--sp-3) 0 0;
+}
+.trash-ways dd {
+  margin: 0 0 var(--sp-2);
+}
+.trash-path {
+  display: block;
+  margin-top: var(--sp-1);
+  font-size: var(--text-meta);
+  overflow-wrap: anywhere;
+}
+.trash {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.trash-list ul {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-6);
+  list-style: none;
+}
+.trash-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.trash-row .trash-thumb {
+  width: 48px;
+  height: 48px;
+}
+.trash-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}

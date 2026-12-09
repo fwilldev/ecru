@@ -173,3 +173,8 @@ svg.lucide {
   outline: 1px solid var(--fg);
   outline-offset: 2px;
 }
+
+/* No native image drag (WebKit would drag the file out, or open it); drag sources set draggable. */
+img {
+  -webkit-user-drag: none;
+}

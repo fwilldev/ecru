@@ -8,7 +8,7 @@ use std::{
     sync::Mutex,
 };
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
 
@@ -18,7 +18,7 @@ use crate::{Core, db, jobs};
 pub const LIST_LIMIT: usize = 100_000;
 pub const PAGE_MAX: usize = 1_000;
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Item {
     /// The asset id, or the job id while a job has no output (running, failed).
@@ -60,6 +60,32 @@ impl Library {
     pub fn remove(&self, ids: &[String]) {
         if let Some(c) = self.0.lock().unwrap().as_mut() {
             c.items.retain(|x| !ids.contains(&x.id));
+        }
+    }
+
+    /// Cached items by id (trash snapshots).
+    pub fn items(&self, ids: &[String]) -> Vec<Item> {
+        let guard = self.0.lock().unwrap();
+        guard
+            .iter()
+            .flat_map(|c| &c.items)
+            .filter(|i| ids.contains(&i.id))
+            .cloned()
+            .collect()
+    }
+
+    /// Puts restored items back in their place on the time axis (newest first).
+    pub fn restore(&self, items: &[Item]) {
+        if let Some(c) = self.0.lock().unwrap().as_mut() {
+            let ours = |i: &Item| {
+                c.project
+                    .as_deref()
+                    .is_none_or(|p| i.collections.iter().any(|x| x.eq_ignore_ascii_case(p)))
+            };
+            let back: Vec<Item> = items.iter().filter(|i| ours(i)).cloned().collect();
+            c.items.retain(|x| !back.iter().any(|i| i.id == x.id));
+            c.items.extend(back);
+            c.items.sort_by_key(|i| std::cmp::Reverse(i.created_at));
         }
     }
 
@@ -370,12 +396,13 @@ async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
         None,
     )
     .await?;
-    let (roles, used, dismissed) = {
+    let (roles, used, dismissed, trashed) = {
         let conn = core.db.lock().unwrap();
         (
             db::roles(&conn).map_err(|e| e.to_string())?,
             db::job_loras(&conn).map_err(|e| e.to_string())?,
             db::dismissed_jobs(&conn).map_err(|e| e.to_string())?,
+            db::trashed_ids(&conn).map_err(|e| e.to_string())?,
         )
     };
     let empty = Vec::new();
@@ -386,6 +413,8 @@ async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
         &roles,
         &dismissed,
     );
+    // Trashed assets stay in the router until the trash is emptied; Ecru shows them only there.
+    items.retain(|i| !trashed.contains(&i.id));
     attach_loras(&mut items, &used);
     crate::svg::decorate_items(core, &mut items);
     let listed = jobs::router(core, reqwest::Method::GET, "/v1/collections", None).await?;
@@ -438,32 +467,23 @@ pub async fn library_page(
     })
 }
 
-/// Deletes assets and dismisses their jobs, so a job left without outputs never reappears.
-#[tauri::command]
-pub async fn assets_delete(app: AppHandle, ids: Vec<String>) -> Result<(), String> {
-    let core = app.state::<Core>();
-    let jobs_of: Vec<String> = core
-        .library
-        .0
-        .lock()
-        .unwrap()
-        .iter()
-        .flat_map(|c| &c.items)
-        .filter(|i| ids.contains(&i.id))
-        .filter_map(|i| i.asset.as_ref()?["job_id"].as_str().map(str::to_owned))
-        .collect();
-    for id in &ids {
-        jobs::router(
-            &core,
-            reqwest::Method::DELETE,
-            &format!("/v1/assets/{}", encode(id)),
-            None,
-        )
-        .await?;
-        core.media.forget(id);
+/// Deletes one asset in the router (row, file and preview). An asset the router no longer knows
+/// counts as deleted, so a trash entry whose asset vanished can still be emptied.
+pub async fn delete_in_router(core: &Core, id: &str) -> Result<(), String> {
+    match jobs::router(
+        core,
+        reqwest::Method::DELETE,
+        &format!("/v1/assets/{}", encode(id)),
+        None,
+    )
+    .await
+    {
+        Err(e) if !e.contains("(HTTP 404)") => Err(e),
+        _ => {
+            core.media.forget(id);
+            Ok(())
+        }
     }
-    core.library.remove(&ids);
-    db::dismiss_jobs(&core.db.lock().unwrap(), &jobs_of).map_err(|e| e.to_string())
 }
 
 /// Removes job-only items (running or failed). Router v0.1.0 has no job delete, so the dismissal is

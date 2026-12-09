@@ -10,36 +10,19 @@ import {
   type RefObject,
 } from "react";
 import { useTranslation } from "react-i18next";
-import type { TKey } from "../../i18n";
 import {
-  Ban,
   ChevronDown,
-  Clapperboard,
-  Copy,
-  Download,
-  Eraser,
-  Film,
   FoldHorizontal,
-  FolderOpen,
-  ImagePlus,
   Maximize,
-  Maximize2,
   Minus,
   PanelLeftOpen,
   Plus,
-  RotateCw,
   Scan,
-  Shuffle,
-  SlidersHorizontal,
   Sparkles,
   Spline,
-  Trash2,
   TriangleAlert,
   UnfoldHorizontal,
-  Wrench,
-  UserRoundPlus,
 } from "lucide-react";
-import { openAddToCharacter } from "../references/AddToCharacter";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -70,11 +53,10 @@ import {
 import { formatUsd } from "../../catalog/price";
 import type { Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
-import { assetReveal } from "../../core";
 import { actions, findAsset, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 import { Inspector } from "../inspector/Inspector";
-import { openEditor } from "../editor/Editor";
+import { AssetMenuItems } from "../inspector/AssetMenu";
 import { studioView } from "../studio/view";
 import {
   CARD_H,
@@ -176,6 +158,20 @@ function TimelineInner({
     }
     return list;
   }, [assets, filters, lineageOnly, selected]);
+
+  // "Open in Studio" on an asset the timeline filters hide: clear them first (state adjusted while
+  // rendering, so the layout already contains the asset when the centring effect runs).
+  const focus = useStudio((s) => s.focus);
+  const [jump, setJump] = useState({ n: 0, cleared: false });
+  const focused = useRef(0);
+  if (focus && jump.n !== focus.n && assets.some((a) => a.id === focus.id)) {
+    const hidden = !visible.some((a) => a.id === focus.id);
+    setJump({ n: focus.n, cleared: hidden });
+    if (hidden) {
+      setFilters(NO_FILTERS);
+      setLineageOnly(false);
+    }
+  }
 
   // Finished jobs and edits replace asset objects; only re-layout when the set of assets changes.
   const structure = useMemo(() => visible.map((a) => a.id).join(), [visible]);
@@ -422,15 +418,32 @@ function TimelineInner({
     void rf.setViewport({ x: Math.min(48, W - 96 - layout.width), y: 24, zoom: 1 });
   }, [ready, scenario, visible.length, layout.width, rf]);
 
-  // Filters re-lay out the lanes; frame the result instead of leaving the view on empty grid.
+  // Filters re-lay out the lanes; frame the result instead of leaving the view on empty grid (not
+  // when they were cleared for "Open in Studio", which centres on its asset instead).
   const filterKey = `${JSON.stringify(filters)}|${lineageOnly}`;
   const lastFilter = useRef(filterKey);
   useEffect(() => {
     if (lastFilter.current === filterKey) return;
     lastFilter.current = filterKey;
+    if (focus && focused.current !== focus.n) return;
     const id = requestAnimationFrame(() => fit());
     return () => cancelAnimationFrame(id);
-  }, [filterKey, fit]);
+  }, [filterKey, fit, focus]);
+
+  // "Open in Studio" (the action selects): centre and zoom in on the asset, after clearing filters
+  // that hide it.
+  useEffect(() => {
+    if (!focus || focused.current === focus.n || !ready) return;
+    const p = layout.placed.get(focus.id);
+    if (!p || !visible.some((a) => a.id === focus.id)) return;
+    focused.current = focus.n;
+    const zoom = Math.max(rf.getViewport().zoom, 1);
+    void rf.setCenter(p.x + p.w / 2, p.y + CARD_H / 2, { zoom, duration: 240 });
+    actions.focusDone();
+  }, [focus, ready, visible, layout, rf]);
+  useEffect(() => {
+    if (jump.cleared) toast({ tone: "info", title: t("timeline.filtersCleared") });
+  }, [jump, t]);
 
   useEffect(() => {
     studioView.fit = fit;
@@ -714,147 +727,6 @@ function TimelineInner({
       </div>
     </section>
   );
-}
-
-export function AssetMenuItems({
-  asset: a,
-  Item,
-  Separator,
-}: {
-  asset: Asset;
-  Item: typeof ContextMenuItem;
-  Separator: () => ReactNode;
-}) {
-  const { t } = useTranslation();
-  const done = a.status === "done";
-  const live = useStudio((s) => s.scenario) === "live";
-  const soon = (key: TKey) => () =>
-    toast({ tone: "info", title: t(key), description: t("prototype.notWired") });
-  const reveal = () =>
-    assetReveal(a.id).catch((e: unknown) =>
-      toast({ tone: "err", title: t("actions.showInFolder"), description: String(e) }),
-    );
-  if (a.status === "running" || (a.status === "failed" && live)) {
-    return (
-      <>
-        {a.status === "running" ? (
-          <Item icon={<Ban />} onSelect={() => actions.cancel(a.id)}>
-            {t("timeline.cancel")}
-          </Item>
-        ) : (
-          <Item icon={<RotateCw />} onSelect={() => actions.retry(a.id)}>
-            {t("timeline.retry")}
-          </Item>
-        )}
-        {a.prompt && (
-          <Item icon={<Copy />} onSelect={() => copyPrompt(a.prompt, t("timeline.copied"))}>
-            {t("timeline.copyPrompt")}
-          </Item>
-        )}
-        <Separator />
-        <Item icon={<Trash2 />} danger onSelect={() => actions.remove([a.id])}>
-          {t(a.status === "running" ? "jobs.dismiss" : "actions.delete")}
-        </Item>
-      </>
-    );
-  }
-  return (
-    <>
-      <Item
-        icon={<ImagePlus />}
-        shortcut="asset.useAsRef"
-        disabled={!done}
-        onSelect={() => actions.useAsReference(a.id)}
-      >
-        {t("actions.useAsRef")}
-      </Item>
-      {a.kind === "image" && (
-        <Item
-          icon={<Clapperboard />}
-          disabled={!done}
-          onSelect={() => actions.useAsStartFrame(a.id)}
-        >
-          {t("timeline.useAsStart")}
-        </Item>
-      )}
-      {a.prompt && (
-        <Item icon={<Copy />} onSelect={() => copyPrompt(a.prompt, t("timeline.copied"))}>
-          {t("timeline.copyPrompt")}
-        </Item>
-      )}
-      <Item icon={<Shuffle />} onSelect={() => actions.remix(a.id)}>
-        {t("actions.remix")}
-      </Item>
-      {a.kind === "image" && (
-        <Item icon={<UserRoundPlus />} disabled={!done} onSelect={() => openAddToCharacter([a.id])}>
-          {t("characters.addToCharacter")}
-        </Item>
-      )}
-      <Item
-        icon={<Film />}
-        disabled={!done || a.kind !== "video"}
-        onSelect={() => actions.extractLastFrame(a.id)}
-      >
-        {t("actions.extractLastFrame")}
-      </Item>
-      {a.kind === "video" ? (
-        <Item
-          icon={<Clapperboard />}
-          disabled={!done}
-          onSelect={() => void actions.continueClip(a.id)}
-        >
-          {t("actions.continueClip")}
-        </Item>
-      ) : (
-        <>
-          <Item
-            icon={<SlidersHorizontal />}
-            shortcut="asset.adjust"
-            disabled={!done}
-            onSelect={() => void openEditor(a.id)}
-          >
-            {t("actions.adjust")}
-          </Item>
-          <Item icon={<Maximize2 />} disabled={!done} onSelect={() => actions.upscale(a.id)}>
-            {t("actions.upscale")}
-          </Item>
-          <Item
-            icon={<Eraser />}
-            disabled={!done}
-            onSelect={() => actions.openTool("bg_remove", [a.id])}
-          >
-            {t("actions.removeBackground")}
-          </Item>
-        </>
-      )}
-      <Item icon={<Wrench />} disabled={!done} onSelect={() => actions.openTool("", [a.id])}>
-        {t("actions.openInTools")}
-      </Item>
-      <Item icon={<Sparkles />} disabled={!done} onSelect={() => void actions.findSimilar(a.id)}>
-        {t("actions.findSimilar")}
-      </Item>
-      <Separator />
-      <Item icon={<Download />} disabled={!done} onSelect={soon("actions.download")}>
-        {t("actions.download")}
-      </Item>
-      <Item
-        icon={<FolderOpen />}
-        disabled={!done}
-        onSelect={a.media ? reveal : soon("actions.showInFolder")}
-      >
-        {t("actions.showInFolder")}
-      </Item>
-      <Separator />
-      <Item icon={<Trash2 />} danger onSelect={() => actions.remove([a.id])}>
-        {t("actions.delete")}
-      </Item>
-    </>
-  );
-}
-
-function copyPrompt(text: string, label: string) {
-  void navigator.clipboard?.writeText(text);
-  toast({ tone: "ok", title: label });
 }
 
 function FilterMenu({

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState, type ComponentType } from "react";
+import { Suspense, lazy, useEffect, useState, type ComponentType } from "react";
 import { Toaster, TooltipProvider } from "./components";
 import { useShortcut } from "./shortcuts/registry";
 import { CommandPalette } from "./shell/command-palette";
@@ -11,7 +11,11 @@ import { ShortcutsDialog } from "./shell/shortcuts-dialog";
 import { TopBar } from "./shell/topbar";
 import { Onboarding, useFirstRun } from "./features/onboarding/Onboarding";
 import { AppBackground } from "./features/settings/Appearance";
-import { useStudio } from "./data/store";
+import { actions, getState, useStudio } from "./data/store";
+import { onOpenSettings } from "./core";
+import { inTauri } from "./shell/window-controls";
+import { DeleteDialog } from "./features/library/Trash";
+import { TagsHost } from "./features/library/Library";
 import { EditorHost } from "./features/editor/Editor";
 import { AddToCharacterHost } from "./features/references/AddToCharacter";
 
@@ -40,6 +44,22 @@ export default function App() {
   useShortcut("palette", () => setPalette((o) => !o));
   useShortcut("help", () => setHelp(true), !palette);
   useShortcut("settings", () => navigate("settings"));
+  useEffect(() => {
+    if (!inTauri) return;
+    const off = onOpenSettings(() => navigate("settings"));
+    return () => void off.then((u) => u());
+  }, []);
+  const selected = useStudio((s) => s.selected);
+  const undoable = useStudio((s) => s.trash.length > 0);
+  useShortcut("undoDelete", () => void actions.undoDelete(), undoable);
+  useShortcut(
+    "asset.openInStudio",
+    () => {
+      const a = getState().assets.find((x) => x.id === getState().selected);
+      if (a?.status === "done") void actions.openInStudio(a.id);
+    },
+    !!selected,
+  );
   useShortcut("nav.studio", () => navigate("studio"));
   useShortcut("nav.library", () => navigate("library"));
   useShortcut("nav.tools", () => navigate("tools"));
@@ -68,6 +88,8 @@ export default function App() {
         <Onboarding />
         <EditorHost />
         <AddToCharacterHost />
+        <DeleteDialog />
+        <TagsHost />
       </Toaster>
     </TooltipProvider>
   );

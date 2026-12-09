@@ -7,6 +7,7 @@ import {
   detectPlatform,
   keyParts,
   matches,
+  platform,
   shortcutIds,
   useShortcut,
   type KeyLike,
@@ -56,6 +57,33 @@ describe("shortcut registry", () => {
   it("matches digits on the physical key so Shift+1 works on every layout", () => {
     expect(matches(ev("!", { shiftKey: true, code: "Digit1" }), "shift+1", "macos")).toBe(true);
     expect(matches(ev("1", { code: "Digit1" }), "shift+1", "macos")).toBe(false);
+  });
+
+  it("opens Settings with Cmd+, on macOS and Ctrl+, elsewhere, whatever the layout reports", () => {
+    expect(matches(ev(",", { metaKey: true, code: "Comma" }), "mod+,", "macos")).toBe(true);
+    expect(matches(ev(",", { ctrlKey: true, code: "Comma" }), "mod+,", "windows")).toBe(true);
+    expect(matches(ev(",", { ctrlKey: true, code: "Comma" }), "mod+,", "linux")).toBe(true);
+    // German layout: Shift is not needed for the comma, but a held Shift must not break it either.
+    expect(
+      matches(ev(";", { metaKey: true, shiftKey: true, code: "Comma" }), "mod+,", "macos"),
+    ).toBe(true);
+    expect(matches(ev(",", { ctrlKey: true, code: "Comma" }), "mod+,", "macos")).toBe(false);
+    expect(matches(ev(",", { metaKey: true, code: "Comma" }), "mod+,", "windows")).toBe(false);
+  });
+
+  it("does not take Cmd/Ctrl+Z from text fields", () => {
+    const handler = vi.fn();
+    renderHook(() => useShortcut("undoDelete", handler));
+    const mod = platform === "macos" ? { metaKey: true } : { ctrlKey: true };
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ...mod }));
+    expect(handler).toHaveBeenCalledTimes(1);
+    const input = document.createElement("input");
+    document.body.append(input);
+    const typed = new KeyboardEvent("keydown", { key: "z", ...mod, bubbles: true });
+    input.dispatchEvent(typed);
+    expect(typed.defaultPrevented).toBe(false);
+    expect(handler).toHaveBeenCalledTimes(1);
+    input.remove();
   });
 
   it("has a translated label for every shortcut", () => {

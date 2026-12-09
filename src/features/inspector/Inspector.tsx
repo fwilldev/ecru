@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { TKey } from "../../i18n";
 import {
   ChevronLeft,
   ChevronRight,
   Clapperboard,
+  ClipboardCopy,
   Copy,
-  Download,
   Eraser,
   Eye,
   Film,
   FolderOpen,
   ImagePlus,
+  LocateFixed,
   Maximize2,
   Pause,
   PenTool,
@@ -42,7 +42,7 @@ import {
   cx,
   toast,
 } from "../../components";
-import { assetReveal } from "../../core";
+import { AssetContextMenu, copyImage, revealAsset } from "./AssetMenu";
 import { Reveal } from "../library/Reveal";
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
@@ -72,8 +72,6 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
   if (!a) return null;
   const index = list.findIndex((x) => x.id === a.id);
   const done = a.status === "done";
-  const soon = (key: TKey) => () =>
-    toast({ tone: "info", title: t(key), description: t("prototype.notWired") });
 
   return (
     <div
@@ -102,6 +100,14 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
         </span>
         <span className="spacer" />
         <div className="insp-actions">
+          <Button
+            icon={<LocateFixed />}
+            shortcut="asset.openInStudio"
+            disabled={!done}
+            onClick={() => void actions.openInStudio(a.id)}
+          >
+            {t("actions.openInStudio")}
+          </Button>
           <Button icon={<Shuffle />} onClick={() => actions.remix(a.id)}>
             {t("actions.remix")}
           </Button>
@@ -183,31 +189,24 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
             {t("actions.findSimilar")}
           </Button>
         </div>
+        {a.kind === "image" && (
+          <IconButton
+            label={t("actions.copyImage")}
+            icon={<ClipboardCopy />}
+            disabled={!done}
+            onClick={() => copyImage(mediaOf(a).full)}
+          />
+        )}
+        {a.media && (
+          <IconButton
+            label={t("actions.showInFolder")}
+            icon={<FolderOpen />}
+            disabled={!done}
+            onClick={() => void revealAsset(a.id)}
+          />
+        )}
         <IconButton
-          label={t("actions.download")}
-          icon={<Download />}
-          disabled={!done}
-          onClick={soon("actions.download")}
-        />
-        <IconButton
-          label={t("actions.showInFolder")}
-          icon={<FolderOpen />}
-          disabled={!done}
-          onClick={
-            a.media
-              ? () =>
-                  assetReveal(a.id).catch((e: unknown) =>
-                    toast({
-                      tone: "err",
-                      title: t("actions.showInFolder"),
-                      description: String(e),
-                    }),
-                  )
-              : soon("actions.showInFolder")
-          }
-        />
-        <IconButton
-          label={t("actions.delete")}
+          label={t("actions.deleteAsk")}
           icon={<Trash2 />}
           className="is-danger"
           onClick={() => actions.remove([a.id])}
@@ -226,12 +225,14 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
         onClick={(e) => e.target === e.currentTarget && actions.closeInspector()}
       >
         {blurred && a.status === "done" ? (
-          <div className="insp-placeholder insp-blurred">
-            {mediaOf(a).thumb && <img src={mediaOf(a).thumb} alt="" draggable={false} />}
-            <Button size="sm" icon={<Eye />} onClick={() => actions.toggleReveal(a.id)}>
-              {t("blur.reveal")}
-            </Button>
-          </div>
+          <AssetContextMenu id={a.id}>
+            <div className="insp-placeholder insp-blurred">
+              {mediaOf(a).thumb && <img src={mediaOf(a).thumb} alt="" draggable={false} />}
+              <Button size="sm" icon={<Eye />} onClick={() => actions.toggleReveal(a.id)}>
+                {t("blur.reveal")}
+              </Button>
+            </div>
+          </AssetContextMenu>
         ) : a.status === "running" ? (
           <div className="insp-placeholder">
             <span className="t-label">{t("timeline.running")}</span>
@@ -244,10 +245,14 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
             <span className="t-label">{t("timeline.failed")}</span>
             <span className="t-meta">{a.error}</span>
           </div>
-        ) : a.kind === "video" ? (
-          <VideoStage key={a.id} asset={a} />
         ) : (
-          <ImageStage key={a.id} asset={a} />
+          <AssetContextMenu id={a.id}>
+            {a.kind === "video" ? (
+              <VideoStage key={a.id} asset={a} />
+            ) : (
+              <ImageStage key={a.id} asset={a} />
+            )}
+          </AssetContextMenu>
         )}
       </div>
 

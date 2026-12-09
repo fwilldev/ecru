@@ -16,8 +16,9 @@ export function parseRoute(hash: string): Route {
   return (ROUTES.includes(path) ? path : "studio") as Route;
 }
 
+/** Replaces the history entry: there is no back navigation (back keys, mouse button, swipe) in Ecru. */
 export const navigate = (r: Route) => {
-  window.location.hash = `/${r}`;
+  window.location.replace(`#/${r}`);
 };
 
 const subscribe = (cb: () => void) => {

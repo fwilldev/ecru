@@ -145,10 +145,12 @@ export function Dialog({
         <D.Overlay className="dialog-scrim" />
         <D.Content
           className={cx("dialog", wide && "dialog-wide")}
-          // Focus the dialog itself, not the close button, so no tooltip pops up on open.
+          // Focus the dialog itself, not the close button, so no tooltip pops up on open; a footer
+          // button marked `data-autofocus` (Cancel of a destructive dialog) takes it instead.
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            (e.currentTarget as HTMLElement).focus();
+            const el = e.currentTarget as HTMLElement;
+            (el.querySelector<HTMLElement>("[data-autofocus]") ?? el).focus();
           }}
         >
           <div className="dialog-head">

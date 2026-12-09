@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileArchive } from "lucide-react";
-import { Badge, Button, PanelHeader, ScrollArea, Section, toast } from "../components";
+import { Badge, Button, PanelHeader, ScrollArea, Section, Select, toast } from "../components";
+import { SETTING_TRASH_DAYS, TRASH_DAYS } from "../data/trash";
 import { AboutSection } from "../features/about/About";
 import { TermsDialog } from "../features/about/Terms";
 import { AppearanceSection } from "../features/settings/Appearance";
@@ -14,6 +15,8 @@ import {
   appInfo,
   exportDiagnostics,
   ffmpegStatus,
+  settingSet,
+  settingsGet,
   type AppInfo,
   type FfmpegStatus,
 } from "../core";
@@ -24,12 +27,23 @@ export function SettingsPage() {
   const [ffmpeg, setFfmpeg] = useState<FfmpegStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<AppInfo | null>(null);
+  const [trashDays, setTrashDays] = useState("0");
 
   useEffect(() => {
     if (!inTauri) return;
     ffmpegStatus().then(setFfmpeg, () => undefined);
     appInfo().then(setInfo, () => undefined);
+    settingsGet().then(
+      (s) => setTrashDays(s[SETTING_TRASH_DAYS] ?? "0"),
+      () => undefined,
+    );
   }, []);
+  const saveTrashDays = (v: string) => {
+    setTrashDays(v);
+    settingSet(SETTING_TRASH_DAYS, v).catch((e: unknown) =>
+      toast({ tone: "err", title: t("providers.settingFailed"), description: String(e) }),
+    );
+  };
   const open = (link: "repo" | "website") => () =>
     aboutOpen(link).catch((e: unknown) =>
       toast({ tone: "err", title: t("footer.openFailed"), description: String(e) }),
@@ -77,6 +91,23 @@ export function SettingsPage() {
                   {t(found ? "settings.detected" : "settings.missing")}
                 </Badge>
               )}
+            </div>
+            <div className="settings-row">
+              <div>
+                <p className="t-strong">{t("settings.trashAuto")}</p>
+                <p className="fg-2">{t("settings.trashAutoBody")}</p>
+              </div>
+              <Select
+                compact
+                aria-label={t("settings.trashAuto")}
+                value={trashDays}
+                disabled={!inTauri}
+                onValueChange={saveTrashDays}
+                options={TRASH_DAYS.map((d) => ({
+                  value: String(d),
+                  label: d ? t("settings.trashDays", { count: d }) : t("settings.trashOff"),
+                }))}
+              />
             </div>
           </Section>
           <Section label={t("settings.diagnostics")}>
