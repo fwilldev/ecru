@@ -1,7 +1,6 @@
 <!--
   Ecru README: landing-page draft.
   TODO before publishing:
-  - KOFI_URL below: replace with the real Ko-fi page
   - Screenshots: add LoRA training (and maybe Library) once there are good ones
   - GitHub repo settings: description + topics (below), social preview = docs/assets/readme/banner.jpg
 
@@ -26,7 +25,7 @@
 
 <p align="center">
   <a href="https://github.com/fwilldev/ecru/releases/latest"><img src="https://img.shields.io/badge/Download-macOS_·_Windows_·_Linux-fcf1d0?style=for-the-badge" alt="Download Ecru for macOS, Windows and Linux"></a>
-  <a href="KOFI_URL"><img src="https://img.shields.io/badge/Support_on_Ko--fi-010736?style=for-the-badge&logo=kofi&logoColor=fcf1d0" alt="Support Ecru on Ko-fi"></a>
+  <a href="https://ko-fi.com/fwilldev"><img src="https://img.shields.io/badge/Support_on_Ko--fi-010736?style=for-the-badge&logo=kofi&logoColor=fcf1d0" alt="Support Ecru on Ko-fi"></a>
 </p>
 
 <p align="center">
