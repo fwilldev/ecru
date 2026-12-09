@@ -44,3 +44,4 @@ Some "Create account" buttons in Settings › Providers and in the first-run onb
 - [Architecture](docs/architecture.md)
 - [Adding a provider](docs/adding-a-provider.md)
 - [Affiliate programs](docs/affiliates.md)
+- [Stable releases](docs/release-stable.md)

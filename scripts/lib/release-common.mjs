@@ -25,7 +25,7 @@ export function createRunner(name, dry) {
     },
     ok: (cmd, args, o = {}) => {
       try {
-        execFileSync(cmd, args, { stdio: "ignore", env, ...o });
+        execFileSync(cmd, args, { cwd: root, stdio: "ignore", env, ...o });
         return true;
       } catch {
         return false;
@@ -52,7 +52,12 @@ export function loadEnv(name, required, doc) {
   return env;
 }
 
-const SIGNING_VARS = ["APPLE_SIGNING_IDENTITY", "APPLE_API_KEY", "APPLE_API_KEY_PATH", "APPLE_API_ISSUER"];
+const SIGNING_VARS = [
+  "APPLE_SIGNING_IDENTITY",
+  "APPLE_API_KEY",
+  "APPLE_API_KEY_PATH",
+  "APPLE_API_ISSUER",
+];
 
 /** Updater key (must match the pubkey in tauri.conf.json) and optional macOS signing secrets. */
 export function loadReleaseSecrets(doc) {
@@ -124,7 +129,17 @@ export function buildMac(r, { overlayFile, env, signingEnv, signed, work, out })
   }
   r.run("ditto", [app, join(dmgRoot, "Ecru.app")]);
   const dmg = out.dmg;
-  r.run("hdiutil", ["create", "-volname", "Ecru", "-srcfolder", dmgRoot, "-ov", "-format", "UDZO", dmg]);
+  r.run("hdiutil", [
+    "create",
+    "-volname",
+    "Ecru",
+    "-srcfolder",
+    dmgRoot,
+    "-ov",
+    "-format",
+    "UDZO",
+    dmg,
+  ]);
 
   if (!signed) return;
   r.log("signing, notarizing and stapling the DMG");

@@ -1,0 +1,268 @@
+#!/usr/bin/env node
+// Builds a stable release and uploads it as a draft GitHub release. See docs/release-stable.md.
+//
+//   scripts/release-stable (--note "text" | --note-file path) [--skip-checks] [--publish] [--dry-run]
+//   scripts/release-stable publish v<version> [--dry-run]
+//
+// macOS is built here, Windows and Linux by .github/workflows/release.yml. Every update artifact
+// is signed on this Mac (the updater key never leaves it) and verified before anything is uploaded.
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { verifyUpdaterSignature } from "./lib/updater-sig.mjs";
+import {
+  UNSIGNED_WARNING,
+  buildMac,
+  createRunner,
+  dispatchWorkflow,
+  fail,
+  loadReleaseSecrets,
+  runChecks,
+  signUpdate,
+} from "./lib/release-common.mjs";
+import {
+  STABLE_ENDPOINT,
+  assets,
+  manifest,
+  parseTag,
+  releaseNotes,
+  stableVersion,
+  tagFor,
+} from "./lib/release-stable.mjs";
+
+const { values: opts, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    note: { type: "string" },
+    "note-file": { type: "string" },
+    "skip-checks": { type: "boolean", default: false },
+    publish: { type: "boolean", default: false },
+    "dry-run": { type: "boolean", default: false },
+  },
+});
+const dry = opts["dry-run"];
+const r = createRunner("release-stable", dry);
+const { log, warn, read, run, ok } = r;
+
+/** Collects pre-flight problems; a dry run reports them instead of stopping. */
+function gate(problems) {
+  if (!problems.length) return;
+  const list = problems.map((p) => `  - ${p}`).join("\n");
+  if (!dry) fail(`pre-flight failed:\n${list}`);
+  warn(`dry run: a real run would stop here:\n${list}`);
+}
+
+const releaseExists = (tag) => ok("gh", ["release", "view", tag]);
+
+try {
+  if (positionals[0] === "publish") publish(parseTag(positionals[1]));
+  else if (positionals.length) fail(`unknown command ${positionals.join(" ")}`);
+  else release();
+} catch (e) {
+  console.error(`\x1b[1;31mrelease-stable failed: ${e.message}\x1b[0m`);
+  process.exitCode = 1;
+}
+
+function release() {
+  // ---------------------------------------------------------------- pre-flight
+  const { conf, pubkey, updaterEnv, signingEnv, signed } =
+    loadReleaseSecrets("docs/release-stable.md");
+  const problems = [];
+  let version = conf.version;
+  try {
+    version = stableVersion(conf.version);
+  } catch (e) {
+    problems.push(e.message);
+  }
+  const tag = tagFor(version);
+  if (read("git", ["status", "--porcelain"])) problems.push("working tree is not clean");
+  const branch = read("git", ["rev-parse", "--abbrev-ref", "HEAD"]);
+  if (branch !== "main") problems.push(`on branch ${branch}, not main`);
+  read("git", ["fetch", "-q", "origin", "main"]);
+  const sha = read("git", ["rev-parse", "HEAD"]);
+  const shortSha = sha.slice(0, 12);
+  if (!ok("git", ["merge-base", "--is-ancestor", sha, "origin/main"]))
+    problems.push(`${shortSha} is not on origin/main (push first)`);
+  if (ok("git", ["rev-parse", "-q", "--verify", `refs/tags/${tag}`]))
+    problems.push(`tag ${tag} exists locally`);
+  if (read("git", ["ls-remote", "--tags", "origin", `refs/tags/${tag}`]))
+    problems.push(`tag ${tag} exists on origin`);
+  if (!ok("gh", ["auth", "status"])) problems.push("gh is not authenticated (gh auth login)");
+  else if (releaseExists(tag)) problems.push(`a release ${tag} already exists`);
+  const note = opts["note-file"]
+    ? readFileSync(opts["note-file"], "utf8").trim()
+    : (opts.note ?? "").trim();
+  if (!note) problems.push("release notes missing (--note or --note-file)");
+  gate(problems);
+
+  log(`${tag} from ${branch}@${shortSha} -> draft release, updater ${STABLE_ENDPOINT}`);
+  if (!signed) warn(UNSIGNED_WARNING);
+
+  const a = assets(version);
+  const work = mkdtempSync(join(tmpdir(), "ecru-stable-"));
+  const out = join(work, "out");
+  mkdirSync(out);
+  const at = (asset) => join(out, asset.name);
+  let runId;
+  let uploading = false;
+  try {
+    runChecks(r, opts["skip-checks"]);
+
+    const overlay = (forMac) => ({
+      version,
+      bundle: {
+        // CI artifacts are signed here on the Mac; the key never goes to GitHub.
+        createUpdaterArtifacts: forMac,
+        ...(forMac && !signed ? { macOS: { signingIdentity: "-" } } : {}),
+      },
+      plugins: { updater: { endpoints: [STABLE_ENDPOINT] } },
+    });
+    const buildEnv = { ECRU_CHANNEL: "stable", ECRU_COMMIT: shortSha };
+
+    // ---------------------------------------------------------------- CI + macOS
+    log("starting Windows and Linux builds on GitHub Actions");
+    runId = dispatchWorkflow(r, {
+      workflow: "release.yml",
+      ref: "main",
+      inputs: { commit: sha, version, config: JSON.stringify(overlay(false)) },
+      title: `release ${version} ${sha}`,
+    });
+    const macOverlay = join(work, "mac.json");
+    writeFileSync(macOverlay, JSON.stringify(overlay(true)));
+    buildMac(r, {
+      overlayFile: macOverlay,
+      env: { ...buildEnv, ...updaterEnv },
+      signingEnv,
+      signed,
+      work,
+      out: { dmg: at(a.dmg), update: at(a.macUpdate) },
+    });
+
+    log(`waiting for workflow run ${runId}`);
+    run("gh", ["run", "watch", runId, "--exit-status"]);
+    const dl = join(work, "gh");
+    run("gh", ["run", "download", runId, "-n", "ecru-windows", "-n", "ecru-linux", "-D", dl]);
+    // With several artifacts gh puts each into a folder named after it.
+    const fromCi = [
+      [a.winSetup, "ecru-windows"],
+      [a.appImage, "ecru-linux"],
+      [a.deb, "ecru-linux"],
+    ];
+    for (const [asset, artifact] of fromCi) {
+      console.log(`$ cp ${join(dl, artifact, asset.src)} ${at(asset)}`);
+      if (!dry) cpSync(join(dl, artifact, asset.src), at(asset));
+    }
+
+    log("signing the Windows and Linux artifacts for the updater");
+    for (const [asset] of fromCi) signUpdate(r, at(asset), version, updaterEnv);
+
+    // ---------------------------------------------------------------- verify + manifest
+    const uploads = [];
+    const signatures = {};
+    if (!dry) {
+      log("verifying updater signatures");
+      for (const asset of Object.values(a)) {
+        if (!existsSync(at(asset))) fail(`missing ${asset.name}`);
+        uploads.push(at(asset));
+        if (!asset.platform) continue;
+        const signature = readFileSync(`${at(asset)}.sig`, "utf8");
+        verifyUpdaterSignature({ pubkey, signature, data: readFileSync(at(asset)), version });
+        signatures[asset.name] = signature;
+        uploads.push(`${at(asset)}.sig`);
+      }
+      const latest = manifest({ version, notes: note, date: new Date().toISOString(), signatures });
+      writeFileSync(join(out, "latest.json"), JSON.stringify(latest, null, 2));
+    } else {
+      for (const asset of Object.values(a)) {
+        uploads.push(at(asset));
+        if (asset.platform) uploads.push(`${at(asset)}.sig`);
+      }
+    }
+    uploads.push(join(out, "latest.json"));
+    const notesFile = join(work, "notes.md");
+    writeFileSync(notesFile, releaseNotes(note, signed));
+    if (dry) console.log(`--- release notes ---\n${releaseNotes(note, signed)}\n---`);
+
+    // ---------------------------------------------------------------- draft release
+    log(`creating draft release ${tag}`);
+    uploading = true;
+    run("gh", [
+      "release",
+      "create",
+      tag,
+      "--draft",
+      "--target",
+      sha,
+      "--title",
+      `Ecru ${version}`,
+      "--notes-file",
+      notesFile,
+      ...uploads,
+    ]);
+    uploading = false;
+    log(`draft ${tag} is ready; review it on GitHub`);
+
+    if (opts.publish) publish(tag);
+    else log(`publish with: scripts/release-stable publish ${tag}`);
+    if (dry) log("dry run: nothing built, nothing on GitHub touched");
+  } catch (e) {
+    if (!dry) cleanup(tag, runId, uploading);
+    throw e;
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/** Never leaves a half-uploaded draft behind and stops a CI run nobody will collect. */
+function cleanup(tag, runId, uploading) {
+  if (runId) ok("gh", ["run", "cancel", runId]);
+  if (!uploading) return;
+  let draft = false;
+  try {
+    draft = read("gh", ["release", "view", tag, "--json", "isDraft", "-q", ".isDraft"]) === "true";
+  } catch {
+    // no release was created
+  }
+  if (draft) {
+    console.error(`deleting the incomplete draft ${tag}`);
+    ok("gh", ["release", "delete", tag, "--yes"]);
+  }
+}
+
+// ---------------------------------------------------------------- publish
+function publish(tag) {
+  const version = tag.slice(1);
+  const problems = [];
+  if (!dry || releaseExists(tag)) {
+    const rel = JSON.parse(read("gh", ["release", "view", tag, "--json", "isDraft,assets"]));
+    if (!rel.isDraft) problems.push(`${tag} is already published`);
+    const names = new Set(rel.assets.map((x) => x.name));
+    const expected = Object.values(assets(version)).flatMap((x) =>
+      x.platform ? [x.name, `${x.name}.sig`] : [x.name],
+    );
+    for (const n of [...expected, "latest.json"])
+      if (!names.has(n)) problems.push(`asset ${n} missing`);
+    if (names.has("latest.json")) {
+      const latest = JSON.parse(
+        read("gh", ["release", "download", tag, "-p", "latest.json", "-O", "-"]),
+      );
+      if (latest.version !== version)
+        problems.push(`latest.json says ${latest.version}, expected ${version}`);
+    }
+  } else {
+    problems.push(`no release ${tag} yet (expected in a dry run)`);
+  }
+  gate(problems);
+  log(`publishing ${tag} as the latest release`);
+  run("gh", ["release", "edit", tag, "--draft=false", "--latest"]);
+  log(`published ${tag}; the updater reads ${STABLE_ENDPOINT} once the repo is public`);
+}

@@ -1,0 +1,112 @@
+# Windows and Linux builds for scripts/release-stable (docs/release-stable.md). Build only: the
+# gates ran before, and the updater artifacts are signed on the Mac mini afterwards, so no signing
+# key is needed here. The run-name is how release-stable finds its run.
+name: Release build
+run-name: release ${{ inputs.version }} ${{ inputs.commit }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Exact commit to build
+        required: true
+      version:
+        description: App version, e.g. 0.1.0
+        required: true
+      config:
+        description: Tauri config overlay (JSON) from release-stable
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Fetch pinned router sidecar
+        run: node scripts/fetch-router x86_64-pc-windows-msvc
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build NSIS installer
+        shell: pwsh
+        env:
+          OVERLAY: ${{ inputs.config }}
+          ECRU_CHANNEL: stable
+          ECRU_COMMIT: ${{ inputs.commit }}
+        run: |
+          $env:ECRU_COMMIT = $env:ECRU_COMMIT.Substring(0, 12)
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP\overlay.json", $env:OVERLAY)
+          pnpm tauri build --bundles nsis --config "$env:RUNNER_TEMP\overlay.json"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ecru-windows
+          path: src-tauri/target/release/bundle/nsis/Ecru_${{ inputs.version }}_x64-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  linux:
+    # 22.04 on purpose: the AppImage links against the build host's glibc, older runs on more distros.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+
+      - name: Install Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev pkg-config
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Fetch pinned router sidecar
+        run: node scripts/fetch-router x86_64-unknown-linux-gnu
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build AppImage and .deb
+        env:
+          OVERLAY: ${{ inputs.config }}
+          ECRU_CHANNEL: stable
+          ECRU_COMMIT: ${{ inputs.commit }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          export ECRU_COMMIT="${ECRU_COMMIT:0:12}"
+          printf '%s' "$OVERLAY" > "$RUNNER_TEMP/overlay.json"
+          pnpm tauri build --bundles appimage,deb --config "$RUNNER_TEMP/overlay.json"
+          # One flat folder, so the artifact does not keep the appimage/ and deb/ subfolders.
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "src-tauri/target/release/bundle/appimage/Ecru_${VERSION}_amd64.AppImage" \
+             "src-tauri/target/release/bundle/deb/Ecru_${VERSION}_amd64.deb" "$RUNNER_TEMP/out/"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ecru-linux
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+          retention-days: 7
