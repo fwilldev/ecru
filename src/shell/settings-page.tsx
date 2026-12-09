@@ -8,6 +8,7 @@ import { TermsDialog } from "../features/about/Terms";
 import { AppearanceSection } from "../features/settings/Appearance";
 import { BudgetsSection } from "../features/settings/Budgets";
 import { LocalSection } from "../features/settings/Local";
+import { McpServerSection } from "../features/settings/McpServer";
 import { PromptAiSection } from "../features/settings/PromptAi";
 import { ProvidersSection } from "../features/settings/Providers";
 import {
@@ -73,6 +74,7 @@ export function SettingsPage() {
           <PromptAiSection />
           <LocalSection />
           <BudgetsSection />
+          <McpServerSection />
           <AppearanceSection />
           <Section label={t("settings.media")}>
             <div className="settings-row">

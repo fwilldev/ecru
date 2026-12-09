@@ -4178,3 +4178,310 @@ async fn real_openrouter_vector() {
     println!("vector run: {}x{}", row.width, row.height);
     router.stop().await;
 }
+
+/// One JSON-RPC client session against Ecru's MCP server.
+struct McpClient {
+    http: reqwest::Client,
+    url: String,
+    token: String,
+    session: Option<String>,
+    next: i64,
+}
+
+impl McpClient {
+    async fn post(&mut self, body: &Value) -> reqwest::Response {
+        let mut req = self
+            .http
+            .post(&self.url)
+            .bearer_auth(&self.token)
+            .header("accept", "application/json, text/event-stream")
+            .json(body);
+        if let Some(s) = &self.session {
+            req = req.header("mcp-session-id", s);
+        }
+        req.send().await.unwrap()
+    }
+
+    async fn rpc(&mut self, method: &str, params: Value) -> Value {
+        self.next += 1;
+        let body = serde_json::json!({ "jsonrpc": "2.0", "id": self.next, "method": method, "params": params });
+        let res = self.post(&body).await;
+        if let Some(s) = res.headers().get("mcp-session-id") {
+            self.session = Some(s.to_str().unwrap().to_owned());
+        }
+        assert_eq!(res.status(), 200);
+        res.json().await.unwrap()
+    }
+
+    /// `tools/call`; the tool's JSON (first text content) and whether it was an error.
+    async fn tool(&mut self, name: &str, args: Value) -> (Value, bool, Value) {
+        let r = self
+            .rpc(
+                "tools/call",
+                serde_json::json!({ "name": name, "arguments": args }),
+            )
+            .await;
+        let result = r["result"].clone();
+        assert!(result.is_object(), "{name}: {r}");
+        let text = result["content"][0]["text"].as_str().unwrap_or("");
+        let data = serde_json::from_str(text).unwrap_or_else(|_| Value::String(text.into()));
+        (data, result["isError"] == true, result)
+    }
+}
+
+/// Free: the MCP server over real HTTP (token, sessions, JSON-RPC, schemas) with the real tools on a
+/// core driving the real router and the mock provider. The window's part of the bridge is played by
+/// fixed answers shaped like `src/features/mcp/bridge.ts` (tested there). Also the stdio bridge.
+#[tokio::test(flavor = "multi_thread")]
+async fn mcp_server_round_trip_against_the_mock() {
+    use crate::mcp::{self, Host, Server, Shared, fake::Fake};
+    use serde_json::json;
+    use std::sync::{Arc, Mutex};
+
+    within(async {
+        let _mock = start_mock().await;
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().join("router");
+        let bin = router_binary();
+        let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &router_spec_check(&bin));
+        assert!(reg.sync_router_specs(&home).unwrap());
+        let keys = std::sync::Arc::new(KeyStore::file(tmp.path().join("keys.json")));
+        keys.set_names(reg.key_names());
+        keys.set("MOCK_API_KEY", "mock-key-mcp").unwrap();
+        let (env_keys, name_keys) = (keys.clone(), keys.clone());
+        let router = Sidecar::start(sidecar::Config {
+            binary: bin.clone(),
+            home: home.clone(),
+            log_file: tmp.path().join("router.log"),
+            clear_env: Box::new(move || name_keys.names()),
+            env: Box::new(move || env_keys.env().unwrap()),
+        });
+        let mut rx = router.subscribe();
+        tokio::time::timeout(Duration::from_secs(40), rx.wait_for(|s| s.state == State::Healthy))
+            .await
+            .expect("router did not become healthy")
+            .unwrap();
+
+        let core = crate::Core {
+            keys,
+            registry: std::sync::RwLock::new(std::sync::Arc::new(reg)),
+            engines: std::sync::RwLock::new(Default::default()),
+            paths: crate::Paths {
+                builtin: repo_providers(),
+                user: tmp.path().join("providers"),
+                router_home: home.clone(),
+                binary: bin,
+            },
+            catalog: Cache::new(tmp.path().join("catalog")),
+            provider_http: http_client(),
+            sidecar: router.clone(),
+            ffmpeg: crate::ffmpeg::detect(),
+            http: http_client(),
+            media: crate::media::Media::new(&home),
+            jobs: Default::default(),
+            library: Default::default(),
+            log_dir: tmp.path().join("logs"),
+            pending_update: tokio::sync::Mutex::new(None),
+            db: std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap()),
+            llm: crate::llm::LlmState::new(),
+            data: tmp.path().to_owned(),
+            loras: Default::default(),
+            comfy_http: crate::comfyui::client(),
+            comfy_info: Default::default(),
+            comfy_ws: Default::default(),
+            local_env: Default::default(),
+        };
+
+        // The window's answers: the Composer's request for the mock model (input = e2e-input.json,
+        // which src/catalog/packages.test.ts proves buildInput makes), estimate 0.002 USD.
+        let input: Value = serde_json::from_str(
+            &std::fs::read_to_string(repo_providers().join("mock/fixtures/raw/e2e-input.json")).unwrap(),
+        )
+        .unwrap();
+        let asked: Arc<Mutex<Vec<String>>> = Arc::default();
+        let approve = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (log, ok) = (asked.clone(), approve.clone());
+        let answer = move |op: &str, args: &Value| -> Result<Value, String> {
+            log.lock().unwrap().push(op.to_owned());
+            match op {
+                "list_models" => Ok(json!({ "models": [{ "id": "mock:mock/still-fast", "name": "Mock Still Fast",
+                    "provider": "mock", "tasks": ["text-to-image"], "price": { "usd": 0.002, "unit": "image" } }] })),
+                "prepare_generate" => {
+                    let mut input = input.clone();
+                    input["prompt"] = args["prompt"].clone();
+                    Ok(json!({
+                        "request": { "provider": "mock", "model": "mock/still-fast", "input": input,
+                            "estimatedCostUsd": 0.002, "project": args.get("project").cloned().unwrap_or(json!("MCP Test")),
+                            "threads": [] },
+                        "count": args["count"].as_u64().unwrap_or(1),
+                        "tags": args["tags"].as_array().cloned().unwrap_or_default(),
+                        "model": { "id": "mock:mock/still-fast", "name": "Mock Still Fast", "content": "filtered" },
+                        "floor": false,
+                        "priceSource": "catalog",
+                    }))
+                }
+                "confirm" => Ok(json!({ "approved": ok.load(std::sync::atomic::Ordering::SeqCst) })),
+                "spend_status" => Ok(json!({ "today": { "usd": 0.002 }, "month": { "usd": 0.002 } })),
+                "list_characters" => Ok(json!({ "characters": [] })),
+                _ => Err(format!("unexpected op {op}")),
+            }
+        };
+        let fake = Arc::new(Fake { core, answer: Box::new(answer) });
+        let listener = mcp::listen(0).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let shared = Arc::new(Shared::with_token("test-token-123"));
+        let server = Arc::new(Server {
+            shared: shared.clone(),
+            host: Host::Test(fake.clone()),
+            port,
+            version: "0.0.0-test".into(),
+        });
+        let (stop, stopped) = tokio::sync::watch::channel(false);
+        tokio::spawn(mcp::serve(listener, server, stopped));
+        let url = format!("http://127.0.0.1:{port}/mcp");
+        let http = http_client();
+
+        // Without the token, with a foreign Origin, without a session: refused.
+        let init = json!({ "jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {} });
+        let r = http.post(&url).json(&init).send().await.unwrap();
+        assert_eq!(r.status(), 401);
+        let r = http.post(&url).bearer_auth("test-token-123").header("origin", "https://evil.example")
+            .json(&init).send().await.unwrap();
+        assert_eq!(r.status(), 403);
+        let r = http.post(&url).bearer_auth("test-token-123")
+            .json(&json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" })).send().await.unwrap();
+        assert_eq!(r.status(), 400);
+        let r = http.get(&url).bearer_auth("test-token-123").send().await.unwrap();
+        assert_eq!(r.status(), 405);
+
+        let mut c = McpClient { http: http.clone(), url: url.clone(), token: "test-token-123".into(), session: None, next: 0 };
+        let r = c
+            .rpc("initialize", json!({ "protocolVersion": "2025-06-18", "capabilities": {},
+                "clientInfo": { "name": "round-trip", "version": "1" } }))
+            .await;
+        println!("initialize: {r}");
+        assert_eq!(r["result"]["protocolVersion"], "2025-06-18");
+        assert_eq!(r["result"]["serverInfo"]["name"], "ecru");
+        assert!(c.session.is_some());
+        let res = c.post(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).await;
+        assert_eq!(res.status(), 202);
+        assert_eq!(c.rpc("ping", json!({})).await["result"], json!({}));
+
+        let r = c.rpc("tools/list", json!({})).await;
+        let names: Vec<&str> = r["result"]["tools"].as_array().unwrap().iter()
+            .filter_map(|t| t["name"].as_str()).collect();
+        println!("tools/list: {names:?}");
+        assert_eq!(names.len(), 10);
+        assert!(names.contains(&"generate") && names.contains(&"search_library"));
+
+        let (v, err, _) = c.tool("search_library", json!({})).await;
+        println!("search_library (empty): {v}");
+        assert!(!err && v["total"] == 0, "{v}");
+        let (v, err, _) = c.tool("list_models", json!({ "task": "text-to-image" })).await;
+        println!("list_models: {v}");
+        assert!(!err && v["models"][0]["id"] == "mock:mock/still-fast");
+
+        // Bad arguments are a JSON-RPC error naming the field.
+        let r = c.rpc("tools/call", json!({ "name": "generate", "arguments": { "prompt": "x", "count": 9 } })).await;
+        assert_eq!(r["error"]["code"], -32602, "{r}");
+        assert!(r["error"]["message"].as_str().unwrap().contains("/count"));
+
+        // Limits: per-call cap, then the confirmation the user declines.
+        crate::db::set_setting(&fake.core.db.lock().unwrap(), mcp::MAX_USD, "0.001").unwrap();
+        let (v, err, _) = c.tool("generate", json!({ "prompt": "a red paper lantern" })).await;
+        println!("generate over the cap: {v}");
+        assert!(err && v.as_str().unwrap().contains("per MCP generation"), "{v}");
+        let (v, _, _) = c.tool("estimate_cost", json!({ "prompt": "a red paper lantern", "count": 2 })).await;
+        println!("estimate_cost: {v}");
+        assert_eq!((v["perJobUsd"].as_f64(), v["allowed"].as_bool()), (Some(0.002), Some(false)));
+        crate::db::set_setting(&fake.core.db.lock().unwrap(), mcp::MAX_USD, "0.5").unwrap();
+        crate::db::set_setting(&fake.core.db.lock().unwrap(), mcp::CONFIRM, "true").unwrap();
+        let (v, err, _) = c.tool("generate", json!({ "prompt": "a red paper lantern" })).await;
+        assert!(err && v.as_str().unwrap().starts_with("declined:"), "{v}");
+        approve.store(true, std::sync::atomic::Ordering::SeqCst);
+
+        let (v, err, _) = c
+            .tool("generate", json!({ "prompt": "a red paper lantern", "tags": ["from-mcp"], "wait": true, "timeout_seconds": 60 }))
+            .await;
+        println!("generate: {v}");
+        assert!(!err, "{v}");
+        let job = &v["jobs"][0];
+        assert_eq!(job["status"], "done", "{v}");
+        assert_eq!(job["mcpClient"], "round-trip");
+        assert_eq!(job["assets"][0]["tags"], json!(["from-mcp"]));
+        let asset = job["assets"][0]["id"].as_str().unwrap().to_owned();
+        let job_id = job["id"].as_str().unwrap().to_owned();
+
+        let (v, _, _) = c.tool("get_job", json!({ "id": job_id })).await;
+        assert_eq!((v["status"].as_str(), v["costUsd"].as_f64()), (Some("done"), Some(0.002)));
+        let (v, err, _) = c.tool("search_library", json!({ "query": "lantern", "tags": ["from-mcp"] })).await;
+        println!("search_library: {v}");
+        assert!(!err && v["total"] == 1 && v["items"][0]["id"] == asset.as_str(), "{v}");
+        assert_eq!(v["items"][0]["projects"], json!(["MCP Test"]));
+        assert_eq!(v["items"][0]["mcpClient"], "round-trip");
+        let (v, _, raw) = c.tool("get_asset", json!({ "id": asset, "preview": true })).await;
+        assert!(v["path"].as_str().unwrap().starts_with(home.to_str().unwrap()), "{v}");
+        assert_eq!(raw["content"][1]["type"], "image", "{raw}");
+        let (v, _, _) = c.tool("tag_asset", json!({ "ids": [asset], "add": ["keeper"], "remove": ["from-mcp"] })).await;
+        assert_eq!(v["assets"][0]["tags"], json!(["keeper"]));
+        let (v, _, _) = c.tool("list_projects", json!({})).await;
+        assert!(v["projects"].as_array().unwrap().iter().any(|p| p["name"] == "MCP Test"), "{v}");
+        let (v, _, _) = c.tool("spend_status", json!({})).await;
+        println!("spend_status: {v}");
+        assert!((v["mcp"]["usedLast24hUsd"].as_f64().unwrap() - 0.002).abs() < 1e-9, "{v}");
+        let (v, err, _) = c.tool("get_asset", json!({ "id": "nope" })).await;
+        assert!(err && v == "asset not found", "{v}");
+        assert_eq!(
+            asked.lock().unwrap().iter().filter(|o| *o == "confirm").count(),
+            2,
+            "one declined, one approved"
+        );
+
+        // stdio bridge (Claude Desktop) against the same server: three requests, three answers.
+        let lines = [
+            json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": { "name": "stdio-test", "version": "1" } } }),
+            json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
+            json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }),
+            json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": { "name": "list_projects", "arguments": {} } }),
+        ]
+        .map(|l| l.to_string())
+        .join("\n");
+        let mut out = Vec::new();
+        mcp::stdio(lines.as_bytes(), &mut out, &url, "test-token-123").await.unwrap();
+        let out = String::from_utf8(out).unwrap();
+        let replies: Vec<Value> = out.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        println!("stdio: {} replies, ids {:?}", replies.len(), replies.iter().map(|r| r["id"].clone()).collect::<Vec<_>>());
+        assert_eq!(replies.len(), 3, "{out}");
+        assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 10);
+        assert!(replies[2]["result"]["content"][0]["text"].as_str().unwrap().contains("MCP Test"));
+
+        // Optional (network): the official MCP Inspector CLI as an independent client.
+        if std::env::var_os("ECRU_MCP_INSPECTOR").is_some() {
+            let calls: [(&str, Option<(&str, Value)>); 5] = [
+                ("tools/list", None),
+                ("tools/call", Some(("search_library", json!({ "query": "lantern" })))),
+                ("tools/call", Some(("list_models", json!({})))),
+                ("tools/call", Some(("generate", json!({ "prompt": "a blue paper lantern", "wait": true })))),
+                ("tools/call", Some(("get_asset", json!({ "id": asset })))),
+            ];
+            for (method, tool) in calls {
+                let mut cmd = tokio::process::Command::new("npx");
+                cmd.args(["-y", "@modelcontextprotocol/inspector", "--cli", &url, "--transport", "http"])
+                    .args(["--header", "Authorization: Bearer test-token-123", "--method", method]);
+                if let Some((name, args)) = &tool {
+                    cmd.args(["--tool-name", name, "--tool-args-json", &args.to_string()]);
+                }
+                let out = cmd.output().await.expect("npx");
+                let text = String::from_utf8_lossy(&out.stdout);
+                let short: String = text.chars().take(1200).collect();
+                println!("inspector {method} {:?}: exit {:?}\n{short}", tool.as_ref().map(|t| t.0), out.status.code());
+                assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+                assert!(!text.contains("\"isError\": true"), "{text}");
+            }
+        }
+
+        let _ = stop.send(true);
+        router.stop().await;
+    })
+    .await;
+}

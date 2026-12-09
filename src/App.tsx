@@ -18,6 +18,8 @@ import { DeleteDialog } from "./features/library/Trash";
 import { TagsHost } from "./features/library/Library";
 import { EditorHost } from "./features/editor/Editor";
 import { AddToCharacterHost } from "./features/references/AddToCharacter";
+import { startMcpBridge } from "./features/mcp/bridge";
+import { McpConfirmHost } from "./features/mcp/confirm";
 
 // Dev-only route; the import is dropped from production bundles.
 const DevComponents = import.meta.env.DEV
@@ -47,6 +49,11 @@ export default function App() {
   useEffect(() => {
     if (!inTauri) return;
     const off = onOpenSettings(() => navigate("settings"));
+    return () => void off.then((u) => u());
+  }, []);
+  useEffect(() => {
+    if (!inTauri) return;
+    const off = startMcpBridge();
     return () => void off.then((u) => u());
   }, []);
   const selected = useStudio((s) => s.selected);
@@ -88,6 +95,7 @@ export default function App() {
         <Onboarding />
         <EditorHost />
         <AddToCharacterHost />
+        <McpConfirmHost />
         <DeleteDialog />
         <TagsHost />
       </Toaster>

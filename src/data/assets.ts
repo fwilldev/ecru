@@ -61,6 +61,8 @@ export interface Asset {
   retryable?: boolean;
   /** The provider reported no USD cost (yet): `cost` is Ecru's estimate. */
   costEstimated?: boolean;
+  /** The MCP client that started the job (Ecru's MCP server). */
+  via?: string;
 }
 
 export const RATIO_VALUE: Record<Ratio, number> = {

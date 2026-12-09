@@ -274,6 +274,8 @@ export interface RouterJob {
   assets?: RouterAsset[];
   /** While running: ComfyUI steps or queue position, a provider's own percent or queue position. */
   progressInfo?: ProgressInfo | null;
+  /** Name of the MCP client that started the job (Ecru's MCP server). */
+  mcpClient?: string;
 }
 
 export interface LibraryItem {
@@ -332,6 +334,8 @@ export interface SpendEntry {
   category: "image" | "video" | "audio" | "text" | "training" | "upload" | "tool";
   usd: number;
   estimated: boolean;
+  /** The MCP client that started the job, for jobs started over Ecru's MCP server. */
+  source?: string;
 }
 
 export const spendEntries = (since: number) => invoke<SpendEntry[]>("spend_entries", { since });
@@ -953,3 +957,43 @@ export const datasetExport = (name: string, triggerWord: string, images: Caption
   invoke<string>("dataset_export", { name, triggerWord, images });
 export const onTrainingEvent = (cb: (t: Training) => void): Promise<UnlistenFn> =>
   listen<Training>("training-event", (e) => cb(e.payload));
+
+/* MCP server (src-tauri/src/mcp.rs) */
+
+export interface McpConfig {
+  enabled: boolean;
+  port: number;
+  maxUsd: number;
+  dailyUsd: number;
+  confirm: boolean;
+}
+
+export interface McpStatus {
+  config: McpConfig;
+  running: boolean;
+  error: string | null;
+  clients: { name: string; version: string; lastSeen: number }[];
+  calls: { at: number; client: string; tool: string; ok: boolean; ms: number }[];
+  /** MCP generations in the last 24 hours. */
+  usedUsd: number;
+}
+
+export type McpClientKind = "claude-desktop" | "claude-code" | "cursor";
+
+export interface McpBridgeCall {
+  id: string;
+  op: string;
+  args: Record<string, unknown>;
+}
+
+export const mcpStatus = () => invoke<McpStatus>("mcp_status");
+export const mcpConfigure = (patch: Partial<McpConfig>) =>
+  invoke<McpStatus>("mcp_configure", patch);
+/** The token itself, only for showing or copying on request; `renew` replaces it. */
+export const mcpToken = (renew: boolean) => invoke<string>("mcp_token", { renew });
+export const mcpClientConfig = (client: McpClientKind) =>
+  invoke<string>("mcp_client_config", { client });
+export const mcpBridgeReply = (id: string, result: unknown, error: string | null) =>
+  invoke<null>("mcp_bridge_reply", { id, result: error ? null : result, error });
+export const onMcpBridge = (cb: (c: McpBridgeCall) => void): Promise<UnlistenFn> =>
+  listen<McpBridgeCall>("mcp-bridge", (e) => cb(e.payload));

@@ -247,7 +247,7 @@ function outfitFor(ch: Character): string | undefined {
 }
 
 /** The Composer's phrase for a character: on by default, the user's edit and switches remembered. */
-function phraseFor(
+export function phraseFor(
   ch: Character,
   outfit: string | undefined,
 ): NonNullable<ComposerState["phrase"]> {

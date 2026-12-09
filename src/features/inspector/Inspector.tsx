@@ -601,6 +601,14 @@ function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
         <Kv
           rows={[
             [t("inspector.jobId"), a.jobId, true],
+            ...(a.via
+              ? [
+                  [t("inspector.via"), t("inspector.viaMcp", { client: a.via })] as [
+                    string,
+                    ReactNode,
+                  ],
+                ]
+              : []),
             [t("inspector.provider"), PROVIDERS[a.provider] ?? a.provider],
             [t("inspector.model"), a.model, true],
             [t("inspector.jobTime"), t("inspector.seconds", { n: a.jobSeconds }), true],

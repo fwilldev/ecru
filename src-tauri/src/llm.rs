@@ -1151,6 +1151,7 @@ fn record_spend(
             category: "text".into(),
             usd,
             estimated,
+            source: None,
         },
     );
 }

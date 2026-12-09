@@ -16,6 +16,8 @@ mod keys;
 mod library;
 mod llm;
 mod loras;
+mod mcp;
+mod mcp_tools;
 mod media;
 mod oauth;
 mod organize;
@@ -769,6 +771,10 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         comfy_ws: comfy_ws::Hub::default(),
         local_env,
     });
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        let _ = mcp::apply(&handle).await;
+    });
     Ok(())
 }
 
@@ -800,6 +806,11 @@ fn app_menu(app: AppHandle, settings: String) -> Result<(), String> {
     #[cfg(not(target_os = "macos"))]
     let _ = (app, settings);
     Ok(())
+}
+
+/// `ecru mcp-stdio`: the stdio bridge to the running app's MCP server (Claude Desktop starts it).
+pub fn mcp_stdio() -> i32 {
+    mcp::stdio_main()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -838,6 +849,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .manage(tray::TrayState::default())
+        .manage(mcp::Mcp::default())
         .setup(setup)
         .on_window_event(tray::on_window_event)
         .register_asynchronous_uri_scheme_protocol("media", |ctx, req, responder| {
@@ -983,7 +995,12 @@ pub fn run() {
             engines::base_models_list,
             engines::base_model_detect,
             engines::base_model_save,
-            engines::base_model_delete
+            engines::base_model_delete,
+            mcp::mcp_status,
+            mcp::mcp_configure,
+            mcp::mcp_token,
+            mcp::mcp_client_config,
+            mcp::mcp_bridge_reply
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

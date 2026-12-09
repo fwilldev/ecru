@@ -1514,6 +1514,19 @@ span.chip {
 .fg-err {
   color: var(--err);
 }
+.mcp-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+}
+.mcp-token {
+  word-break: break-all;
+}
+.mcp-confirm-prompt {
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
 .budget-edit {
   display: flex;
   align-items: center;

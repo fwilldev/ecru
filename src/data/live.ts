@@ -127,6 +127,7 @@ export function toAsset(item: LibraryItem, catalog: CatalogModel[], project: str
     progress: status === "running" ? progressOf(job, !!model?.workflow).fraction : undefined,
     progressText: status === "running" ? progressOf(job, !!model?.workflow).text : undefined,
     retryable: job?.retryable,
+    via: job?.mcpClient,
     rating: a?.rating ?? 0,
     tags: a?.tags ? a.tags.split(/\s+/).filter(Boolean) : [],
     collections: item.collections ?? (project ? [project] : []),

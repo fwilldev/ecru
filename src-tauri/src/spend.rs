@@ -21,6 +21,9 @@ pub struct Entry {
     pub category: String,
     pub usd: f64,
     pub estimated: bool,
+    /// The MCP client that started the job (`mcp_jobs`); none for the app's own actions.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 
 /// Inserts or updates by key; `at` keeps its first value. Returns whether the row changed.
@@ -47,7 +50,9 @@ pub fn record(conn: &Connection, e: &Entry) -> rusqlite::Result<bool> {
 
 pub fn since(conn: &Connection, at: i64) -> rusqlite::Result<Vec<Entry>> {
     conn.prepare(
-        "SELECT key, at, provider, model, category, usd, estimated FROM spend WHERE at >= ?1 ORDER BY at",
+        "SELECT s.key, s.at, s.provider, s.model, s.category, s.usd, s.estimated, m.client
+         FROM spend s LEFT JOIN mcp_jobs m ON s.key = 'job:' || m.job_id
+         WHERE s.at >= ?1 ORDER BY s.at",
     )?
     .query_map([at], |r| {
         Ok(Entry {
@@ -58,6 +63,7 @@ pub fn since(conn: &Connection, at: i64) -> rusqlite::Result<Vec<Entry>> {
             category: r.get(4)?,
             usd: r.get(5)?,
             estimated: r.get(6)?,
+            source: r.get(7)?,
         })
     })?
     .collect()
@@ -87,6 +93,7 @@ pub fn of_job(job: &Value) -> Option<Entry> {
         category: job_category(job).into(),
         usd,
         estimated,
+        source: None,
     })
 }
 
@@ -130,6 +137,7 @@ pub fn of_training(t: &db::Training) -> Option<Entry> {
         category: "training".into(),
         usd,
         estimated,
+        source: None,
     })
 }
 

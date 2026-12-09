@@ -607,13 +607,22 @@ pub async fn job_submit(app: AppHandle, req: JobRequest) -> Result<Value, String
 }
 
 pub async fn submit(app: &AppHandle, req: JobRequest) -> Result<Value, String> {
-    let core = app.state::<Core>();
-    let budgets = budgets(&core, req.project.as_deref()).await?;
+    let job = send(&app.state::<Core>(), &req).await?;
+    watch(
+        app.clone(),
+        job["id"].as_str().unwrap_or_default().to_owned(),
+    );
+    Ok(job)
+}
+
+/// Budgets, references, `POST /v1/jobs`, the job's threads and LoRAs in app.db; no watcher yet.
+pub async fn send(core: &Core, req: &JobRequest) -> Result<Value, String> {
+    let budgets = budgets(core, req.project.as_deref()).await?;
     check_budgets(req.estimated_cost_usd, &budgets)?;
     let global = budgets.iter().any(|b| b.scope == "global");
-    let sent = prepare(&core, &req).await?;
+    let sent = prepare(core, req).await?;
     let job = router(
-        &core,
+        core,
         reqwest::Method::POST,
         "/v1/jobs",
         Some(&router_body(&sent, global)),
@@ -626,7 +635,6 @@ pub async fn submit(app: &AppHandle, req: JobRequest) -> Result<Value, String> {
     db::add_job_threads(&core.db.lock().unwrap(), &id, &req.threads).map_err(|e| e.to_string())?;
     db::add_job_loras(&core.db.lock().unwrap(), &id, &req.loras).map_err(|e| e.to_string())?;
     log::info!("job {id} submitted: {} {}", req.provider, req.model);
-    watch(app.clone(), id);
     Ok(job)
 }
 
@@ -806,6 +814,7 @@ pub fn watch(app: AppHandle, id: String) {
             if let Some(o) = job.as_object_mut() {
                 o.remove("trace");
             }
+            crate::mcp::label(&core.db.lock().unwrap(), &mut job);
             let changed = last.as_ref().is_none_or(|(p, j)| {
                 *p != phase
                     || j["progress"] != job["progress"]
@@ -832,6 +841,10 @@ pub fn watch(app: AppHandle, id: String) {
                 log::info!("job {id} {phase:?}");
                 if let Some(e) = crate::spend::of_job(&job) {
                     crate::spend::add(&app, &e);
+                }
+                let (tagged, _) = crate::mcp::finished(&core, &job).await;
+                if !tagged.is_empty() {
+                    let _ = app.emit("assets-patched", tagged);
                 }
                 crate::tray::update(&app);
                 crate::tray::notify_finished(&app, phase, &job);

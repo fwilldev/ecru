@@ -1225,7 +1225,9 @@
     "lineage": "Lineage",
     "costEstimated": "{{cost}} (estimate)",
     "addTag": "Add tag",
-    "removeTag": "Remove tag {{tag}}"
+    "removeTag": "Remove tag {{tag}}",
+    "via": "Started by",
+    "viaMcp": "{{client}} (MCP)"
   },
   "providers": {
     "refresh": "Refresh",
@@ -2198,5 +2200,54 @@
     "running_other": "{{count}} jobs are running. They keep running in the background and show up again after the reload.",
     "uploading": "A LoRA is being uploaded to the provider. Reloading now may cancel the upload.",
     "confirm": "Reload"
+  },
+  "mcp": {
+    "title": "MCP server",
+    "enable": "Let AI apps control Ecru",
+    "enableBody": "Claude Desktop, Claude Code, Cursor and other MCP clients on this computer can generate images and videos, search the library and check costs. Only local connections with the token are accepted.",
+    "state": {
+      "on": "Running on 127.0.0.1:{{port}}",
+      "off": "Off",
+      "error": "Not running"
+    },
+    "port": "Port",
+    "portBody": "Local port of the server (1024 to 65535). Clients need the new configuration after a change.",
+    "maxUsd": "Max USD per MCP generation",
+    "maxUsdBody": "A generate call whose estimate (all results together) is higher is refused.",
+    "dailyUsd": "MCP daily limit (USD)",
+    "dailyUsdBody": "All MCP generations in the last 24 hours; used so far: {{used}} of {{limit}}.",
+    "confirm": "Ask in Ecru before each paid generation",
+    "confirmSettingBody": "Ecru shows a dialog for every paid MCP generation; without an answer within two minutes it is refused.",
+    "token": "Token",
+    "tokenBody": "Clients send it with every request. Kept in the system keychain; renewing it disconnects all clients.",
+    "tokenHidden": "••••••••••••••••",
+    "show": "Show",
+    "hide": "Hide",
+    "copy": "Copy",
+    "renew": "Renew",
+    "tokenCopied": "Token copied",
+    "tokenRenewed": "Token renewed",
+    "tokenRenewedBody": "Copy the configuration into your MCP clients again.",
+    "setup": "Connect a client",
+    "setupBody": "Copies a ready configuration with the token: Claude Desktop (claude_desktop_config.json), Claude Code (terminal command), Cursor (mcp.json).",
+    "client": {
+      "claude-desktop": "Claude Desktop",
+      "claude-code": "Claude Code",
+      "cursor": "Cursor"
+    },
+    "configCopied": "Configuration copied",
+    "activity": "Activity",
+    "clients": "Connected: {{list}}",
+    "noClients": "No client connected since Ecru started.",
+    "call": "{{time}}  {{client}}  {{tool}}  {{ms}} ms",
+    "callFailed": "{{time}}  {{client}}  {{tool}}  failed",
+    "save": "Save",
+    "invalid": "Enter a valid number",
+    "saveFailed": "Could not change the MCP server",
+    "confirmTitle": "{{client}} wants to generate",
+    "confirmBody_one": "{{count}} result with {{model}} for about {{cost}}.",
+    "confirmBody_other": "{{count}} results with {{model}} for about {{cost}}.",
+    "allow": "Generate",
+    "decline": "Decline"
   }
 }

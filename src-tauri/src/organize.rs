@@ -378,16 +378,24 @@ pub async fn assets_tag(
     add: Vec<String>,
     remove: Vec<String>,
 ) -> Result<Vec<Value>, String> {
-    let core = app.state::<Core>();
-    let base = base(&core)?;
+    tag(&app.state::<Core>(), &ids, &add, &remove).await
+}
+
+pub async fn tag(
+    core: &Core,
+    ids: &[String],
+    add: &[String],
+    remove: &[String],
+) -> Result<Vec<Value>, String> {
+    let base = base(core)?;
     let mut out = Vec::new();
-    for id in &ids {
+    for id in ids {
         let path = format!("/v1/assets/{}", encode(id));
         let current = match core.library.asset(id) {
             Some(a) => a,
             None => router_at(&core.http, &base, reqwest::Method::GET, &path, None).await?,
         };
-        let tags = merge_tags(current["tags"].as_str().unwrap_or(""), &add, &remove);
+        let tags = merge_tags(current["tags"].as_str().unwrap_or(""), add, remove);
         let a = router_at(
             &core.http,
             &base,

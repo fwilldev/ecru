@@ -416,6 +416,7 @@ async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
     // Trashed assets stay in the router until the trash is emptied; Ecru shows them only there.
     items.retain(|i| !trashed.contains(&i.id));
     attach_loras(&mut items, &used);
+    crate::mcp::label_items(&core.db.lock().unwrap(), &mut items);
     crate::svg::decorate_items(core, &mut items);
     let listed = jobs::router(core, reqwest::Method::GET, "/v1/collections", None).await?;
     let mut members = Vec::new();
@@ -436,6 +437,11 @@ async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
     }
     attach_collections(&mut items, &members);
     Ok(items)
+}
+
+/// Every library item (all projects), loaded fresh and without touching the page cache.
+pub async fn load_all(core: &Core) -> Result<Vec<Item>, String> {
+    load(core, None).await
 }
 
 /// One page of the current project's items, newest first. `refresh` reloads from the router.
@@ -622,8 +628,11 @@ pub struct ProjectInfo {
 /// Router collections plus projects created in Ecru that have no assets yet.
 #[tauri::command]
 pub async fn projects_list(app: AppHandle) -> Result<Vec<ProjectInfo>, String> {
-    let core = app.state::<Core>();
-    let v = jobs::router(&core, reqwest::Method::GET, "/v1/collections", None).await?;
+    projects(&app.state::<Core>()).await
+}
+
+pub async fn projects(core: &Core) -> Result<Vec<ProjectInfo>, String> {
+    let v = jobs::router(core, reqwest::Method::GET, "/v1/collections", None).await?;
     let ours = db::projects(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
     let mut out: Vec<ProjectInfo> = v["collections"]
         .as_array()

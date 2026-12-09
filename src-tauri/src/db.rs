@@ -211,6 +211,17 @@ const MIGRATIONS: &[&str] = &[
         deleted_at INTEGER NOT NULL,
         snapshot TEXT NOT NULL
     );",
+    // MCP server (mcp.rs): jobs started over MCP, for the daily MCP limit, the ledger's source, tags
+    // set when the job finishes and the client name in the Inspector. `at` in unix seconds.
+    "CREATE TABLE mcp_jobs (
+        job_id TEXT PRIMARY KEY,
+        client TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        estimate_usd REAL NOT NULL,
+        tags TEXT NOT NULL DEFAULT '[]',
+        finished INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX mcp_jobs_at ON mcp_jobs (at);",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
@@ -1325,10 +1336,10 @@ mod tests {
         {
             let mut conn = Connection::open(&path).unwrap();
             let tx = conn.transaction().unwrap();
-            for sql in &MIGRATIONS[..MIGRATIONS.len() - 1] {
+            for sql in &MIGRATIONS[..MIGRATIONS.len() - 2] {
                 tx.execute_batch(sql).unwrap();
             }
-            tx.pragma_update(None, "user_version", MIGRATIONS.len() as i64 - 1)
+            tx.pragma_update(None, "user_version", MIGRATIONS.len() as i64 - 2)
                 .unwrap();
             tx.commit().unwrap();
             set_setting(&conn, "k", "v").unwrap();
