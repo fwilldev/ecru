@@ -265,7 +265,6 @@ fn tokens_of(v: &Value, previous: Option<&Tokens>) -> Result<Tokens, String> {
     })
 }
 
-// --- ID token (RS256 against the issuer's JWKS) ---
 
 /// DER prefix of a SHA-256 DigestInfo (RFC 8017 §9.2, note 1).
 const SHA256_DIGEST_INFO: [u8; 19] = [
@@ -374,7 +373,6 @@ pub fn validate_id_token(
     Ok(claims)
 }
 
-// --- Sign-in ---
 
 /// One parsed loopback request: path and query pairs.
 fn parse_request(head: &str) -> Option<(String, HashMap<String, String>)> {
@@ -713,7 +711,6 @@ pub async fn sign_out(
     Ok(revoked)
 }
 
-// --- Commands ---
 
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
