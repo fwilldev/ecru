@@ -5,8 +5,8 @@
 ```yaml
 openapi: 3.0.1
 info:
-  title: ''
-  description: ''
+  title: ""
+  description: ""
   version: 1.0.0
 paths:
   /api/v1/task:
@@ -158,7 +158,7 @@ paths:
           in: header
           description: Your API KEY used for request authorization
           required: true
-          example: ''
+          example: ""
           schema:
             type: string
       requestBody:
@@ -202,17 +202,17 @@ paths:
                       type: string
                       description: aspect ratio of the generated image
                       enum:
-                        - '1:1'
-                        - '16:9'
-                        - '9:16'
-                        - '4:3'
-                        - '3:4'
-                        - '3:2'
-                        - '2:3'
-                        - '4:5'
-                        - '5:4'
-                        - '21:9'
-                      default: '1:1'
+                        - "1:1"
+                        - "16:9"
+                        - "9:16"
+                        - "4:3"
+                        - "3:4"
+                        - "3:2"
+                        - "2:3"
+                        - "4:5"
+                        - "5:4"
+                        - "21:9"
+                      default: "1:1"
                     output_format:
                       type: string
                       description: output image format
@@ -284,7 +284,7 @@ paths:
                 - input
                 - config
             examples:
-              '1':
+              "1":
                 value:
                   model: seedream
                   task_type: seedream-5-lite
@@ -292,11 +292,11 @@ paths:
                     prompt: >-
                       A golden retriever playing in a field of sunflowers at
                       sunset
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     output_format: png
                     size: 2K
                 summary: text to image
-              '2':
+              "2":
                 value:
                   model: seedream
                   task_type: seedream-5-lite
@@ -304,11 +304,11 @@ paths:
                     prompt: Change the background to a beach sunset
                     image_urls:
                       - https://example.com/source-image.png
-                    aspect_ratio: '1:1'
+                    aspect_ratio: "1:1"
                     output_format: png
                     size: 2K
                 summary: image edit
-              '3':
+              "3":
                 value:
                   model: seedream
                   task_type: seedream-5-pro
@@ -316,13 +316,13 @@ paths:
                     prompt: >-
                       A serene mountain lake at sunrise with mist,
                       photorealistic
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     output_format: png
                     size: 1K
                 summary: pro text to image
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -415,7 +415,7 @@ paths:
                           - usage
                           - is_using_private_pool
                       detail:
-                        type: 'null'
+                        type: "null"
                       logs:
                         type: array
                         items:
@@ -484,22 +484,22 @@ paths:
                   task_type: seedream-5-lite
                   status: pending
                   config:
-                    service_mode: ''
+                    service_mode: ""
                     webhook_config:
-                      endpoint: ''
-                      secret: ''
+                      endpoint: ""
+                      secret: ""
                   input:
                     prompt: >-
                       A golden retriever playing in a field of sunflowers at
                       sunset
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     output_format: png
                     size: 2K
                   output: null
                   meta:
-                    created_at: '2026-03-16T10:00:00.000000000Z'
-                    started_at: '0001-01-01T00:00:00Z'
-                    ended_at: '0001-01-01T00:00:00Z'
+                    created_at: "2026-03-16T10:00:00.000000000Z"
+                    started_at: "0001-01-01T00:00:00Z"
+                    ended_at: "0001-01-01T00:00:00Z"
                     usage:
                       type: point
                       frozen: 0
@@ -509,12 +509,12 @@ paths:
                   logs: []
                   error:
                     code: 0
-                    raw_message: ''
-                    message: ''
+                    raw_message: ""
+                    message: ""
                     detail: null
                 message: success
           headers: {}
-          x-apidog-name: ''
+          x-apidog-name: ""
       security: []
       x-apidog-folder: Endpoints/Seedream
       x-apidog-status: released
@@ -526,5 +526,4 @@ servers:
   - url: https://api.piapi.ai
     description: Develop Env
 security: []
-
 ```

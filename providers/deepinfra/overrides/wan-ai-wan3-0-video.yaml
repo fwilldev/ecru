@@ -3,5 +3,10 @@ match: "Wan-AI/Wan3.0-Video"
 name: "Wan 3.0"
 family: "wan"
 tasks: ["t2v"]
-pricing: [{"variant": "resolution=480P", "unit": "per_second", "price": 0.05}, {"variant": "resolution=720P", "unit": "per_second", "price": 0.1}, {"variant": "resolution=1080P", "unit": "per_second", "price": 0.2}]
+pricing:
+  [
+    { "variant": "resolution=480P", "unit": "per_second", "price": 0.05 },
+    { "variant": "resolution=720P", "unit": "per_second", "price": 0.1 },
+    { "variant": "resolution=1080P", "unit": "per_second", "price": 0.2 },
+  ]
 quantity_field: "duration"

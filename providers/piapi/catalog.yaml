@@ -55,7 +55,23 @@ models:
           description: Input images for editing.
         aspect_ratio:
           type: string
-          enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "21:9", "3:2", "2:3", "5:4", "4:5", "1:4", "1:8", "4:1", "8:1"]
+          enum:
+            [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "21:9",
+              "3:2",
+              "2:3",
+              "5:4",
+              "4:5",
+              "1:4",
+              "1:8",
+              "4:1",
+              "8:1",
+            ]
           description: Text-to-image default 16:9; editing follows the input image.
         resolution: { type: string, enum: [1K, 2K, 4K], default: 1K }
         output_format: { type: string, enum: [jpg, png, webp], default: png }
@@ -149,7 +165,14 @@ models:
       required: [prompt]
       properties:
         prompt: { type: string }
-        width: { type: integer, minimum: 64, maximum: 4096, default: 1024, description: "width × height at most 1328 × 1328 pixels" }
+        width:
+          {
+            type: integer,
+            minimum: 64,
+            maximum: 4096,
+            default: 1024,
+            description: "width × height at most 1328 × 1328 pixels",
+          }
         height: { type: integer, minimum: 64, maximum: 4096, default: 1024 }
         steps: { type: integer, minimum: 1, maximum: 16, default: 8 }
         seed: { type: integer, default: -1 }
@@ -193,7 +216,12 @@ models:
           items: { type: string, format: uri }
           description: Reference images (first frame or subject); refer to them as @image1 … in the prompt.
         duration: { type: integer, minimum: 4, maximum: 30, default: 5 }
-        aspect_ratio: { type: string, enum: ["16:9", "9:16", "4:3", "3:4", "21:9", "1:1", adaptive], default: "16:9" }
+        aspect_ratio:
+          {
+            type: string,
+            enum: ["16:9", "9:16", "4:3", "3:4", "21:9", "1:1", adaptive],
+            default: "16:9",
+          }
         resolution: { type: string, enum: [480p, 720p, 1080p], default: 720p }
   - id: seedance:seedance-2.5-flash
     name: Seedance 2.5 Flash
@@ -215,7 +243,12 @@ models:
           items: { type: string, format: uri }
           description: Reference images (first frame or subject); refer to them as @image1 … in the prompt.
         duration: { type: integer, minimum: 4, maximum: 30, default: 5 }
-        aspect_ratio: { type: string, enum: ["16:9", "9:16", "4:3", "3:4", "21:9", "1:1", adaptive], default: "16:9" }
+        aspect_ratio:
+          {
+            type: string,
+            enum: ["16:9", "9:16", "4:3", "3:4", "21:9", "1:1", adaptive],
+            default: "16:9",
+          }
         resolution: { type: string, enum: [480p, 720p], default: 720p }
   - id: veo3.1:veo3.1-video
     name: Veo 3.1
@@ -234,7 +267,8 @@ models:
       required: [prompt]
       properties:
         prompt: { type: string }
-        image_url: { type: string, format: uri, description: "First frame (720p or more, cropped to 16:9)." }
+        image_url:
+          { type: string, format: uri, description: "First frame (720p or more, cropped to 16:9)." }
         tail_image_url: { type: string, format: uri, description: "Last frame." }
         negative_prompt: { type: string }
         aspect_ratio: { type: string, enum: ["16:9", "9:16"], default: "16:9" }

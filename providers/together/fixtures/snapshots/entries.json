@@ -1,0 +1,3374 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "id": "black-forest-labs/FLUX.1-kontext-max",
+      "modality": "image",
+      "name": "Flux.1 Kontext [max]",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_megapixel"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "image_url": {
+            "description": "Public URL of the image to edit.",
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX.1-kontext-pro",
+      "modality": "image",
+      "name": "Flux.1 Kontext [pro]",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_megapixel"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "image_url": {
+            "description": "Public URL of the image to edit.",
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX.1.1-pro",
+      "modality": "image",
+      "name": "Flux1.1 [pro]",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_megapixel"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX.2-dev",
+      "modality": "image",
+      "name": "FLUX.2 [dev]",
+      "pricing": [
+        {
+          "price": 0.0154,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "reference_images": {
+            "description": "Public image URLs that guide the result.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX.2-flex",
+      "modality": "image",
+      "name": "FLUX.2 [flex]",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "reference_images": {
+            "description": "Public image URLs that guide the result.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX.2-max",
+      "modality": "image",
+      "name": "FLUX.2 [max]",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_megapixel"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX.2-pro",
+      "modality": "image",
+      "name": "FLUX.2 [pro]",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "reference_images": {
+            "description": "Public image URLs that guide the result.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "id": "ByteDance-Seed/Seedream-3.0",
+      "modality": "image",
+      "name": "Seedream 3.0",
+      "pricing": [
+        {
+          "price": 0.018,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "ByteDance-Seed/Seedream-4.0",
+      "modality": "image",
+      "name": "Seedream 4.0",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "ByteDance/Seedream-5.0-lite",
+      "modality": "image",
+      "name": "Seedream 5.0 Lite",
+      "pricing": [
+        {
+          "price": 0.035,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "google/flash-image-2.5",
+      "modality": "image",
+      "name": "Flash Image 2.5 (Nano Banana)",
+      "pricing": [
+        {
+          "price": 0.039,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "reference_images": {
+            "description": "Public image URLs that guide the result.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "id": "google/gemini-3-pro-image",
+      "modality": "image",
+      "name": "Gemini 3 Pro Image (Nano Banana Pro)",
+      "pricing": [
+        {
+          "price": 0.134,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "reference_images": {
+            "description": "Public image URLs that guide the result.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "id": "google/flash-image-3.1",
+      "modality": "image",
+      "name": "Gemini 3.1 Flash Image (Nano Banana 2)",
+      "pricing": [
+        {
+          "price": 0.04657,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "google/flash-image-3.1-lite",
+      "modality": "image",
+      "name": "Gemini 3.1 Flash-Lite Image (Nano Banana 2 Lite)",
+      "pricing": [
+        {
+          "price": 0.069,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "ideogram/ideogram-3.0",
+      "modality": "image",
+      "name": "Ideogram 3.0",
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "ideogram/ideogram-4.0",
+      "modality": "image",
+      "name": "Ideogram 4.0",
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "openai/gpt-image-1.5",
+      "modality": "image",
+      "name": "GPT Image 1.5",
+      "pricing": [
+        {
+          "price": 0.034,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "openai/gpt-image-2",
+      "modality": "image",
+      "name": "GPT Image 2",
+      "pricing": [
+        {
+          "price": 0.053,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "prunaai/p-image-ideogram",
+      "modality": "image",
+      "name": "P-Image-Ideogram",
+      "pricing": [
+        {
+          "price": 0.00225,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "Qwen/Qwen-Image",
+      "modality": "image",
+      "name": "Qwen Image",
+      "pricing": [
+        {
+          "price": 0.0058,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "Qwen/Qwen-Image-2.0",
+      "modality": "image",
+      "name": "Qwen Image 2.0",
+      "pricing": [
+        {
+          "price": 0.035,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "Qwen/Qwen-Image-2.0-Pro",
+      "modality": "image",
+      "name": "Qwen Image 2.0 Pro",
+      "pricing": [
+        {
+          "price": 0.075,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "Rundiffusion/Juggernaut-Lightning-Flux",
+      "modality": "image",
+      "name": "Juggernaut Lightning Flux",
+      "pricing": [
+        {
+          "price": 0.0017,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "RunDiffusion/Juggernaut-pro-flux",
+      "modality": "image",
+      "name": "Juggernaut Pro Flux",
+      "pricing": [
+        {
+          "price": 0.0049,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "stabilityai/stable-diffusion-xl-base-1.0",
+      "modality": "image",
+      "name": "SD XL",
+      "pricing": [
+        {
+          "price": 0.0019,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "Wan-AI/Wan2.6-image",
+      "modality": "image",
+      "name": "Wan 2.6 Image",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "disable_safety_checker": {
+            "description": "If true, disables the safety checker (open-weight models only).",
+            "type": "boolean"
+          },
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "id": "alibaba/happyhorse-1.0-i2v",
+      "modality": "video",
+      "name": "HappyHorse 1.0 I2V",
+      "pricing": [
+        {
+          "price": 0.24,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "first_frame": {
+            "description": "First frame (public image URL), sent as media.frame_images[0].",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "field": "media",
+              "item": {
+                "frame_images": [
+                  {
+                    "frame": "first",
+                    "input_image": "{{url}}"
+                  }
+                ]
+              }
+            }
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds (as a string).",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "first_frame"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "id": "alibaba/happyhorse-1.0-r2v",
+      "modality": "video",
+      "name": "HappyHorse 1.0 R2V",
+      "pricing": [
+        {
+          "price": 0.24,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "reference_image": {
+            "description": "Reference image (public URL), sent as media.reference_images.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "field": "media",
+              "item": {
+                "reference_images": [
+                  "{{url}}"
+                ]
+              }
+            }
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds (as a string).",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "reference_image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "r2v"
+      ]
+    },
+    {
+      "id": "alibaba/happyhorse-1.0-t2v",
+      "modality": "video",
+      "name": "HappyHorse 1.0 T2V",
+      "pricing": [
+        {
+          "price": 0.24,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "alibaba/happyhorse-1.1-i2v",
+      "modality": "video",
+      "name": "HappyHorse 1.1 I2V",
+      "pricing": [
+        {
+          "price": 0.14,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "first_frame": {
+            "description": "First frame (public image URL), sent as media.frame_images[0].",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "field": "media",
+              "item": {
+                "frame_images": [
+                  {
+                    "frame": "first",
+                    "input_image": "{{url}}"
+                  }
+                ]
+              }
+            }
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds (as a string).",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "first_frame"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "id": "alibaba/happyhorse-1.1-r2v",
+      "modality": "video",
+      "name": "HappyHorse 1.1 R2V",
+      "pricing": [
+        {
+          "price": 0.14,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "reference_image": {
+            "description": "Reference image (public URL), sent as media.reference_images.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "field": "media",
+              "item": {
+                "reference_images": [
+                  "{{url}}"
+                ]
+              }
+            }
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds (as a string).",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "reference_image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "r2v"
+      ]
+    },
+    {
+      "id": "alibaba/happyhorse-1.1-t2v",
+      "modality": "video",
+      "name": "HappyHorse 1.1 T2V",
+      "pricing": [
+        {
+          "price": 0.14,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX-3",
+      "modality": "video",
+      "name": "FLUX 3",
+      "pricing": [
+        {
+          "price": 0.17,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "ByteDance/Seedance-1.0-lite",
+      "modality": "video",
+      "name": "Seedance 1.0 Lite",
+      "pricing": [
+        {
+          "price": 0.143,
+          "unit": "per_request"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "ByteDance/Seedance-1.0-pro",
+      "modality": "video",
+      "name": "Seedance 1.0 Pro",
+      "pricing": [
+        {
+          "price": 0.57,
+          "unit": "per_request"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "ByteDance/Seedance-2.0",
+      "modality": "video",
+      "name": "Seedance 2.0",
+      "pricing": [
+        {
+          "price": 0.16,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "first_frame": {
+            "description": "First frame (public image URL), sent as media.frame_images[0].",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "field": "media",
+              "item": {
+                "frame_images": [
+                  {
+                    "frame": "first",
+                    "input_image": "{{url}}"
+                  }
+                ]
+              }
+            }
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p"
+            ],
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"4\" to \"30\".",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "id": "ByteDance/Seedance-2.5",
+      "modality": "video",
+      "name": "Seedance 2.5",
+      "pricing": [
+        {
+          "price": 0.115,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "first_frame": {
+            "description": "First frame (public image URL), sent as media.frame_images[0].",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "field": "media",
+              "item": {
+                "frame_images": [
+                  {
+                    "frame": "first",
+                    "input_image": "{{url}}"
+                  }
+                ]
+              }
+            }
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p"
+            ],
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"4\" to \"30\".",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "id": "google/veo-3.1",
+      "modality": "video",
+      "name": "Veo 3.1",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "google/veo-3.1-lite",
+      "modality": "video",
+      "name": "Veo 3.1 Lite",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "minimax/video-01-director",
+      "modality": "video",
+      "name": "MiniMax 01 Director",
+      "pricing": [
+        {
+          "price": 0.28,
+          "unit": "per_request"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "MiniMaxAI/MiniMax-H3",
+      "modality": "video",
+      "name": "MiniMax H3",
+      "pricing": [
+        {
+          "price": 0.1391,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "minimax/hailuo-02",
+      "modality": "video",
+      "name": "MiniMax Hailuo 02",
+      "pricing": [
+        {
+          "price": 0.49,
+          "unit": "per_request"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "pixverse/pixverse-v5",
+      "modality": "video",
+      "name": "PixVerse v5",
+      "pricing": [
+        {
+          "price": 0.3,
+          "unit": "per_request"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "pixverse/pixverse-v5.6",
+      "modality": "video",
+      "name": "PixVerse v5.6",
+      "pricing": [
+        {
+          "price": 0.1326,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "pixverse/pixverse-v6",
+      "modality": "video",
+      "name": "PixVerse v6",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "vidu/vidu-q1",
+      "modality": "video",
+      "name": "Vidu Q1",
+      "pricing": [
+        {
+          "price": 0.22,
+          "unit": "per_request"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "vidu/vidu-q3",
+      "modality": "video",
+      "name": "Vidu Q3",
+      "pricing": [
+        {
+          "price": 0.0975,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "vidu/vidu-q3-turbo",
+      "modality": "video",
+      "name": "Vidu Q3 Turbo",
+      "pricing": [
+        {
+          "price": 0.195,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "height": {
+            "description": "Height in pixels (not for Wan 2.7).",
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "description": "Width in pixels (not for Wan 2.7).",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "id": "Wan-AI/wan2.7-i2v",
+      "modality": "video",
+      "name": "Wan 2.7 I2V",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "first_frame": {
+            "description": "First frame (public image URL), sent as media.frame_images[0].",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "field": "media",
+              "item": {
+                "frame_images": [
+                  {
+                    "frame": "first",
+                    "input_image": "{{url}}"
+                  }
+                ]
+              }
+            }
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds (as a string).",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "first_frame"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "id": "Wan-AI/wan2.7-r2v",
+      "modality": "video",
+      "name": "Wan 2.7 R2V",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "reference_image": {
+            "description": "Reference image (public URL), sent as media.reference_images.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "field": "media",
+              "item": {
+                "reference_images": [
+                  "{{url}}"
+                ]
+              }
+            }
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds (as a string).",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "reference_image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "r2v"
+      ]
+    },
+    {
+      "id": "Wan-AI/wan2.7-t2v",
+      "modality": "video",
+      "name": "Wan 2.7 T2V",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720P",
+            "enum": [
+              "720P",
+              "1080P"
+            ],
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds",
+            "type": "string",
+            "up to \"15\".": null
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": [
+    {
+      "match": "black-forest-labs/FLUX.1-kontext-*",
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "image_url": {
+            "description": "Public URL of the image to edit.",
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "match": [
+        "black-forest-labs/FLUX.2-pro",
+        "black-forest-labs/FLUX.2-dev",
+        "black-forest-labs/FLUX.2-flex",
+        "google/gemini-3-pro-image",
+        "google/flash-image-2.5"
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "description": "Height in pixels.",
+            "type": "integer"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "reference_images": {
+            "description": "Public image URLs that guide the result.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "Width in pixels.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "canonical": "Nano Banana (Gemini 2.5 Flash Image)",
+      "family": "nano-banana",
+      "match": "google/flash-image-2.5",
+      "pricing": [
+        {
+          "price": 0.039,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "canonical": "Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)",
+      "family": "nano-banana",
+      "match": "google/flash-image-3.1-lite",
+      "pricing": [
+        {
+          "price": 0.069,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "canonical": "Nano Banana 2 (Gemini 3.1 Flash Image)",
+      "family": "nano-banana",
+      "match": "google/flash-image-3.1",
+      "pricing": [
+        {
+          "price": 0.04657,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "flux.1",
+      "match": "black-forest-labs/FLUX.1.1-pro",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_megapixel"
+        }
+      ]
+    },
+    {
+      "family": "flux.1-kontext",
+      "match": "black-forest-labs/FLUX.1-kontext-max",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_megapixel"
+        }
+      ]
+    },
+    {
+      "family": "flux.1-kontext",
+      "match": "black-forest-labs/FLUX.1-kontext-pro",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_megapixel"
+        }
+      ]
+    },
+    {
+      "family": "flux.2",
+      "match": "black-forest-labs/FLUX.2-dev",
+      "pricing": [
+        {
+          "price": 0.0154,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "flux.2",
+      "match": "black-forest-labs/FLUX.2-flex",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "flux.2",
+      "match": "black-forest-labs/FLUX.2-max",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_megapixel"
+        }
+      ]
+    },
+    {
+      "family": "flux.2",
+      "match": "black-forest-labs/FLUX.2-pro",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "canonical": "FLUX 3 Video",
+      "family": "flux-3",
+      "match": "black-forest-labs/FLUX-3",
+      "pricing": [
+        {
+          "price": 0.17,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "canonical": "Nano Banana Pro (Gemini 3 Pro Image)",
+      "family": "nano-banana",
+      "match": "google/gemini-3-pro-image",
+      "pricing": [
+        {
+          "price": 0.134,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "gpt-image",
+      "match": "openai/gpt-image-1.5",
+      "pricing": [
+        {
+          "price": 0.034,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "gpt-image",
+      "match": "openai/gpt-image-2",
+      "pricing": [
+        {
+          "price": 0.053,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "hailuo",
+      "match": "minimax/hailuo-02",
+      "pricing": [
+        {
+          "price": 0.49,
+          "unit": "per_request"
+        }
+      ]
+    },
+    {
+      "canonical": "HappyHorse 1.0",
+      "family": "happyhorse",
+      "match": "alibaba/happyhorse-1.0-i2v",
+      "pricing": [
+        {
+          "price": 0.24,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "canonical": "HappyHorse 1.0",
+      "family": "happyhorse",
+      "match": "alibaba/happyhorse-1.0-r2v",
+      "pricing": [
+        {
+          "price": 0.24,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "canonical": "HappyHorse 1.0",
+      "family": "happyhorse",
+      "match": "alibaba/happyhorse-1.0-t2v",
+      "pricing": [
+        {
+          "price": 0.24,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "canonical": "HappyHorse 1.1",
+      "family": "happyhorse",
+      "match": "alibaba/happyhorse-1.1-i2v",
+      "pricing": [
+        {
+          "price": 0.14,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "canonical": "HappyHorse 1.1",
+      "family": "happyhorse",
+      "match": "alibaba/happyhorse-1.1-r2v",
+      "pricing": [
+        {
+          "price": 0.14,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "canonical": "HappyHorse 1.1",
+      "family": "happyhorse",
+      "match": "alibaba/happyhorse-1.1-t2v",
+      "pricing": [
+        {
+          "price": 0.14,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "family": "ideogram",
+      "match": "ideogram/ideogram-3.0",
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "ideogram",
+      "match": "ideogram/ideogram-4.0",
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "flux.1",
+      "match": "Rundiffusion/Juggernaut-Lightning-Flux",
+      "pricing": [
+        {
+          "price": 0.0017,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "flux.1",
+      "match": "RunDiffusion/Juggernaut-pro-flux",
+      "pricing": [
+        {
+          "price": 0.0049,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "minimax-h3",
+      "match": "MiniMaxAI/MiniMax-H3",
+      "pricing": [
+        {
+          "price": 0.1391,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "family": "p-image",
+      "match": "prunaai/p-image-ideogram",
+      "pricing": [
+        {
+          "price": 0.00225,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "pixverse",
+      "match": "pixverse/pixverse-v5.6",
+      "pricing": [
+        {
+          "price": 0.1326,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "family": "pixverse",
+      "match": "pixverse/pixverse-v5",
+      "pricing": [
+        {
+          "price": 0.3,
+          "unit": "per_request"
+        }
+      ]
+    },
+    {
+      "family": "pixverse",
+      "match": "pixverse/pixverse-v6",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "family": "qwen-image-2",
+      "match": "Qwen/Qwen-Image-2.0-Pro",
+      "pricing": [
+        {
+          "price": 0.075,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "qwen-image-2",
+      "match": "Qwen/Qwen-Image-2.0",
+      "pricing": [
+        {
+          "price": 0.035,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "qwen-image",
+      "match": "Qwen/Qwen-Image",
+      "pricing": [
+        {
+          "price": 0.0058,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "seedance",
+      "match": "ByteDance/Seedance-1.0-lite",
+      "pricing": [
+        {
+          "price": 0.143,
+          "unit": "per_request"
+        }
+      ]
+    },
+    {
+      "family": "seedance",
+      "match": "ByteDance/Seedance-1.0-pro",
+      "pricing": [
+        {
+          "price": 0.57,
+          "unit": "per_request"
+        }
+      ]
+    },
+    {
+      "family": "seedance",
+      "match": "ByteDance/Seedance-2.0",
+      "pricing": [
+        {
+          "price": 0.16,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "family": "seedance",
+      "match": "ByteDance/Seedance-2.5",
+      "pricing": [
+        {
+          "price": 0.115,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "family": "seedream",
+      "match": "ByteDance-Seed/Seedream-3.0",
+      "pricing": [
+        {
+          "price": 0.018,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "seedream",
+      "match": "ByteDance-Seed/Seedream-4.0",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "seedream",
+      "match": "ByteDance/Seedream-5.0-lite",
+      "pricing": [
+        {
+          "price": 0.035,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "sdxl",
+      "match": "stabilityai/stable-diffusion-xl-base-1.0",
+      "pricing": [
+        {
+          "price": 0.0019,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "family": "veo",
+      "match": "google/veo-3.1-lite",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "family": "veo",
+      "match": "google/veo-3.1",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "family": "minimax",
+      "match": "minimax/video-01-director",
+      "pricing": [
+        {
+          "price": 0.28,
+          "unit": "per_request"
+        }
+      ]
+    },
+    {
+      "family": "vidu",
+      "match": "vidu/vidu-q1",
+      "pricing": [
+        {
+          "price": 0.22,
+          "unit": "per_request"
+        }
+      ]
+    },
+    {
+      "family": "vidu",
+      "match": "vidu/vidu-q3-turbo",
+      "pricing": [
+        {
+          "price": 0.195,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "family": "vidu",
+      "match": "vidu/vidu-q3",
+      "pricing": [
+        {
+          "price": 0.0975,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "family": "wan2.6",
+      "match": "Wan-AI/Wan2.6-image",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "canonical": "Wan 2.7",
+      "family": "wan2.7",
+      "match": "Wan-AI/wan2.7-i2v",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "canonical": "Wan 2.7",
+      "family": "wan2.7",
+      "match": "Wan-AI/wan2.7-r2v",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "canonical": "Wan 2.7",
+      "family": "wan2.7",
+      "match": "Wan-AI/wan2.7-t2v",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds"
+    },
+    {
+      "match": "*-i2v",
+      "schema": {
+        "properties": {
+          "first_frame": {
+            "description": "First frame (public image URL), sent as media.frame_images[0].",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "field": "media",
+              "item": {
+                "frame_images": [
+                  {
+                    "frame": "first",
+                    "input_image": "{{url}}"
+                  }
+                ]
+              }
+            }
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds (as a string).",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "first_frame"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "match": "*-r2v",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "reference_image": {
+            "description": "Reference image (public URL), sent as media.reference_images.",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "field": "media",
+              "item": {
+                "reference_images": [
+                  "{{url}}"
+                ]
+              }
+            }
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds (as a string).",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "reference_image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "r2v"
+      ]
+    },
+    {
+      "match": "ByteDance/Seedance-2.*",
+      "schema": {
+        "properties": {
+          "first_frame": {
+            "description": "First frame (public image URL), sent as media.frame_images[0].",
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "field": "media",
+              "item": {
+                "frame_images": [
+                  {
+                    "frame": "first",
+                    "input_image": "{{url}}"
+                  }
+                ]
+              }
+            }
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p"
+            ],
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds, \"4\" to \"30\".",
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "match": "Wan-AI/wan2.7-t2v",
+      "schema": {
+        "properties": {
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 32000,
+            "type": "string"
+          },
+          "ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720P",
+            "enum": [
+              "720P",
+              "1080P"
+            ],
+            "type": "string"
+          },
+          "seconds": {
+            "default": "5",
+            "description": "Clip duration in seconds",
+            "type": "string",
+            "up to \"15\".": null
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

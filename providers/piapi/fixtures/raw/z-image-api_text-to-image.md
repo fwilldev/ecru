@@ -5,8 +5,8 @@
 ```yaml
 openapi: 3.0.1
 info:
-  title: ''
-  description: ''
+  title: ""
+  description: ""
   version: 1.0.0
 paths:
   /api/v1/task:
@@ -42,7 +42,7 @@ paths:
           in: header
           description: Your API KEY used for request authorization
           required: true
-          example: ''
+          example: ""
           schema:
             type: string
       requestBody:
@@ -58,8 +58,8 @@ paths:
                     - Qubico/z-image
                   x-apidog-enum:
                     - value: Qubico/z-image
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                   default: Qubico/z-image
                 task_type:
                   type: string
@@ -68,8 +68,8 @@ paths:
                     - txt2img
                   x-apidog-enum:
                     - value: txt2img
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                 input:
                   type: object
                   properties:
@@ -157,7 +157,7 @@ paths:
                   x-apidog-ignore-properties: []
               x-apidog-refs:
                 01J8PNX50491VGB1V6ZTHX081W:
-                  $ref: '#/components/schemas/config'
+                  $ref: "#/components/schemas/config"
               x-apidog-orders:
                 - model
                 - task_type
@@ -183,10 +183,10 @@ paths:
               config:
                 webhook_config:
                   endpoint: https://webhook.site/20d9b15f-bfb8-4237-8e4a-993f462f9eb9
-                  secret: ''
+                  secret: ""
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -213,16 +213,16 @@ paths:
                           - Staged
                         x-apidog-enum:
                           - value: Completed
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: Processing
-                            name: ''
+                            name: ""
                             description: >-
                               Means that your jobs is currently being processed.
                               Number of "processing" jobs counts as part of the
                               "concurrent jobs"
                           - value: Pending
-                            name: ''
+                            name: ""
                             description: >-
                               Means that we recognizes the jobs you sent should
                               be processed by MJ/Luma/Suno/Kling/etc but right
@@ -235,10 +235,10 @@ paths:
                               might suit you better.Number of "pending" jobs
                               counts as part of the "concurrent jobs"
                           - value: Failed
-                            name: ''
+                            name: ""
                             description: Task failed. Check the error message for detail.
                           - value: Staged
-                            name: ''
+                            name: ""
                             description: >-
                               A stage only in Midjourney task . Means that you
                               have exceeded the number of your "concurrent jobs"
@@ -321,7 +321,7 @@ paths:
                           - is_using_private_pool
                         x-apidog-ignore-properties: []
                       detail:
-                        type: 'null'
+                        type: "null"
                       logs:
                         type: array
                         items:
@@ -395,11 +395,11 @@ paths:
                   task_type: txt2img
                   status: pending
                   config:
-                    service_mode: ''
+                    service_mode: ""
                     webhook_config:
                       endpoint: >-
                         https://webhook.site/20d9b15f-bfb8-4237-8e4a-993f462f9eb9
-                      secret: ''
+                      secret: ""
                   input:
                     prompt: a bear
                     negative_prompt: blurry
@@ -410,9 +410,9 @@ paths:
                     batch_size: 1
                   output: null
                   meta:
-                    created_at: '2025-12-23T11:15:27.238414275Z'
-                    started_at: '0001-01-01T00:00:00Z'
-                    ended_at: '0001-01-01T00:00:00Z'
+                    created_at: "2025-12-23T11:15:27.238414275Z"
+                    started_at: "0001-01-01T00:00:00Z"
+                    ended_at: "0001-01-01T00:00:00Z"
                     usage:
                       type: llm
                       frozen: 0
@@ -422,8 +422,8 @@ paths:
                   logs: []
                   error:
                     code: 0
-                    raw_message: ''
-                    message: ''
+                    raw_message: ""
+                    message: ""
                     detail: null
                 message: success
           headers: {}
@@ -474,11 +474,10 @@ components:
       x-apidog-orders:
         - config
       x-apidog-ignore-properties: []
-      x-apidog-folder: ''
+      x-apidog-folder: ""
   securitySchemes: {}
 servers:
   - url: https://api.piapi.ai
     description: Develop Env
 security: []
-
 ```

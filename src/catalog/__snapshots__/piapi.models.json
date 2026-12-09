@@ -1,0 +1,1580 @@
+[
+  {
+    "provider": "piapi",
+    "model": "gemini:nano-banana-pro",
+    "name": "Nano Banana Pro",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "21:9",
+          "1:1",
+          "4:3",
+          "3:2",
+          "2:3",
+          "5:4",
+          "4:5",
+          "3:4",
+          "16:9",
+          "9:16"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "default": "1K"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "default": "png",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "safety_level": {
+        "type": "string",
+        "description": "Prompt validation; low is strictest, high only blocks the riskiest prompts.",
+        "default": "high",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 14,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.105
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1K"
+          },
+          "unit": "image",
+          "usd": 0.105
+        },
+        {
+          "variant": {
+            "resolution": "2K"
+          },
+          "unit": "image",
+          "usd": 0.105
+        },
+        {
+          "variant": {
+            "resolution": "4K"
+          },
+          "unit": "image",
+          "usd": 0.18
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "gemini:nano-banana-2",
+    "name": "Nano Banana 2",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "21:9",
+          "3:2",
+          "2:3",
+          "5:4",
+          "4:5",
+          "1:4",
+          "1:8",
+          "4:1",
+          "8:1"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "default": "1K"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "default": "png",
+        "enum": [
+          "jpg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 14,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.06
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1K"
+          },
+          "unit": "image",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "resolution": "2K"
+          },
+          "unit": "image",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "resolution": "4K"
+          },
+          "unit": "image",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "gemini:nano-banana-2.1",
+    "name": "Nano Banana 2.1",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "21:9",
+          "3:2",
+          "2:3",
+          "5:4",
+          "4:5",
+          "1:4",
+          "1:8",
+          "4:1",
+          "8:1"
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "default": "1K"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "default": "png",
+        "enum": [
+          "jpg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 14,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1K"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "resolution": "2K"
+          },
+          "unit": "image",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "resolution": "4K"
+          },
+          "unit": "image",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "seedream:seedream-5-pro",
+    "name": "Seedream 5.0 Pro",
+    "family": "seedream",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "21:9"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1K",
+          "2K"
+        ],
+        "default": "1K"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.068
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1K"
+          },
+          "unit": "image",
+          "usd": 0.068
+        },
+        {
+          "variant": {
+            "size": "2K"
+          },
+          "unit": "image",
+          "usd": 0.136
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false,
+      "references": {
+        "each": 0.003,
+        "included": 1,
+        "fields": [
+          "image_urls"
+        ]
+      }
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "seedream:seedream-5-lite",
+    "name": "Seedream 5.0 Lite",
+    "family": "seedream",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "21:9"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "2K",
+          "3K"
+        ],
+        "default": "2K"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.052
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.052
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "Qubico/z-image:txt2img",
+    "name": "Z-Image",
+    "family": "z-image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "flow_shift": {
+        "type": "number",
+        "default": 3,
+        "minimum": 0.3,
+        "maximum": 7
+      },
+      "height": {
+        "type": "integer",
+        "default": 1024,
+        "minimum": 64,
+        "maximum": 1440
+      },
+      "width": {
+        "type": "integer",
+        "default": 1024,
+        "minimum": 64,
+        "maximum": 1440
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.004
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.004
+        }
+      ],
+      "variantFields": [
+        "width",
+        "height"
+      ],
+      "defaults": {
+        "height": 1024,
+        "width": 1024
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "Qubico/qwen-image-2.1:txt2img",
+    "name": "Qwen Image 2.1 Turbo",
+    "family": "qwen-image-2",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 1024,
+        "minimum": 64,
+        "maximum": 4096
+      },
+      "steps": {
+        "type": "integer",
+        "default": 8,
+        "minimum": 1,
+        "maximum": 16
+      },
+      "width": {
+        "type": "integer",
+        "description": "width × height at most 1328 × 1328 pixels",
+        "default": 1024,
+        "minimum": 64,
+        "maximum": 4096
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.015
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.015
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "Qubico/qwen-image:image-edit",
+    "name": "Qwen Image Edit 2509",
+    "family": "qwen-image",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "denoise": {
+        "type": "number",
+        "default": 1,
+        "minimum": 0,
+        "maximum": 1
+      },
+      "steps": {
+        "type": "integer",
+        "default": 8,
+        "minimum": 1,
+        "maximum": 16
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image1",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        },
+        {
+          "field": "image2",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        },
+        {
+          "field": "image3",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.025
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.025
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image1"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "seedance:seedance-2.5",
+    "name": "Seedance 2.5",
+    "family": "seedance",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v",
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "21:9",
+          "1:1",
+          "adaptive"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 30,
+          "list": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.15
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.15
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.35
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.8
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "seedance:seedance-2.5-flash",
+    "name": "Seedance 2.5 Flash",
+    "family": "seedance",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v",
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "21:9",
+          "1:1",
+          "adaptive"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image_urls",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.14
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.14
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.3
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "veo3.1:veo3.1-video",
+    "name": "Veo 3.1",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": false
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "duration": {
+        "type": "string",
+        "default": "8s",
+        "enum": [
+          "4s",
+          "6s",
+          "8s"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "tail_image_url",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.48
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "duration": "4s",
+            "generate_audio": "false"
+          },
+          "unit": "request",
+          "usd": 0.48
+        },
+        {
+          "variant": {
+            "duration": "6s",
+            "generate_audio": "false"
+          },
+          "unit": "request",
+          "usd": 0.72
+        },
+        {
+          "variant": {
+            "duration": "8s",
+            "generate_audio": "false"
+          },
+          "unit": "request",
+          "usd": 0.96
+        },
+        {
+          "variant": {
+            "duration": "4s",
+            "generate_audio": "true"
+          },
+          "unit": "request",
+          "usd": 0.96
+        },
+        {
+          "variant": {
+            "duration": "6s",
+            "generate_audio": "true"
+          },
+          "unit": "request",
+          "usd": 1.44
+        },
+        {
+          "variant": {
+            "duration": "8s",
+            "generate_audio": "true"
+          },
+          "unit": "request",
+          "usd": 1.92
+        }
+      ],
+      "variantFields": [
+        "duration",
+        "generate_audio"
+      ],
+      "defaults": {
+        "duration": "8s",
+        "generate_audio": false
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "veo3.1:veo3.1-video-fast",
+    "name": "Veo 3.1 Fast",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": false
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "duration": {
+        "type": "string",
+        "default": "8s",
+        "enum": [
+          "4s",
+          "6s",
+          "8s"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "tail_image_url",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.24
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "duration": "4s",
+            "generate_audio": "false"
+          },
+          "unit": "request",
+          "usd": 0.24
+        },
+        {
+          "variant": {
+            "duration": "6s",
+            "generate_audio": "false"
+          },
+          "unit": "request",
+          "usd": 0.36
+        },
+        {
+          "variant": {
+            "duration": "8s",
+            "generate_audio": "false"
+          },
+          "unit": "request",
+          "usd": 0.48
+        },
+        {
+          "variant": {
+            "duration": "4s",
+            "generate_audio": "true"
+          },
+          "unit": "request",
+          "usd": 0.36
+        },
+        {
+          "variant": {
+            "duration": "6s",
+            "generate_audio": "true"
+          },
+          "unit": "request",
+          "usd": 0.54
+        },
+        {
+          "variant": {
+            "duration": "8s",
+            "generate_audio": "true"
+          },
+          "unit": "request",
+          "usd": 0.72
+        }
+      ],
+      "variantFields": [
+        "duration",
+        "generate_audio"
+      ],
+      "defaults": {
+        "duration": "8s",
+        "generate_audio": false
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "Wan:wan26-txt2video",
+    "name": "Wan 2.6",
+    "family": "wan",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "options": [
+          5,
+          10,
+          15
+        ]
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720P",
+          "1080P"
+        ],
+        "default": "1080P"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "prompt_extend": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720P"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "resolution": "1080P"
+          },
+          "unit": "second",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "Wan:wan26-img2video",
+    "name": "Wan 2.6",
+    "family": "wan",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "options": [
+          5,
+          10,
+          15
+        ]
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720P",
+          "1080P"
+        ],
+        "default": "1080P"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "prompt_extend": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720P"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "resolution": "1080P"
+          },
+          "unit": "second",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "kling-4.0:omni_video_generation",
+    "name": "Kling 4.0 Omni",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "21:9"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "enable_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1667
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.1667
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.25
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "duration"
+    ]
+  },
+  {
+    "provider": "piapi",
+    "model": "kling-3.0:omni_video_generation",
+    "name": "Kling 3.0 Omni",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "enable_audio",
+        "default": false
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 10,
+          "list": true,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p",
+            "enable_audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "resolution": "1080p",
+            "enable_audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.15
+        },
+        {
+          "variant": {
+            "resolution": "720p",
+            "enable_audio": "true"
+          },
+          "unit": "second",
+          "usd": 0.15
+        },
+        {
+          "variant": {
+            "resolution": "1080p",
+            "enable_audio": "true"
+          },
+          "unit": "second",
+          "usd": 0.2
+        }
+      ],
+      "variantFields": [
+        "resolution",
+        "enable_audio"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "enable_audio": false,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  }
+]

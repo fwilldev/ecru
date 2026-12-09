@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../config/schemas/override.schema.json
 # Text-to-video-only ids (`-t2v`): no frame images.
 match: "*-t2v*"
-tasks: [text-to-video]
+tasks: [t2v]
 schema:
   type: object
   required: [prompt]

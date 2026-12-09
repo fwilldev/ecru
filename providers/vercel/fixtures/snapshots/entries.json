@@ -1,0 +1,4103 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "description": "FLUX 3.1 Image is Black Forest Labs’ image generation and editing model, served in its quality mode for typography, fine detail and multi-reference consistency. It supports text-to-image generation and editing with up to 10 reference images, at output sizes from about 1 megapixel up to 4K (about 16 megapixels).",
+      "family": "bfl",
+      "id": "bfl/flux-3.1-image",
+      "modality": "image",
+      "name": "FLUX 3.1 Image",
+      "pricing": [
+        {
+          "price": 0.015,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Seedream 5.5 is ByteDance’s image generation and editing model for creating visuals from text and reference images. It supports precise edits, subject consistency, and text rendering for design, marketing, and creative workflows.",
+      "family": "bytedance",
+      "id": "bytedance/seedream-5.5",
+      "modality": "image",
+      "name": "Seedream 5.5",
+      "pricing": [
+        {
+          "price": 0.035,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "GPT Image 2.6 Flare is an OpenAI image generation and editing model for interactive workflows using text and image inputs.",
+      "family": "openai",
+      "id": "openai/gpt-image-2.6-flare",
+      "modality": "image",
+      "name": "GPT Image 2.6 Flare",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "GPT Image 2.6 Sunburst is an OpenAI image generation model that creates and edits images from text and image inputs.",
+      "family": "openai",
+      "id": "openai/gpt-image-2.6-sunburst",
+      "modality": "image",
+      "name": "GPT Image 2.6 Sunburst",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX 3 Image Klein is Black Forest Labs’ smaller, faster image generation and editing model, with 5.6 billion parameters and open weights. It supports text-to-image generation, image editing, multiple reference images, and layouts specified with bounding boxes. The hosted API produces images across five resolution classes from 768 × 768 to 4K.",
+      "family": "bfl",
+      "id": "bfl/flux-3-image-klein",
+      "modality": "image",
+      "name": "FLUX 3 Image Klein",
+      "pricing": [
+        {
+          "price": 0.009,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX 3 Image is Black Forest Labs’ image generation and editing model. It supports text-to-image generation, editing with up to 10 reference images, and layouts specified with bounding boxes, across five resolution classes from 768 × 768 to 4K.",
+      "family": "bfl",
+      "id": "bfl/flux-3-image",
+      "modality": "image",
+      "name": "FLUX 3 Image",
+      "pricing": [
+        {
+          "price": 0.048,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "GPT Image 2.5 Flare generates images from text and image inputs, optimized for fast, high-quality everyday image generation.",
+      "family": "openai",
+      "id": "openai/gpt-image-2.5-flare",
+      "modality": "image",
+      "name": "GPT Image 2.5 Flare",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "GPT Image 2.5 Sunburst generates and edits images from text and image inputs, with a focus on precise editing.",
+      "family": "openai",
+      "id": "openai/gpt-image-2.5-sunburst",
+      "modality": "image",
+      "name": "GPT Image 2.5 Sunburst",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Seedream-5.0-Pro, ByteDance's newest image generation model, delivers comprehensive upgrades for complex, lifelike image creation and editing, ushering in a new phase of controllable visual production. It stands out with precise editing control, robust commercial applicability and natural rendering results.",
+      "family": "bytedance",
+      "id": "bytedance/seedream-5.0-pro",
+      "modality": "image",
+      "name": "Seedream 5.0 Pro",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "GPT Image 2 is OpenAI's state-of-the-art image generation model for fast, high-quality image generation and editing. It supports flexible image sizes and high-fidelity image inputs.",
+      "family": "openai",
+      "id": "openai/gpt-image-2",
+      "modality": "image",
+      "name": "GPT Image 2",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "ByteDance-Seedream-5.0-lite is the latest image generation model released by BytePlus. For the first time, it introduces web-connected retrieval, enabling the model to fuse real-time online information to significantly improve the timeliness and relevance of generated images. The model’s reasoning and comprehension capabilities are further upgraded, allowing it to accurately interpret complex prompts and visual inputs. In addition, ByteDance-Seedream-5.0-lite delivers notable improvements in global knowledge coverage, reference consistency, and professional-grade scene generation, making it well suited for enterprise-level visual creation workflows.",
+      "family": "bytedance",
+      "id": "bytedance/seedream-5.0-lite",
+      "modality": "image",
+      "name": "Seedream 5.0 Lite",
+      "pricing": [
+        {
+          "price": 0.035,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX.2 [klein] is Black Forest Labs' fastest image model yet - it unifies image generation and editing in a single, compact model. Delivering state-of-the-art quality with end-to-end inference in less than a second. Enabling interactive workflows, real-time previews, and latency-critical applications.",
+      "family": "bfl",
+      "id": "bfl/flux-2-klein-4b",
+      "modality": "image",
+      "name": "FLUX.2 [klein] 4B",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX.2 [klein] is Black Forest Labs' fastest image model yet - it unifies image generation and editing in a single, compact model. Delivering state-of-the-art quality with end-to-end inference in less than a second. Enabling interactive workflows, real-time previews, and latency-critical applications.",
+      "family": "bfl",
+      "id": "bfl/flux-2-klein-9b",
+      "modality": "image",
+      "name": "FLUX.2 [klein] 9B",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX.2 [max] offers image generation and image editing with the highest quality available. It delivers state-of-the-art image generation and advanced image editing with exceptional realism, precision, and consistency. Built for professional use, FLUX.2 [max] produces production-ready outputs for marketing teams, creatives, filmmakers, and creators around the world.",
+      "family": "bfl",
+      "id": "bfl/flux-2-max",
+      "modality": "image",
+      "name": "FLUX.2 [max]",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Seedream 4.5 is the latest in-house image generation model developed by ByteDance. Compared with Seedream 4.0, it delivers comprehensive improvements—especially in editing consistency, including better preservation of subject details, lighting, and color tone. It also enhances portrait refinement and small-text rendering. The model’s multi-image composition capabilities have been significantly strengthened, and both reasoning performance and visual aesthetics continue to advance, enabling more accurate and artistically expressive image generation.",
+      "family": "bytedance",
+      "id": "bytedance/seedream-4.5",
+      "modality": "image",
+      "name": "Seedream 4.5",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX.2 is a completely new base model trained for visual intelligence, not just pixel generation, setting a new standard for both image generation and image editing. With FLUX.2 models you can expect the highest quality, higher resolutions (up to 4MP), and new capabilities like multi-ref images. FLUX.2 [flex] supports customizable image generation and editing with adjustable steps and guidance. It's better at typography and text rendering. It supports up to 10 reference images (up to 14 MP total input).\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+      "family": "bfl",
+      "id": "bfl/flux-2-flex",
+      "modality": "image",
+      "name": "FLUX.2 [flex]",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX.2 is a completely new base model trained for visual intelligence, not just pixel generation, setting a new standard for both image generation and image editing. With FLUX.2 models you can expect the highest quality, higher resolutions (up to 4MP), and new capabilities like multi-ref images. FLUX.2 [pro] supports generation, editing, and multiple reference images (up to 9 MP total input).\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+      "family": "bfl",
+      "id": "bfl/flux-2-pro",
+      "modality": "image",
+      "name": "FLUX.2 [pro]",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Seedream 4.0 is a SOTA multimodal image creation model built on leading architecture. It breaks through the boundaries of traditional text-to-image models by natively supporting text, single-image, and multi-image inputs. Users can freely combine text and images to achieve diverse creative modes within a single model—such as multi-image blending, image editing, and sequentially batch image generation, featuring subject consistency, making image creation more free and controllable.",
+      "family": "bytedance",
+      "id": "bytedance/seedream-4.0",
+      "modality": "image",
+      "name": "Seedream 4.0",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX.1 Kontext creates images from text prompts with unique capabilities for character consistency and advanced editing. It also edits images using simple text prompts. No complex workflows or fine-tuning needed.\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+      "family": "bfl",
+      "id": "bfl/flux-kontext-max",
+      "modality": "image",
+      "name": "FLUX.1 Kontext Max",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX.1 Kontext creates images from text prompts with unique capabilities for character consistency and advanced editing. It also edits images using simple text prompts. No complex workflows or fine-tuning needed.\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+      "family": "bfl",
+      "id": "bfl/flux-kontext-pro",
+      "modality": "image",
+      "name": "FLUX.1 Kontext Pro",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX1.1 [pro] Ultra delivers ultra-fast, ultra high-resolution image creation - with more pixels in every picture. Generate varying aspect ratios from text, at 4MP resolution fast.\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+      "family": "bfl",
+      "id": "bfl/flux-pro-1.1-ultra",
+      "modality": "image",
+      "name": "FLUX1.1 [pro] Ultra",
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX1.1 [pro] is the standard for text-to-image generation with fast, reliable and consistently stunning results.\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+      "family": "bfl",
+      "id": "bfl/flux-pro-1.1",
+      "modality": "image",
+      "name": "FLUX1.1 [pro]",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Seedance 2.5 Flash is a lower-cost variant of Seedance 2.5 for joint audio-video generation. It generates video from text, image, video, and audio references, and supports video editing, video extension, and first-and-last-frame control, producing 4 to 30 second clips at 480p or 720p and 24 fps.",
+      "family": "bytedance",
+      "id": "bytedance/seedance-2.5-flash",
+      "modality": "video",
+      "name": "Seedance 2.5 Flash",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "HeyGen Video generates 5–15 second clips with synchronized dialogue, ambience, and sound effects from text, a first-frame image, or image and video references. It supports 480p, 768p, 1080p, and 2K output. Reference mode charges for input video seconds plus output video seconds; image and audio references have no additional charge.",
+      "family": "heygen",
+      "id": "heygen/heygen-video-1",
+      "modality": "video",
+      "name": "HeyGen Video",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Grok Imagine Video 1.5 Lite is xAI's lightweight video generation model for turning text prompts and images into clips with native audio. It supports videos from 1 to 15 seconds in 480p, 720p, and 1080p, with seven aspect ratios for formats including widescreen 16:9 and vertical 9:16.",
+      "family": "spacexai",
+      "id": "spacexai/grok-imagine-video-1.5-lite",
+      "modality": "video",
+      "name": "Grok Imagine Video 1.5 Lite",
+      "pricing": [
+        {
+          "price": 0.02,
+          "unit": "per_second",
+          "variant": "resolution=854x480"
+        },
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.14,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "854x480",
+            "enum": [
+              "854x480",
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Wan 3.0 Video Prime is Alibaba’s high-speed, all-in-one AI video generation model for creating polished clips from text, images, video, and audio references. It produces videos up to 30 seconds long with synchronized dialogue, music, and sound effects, while accelerated generation makes it ideal for rapid creative iteration and production workflows.",
+      "family": "alibaba",
+      "id": "alibaba/wan-v3.0-video-prime",
+      "modality": "video",
+      "name": "Wan v3.0 Video Prime",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "MiniMax H3 Max is a next-generation general-purpose multimodal video model ranking #1 for overall quality, prompt understanding, and aesthetics in all evaluations, while generating a 5-second video in under 3 seconds.",
+      "family": "minimax",
+      "id": "minimax/minimax-h3-max",
+      "modality": "video",
+      "name": "MiniMax H3 Max",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "All-in-one video generation model supporting text-to-video, image-to-video, first/last-frame, and omni-modal reference-based generation (image, video, and audio references) with synchronized audio, at up to 30 seconds per clip.",
+      "family": "alibaba",
+      "id": "alibaba/wan-v3.0-video",
+      "modality": "video",
+      "name": "Wan v3.0 Video",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Seedance 2.5 is a next-generation audio-video joint generation model, built for 30-second storytelling with precise reference control and powerful editing capabilities.",
+      "family": "bytedance",
+      "id": "bytedance/seedance-2.5",
+      "modality": "video",
+      "name": "Seedance 2.5",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "FLUX 3 is a new multimodal foundation model that learns from images, videos, and audio within a unified architecture.",
+      "family": "bfl",
+      "id": "bfl/flux-3-video",
+      "modality": "video",
+      "name": "Flux 3",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "H3 is a next-generation open-weights, general-purpose multimodal video model. Rather than being limited to specialized tasks such as generating, editing, or referencing, H3 understands multimodal contexts that bring together text, images, video, and audio. This enables it to interpret creative intent in a unified way and deliver more natural, coherent generation and expression.",
+      "family": "minimax",
+      "id": "minimax/minimax-h3",
+      "modality": "video",
+      "name": "MiniMax H3",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Seedance 2.0 Mini is a cost-effective multimodal video creation model, retaining the core functions and advantages of Seedance 2.0 at a lower price.",
+      "family": "bytedance",
+      "id": "bytedance/seedance-2.0-mini",
+      "modality": "video",
+      "name": "Seedance 2.0 Mini",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "family": "spacexai",
+      "id": "spacexai/grok-imagine-video-1.5",
+      "modality": "video",
+      "name": "Grok Imagine Video 1.5",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=854x480"
+        },
+        {
+          "price": 0.14,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "854x480",
+            "enum": [
+              "854x480",
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Built with a unified multimodal audio-video joint generation architecture, Seedance 2.0 supports four input modalities: text, image, audio, and video. Compared with Version 1.5, Seedance 2.0 delivers a substantial leap in generation quality. It achieves a higher usability rate for complex interaction and motion scenes, with significant improvements in physical accuracy, visual realism, and controllability, making it well-suited for high-quality creation scenarios.",
+      "family": "bytedance",
+      "id": "bytedance/seedance-2.0",
+      "modality": "video",
+      "name": "Seedance 2.0",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Seedance 2.0 Fast is a new-generation multimodal video creation model, inheriting the core functions and advantages of Seedance 2.0, with faster speed.",
+      "family": "bytedance",
+      "id": "bytedance/seedance-2.0-fast",
+      "modality": "video",
+      "name": "Seedance 2.0 Fast",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "family": "alibaba",
+      "id": "alibaba/wan-v2.7-r2v",
+      "modality": "video",
+      "name": "Wan v2.7 Reference-to-Video",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "inputReferences": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "type": "url",
+                "url": "{{url}}"
+              }
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "inputReferences"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "r2v"
+      ]
+    },
+    {
+      "description": "",
+      "family": "alibaba",
+      "id": "alibaba/wan-v2.7-t2v",
+      "modality": "video",
+      "name": "Wan v2.7 Text-to-Video",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "description": "Veo 3.1 Lite Preview is a high-efficiency, developer-first video model providing high-fidelity video generation, editing, and cinematic control. It leverages the state-of-the-art Veo 3.1 model to democratize professional-grade video AI by offering a scalable, programmable interface for creators and enterprises.",
+      "family": "google",
+      "id": "google/veo-3.1-lite-generate-001",
+      "modality": "video",
+      "name": "Veo 3.1 Lite Generate",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=false"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=true"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=false"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=true"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 8,
+            "enum": [
+              4,
+              6,
+              8
+            ],
+            "type": "integer"
+          },
+          "frameImages": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "default": true,
+            "type": "boolean",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080",
+              "3840x2160"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Build upon an All-in-One product framework, the Kling 3.0 model series supports full multimodal input and output spanning text, images, audio, and video, bringing the understanding, generation, and editing of video together in one streamlined AI workflow. The models integrate multiple tasks, including text-to-video, image-to-video, reference-to-video, and in-video editing, into a single, native multimodal architecture, enabling the models to follow complex narrative logic, deliver precise shot control, and maintain strong prompt adherence.",
+      "family": "klingai",
+      "id": "klingai/kling-v3.0-i2v",
+      "modality": "video",
+      "name": "Kling v3.0 Image-to-Video",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame (Wan 2.6 ignores the last).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "frameImages"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "description": "Build upon an All-in-One product framework, the Kling 3.0 model series supports full multimodal input and output spanning text, images, audio, and video, bringing the understanding, generation, and editing of video together in one streamlined AI workflow. The models integrate multiple tasks, including text-to-video, image-to-video, reference-to-video, and in-video editing, into a single, native multimodal architecture, enabling the models to follow complex narrative logic, deliver precise shot control, and maintain strong prompt adherence.",
+      "family": "klingai",
+      "id": "klingai/kling-v3.0-t2v",
+      "modality": "video",
+      "name": "Kling v3.0 Text-to-Video",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "description": "State-of-the-art video generation across quality, cost, and latency. Grok Imagine is x.AI's most powerful video-audio generative model yet. Bring an image to life, start from a simple text prompt, or even refine a complex cinematic sequence.",
+      "family": "spacexai",
+      "id": "spacexai/grok-imagine-video",
+      "modality": "video",
+      "name": "Grok Imagine",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=854x480"
+        },
+        {
+          "price": 0.07,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "854x480",
+            "enum": [
+              "854x480",
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "family": "alibaba",
+      "id": "alibaba/wan-v2.6-i2v",
+      "modality": "video",
+      "name": "Wan v2.6 Image-to-Video",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame (Wan 2.6 ignores the last).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "frameImages"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "description": "",
+      "family": "alibaba",
+      "id": "alibaba/wan-v2.6-i2v-flash",
+      "modality": "video",
+      "name": "Wan v2.6 Image-to-Video Flash",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.075,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame (Wan 2.6 ignores the last).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "frameImages"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "description": "",
+      "family": "alibaba",
+      "id": "alibaba/wan-v2.6-r2v",
+      "modality": "video",
+      "name": "Wan v2.6 Reference-to-Video",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "inputReferences": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "type": "url",
+                "url": "{{url}}"
+              }
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "inputReferences"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "r2v"
+      ]
+    },
+    {
+      "description": "",
+      "family": "alibaba",
+      "id": "alibaba/wan-v2.6-r2v-flash",
+      "modality": "video",
+      "name": "Wan v2.6 Reference-to-Video Flash",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.075,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "inputReferences": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "type": "url",
+                "url": "{{url}}"
+              }
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "inputReferences"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "r2v"
+      ]
+    },
+    {
+      "description": "",
+      "family": "alibaba",
+      "id": "alibaba/wan-v2.6-t2v",
+      "modality": "video",
+      "name": "Wan v2.6 Text-to-Video",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "description": "Kling 2.6 introduces a groundbreaking \"Native Audio\" capability, enabling the generation of complete videos in a single go, including natural voice, action sound effects, and environmental ambient sounds, providing an immersive \"what you see if what you hear\" experience. ",
+      "family": "klingai",
+      "id": "klingai/kling-v2.6-i2v",
+      "modality": "video",
+      "name": "Kling v2.6 Image-to-Video",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10
+            ],
+            "type": "integer"
+          },
+          "frameImages": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "frameImages"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "description": "Kling 2.6 introduces a groundbreaking \"Native Audio\" capability, enabling the generation of complete videos in a single go, including natural voice, action sound effects, and environmental ambient sounds, providing an immersive \"what you see if what you hear\" experience. ",
+      "family": "klingai",
+      "id": "klingai/kling-v2.6-t2v",
+      "modality": "video",
+      "name": "Kling v2.6 Text-to-Video",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10
+            ],
+            "type": "integer"
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "description": "Seedance 1.0 Pro Fast delivers top performance at an unbeatable price, balancing quality, speed, and cost. Built on Seedance 1.0 Pro’s core strengths, it’s faster and more cost-efficient for creators.",
+      "family": "bytedance",
+      "id": "bytedance/seedance-v1.0-pro-fast",
+      "modality": "video",
+      "name": "Seedance v1.0 Pro Fast",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Veo 3.1 Fast is a specialized, high-speed variant of Google DeepMind’s Veo 3.1 text-to-video model, optimized for rapid generation of 8-second, high-fidelity videos. It is designed to create cinematic, 1080p, or 720p content with improved prompt adherence and native audio, making it ideal for creating quick, high-quality video clips, social media content, and ad creatives.",
+      "family": "google",
+      "id": "google/veo-3.1-fast-generate-001",
+      "modality": "video",
+      "name": "Veo 3.1 Fast Generate",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=false"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=true"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=false"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=true"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160;generateAudio=false"
+        },
+        {
+          "price": 0.35,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160;generateAudio=true"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 8,
+            "enum": [
+              4,
+              6,
+              8
+            ],
+            "type": "integer"
+          },
+          "frameImages": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "default": true,
+            "type": "boolean",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080",
+              "3840x2160"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Veo 3.1 is Google's state-of-the-art model for generating high-fidelity, 8-second 720p, 1080p or 4k videos featuring stunning realism and natively generated audio.",
+      "family": "google",
+      "id": "google/veo-3.1-generate-001",
+      "modality": "video",
+      "name": "Veo 3.1",
+      "pricing": [
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=false"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=true"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=false"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=true"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160;generateAudio=false"
+        },
+        {
+          "price": 0.6,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160;generateAudio=true"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 8,
+            "enum": [
+              4,
+              6,
+              8
+            ],
+            "type": "integer"
+          },
+          "frameImages": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "default": true,
+            "type": "boolean",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080",
+              "3840x2160"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "",
+      "family": "alibaba",
+      "id": "alibaba/wan-v2.5-t2v-preview",
+      "modality": "video",
+      "name": "Wan v2.5 Text-to-Video Preview",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10
+            ],
+            "type": "integer"
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "description": "Kling 2.5 Turbo is a major update to the AI video generation model focused on significantly improving speed, video quality, temporal stability, and creative control for creators, making professional-grade AI-generated video faster, more coherent, and easier to direct from text prompts.",
+      "family": "klingai",
+      "id": "klingai/kling-v2.5-turbo-i2v",
+      "modality": "video",
+      "name": "Kling v2.5 Turbo Image-to-Video",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10
+            ],
+            "type": "integer"
+          },
+          "frameImages": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "frameImages"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "description": "Kling 2.5 Turbo is a major update to the AI video generation model focused on significantly improving speed, video quality, temporal stability, and creative control for creators, making professional-grade AI-generated video faster, more coherent, and easier to direct from text prompts.",
+      "family": "klingai",
+      "id": "klingai/kling-v2.5-turbo-t2v",
+      "modality": "video",
+      "name": "Kling v2.5 Turbo Text-to-Video",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10
+            ],
+            "type": "integer"
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "description": "A video generation model that supports multi-shot storytelling. It excels in semantic understanding and instruction following, producing smooth, detailed, and cinematic 1080P HD videos.",
+      "family": "bytedance",
+      "id": "bytedance/seedance-v1.0-pro",
+      "modality": "video",
+      "name": "Seedance v1.0 Pro",
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": [
+    {
+      "match": "*-i2v*",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "description": "First and optional last frame (Wan 2.6 ignores the last).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "frameImages"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "match": "*-r2v*",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "inputReferences": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "type": "url",
+                "url": "{{url}}"
+              }
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "inputReferences"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "r2v"
+      ]
+    },
+    {
+      "match": "*-t2v*",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "description": "Seconds; the supported range varies by model.",
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "match": [
+        "klingai/kling-v2*-t2v",
+        "alibaba/wan-v2.5-*"
+      ],
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10
+            ],
+            "type": "integer"
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "match": "spacexai/grok-imagine-video*",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "maximum": 15,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "frameImages": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "854x480",
+            "enum": [
+              "854x480",
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "match": "klingai/kling-v2*-i2v",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10
+            ],
+            "type": "integer"
+          },
+          "frameImages": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "frameImages"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "family": "veo",
+      "match": "google/veo-*",
+      "schema": {
+        "properties": {
+          "aspectRatio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 8,
+            "enum": [
+              4,
+              6,
+              8
+            ],
+            "type": "integer"
+          },
+          "frameImages": {
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array",
+            "x-ecru": {
+              "item": {
+                "frameType": "{{role}}",
+                "image": {
+                  "type": "url",
+                  "url": "{{url}}"
+                }
+              },
+              "roleValues": {
+                "first": "first_frame",
+                "last": "last_frame"
+              },
+              "roles": [
+                "first",
+                "last"
+              ]
+            }
+          },
+          "generateAudio": {
+            "default": true,
+            "type": "boolean",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1280x720",
+            "enum": [
+              "1280x720",
+              "1920x1080",
+              "3840x2160"
+            ],
+            "type": "string",
+            "x-ui": {
+              "affects_price": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "canonical": "FLUX 3 Video",
+      "match": "bfl/flux-3-video"
+    },
+    {
+      "match": [
+        "bfl/flux-3-image-klein"
+      ],
+      "pricing": [
+        {
+          "price": 0.009,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "bfl/flux-3.1-image"
+      ],
+      "pricing": [
+        {
+          "price": 0.015,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "bytedance/seedream-4.0"
+      ],
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "bytedance/seedream-5.0-lite",
+        "bytedance/seedream-5.5"
+      ],
+      "pricing": [
+        {
+          "price": 0.035,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "bfl/flux-kontext-pro",
+        "bfl/flux-pro-1.1",
+        "bytedance/seedream-4.5"
+      ],
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "bfl/flux-3-image"
+      ],
+      "pricing": [
+        {
+          "price": 0.048,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "bfl/flux-pro-1.1-ultra"
+      ],
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "bfl/flux-kontext-max"
+      ],
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": [
+        "bytedance/seedream-5.0-pro"
+      ],
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "canonical": "Veo 3.1 Fast",
+      "match": "google/veo-3.1-fast-generate-001",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=false"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=true"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=false"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=true"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160;generateAudio=false"
+        },
+        {
+          "price": 0.35,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160;generateAudio=true"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "canonical": "Veo 3.1 Lite",
+      "match": "google/veo-3.1-lite-generate-001",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=false"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=true"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=false"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=true"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": "google/veo-3.1-generate-001",
+      "pricing": [
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=false"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "resolution=1280x720;generateAudio=true"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=false"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080;generateAudio=true"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160;generateAudio=false"
+        },
+        {
+          "price": 0.6,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160;generateAudio=true"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": [
+        "spacexai/grok-imagine-video-1.5-lite"
+      ],
+      "pricing": [
+        {
+          "price": 0.02,
+          "unit": "per_second",
+          "variant": "resolution=854x480"
+        },
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.14,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": [
+        "spacexai/grok-imagine-video-1.5"
+      ],
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=854x480"
+        },
+        {
+          "price": 0.14,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "canonical": "Grok Imagine Video",
+      "match": [
+        "spacexai/grok-imagine-video"
+      ],
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=854x480"
+        },
+        {
+          "price": 0.07,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": [
+        "alibaba/wan-v2.6-i2v",
+        "alibaba/wan-v2.6-r2v",
+        "alibaba/wan-v2.6-t2v",
+        "alibaba/wan-v2.7-r2v",
+        "alibaba/wan-v2.7-t2v"
+      ],
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": [
+        "alibaba/wan-v2.6-i2v-flash",
+        "alibaba/wan-v2.6-r2v-flash"
+      ],
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.075,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        }
+      ],
+      "quantity_field": "duration"
+    }
+  ]
+}

@@ -3,4 +3,4 @@ match: "Bria/fibo_edit-1.5"
 name: "FIBO Edit 1.5"
 family: "fibo"
 tasks: ["edit"]
-pricing: [{"unit": "per_image", "price": 0.04}]
+pricing: [{ "unit": "per_image", "price": 0.04 }]

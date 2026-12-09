@@ -3,4 +3,4 @@ match: "ClarityAI/flux"
 name: "Clarity Flux Upscaler"
 family: "clarity"
 tasks: ["upscale"]
-pricing: [{"unit": "per_image", "price": 0.2}]
+pricing: [{ "unit": "per_image", "price": 0.2 }]

@@ -11,7 +11,8 @@ sources:
     filter:
       - { pointer: /coming_soon, equals: true, not: true }
     limit: 200
-    fields: { id: /slug, name: /name, description: /description, modality: /modality, tasks: /operations }
+    fields:
+      { id: /slug, name: /name, description: /description, modality: /modality, tasks: /operations }
     task_map:
       generate: text-to-image
       inpaint: edit
@@ -27,7 +28,8 @@ sources:
     filter:
       - { pointer: /coming_soon, equals: true, not: true }
     limit: 150
-    fields: { id: /slug, name: /name, description: /description, modality: /modality, tasks: /operations }
+    fields:
+      { id: /slug, name: /name, description: /description, modality: /modality, tasks: /operations }
     task_map:
       generate: text-to-video
       animate: image-to-video

@@ -2,11 +2,11 @@
 
 ## OpenAPI Specification
 
-```yaml
+````yaml
 openapi: 3.0.1
 info:
-  title: ''
-  description: ''
+  title: ""
+  description: ""
   version: 1.0.0
 paths:
   /api/v1/task:
@@ -86,7 +86,7 @@ paths:
           in: header
           description: Your API KEY used for request authorization
           required: true
-          example: ''
+          example: ""
           schema:
             type: string
       requestBody:
@@ -137,20 +137,20 @@ paths:
                     aspect_ratio:
                       type: string
                       enum:
-                        - '1:1'
-                        - '16:9'
-                        - '9:16'
-                        - '4:3'
-                        - '3:4'
-                        - '21:9'
-                        - '3:2'
-                        - '2:3'
-                        - '5:4'
-                        - '4:5'
-                        - '1:4'
-                        - '1:8'
-                        - '4:1'
-                        - '8:1'
+                        - "1:1"
+                        - "16:9"
+                        - "9:16"
+                        - "4:3"
+                        - "3:4"
+                        - "21:9"
+                        - "3:2"
+                        - "2:3"
+                        - "5:4"
+                        - "4:5"
+                        - "1:4"
+                        - "1:8"
+                        - "4:1"
+                        - "8:1"
                       description: >-
                         Aspect ratio of output image. For text-to-image, default
                         is "16:9". For image-to-image, default is to match input
@@ -217,19 +217,19 @@ paths:
                 - input
                 - config
             examples:
-              '1':
+              "1":
                 value:
                   model: gemini
                   task_type: nano-banana-2
                   input:
                     prompt: A red apple on a white table, photorealistic
                     output_format: jpg
-                    aspect_ratio: '1:1'
+                    aspect_ratio: "1:1"
                     resolution: 1K
                   config:
                     webhook_config:
-                      endpoint: ''
-                      secret: ''
+                      endpoint: ""
+                      secret: ""
                 summary: Nano Banana 2
               Nano Banana 2.1:
                 value:
@@ -238,16 +238,16 @@ paths:
                   input:
                     prompt: A red apple on a white table, photorealistic
                     output_format: jpg
-                    aspect_ratio: '1:1'
+                    aspect_ratio: "1:1"
                     resolution: 1K
                   config:
                     webhook_config:
-                      endpoint: ''
-                      secret: ''
+                      endpoint: ""
+                      secret: ""
                 summary: Nano Banana 2.1
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -340,7 +340,7 @@ paths:
                           - usage
                           - is_using_private_pool
                       detail:
-                        type: 'null'
+                        type: "null"
                       logs:
                         type: array
                         items:
@@ -412,20 +412,20 @@ paths:
                       task_type: nano-banana-2
                       status: pending
                       config:
-                        service_mode: ''
+                        service_mode: ""
                         webhook_config:
-                          endpoint: ''
-                          secret: ''
+                          endpoint: ""
+                          secret: ""
                       input:
                         prompt: A red apple on a white table, photorealistic
-                        aspect_ratio: '1:1'
+                        aspect_ratio: "1:1"
                         output_format: jpg
                         resolution: 1K
                       output: null
                       meta:
-                        created_at: '2026-03-16T08:26:33.495Z'
-                        started_at: '0001-01-01T00:00:00Z'
-                        ended_at: '0001-01-01T00:00:00Z'
+                        created_at: "2026-03-16T08:26:33.495Z"
+                        started_at: "0001-01-01T00:00:00Z"
+                        ended_at: "0001-01-01T00:00:00Z"
                         usage:
                           type: point
                           frozen: 600000
@@ -435,8 +435,8 @@ paths:
                       logs: []
                       error:
                         code: 0
-                        raw_message: ''
-                        message: ''
+                        raw_message: ""
+                        message: ""
                         detail: null
                     message: success
                 Task Completed:
@@ -449,22 +449,22 @@ paths:
                       task_type: nano-banana-2
                       status: completed
                       config:
-                        service_mode: ''
+                        service_mode: ""
                         webhook_config:
-                          endpoint: ''
-                          secret: ''
+                          endpoint: ""
+                          secret: ""
                       input:
                         prompt: A red apple on a white table, photorealistic
-                        aspect_ratio: '1:1'
+                        aspect_ratio: "1:1"
                         output_format: jpg
                         resolution: 1K
                       output:
                         image_urls:
                           - https://example.jpeg
                       meta:
-                        created_at: '2026-03-16T08:26:33.495Z'
-                        started_at: '2026-03-16T08:26:35.000Z'
-                        ended_at: '2026-03-16T08:27:25.090Z'
+                        created_at: "2026-03-16T08:26:33.495Z"
+                        started_at: "2026-03-16T08:26:35.000Z"
+                        ended_at: "2026-03-16T08:27:25.090Z"
                         usage:
                           type: point
                           frozen: 0
@@ -474,8 +474,8 @@ paths:
                       logs: []
                       error:
                         code: 0
-                        raw_message: ''
-                        message: ''
+                        raw_message: ""
+                        message: ""
                         detail: null
                     message: success
                 NB2.1 Task Created (pending):
@@ -488,20 +488,20 @@ paths:
                       task_type: nano-banana-2.1
                       status: pending
                       config:
-                        service_mode: ''
+                        service_mode: ""
                         webhook_config:
-                          endpoint: ''
-                          secret: ''
+                          endpoint: ""
+                          secret: ""
                       input:
                         prompt: A red apple on a white table, photorealistic
-                        aspect_ratio: '1:1'
+                        aspect_ratio: "1:1"
                         output_format: jpg
                         resolution: 1K
                       output: null
                       meta:
-                        created_at: '2026-03-16T08:26:33.495Z'
-                        started_at: '0001-01-01T00:00:00Z'
-                        ended_at: '0001-01-01T00:00:00Z'
+                        created_at: "2026-03-16T08:26:33.495Z"
+                        started_at: "0001-01-01T00:00:00Z"
+                        ended_at: "0001-01-01T00:00:00Z"
                         usage:
                           type: point
                           frozen: 300000
@@ -511,8 +511,8 @@ paths:
                       logs: []
                       error:
                         code: 0
-                        raw_message: ''
-                        message: ''
+                        raw_message: ""
+                        message: ""
                         detail: null
                     message: success
                 NB2.1 Task Completed:
@@ -525,22 +525,22 @@ paths:
                       task_type: nano-banana-2.1
                       status: completed
                       config:
-                        service_mode: ''
+                        service_mode: ""
                         webhook_config:
-                          endpoint: ''
-                          secret: ''
+                          endpoint: ""
+                          secret: ""
                       input:
                         prompt: A red apple on a white table, photorealistic
-                        aspect_ratio: '1:1'
+                        aspect_ratio: "1:1"
                         output_format: jpg
                         resolution: 1K
                       output:
                         image_urls:
                           - https://example.jpeg
                       meta:
-                        created_at: '2026-03-16T08:26:33.495Z'
-                        started_at: '2026-03-16T08:26:35.000Z'
-                        ended_at: '2026-03-16T08:27:25.090Z'
+                        created_at: "2026-03-16T08:26:33.495Z"
+                        started_at: "2026-03-16T08:26:35.000Z"
+                        ended_at: "2026-03-16T08:27:25.090Z"
                         usage:
                           type: point
                           frozen: 0
@@ -550,8 +550,8 @@ paths:
                       logs: []
                       error:
                         code: 0
-                        raw_message: ''
-                        message: ''
+                        raw_message: ""
+                        message: ""
                         detail: null
                     message: success
           headers: {}
@@ -567,5 +567,4 @@ servers:
   - url: https://api.piapi.ai
     description: Develop Env
 security: []
-
-```
+````

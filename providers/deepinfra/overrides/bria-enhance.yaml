@@ -3,4 +3,4 @@ match: "Bria/enhance"
 name: "Bria Enhance"
 family: "bria"
 tasks: ["upscale"]
-pricing: [{"unit": "per_image", "price": 0.04}]
+pricing: [{ "unit": "per_image", "price": 0.04 }]

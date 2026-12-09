@@ -3,7 +3,7 @@
 # POST /v1/inference/<model>) plus `/image_url`, where FLUX.1.1/FLUX.2 Pro/Max and Clarity return
 # their image (the built-in spec reads only video_url/videos/images). Catalog: the public model list
 # and per-model schemas (no key needed). Text models for the prompt AI: llm.yaml.
-# Built without a key: untested with a real key (docs/providers/deepinfra.md).
+# Built without a key: untested with a real key.
 id: deepinfra
 name: DeepInfra
 docs: https://docs.deepinfra.com

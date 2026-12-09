@@ -2,11 +2,11 @@
 
 ## OpenAPI Specification
 
-```yaml
+````yaml
 openapi: 3.0.1
 info:
-  title: ''
-  description: ''
+  title: ""
+  description: ""
   version: 1.0.0
 paths:
   /api/v1/task:
@@ -431,7 +431,7 @@ paths:
           in: header
           description: Your API KEY used for request authorization
           required: true
-          example: ''
+          example: ""
           schema:
             type: string
       requestBody:
@@ -458,17 +458,17 @@ paths:
                     - seedance-2.5-flash-nsfw
                   x-apidog-enum:
                     - value: seedance-2.5
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                     - value: seedance-2.5-less-restriction
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                     - value: seedance-2.5-flash
-                      name: ''
-                      description: 'Flash variant: 480p/720p only.'
+                      name: ""
+                      description: "Flash variant: 480p/720p only."
                     - value: seedance-2.5-flash-nsfw
-                      name: ''
-                      description: 'Flash less-restriction variant: 480p/720p only.'
+                      name: ""
+                      description: "Flash less-restriction variant: 480p/720p only."
                 input:
                   type: object
                   properties:
@@ -498,35 +498,35 @@ paths:
                         video extension tasks (see the Video Editing and Video
                         Extension section).
                       enum:
-                        - '16:9'
-                        - '9:16'
-                        - '4:3'
-                        - '3:4'
-                        - '21:9'
-                        - '1:1'
+                        - "16:9"
+                        - "9:16"
+                        - "4:3"
+                        - "3:4"
+                        - "21:9"
+                        - "1:1"
                         - adaptive
-                      default: '16:9'
+                      default: "16:9"
                       x-apidog-enum:
-                        - value: '16:9'
-                          name: ''
-                          description: ''
-                        - value: '9:16'
-                          name: ''
-                          description: ''
-                        - value: '4:3'
-                          name: ''
-                          description: ''
-                        - value: '3:4'
-                          name: ''
-                          description: ''
-                        - value: '21:9'
-                          name: ''
-                          description: ''
-                        - value: '1:1'
-                          name: ''
-                          description: ''
+                        - value: "16:9"
+                          name: ""
+                          description: ""
+                        - value: "9:16"
+                          name: ""
+                          description: ""
+                        - value: "4:3"
+                          name: ""
+                          description: ""
+                        - value: "3:4"
+                          name: ""
+                          description: ""
+                        - value: "21:9"
+                          name: ""
+                          description: ""
+                        - value: "1:1"
+                          name: ""
+                          description: ""
                         - value: adaptive
-                          name: ''
+                          name: ""
                           description: >-
                             The model selects the aspect ratio from the task
                             type and inputs. Required for video editing and
@@ -545,14 +545,14 @@ paths:
                       default: 720p
                       x-apidog-enum:
                         - value: 480p
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: 720p
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: 1080p
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                     image_urls:
                       type: array
                       items:
@@ -601,22 +601,22 @@ paths:
                       default: auto
                       x-apidog-enum:
                         - value: auto
-                          name: ''
+                          name: ""
                           description: >-
                             The model infers the task from the prompt and
                             references.
                         - value: reference
-                          name: ''
+                          name: ""
                           description: >-
                             Reference-guided generation. No special aspect_ratio
                             or duration requirement.
                         - value: edit
-                          name: ''
+                          name: ""
                           description: >-
                             Edit a source video. Requires a video reference,
                             aspect_ratio adaptive and duration -1.
                         - value: extend
-                          name: ''
+                          name: ""
                           description: >-
                             Extend a source video forward or backward. Requires
                             a video reference and aspect_ratio adaptive.
@@ -694,27 +694,27 @@ paths:
                 - input
                 - config
             examples:
-              '1':
+              "1":
                 value:
                   model: seedance
                   task_type: seedance-2.5
                   input:
                     prompt: A woman sings and strums her guitar
                     duration: 5
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     resolution: 720p
                   config:
                     webhook_config:
                       endpoint: >-
                         https://webhook.site/440dc876-c92a-4ef7-a3c5-2f4a8f528601
-                      secret: ''
+                      secret: ""
                 summary: text to video
-              '2':
+              "2":
                 value:
                   model: seedance
                   task_type: seedance-2.5
                   input:
-                    aspect_ratio: '9:16'
+                    aspect_ratio: "9:16"
                     duration: 5
                     resolution: 480p
                     image_urls:
@@ -724,9 +724,9 @@ paths:
                     webhook_config:
                       endpoint: >-
                         https://webhook.site/49ed75f4-abc7-4fea-b33c-211323a4deb9
-                      secret: ''
+                      secret: ""
                 summary: image to video
-              '3':
+              "3":
                 value:
                   model: seedance
                   task_type: seedance-2.5
@@ -740,9 +740,9 @@ paths:
                         https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4
                     image_urls:
                       - https://piapi.ai/workspace/qwen/txt_output_example.png
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                 summary: video reference
-              '4':
+              "4":
                 value:
                   model: seedance
                   task_type: seedance-2.5
@@ -753,9 +753,9 @@ paths:
                     audio_urls:
                       - https://example.com/your-music.mp3
                     duration: 10
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                 summary: audio + image reference
-              '5':
+              "5":
                 value:
                   model: seedance
                   task_type: seedance-2.5
@@ -765,11 +765,11 @@ paths:
                       sunrise, gentle ripples, soft morning light.
                     mode: text_to_video
                     duration: 4
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     resolution: 480p
                     draft: true
                 summary: draft step 1 (480p draft)
-              '6':
+              "6":
                 value:
                   model: seedance
                   task_type: seedance-2.5
@@ -777,7 +777,7 @@ paths:
                     draft_task_id: <task_id returned by step 1>
                     resolution: 1080p
                 summary: draft step 2 (1080p final from draft)
-              '7':
+              "7":
                 value:
                   model: seedance
                   task_type: seedance-2.5-flash
@@ -786,12 +786,12 @@ paths:
                       A cinematic apple fruit tea advertisement with crisp
                       close-ups and a refreshing upbeat mood.
                     duration: 5
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     resolution: 720p
                 summary: Flash text to video
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -881,7 +881,7 @@ paths:
                           - usage
                           - is_using_private_pool
                       detail:
-                        type: 'null'
+                        type: "null"
                       logs:
                         type: array
                         items:
@@ -953,21 +953,21 @@ paths:
                       task_type: seedance-2.5
                       status: pending
                       config:
-                        service_mode: ''
+                        service_mode: ""
                         webhook_config:
-                          endpoint: ''
-                          secret: ''
+                          endpoint: ""
+                          secret: ""
                       input:
                         prompt: A woman sings and strums her guitar
                         mode: text_to_video
                         duration: 5
-                        aspect_ratio: '16:9'
+                        aspect_ratio: "16:9"
                         resolution: 720p
                       output: null
                       meta:
-                        created_at: '2026-02-27T13:33:26.10346684Z'
-                        started_at: '0001-01-01T00:00:00Z'
-                        ended_at: '0001-01-01T00:00:00Z'
+                        created_at: "2026-02-27T13:33:26.10346684Z"
+                        started_at: "0001-01-01T00:00:00Z"
+                        ended_at: "0001-01-01T00:00:00Z"
                         usage:
                           type: point
                           frozen: 30000000
@@ -977,8 +977,8 @@ paths:
                       logs: []
                       error:
                         code: 0
-                        raw_message: ''
-                        message: ''
+                        raw_message: ""
+                        message: ""
                         detail: null
                     message: success
                 Task completed:
@@ -991,25 +991,25 @@ paths:
                       task_type: seedance-2.5
                       status: completed
                       config:
-                        service_mode: ''
+                        service_mode: ""
                         webhook_config:
-                          endpoint: ''
-                          secret: ''
+                          endpoint: ""
+                          secret: ""
                       input:
                         prompt: >-
                           A golden retriever puppy chasing autumn leaves in a
                           park, warm sunlight, cinematic
                         mode: text_to_video
                         duration: 5
-                        aspect_ratio: '16:9'
+                        aspect_ratio: "16:9"
                         resolution: 720p
                       output:
                         video: >-
                           https://img.theapi.app/ephemeral/beed3a95-b3fe-487e-aed0-df036bfc4c42.mp4
                       meta:
-                        created_at: '2026-03-18T00:42:40.682849488Z'
-                        started_at: '2026-03-18T00:42:43.09596373Z'
-                        ended_at: '2026-03-18T00:49:24.009330016Z'
+                        created_at: "2026-03-18T00:42:40.682849488Z"
+                        started_at: "2026-03-18T00:42:43.09596373Z"
+                        ended_at: "2026-03-18T00:49:24.009330016Z"
                         usage:
                           type: point
                           frozen: 0
@@ -1019,8 +1019,8 @@ paths:
                       logs: []
                       error:
                         code: 0
-                        raw_message: ''
-                        message: ''
+                        raw_message: ""
+                        message: ""
                         detail: null
                     message: success
           headers: {}
@@ -1036,5 +1036,4 @@ servers:
   - url: https://api.piapi.ai
     description: Develop Env
 security: []
-
-```
+````

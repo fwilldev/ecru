@@ -5,8 +5,8 @@
 ```yaml
 openapi: 3.0.1
 info:
-  title: ''
-  description: ''
+  title: ""
+  description: ""
   version: 1.0.0
 paths:
   /api/v1/task:
@@ -114,7 +114,7 @@ paths:
           in: header
           description: Your PiAPI API key used for request authorization.
           required: true
-          example: ''
+          example: ""
           schema:
             type: string
       requestBody:
@@ -130,8 +130,8 @@ paths:
                         - Qubico/qwen-image-2.1
                       x-apidog-enum:
                         - value: Qubico/qwen-image-2.1
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                       description: Use Qubico/qwen-image-2.1 for Qwen Image 2.1.
                     task_type:
                       type: string
@@ -140,8 +140,8 @@ paths:
                         - txt2img
                       x-apidog-enum:
                         - value: txt2img
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                     input:
                       type: object
                       properties:
@@ -258,7 +258,7 @@ paths:
                       x-apidog-ignore-properties: []
                   x-apidog-refs:
                     01J8PNX50491VGB1V6ZTHX081W: &ref_1
-                      $ref: '#/components/schemas/config'
+                      $ref: "#/components/schemas/config"
                   x-apidog-orders:
                     - model
                     - task_type
@@ -283,8 +283,8 @@ paths:
                         - Qubico/qwen-image
                       x-apidog-enum:
                         - value: Qubico/qwen-image
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                       description: Use the complete model identifier, including Qubico/.
                     task_type:
                       type: string
@@ -293,8 +293,8 @@ paths:
                         - txt2img
                       x-apidog-enum:
                         - value: txt2img
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                     input:
                       type: object
                       properties:
@@ -380,7 +380,7 @@ paths:
                   x-apidog-ignore-properties:
                     - config
             examples:
-              '1':
+              "1":
                 value:
                   model: Qubico/qwen-image-2.1
                   task_type: txt2img
@@ -393,7 +393,7 @@ paths:
                     steps: 8
                     seed: -1
                 summary: Qwen Image 2.1
-              '2':
+              "2":
                 value:
                   model: Qubico/qwen-image
                   task_type: txt2img
@@ -408,8 +408,8 @@ paths:
                     flow_shift: 3
                 summary: Qwen Image (existing model)
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -430,11 +430,11 @@ paths:
                           - Qubico/qwen-image
                         x-apidog-enum:
                           - value: Qubico/qwen-image-2.1
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: Qubico/qwen-image
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                       task_type:
                         type: string
                         enum:
@@ -442,11 +442,11 @@ paths:
                           - image-edit
                         x-apidog-enum:
                           - value: txt2img
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: image-edit
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                       status:
                         type: string
                         enum:
@@ -460,29 +460,29 @@ paths:
                           - unknown
                         x-apidog-enum:
                           - value: pending
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: staged
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: processing
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: completed
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: failed
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: retry
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: canceled
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: unknown
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                       config:
                         type: object
                         properties:
@@ -514,7 +514,7 @@ paths:
                         x-apidog-ignore-properties: []
                       output:
                         oneOf:
-                          - type: 'null'
+                          - type: "null"
                           - type: object
                             properties:
                               image_url:
@@ -547,8 +547,8 @@ paths:
                                   - point
                                 x-apidog-enum:
                                   - value: point
-                                    name: ''
-                                    description: ''
+                                    name: ""
+                                    description: ""
                               frozen:
                                 type: integer
                                 description: >-
@@ -661,11 +661,10 @@ components:
       x-apidog-orders:
         - config
       x-apidog-ignore-properties: []
-      x-apidog-folder: ''
+      x-apidog-folder: ""
   securitySchemes: {}
 servers:
   - url: https://api.piapi.ai
     description: Develop Env
 security: []
-
 ```

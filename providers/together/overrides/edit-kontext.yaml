@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../config/schemas/override.schema.json
 # Kontext edits one image given as image_url (same docs page).
 match: black-forest-labs/FLUX.1-kontext-*
-tasks: [text-to-image, image-edit]
+tasks: [t2i, edit]
 schema:
   type: object
   required: [prompt]

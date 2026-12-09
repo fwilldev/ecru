@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../config/schemas/override.schema.json
 # Image-to-video ids take the start image in media.frame_images (videos/reference-and-keyframes.md).
 match: "*-i2v"
-tasks: [image-to-video]
+tasks: [i2v]
 schema:
   type: object
   required: [prompt, first_frame]

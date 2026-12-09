@@ -3,4 +3,4 @@ match: "ClarityAI/crystal"
 name: "Clarity Crystal Upscaler"
 family: "clarity"
 tasks: ["upscale"]
-pricing: [{"unit": "per_image", "price": 0.05}]
+pricing: [{ "unit": "per_image", "price": 0.05 }]

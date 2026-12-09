@@ -3,5 +3,15 @@ match: "Lightricks/LTX-2.3-Pro"
 name: "LTX-2.3 Pro"
 family: "ltx-2"
 tasks: ["t2v", "i2v"]
-pricing: [{"variant": "resolution=1280x720", "unit": "per_second", "price": 0.04}, {"variant": "resolution=720x1280", "unit": "per_second", "price": 0.04}, {"variant": "resolution=1920x1080", "unit": "per_second", "price": 0.08}, {"variant": "resolution=1080x1920", "unit": "per_second", "price": 0.08}, {"variant": "resolution=2560x1440", "unit": "per_second", "price": 0.16}, {"variant": "resolution=1440x2560", "unit": "per_second", "price": 0.16}, {"variant": "resolution=3840x2160", "unit": "per_second", "price": 0.32}, {"variant": "resolution=2160x3840", "unit": "per_second", "price": 0.32}]
+pricing:
+  [
+    { "variant": "resolution=1280x720", "unit": "per_second", "price": 0.04 },
+    { "variant": "resolution=720x1280", "unit": "per_second", "price": 0.04 },
+    { "variant": "resolution=1920x1080", "unit": "per_second", "price": 0.08 },
+    { "variant": "resolution=1080x1920", "unit": "per_second", "price": 0.08 },
+    { "variant": "resolution=2560x1440", "unit": "per_second", "price": 0.16 },
+    { "variant": "resolution=1440x2560", "unit": "per_second", "price": 0.16 },
+    { "variant": "resolution=3840x2160", "unit": "per_second", "price": 0.32 },
+    { "variant": "resolution=2160x3840", "unit": "per_second", "price": 0.32 },
+  ]
 quantity_field: "duration"

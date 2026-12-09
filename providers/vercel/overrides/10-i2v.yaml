@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../config/schemas/override.schema.json
 # Image-to-video-only ids (`-i2v`): the first frame is required.
 match: "*-i2v*"
-tasks: [image-to-video]
+tasks: [i2v]
 schema:
   type: object
   required: [prompt, frameImages]

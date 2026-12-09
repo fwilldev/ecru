@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../config/schemas/override.schema.json
 # Seedance 2.x: text or first frame, 480p/720p, 4 to 30 s (docs/seedance2.5-quickstart.md).
 match: ByteDance/Seedance-2.*
-tasks: [text-to-video, image-to-video]
+tasks: [t2v, i2v]
 schema:
   type: object
   required: [prompt]
@@ -13,5 +13,5 @@ schema:
       description: First frame (public image URL), sent as media.frame_images[0].
       x-ecru: { field: media, item: { frame_images: [{ input_image: "{{url}}", frame: first }] } }
     resolution: { type: string, enum: [480p, 720p], default: 720p }
-    seconds: { type: string, default: "5", description: Clip duration in seconds, "4" to "30". }
+    seconds: { type: string, default: "5", description: 'Clip duration in seconds, "4" to "30".' }
     seed: { type: integer }

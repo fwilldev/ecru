@@ -5,8 +5,8 @@
 ```yaml
 openapi: 3.0.1
 info:
-  title: ''
-  description: ''
+  title: ""
+  description: ""
   version: 1.0.0
 paths:
   /api/v1/task:
@@ -47,7 +47,7 @@ paths:
           in: header
           description: Your API KEY used for request authorization
           required: true
-          example: ''
+          example: ""
           schema:
             type: string
       requestBody:
@@ -63,8 +63,8 @@ paths:
                     - Wan
                   x-apidog-enum:
                     - value: Wan
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                 task_type:
                   type: string
                   description: the task type
@@ -72,8 +72,8 @@ paths:
                     - wan26-img2video
                   x-apidog-enum:
                     - value: wan26-img2video
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                 input:
                   type: object
                   properties:
@@ -96,11 +96,11 @@ paths:
                         - multi
                       x-apidog-enum:
                         - value: single
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: multi
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                       default: single
                     image:
                       type: string
@@ -122,11 +122,11 @@ paths:
                         - 1080P
                       x-apidog-enum:
                         - value: 720P
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: 1080P
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                       default: 1080P
                     duration:
                       type: integer
@@ -137,14 +137,14 @@ paths:
                         - 15
                       x-apidog-enum:
                         - value: 5
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: 10
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: 15
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                       default: 5
                     watermark:
                       type: boolean
@@ -214,7 +214,7 @@ paths:
                   x-apidog-ignore-properties: []
               x-apidog-refs:
                 01J8PNX50491VGB1V6ZTHX081W:
-                  $ref: '#/components/schemas/config'
+                  $ref: "#/components/schemas/config"
               x-apidog-orders:
                 - model
                 - task_type
@@ -246,10 +246,10 @@ paths:
               config:
                 webhook_config:
                   endpoint: https://webhook.site/3c7b8a0b-bf72-46cc-8fb9-e5ca37100f9b
-                  secret: ''
+                  secret: ""
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -276,16 +276,16 @@ paths:
                           - Staged
                         x-apidog-enum:
                           - value: Completed
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: Processing
-                            name: ''
+                            name: ""
                             description: >-
                               Means that your jobs is currently being processed.
                               Number of "processing" jobs counts as part of the
                               "concurrent jobs"
                           - value: Pending
-                            name: ''
+                            name: ""
                             description: >-
                               Means that we recognizes the jobs you sent should
                               be processed by MJ/Luma/Suno/Kling/etc but right
@@ -298,10 +298,10 @@ paths:
                               might suit you better.Number of "pending" jobs
                               counts as part of the "concurrent jobs"
                           - value: Failed
-                            name: ''
+                            name: ""
                             description: Task failed. Check the error message for detail.
                           - value: Staged
-                            name: ''
+                            name: ""
                             description: >-
                               A stage only in Midjourney task . Means that you
                               have exceeded the number of your "concurrent jobs"
@@ -384,7 +384,7 @@ paths:
                           - is_using_private_pool
                         x-apidog-ignore-properties: []
                       detail:
-                        type: 'null'
+                        type: "null"
                       logs:
                         type: array
                         items:
@@ -458,11 +458,11 @@ paths:
                   task_type: wan26-img2video
                   status: pending
                   config:
-                    service_mode: ''
+                    service_mode: ""
                     webhook_config:
                       endpoint: >-
                         https://webhook.site/3c7b8a0b-bf72-46cc-8fb9-e5ca37100f9b
-                      secret: ''
+                      secret: ""
                   input:
                     prompt: A cool guy rapping in the night
                     negative_prompt: low resolution
@@ -479,9 +479,9 @@ paths:
                     seed: 0
                   output: null
                   meta:
-                    created_at: '2025-12-17T10:33:15.584111468Z'
-                    started_at: '0001-01-01T00:00:00Z'
-                    ended_at: '0001-01-01T00:00:00Z'
+                    created_at: "2025-12-17T10:33:15.584111468Z"
+                    started_at: "0001-01-01T00:00:00Z"
+                    ended_at: "0001-01-01T00:00:00Z"
                     usage:
                       type: point
                       frozen: 4000000
@@ -491,8 +491,8 @@ paths:
                   logs: []
                   error:
                     code: 0
-                    raw_message: ''
-                    message: ''
+                    raw_message: ""
+                    message: ""
                     detail: null
                 message: success
           headers: {}
@@ -543,11 +543,10 @@ components:
       x-apidog-orders:
         - config
       x-apidog-ignore-properties: []
-      x-apidog-folder: ''
+      x-apidog-folder: ""
   securitySchemes: {}
 servers:
   - url: https://api.piapi.ai
     description: Develop Env
 security: []
-
 ```

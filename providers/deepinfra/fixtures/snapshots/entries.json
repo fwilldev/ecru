@@ -1,0 +1,2792 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "description": "🥳 For a limited time, Fibo Edit is free on DeepInfra 🥳  YOUR AI, YOUR RULES. Visual Generation for Production-Grade. FIBO Edit. An open-source image editing model with native masking and a lightweight 8B architecture.",
+      "detail": "https://api.deepinfra.com/models/Bria/fibo_edit",
+      "id": "Bria/fibo_edit",
+      "modality": "image",
+      "name": "Bria/fibo_edit",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "P-Image is a state-of-the-art real-time generation model  with exceptional text rendering, fine-detail accuracy, and rock-solid prompt adherence. It’s built for instant creativity at high-fidelity images in about one second at a fraction …",
+      "detail": "https://api.deepinfra.com/models/PrunaAI/p-image",
+      "id": "PrunaAI/p-image",
+      "modality": "image",
+      "name": "PrunaAI/p-image",
+      "pricing": [
+        {
+          "price": 0.005,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "PixVerse's 720p resolution offers a fast and reliable option for generating standard HD videos, ideal for quick previews and social media content where generation speed is prioritized over maximum detail.",
+      "detail": "https://api.deepinfra.com/models/Pixverse/Pixverse-T2V",
+      "id": "Pixverse/Pixverse-T2V",
+      "modality": "video",
+      "name": "Pixverse/Pixverse-T2V",
+      "pricing": [
+        {
+          "price": 0.2,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "ByteDance's flagship image model, with precise interactive editing, stronger multi-reference fusion and notably accurate text rendering at up to 2K.",
+      "detail": "https://api.deepinfra.com/models/ByteDance/Seedream-5.0-Pro",
+      "id": "ByteDance/Seedream-5.0-Pro",
+      "modality": "image",
+      "name": "ByteDance/Seedream-5.0-Pro",
+      "pricing": [
+        {
+          "price": 0.099,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Wan3.0-Video is an all-in-one video generation model unified support for multiple creative capabilities, including reference, editing, replication, and driving. ",
+      "detail": "https://api.deepinfra.com/models/Wan-AI/Wan3.0-Video",
+      "id": "Wan-AI/Wan3.0-Video",
+      "modality": "video",
+      "name": "Wan-AI/Wan3.0-Video",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=480P"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=720P"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "resolution=1080P"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Generates video content from images while stably preserving details such as subject, style, and text elements. Ensures visual consistency and information fidelity throughout dynamic transitions.",
+      "detail": "https://api.deepinfra.com/models/Wan-AI/Wan2.7-I2V",
+      "id": "Wan-AI/Wan2.7-I2V",
+      "modality": "video",
+      "name": "Wan-AI/Wan2.7-I2V",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=720P"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1080P"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Veo 3.1 is the latest text-to-video model from Google that generates high-fidelity, cinematic videos with synchronized audio from a simple text prompt. It excels at creating realistic and imaginative scenes with a deep understanding of …",
+      "detail": "https://api.deepinfra.com/models/google/veo-3.1",
+      "id": "google/veo-3.1",
+      "modality": "video",
+      "name": "google/veo-3.1",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Bria Enhance improves overall image quality by sharpening details, balancing colors, and boosting clarity for crisp, professional visuals. Trained only on licensed data, it’s safe, reliable, and ready for commercial use.",
+      "detail": "https://api.deepinfra.com/models/Bria/enhance",
+      "id": "Bria/enhance",
+      "modality": "image",
+      "name": "Bria/enhance",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Real-time AI video generation from text, images, and audio. Supports up to 1080p at 48 FPS with built-in audio generation, draft mode for 4x faster previews, and prompt upsampling.",
+      "detail": "https://api.deepinfra.com/models/PrunaAI/p-video",
+      "id": "PrunaAI/p-video",
+      "modality": "video",
+      "name": "PrunaAI/p-video",
+      "pricing": [
+        {
+          "price": 0.02,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Nano Banana 2 Lite enables high speed image generation a reality, while keeping the high quality editing of Nano Banana.",
+      "detail": "https://api.deepinfra.com/models/google/nano-banana-2-lite",
+      "id": "google/nano-banana-2-lite",
+      "modality": "image",
+      "name": "google/nano-banana-2-lite",
+      "pricing": [
+        {
+          "price": 0.034,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "ClarityAI/creative is an AI-powered image upscaler that enhances details, adds realism, and creatively modifies images to improve their quality and visual appeal.",
+      "detail": "https://api.deepinfra.com/models/ClarityAI/creative",
+      "id": "ClarityAI/creative",
+      "modality": "image",
+      "name": "ClarityAI/creative",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "LTX-2.5 Fast is Lightricks' speed-optimized LTX-2.5 model. It generates video from text or a first frame in 16:9, 9:16, 1:1, 3:2 or 2:3, up to 4K at 24–50 fps, with synchronized audio, native multi-shot scenes and clips up to 20 seconds.",
+      "detail": "https://api.deepinfra.com/models/Lightricks/LTX-2.5-Fast",
+      "id": "Lightricks/LTX-2.5-Fast",
+      "modality": "video",
+      "name": "Lightricks/LTX-2.5-Fast",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=1080x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1620x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1620"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=2160x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=3240x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x3240"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "FLUX.1 [schnell] is a 12 billion parameter rectified flow transformer capable of generating images from text descriptions. This model offers cutting-edge output quality and competitive prompt following, matching the performance of closed …",
+      "detail": "https://api.deepinfra.com/models/black-forest-labs/FLUX-1-schnell",
+      "id": "black-forest-labs/FLUX-1-schnell",
+      "modality": "image",
+      "name": "black-forest-labs/FLUX-1-schnell",
+      "pricing": [
+        {
+          "price": 0.0005,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Instruction-based image editing powered by FIBO 1.5: edit one image with a text instruction or a mask, or compose up to four reference images into a single result.",
+      "detail": "https://api.deepinfra.com/models/Bria/fibo_edit-1.5",
+      "id": "Bria/fibo_edit-1.5",
+      "modality": "image",
+      "name": "Bria/fibo_edit-1.5",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FLUX.1-dev is a state-of-the-art 12 billion parameter rectified flow transformer developed by Black Forest Labs. This model excels in text-to-image generation, providing highly accurate and detailed outputs. It is particularly …",
+      "detail": "https://api.deepinfra.com/models/black-forest-labs/FLUX-1-dev",
+      "id": "black-forest-labs/FLUX-1-dev",
+      "modality": "image",
+      "name": "black-forest-labs/FLUX-1-dev",
+      "pricing": [
+        {
+          "price": 0.009,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "ClarityAI/crystal is a specialized upscaler optimized for portraits, faces, and products, delivering high-precision enhancements with adjustable detail levels for sharp, natural results.",
+      "detail": "https://api.deepinfra.com/models/ClarityAI/crystal",
+      "id": "ClarityAI/crystal",
+      "modality": "image",
+      "name": "ClarityAI/crystal",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Multi-reference visual intelligence with unprecedented detail, color precision, and spatial reasoning.  The most advanced image generation and editing model. Generate photorealistic images with precise control.",
+      "detail": "https://api.deepinfra.com/models/black-forest-labs/FLUX-2-pro",
+      "id": "black-forest-labs/FLUX-2-pro",
+      "modality": "image",
+      "name": "black-forest-labs/FLUX-2-pro",
+      "pricing": [
+        {
+          "price": 0.015,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "A fast, high-quality text-to-video model — 5-second clips at 24 fps in 720p or 480p, landscape or portrait, from a text prompt. A 3-step DMD distillation of Wan2.2-TI2V-5B by FastVideo (Hao AI Lab).",
+      "detail": "https://api.deepinfra.com/models/FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers",
+      "id": "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers",
+      "modality": "video",
+      "name": "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers",
+      "pricing": [
+        {
+          "price": 0.0225,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Bleeding edge image model supporting generation and editing, text to image, text/image to sequential images, image editing, multi-image reference generation, and interactive editing. Delivers enhanced performance in text rendering, subject …",
+      "detail": "https://api.deepinfra.com/models/Wan-AI/Wan2.7-Image-Edit",
+      "id": "Wan-AI/Wan2.7-Image-Edit",
+      "modality": "image",
+      "name": "Wan-AI/Wan2.7-Image-Edit",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "A new-generation professional-grade multimodal video creation model developed, supports video generation with multimodal reference inputs including images, videos and audio.",
+      "detail": "https://api.deepinfra.com/models/ByteDance/Seedance-2.0",
+      "id": "ByteDance/Seedance-2.0",
+      "modality": "video",
+      "name": "ByteDance/Seedance-2.0",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Nano Banana Pro (Gemini 3 Pro Image) is designed to tackle the most challenging image generation by incorporating state-of-the-art reasoning capabilities. It is the best model for complex and multi-turn image generation and editing.",
+      "detail": "https://api.deepinfra.com/models/google/gemini-3-pro-image",
+      "id": "google/gemini-3-pro-image",
+      "modality": "image",
+      "name": "google/gemini-3-pro-image",
+      "pricing": [
+        {
+          "price": 0.134,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "The new top-tier image model from Black Forest Labs, significantly pushing image quality and editing consistency",
+      "detail": "https://api.deepinfra.com/models/black-forest-labs/FLUX-2-max",
+      "id": "black-forest-labs/FLUX-2-max",
+      "modality": "image",
+      "name": "black-forest-labs/FLUX-2-max",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Brand-new Flux2 Dev introduces a faster, more modular architecture for next-generation image generation pipelines. It delivers improved performance, cleaner control APIs, and a significantly more flexible development workflow for custom …",
+      "detail": "https://api.deepinfra.com/models/black-forest-labs/FLUX-2-dev",
+      "id": "black-forest-labs/FLUX-2-dev",
+      "modality": "image",
+      "name": "black-forest-labs/FLUX-2-dev",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "LTX Upscale by Lightricks upscales video to 1080p, 4K or 8K, keeping its aspect ratio, frame rate and audio.",
+      "detail": "https://api.deepinfra.com/models/Lightricks/LTX-Upscale",
+      "id": "Lightricks/LTX-Upscale",
+      "modality": "video",
+      "name": "Lightricks/LTX-Upscale",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "ByteDance's next-generation image model: consistent multi-turn edits, realistic images, accurate small and multilingual text, up to 10 reference images and transparent backgrounds, up to 2880x2880.",
+      "detail": "https://api.deepinfra.com/models/ByteDance/Seedream-5.5",
+      "id": "ByteDance/Seedream-5.5",
+      "modality": "image",
+      "name": "ByteDance/Seedream-5.5",
+      "pricing": [
+        {
+          "price": 0.04025,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "The 1080p high-fidelity mode in PixVerse renders videos with significantly enhanced sharpness and visual clarity, capturing intricate details and providing a crisp, professional-grade quality suitable for more polished projects.",
+      "detail": "https://api.deepinfra.com/models/Pixverse/Pixverse-T2V-HD",
+      "id": "Pixverse/Pixverse-T2V-HD",
+      "modality": "video",
+      "name": "Pixverse/Pixverse-T2V-HD",
+      "pricing": [
+        {
+          "price": 0.4,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "PixVerse V6 redefines AI video by shifting from isolated generation to a unified, model-driven workflow. Key upgrades include 15-second durations at 1080p resolution and a multi-shot engine. This transition allows creators to move beyond …",
+      "detail": "https://api.deepinfra.com/models/Pixverse/Pixverse-6-I2V",
+      "id": "Pixverse/Pixverse-6-I2V",
+      "modality": "video",
+      "name": "Pixverse/Pixverse-6-I2V",
+      "pricing": [
+        {
+          "price": 0.025,
+          "unit": "per_second",
+          "variant": "quality=360p"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_second",
+          "variant": "quality=540p"
+        },
+        {
+          "price": 0.045,
+          "unit": "per_second",
+          "variant": "quality=720p"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "quality=1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Veo 3.1 is the latest text-to-video model from Google that generates high-fidelity, cinematic videos with synchronized audio from a simple text prompt. It excels at creating realistic and imaginative scenes with a deep understanding of …",
+      "detail": "https://api.deepinfra.com/models/google/veo-3.1-fast",
+      "id": "google/veo-3.1-fast",
+      "modality": "video",
+      "name": "google/veo-3.1-fast",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Wan2.2 T2V A14B is a 14B-parameter text-to-video model by Wan-AI with a Mixture-of-Experts design: a high-noise expert lays out the scene and motion, and a low-noise expert refines the detail. It generates 5-second 720p (1280×720) clips at …",
+      "detail": "https://api.deepinfra.com/models/Wan-AI/Wan2.2-T2V-A14B",
+      "id": "Wan-AI/Wan2.2-T2V-A14B",
+      "modality": "video",
+      "name": "Wan-AI/Wan2.2-T2V-A14B",
+      "pricing": [
+        {
+          "price": 0.033,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Seedream 4.0 is a SOTA multimodal image creation model built on leading architecture. It breaks through the boundaries of traditional text-to-image models by natively supporting text, single-image, and multi-image inputs. Users can freely …",
+      "detail": "https://api.deepinfra.com/models/ByteDance/Seedream-4",
+      "id": "ByteDance/Seedream-4",
+      "modality": "image",
+      "name": "ByteDance/Seedream-4",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "LTX-2.3 Pro is Lightricks' higher-fidelity LTX-2.3 model. It generates landscape or portrait video from text or a first frame, up to 4K at 24–50 fps, with synchronized audio and clips of 6, 8 or 10 seconds.",
+      "detail": "https://api.deepinfra.com/models/Lightricks/LTX-2.3-Pro",
+      "id": "Lightricks/LTX-2.3-Pro",
+      "modality": "video",
+      "name": "Lightricks/LTX-2.3-Pro",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.16,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.16,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.32,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.32,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Qwen's flagship image generation and editing model: dense layouts like posters, menus and storyboards in one pass, precise text down to 10px in 12 languages, and photographic detail.",
+      "detail": "https://api.deepinfra.com/models/Qwen/Qwen-Image-3.0-Pro",
+      "id": "Qwen/Qwen-Image-3.0-Pro",
+      "modality": "image",
+      "name": "Qwen/Qwen-Image-3.0-Pro",
+      "pricing": [
+        {
+          "price": 0.0344,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Black Forest Labs' latest state-of-the art proprietary model sporting top of the line prompt following, visual quality, details and output diversity.",
+      "detail": "https://api.deepinfra.com/models/black-forest-labs/FLUX-1.1-pro",
+      "id": "black-forest-labs/FLUX-1.1-pro",
+      "modality": "image",
+      "name": "black-forest-labs/FLUX-1.1-pro",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "PixVerse V6 redefines AI video by shifting from isolated generation to a unified, model-driven workflow. Key upgrades include 15-second durations at 1080p resolution and a multi-shot engine. This transition allows creators to move beyond …",
+      "detail": "https://api.deepinfra.com/models/Pixverse/Pixverse-6-T2V",
+      "id": "Pixverse/Pixverse-6-T2V",
+      "modality": "video",
+      "name": "Pixverse/Pixverse-6-T2V",
+      "pricing": [
+        {
+          "price": 0.025,
+          "unit": "per_second",
+          "variant": "quality=360p"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_second",
+          "variant": "quality=540p"
+        },
+        {
+          "price": 0.045,
+          "unit": "per_second",
+          "variant": "quality=720p"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "quality=1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Nano Banana Pro is designed to tackle the most challenging image generation by incorporating state-of-the-art reasoning capabilities. It is the best model for complex and multi-turn image generation and editing.",
+      "detail": "https://api.deepinfra.com/models/google/nano-banana-pro",
+      "id": "google/nano-banana-pro",
+      "modality": "image",
+      "name": "google/nano-banana-pro",
+      "pricing": [
+        {
+          "price": 0.134,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Bria RMBG 3.0 enables seamless removal of backgrounds from images, ideal for professional editing tasks. Trained exclusively on licensed data for safe and risk-free commercial use.  The cleanest cutout, from any image.",
+      "detail": "https://api.deepinfra.com/models/Bria/remove_background",
+      "id": "Bria/remove_background",
+      "modality": "image",
+      "name": "Bria/remove_background",
+      "pricing": [
+        {
+          "price": 0.018,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "LTX-2.3 Fast is Lightricks' lowest-cost video model. It generates landscape or portrait video from text or a first frame, up to 4K at 24–50 fps, with synchronized audio and clips up to 20 seconds.",
+      "detail": "https://api.deepinfra.com/models/Lightricks/LTX-2.3-Fast",
+      "id": "Lightricks/LTX-2.3-Fast",
+      "modality": "video",
+      "name": "Lightricks/LTX-2.3-Fast",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.24,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.24,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "The fastest model of the Flux 2 family. Frontier visual intelligence — state-of-the-art image generation and editing from Black Forest Labs",
+      "detail": "https://api.deepinfra.com/models/black-forest-labs/FLUX-2-klein-4b",
+      "id": "black-forest-labs/FLUX-2-klein-4b",
+      "modality": "image",
+      "name": "black-forest-labs/FLUX-2-klein-4b",
+      "pricing": [
+        {
+          "price": 0.014,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Open-weight text-to-image model from inclusionAI built for visual design: UI and web drafts, posters, e-commerce hero images and spatial renders, with text rendered exactly as written. #1 open-weight model on Artificial Analysis's …",
+      "detail": "https://api.deepinfra.com/models/inclusionAI/Ming-Image-0.2-Design",
+      "id": "inclusionAI/Ming-Image-0.2-Design",
+      "modality": "image",
+      "name": "inclusionAI/Ming-Image-0.2-Design",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "ByteDance's flagship video model: up to 30 s clips at up to 4K with synchronized audio, from text, frames or up to 50 reference images, videos and audios, plus video editing and extension.",
+      "detail": "https://api.deepinfra.com/models/ByteDance/Seedance-2.5",
+      "id": "ByteDance/Seedance-2.5",
+      "modality": "video",
+      "name": "ByteDance/Seedance-2.5",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Nano Banana 2 makes high quality image generation and editing mainstream. The model also introduces Grounding with Google Image Search to enable long-tail entity recognition and enhance visual understanding.",
+      "detail": "https://api.deepinfra.com/models/google/nano-banana-2",
+      "id": "google/nano-banana-2",
+      "modality": "image",
+      "name": "google/nano-banana-2",
+      "pricing": [
+        {
+          "price": 0.067,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "The latest image model, delivering better editing consistency, improved multi-image fusion, finer detail control, natural small text and faces, and harmonious, aesthetic visuals.",
+      "detail": "https://api.deepinfra.com/models/ByteDance/Seedream-4.5",
+      "id": "ByteDance/Seedream-4.5",
+      "modality": "image",
+      "name": "ByteDance/Seedream-4.5",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "The best quality-to-latency ratio, production apps model of the Flux 2 family. Frontier visual intelligence — state-of-the-art image generation and editing from Black Forest Labs",
+      "detail": "https://api.deepinfra.com/models/black-forest-labs/FLUX-2-klein-9b",
+      "id": "black-forest-labs/FLUX-2-klein-9b",
+      "modality": "image",
+      "name": "black-forest-labs/FLUX-2-klein-9b",
+      "pricing": [
+        {
+          "price": 0.015,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Bria 3.2 is the next-generation commercial-ready text-to-image model. With just 4 billion parameters, it provides exceptional aesthetics and text rendering, evaluated to be on par to leading open-source models, and outperforming other …",
+      "detail": "https://api.deepinfra.com/models/Bria/Bria-3.2",
+      "id": "Bria/Bria-3.2",
+      "modality": "image",
+      "name": "Bria/Bria-3.2",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "ClarityAI/flux integrates the Flux AI model into the upscaling process, enabling high-resolution enhancements with superior face preservation and support for LoRAs to apply specific styles or identities.",
+      "detail": "https://api.deepinfra.com/models/ClarityAI/flux",
+      "id": "ClarityAI/flux",
+      "modality": "image",
+      "name": "ClarityAI/flux",
+      "pricing": [
+        {
+          "price": 0.2,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "LTX-2.5 Pro is Lightricks' higher-fidelity LTX-2.5 model. It generates video from text or a first frame in 16:9, 9:16, 1:1, 3:2 or 2:3, up to 4K at 24–50 fps, with synchronized audio, native multi-shot scenes and clips of 6, 8 or 10 …",
+      "detail": "https://api.deepinfra.com/models/Lightricks/LTX-2.5-Pro",
+      "id": "Lightricks/LTX-2.5-Pro",
+      "modality": "video",
+      "name": "Lightricks/LTX-2.5-Pro",
+      "pricing": [
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1080x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1620x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1620"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=2160x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=3240x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x3240"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Bria 3.2 is the next-generation commercial-ready text-to-image model. With just 4 billion parameters, it provides exceptional aesthetics and text rendering, evaluated to be on par to leading open-source models, and outperforming other …",
+      "detail": "https://api.deepinfra.com/models/Bria/Bria-3.2-vector",
+      "id": "Bria/Bria-3.2-vector",
+      "modality": "image",
+      "name": "Bria/Bria-3.2-vector",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "FIBO 2.0 is Bria's latest JSON-native text-to-image model, the successor to FIBO 1.0 and 1.5, with structured-prompt control over lighting, composition and camera. Trained only on licensed data for commercially safe output.",
+      "detail": "https://api.deepinfra.com/models/Bria/fibo-2.0",
+      "id": "Bria/fibo-2.0",
+      "modality": "image",
+      "name": "Bria/fibo-2.0",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "P-Image-Edit is a high-precision image editing model that applies complex transformations, insertions, removals, and style adjustments in under a second. It delivers state-of-the-art accuracy, clean boundaries, and reliable prompt …",
+      "detail": "https://api.deepinfra.com/models/PrunaAI/p-image-Edit",
+      "id": "PrunaAI/p-image-Edit",
+      "modality": "image",
+      "name": "PrunaAI/p-image-Edit",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": [
+    {
+      "hide": [
+        "webhook"
+      ],
+      "match": "*"
+    },
+    {
+      "family": "flux.1",
+      "match": "black-forest-labs/FLUX-1.1-pro",
+      "name": "FLUX 1.1 Pro",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i"
+      ]
+    },
+    {
+      "family": "flux.1",
+      "match": "black-forest-labs/FLUX-1-dev",
+      "name": "FLUX.1 [dev]",
+      "pricing": [
+        {
+          "price": 0.009,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i"
+      ]
+    },
+    {
+      "family": "flux.1",
+      "match": "black-forest-labs/FLUX-1-schnell",
+      "name": "FLUX.1 [schnell]",
+      "pricing": [
+        {
+          "price": 0.0005,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i"
+      ]
+    },
+    {
+      "family": "flux.2",
+      "match": "black-forest-labs/FLUX-2-dev",
+      "media": {
+        "images": [
+          {
+            "field": "input_image_1",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_2",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_3",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_4",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          }
+        ]
+      },
+      "name": "FLUX.2 [dev]",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "flux.2-klein-4b",
+      "match": "black-forest-labs/FLUX-2-klein-4b",
+      "media": {
+        "images": [
+          {
+            "field": "input_image_1",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_2",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_3",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_4",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          }
+        ]
+      },
+      "name": "FLUX.2 Klein 4B",
+      "pricing": [
+        {
+          "price": 0.014,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "flux.2-klein-9b",
+      "match": "black-forest-labs/FLUX-2-klein-9b",
+      "media": {
+        "images": [
+          {
+            "field": "input_image_1",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_2",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_3",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_4",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          }
+        ]
+      },
+      "name": "FLUX.2 Klein 9B",
+      "pricing": [
+        {
+          "price": 0.015,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "flux.2",
+      "match": "black-forest-labs/FLUX-2-max",
+      "name": "FLUX.2 Max",
+      "pricing": [
+        {
+          "price": 0.07,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "flux.2",
+      "match": "black-forest-labs/FLUX-2-pro",
+      "media": {
+        "images": [
+          {
+            "field": "input_image",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_2",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_3",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          },
+          {
+            "field": "input_image_4",
+            "max": 1,
+            "roles": [
+              "reference"
+            ]
+          }
+        ]
+      },
+      "name": "FLUX.2 Pro",
+      "pricing": [
+        {
+          "price": 0.015,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "bria",
+      "match": "Bria/Bria-3.2-vector",
+      "name": "Bria 3.2 Vector",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i"
+      ]
+    },
+    {
+      "family": "bria",
+      "match": "Bria/Bria-3.2",
+      "name": "Bria 3.2",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i"
+      ]
+    },
+    {
+      "family": "bria",
+      "match": "Bria/enhance",
+      "name": "Bria Enhance",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
+      "family": "fibo",
+      "match": "Bria/fibo-2.0",
+      "name": "FIBO 2.0",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "fibo",
+      "match": "Bria/fibo_edit-1.5",
+      "name": "FIBO Edit 1.5",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "edit"
+      ]
+    },
+    {
+      "family": "fibo",
+      "match": "Bria/fibo_edit",
+      "name": "FIBO Edit",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "edit"
+      ]
+    },
+    {
+      "family": "bria",
+      "match": "Bria/remove_background",
+      "name": "Bria Remove Background",
+      "pricing": [
+        {
+          "price": 0.018,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "bg_remove"
+      ]
+    },
+    {
+      "family": "seedance",
+      "match": "ByteDance/Seedance-2.0",
+      "name": "Seedance 2.0",
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "family": "seedance",
+      "match": "ByteDance/Seedance-2.5",
+      "name": "Seedance 2.5",
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "family": "seedream",
+      "match": "ByteDance/Seedream-4.5",
+      "name": "Seedream 4.5",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "seedream",
+      "match": "ByteDance/Seedream-4",
+      "name": "Seedream 4.0",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "seedream",
+      "match": "ByteDance/Seedream-5.0-Pro",
+      "name": "Seedream 5.0 Pro",
+      "pricing": [
+        {
+          "price": 0.099,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "seedream",
+      "match": "ByteDance/Seedream-5.5",
+      "name": "Seedream 5.5",
+      "pricing": [
+        {
+          "price": 0.04025,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "clarity",
+      "match": "ClarityAI/creative",
+      "name": "Clarity Creative Upscaler",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
+      "family": "clarity",
+      "match": "ClarityAI/crystal",
+      "name": "Clarity Crystal Upscaler",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
+      "family": "clarity",
+      "match": "ClarityAI/flux",
+      "name": "Clarity Flux Upscaler",
+      "pricing": [
+        {
+          "price": 0.2,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
+      "family": "wan",
+      "match": "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers",
+      "name": "FastWan 2.2 TI2V 5B",
+      "pricing": [
+        {
+          "price": 0.0225,
+          "unit": "per_request"
+        }
+      ],
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "family": "nano-banana",
+      "match": "google/gemini-3-pro-image",
+      "name": "Gemini 3 Pro Image",
+      "pricing": [
+        {
+          "price": 0.134,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "nano-banana",
+      "match": "google/nano-banana-2-lite",
+      "name": "Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)",
+      "pricing": [
+        {
+          "price": 0.034,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "nano-banana",
+      "match": "google/nano-banana-2",
+      "name": "Nano Banana 2 (Gemini 3.1 Flash Image)",
+      "pricing": [
+        {
+          "price": 0.067,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "nano-banana",
+      "match": "google/nano-banana-pro",
+      "name": "Nano Banana Pro (Gemini 3 Pro Image)",
+      "pricing": [
+        {
+          "price": 0.134,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "veo",
+      "match": "google/veo-3.1-fast",
+      "name": "Veo 3.1 Fast",
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "family": "veo",
+      "match": "google/veo-3.1",
+      "name": "Veo 3.1",
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "family": "ming-image",
+      "match": "inclusionAI/Ming-Image-0.2-Design",
+      "name": "Ming-Image 0.2 Design",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i"
+      ]
+    },
+    {
+      "family": "ltx-2",
+      "match": "Lightricks/LTX-2.3-Fast",
+      "name": "LTX-2.3 Fast",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.03,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.06,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.24,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.24,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        }
+      ],
+      "quantity_field": "duration",
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "family": "ltx-2",
+      "match": "Lightricks/LTX-2.3-Pro",
+      "name": "LTX-2.3 Pro",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.16,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.16,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.32,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.32,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        }
+      ],
+      "quantity_field": "duration",
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "family": "ltx-2",
+      "match": "Lightricks/LTX-2.5-Fast",
+      "name": "LTX-2.5 Fast",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=1080x720"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "resolution=720x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1620x1080"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "resolution=1080x1620"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=2160x1440"
+        },
+        {
+          "price": 0.19,
+          "unit": "per_second",
+          "variant": "resolution=1440x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=3240x2160"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=2160x3240"
+        }
+      ],
+      "quantity_field": "duration",
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "family": "ltx-2",
+      "match": "Lightricks/LTX-2.5-Pro",
+      "name": "LTX-2.5 Pro",
+      "pricing": [
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1280x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x1280"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1080x720"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=720x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1920x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1920"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1620x1080"
+        },
+        {
+          "price": 0.17,
+          "unit": "per_second",
+          "variant": "resolution=1080x1620"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=2560x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x2560"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=2160x1440"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1440x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=3840x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x3840"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=3240x2160"
+        },
+        {
+          "price": 0.39,
+          "unit": "per_second",
+          "variant": "resolution=2160x3240"
+        }
+      ],
+      "quantity_field": "duration",
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "family": "ltx-2",
+      "match": "Lightricks/LTX-Upscale",
+      "name": "LTX Upscale",
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
+      "family": "pixverse",
+      "match": "Pixverse/Pixverse-6-I2V",
+      "name": "PixVerse V6 Image-to-Video",
+      "pricing": [
+        {
+          "price": 0.025,
+          "unit": "per_second",
+          "variant": "quality=360p"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_second",
+          "variant": "quality=540p"
+        },
+        {
+          "price": 0.045,
+          "unit": "per_second",
+          "variant": "quality=720p"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "quality=1080p"
+        }
+      ],
+      "quantity_field": "duration",
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "family": "pixverse",
+      "match": "Pixverse/Pixverse-6-T2V",
+      "name": "PixVerse V6 Text-to-Video",
+      "pricing": [
+        {
+          "price": 0.025,
+          "unit": "per_second",
+          "variant": "quality=360p"
+        },
+        {
+          "price": 0.035,
+          "unit": "per_second",
+          "variant": "quality=540p"
+        },
+        {
+          "price": 0.045,
+          "unit": "per_second",
+          "variant": "quality=720p"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_second",
+          "variant": "quality=1080p"
+        }
+      ],
+      "quantity_field": "duration",
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "family": "pixverse",
+      "match": "Pixverse/Pixverse-T2V-HD",
+      "name": "PixVerse T2V HD",
+      "pricing": [
+        {
+          "price": 0.4,
+          "unit": "per_request"
+        }
+      ],
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "family": "pixverse",
+      "match": "Pixverse/Pixverse-T2V",
+      "name": "PixVerse T2V",
+      "pricing": [
+        {
+          "price": 0.2,
+          "unit": "per_request"
+        }
+      ],
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "family": "p-image",
+      "match": "PrunaAI/p-image-Edit",
+      "name": "P-Image Edit",
+      "pricing": [
+        {
+          "price": 0.01,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "edit"
+      ]
+    },
+    {
+      "family": "p-image",
+      "match": "PrunaAI/p-image",
+      "name": "P-Image",
+      "pricing": [
+        {
+          "price": 0.005,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i"
+      ]
+    },
+    {
+      "family": "p-video",
+      "match": "PrunaAI/p-video",
+      "name": "P-Video",
+      "pricing": [
+        {
+          "price": 0.02,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        }
+      ],
+      "quantity_field": "duration",
+      "tasks": [
+        "t2v",
+        "i2v"
+      ]
+    },
+    {
+      "family": "qwen-image",
+      "match": "Qwen/Qwen-Image-3.0-Pro",
+      "name": "Qwen Image 3 Pro",
+      "pricing": [
+        {
+          "price": 0.0344,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "t2i",
+        "edit"
+      ]
+    },
+    {
+      "family": "wan",
+      "match": "Wan-AI/Wan2.2-T2V-A14B",
+      "name": "Wan 2.2 A14B Text-to-Video",
+      "pricing": [
+        {
+          "price": 0.033,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "seconds",
+      "tasks": [
+        "t2v"
+      ]
+    },
+    {
+      "family": "wan",
+      "match": "Wan-AI/Wan2.7-I2V",
+      "media": {
+        "images": [
+          {
+            "field": "first_frame",
+            "max": 1,
+            "required": true,
+            "roles": [
+              "first"
+            ]
+          },
+          {
+            "field": "last_frame",
+            "max": 1,
+            "roles": [
+              "last"
+            ]
+          }
+        ]
+      },
+      "name": "Wan 2.7 Image-to-Video",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=720P"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1080P"
+        }
+      ],
+      "quantity_field": "duration",
+      "tasks": [
+        "i2v"
+      ]
+    },
+    {
+      "family": "wan",
+      "match": "Wan-AI/Wan2.7-Image-Edit",
+      "name": "Wan 2.7 Image Edit",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "tasks": [
+        "edit"
+      ]
+    },
+    {
+      "family": "wan",
+      "match": "Wan-AI/Wan3.0-Video",
+      "name": "Wan 3.0",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "resolution=480P"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=720P"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "resolution=1080P"
+        }
+      ],
+      "quantity_field": "duration",
+      "tasks": [
+        "t2v"
+      ]
+    }
+  ]
+}

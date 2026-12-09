@@ -3,4 +3,4 @@ match: "ClarityAI/creative"
 name: "Clarity Creative Upscaler"
 family: "clarity"
 tasks: ["upscale"]
-pricing: [{"unit": "per_image", "price": 0.05}]
+pricing: [{ "unit": "per_image", "price": 0.05 }]

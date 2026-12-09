@@ -1,0 +1,521 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "veo",
+      "id": "google:3@3",
+      "modality": "video",
+      "name": "Veo 3.1 Fast",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 8,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "height": {
+            "default": 720,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1280,
+            "description": "Allowed sizes differ per model: see its docs page.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "vidu",
+      "id": "vidu:4@2",
+      "modality": "video",
+      "name": "Vidu Q3 Turbo",
+      "pricing": [
+        {
+          "price": 0.0227,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "height": {
+            "default": 720,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1280,
+            "description": "Allowed sizes differ per model: see its docs page.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "luma-ray",
+      "id": "luma:ray@3.2",
+      "modality": "video",
+      "name": "Luma Ray3.2",
+      "pricing": [
+        {
+          "price": 0.012,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "height": {
+            "default": 720,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1280,
+            "description": "Allowed sizes differ per model: see its docs page.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "pixverse",
+      "id": "pixverse:1@8",
+      "modality": "video",
+      "name": "PixVerse V6",
+      "pricing": [
+        {
+          "price": 0.022,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "height": {
+            "default": 720,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1280,
+            "description": "Allowed sizes differ per model: see its docs page.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "runway",
+      "id": "runway:1@2",
+      "modality": "video",
+      "name": "Runway Gen-4.5",
+      "pricing": [
+        {
+          "price": 0.12,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 10,
+            "enum": [
+              5,
+              8,
+              10
+            ],
+            "type": "integer"
+          },
+          "height": {
+            "default": 720,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1280,
+            "description": "Allowed sizes differ per model: see its docs page.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "ltx",
+      "id": "lightricks:ltx@2.5-fast",
+      "modality": "video",
+      "name": "LTX 2.5 Fast",
+      "pricing": [
+        {
+          "price": 0.09,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "duration": {
+            "default": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "height": {
+            "default": 720,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1280,
+            "description": "Allowed sizes differ per model: see its docs page.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "flux.2",
+      "id": "image:bfl:5@1",
+      "modality": "image",
+      "name": "FLUX.2 Pro",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "seedream",
+      "id": "image:bytedance:seedream@5.0-lite",
+      "modality": "image",
+      "name": "Seedream 5.0 Lite",
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "krea",
+      "id": "image:krea:krea@3",
+      "modality": "image",
+      "name": "Krea 3",
+      "pricing": [
+        {
+          "price": 0.025,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "qwen-image",
+      "id": "image:alibaba:qwen-image@2.0",
+      "modality": "image",
+      "name": "Qwen-Image 2.0",
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "ideogram",
+      "id": "image:ideogram:4@0",
+      "modality": "image",
+      "name": "Ideogram 4.0",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "grok-imagine",
+      "id": "image:xai:grok-imagine@image-2.0",
+      "modality": "image",
+      "name": "Grok Imagine Image 2.0",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "type": "integer"
+          },
+          "positivePrompt": {
+            "type": "string",
+            "x-ui": {
+              "primary": true
+            }
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positivePrompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

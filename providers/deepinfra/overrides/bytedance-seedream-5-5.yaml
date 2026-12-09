@@ -4,4 +4,4 @@ match: "ByteDance/Seedream-5.5"
 name: "Seedream 5.5"
 family: "seedream"
 tasks: ["t2i", "edit"]
-pricing: [{"unit": "per_image", "price": 0.04025}]
+pricing: [{ "unit": "per_image", "price": 0.04025 }]

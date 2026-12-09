@@ -1,0 +1,3202 @@
+[
+  {
+    "provider": "together",
+    "model": "black-forest-labs/FLUX.1-kontext-max",
+    "name": "Flux.1 Kontext [max]",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "flux.1-kontext"
+  },
+  {
+    "provider": "together",
+    "model": "black-forest-labs/FLUX.1-kontext-pro",
+    "name": "Flux.1 Kontext [pro]",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "flux.1-kontext"
+  },
+  {
+    "provider": "together",
+    "model": "black-forest-labs/FLUX.1.1-pro",
+    "name": "Flux1.1 [pro]",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "flux.1"
+  },
+  {
+    "provider": "together",
+    "model": "black-forest-labs/FLUX.2-dev",
+    "name": "FLUX.2 [dev]",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "reference_images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0154
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0154
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "flux.2"
+  },
+  {
+    "provider": "together",
+    "model": "black-forest-labs/FLUX.2-flex",
+    "name": "FLUX.2 [flex]",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "reference_images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "flux.2"
+  },
+  {
+    "provider": "together",
+    "model": "black-forest-labs/FLUX.2-max",
+    "name": "FLUX.2 [max]",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "flux.2"
+  },
+  {
+    "provider": "together",
+    "model": "black-forest-labs/FLUX.2-pro",
+    "name": "FLUX.2 [pro]",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "reference_images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "flux.2"
+  },
+  {
+    "provider": "together",
+    "model": "ByteDance-Seed/Seedream-3.0",
+    "name": "Seedream 3.0",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.018
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.018
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "seedream"
+  },
+  {
+    "provider": "together",
+    "model": "ByteDance-Seed/Seedream-4.0",
+    "name": "Seedream 4.0",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "seedream"
+  },
+  {
+    "provider": "together",
+    "model": "ByteDance/Seedream-5.0-lite",
+    "name": "Seedream 5.0 Lite",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.035
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.035
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "seedream"
+  },
+  {
+    "provider": "together",
+    "model": "google/flash-image-2.5",
+    "name": "Flash Image 2.5 (Nano Banana)",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "reference_images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.039
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.039
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "Nano Banana (Gemini 2.5 Flash Image)",
+    "family": "nano-banana"
+  },
+  {
+    "provider": "together",
+    "model": "google/gemini-3-pro-image",
+    "name": "Gemini 3 Pro Image (Nano Banana Pro)",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "reference_images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.134
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.134
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "Nano Banana Pro (Gemini 3 Pro Image)",
+    "family": "nano-banana"
+  },
+  {
+    "provider": "together",
+    "model": "google/flash-image-3.1",
+    "name": "Gemini 3.1 Flash Image (Nano Banana 2)",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04657
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04657
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "Nano Banana 2 (Gemini 3.1 Flash Image)",
+    "family": "nano-banana"
+  },
+  {
+    "provider": "together",
+    "model": "google/flash-image-3.1-lite",
+    "name": "Gemini 3.1 Flash-Lite Image (Nano Banana 2 Lite)",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.069
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.069
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)",
+    "family": "nano-banana"
+  },
+  {
+    "provider": "together",
+    "model": "ideogram/ideogram-3.0",
+    "name": "Ideogram 3.0",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.06
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.06
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "ideogram"
+  },
+  {
+    "provider": "together",
+    "model": "ideogram/ideogram-4.0",
+    "name": "Ideogram 4.0",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.06
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.06
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "ideogram"
+  },
+  {
+    "provider": "together",
+    "model": "openai/gpt-image-1.5",
+    "name": "GPT Image 1.5",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.034
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.034
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "gpt-image"
+  },
+  {
+    "provider": "together",
+    "model": "openai/gpt-image-2",
+    "name": "GPT Image 2",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.053
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.053
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "gpt-image"
+  },
+  {
+    "provider": "together",
+    "model": "prunaai/p-image-ideogram",
+    "name": "P-Image-Ideogram",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.00225
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.00225
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "p-image"
+  },
+  {
+    "provider": "together",
+    "model": "Qwen/Qwen-Image",
+    "name": "Qwen Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0058
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0058
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "qwen-image"
+  },
+  {
+    "provider": "together",
+    "model": "Qwen/Qwen-Image-2.0",
+    "name": "Qwen Image 2.0",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.035
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.035
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "qwen-image-2"
+  },
+  {
+    "provider": "together",
+    "model": "Qwen/Qwen-Image-2.0-Pro",
+    "name": "Qwen Image 2.0 Pro",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.075
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.075
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "qwen-image-2"
+  },
+  {
+    "provider": "together",
+    "model": "Rundiffusion/Juggernaut-Lightning-Flux",
+    "name": "Juggernaut Lightning Flux",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0017
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0017
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "flux.1"
+  },
+  {
+    "provider": "together",
+    "model": "RunDiffusion/Juggernaut-pro-flux",
+    "name": "Juggernaut Pro Flux",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0049
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0049
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "flux.1"
+  },
+  {
+    "provider": "together",
+    "model": "stabilityai/stable-diffusion-xl-base-1.0",
+    "name": "SD XL",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0019
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.0019
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "sdxl"
+  },
+  {
+    "provider": "together",
+    "model": "Wan-AI/Wan2.6-image",
+    "name": "Wan 2.6 Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "If true, disables the safety checker (open-weight models only)."
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels.",
+        "default": 1024
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels.",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "wan2.6"
+  },
+  {
+    "provider": "together",
+    "model": "alibaba/happyhorse-1.0-i2v",
+    "name": "HappyHorse 1.0 I2V",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds (as a string).",
+        "default": "5"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "media",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ],
+          "item": {
+            "frame_images": [
+              {
+                "frame": "first",
+                "input_image": "{{url}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.24
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.24
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "first_frame"
+    ],
+    "canonical": "HappyHorse 1.0",
+    "family": "happyhorse"
+  },
+  {
+    "provider": "together",
+    "model": "alibaba/happyhorse-1.0-r2v",
+    "name": "HappyHorse 1.0 R2V",
+    "modality": "video",
+    "tasks": [
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds (as a string).",
+        "default": "5"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "media",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "reference_images": [
+              "{{url}}"
+            ]
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.24
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.24
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "reference_image"
+    ],
+    "canonical": "HappyHorse 1.0",
+    "family": "happyhorse"
+  },
+  {
+    "provider": "together",
+    "model": "alibaba/happyhorse-1.0-t2v",
+    "name": "HappyHorse 1.0 T2V",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.24
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.24
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "HappyHorse 1.0",
+    "family": "happyhorse"
+  },
+  {
+    "provider": "together",
+    "model": "alibaba/happyhorse-1.1-i2v",
+    "name": "HappyHorse 1.1 I2V",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds (as a string).",
+        "default": "5"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "media",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ],
+          "item": {
+            "frame_images": [
+              {
+                "frame": "first",
+                "input_image": "{{url}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.14
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.14
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "first_frame"
+    ],
+    "canonical": "HappyHorse 1.1",
+    "family": "happyhorse"
+  },
+  {
+    "provider": "together",
+    "model": "alibaba/happyhorse-1.1-r2v",
+    "name": "HappyHorse 1.1 R2V",
+    "modality": "video",
+    "tasks": [
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds (as a string).",
+        "default": "5"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "media",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "reference_images": [
+              "{{url}}"
+            ]
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.14
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.14
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "reference_image"
+    ],
+    "canonical": "HappyHorse 1.1",
+    "family": "happyhorse"
+  },
+  {
+    "provider": "together",
+    "model": "alibaba/happyhorse-1.1-t2v",
+    "name": "HappyHorse 1.1 T2V",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.14
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.14
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "HappyHorse 1.1",
+    "family": "happyhorse"
+  },
+  {
+    "provider": "together",
+    "model": "black-forest-labs/FLUX-3",
+    "name": "FLUX 3",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.17
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.17
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "FLUX 3 Video",
+    "family": "flux-3"
+  },
+  {
+    "provider": "together",
+    "model": "ByteDance/Seedance-1.0-lite",
+    "name": "Seedance 1.0 Lite",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.143
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.143
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "seedance"
+  },
+  {
+    "provider": "together",
+    "model": "ByteDance/Seedance-1.0-pro",
+    "name": "Seedance 1.0 Pro",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.57
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.57
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "seedance"
+  },
+  {
+    "provider": "together",
+    "model": "ByteDance/Seedance-2.0",
+    "name": "Seedance 2.0",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"4\" to \"30\".",
+        "default": "5"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "media",
+          "max": 1,
+          "roles": [
+            "first"
+          ],
+          "item": {
+            "frame_images": [
+              {
+                "frame": "first",
+                "input_image": "{{url}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.16
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.16
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "seedance"
+  },
+  {
+    "provider": "together",
+    "model": "ByteDance/Seedance-2.5",
+    "name": "Seedance 2.5",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"4\" to \"30\".",
+        "default": "5"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "media",
+          "max": 1,
+          "roles": [
+            "first"
+          ],
+          "item": {
+            "frame_images": [
+              {
+                "frame": "first",
+                "input_image": "{{url}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.115
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.115
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "seedance"
+  },
+  {
+    "provider": "together",
+    "model": "google/veo-3.1",
+    "name": "Veo 3.1",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "veo"
+  },
+  {
+    "provider": "together",
+    "model": "google/veo-3.1-lite",
+    "name": "Veo 3.1 Lite",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "veo"
+  },
+  {
+    "provider": "together",
+    "model": "minimax/video-01-director",
+    "name": "MiniMax 01 Director",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.28
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.28
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "minimax"
+  },
+  {
+    "provider": "together",
+    "model": "MiniMaxAI/MiniMax-H3",
+    "name": "MiniMax H3",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1391
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.1391
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "minimax-h3"
+  },
+  {
+    "provider": "together",
+    "model": "minimax/hailuo-02",
+    "name": "MiniMax Hailuo 02",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.49
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.49
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "hailuo"
+  },
+  {
+    "provider": "together",
+    "model": "pixverse/pixverse-v5",
+    "name": "PixVerse v5",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.3
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.3
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "pixverse"
+  },
+  {
+    "provider": "together",
+    "model": "pixverse/pixverse-v5.6",
+    "name": "PixVerse v5.6",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1326
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.1326
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "pixverse"
+  },
+  {
+    "provider": "together",
+    "model": "pixverse/pixverse-v6",
+    "name": "PixVerse v6",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.09
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "pixverse"
+  },
+  {
+    "provider": "together",
+    "model": "vidu/vidu-q1",
+    "name": "Vidu Q1",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.22
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "request",
+          "usd": 0.22
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "vidu"
+  },
+  {
+    "provider": "together",
+    "model": "vidu/vidu-q3",
+    "name": "Vidu Q3",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0975
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.0975
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "vidu"
+  },
+  {
+    "provider": "together",
+    "model": "vidu/vidu-q3-turbo",
+    "name": "Vidu Q3 Turbo",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height in pixels (not for Wan 2.7)."
+      },
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds, \"1\" to \"10\" (as a string); limits vary by model.",
+        "default": "5"
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width in pixels (not for Wan 2.7)."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.195
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.195
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "family": "vidu"
+  },
+  {
+    "provider": "together",
+    "model": "Wan-AI/wan2.7-i2v",
+    "name": "Wan 2.7 I2V",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds (as a string).",
+        "default": "5"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "media",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "first"
+          ],
+          "item": {
+            "frame_images": [
+              {
+                "frame": "first",
+                "input_image": "{{url}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "first_frame"
+    ],
+    "canonical": "Wan 2.7",
+    "family": "wan2.7"
+  },
+  {
+    "provider": "together",
+    "model": "Wan-AI/wan2.7-r2v",
+    "name": "Wan 2.7 R2V",
+    "modality": "video",
+    "tasks": [
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds (as a string).",
+        "default": "5"
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "media",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ],
+          "item": {
+            "reference_images": [
+              "{{url}}"
+            ]
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "reference_image"
+    ],
+    "canonical": "Wan 2.7",
+    "family": "wan2.7"
+  },
+  {
+    "provider": "together",
+    "model": "Wan-AI/wan2.7-t2v",
+    "name": "Wan 2.7 T2V",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "aspect_ratio",
+        "field": "ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720P",
+          "1080P"
+        ],
+        "default": "720P"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "string",
+        "description": "Clip duration in seconds",
+        "default": "5"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": "5"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "Wan 2.7",
+    "family": "wan2.7"
+  }
+]

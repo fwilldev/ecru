@@ -3,5 +3,9 @@ match: "PrunaAI/p-video"
 name: "P-Video"
 family: "p-video"
 tasks: ["t2v", "i2v"]
-pricing: [{"variant": "resolution=720p", "unit": "per_second", "price": 0.02}, {"variant": "resolution=1080p", "unit": "per_second", "price": 0.04}]
+pricing:
+  [
+    { "variant": "resolution=720p", "unit": "per_second", "price": 0.02 },
+    { "variant": "resolution=1080p", "unit": "per_second", "price": 0.04 },
+  ]
 quantity_field: "duration"

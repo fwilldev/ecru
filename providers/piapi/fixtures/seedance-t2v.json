@@ -15,7 +15,11 @@
         "body": {
           "model": "seedance",
           "task_type": "seedance-2.5",
-          "input": { "prompt": "a red fox running through snow", "duration": 5, "resolution": "720p" }
+          "input": {
+            "prompt": "a red fox running through snow",
+            "duration": 5,
+            "resolution": "720p"
+          }
         }
       },
       "response": {

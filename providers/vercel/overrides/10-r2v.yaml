@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../config/schemas/override.schema.json
 # Reference-to-video ids (`-r2v`): reference images in `inputReferences`.
 match: "*-r2v*"
-tasks: [reference-to-video]
+tasks: [r2v]
 schema:
   type: object
   required: [prompt, inputReferences]

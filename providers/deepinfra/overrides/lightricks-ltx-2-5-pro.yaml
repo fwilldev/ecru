@@ -3,5 +3,27 @@ match: "Lightricks/LTX-2.5-Pro"
 name: "LTX-2.5 Pro"
 family: "ltx-2"
 tasks: ["t2v", "i2v"]
-pricing: [{"variant": "resolution=1280x720", "unit": "per_second", "price": 0.12}, {"variant": "resolution=720x1280", "unit": "per_second", "price": 0.12}, {"variant": "resolution=720x720", "unit": "per_second", "price": 0.12}, {"variant": "resolution=1080x720", "unit": "per_second", "price": 0.12}, {"variant": "resolution=720x1080", "unit": "per_second", "price": 0.12}, {"variant": "resolution=1920x1080", "unit": "per_second", "price": 0.17}, {"variant": "resolution=1080x1920", "unit": "per_second", "price": 0.17}, {"variant": "resolution=1080x1080", "unit": "per_second", "price": 0.17}, {"variant": "resolution=1620x1080", "unit": "per_second", "price": 0.17}, {"variant": "resolution=1080x1620", "unit": "per_second", "price": 0.17}, {"variant": "resolution=2560x1440", "unit": "per_second", "price": 0.25}, {"variant": "resolution=1440x2560", "unit": "per_second", "price": 0.25}, {"variant": "resolution=1440x1440", "unit": "per_second", "price": 0.25}, {"variant": "resolution=2160x1440", "unit": "per_second", "price": 0.25}, {"variant": "resolution=1440x2160", "unit": "per_second", "price": 0.25}, {"variant": "resolution=3840x2160", "unit": "per_second", "price": 0.39}, {"variant": "resolution=2160x3840", "unit": "per_second", "price": 0.39}, {"variant": "resolution=2160x2160", "unit": "per_second", "price": 0.39}, {"variant": "resolution=3240x2160", "unit": "per_second", "price": 0.39}, {"variant": "resolution=2160x3240", "unit": "per_second", "price": 0.39}]
+pricing:
+  [
+    { "variant": "resolution=1280x720", "unit": "per_second", "price": 0.12 },
+    { "variant": "resolution=720x1280", "unit": "per_second", "price": 0.12 },
+    { "variant": "resolution=720x720", "unit": "per_second", "price": 0.12 },
+    { "variant": "resolution=1080x720", "unit": "per_second", "price": 0.12 },
+    { "variant": "resolution=720x1080", "unit": "per_second", "price": 0.12 },
+    { "variant": "resolution=1920x1080", "unit": "per_second", "price": 0.17 },
+    { "variant": "resolution=1080x1920", "unit": "per_second", "price": 0.17 },
+    { "variant": "resolution=1080x1080", "unit": "per_second", "price": 0.17 },
+    { "variant": "resolution=1620x1080", "unit": "per_second", "price": 0.17 },
+    { "variant": "resolution=1080x1620", "unit": "per_second", "price": 0.17 },
+    { "variant": "resolution=2560x1440", "unit": "per_second", "price": 0.25 },
+    { "variant": "resolution=1440x2560", "unit": "per_second", "price": 0.25 },
+    { "variant": "resolution=1440x1440", "unit": "per_second", "price": 0.25 },
+    { "variant": "resolution=2160x1440", "unit": "per_second", "price": 0.25 },
+    { "variant": "resolution=1440x2160", "unit": "per_second", "price": 0.25 },
+    { "variant": "resolution=3840x2160", "unit": "per_second", "price": 0.39 },
+    { "variant": "resolution=2160x3840", "unit": "per_second", "price": 0.39 },
+    { "variant": "resolution=2160x2160", "unit": "per_second", "price": 0.39 },
+    { "variant": "resolution=3240x2160", "unit": "per_second", "price": 0.39 },
+    { "variant": "resolution=2160x3240", "unit": "per_second", "price": 0.39 },
+  ]
 quantity_field: "duration"

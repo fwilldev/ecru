@@ -33,8 +33,6 @@
     }
   ],
   "expect": {
-    "outputs": [
-      "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDE="
-    ]
+    "outputs": ["inline:video/mp4:32"]
   }
 }

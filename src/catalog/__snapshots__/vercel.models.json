@@ -1,0 +1,3603 @@
+[
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-3.1-image",
+    "name": "FLUX 3.1 Image",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.015
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.015
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "FLUX 3.1 Image is Black Forest Labs’ image generation and editing model, served in its quality mode for typography, fine detail and multi-reference consistency. It supports text-to-image generation and editing with up to 10 reference images, at output sizes from about 1 megapixel up to 4K (about 16 megapixels).",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedream-5.5",
+    "name": "Seedream 5.5",
+    "family": "bytedance",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.035
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.035
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Seedream 5.5 is ByteDance’s image generation and editing model for creating visuals from text and reference images. It supports precise edits, subject consistency, and text rendering for design, marketing, and creative workflows.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "openai/gpt-image-2.6-flare",
+    "name": "GPT Image 2.6 Flare",
+    "family": "openai",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "GPT Image 2.6 Flare is an OpenAI image generation and editing model for interactive workflows using text and image inputs.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "name": "GPT Image 2.6 Sunburst",
+    "family": "openai",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "GPT Image 2.6 Sunburst is an OpenAI image generation model that creates and edits images from text and image inputs.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-3-image-klein",
+    "name": "FLUX 3 Image Klein",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.009
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.009
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "FLUX 3 Image Klein is Black Forest Labs’ smaller, faster image generation and editing model, with 5.6 billion parameters and open weights. It supports text-to-image generation, image editing, multiple reference images, and layouts specified with bounding boxes. The hosted API produces images across five resolution classes from 768 × 768 to 4K.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-3-image",
+    "name": "FLUX 3 Image",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.048
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.048
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "FLUX 3 Image is Black Forest Labs’ image generation and editing model. It supports text-to-image generation, editing with up to 10 reference images, and layouts specified with bounding boxes, across five resolution classes from 768 × 768 to 4K.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "openai/gpt-image-2.5-flare",
+    "name": "GPT Image 2.5 Flare",
+    "family": "openai",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "GPT Image 2.5 Flare generates images from text and image inputs, optimized for fast, high-quality everyday image generation.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "openai/gpt-image-2.5-sunburst",
+    "name": "GPT Image 2.5 Sunburst",
+    "family": "openai",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "GPT Image 2.5 Sunburst generates and edits images from text and image inputs, with a focus on precise editing.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedream-5.0-pro",
+    "name": "Seedream 5.0 Pro",
+    "family": "bytedance",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.09
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Seedream-5.0-Pro, ByteDance's newest image generation model, delivers comprehensive upgrades for complex, lifelike image creation and editing, ushering in a new phase of controllable visual production. It stands out with precise editing control, robust commercial applicability and natural rendering results.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "openai/gpt-image-2",
+    "name": "GPT Image 2",
+    "family": "openai",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "GPT Image 2 is OpenAI's state-of-the-art image generation model for fast, high-quality image generation and editing. It supports flexible image sizes and high-fidelity image inputs.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedream-5.0-lite",
+    "name": "Seedream 5.0 Lite",
+    "family": "bytedance",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.035
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.035
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "ByteDance-Seedream-5.0-lite is the latest image generation model released by BytePlus. For the first time, it introduces web-connected retrieval, enabling the model to fuse real-time online information to significantly improve the timeliness and relevance of generated images. The model’s reasoning and comprehension capabilities are further upgraded, allowing it to accurately interpret complex prompts and visual inputs. In addition, ByteDance-Seedream-5.0-lite delivers notable improvements in global knowledge coverage, reference consistency, and professional-grade scene generation, making it well suited for enterprise-level visual creation workflows.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-2-klein-4b",
+    "name": "FLUX.2 [klein] 4B",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "FLUX.2 [klein] is Black Forest Labs' fastest image model yet - it unifies image generation and editing in a single, compact model. Delivering state-of-the-art quality with end-to-end inference in less than a second. Enabling interactive workflows, real-time previews, and latency-critical applications.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-2-klein-9b",
+    "name": "FLUX.2 [klein] 9B",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "FLUX.2 [klein] is Black Forest Labs' fastest image model yet - it unifies image generation and editing in a single, compact model. Delivering state-of-the-art quality with end-to-end inference in less than a second. Enabling interactive workflows, real-time previews, and latency-critical applications.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-2-max",
+    "name": "FLUX.2 [max]",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "FLUX.2 [max] offers image generation and image editing with the highest quality available. It delivers state-of-the-art image generation and advanced image editing with exceptional realism, precision, and consistency. Built for professional use, FLUX.2 [max] produces production-ready outputs for marketing teams, creatives, filmmakers, and creators around the world.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedream-4.5",
+    "name": "Seedream 4.5",
+    "family": "bytedance",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Seedream 4.5 is the latest in-house image generation model developed by ByteDance. Compared with Seedream 4.0, it delivers comprehensive improvements—especially in editing consistency, including better preservation of subject details, lighting, and color tone. It also enhances portrait refinement and small-text rendering. The model’s multi-image composition capabilities have been significantly strengthened, and both reasoning performance and visual aesthetics continue to advance, enabling more accurate and artistically expressive image generation.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-2-flex",
+    "name": "FLUX.2 [flex]",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "FLUX.2 is a completely new base model trained for visual intelligence, not just pixel generation, setting a new standard for both image generation and image editing. With FLUX.2 models you can expect the highest quality, higher resolutions (up to 4MP), and new capabilities like multi-ref images. FLUX.2 [flex] supports customizable image generation and editing with adjustable steps and guidance. It's better at typography and text rendering. It supports up to 10 reference images (up to 14 MP total input).\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-2-pro",
+    "name": "FLUX.2 [pro]",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "FLUX.2 is a completely new base model trained for visual intelligence, not just pixel generation, setting a new standard for both image generation and image editing. With FLUX.2 models you can expect the highest quality, higher resolutions (up to 4MP), and new capabilities like multi-ref images. FLUX.2 [pro] supports generation, editing, and multiple reference images (up to 9 MP total input).\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedream-4.0",
+    "name": "Seedream 4.0",
+    "family": "bytedance",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Seedream 4.0 is a SOTA multimodal image creation model built on leading architecture. It breaks through the boundaries of traditional text-to-image models by natively supporting text, single-image, and multi-image inputs. Users can freely combine text and images to achieve diverse creative modes within a single model—such as multi-image blending, image editing, and sequentially batch image generation, featuring subject consistency, making image creation more free and controllable.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-kontext-max",
+    "name": "FLUX.1 Kontext Max",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "FLUX.1 Kontext creates images from text prompts with unique capabilities for character consistency and advanced editing. It also edits images using simple text prompts. No complex workflows or fine-tuning needed.\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-kontext-pro",
+    "name": "FLUX.1 Kontext Pro",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "FLUX.1 Kontext creates images from text prompts with unique capabilities for character consistency and advanced editing. It also edits images using simple text prompts. No complex workflows or fine-tuning needed.\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-pro-1.1-ultra",
+    "name": "FLUX1.1 [pro] Ultra",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.06
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.06
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "FLUX1.1 [pro] Ultra delivers ultra-fast, ultra high-resolution image creation - with more pixels in every picture. Generate varying aspect ratios from text, at 4MP resolution fast.\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-pro-1.1",
+    "name": "FLUX1.1 [pro]",
+    "family": "bfl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "size": {
+        "type": "string",
+        "description": "Output size as WIDTHxHEIGHT, e.g. 1024x1024; supported sizes vary by model."
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "FLUX1.1 [pro] is the standard for text-to-image generation with fast, reliable and consistently stunning results.\nThis provider gives the option to change the moderation level for inputs and outputs. The control is under safety tolerance and is by default 2 on a range from 0 (more strict) through 6 (more permissive).",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedance-2.5-flash",
+    "name": "Seedance 2.5 Flash",
+    "family": "bytedance",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Seedance 2.5 Flash is a lower-cost variant of Seedance 2.5 for joint audio-video generation. It generates video from text, image, video, and audio references, and supports video editing, video extension, and first-and-last-frame control, producing 4 to 30 second clips at 480p or 720p and 24 fps.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "heygen/heygen-video-1",
+    "name": "HeyGen Video",
+    "family": "heygen",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "HeyGen Video generates 5–15 second clips with synchronized dialogue, ambience, and sound effects from text, a first-frame image, or image and video references. It supports 480p, 768p, 1080p, and 2K output. Reference mode charges for input video seconds plus output video seconds; image and audio references have no additional charge.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "spacexai/grok-imagine-video-1.5-lite",
+    "name": "Grok Imagine Video 1.5 Lite",
+    "family": "spacexai",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "854x480",
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "854x480"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "854x480"
+          },
+          "unit": "second",
+          "usd": 0.02
+        },
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.14
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "854x480"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Grok Imagine Video 1.5 Lite is xAI's lightweight video generation model for turning text prompts and images into clips with native audio. It supports videos from 1 to 15 seconds in 480p, 720p, and 1080p, with seven aspect ratios for formats including widescreen 16:9 and vertical 9:16.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "alibaba/wan-v3.0-video-prime",
+    "name": "Wan v3.0 Video Prime",
+    "family": "alibaba",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Wan 3.0 Video Prime is Alibaba’s high-speed, all-in-one AI video generation model for creating polished clips from text, images, video, and audio references. It produces videos up to 30 seconds long with synchronized dialogue, music, and sound effects, while accelerated generation makes it ideal for rapid creative iteration and production workflows.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "minimax/minimax-h3-max",
+    "name": "MiniMax H3 Max",
+    "family": "minimax",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "MiniMax H3 Max is a next-generation general-purpose multimodal video model ranking #1 for overall quality, prompt understanding, and aesthetics in all evaluations, while generating a 5-second video in under 3 seconds.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "alibaba/wan-v3.0-video",
+    "name": "Wan v3.0 Video",
+    "family": "alibaba",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "All-in-one video generation model supporting text-to-video, image-to-video, first/last-frame, and omni-modal reference-based generation (image, video, and audio references) with synchronized audio, at up to 30 seconds per clip.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedance-2.5",
+    "name": "Seedance 2.5",
+    "family": "bytedance",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Seedance 2.5 is a next-generation audio-video joint generation model, built for 30-second storytelling with precise reference control and powerful editing capabilities.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bfl/flux-3-video",
+    "name": "Flux 3",
+    "family": "bfl",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "FLUX 3 is a new multimodal foundation model that learns from images, videos, and audio within a unified architecture.",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "FLUX 3 Video"
+  },
+  {
+    "provider": "vercel",
+    "model": "minimax/minimax-h3",
+    "name": "MiniMax H3",
+    "family": "minimax",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "H3 is a next-generation open-weights, general-purpose multimodal video model. Rather than being limited to specialized tasks such as generating, editing, or referencing, H3 understands multimodal contexts that bring together text, images, video, and audio. This enables it to interpret creative intent in a unified way and deliver more natural, coherent generation and expression.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedance-2.0-mini",
+    "name": "Seedance 2.0 Mini",
+    "family": "bytedance",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Seedance 2.0 Mini is a cost-effective multimodal video creation model, retaining the core functions and advantages of Seedance 2.0 at a lower price.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "spacexai/grok-imagine-video-1.5",
+    "name": "Grok Imagine Video 1.5",
+    "family": "spacexai",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "854x480",
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "854x480"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "854x480"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.14
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.25
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "854x480"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedance-2.0",
+    "name": "Seedance 2.0",
+    "family": "bytedance",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Built with a unified multimodal audio-video joint generation architecture, Seedance 2.0 supports four input modalities: text, image, audio, and video. Compared with Version 1.5, Seedance 2.0 delivers a substantial leap in generation quality. It achieves a higher usability rate for complex interaction and motion scenes, with significant improvements in physical accuracy, visual realism, and controllability, making it well-suited for high-quality creation scenarios.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedance-2.0-fast",
+    "name": "Seedance 2.0 Fast",
+    "family": "bytedance",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Seedance 2.0 Fast is a new-generation multimodal video creation model, inheriting the core functions and advantages of Seedance 2.0, with faster speed.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "alibaba/wan-v2.7-r2v",
+    "name": "Wan v2.7 Reference-to-Video",
+    "family": "alibaba",
+    "modality": "video",
+    "tasks": [
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "inputReferences": {
+        "type": "json"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.15
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "inputReferences"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "alibaba/wan-v2.7-t2v",
+    "name": "Wan v2.7 Text-to-Video",
+    "family": "alibaba",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.15
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "google/veo-3.1-lite-generate-001",
+    "name": "Veo 3.1 Lite Generate",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 8,
+        "step": 1,
+        "options": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080",
+          "3840x2160"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720",
+            "generateAudio": "false"
+          },
+          "unit": "second",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "resolution": "1280x720",
+            "generateAudio": "true"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080",
+            "generateAudio": "false"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080",
+            "generateAudio": "true"
+          },
+          "unit": "second",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [
+        "generateAudio",
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 8,
+        "generateAudio": true,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Veo 3.1 Lite Preview is a high-efficiency, developer-first video model providing high-fidelity video generation, editing, and cinematic control. It leverages the state-of-the-art Veo 3.1 model to democratize professional-grade video AI by offering a scalable, programmable interface for creators and enterprises.",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "Veo 3.1 Lite"
+  },
+  {
+    "provider": "vercel",
+    "model": "klingai/kling-v3.0-i2v",
+    "name": "Kling v3.0 Image-to-Video",
+    "family": "klingai",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Build upon an All-in-One product framework, the Kling 3.0 model series supports full multimodal input and output spanning text, images, audio, and video, bringing the understanding, generation, and editing of video together in one streamlined AI workflow. The models integrate multiple tasks, including text-to-video, image-to-video, reference-to-video, and in-video editing, into a single, native multimodal architecture, enabling the models to follow complex narrative logic, deliver precise shot control, and maintain strong prompt adherence.",
+    "required": [
+      "prompt",
+      "frameImages"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "klingai/kling-v3.0-t2v",
+    "name": "Kling v3.0 Text-to-Video",
+    "family": "klingai",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Build upon an All-in-One product framework, the Kling 3.0 model series supports full multimodal input and output spanning text, images, audio, and video, bringing the understanding, generation, and editing of video together in one streamlined AI workflow. The models integrate multiple tasks, including text-to-video, image-to-video, reference-to-video, and in-video editing, into a single, native multimodal architecture, enabling the models to follow complex narrative logic, deliver precise shot control, and maintain strong prompt adherence.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "spacexai/grok-imagine-video",
+    "name": "Grok Imagine",
+    "family": "spacexai",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "854x480",
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "854x480"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "854x480"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.07
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "854x480"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "State-of-the-art video generation across quality, cost, and latency. Grok Imagine is x.AI's most powerful video-audio generative model yet. Bring an image to life, start from a simple text prompt, or even refine a complex cinematic sequence.",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "Grok Imagine Video"
+  },
+  {
+    "provider": "vercel",
+    "model": "alibaba/wan-v2.6-i2v",
+    "name": "Wan v2.6 Image-to-Video",
+    "family": "alibaba",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.15
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "frameImages"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "alibaba/wan-v2.6-i2v-flash",
+    "name": "Wan v2.6 Image-to-Video Flash",
+    "family": "alibaba",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.075
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "frameImages"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "alibaba/wan-v2.6-r2v",
+    "name": "Wan v2.6 Reference-to-Video",
+    "family": "alibaba",
+    "modality": "video",
+    "tasks": [
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "inputReferences": {
+        "type": "json"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.15
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "inputReferences"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "alibaba/wan-v2.6-r2v-flash",
+    "name": "Wan v2.6 Reference-to-Video Flash",
+    "family": "alibaba",
+    "modality": "video",
+    "tasks": [
+      "r2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "inputReferences": {
+        "type": "json"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.075
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "inputReferences"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "alibaba/wan-v2.6-t2v",
+    "name": "Wan v2.6 Text-to-Video",
+    "family": "alibaba",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.15
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "klingai/kling-v2.6-i2v",
+    "name": "Kling v2.6 Image-to-Video",
+    "family": "klingai",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Kling 2.6 introduces a groundbreaking \"Native Audio\" capability, enabling the generation of complete videos in a single go, including natural voice, action sound effects, and environmental ambient sounds, providing an immersive \"what you see if what you hear\" experience. ",
+    "required": [
+      "prompt",
+      "frameImages"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "klingai/kling-v2.6-t2v",
+    "name": "Kling v2.6 Text-to-Video",
+    "family": "klingai",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Kling 2.6 introduces a groundbreaking \"Native Audio\" capability, enabling the generation of complete videos in a single go, including natural voice, action sound effects, and environmental ambient sounds, providing an immersive \"what you see if what you hear\" experience. ",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedance-v1.0-pro-fast",
+    "name": "Seedance v1.0 Pro Fast",
+    "family": "bytedance",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Seedance 1.0 Pro Fast delivers top performance at an unbeatable price, balancing quality, speed, and cost. Built on Seedance 1.0 Pro’s core strengths, it’s faster and more cost-efficient for creators.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "google/veo-3.1-fast-generate-001",
+    "name": "Veo 3.1 Fast Generate",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 8,
+        "step": 1,
+        "options": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080",
+          "3840x2160"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720",
+            "generateAudio": "false"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "resolution": "1280x720",
+            "generateAudio": "true"
+          },
+          "unit": "second",
+          "usd": 0.15
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080",
+            "generateAudio": "false"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080",
+            "generateAudio": "true"
+          },
+          "unit": "second",
+          "usd": 0.15
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160",
+            "generateAudio": "false"
+          },
+          "unit": "second",
+          "usd": 0.3
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160",
+            "generateAudio": "true"
+          },
+          "unit": "second",
+          "usd": 0.35
+        }
+      ],
+      "variantFields": [
+        "generateAudio",
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 8,
+        "generateAudio": true,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Veo 3.1 Fast is a specialized, high-speed variant of Google DeepMind’s Veo 3.1 text-to-video model, optimized for rapid generation of 8-second, high-fidelity videos. It is designed to create cinematic, 1080p, or 720p content with improved prompt adherence and native audio, making it ideal for creating quick, high-quality video clips, social media content, and ad creatives.",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "Veo 3.1 Fast"
+  },
+  {
+    "provider": "vercel",
+    "model": "google/veo-3.1-generate-001",
+    "name": "Veo 3.1",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 8,
+        "step": 1,
+        "options": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080",
+          "3840x2160"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.2
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1280x720",
+            "generateAudio": "false"
+          },
+          "unit": "second",
+          "usd": 0.2
+        },
+        {
+          "variant": {
+            "resolution": "1280x720",
+            "generateAudio": "true"
+          },
+          "unit": "second",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080",
+            "generateAudio": "false"
+          },
+          "unit": "second",
+          "usd": 0.2
+        },
+        {
+          "variant": {
+            "resolution": "1920x1080",
+            "generateAudio": "true"
+          },
+          "unit": "second",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160",
+            "generateAudio": "false"
+          },
+          "unit": "second",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "resolution": "3840x2160",
+            "generateAudio": "true"
+          },
+          "unit": "second",
+          "usd": 0.6
+        }
+      ],
+      "variantFields": [
+        "generateAudio",
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 8,
+        "generateAudio": true,
+        "resolution": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Veo 3.1 is Google's state-of-the-art model for generating high-fidelity, 8-second 720p, 1080p or 4k videos featuring stunning realism and natively generated audio.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "alibaba/wan-v2.5-t2v-preview",
+    "name": "Wan v2.5 Text-to-Video Preview",
+    "family": "alibaba",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "klingai/kling-v2.5-turbo-i2v",
+    "name": "Kling v2.5 Turbo Image-to-Video",
+    "family": "klingai",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "required": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Kling 2.5 Turbo is a major update to the AI video generation model focused on significantly improving speed, video quality, temporal stability, and creative control for creators, making professional-grade AI-generated video faster, more coherent, and easier to direct from text prompts.",
+    "required": [
+      "prompt",
+      "frameImages"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "klingai/kling-v2.5-turbo-t2v",
+    "name": "Kling v2.5 Turbo Text-to-Video",
+    "family": "klingai",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Kling 2.5 Turbo is a major update to the AI video generation model focused on significantly improving speed, video quality, temporal stability, and creative control for creators, making professional-grade AI-generated video faster, more coherent, and easier to direct from text prompts.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "vercel",
+    "model": "bytedance/seedance-v1.0-pro",
+    "name": "Seedance v1.0 Pro",
+    "family": "bytedance",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspectRatio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generateAudio"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "frameImages",
+          "max": 2,
+          "list": true,
+          "roles": [
+            "first",
+            "last"
+          ],
+          "item": {
+            "frameType": "{{role}}",
+            "image": {
+              "type": "url",
+              "url": "{{url}}"
+            }
+          },
+          "roleValues": {
+            "first": "first_frame",
+            "last": "last_frame"
+          }
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "A video generation model that supports multi-shot storytelling. It excels in semantic understanding and instruction following, producing smooth, detailed, and cinematic 1080P HD videos.",
+    "required": [
+      "prompt"
+    ]
+  }
+]

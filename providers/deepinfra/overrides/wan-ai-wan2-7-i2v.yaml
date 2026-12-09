@@ -3,6 +3,17 @@ match: "Wan-AI/Wan2.7-I2V"
 name: "Wan 2.7 Image-to-Video"
 family: "wan"
 tasks: ["i2v"]
-pricing: [{"variant": "resolution=720P", "unit": "per_second", "price": 0.1}, {"variant": "resolution=1080P", "unit": "per_second", "price": 0.15}]
+pricing:
+  [
+    { "variant": "resolution=720P", "unit": "per_second", "price": 0.1 },
+    { "variant": "resolution=1080P", "unit": "per_second", "price": 0.15 },
+  ]
 quantity_field: "duration"
-media: {"images": [{"field": "first_frame", "max": 1, "required": true, "roles": ["first"]}, {"field": "last_frame", "max": 1, "roles": ["last"]}]}
+media:
+  {
+    "images":
+      [
+        { "field": "first_frame", "max": 1, "required": true, "roles": ["first"] },
+        { "field": "last_frame", "max": 1, "roles": ["last"] },
+      ],
+  }

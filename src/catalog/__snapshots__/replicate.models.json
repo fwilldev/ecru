@@ -1,0 +1,4202 @@
+[
+  {
+    "provider": "replicate",
+    "model": "7762fd07cf82c948538e41f63f77d685e02b063e37e496e96eefd46c929f9bdc",
+    "name": "sdxl",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "apply_watermark": {
+        "type": "boolean",
+        "title": "Apply Watermark",
+        "description": "Applies a watermark to enable determining if an image is generated in downstream applications. If you have other provisions for generating or deploying images safely, you can use this to disable watermarking.",
+        "default": true
+      },
+      "disable_safety_checker": {
+        "type": "boolean",
+        "title": "Disable Safety Checker",
+        "description": "Disable safety checker for generated images. This feature is only available through the API. See [https://replicate.com/docs/how-does-replicate-work#safety](https://replicate.com/docs/how-does-replicate-work#safety)",
+        "default": false
+      },
+      "guidance_scale": {
+        "type": "number",
+        "title": "Guidance Scale",
+        "description": "Scale for classifier-free guidance",
+        "default": 7.5,
+        "minimum": 1,
+        "maximum": 50
+      },
+      "height": {
+        "type": "integer",
+        "title": "Height",
+        "description": "Height of output image",
+        "default": 1024
+      },
+      "high_noise_frac": {
+        "type": "number",
+        "title": "High Noise Frac",
+        "description": "For expert_ensemble_refiner, the fraction of noise to use",
+        "default": 0.8,
+        "minimum": 0,
+        "maximum": 1
+      },
+      "lora_scale": {
+        "type": "number",
+        "title": "Lora Scale",
+        "description": "LoRA additive scale. Only applicable on trained models.",
+        "default": 0.6,
+        "minimum": 0,
+        "maximum": 1
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "title": "Num Inference Steps",
+        "description": "Number of denoising steps",
+        "default": 50,
+        "minimum": 1,
+        "maximum": 500
+      },
+      "num_outputs": {
+        "type": "integer",
+        "title": "Num Outputs",
+        "description": "Number of images to output.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "prompt_strength": {
+        "type": "number",
+        "title": "Prompt Strength",
+        "description": "Prompt strength when using img2img / inpaint. 1.0 corresponds to full destruction of information in image",
+        "default": 0.8,
+        "minimum": 0,
+        "maximum": 1
+      },
+      "refine": {
+        "type": "string",
+        "title": "refine",
+        "description": "Which refine style to use",
+        "default": "no_refiner",
+        "enum": [
+          "no_refiner",
+          "expert_ensemble_refiner",
+          "base_image_refiner"
+        ]
+      },
+      "refine_steps": {
+        "type": "integer",
+        "title": "Refine Steps",
+        "description": "For base_image_refiner, the number of steps to refine, defaults to num_inference_steps"
+      },
+      "scheduler": {
+        "type": "string",
+        "title": "scheduler",
+        "description": "scheduler",
+        "default": "K_EULER",
+        "enum": [
+          "DDIM",
+          "DPMSolverMultistep",
+          "HeunDiscrete",
+          "KarrasDPM",
+          "K_EULER_ANCESTRAL",
+          "K_EULER",
+          "PNDM"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "title": "Width",
+        "description": "Width of output image",
+        "default": 1024
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask"
+      }
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "A text-to-image generative AI model that creates beautiful images"
+  },
+  {
+    "provider": "replicate",
+    "model": "6f7a773af6fc3e8de9d5a3c00be77c17308914bf67772726aff83496ba1e3bbe",
+    "name": "sdxl-lightning-4step",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "title": "Disable Safety Checker",
+        "description": "Disable safety checker for generated images",
+        "default": false
+      },
+      "guidance_scale": {
+        "type": "number",
+        "title": "Guidance Scale",
+        "description": "Scale for classifier-free guidance",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 50
+      },
+      "height": {
+        "type": "integer",
+        "title": "Height",
+        "description": "Height of output image. Recommended 1024 or 1280",
+        "default": 1024,
+        "minimum": 256,
+        "maximum": 1280
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "title": "Num Inference Steps",
+        "description": "Number of denoising steps. 4 for best results",
+        "default": 4,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "num_outputs": {
+        "type": "integer",
+        "title": "Num Outputs",
+        "description": "Number of images to output.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "scheduler": {
+        "type": "string",
+        "title": "scheduler",
+        "description": "scheduler",
+        "default": "K_EULER",
+        "enum": [
+          "DDIM",
+          "DPMSolverMultistep",
+          "HeunDiscrete",
+          "KarrasDPM",
+          "K_EULER_ANCESTRAL",
+          "K_EULER",
+          "PNDM",
+          "DPM++2MSDE"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "title": "Width",
+        "description": "Width of output image. Recommended 1024 or 1280",
+        "default": 1024,
+        "minimum": 256,
+        "maximum": 1280
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "SDXL-Lightning by ByteDance: a fast text-to-image model that makes high-quality images in 4 steps"
+  },
+  {
+    "provider": "replicate",
+    "model": "6c9132aee14409cd6568d030453f1ba50f5f3412b844fe67f78a9eb62d55664f",
+    "name": "hunyuan-video",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "embedded_guidance_scale": {
+        "type": "number",
+        "title": "Embedded Guidance Scale",
+        "description": "Guidance scale",
+        "default": 6,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "fps": {
+        "type": "integer",
+        "title": "Fps",
+        "description": "Frames per second of the output video",
+        "default": 24,
+        "minimum": 1
+      },
+      "height": {
+        "type": "integer",
+        "title": "Height",
+        "description": "Height of the video in pixels (must be divisible by 16)",
+        "default": 480,
+        "minimum": 16,
+        "maximum": 1280
+      },
+      "infer_steps": {
+        "type": "integer",
+        "title": "Infer Steps",
+        "description": "Number of denoising steps",
+        "default": 50,
+        "minimum": 1
+      },
+      "video_length": {
+        "type": "integer",
+        "title": "Video Length",
+        "description": "Number of frames to generate (must be 4k+1, ex: 49 or 129)",
+        "default": 129,
+        "minimum": 1,
+        "maximum": 200
+      },
+      "width": {
+        "type": "integer",
+        "title": "Width",
+        "description": "Width of the video in pixels (must be divisible by 16)",
+        "default": 864,
+        "minimum": 16,
+        "maximum": 1280
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "A state-of-the-art text-to-video generation model capable of creating high-quality videos with realistic motion from text descriptions"
+  },
+  {
+    "provider": "replicate",
+    "model": "8c47da666861d081eeb4d1261853087de23923a268a69b63febdf5dc1dee08e4",
+    "name": "ltx-video",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "1:2",
+          "2:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "9:21",
+          "21:9"
+        ],
+        "default": "3:2"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "cfg": {
+        "type": "number",
+        "title": "Cfg",
+        "description": "How strongly the video follows the prompt",
+        "default": 3,
+        "minimum": 1,
+        "maximum": 20
+      },
+      "image_noise_scale": {
+        "type": "number",
+        "title": "Image Noise Scale",
+        "description": "Lower numbers stick more closely to the input image",
+        "default": 0.15,
+        "minimum": 0,
+        "maximum": 1
+      },
+      "length": {
+        "type": "integer",
+        "title": "length",
+        "description": "Length of the output video in frames",
+        "default": 97,
+        "enum": [
+          "97",
+          "129",
+          "161",
+          "193",
+          "225",
+          "257"
+        ]
+      },
+      "model": {
+        "type": "string",
+        "title": "model",
+        "description": "Model version to use",
+        "default": "0.9.1",
+        "enum": [
+          "0.9.1",
+          "0.9"
+        ]
+      },
+      "steps": {
+        "type": "integer",
+        "title": "Steps",
+        "description": "Number of steps",
+        "default": 30,
+        "minimum": 1,
+        "maximum": 50
+      },
+      "target_size": {
+        "type": "integer",
+        "title": "target_size",
+        "description": "Target size for the output video",
+        "default": 640,
+        "enum": [
+          "512",
+          "576",
+          "640",
+          "704",
+          "768",
+          "832",
+          "896",
+          "960",
+          "1024"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "LTX-Video is the first DiT-based video generation model capable of generating high-quality videos in real-time. It produces 24 FPS videos at a 768x512 resolution faster than they can be watched."
+  },
+  {
+    "provider": "replicate",
+    "model": "google/veo-3.1",
+    "name": "Veo 3.1",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 8,
+        "step": 1,
+        "options": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "1080p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "last_frame",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        },
+        {
+          "field": "reference_images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.2
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "generate_audio": "true"
+          },
+          "unit": "second",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "generate_audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.2
+        }
+      ],
+      "variantFields": [
+        "generate_audio"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 8,
+        "generate_audio": true
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "google/veo-3.1-fast",
+    "name": "Veo 3.1 Fast",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 4,
+        "max": 8,
+        "step": 1,
+        "options": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "1080p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "last_frame",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "generate_audio": "true"
+          },
+          "unit": "second",
+          "usd": 0.15
+        },
+        {
+          "variant": {
+            "generate_audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [
+        "generate_audio"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 8,
+        "generate_audio": true
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "kwaivgi/kling-v3-video",
+    "name": "Kling 3.0",
+    "family": "kling",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 3,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": false
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      }
+    ],
+    "extra": {
+      "mode": {
+        "type": "string",
+        "description": "'standard' generates 720p, 'pro' generates 1080p, '4k' generates 4K.",
+        "default": "pro",
+        "enum": [
+          "standard",
+          "pro",
+          "4k"
+        ]
+      },
+      "multi_prompt": {
+        "type": "string",
+        "description": "JSON array of shot definitions for multi-shot mode. Each shot: {\"prompt\": \"...\", \"duration\": N}. Max 6 shots, min 1s per shot, total must equal duration."
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "end_image",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        },
+        {
+          "field": "start_image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.168
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "mode": "standard",
+            "generate_audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.168
+        },
+        {
+          "variant": {
+            "mode": "standard",
+            "generate_audio": "true"
+          },
+          "unit": "second",
+          "usd": 0.252
+        },
+        {
+          "variant": {
+            "mode": "pro",
+            "generate_audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.224
+        },
+        {
+          "variant": {
+            "mode": "pro",
+            "generate_audio": "true"
+          },
+          "unit": "second",
+          "usd": 0.336
+        },
+        {
+          "variant": {
+            "mode": "4k",
+            "generate_audio": "false"
+          },
+          "unit": "second",
+          "usd": 0.42
+        },
+        {
+          "variant": {
+            "mode": "4k",
+            "generate_audio": "true"
+          },
+          "unit": "second",
+          "usd": 0.42
+        }
+      ],
+      "variantFields": [
+        "mode",
+        "generate_audio"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "generate_audio": false,
+        "mode": "pro"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "bytedance/seedance-2.0",
+    "name": "Seedance 2.0",
+    "family": "seedance",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16",
+          "21:9",
+          "9:21",
+          "adaptive"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": -1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p",
+          "4k"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "last_frame_image",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        },
+        {
+          "field": "reference_images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "audio": [
+        {
+          "field": "reference_audios",
+          "max": 4,
+          "list": true
+        }
+      ],
+      "videos": [
+        {
+          "field": "reference_videos",
+          "max": 4,
+          "list": true
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.18
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.45
+        },
+        {
+          "variant": {
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 1
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "bytedance/seedance-2.5",
+    "name": "Seedance 2.5",
+    "family": "seedance",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "4:3",
+          "1:1",
+          "3:4",
+          "9:16",
+          "21:9",
+          "adaptive"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": -1,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "4k"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Output video container format.",
+        "default": "mp4",
+        "enum": [
+          "mp4",
+          "mov"
+        ]
+      },
+      "watermark": {
+        "type": "boolean",
+        "description": "Add a watermark to the generated video.",
+        "default": false
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "last_frame_image",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        },
+        {
+          "field": "reference_images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "audio": [
+        {
+          "field": "reference_audios",
+          "max": 4,
+          "list": true
+        }
+      ],
+      "videos": [
+        {
+          "field": "reference_videos",
+          "max": 4,
+          "list": true
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1028
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.1028
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.2312
+        },
+        {
+          "variant": {
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 1.1
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt"
+  },
+  {
+    "provider": "replicate",
+    "model": "minimax/hailuo-2.3",
+    "name": "Hailuo 2.3",
+    "family": "hailuo",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 10,
+        "step": 1,
+        "options": [
+          6,
+          10
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "768p",
+          "1080p"
+        ],
+        "default": "768p"
+      }
+    ],
+    "extra": {
+      "prompt_optimizer": {
+        "type": "boolean",
+        "description": "Use prompt optimizer",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "first_frame_image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.28
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "768p",
+            "duration": "6"
+          },
+          "unit": "request",
+          "usd": 0.28
+        },
+        {
+          "variant": {
+            "resolution": "768p",
+            "duration": "10"
+          },
+          "unit": "request",
+          "usd": 0.56
+        },
+        {
+          "variant": {
+            "resolution": "1080p",
+            "duration": "6"
+          },
+          "unit": "request",
+          "usd": 0.49
+        }
+      ],
+      "variantFields": [
+        "resolution",
+        "duration"
+      ],
+      "defaults": {
+        "duration": 6,
+        "resolution": "768p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "alibaba/wan-3",
+    "name": "Wan 3.0",
+    "family": "wan",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "adaptive",
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4"
+        ],
+        "default": "adaptive"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 30,
+        "step": 1
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "480p",
+          "720p",
+          "1080p"
+        ],
+        "default": "1080p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "description": "Automatically expand and optimize the prompt for better results. Improves quality for short prompts but increases latency.",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.2
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "1080p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "wan-video/wan-2.7-t2v",
+    "name": "Wan 2.7 Text-to-Video",
+    "family": "wan",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1",
+          "4:3",
+          "3:4"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "1080p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "description": "Automatically expand and optimize the prompt for better results. Improves quality for short prompts but increases latency.",
+        "default": true
+      }
+    },
+    "media": {
+      "audio": [
+        {
+          "field": "audio",
+          "max": 1
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "wan-video/wan-2.7-i2v",
+    "name": "Wan 2.7 Image-to-Video",
+    "family": "wan",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 2,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "1080p"
+        ],
+        "default": "1080p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "description": "Automatically expand and optimize the prompt for better results. Improves quality for short prompts but increases latency.",
+        "default": true
+      },
+      "first_clip": {
+        "type": "string",
+        "description": "Video clip to continue from (mp4/mov, 2-10s, ≤100MB). Cannot be combined with first_frame."
+      }
+    },
+    "media": {
+      "audio": [
+        {
+          "field": "audio",
+          "max": 1
+        }
+      ],
+      "images": [
+        {
+          "field": "first_frame",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "last_frame",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.15
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "1080p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt"
+  },
+  {
+    "provider": "replicate",
+    "model": "luma/ray-3.2",
+    "name": "Ray 3.2",
+    "family": "ray",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "9:16",
+          "3:4",
+          "1:1",
+          "4:3",
+          "16:9",
+          "21:9"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {
+      "exr_export": {
+        "type": "boolean",
+        "description": "Export an EXR file alongside the MP4 for professional colour-grading workflows. Requires hdr=true.",
+        "default": false
+      },
+      "hdr": {
+        "type": "boolean",
+        "description": "Generate HDR-encoded MP4. Requires 720p or 1080p, 5s duration, and no loop.",
+        "default": false
+      },
+      "loop": {
+        "type": "boolean",
+        "description": "Generate a seamlessly looping video. Not supported with 10s duration, hdr, or end_image.",
+        "default": false
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "end_image",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        },
+        {
+          "field": "start_image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "request",
+      "usd": 0.15
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "540p",
+            "duration": "5"
+          },
+          "unit": "request",
+          "usd": 0.15
+        },
+        {
+          "variant": {
+            "resolution": "540p",
+            "duration": "10"
+          },
+          "unit": "request",
+          "usd": 0.45
+        },
+        {
+          "variant": {
+            "resolution": "720p",
+            "duration": "5"
+          },
+          "unit": "request",
+          "usd": 0.3
+        },
+        {
+          "variant": {
+            "resolution": "720p",
+            "duration": "10"
+          },
+          "unit": "request",
+          "usd": 0.9
+        },
+        {
+          "variant": {
+            "resolution": "1080p",
+            "duration": "5"
+          },
+          "unit": "request",
+          "usd": 1.2
+        },
+        {
+          "variant": {
+            "resolution": "1080p",
+            "duration": "10"
+          },
+          "unit": "request",
+          "usd": 3.6
+        }
+      ],
+      "variantFields": [
+        "resolution",
+        "duration"
+      ],
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "runwayml/gen-4.5",
+    "name": "Gen-4.5",
+    "family": "runway",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "1:1",
+          "21:9"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          10
+        ]
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.12
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "pixverse/pixverse-v6",
+    "name": "PixVerse V6",
+    "family": "pixverse",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 15,
+        "step": 1,
+        "options": [
+          5,
+          8,
+          10,
+          15
+        ]
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "generate_audio_switch": {
+        "type": "boolean",
+        "description": "Enable AI-generated audio including BGM, SFX, and character dialogues",
+        "default": false
+      },
+      "generate_multi_clip_switch": {
+        "type": "boolean",
+        "description": "Enable multi-shot generation for cinematic sequences with scene transitions. Only available for text-to-video and image-to-video (not transitions).",
+        "default": false
+      },
+      "quality": {
+        "type": "string",
+        "description": "Resolution of the video. Higher resolutions cost more. See pricing for details.",
+        "default": "540p",
+        "enum": [
+          "360p",
+          "540p",
+          "720p",
+          "1080p"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        },
+        {
+          "field": "last_frame_image",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "quality": "360p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.07
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.07
+        },
+        {
+          "variant": {
+            "quality": "540p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.09
+        },
+        {
+          "variant": {
+            "quality": "720p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "false"
+          },
+          "unit": "second",
+          "usd": 0.18
+        },
+        {
+          "variant": {
+            "quality": "1080p",
+            "generate_audio_switch": "true"
+          },
+          "unit": "second",
+          "usd": 0.23
+        }
+      ],
+      "variantFields": [
+        "quality",
+        "generate_audio_switch"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "generate_audio_switch": false,
+        "quality": "540p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "vidu/q3-pro",
+    "name": "Vidu Q3 Pro",
+    "family": "vidu",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "16:9",
+          "9:16",
+          "3:4",
+          "4:3",
+          "1:1"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "audio",
+        "field": "audio",
+        "default": true
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 16,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "540p",
+          "720p",
+          "1080p"
+        ],
+        "default": "720p"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "end_image",
+          "max": 1,
+          "roles": [
+            "last"
+          ]
+        },
+        {
+          "field": "start_image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.07
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "540p"
+          },
+          "unit": "second",
+          "usd": 0.07
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.15
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.16
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "xai/grok-imagine-video",
+    "name": "Grok Imagine Video",
+    "family": "grok-imagine",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "16:9",
+          "4:3",
+          "1:1",
+          "9:16",
+          "3:4",
+          "3:2",
+          "2:3"
+        ],
+        "default": "auto"
+      },
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "720p",
+          "480p"
+        ],
+        "default": "720p"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ],
+      "videos": [
+        {
+          "field": "video",
+          "max": 1
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.07
+        },
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5,
+        "resolution": "720p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "lightricks/ltx-2-pro",
+    "name": "LTX-2 Pro",
+    "family": "ltx-2",
+    "modality": "video",
+    "tasks": [
+      "t2v",
+      "i2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 6,
+        "max": 10,
+        "step": 1,
+        "options": [
+          6,
+          8,
+          10
+        ]
+      },
+      {
+        "kind": "audio",
+        "field": "generate_audio",
+        "default": true
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1080p",
+          "2k",
+          "4k"
+        ],
+        "default": "1080p"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "first"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.06
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "resolution": "2k"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 0.24
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 6,
+        "resolution": "1080p"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "google/nano-banana-pro",
+    "name": "Nano Banana Pro",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "match_input_image",
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9",
+          "21:9"
+        ],
+        "default": "match_input_image"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "default": "2K"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Format of the output image",
+        "default": "jpg",
+        "enum": [
+          "jpg",
+          "png"
+        ]
+      },
+      "safety_filter_level": {
+        "type": "string",
+        "description": "block_low_and_above is strictest, block_medium_and_above blocks some prompts, block_only_high is most permissive but some prompts will still be blocked",
+        "default": "block_only_high",
+        "enum": [
+          "block_low_and_above",
+          "block_medium_and_above",
+          "block_only_high"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_input",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.15
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1K"
+          },
+          "unit": "image",
+          "usd": 0.15
+        },
+        {
+          "variant": {
+            "resolution": "2K"
+          },
+          "unit": "image",
+          "usd": 0.15
+        },
+        {
+          "variant": {
+            "resolution": "4K"
+          },
+          "unit": "image",
+          "usd": 0.3
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "2K"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "google/nano-banana-2",
+    "name": "Nano Banana 2",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "match_input_image",
+          "1:1",
+          "1:4",
+          "1:8",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:1",
+          "4:3",
+          "4:5",
+          "5:4",
+          "8:1",
+          "9:16",
+          "16:9",
+          "21:9"
+        ],
+        "default": "match_input_image"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1K",
+          "2K",
+          "4K"
+        ],
+        "default": "1K"
+      }
+    ],
+    "extra": {
+      "google_search": {
+        "type": "boolean",
+        "description": "Use Google Web Search grounding to generate images based on real-time information (e.g. weather, sports scores, recent events).",
+        "default": false
+      },
+      "image_search": {
+        "type": "boolean",
+        "description": "Use Google Image Search grounding to find web images as visual context for generation. When enabled, web search is also used automatically.",
+        "default": false
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Format of the output image",
+        "default": "jpg",
+        "enum": [
+          "jpg",
+          "png"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_input",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.067
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "1K"
+          },
+          "unit": "image",
+          "usd": 0.067
+        },
+        {
+          "variant": {
+            "resolution": "2K"
+          },
+          "unit": "image",
+          "usd": 0.101
+        },
+        {
+          "variant": {
+            "resolution": "4K"
+          },
+          "unit": "image",
+          "usd": 0.151
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "1K"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "openai/gpt-image-2",
+    "name": "GPT Image 2",
+    "family": "gpt-image",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "3:2",
+          "2:3",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "auto",
+          "1024x1024",
+          "1536x1024",
+          "1024x1536",
+          "1536x1152",
+          "1152x1536",
+          "2048x2048",
+          "2048x1152",
+          "1152x2048",
+          "3840x2160",
+          "2160x3840"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {
+      "background": {
+        "type": "string",
+        "description": "Set whether the background is opaque or choose automatically. GPT Image 2 does not support transparent backgrounds.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "description": "Content moderation level",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "number_of_images": {
+        "type": "integer",
+        "description": "Number of images to generate (1-10)",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "output_compression": {
+        "type": "integer",
+        "description": "Compression level (0-100%)",
+        "default": 90,
+        "minimum": 0,
+        "maximum": 100
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Output format",
+        "default": "webp",
+        "enum": [
+          "png",
+          "jpeg",
+          "webp"
+        ]
+      },
+      "quality": {
+        "type": "string",
+        "description": "The quality of the generated image",
+        "default": "auto",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "auto"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "input_images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.012
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "auto"
+          },
+          "unit": "image",
+          "usd": 0.128
+        },
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.012
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.047
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.128
+        }
+      ],
+      "variantFields": [
+        "quality"
+      ],
+      "defaults": {
+        "quality": "auto"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "black-forest-labs/flux-2-pro",
+    "name": "FLUX.2 Pro",
+    "family": "flux.2",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "match_input_image",
+          "custom",
+          "1:1",
+          "16:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "3:4",
+          "4:3"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "match_input_image",
+          "0.5 MP",
+          "1 MP",
+          "2 MP",
+          "4 MP"
+        ],
+        "default": "1 MP"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "description": "Height of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16 (if it's not, it will be rounded to nearest multiple of 16).",
+        "minimum": 256,
+        "maximum": 2048
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Format of the output images.",
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ]
+      },
+      "output_quality": {
+        "type": "integer",
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "default": 80,
+        "minimum": 0,
+        "maximum": 100
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "description": "Safety tolerance, 1 is most strict and 5 is most permissive",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 5
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width of the generated image. Only used when aspect_ratio=custom. Must be a multiple of 16 (if it's not, it will be rounded to nearest multiple of 16).",
+        "minimum": 256,
+        "maximum": 2048
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "input_images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.0225
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "0.5 MP"
+          },
+          "unit": "image",
+          "usd": 0.0225
+        },
+        {
+          "variant": {
+            "resolution": "1 MP"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "resolution": "2 MP"
+          },
+          "unit": "image",
+          "usd": 0.045
+        },
+        {
+          "variant": {
+            "resolution": "4 MP"
+          },
+          "unit": "image",
+          "usd": 0.075
+        }
+      ],
+      "variantFields": [
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "1 MP"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "black-forest-labs/flux-3.1-image",
+    "name": "FLUX 3.1 Image",
+    "family": "flux.3",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "match_first_image",
+          "21:9",
+          "2:1",
+          "16:9",
+          "3:2",
+          "7:5",
+          "4:3",
+          "5:4",
+          "1:1",
+          "4:5",
+          "3:4",
+          "5:7",
+          "2:3",
+          "9:16",
+          "1:2",
+          "9:21"
+        ],
+        "default": "auto"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "auto",
+          "match_first_image",
+          "1MP",
+          "2MP",
+          "4MP",
+          "8MP",
+          "12MP",
+          "16MP",
+          "1k",
+          "2k",
+          "4k",
+          "hd",
+          "fhd",
+          "qhd",
+          "uhd"
+        ],
+        "default": "auto"
+      }
+    ],
+    "extra": {
+      "bounding_boxes": {
+        "type": "string",
+        "description": "JSON list of up to 32 boxes that place objects in the output. Coordinates are [y_min, x_min, y_max, x_max] from 0 to 1, from the top-left corner. Layout: [{\"id\": \"apple_1\", \"bbox\": [0.3, 0.35, 0.6, 0.65], \"desc\": \"A shiny red apple\"}]. Moving objects in an input image: [{\"id\": \"knight_1\", \"from\": \"ref_image_0\", \"src_bbox\": [...], \"tgt_bbox\": [...], \"desc\": \"...\"}]."
+      },
+      "grounding": {
+        "type": "string",
+        "description": "Web lookups for reference images and facts about named people, places, and things. 'auto' lets the model decide, 'force' always looks things up, 'off' never does.",
+        "default": "off",
+        "enum": [
+          "off",
+          "auto",
+          "force"
+        ]
+      },
+      "height": {
+        "type": "integer",
+        "description": "Exact output height in pixels. Set together with width.",
+        "minimum": 177,
+        "maximum": 16384
+      },
+      "mode": {
+        "type": "string",
+        "description": "'quality' is best for typography, fine detail, multi-image consistency, and 4K. 'fast' is quicker for high-volume work and previews.",
+        "default": "quality",
+        "enum": [
+          "quality",
+          "fast"
+        ]
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Format of the output images.",
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ]
+      },
+      "output_quality": {
+        "type": "integer",
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "default": 80,
+        "minimum": 0,
+        "maximum": 100
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "description": "Moderation tolerance for inputs and outputs. 0 is the strictest, 4 is the most permissive.",
+        "default": 2,
+        "minimum": 0,
+        "maximum": 4
+      },
+      "width": {
+        "type": "integer",
+        "description": "Exact output width in pixels. Set together with height; overrides aspect_ratio and resolution. width x height must be 0.25 to 16.8 megapixels, with an aspect ratio within 8:1.",
+        "minimum": 177,
+        "maximum": 16384
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask"
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.015
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "mode": "quality",
+            "resolution": "1MP"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "mode": "quality",
+            "resolution": "2MP"
+          },
+          "unit": "image",
+          "usd": 0.042
+        },
+        {
+          "variant": {
+            "mode": "quality",
+            "resolution": "4MP"
+          },
+          "unit": "image",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "mode": "quality",
+            "resolution": "8MP"
+          },
+          "unit": "image",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "mode": "quality",
+            "resolution": "12MP"
+          },
+          "unit": "image",
+          "usd": 0.203
+        },
+        {
+          "variant": {
+            "mode": "quality",
+            "resolution": "16MP"
+          },
+          "unit": "image",
+          "usd": 0.28
+        },
+        {
+          "variant": {
+            "mode": "fast",
+            "resolution": "1MP"
+          },
+          "unit": "image",
+          "usd": 0.015
+        },
+        {
+          "variant": {
+            "mode": "fast",
+            "resolution": "2MP"
+          },
+          "unit": "image",
+          "usd": 0.024
+        },
+        {
+          "variant": {
+            "mode": "fast",
+            "resolution": "4MP"
+          },
+          "unit": "image",
+          "usd": 0.04
+        },
+        {
+          "variant": {
+            "mode": "fast",
+            "resolution": "8MP"
+          },
+          "unit": "image",
+          "usd": 0.066
+        },
+        {
+          "variant": {
+            "mode": "fast",
+            "resolution": "12MP"
+          },
+          "unit": "image",
+          "usd": 0.089
+        },
+        {
+          "variant": {
+            "mode": "fast",
+            "resolution": "16MP"
+          },
+          "unit": "image",
+          "usd": 0.11
+        }
+      ],
+      "variantFields": [
+        "mode",
+        "resolution"
+      ],
+      "defaults": {
+        "mode": "quality",
+        "resolution": "auto"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "black-forest-labs/flux-kontext-pro",
+    "name": "FLUX.1 Kontext [pro]",
+    "family": "flux-kontext",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "match_input_image",
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "21:9",
+          "9:21",
+          "2:1",
+          "1:2"
+        ],
+        "default": "match_input_image"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "description": "Output format for the generated image",
+        "default": "png",
+        "enum": [
+          "jpg",
+          "png"
+        ]
+      },
+      "prompt_upsampling": {
+        "type": "boolean",
+        "description": "Automatic prompt improvement",
+        "default": false
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "description": "Safety tolerance, 0 is most strict and 6 is most permissive. 2 is currently the maximum allowed when input images are used.",
+        "default": 2,
+        "minimum": 0,
+        "maximum": 6
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "input_image",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "black-forest-labs/flux-dev",
+    "name": "FLUX.1 [dev]",
+    "family": "flux.1",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "21:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "3:4",
+          "4:3",
+          "9:16",
+          "9:21"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "Disable safety checker for generated images.",
+        "default": false
+      },
+      "go_fast": {
+        "type": "boolean",
+        "description": "Run faster predictions with additional optimizations.",
+        "default": true
+      },
+      "guidance": {
+        "type": "number",
+        "description": "Guidance for generated image. Lower values can give more realistic images. Good values to try are 2, 2.5, 3 and 3.5",
+        "default": 3.5,
+        "minimum": 0,
+        "maximum": 10
+      },
+      "megapixels": {
+        "type": "string",
+        "description": "Approximate number of megapixels for generated image",
+        "default": "1",
+        "enum": [
+          "1",
+          "0.25"
+        ]
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "Number of denoising steps. Recommended range is 28-50, and lower number of steps produce lower quality outputs, faster.",
+        "default": 28,
+        "minimum": 1,
+        "maximum": 50
+      },
+      "num_outputs": {
+        "type": "integer",
+        "description": "Number of outputs to generate",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Format of the output images",
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ]
+      },
+      "output_quality": {
+        "type": "integer",
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "default": 80,
+        "minimum": 0,
+        "maximum": 100
+      },
+      "prompt_strength": {
+        "type": "number",
+        "description": "Prompt strength when using img2img. 1.0 corresponds to full destruction of information in image",
+        "default": 0.8,
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.025
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.025
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "black-forest-labs/flux-schnell",
+    "name": "FLUX.1 [schnell]",
+    "family": "flux.1",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "21:9",
+          "3:2",
+          "2:3",
+          "4:5",
+          "5:4",
+          "3:4",
+          "4:3",
+          "9:16",
+          "9:21"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "Disable safety checker for generated images.",
+        "default": false
+      },
+      "go_fast": {
+        "type": "boolean",
+        "description": "Run faster predictions with model optimized for speed (currently fp8 quantized); disable to run in original bf16. Note that outputs will not be deterministic when this is enabled, even if you set a seed.",
+        "default": true
+      },
+      "megapixels": {
+        "type": "string",
+        "description": "Approximate number of megapixels for generated image",
+        "default": "1",
+        "enum": [
+          "1",
+          "0.25"
+        ]
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "Number of denoising steps. 4 is recommended, and lower number of steps produce lower quality outputs, faster.",
+        "default": 4,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "num_outputs": {
+        "type": "integer",
+        "description": "Number of outputs to generate",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Format of the output images",
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ]
+      },
+      "output_quality": {
+        "type": "integer",
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "default": 80,
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.003
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.003
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "bytedance/seedream-4.5",
+    "name": "Seedream 4.5",
+    "family": "seedream",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "match_input_image",
+          "1:1",
+          "4:3",
+          "3:4",
+          "4:5",
+          "5:4",
+          "16:9",
+          "9:16",
+          "3:2",
+          "2:3",
+          "21:9",
+          "9:21"
+        ],
+        "default": "match_input_image"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "2K",
+          "4K",
+          "custom"
+        ],
+        "default": "2K"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "Disable the safety checker for generated images. When enabled, input moderation is relaxed to only block illegal content (CSAM). Use responsibly.",
+        "default": false
+      },
+      "height": {
+        "type": "integer",
+        "description": "Custom image height (only used when size='custom'). Range: 1024-4096 pixels.",
+        "default": 2048,
+        "minimum": 1024,
+        "maximum": 4096
+      },
+      "max_images": {
+        "type": "integer",
+        "description": "Maximum number of images to generate when sequential_image_generation='auto'. Range: 1-15. Total images (input + generated) cannot exceed 15.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 15
+      },
+      "sequential_image_generation": {
+        "type": "string",
+        "description": "Group image generation mode. 'disabled' generates a single image. 'auto' lets the model decide whether to generate multiple related images (e.g., story scenes, character variations).",
+        "default": "disabled",
+        "enum": [
+          "disabled",
+          "auto"
+        ]
+      },
+      "width": {
+        "type": "integer",
+        "description": "Custom image width (only used when size='custom'). Range: 1024-4096 pixels.",
+        "default": 2048,
+        "minimum": 1024,
+        "maximum": 4096
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_input",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "bytedance/seedream-5-lite",
+    "name": "Seedream 5.0 Lite",
+    "family": "seedream",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "match_input_image",
+          "1:1",
+          "4:3",
+          "3:4",
+          "16:9",
+          "9:16",
+          "3:2",
+          "2:3",
+          "21:9"
+        ],
+        "default": "match_input_image"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "2K",
+          "3K"
+        ],
+        "default": "2K"
+      }
+    ],
+    "extra": {
+      "max_images": {
+        "type": "integer",
+        "description": "Maximum number of images to generate when sequential_image_generation='auto'. Range: 1-15. Total images (input + generated) cannot exceed 15.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 15
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Output image format.",
+        "default": "png",
+        "enum": [
+          "png",
+          "jpeg"
+        ]
+      },
+      "sequential_image_generation": {
+        "type": "string",
+        "description": "Group image generation mode. 'disabled' generates a single image. 'auto' lets the model decide whether to generate multiple related images (e.g., story scenes, character variations).",
+        "default": "disabled",
+        "enum": [
+          "disabled",
+          "auto"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_input",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.035
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.035
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "qwen/qwen-image-2",
+    "name": "Qwen Image 2",
+    "family": "qwen-image-2",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2"
+        ],
+        "default": "1:1"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "description": "Automatically expand and optimize the prompt for better results",
+        "default": true
+      },
+      "match_input_image": {
+        "type": "boolean",
+        "description": "When true and an image is provided, use the input image's aspect ratio and resolution instead of the aspect_ratio parameter",
+        "default": false
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.035
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.035
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "qwen/qwen-image-edit-plus",
+    "name": "Qwen Image Edit Plus",
+    "family": "qwen-image-edit",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "match_input_image"
+        ],
+        "default": "match_input_image"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "Disable safety checker for generated images.",
+        "default": false
+      },
+      "go_fast": {
+        "type": "boolean",
+        "description": "Run faster predictions with additional optimizations.",
+        "default": true
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Format of the output images",
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ]
+      },
+      "output_quality": {
+        "type": "integer",
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "default": 95,
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 4,
+          "list": true,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "prunaai/z-image-turbo",
+    "name": "Z-Image Turbo",
+    "family": "z-image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "aspect_ratio": {
+        "type": "string",
+        "description": "Unused compatibility field; set width/height directly instead."
+      },
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "Unused compatibility field; use enable_safety_filter.",
+        "default": true
+      },
+      "go_fast": {
+        "type": "boolean",
+        "description": "Unused compatibility field; this endpoint always runs the bf16 model.",
+        "default": false
+      },
+      "guidance_scale": {
+        "type": "number",
+        "description": "Guidance scale. Should be 0 for Turbo models",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 20
+      },
+      "height": {
+        "type": "integer",
+        "description": "Height of the generated image",
+        "default": 1024,
+        "minimum": 64,
+        "maximum": 2048
+      },
+      "megapixels": {
+        "type": "string",
+        "description": "Unused compatibility field; set width/height directly instead."
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "Number of inference steps.",
+        "default": 8,
+        "minimum": 1,
+        "maximum": 50
+      },
+      "num_outputs": {
+        "type": "integer",
+        "description": "Number of output images to generate (currently only 1 is supported).",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Format of the output images",
+        "default": "jpg",
+        "enum": [
+          "png",
+          "jpg",
+          "webp"
+        ]
+      },
+      "output_quality": {
+        "type": "integer",
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "default": 80,
+        "minimum": 0,
+        "maximum": 100
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "description": "Unused compatibility field for Flux-style clients; this model has no safety checker.",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "width": {
+        "type": "integer",
+        "description": "Width of the generated image",
+        "default": 1024,
+        "minimum": 64,
+        "maximum": 2048
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.005
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.005
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "ideogram-ai/ideogram-4-5",
+    "name": "Ideogram 4.5",
+    "family": "ideogram",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "source",
+          "1024x1024",
+          "1280x896",
+          "896x1280",
+          "1344x768",
+          "768x1344",
+          "1536x640",
+          "640x1536"
+        ],
+        "default": "source"
+      }
+    ],
+    "extra": {
+      "num_images": {
+        "type": "integer",
+        "description": "Number of images to generate.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 8
+      },
+      "quality": {
+        "type": "string",
+        "description": "Edit quality. Higher quality is slower and more expensive.",
+        "default": "medium",
+        "enum": [
+          "very_low",
+          "low",
+          "medium",
+          "high"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask"
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "low"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "quality": "medium"
+          },
+          "unit": "image",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "quality": "high"
+          },
+          "unit": "image",
+          "usd": 0.1
+        }
+      ],
+      "variantFields": [
+        "quality"
+      ],
+      "defaults": {
+        "quality": "medium"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "recraft-ai/recraft-v4-pro",
+    "name": "Recraft V4 Pro",
+    "family": "recraft",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "Not set",
+          "1:1",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "16:9",
+          "9:16",
+          "1:2",
+          "2:1",
+          "4:5",
+          "5:4",
+          "6:10",
+          "14:10",
+          "10:14"
+        ],
+        "default": "Not set"
+      },
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "2048x2048",
+          "3072x1536",
+          "1536x3072",
+          "2560x1664",
+          "1664x2560",
+          "2432x1792",
+          "1792x2432",
+          "2304x1792",
+          "1792x2304",
+          "1664x2688",
+          "2560x1792",
+          "1792x2560",
+          "2688x1536",
+          "1536x2688"
+        ],
+        "default": "2048x2048"
+      }
+    ],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.25
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.25
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "krea/krea-3",
+    "name": "Krea 3",
+    "family": "krea",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "4:5",
+          "3:4",
+          "2:3",
+          "9:16",
+          "5:4",
+          "4:3",
+          "3:2",
+          "16:9",
+          "21:9"
+        ],
+        "default": "auto"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "2k"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "regional_edit": {
+        "type": "boolean",
+        "description": "Experimental. Change only the parts of the image that need to change and keep the rest unchanged. Needs at least one input image. Quality may be lower and generation slower than a regular edit.",
+        "default": false
+      },
+      "thinking_mode": {
+        "type": "string",
+        "description": "How much planning happens before generation. 'fast' is quicker and works for most requests. 'high' plans complex or multi-step edits more carefully, but is slower and costs more.",
+        "default": "fast",
+        "enum": [
+          "fast",
+          "high"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "images",
+          "max": 4,
+          "list": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "thinking_mode": "fast",
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.03
+        },
+        {
+          "variant": {
+            "thinking_mode": "high",
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "thinking_mode": "fast",
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.06
+        },
+        {
+          "variant": {
+            "thinking_mode": "high",
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [
+        "thinking_mode",
+        "resolution"
+      ],
+      "defaults": {
+        "resolution": "2k",
+        "thinking_mode": "fast"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "xai/grok-imagine-image",
+    "name": "Grok Imagine Image",
+    "family": "grok-imagine",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3",
+          "2:1",
+          "1:2",
+          "19.5:9",
+          "9:19.5",
+          "20:9",
+          "9:20",
+          "auto"
+        ],
+        "default": "1:1"
+      }
+    ],
+    "extra": {},
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.02
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.02
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  }
+]

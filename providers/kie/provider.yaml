@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../config/schemas/provider.schema.json
+# Router spec: built into ai-media-router v0.1.0 (market API: POST /api/v1/jobs/createTask, poll
+# recordInfo, multipart upload). Catalog: static, because kie.ai has no model list endpoint; inputs
+# transcribed from docs.kie.ai/market/*.md (2026-12-09). Veo, Runway and Suno use other endpoints
+# the spec does not wire. Untested with a real key.
+id: kie
+name: kie.ai
+docs: https://docs.kie.ai/market
+terms: https://kie.ai/terms-of-use
+capabilities: [image, video]
+# Models carry `nsfw_checker`; the id rule rates `spicy` modes explicit only if a model id says so.
+content: filtered
+auth:
+  type: key
+  env: [KIE_API_KEY]
+hosts: [api.kie.ai]
+# Free: the account's credits (docs: "Get Account Credits"); 1 credit = USD 0.005.
+key_check: { url: https://api.kie.ai/api/v1/chat/credit }
+signup:
+  url: https://kie.ai/api-key
+  affiliate: false
+router_spec: builtin
+untested: true

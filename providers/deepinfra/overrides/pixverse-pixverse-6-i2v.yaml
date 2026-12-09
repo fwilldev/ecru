@@ -4,5 +4,11 @@ match: "Pixverse/Pixverse-6-I2V"
 name: "PixVerse V6 Image-to-Video"
 family: "pixverse"
 tasks: ["i2v"]
-pricing: [{"variant": "quality=360p", "unit": "per_second", "price": 0.025}, {"variant": "quality=540p", "unit": "per_second", "price": 0.035}, {"variant": "quality=720p", "unit": "per_second", "price": 0.045}, {"variant": "quality=1080p", "unit": "per_second", "price": 0.09}]
+pricing:
+  [
+    { "variant": "quality=360p", "unit": "per_second", "price": 0.025 },
+    { "variant": "quality=540p", "unit": "per_second", "price": 0.035 },
+    { "variant": "quality=720p", "unit": "per_second", "price": 0.045 },
+    { "variant": "quality=1080p", "unit": "per_second", "price": 0.09 },
+  ]
 quantity_field: "duration"

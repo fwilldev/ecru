@@ -4,4 +4,4 @@ match: "black-forest-labs/FLUX-1-schnell"
 name: "FLUX.1 [schnell]"
 family: "flux.1"
 tasks: ["t2i"]
-pricing: [{"unit": "per_image", "price": 0.0005}]
+pricing: [{ "unit": "per_image", "price": 0.0005 }]

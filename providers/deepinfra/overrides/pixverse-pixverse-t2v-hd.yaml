@@ -4,4 +4,4 @@ match: "Pixverse/Pixverse-T2V-HD"
 name: "PixVerse T2V HD"
 family: "pixverse"
 tasks: ["t2v"]
-pricing: [{"unit": "per_request", "price": 0.4}]
+pricing: [{ "unit": "per_request", "price": 0.4 }]

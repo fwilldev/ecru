@@ -1,0 +1,1249 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "family": "nano-banana",
+      "id": "gemini:nano-banana-pro",
+      "modality": "image",
+      "name": "Nano Banana Pro",
+      "pricing": [
+        {
+          "price": 0.105,
+          "unit": "per_image",
+          "variant": "resolution=1K"
+        },
+        {
+          "price": 0.105,
+          "unit": "per_image",
+          "variant": "resolution=2K"
+        },
+        {
+          "price": 0.18,
+          "unit": "per_image",
+          "variant": "resolution=4K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "Text-to-image default 1:1; editing follows the input image.",
+            "enum": [
+              "21:9",
+              "1:1",
+              "4:3",
+              "3:2",
+              "2:3",
+              "5:4",
+              "4:5",
+              "3:4",
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "image_urls": {
+            "description": "Input images for editing.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 14,
+            "type": "array"
+          },
+          "output_format": {
+            "default": "png",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1K",
+            "enum": [
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          },
+          "safety_level": {
+            "default": "high",
+            "description": "Prompt validation; low is strictest, high only blocks the riskiest prompts.",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-edit"
+      ]
+    },
+    {
+      "family": "nano-banana",
+      "id": "gemini:nano-banana-2",
+      "modality": "image",
+      "name": "Nano Banana 2",
+      "pricing": [
+        {
+          "price": 0.06,
+          "unit": "per_image",
+          "variant": "resolution=1K"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_image",
+          "variant": "resolution=2K"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_image",
+          "variant": "resolution=4K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "Text-to-image default 16:9; editing follows the input image.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "21:9",
+              "3:2",
+              "2:3",
+              "5:4",
+              "4:5",
+              "1:4",
+              "1:8",
+              "4:1",
+              "8:1"
+            ],
+            "type": "string"
+          },
+          "image_urls": {
+            "description": "Input images for editing.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 14,
+            "type": "array"
+          },
+          "output_format": {
+            "default": "png",
+            "enum": [
+              "jpg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1K",
+            "enum": [
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-edit"
+      ]
+    },
+    {
+      "family": "nano-banana",
+      "id": "gemini:nano-banana-2.1",
+      "modality": "image",
+      "name": "Nano Banana 2.1",
+      "pricing": [
+        {
+          "price": 0.03,
+          "unit": "per_image",
+          "variant": "resolution=1K"
+        },
+        {
+          "price": 0.04,
+          "unit": "per_image",
+          "variant": "resolution=2K"
+        },
+        {
+          "price": 0.09,
+          "unit": "per_image",
+          "variant": "resolution=4K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "description": "Text-to-image default 16:9; editing follows the input image.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "21:9",
+              "3:2",
+              "2:3",
+              "5:4",
+              "4:5",
+              "1:4",
+              "1:8",
+              "4:1",
+              "8:1"
+            ],
+            "type": "string"
+          },
+          "image_urls": {
+            "description": "Input images for editing.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 14,
+            "type": "array"
+          },
+          "output_format": {
+            "default": "png",
+            "enum": [
+              "jpg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1K",
+            "enum": [
+              "1K",
+              "2K",
+              "4K"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-edit"
+      ]
+    },
+    {
+      "family": "seedream",
+      "id": "seedream:seedream-5-pro",
+      "modality": "image",
+      "name": "Seedream 5.0 Pro",
+      "pricing": [
+        {
+          "price": 0.068,
+          "unit": "per_image",
+          "variant": "size=1K"
+        },
+        {
+          "price": 0.136,
+          "unit": "per_image",
+          "variant": "size=2K"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "4:5",
+              "5:4",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "image_urls": {
+            "description": "Images to edit; the first is free, each further one adds $0.003.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "default": "1K",
+            "enum": [
+              "1K",
+              "2K"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "references": {
+            "each": 0.003,
+            "included": 1
+          }
+        }
+      },
+      "tasks": [
+        "text-to-image",
+        "image-edit"
+      ]
+    },
+    {
+      "family": "seedream",
+      "id": "seedream:seedream-5-lite",
+      "modality": "image",
+      "name": "Seedream 5.0 Lite",
+      "pricing": [
+        {
+          "price": 0.052,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "1:1",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3",
+              "4:5",
+              "5:4",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "image_urls": {
+            "description": "Images to edit.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "output_format": {
+            "default": "jpeg",
+            "enum": [
+              "jpeg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "size": {
+            "default": "2K",
+            "enum": [
+              "2K",
+              "3K"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image",
+        "image-edit"
+      ]
+    },
+    {
+      "family": "z-image",
+      "id": "Qubico/z-image:txt2img",
+      "modality": "image",
+      "name": "Z-Image",
+      "pricing": [
+        {
+          "price": 0.004,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "flow_shift": {
+            "default": 3,
+            "maximum": 7,
+            "minimum": 0.3,
+            "type": "number"
+          },
+          "height": {
+            "default": 1024,
+            "maximum": 1440,
+            "minimum": 64,
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "default": -1,
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "maximum": 1440,
+            "minimum": 64,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "width",
+            "height"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "qwen-image-2",
+      "id": "Qubico/qwen-image-2.1:txt2img",
+      "modality": "image",
+      "name": "Qwen Image 2.1 Turbo",
+      "pricing": [
+        {
+          "price": 0.015,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "height": {
+            "default": 1024,
+            "maximum": 4096,
+            "minimum": 64,
+            "type": "integer"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "default": -1,
+            "type": "integer"
+          },
+          "steps": {
+            "default": 8,
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "width": {
+            "default": 1024,
+            "description": "width × height at most 1328 × 1328 pixels",
+            "maximum": 4096,
+            "minimum": 64,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "qwen-image",
+      "id": "Qubico/qwen-image:image-edit",
+      "modality": "image",
+      "name": "Qwen Image Edit 2509",
+      "pricing": [
+        {
+          "price": 0.025,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "denoise": {
+            "default": 1,
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "image1": {
+            "description": "Image to edit",
+            "format": "uri",
+            "type": "string"
+          },
+          "image2": {
+            "description": "Reference image 2",
+            "format": "uri",
+            "type": "string"
+          },
+          "image3": {
+            "description": "Reference image 3",
+            "format": "uri",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "default": -1,
+            "type": "integer"
+          },
+          "steps": {
+            "default": 8,
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "image1"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-edit"
+      ]
+    },
+    {
+      "family": "seedance",
+      "id": "seedance:seedance-2.5",
+      "modality": "video",
+      "name": "Seedance 2.5",
+      "pricing": [
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": 0.35,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.8,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "21:9",
+              "1:1",
+              "adaptive"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "image_urls": {
+            "description": "Reference images (first frame or subject); refer to them as @image1 … in the prompt.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "type": "array"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video",
+        "reference-to-video"
+      ]
+    },
+    {
+      "family": "seedance",
+      "id": "seedance:seedance-2.5-flash",
+      "modality": "video",
+      "name": "Seedance 2.5 Flash",
+      "pricing": [
+        {
+          "price": 0.14,
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "21:9",
+              "1:1",
+              "adaptive"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "image_urls": {
+            "description": "Reference images (first frame or subject); refer to them as @image1 … in the prompt.",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "prompt": {
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video",
+        "reference-to-video"
+      ]
+    },
+    {
+      "family": "veo",
+      "id": "veo3.1:veo3.1-video",
+      "modality": "video",
+      "name": "Veo 3.1",
+      "pricing": [
+        {
+          "price": 0.48,
+          "unit": "per_request",
+          "variant": "duration=4s;generate_audio=false"
+        },
+        {
+          "price": 0.72,
+          "unit": "per_request",
+          "variant": "duration=6s;generate_audio=false"
+        },
+        {
+          "price": 0.96,
+          "unit": "per_request",
+          "variant": "duration=8s;generate_audio=false"
+        },
+        {
+          "price": 0.96,
+          "unit": "per_request",
+          "variant": "duration=4s;generate_audio=true"
+        },
+        {
+          "price": 1.44,
+          "unit": "per_request",
+          "variant": "duration=6s;generate_audio=true"
+        },
+        {
+          "price": 1.92,
+          "unit": "per_request",
+          "variant": "duration=8s;generate_audio=true"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": "8s",
+            "enum": [
+              "4s",
+              "6s",
+              "8s"
+            ],
+            "type": "string"
+          },
+          "generate_audio": {
+            "default": false,
+            "type": "boolean"
+          },
+          "image_url": {
+            "description": "First frame (720p or more, cropped to 16:9).",
+            "format": "uri",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "tail_image_url": {
+            "description": "Last frame.",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "duration",
+            "generate_audio"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "veo",
+      "id": "veo3.1:veo3.1-video-fast",
+      "modality": "video",
+      "name": "Veo 3.1 Fast",
+      "pricing": [
+        {
+          "price": 0.24,
+          "unit": "per_request",
+          "variant": "duration=4s;generate_audio=false"
+        },
+        {
+          "price": 0.36,
+          "unit": "per_request",
+          "variant": "duration=6s;generate_audio=false"
+        },
+        {
+          "price": 0.48,
+          "unit": "per_request",
+          "variant": "duration=8s;generate_audio=false"
+        },
+        {
+          "price": 0.36,
+          "unit": "per_request",
+          "variant": "duration=4s;generate_audio=true"
+        },
+        {
+          "price": 0.54,
+          "unit": "per_request",
+          "variant": "duration=6s;generate_audio=true"
+        },
+        {
+          "price": 0.72,
+          "unit": "per_request",
+          "variant": "duration=8s;generate_audio=true"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": "8s",
+            "enum": [
+              "4s",
+              "6s",
+              "8s"
+            ],
+            "type": "string"
+          },
+          "generate_audio": {
+            "default": false,
+            "type": "boolean"
+          },
+          "image_url": {
+            "description": "First frame (720p or more, cropped to 16:9).",
+            "format": "uri",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "tail_image_url": {
+            "description": "Last frame.",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "duration",
+            "generate_audio"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video",
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "wan",
+      "id": "Wan:wan26-txt2video",
+      "modality": "video",
+      "name": "Wan 2.6",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=720P"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1080P"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ],
+            "type": "string"
+          },
+          "audio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10,
+              15
+            ],
+            "type": "integer"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "prompt_extend": {
+            "default": true,
+            "type": "boolean"
+          },
+          "resolution": {
+            "default": "1080P",
+            "enum": [
+              "720P",
+              "1080P"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "wan",
+      "id": "Wan:wan26-img2video",
+      "modality": "video",
+      "name": "Wan 2.6",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "resolution=720P"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "resolution=1080P"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "audio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "duration": {
+            "default": 5,
+            "enum": [
+              5,
+              10,
+              15
+            ],
+            "type": "integer"
+          },
+          "image": {
+            "description": "First frame (URL or base64).",
+            "format": "uri",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "prompt_extend": {
+            "default": true,
+            "type": "boolean"
+          },
+          "resolution": {
+            "default": "1080P",
+            "enum": [
+              "720P",
+              "1080P"
+            ],
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "family": "kling",
+      "id": "kling-4.0:omni_video_generation",
+      "modality": "video",
+      "name": "Kling 4.0 Omni",
+      "pricing": [
+        {
+          "price": 0.1667,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "21:9"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "maximum": 30,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "enable_audio": {
+            "default": true,
+            "type": "boolean"
+          },
+          "images": {
+            "description": "Reference images (@image_1 …).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "prompt": {
+            "description": "Refer to references as @image_1 … in the prompt.",
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "duration"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-video",
+        "reference-to-video"
+      ]
+    },
+    {
+      "family": "kling",
+      "id": "kling-3.0:omni_video_generation",
+      "modality": "video",
+      "name": "Kling 3.0 Omni",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "resolution=720p;enable_audio=false"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=1080p;enable_audio=false"
+        },
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=720p;enable_audio=true"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "resolution=1080p;enable_audio=true"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "type": "string"
+          },
+          "duration": {
+            "default": 5,
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "enable_audio": {
+            "default": false,
+            "type": "boolean"
+          },
+          "images": {
+            "description": "Reference images (@image_1 …).",
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "prompt": {
+            "description": "Refer to references as @image_1 … in the prompt.",
+            "type": "string"
+          },
+          "resolution": {
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "resolution",
+            "enable_audio"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video",
+        "reference-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": []
+}

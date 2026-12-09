@@ -12,8 +12,8 @@ Provider package: `providers/segmind/` (`provider.yaml`, `catalog.yaml`, `overri
 | Result  | `GET /v2/requests/{id}`                                    | `images[].url` or `video.url` on `images.segmind.com` (public, no expiry). Failures: HTTP 422 with `error`.                                                   |
 | Upload  | `POST https://workflows-api.segmind.com/upload-asset`      | Router's `[upload]` (data URI in, URL out); not re-checked against the current "Segmind Storage" page.                                                        |
 | Balance | `GET /v1/get-user-credits`                                 | `{credits, free-credits}`, free; provider.yaml `balance` reads `credits`.                                                                                     |
-| Models  | `GET https://api.segmind.com/models`                       | **Public**, no key: `slug`, `name`, `modality`, `category`, `operations`, `popularity_score`, `average_cost`; `limit` ≤ 100 + `offset`; filters as query.   |
-| Detail  | `GET https://api.segmind.com/model/{slug}`                 | Public: the list fields plus `parameters_schema` (JSON Schema 2020-12).                                                                                        |
+| Models  | `GET https://api.segmind.com/models`                       | **Public**, no key: `slug`, `name`, `modality`, `category`, `operations`, `popularity_score`, `average_cost`; `limit` ≤ 100 + `offset`; filters as query.     |
+| Detail  | `GET https://api.segmind.com/model/{slug}`                 | Public: the list fields plus `parameters_schema` (JSON Schema 2020-12).                                                                                       |
 | Pricing | `GET https://api.segmind.com/model/{slug}/pricing`         | Public, but in Segmind's own shapes (`PER_INFERENCE`, `MULTI_KEY_BASED`, `KEYED_PER_SECOND`, `PER_MILLION_TOKENS`, `PER_SECOND` GPU time, …), not Ecru tiers. |
 
 The router (v0.1.0) ships a built-in `segmind` spec without replay fixtures; the package adds `fixtures/seedream-t2i.json` (docs-derived), replayed by `pnpm check:specs`. The spec matches the current async docs.

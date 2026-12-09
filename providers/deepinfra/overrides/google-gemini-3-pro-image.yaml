@@ -4,4 +4,4 @@ match: "google/gemini-3-pro-image"
 name: "Gemini 3 Pro Image"
 family: "nano-banana"
 tasks: ["t2i", "edit"]
-pricing: [{"unit": "per_image", "price": 0.134}]
+pricing: [{ "unit": "per_image", "price": 0.134 }]

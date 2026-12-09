@@ -5,8 +5,8 @@
 ```yaml
 openapi: 3.0.1
 info:
-  title: ''
-  description: ''
+  title: ""
+  description: ""
   version: 1.0.0
 paths:
   /api/v1/task:
@@ -39,7 +39,7 @@ paths:
           in: header
           description: Your API KEY used for request authorization
           required: true
-          example: ''
+          example: ""
           schema:
             type: string
       requestBody:
@@ -55,8 +55,8 @@ paths:
                     - veo3.1
                   x-apidog-enum:
                     - value: veo3.1
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                 task_type:
                   type: string
                   description: the task_type
@@ -65,11 +65,11 @@ paths:
                     - veo3.1-video-fast
                   x-apidog-enum:
                     - value: veo3.1-video
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                     - value: veo3.1-video-fast
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                 input:
                   type: object
                   properties:
@@ -102,15 +102,15 @@ paths:
                       type: string
                       description: The aspect ratio of the generated video
                       enum:
-                        - '16:9'
-                        - '9:16'
+                        - "16:9"
+                        - "9:16"
                       x-apidog-enum:
-                        - value: '16:9'
-                          name: ''
-                          description: ''
-                        - value: '9:16'
-                          name: ''
-                          description: ''
+                        - value: "16:9"
+                          name: ""
+                          description: ""
+                        - value: "9:16"
+                          name: ""
+                          description: ""
                       default: auto
                     duration:
                       type: string
@@ -121,14 +121,14 @@ paths:
                         - 8s
                       x-apidog-enum:
                         - value: 4s
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: 6s
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: 8s
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                       default: 8s
                     resolution:
                       type: string
@@ -138,11 +138,11 @@ paths:
                         - 1080p
                       x-apidog-enum:
                         - value: 720p
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: 1080p
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                       default: 720p
                     generate_audio:
                       type: boolean
@@ -204,7 +204,7 @@ paths:
                   x-apidog-ignore-properties: []
               x-apidog-refs:
                 01J8PNX50491VGB1V6ZTHX081W:
-                  $ref: '#/components/schemas/config'
+                  $ref: "#/components/schemas/config"
               x-apidog-orders:
                 - model
                 - task_type
@@ -228,17 +228,17 @@ paths:
                   an ancient, sprawling map spread across a large table.
                   Cartographer: 'According to this old sea chart, the lost
                   island isn't myth! We must prepare an expedition immediately!'
-                aspect_ratio: '16:9'
+                aspect_ratio: "16:9"
                 duration: 8s
                 resolution: 720p
                 generate_audio: true
               config:
                 webhook_config:
                   endpoint: https://webhook.site/4cefe58d-d5b8-4694-b30a-9118747b9631
-                  secret: ''
+                  secret: ""
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -265,16 +265,16 @@ paths:
                           - Staged
                         x-apidog-enum:
                           - value: Completed
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: Processing
-                            name: ''
+                            name: ""
                             description: >-
                               Means that your jobs is currently being processed.
                               Number of "processing" jobs counts as part of the
                               "concurrent jobs"
                           - value: Pending
-                            name: ''
+                            name: ""
                             description: >-
                               Means that we recognizes the jobs you sent should
                               be processed by MJ/Luma/Suno/Kling/etc but right
@@ -287,10 +287,10 @@ paths:
                               might suit you better.Number of "pending" jobs
                               counts as part of the "concurrent jobs"
                           - value: Failed
-                            name: ''
+                            name: ""
                             description: Task failed. Check the error message for detail.
                           - value: Staged
-                            name: ''
+                            name: ""
                             description: >-
                               A stage only in Midjourney task . Means that you
                               have exceeded the number of your "concurrent jobs"
@@ -373,7 +373,7 @@ paths:
                           - is_using_private_pool
                         x-apidog-ignore-properties: []
                       detail:
-                        type: 'null'
+                        type: "null"
                       logs:
                         type: array
                         items:
@@ -487,11 +487,10 @@ components:
       x-apidog-orders:
         - config
       x-apidog-ignore-properties: []
-      x-apidog-folder: ''
+      x-apidog-folder: ""
   securitySchemes: {}
 servers:
   - url: https://api.piapi.ai
     description: Develop Env
 security: []
-
 ```

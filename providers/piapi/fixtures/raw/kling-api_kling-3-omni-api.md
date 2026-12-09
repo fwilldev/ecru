@@ -5,8 +5,8 @@
 ```yaml
 openapi: 3.0.1
 info:
-  title: ''
-  description: ''
+  title: ""
+  description: ""
   version: 1.0.0
 paths:
   /api/v1/task:
@@ -159,7 +159,7 @@ paths:
           in: header
           description: you api key
           required: true
-          example: ''
+          example: ""
           schema:
             type: string
       requestBody:
@@ -175,8 +175,8 @@ paths:
                     - kling
                   x-apidog-enum:
                     - value: kling
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                 task_type:
                   type: string
                   default: omni_video_generation
@@ -184,8 +184,8 @@ paths:
                     - omni_video_generation
                   x-apidog-enum:
                     - value: omni_video_generation
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                 input:
                   type: object
                   description: |
@@ -210,19 +210,19 @@ paths:
                     version:
                       type: string
                       enum:
-                        - '3.0'
-                        - '4.0'
+                        - "3.0"
+                        - "4.0"
                         - 4.0-flash
                       x-apidog-enum:
-                        - value: '3.0'
-                          name: ''
-                          description: ''
-                        - value: '4.0'
-                          name: ''
-                          description: ''
+                        - value: "3.0"
+                          name: ""
+                          description: ""
+                        - value: "4.0"
+                          name: ""
+                          description: ""
                         - value: 4.0-flash
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                     resolution:
                       type: string
                       enum:
@@ -230,11 +230,11 @@ paths:
                         - 1080p
                       x-apidog-enum:
                         - value: 720p
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: 1080p
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                       default: 720p
                       description: 1080p is not available for 4.0-flash
                     duration:
@@ -248,28 +248,28 @@ paths:
                     aspect_ratio:
                       type: string
                       enum:
-                        - '16:9'
-                        - '9:16'
-                        - '1:1'
-                        - '21:9'
+                        - "16:9"
+                        - "9:16"
+                        - "1:1"
+                        - "21:9"
                         - auto
                       x-apidog-enum:
-                        - value: '16:9'
-                          name: ''
-                          description: ''
-                        - value: '9:16'
-                          name: ''
-                          description: ''
-                        - value: '1:1'
-                          name: ''
-                          description: ''
-                        - value: '21:9'
-                          name: ''
-                          description: ''
+                        - value: "16:9"
+                          name: ""
+                          description: ""
+                        - value: "9:16"
+                          name: ""
+                          description: ""
+                        - value: "1:1"
+                          name: ""
+                          description: ""
+                        - value: "21:9"
+                          name: ""
+                          description: ""
                         - value: auto
-                          name: ''
-                          description: ''
-                      default: '16:9'
+                          name: ""
+                          description: ""
+                      default: "16:9"
                       description: >-
                         aspect ratio of the generated video. 21:9 and auto are
                         4.0 / 4.0-flash only; auto requires image/video
@@ -283,7 +283,7 @@ paths:
                     multi_shots:
                       type: array
                       items:
-                        $ref: '#/components/schemas/Kling%20omni%20multi%20shot'
+                        $ref: "#/components/schemas/Kling%20omni%20multi%20shot"
                       description: >-
                         describe multi shots. prompt and duration will be
                         ignored if used. 3.0 only
@@ -372,11 +372,11 @@ paths:
                 - input
               x-apidog-refs:
                 01JZ4Z64RY9PZ6Z3P8K0BWV7TN:
-                  $ref: '#/components/schemas/config'
+                  $ref: "#/components/schemas/config"
               x-apidog-ignore-properties:
                 - config
             examples:
-              '1':
+              "1":
                 value:
                   model: kling
                   task_type: omni_video_generation
@@ -384,19 +384,19 @@ paths:
                     prompt: >-
                       Close-up, static camera, a woman in swim suit near the sea
                       is introducing herself.
-                    version: '3.0'
+                    version: "3.0"
                     resolution: 720p
                     duration: 3
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     enable_audio: false
                   config:
                     service_mode: public
                     webhook_config:
                       endpoint: >-
                         https://webhook.site/5468eca8-1cad-4dd3-9799-b6fbd9770fda
-                      secret: ''
+                      secret: ""
                 summary: text to video
-              '2':
+              "2":
                 value:
                   model: kling
                   task_type: omni_video_generation
@@ -406,18 +406,18 @@ paths:
                         duration: 2
                       - prompt: the dog turns around and walks on beach
                         duration: 3
-                    version: '3.0'
+                    version: "3.0"
                     resolution: 720p
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     enable_audio: true
                   config:
                     service_mode: public
                     webhook_config:
                       endpoint: >-
                         https://webhook.site/5468eca8-1cad-4dd3-9799-b6fbd9770fda
-                      secret: ''
+                      secret: ""
                 summary: multi shots
-              '3':
+              "3":
                 value:
                   model: kling
                   task_type: omni_video_generation
@@ -427,36 +427,36 @@ paths:
                       street. Use @image_1 as first frame
                     images:
                       - https://piapi.ai/workspace/qwen/txt_output_example.png
-                    version: '3.0'
+                    version: "3.0"
                     resolution: 720p
                     duration: 3
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     enable_audio: false
                   config:
                     service_mode: public
                     webhook_config:
                       endpoint: >-
                         https://webhook.site/5468eca8-1cad-4dd3-9799-b6fbd9770fda
-                      secret: ''
+                      secret: ""
                 summary: image to video
-              '4':
+              "4":
                 value:
                   model: kling
                   task_type: omni_video_generation
                   input:
                     prompt: Transform @video into anime style
                     video: https://example.com/sample-video.mp4
-                    version: '3.0'
+                    version: "3.0"
                     resolution: 720p
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     keep_original_audio: false
                   config:
                     service_mode: public
                     webhook_config:
-                      endpoint: ''
-                      secret: ''
+                      endpoint: ""
+                      secret: ""
                 summary: video reference
-              '5':
+              "5":
                 value:
                   model: kling
                   task_type: omni_video_generation
@@ -464,7 +464,7 @@ paths:
                     prompt: >-
                       Use @video_1 as the movement reference and @image_1 as the
                       scene
-                    version: '4.0'
+                    version: "4.0"
                     resolution: 1080p
                     duration: 10
                     images:
@@ -478,15 +478,15 @@ paths:
                     webhook_config:
                       endpoint: >-
                         https://webhook.site/5468eca8-1cad-4dd3-9799-b6fbd9770fda
-                      secret: ''
+                      secret: ""
                 summary: kling 4.0 video reference
-              '6':
+              "6":
                 value:
                   model: kling
                   task_type: omni_video_generation
                   input:
                     prompt: The woman in @image_1 sings along to audio_1
-                    version: '4.0'
+                    version: "4.0"
                     resolution: 720p
                     duration: 10
                     images:
@@ -498,11 +498,11 @@ paths:
                     webhook_config:
                       endpoint: >-
                         https://webhook.site/5468eca8-1cad-4dd3-9799-b6fbd9770fda
-                      secret: ''
+                      secret: ""
                 summary: kling 4.0 audio reference
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -522,9 +522,9 @@ paths:
                     webhook_config:
                       endpoint: >-
                         https://webhook.site/5468eca8-1cad-4dd3-9799-b6fbd9770fda
-                      secret: ''
+                      secret: ""
                   input:
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     enable_audio: true
                     multi_shots:
                       - duration: 2
@@ -532,13 +532,13 @@ paths:
                       - duration: 3
                         prompt: the dog turns around and walks on beach
                     resolution: 720p
-                    version: '3.0'
+                    version: "3.0"
                   output:
-                    video: ''
+                    video: ""
                   meta:
-                    created_at: '2026-02-07T02:31:17.998381738Z'
-                    started_at: '0001-01-01T00:00:00Z'
-                    ended_at: '0001-01-01T00:00:00Z'
+                    created_at: "2026-02-07T02:31:17.998381738Z"
+                    started_at: "0001-01-01T00:00:00Z"
+                    ended_at: "0001-01-01T00:00:00Z"
                     usage:
                       type: point
                       frozen: 10000000
@@ -548,8 +548,8 @@ paths:
                   logs: null
                   error:
                     code: 0
-                    raw_message: ''
-                    message: ''
+                    raw_message: ""
+                    message: ""
                     detail: null
                 message: success
           headers: {}
@@ -580,7 +580,7 @@ components:
       required:
         - prompt
       x-apidog-ignore-properties: []
-      x-apidog-folder: ''
+      x-apidog-folder: ""
     config:
       type: object
       properties:
@@ -621,11 +621,10 @@ components:
       x-apidog-orders:
         - config
       x-apidog-ignore-properties: []
-      x-apidog-folder: ''
+      x-apidog-folder: ""
   securitySchemes: {}
 servers:
   - url: https://api.piapi.ai
     description: Develop Env
 security: []
-
 ```

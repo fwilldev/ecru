@@ -6,7 +6,7 @@ match:
   - black-forest-labs/FLUX.2-flex
   - google/gemini-3-pro-image
   - google/flash-image-2.5
-tasks: [text-to-image, image-edit]
+tasks: [t2i, edit]
 schema:
   type: object
   required: [prompt]

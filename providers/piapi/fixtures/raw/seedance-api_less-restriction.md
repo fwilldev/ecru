@@ -15,11 +15,11 @@ Both variants run on the **same underlying generation engine** and accept **exac
 
 # Available Models
 
-| Family | Strict (default) | Less-restriction |
-| --- | --- | --- |
-| Seedance 2.0 — Pro | `seedance-2` | `seedance-2-less-restriction` |
+| Family              | Strict (default)  | Less-restriction                   |
+| ------------------- | ----------------- | ---------------------------------- |
+| Seedance 2.0 — Pro  | `seedance-2`      | `seedance-2-less-restriction`      |
 | Seedance 2.0 — Fast | `seedance-2-fast` | `seedance-2-fast-less-restriction` |
-| Seedream 5.0 Lite | `seedream-5-lite` | `seedream-5-lite-less-restriction` |
+| Seedream 5.0 Lite   | `seedream-5-lite` | `seedream-5-lite-less-restriction` |
 
 # Pricing
 
@@ -29,21 +29,21 @@ The `-less-restriction` variants are priced at an **approximately +10% markup**,
 
 > **Limited-time promotion:** Seedance 2.0 Fast rates below are temporarily discounted and remain in effect until further notice.
 
-| Model | 480p | 720p | 1080p |
-| --- | --- | --- | --- |
-| seedance-2 | $0.10 | $0.20 | $0.50 |
-| seedance-2-less-restriction | $0.11 | $0.22 | $0.55 |
-| seedance-2-fast | $0.048 | $0.096 | — |
-| seedance-2-fast-less-restriction | $0.053 | $0.106 | — |
+| Model                            | 480p   | 720p   | 1080p |
+| -------------------------------- | ------ | ------ | ----- |
+| seedance-2                       | $0.10  | $0.20  | $0.50 |
+| seedance-2-less-restriction      | $0.11  | $0.22  | $0.55 |
+| seedance-2-fast                  | $0.048 | $0.096 | —     |
+| seedance-2-fast-less-restriction | $0.053 | $0.106 | —     |
 
 `seedance-2-fast` and `seedance-2-fast-less-restriction` do not support 1080p.
 
 ## Seedream — price per image
 
-| Model | 2K (default) | 3K |
-| --- | --- | --- |
-| seedream-5-lite | $0.028 | $0.042 |
-| seedream-5-lite-less-restriction | $0.035 | $0.0525 |
+| Model                            | 2K (default) | 3K      |
+| -------------------------------- | ------------ | ------- |
+| seedream-5-lite                  | $0.028       | $0.042  |
+| seedream-5-lite-less-restriction | $0.035       | $0.0525 |
 
 3K is 1.5× the 2K rate within the same tier.
 
@@ -54,12 +54,12 @@ The `-less-restriction` variants are priced at an **approximately +10% markup**,
 
 # Behavioral Differences
 
-| Aspect | Strict variants | Less-restriction variants |
-| --- | --- | --- |
-| Content review | Standard, conservative | More permissive |
-| Input schema | Identical | Identical |
-| Output quality | Identical | Identical |
-| Pricing | Base | +10% over base |
+| Aspect                        | Strict variants                                                                                                                              | Less-restriction variants                                                                                                          |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Content review                | Standard, conservative                                                                                                                       | More permissive                                                                                                                    |
+| Input schema                  | Identical                                                                                                                                    | Identical                                                                                                                          |
+| Output quality                | Identical                                                                                                                                    | Identical                                                                                                                          |
+| Pricing                       | Base                                                                                                                                         | +10% over base                                                                                                                     |
 | Behavior on content rejection | The task may be retried once via an alternate review path that typically resolves prompts flagged for style / advertising / character intent | **No retry.** A content rejection is treated as final, your credits are refunded, and the task ends with a content-violation error |
 
 When you explicitly choose a `-less-restriction` model, you have already opted into the looser content review. A rejection there is treated as final and is not retried.
@@ -98,9 +98,7 @@ Your character is anime / illustration / non-photorealistic, and you want the mo
     "duration": 5,
     "aspect_ratio": "9:16",
     "resolution": "720p",
-    "image_urls": [
-      "https://example.com/anime-character.png"
-    ]
+    "image_urls": ["https://example.com/anime-character.png"]
   }
 }
 ```
@@ -118,12 +116,8 @@ You want to borrow the **movement**, **camera language**, and **rhythm** from a 
     "duration": 5,
     "aspect_ratio": "9:16",
     "resolution": "720p",
-    "image_urls": [
-      "https://example.com/anime-character.png"
-    ],
-    "video_urls": [
-      "https://example.com/face-masked-reference.mp4"
-    ]
+    "image_urls": ["https://example.com/anime-character.png"],
+    "video_urls": ["https://example.com/face-masked-reference.mp4"]
   }
 }
 ```
@@ -260,4 +254,3 @@ From 09:00 to 15:00 GMT, Seedance experiences high traffic on both strict and le
 - They are **not unrestricted**: minors, real-person identity, graphic violence, and other policy categories remain blocked.
 - The biggest practical limitation is the **face restriction on reference images** — anime works, photorealistic real or virtual faces do not. Workaround: describe the person in text and use only motion / style references with faces masked.
 - Input schema, output quality, and parameter behavior are identical to the strict variants. Only the `task_type` field changes.
-

@@ -5,8 +5,8 @@
 ```yaml
 openapi: 3.0.1
 info:
-  title: ''
-  description: ''
+  title: ""
+  description: ""
   version: 1.0.0
 paths:
   /account/info:
@@ -26,12 +26,12 @@ paths:
           in: header
           description: you piapi key
           required: true
-          example: ''
+          example: ""
           schema:
             type: string
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -50,5 +50,4 @@ servers:
   - url: https://api.piapi.ai
     description: Develop Env
 security: []
-
 ```

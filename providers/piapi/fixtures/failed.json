@@ -8,11 +8,19 @@
       "request": {
         "method": "POST",
         "url": "https://api.piapi.ai/api/v1/task",
-        "body": { "model": "seedance", "task_type": "seedance-2.5-flash", "input": { "prompt": "a red fox running through snow" } }
+        "body": {
+          "model": "seedance",
+          "task_type": "seedance-2.5-flash",
+          "input": { "prompt": "a red fox running through snow" }
+        }
       },
       "response": {
         "status": 200,
-        "body": { "code": 200, "data": { "task_id": "task-0003", "status": "pending", "output": null }, "message": "success" }
+        "body": {
+          "code": 200,
+          "data": { "task_id": "task-0003", "status": "pending", "output": null },
+          "message": "success"
+        }
       }
     },
     {
@@ -26,7 +34,12 @@
             "task_id": "task-0003",
             "status": "failed",
             "output": null,
-            "error": { "code": 10000, "raw_message": "", "message": "content rejected by review", "detail": null }
+            "error": {
+              "code": 10000,
+              "raw_message": "",
+              "message": "content rejected by review",
+              "detail": null
+            }
           },
           "message": "success"
         }

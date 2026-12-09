@@ -4,4 +4,4 @@ match: "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers"
 name: "FastWan 2.2 TI2V 5B"
 family: "wan"
 tasks: ["t2v"]
-pricing: [{"unit": "per_request", "price": 0.0225}]
+pricing: [{ "unit": "per_request", "price": 0.0225 }]

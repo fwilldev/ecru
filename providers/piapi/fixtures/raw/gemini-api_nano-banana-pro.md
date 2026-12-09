@@ -5,8 +5,8 @@
 ```yaml
 openapi: 3.0.1
 info:
-  title: ''
-  description: ''
+  title: ""
+  description: ""
   version: 1.0.0
 paths:
   /api/v1/task:
@@ -28,7 +28,7 @@ paths:
           in: header
           description: Your API KEY used for request authorization
           required: true
-          example: ''
+          example: ""
           schema:
             type: string
       requestBody:
@@ -44,8 +44,8 @@ paths:
                     - gemini
                   x-apidog-enum:
                     - value: gemini
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                 task_type:
                   type: string
                   description: the task_type, should be 'nano-banana-pro'
@@ -53,8 +53,8 @@ paths:
                     - nano-banana-pro
                   x-apidog-enum:
                     - value: nano-banana-pro
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                 input:
                   type: object
                   properties:
@@ -74,56 +74,56 @@ paths:
                         - png
                       x-apidog-enum:
                         - value: jpeg
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: png
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                       default: png
                     aspect_ratio:
                       type: string
                       enum:
-                        - '21:9'
-                        - '1:1'
-                        - '4:3'
-                        - '3:2'
-                        - '2:3'
-                        - '5:4'
-                        - '4:5'
-                        - '3:4'
-                        - '16:9'
-                        - '9:16'
+                        - "21:9"
+                        - "1:1"
+                        - "4:3"
+                        - "3:2"
+                        - "2:3"
+                        - "5:4"
+                        - "4:5"
+                        - "3:4"
+                        - "16:9"
+                        - "9:16"
                       x-apidog-enum:
-                        - value: '21:9'
-                          name: ''
-                          description: ''
-                        - value: '1:1'
-                          name: ''
-                          description: ''
-                        - value: '4:3'
-                          name: ''
-                          description: ''
-                        - value: '3:2'
-                          name: ''
-                          description: ''
-                        - value: '2:3'
-                          name: ''
-                          description: ''
-                        - value: '5:4'
-                          name: ''
-                          description: ''
-                        - value: '4:5'
-                          name: ''
-                          description: ''
-                        - value: '3:4'
-                          name: ''
-                          description: ''
-                        - value: '16:9'
-                          name: ''
-                          description: ''
-                        - value: '9:16'
-                          name: ''
-                          description: ''
+                        - value: "21:9"
+                          name: ""
+                          description: ""
+                        - value: "1:1"
+                          name: ""
+                          description: ""
+                        - value: "4:3"
+                          name: ""
+                          description: ""
+                        - value: "3:2"
+                          name: ""
+                          description: ""
+                        - value: "2:3"
+                          name: ""
+                          description: ""
+                        - value: "5:4"
+                          name: ""
+                          description: ""
+                        - value: "4:5"
+                          name: ""
+                          description: ""
+                        - value: "3:4"
+                          name: ""
+                          description: ""
+                        - value: "16:9"
+                          name: ""
+                          description: ""
+                        - value: "9:16"
+                          name: ""
+                          description: ""
                       description: >-
                         Aspect of output image. t2i default is "1:1", i2i
                         default is None(use input image ar)
@@ -135,14 +135,14 @@ paths:
                         - 4K
                       x-apidog-enum:
                         - value: 1K
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: 2K
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: 4K
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                       default: 1K
                       description: Resolution of the output image
                     safety_level:
@@ -153,14 +153,14 @@ paths:
                         - high
                       x-apidog-enum:
                         - value: low
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: medium
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                         - value: high
-                          name: ''
-                          description: ''
+                          name: ""
+                          description: ""
                       default: high
                       description: >-
                         Safety Level of the prompt validation. low: strictest
@@ -217,7 +217,7 @@ paths:
                   x-apidog-ignore-properties: []
               x-apidog-refs:
                 01J8PNX50491VGB1V6ZTHX081W:
-                  $ref: '#/components/schemas/config'
+                  $ref: "#/components/schemas/config"
               x-apidog-orders:
                 - model
                 - task_type
@@ -240,16 +240,16 @@ paths:
                   above water holding a tennis ball in it's mouth, and it's paws
                   paddling underwater.
                 output_format: png
-                aspect_ratio: '16:9'
+                aspect_ratio: "16:9"
                 resolution: 1K
                 safety_level: high
               config:
                 webhook_config:
                   endpoint: https://webhook.site/3101de1a-6e2e-451c-8538-efd5875888d7
-                  secret: ''
+                  secret: ""
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -276,16 +276,16 @@ paths:
                           - Staged
                         x-apidog-enum:
                           - value: Completed
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: Processing
-                            name: ''
+                            name: ""
                             description: >-
                               Means that your jobs is currently being processed.
                               Number of "processing" jobs counts as part of the
                               "concurrent jobs"
                           - value: Pending
-                            name: ''
+                            name: ""
                             description: >-
                               Means that we recognizes the jobs you sent should
                               be processed by MJ/Luma/Suno/Kling/etc but right
@@ -298,10 +298,10 @@ paths:
                               might suit you better.Number of "pending" jobs
                               counts as part of the "concurrent jobs"
                           - value: Failed
-                            name: ''
+                            name: ""
                             description: Task failed. Check the error message for detail.
                           - value: Staged
-                            name: ''
+                            name: ""
                             description: >-
                               A stage only in Midjourney task . Means that you
                               have exceeded the number of your "concurrent jobs"
@@ -384,7 +384,7 @@ paths:
                           - is_using_private_pool
                         x-apidog-ignore-properties: []
                       detail:
-                        type: 'null'
+                        type: "null"
                       logs:
                         type: array
                         items:
@@ -458,11 +458,11 @@ paths:
                   task_type: nano-banana-pro
                   status: pending
                   config:
-                    service_mode: ''
+                    service_mode: ""
                     webhook_config:
                       endpoint: >-
                         https://webhook.site/3101de1a-6e2e-451c-8538-efd5875888d7
-                      secret: ''
+                      secret: ""
                   input:
                     prompt: >-
                       An action shot of a black lab swimming in an inground
@@ -470,15 +470,15 @@ paths:
                       on the water line, dividing the image in half, revealing
                       both the dogs head above water holding a tennis ball in
                       it's mouth, and it's paws paddling underwater.
-                    aspect_ratio: '16:9'
+                    aspect_ratio: "16:9"
                     output_format: png
                     resolution: 1K
                     safety_level: high
                   output: null
                   meta:
-                    created_at: '2025-11-24T03:47:17.621497171Z'
-                    started_at: '0001-01-01T00:00:00Z'
-                    ended_at: '0001-01-01T00:00:00Z'
+                    created_at: "2025-11-24T03:47:17.621497171Z"
+                    started_at: "0001-01-01T00:00:00Z"
+                    ended_at: "0001-01-01T00:00:00Z"
                     usage:
                       type: llm
                       frozen: 0
@@ -488,8 +488,8 @@ paths:
                   logs: []
                   error:
                     code: 0
-                    raw_message: ''
-                    message: ''
+                    raw_message: ""
+                    message: ""
                     detail: null
                 message: success
           headers: {}
@@ -540,11 +540,10 @@ components:
       x-apidog-orders:
         - config
       x-apidog-ignore-properties: []
-      x-apidog-folder: ''
+      x-apidog-folder: ""
   securitySchemes: {}
 servers:
   - url: https://api.piapi.ai
     description: Develop Env
 security: []
-
 ```

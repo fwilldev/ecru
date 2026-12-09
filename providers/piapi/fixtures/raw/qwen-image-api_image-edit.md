@@ -5,8 +5,8 @@
 ```yaml
 openapi: 3.0.1
 info:
-  title: ''
-  description: ''
+  title: ""
+  description: ""
   version: 1.0.0
 paths:
   /api/v1/task:
@@ -58,7 +58,7 @@ paths:
           in: header
           description: Your API KEY used for request authorization
           required: true
-          example: ''
+          example: ""
           schema:
             type: string
       requestBody:
@@ -74,8 +74,8 @@ paths:
                     - Qubico/qwen-image
                   x-apidog-enum:
                     - value: Qubico/qwen-image
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                 task_type:
                   type: string
                   description: the task_type, currently only supports 'image-edit'
@@ -83,8 +83,8 @@ paths:
                     - image-edit
                   x-apidog-enum:
                     - value: image-edit
-                      name: ''
-                      description: ''
+                      name: ""
+                      description: ""
                 input:
                   type: object
                   properties:
@@ -192,7 +192,7 @@ paths:
                   x-apidog-ignore-properties: []
               x-apidog-refs:
                 01J8PNX50491VGB1V6ZTHX081W:
-                  $ref: '#/components/schemas/config'
+                  $ref: "#/components/schemas/config"
               x-apidog-orders:
                 - model
                 - task_type
@@ -218,14 +218,14 @@ paths:
                   man in image1 wear a red shirt in image2 and a blue trouser in
                   image3. change the background to a sea beach. Add a title
                   'ZARA' as a advertisement
-                negative_prompt: ''
+                negative_prompt: ""
                 seed: -1
                 steps: 8
                 flow_shift: 3
                 denoise: 1
       responses:
-        '200':
-          description: ''
+        "200":
+          description: ""
           content:
             application/json:
               schema:
@@ -255,29 +255,29 @@ paths:
                           - unknown
                         x-apidog-enum:
                           - value: pending
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: staged
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: processing
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: completed
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: failed
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: retry
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: canceled
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                           - value: unknown
-                            name: ''
-                            description: ''
+                            name: ""
+                            description: ""
                         description: >-
                           Task status; values are lowercase. Poll pending or
                           processing tasks; read the result when completed.
@@ -288,7 +288,7 @@ paths:
                         x-apidog-ignore-properties: []
                       output:
                         oneOf:
-                          - type: 'null'
+                          - type: "null"
                           - type: object
                             properties:
                               image_url:
@@ -330,8 +330,8 @@ paths:
                                   - point
                                 x-apidog-enum:
                                   - value: point
-                                    name: ''
-                                    description: ''
+                                    name: ""
+                                    description: ""
                               frozen:
                                 type: integer
                                 description: >-
@@ -365,7 +365,7 @@ paths:
                           - is_using_private_pool
                         x-apidog-ignore-properties: []
                       detail:
-                        type: 'null'
+                        type: "null"
                       logs:
                         type: array
                         items:
@@ -479,11 +479,10 @@ components:
       x-apidog-orders:
         - config
       x-apidog-ignore-properties: []
-      x-apidog-folder: ''
+      x-apidog-folder: ""
   securitySchemes: {}
 servers:
   - url: https://api.piapi.ai
     description: Develop Env
 security: []
-
 ```

@@ -23,7 +23,10 @@
     {
       "step": "poll",
       "request": { "method": "GET", "url": "https://api.segmind.com/v2/requests/req-0001/status" },
-      "response": { "status": 200, "body": { "status": "PROCESSING", "request_id": "req-0001", "metrics": {} } }
+      "response": {
+        "status": 200,
+        "body": { "status": "PROCESSING", "request_id": "req-0001", "metrics": {} }
+      }
     },
     {
       "step": "poll",
@@ -33,7 +36,12 @@
         "body": {
           "status": "COMPLETED",
           "request_id": "req-0001",
-          "metrics": { "cost": 0.04, "inference_time": 13.06, "queue_time": 0.3, "total_time": 13.36 }
+          "metrics": {
+            "cost": 0.04,
+            "inference_time": 13.06,
+            "queue_time": 0.3,
+            "total_time": 13.36
+          }
         }
       }
     },
@@ -44,7 +52,13 @@
         "status": 200,
         "body": {
           "status": "COMPLETED",
-          "images": [{ "url": "https://images.segmind.example/generations/rose.jpeg", "content_type": "image/jpeg", "file_size": "868446" }],
+          "images": [
+            {
+              "url": "https://images.segmind.example/generations/rose.jpeg",
+              "content_type": "image/jpeg",
+              "file_size": "868446"
+            }
+          ],
           "output": "https://images.segmind.example/generations/rose.jpeg",
           "metrics": { "cost": 0.04 }
         }

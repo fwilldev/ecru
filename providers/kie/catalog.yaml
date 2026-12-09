@@ -1,0 +1,613 @@
+# yaml-language-server: $schema=../../config/schemas/catalog.schema.json
+# Static: kie.ai has no model list API. Fields from docs.kie.ai/market/<family>/<model>.md (2026-12-09).
+# Prices: the router price catalog (kie.ai/pricing, 1 credit = USD 0.005); FLUX.2 Pro and Grok Imagine
+# have none in it, so no estimate. Veo/Runway/Suno are not on the market endpoint.
+models:
+  - id: kling-2.6/text-to-video
+    name: Kling 2.6
+    family: kling
+    modality: video
+    tasks:
+      - text-to-video
+    pricing:
+      - variant: sound=false
+        unit: per_second
+        price: 0.055
+      - variant: sound=true
+        unit: per_second
+        price: 0.11
+    schema:
+      type: object
+      required:
+        - prompt
+        - sound
+        - aspect_ratio
+        - duration
+      properties:
+        prompt:
+          type: string
+          maxLength: 2500
+        sound:
+          type: boolean
+          default: false
+        aspect_ratio:
+          type: string
+          enum:
+            - "1:1"
+            - "16:9"
+            - "9:16"
+          default: "16:9"
+        duration:
+          type: string
+          enum:
+            - "5"
+            - "10"
+          default: "5"
+    quantity_field: duration
+  - id: kling-2.6/image-to-video
+    name: Kling 2.6
+    family: kling
+    modality: video
+    tasks:
+      - image-to-video
+    pricing:
+      - variant: sound=false
+        unit: per_second
+        price: 0.055
+      - variant: sound=true
+        unit: per_second
+        price: 0.11
+    schema:
+      type: object
+      required:
+        - prompt
+        - image_urls
+        - sound
+        - duration
+      properties:
+        prompt:
+          type: string
+          maxLength: 2500
+        image_urls:
+          type: array
+          items:
+            type: string
+            format: uri
+          maxItems: 1
+        sound:
+          type: boolean
+          default: false
+        duration:
+          type: string
+          enum:
+            - "5"
+            - "10"
+          default: "5"
+    quantity_field: duration
+  - id: wan/2-6-text-to-video
+    name: Wan 2.6
+    family: wan
+    modality: video
+    tasks:
+      - text-to-video
+    pricing:
+      - unit: per_second
+        price: 0.07
+    schema:
+      type: object
+      required:
+        - prompt
+      properties:
+        prompt:
+          type: string
+        duration:
+          type: string
+          enum:
+            - "5"
+            - "10"
+            - "15"
+          default: "5"
+        resolution:
+          type: string
+          enum:
+            - 720p
+            - 1080p
+          default: 1080p
+        multi_shots:
+          type: boolean
+          default: false
+    quantity_field: duration
+  - id: wan/2-6-image-to-video
+    name: Wan 2.6
+    family: wan
+    modality: video
+    tasks:
+      - image-to-video
+    pricing:
+      - unit: per_second
+        price: 0.07
+    schema:
+      type: object
+      required:
+        - prompt
+        - image_urls
+      properties:
+        prompt:
+          type: string
+        image_urls:
+          type: array
+          items:
+            type: string
+            format: uri
+          maxItems: 1
+        duration:
+          type: string
+          enum:
+            - "5"
+            - "10"
+            - "15"
+          default: "5"
+        resolution:
+          type: string
+          enum:
+            - 720p
+            - 1080p
+          default: 1080p
+        multi_shots:
+          type: boolean
+          default: false
+    quantity_field: duration
+  - id: bytedance/seedance-2
+    name: Seedance 2.0
+    family: seedance
+    modality: video
+    tasks:
+      - text-to-video
+      - image-to-video
+    pricing:
+      - variant: resolution=480p
+        unit: per_second
+        price: 0.059
+      - variant: resolution=720p
+        unit: per_second
+        price: 0.124
+    schema:
+      type: object
+      required:
+        - prompt
+      properties:
+        prompt:
+          type: string
+        first_frame_url:
+          type: string
+          format: uri
+        last_frame_url:
+          type: string
+          format: uri
+        generate_audio:
+          type: boolean
+          default: true
+        resolution:
+          type: string
+          enum:
+            - 480p
+            - 720p
+            - 1080p
+          default: 720p
+        aspect_ratio:
+          type: string
+          enum:
+            - "1:1"
+            - "4:3"
+            - "3:4"
+            - "16:9"
+            - "9:16"
+            - "21:9"
+            - adaptive
+          default: "16:9"
+        duration:
+          type: integer
+          default: 5
+          minimum: 4
+          maximum: 15
+    quantity_field: duration
+  - id: hailuo/2-3-image-to-video-pro
+    name: Hailuo 2.3 Pro
+    family: hailuo
+    modality: video
+    tasks:
+      - image-to-video
+    pricing:
+      - variant: resolution=768P
+        unit: per_second
+        price: 0.0375
+      - variant: resolution=1080P
+        unit: per_second
+        price: 0.0667
+    schema:
+      type: object
+      required:
+        - prompt
+        - image_url
+        - duration
+        - resolution
+      properties:
+        prompt:
+          type: string
+        image_url:
+          type: string
+          format: uri
+        duration:
+          type: string
+          enum:
+            - "6"
+            - "10"
+          default: "6"
+        resolution:
+          type: string
+          enum:
+            - 768P
+            - 1080P
+          default: 768P
+    quantity_field: duration
+  - id: grok-imagine/text-to-video
+    name: Grok Imagine Video
+    family: grok-imagine
+    modality: video
+    tasks:
+      - text-to-video
+    schema:
+      type: object
+      required:
+        - prompt
+      properties:
+        prompt:
+          type: string
+        aspect_ratio:
+          type: string
+          enum:
+            - "2:3"
+            - "3:2"
+            - "1:1"
+            - "16:9"
+            - "9:16"
+          default: "16:9"
+        duration:
+          type: number
+          description: Seconds.
+        resolution:
+          type: string
+          enum:
+            - 480p
+            - 720p
+            - 1080p
+          default: 480p
+  - id: nano-banana-2
+    name: Nano Banana 2
+    family: nano-banana
+    modality: image
+    tasks:
+      - text-to-image
+      - image-to-image
+    pricing:
+      - variant: resolution=1K
+        unit: per_image
+        price: 0.04
+      - variant: resolution=2K
+        unit: per_image
+        price: 0.06
+      - variant: resolution=4K
+        unit: per_image
+        price: 0.09
+    schema:
+      type: object
+      required:
+        - prompt
+      properties:
+        prompt:
+          type: string
+        image_input:
+          type: array
+          items:
+            type: string
+            format: uri
+          maxItems: 10
+        aspect_ratio:
+          type: string
+          enum:
+            - "1:1"
+            - "2:3"
+            - "3:2"
+            - "3:4"
+            - "4:3"
+            - "4:5"
+            - "5:4"
+            - "9:16"
+            - "16:9"
+            - "21:9"
+            - auto
+          default: auto
+        resolution:
+          type: string
+          enum:
+            - 1K
+            - 2K
+            - 4K
+          default: 1K
+        output_format:
+          type: string
+          enum:
+            - png
+            - jpg
+          default: jpg
+  - id: seedream/5-5-text-to-image
+    name: Seedream 5.5
+    family: seedream
+    modality: image
+    tasks:
+      - text-to-image
+    pricing:
+      - variant: size=1K
+        unit: per_image
+        price: 0.018
+      - variant: size=1.5K
+        unit: per_image
+        price: 0.018
+      - variant: size=2K
+        unit: per_image
+        price: 0.0315
+    schema:
+      type: object
+      required:
+        - prompt
+        - aspect_ratio
+      properties:
+        prompt:
+          type: string
+        aspect_ratio:
+          type: string
+          enum:
+            - "1:1"
+            - "4:3"
+            - "3:4"
+            - "16:9"
+            - "9:16"
+            - "2:3"
+            - "3:2"
+            - "21:9"
+          default: "1:1"
+        size:
+          type: string
+          enum:
+            - 1K
+            - 1.5K
+            - 2K
+            - 3K
+          default: 2K
+        output_format:
+          type: string
+          enum:
+            - png
+            - jpeg
+          default: png
+  - id: seedream/5-5-image-to-image
+    name: Seedream 5.5
+    family: seedream
+    modality: image
+    tasks:
+      - image-to-image
+    pricing:
+      - variant: size=1K
+        unit: per_image
+        price: 0.018
+      - variant: size=1.5K
+        unit: per_image
+        price: 0.018
+      - variant: size=2K
+        unit: per_image
+        price: 0.0315
+    schema:
+      type: object
+      required:
+        - prompt
+        - image_urls
+      properties:
+        prompt:
+          type: string
+        image_urls:
+          type: array
+          items:
+            type: string
+            format: uri
+          maxItems: 10
+        aspect_ratio:
+          type: string
+          enum:
+            - "1:1"
+            - "4:3"
+            - "3:4"
+            - "16:9"
+            - "9:16"
+            - "2:3"
+            - "3:2"
+            - "21:9"
+            - auto
+          default: auto
+        size:
+          type: string
+          enum:
+            - 1K
+            - 1.5K
+            - 2K
+            - 3K
+          default: 2K
+        output_format:
+          type: string
+          enum:
+            - png
+            - jpeg
+          default: png
+  - id: flux-2/pro-text-to-image
+    name: FLUX.2 Pro
+    family: flux.2
+    modality: image
+    tasks:
+      - text-to-image
+    schema:
+      type: object
+      required:
+        - prompt
+        - aspect_ratio
+        - resolution
+      properties:
+        prompt:
+          type: string
+        aspect_ratio:
+          type: string
+          enum:
+            - "1:1"
+            - "4:3"
+            - "3:4"
+            - "16:9"
+            - "9:16"
+            - "3:2"
+            - "2:3"
+          default: "1:1"
+        resolution:
+          type: string
+          enum:
+            - 1K
+            - 2K
+          default: 1K
+  - id: flux-2/pro-image-to-image
+    name: FLUX.2 Pro
+    family: flux.2
+    modality: image
+    tasks:
+      - image-to-image
+    schema:
+      type: object
+      required:
+        - input_urls
+        - prompt
+        - aspect_ratio
+        - resolution
+      properties:
+        prompt:
+          type: string
+        input_urls:
+          type: array
+          items:
+            type: string
+            format: uri
+          maxItems: 8
+        aspect_ratio:
+          type: string
+          enum:
+            - "1:1"
+            - "4:3"
+            - "3:4"
+            - "16:9"
+            - "9:16"
+            - "3:2"
+            - "2:3"
+            - auto
+          default: auto
+        resolution:
+          type: string
+          enum:
+            - 1K
+            - 2K
+          default: 1K
+  - id: gpt-image-2-text-to-image
+    name: GPT Image 2
+    family: gpt-image
+    modality: image
+    tasks:
+      - text-to-image
+    pricing:
+      - variant: resolution=1K
+        unit: per_image
+        price: 0.03
+      - variant: resolution=2K
+        unit: per_image
+        price: 0.05
+      - variant: resolution=4K
+        unit: per_image
+        price: 0.08
+    schema:
+      type: object
+      required:
+        - prompt
+      properties:
+        prompt:
+          type: string
+        aspect_ratio:
+          type: string
+          enum:
+            - auto
+            - "1:1"
+            - "3:2"
+            - "2:3"
+            - "4:3"
+            - "3:4"
+            - "16:9"
+            - "9:16"
+            - "21:9"
+          default: auto
+        resolution:
+          type: string
+          enum:
+            - 1K
+            - 2K
+            - 4K
+          default: 1K
+  - id: gpt-image-2-image-to-image
+    name: GPT Image 2
+    family: gpt-image
+    modality: image
+    tasks:
+      - image-to-image
+    pricing:
+      - variant: resolution=1K
+        unit: per_image
+        price: 0.03
+      - variant: resolution=2K
+        unit: per_image
+        price: 0.05
+      - variant: resolution=4K
+        unit: per_image
+        price: 0.08
+    schema:
+      type: object
+      required:
+        - prompt
+      properties:
+        prompt:
+          type: string
+        input_urls:
+          type: array
+          items:
+            type: string
+            format: uri
+          maxItems: 16
+        aspect_ratio:
+          type: string
+          enum:
+            - auto
+            - "1:1"
+            - "3:2"
+            - "2:3"
+            - "4:3"
+            - "3:4"
+            - "16:9"
+            - "9:16"
+            - "21:9"
+          default: auto
+        resolution:
+          type: string
+          enum:
+            - 1K
+            - 2K
+            - 4K
+          default: 1K

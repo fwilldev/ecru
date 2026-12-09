@@ -1,0 +1,617 @@
+[
+  {
+    "provider": "runware",
+    "model": "google:3@3",
+    "name": "Veo 3.1 Fast",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 1,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 720
+      },
+      "width": {
+        "type": "integer",
+        "description": "Allowed sizes differ per model: see its docs page.",
+        "default": 1280
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 8
+      },
+      "floor": false
+    },
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  },
+  {
+    "provider": "runware",
+    "model": "vidu:4@2",
+    "name": "Vidu Q3 Turbo",
+    "family": "vidu",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 1,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 720
+      },
+      "width": {
+        "type": "integer",
+        "description": "Allowed sizes differ per model: see its docs page.",
+        "default": 1280
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0227
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.0227
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  },
+  {
+    "provider": "runware",
+    "model": "luma:ray@3.2",
+    "name": "Luma Ray3.2",
+    "family": "luma-ray",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 1,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 720
+      },
+      "width": {
+        "type": "integer",
+        "description": "Allowed sizes differ per model: see its docs page.",
+        "default": 1280
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.012
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.012
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  },
+  {
+    "provider": "runware",
+    "model": "pixverse:1@8",
+    "name": "PixVerse V6",
+    "family": "pixverse",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 1,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 720
+      },
+      "width": {
+        "type": "integer",
+        "description": "Allowed sizes differ per model: see its docs page.",
+        "default": 1280
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.022
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.022
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 5
+      },
+      "floor": false
+    },
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  },
+  {
+    "provider": "runware",
+    "model": "runway:1@2",
+    "name": "Runway Gen-4.5",
+    "family": "runway",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 5,
+        "max": 10,
+        "step": 1,
+        "options": [
+          5,
+          8,
+          10
+        ]
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 720
+      },
+      "width": {
+        "type": "integer",
+        "description": "Allowed sizes differ per model: see its docs page.",
+        "default": 1280
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.12
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 10
+      },
+      "floor": false
+    },
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  },
+  {
+    "provider": "runware",
+    "model": "lightricks:ltx@2.5-fast",
+    "name": "LTX 2.5 Fast",
+    "family": "ltx",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "duration",
+        "field": "duration",
+        "min": 1,
+        "max": 1,
+        "step": 1
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 720
+      },
+      "width": {
+        "type": "integer",
+        "description": "Allowed sizes differ per model: see its docs page.",
+        "default": 1280
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.09
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.09
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {
+        "duration": 6
+      },
+      "floor": false
+    },
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  },
+  {
+    "provider": "runware",
+    "model": "image:bfl:5@1",
+    "name": "FLUX.2 Pro",
+    "family": "flux.2",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 1024
+      },
+      "width": {
+        "type": "integer",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  },
+  {
+    "provider": "runware",
+    "model": "image:bytedance:seedream@5.0-lite",
+    "name": "Seedream 5.0 Lite",
+    "family": "seedream",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 1024
+      },
+      "width": {
+        "type": "integer",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  },
+  {
+    "provider": "runware",
+    "model": "image:krea:krea@3",
+    "name": "Krea 3",
+    "family": "krea",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 1024
+      },
+      "width": {
+        "type": "integer",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.025
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.025
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  },
+  {
+    "provider": "runware",
+    "model": "image:alibaba:qwen-image@2.0",
+    "name": "Qwen-Image 2.0",
+    "family": "qwen-image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 1024
+      },
+      "width": {
+        "type": "integer",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  },
+  {
+    "provider": "runware",
+    "model": "image:ideogram:4@0",
+    "name": "Ideogram 4.0",
+    "family": "ideogram",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 1024
+      },
+      "width": {
+        "type": "integer",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.03
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.03
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  },
+  {
+    "provider": "runware",
+    "model": "image:xai:grok-imagine@image-2.0",
+    "name": "Grok Imagine Image 2.0",
+    "family": "grok-imagine",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "height": {
+        "type": "integer",
+        "default": 1024
+      },
+      "width": {
+        "type": "integer",
+        "default": 1024
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "positivePrompt",
+    "required": [
+      "positivePrompt"
+    ]
+  }
+]

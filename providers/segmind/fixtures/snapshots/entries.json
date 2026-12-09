@@ -1,0 +1,1156 @@
+{
+  "content": "filtered",
+  "entries": [
+    {
+      "description": "This model removes the background image from any image",
+      "detail": "https://api.segmind.com/model/bg-removal-v2",
+      "id": "bg-removal-v2",
+      "modality": "image",
+      "name": "Background Removal V2",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "background-removal"
+      ]
+    },
+    {
+      "description": "Ultra-fast face and head swapping in images.",
+      "detail": "https://api.segmind.com/model/faceswap-v5",
+      "id": "faceswap-v5",
+      "modality": "image",
+      "name": "Segmind Faceswap v5",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "faceswap"
+      ]
+    },
+    {
+      "description": "Fast photorealistic images — ideal for marketing and ads.",
+      "detail": "https://api.segmind.com/model/nano-banana-2",
+      "id": "nano-banana-2",
+      "modality": "image",
+      "name": "Nano Banana 2",
+      "pricing": [
+        {
+          "price": 0.05625,
+          "unit": "per_image",
+          "variant": "output_resolution=512px;web_search=false"
+        },
+        {
+          "price": 0.07375,
+          "unit": "per_image",
+          "variant": "output_resolution=512px;web_search=true"
+        },
+        {
+          "price": 0.08375,
+          "unit": "per_image",
+          "variant": "output_resolution=1K;web_search=false"
+        },
+        {
+          "price": 0.10125,
+          "unit": "per_image",
+          "variant": "output_resolution=1K;web_search=true"
+        },
+        {
+          "price": 0.12625,
+          "unit": "per_image",
+          "variant": "output_resolution=2K;web_search=false"
+        },
+        {
+          "price": 0.14375,
+          "unit": "per_image",
+          "variant": "output_resolution=2K;web_search=true"
+        },
+        {
+          "price": 0.18875,
+          "unit": "per_image",
+          "variant": "output_resolution=4K;web_search=false"
+        },
+        {
+          "price": 0.20625,
+          "unit": "per_image",
+          "variant": "output_resolution=4K;web_search=true"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "edit",
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Generate and edit images with transparent backgrounds and legible text.",
+      "detail": "https://api.segmind.com/model/seedream-5.5",
+      "id": "seedream-5.5",
+      "modality": "image",
+      "name": "Seedream 5.5",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": []
+    },
+    {
+      "description": "ERGAN is an Image Super-Resolution (upscaler) model that enhances images with stunning, high-quality upscaling while preserving the exact composition of the original source. It improves detail without altering the image content.",
+      "detail": "https://api.segmind.com/model/esrgan",
+      "id": "esrgan",
+      "modality": "image",
+      "name": "ESRGAN",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
+      "description": "Photorealistic image generation with precise text understanding.",
+      "detail": "https://api.segmind.com/model/seedream-4.5",
+      "id": "seedream-4.5",
+      "modality": "image",
+      "name": "Seedream 4.5",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "edit",
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "p-image generates high-quality images from text prompts in seconds, optimizing for speed and fidelity.",
+      "detail": "https://api.segmind.com/model/p-image",
+      "id": "p-image",
+      "modality": "image",
+      "name": "Pruna P Image",
+      "pricing": [
+        {
+          "price": 0.005,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Flux Schnell  is a state-of-the-art text-to-image generation model engineered for speed and efficiency.",
+      "detail": "https://api.segmind.com/model/flux-schnell",
+      "id": "flux-schnell",
+      "modality": "image",
+      "name": "Flux.1 Schnell",
+      "pricing": [
+        {
+          "price": 0.001625,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Fast, affordable instruction-following image generation.",
+      "detail": "https://api.segmind.com/model/seedream-v5-lite-text-to-image",
+      "id": "seedream-v5-lite-text-to-image",
+      "modality": "image",
+      "name": "Seedream 5.0 Lite: Text-to-Image",
+      "pricing": [
+        {
+          "price": 0.035,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Text-to-image and image editing with crisp, legible text.",
+      "detail": "https://api.segmind.com/model/grok-imagine-image-2",
+      "id": "grok-imagine-image-2",
+      "modality": "image",
+      "name": "Grok Imagine Image 2",
+      "pricing": [
+        {
+          "price": 0.054,
+          "unit": "per_image",
+          "variant": "quality=low;resolution=1k"
+        },
+        {
+          "price": 0.081,
+          "unit": "per_image",
+          "variant": "quality=low;resolution=2k"
+        },
+        {
+          "price": 0.081,
+          "unit": "per_image",
+          "variant": "quality=medium;resolution=1k"
+        },
+        {
+          "price": 0.108,
+          "unit": "per_image",
+          "variant": "quality=medium;resolution=2k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "edit",
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Bounding-box layout control, native 4K text-to-image.",
+      "detail": "https://api.segmind.com/model/flux-3-text-to-image",
+      "id": "flux-3-text-to-image",
+      "modality": "image",
+      "name": "FLUX 3 Text to Image",
+      "pricing": [
+        {
+          "price": 0.05863,
+          "unit": "per_image",
+          "variant": "resolution=768sq"
+        },
+        {
+          "price": 0.06864,
+          "unit": "per_image",
+          "variant": "resolution=1k"
+        },
+        {
+          "price": 0.1001,
+          "unit": "per_image",
+          "variant": "resolution=1.5k"
+        },
+        {
+          "price": 0.143,
+          "unit": "per_image",
+          "variant": "resolution=2k"
+        },
+        {
+          "price": 0.86801,
+          "unit": "per_image",
+          "variant": "resolution=4k"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "description": "Generate cinematic multi-shot AI videos up to 30 seconds with synchronized native audio from text, images, or references.",
+      "detail": "https://api.segmind.com/model/seedance-2.5",
+      "id": "seedance-2.5",
+      "modality": "video",
+      "name": "Seedance 2.5",
+      "pricing": [
+        {
+          "price": 0.10937,
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": 0.24692,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.60722,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video",
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Professional-grade video creation model with native audio, similar to SeeDance 2.0 but faster and cheaper.",
+      "detail": "https://api.segmind.com/model/seedance-2.0-fast",
+      "id": "seedance-2.0-fast",
+      "modality": "video",
+      "name": "Seedance 2.0 Fast",
+      "pricing": [
+        {
+          "price": 0.05625,
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": 0.12173,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video",
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Cinematic AI videos with native audio and multi-shot narratives.",
+      "detail": "https://api.segmind.com/model/seedance-2.0",
+      "id": "seedance-2.0",
+      "modality": "video",
+      "name": "Seedance 2.0",
+      "pricing": [
+        {
+          "price": 0.07401,
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": 0.16017,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.3972,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        },
+        {
+          "price": 0.82535,
+          "unit": "per_second",
+          "variant": "resolution=4k"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video",
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Generate 30-second 1080p video with native audio.",
+      "detail": "https://api.segmind.com/model/wan3.0-video",
+      "id": "wan3.0-video",
+      "modality": "video",
+      "name": "Wan 3.0 Video",
+      "pricing": [
+        {
+          "price": 0.0526315,
+          "unit": "per_second",
+          "variant": "resolution=480P"
+        },
+        {
+          "price": 0.105263,
+          "unit": "per_second",
+          "variant": "resolution=720P"
+        },
+        {
+          "price": 0.210526,
+          "unit": "per_second",
+          "variant": "resolution=1080P"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video",
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Topaz Video AI upscales, enhances, denoises, stabilizes, and increases frame rates in video footage, transforming low-quality or standard-definition videos into ultra-sharp, high-resolution cinematic outputs up to 4k and 120FPS. ",
+      "detail": "https://api.segmind.com/model/topaz-video-upscale",
+      "id": "topaz-video-upscale",
+      "modality": "video",
+      "name": "Topaz Labs Video Upscale",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "video-upscale"
+      ]
+    },
+    {
+      "description": "Animate images into 3-30s 1080p video with native audio.",
+      "detail": "https://api.segmind.com/model/kling-4-image-to-video",
+      "id": "kling-4-image-to-video",
+      "modality": "video",
+      "name": "Kling 4.0 Image to Video",
+      "pricing": [
+        {
+          "price": 0.1661375661,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.2486772487,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Lipsync-2-Pro seamlessly synchronizes lips in videos for instant, high-quality multilingual content creation.",
+      "detail": "https://api.segmind.com/model/sync.so-lipsync-2-pro",
+      "id": "sync.so-lipsync-2-pro",
+      "modality": "video",
+      "name": "Sync.so Lipsync 2 Pro",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "lipsync"
+      ]
+    },
+    {
+      "description": "Generate 1080p video with native audio and multi-shot scenes.",
+      "detail": "https://api.segmind.com/model/ltx-2.5-pro",
+      "id": "ltx-2.5-pro",
+      "modality": "video",
+      "name": "LTX 2.5 Pro",
+      "pricing": [
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.2125,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video",
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Static images into high-quality videos with synchronized audio.",
+      "detail": "https://api.segmind.com/model/veo-3.1",
+      "id": "veo-3.1",
+      "modality": "video",
+      "name": "Veo 3.1",
+      "pricing": [
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=720p"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=1080p"
+        },
+        {
+          "price": 0.6,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=4k"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=720p"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=1080p"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=4k"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video",
+        "text-to-video"
+      ]
+    },
+    {
+      "description": "Animate a still image into 768P video with audio.",
+      "detail": "https://api.segmind.com/model/minimax-h3-max-image-to-video",
+      "id": "minimax-h3-max-image-to-video",
+      "modality": "video",
+      "name": "MiniMax Hailuo H3 Max Image to Video",
+      "pricing": [
+        {
+          "price": 0.05291,
+          "unit": "per_second",
+          "variant": "resolution=480P"
+        },
+        {
+          "price": 0.084656,
+          "unit": "per_second",
+          "variant": "resolution=768P"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video"
+      ]
+    },
+    {
+      "description": "Transforms static images into dynamic 1080p videos with synchronized audio and natural motion.",
+      "detail": "https://api.segmind.com/model/veo-3.1-fast",
+      "id": "veo-3.1-fast",
+      "modality": "video",
+      "name": "Veo 3.1 Fast",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=720p"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=1080p"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=4k"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=720p"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=1080p"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=4k"
+        }
+      ],
+      "quantityField": "duration",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "image-to-video",
+        "text-to-video"
+      ]
+    }
+  ],
+  "lora": null,
+  "overrides": [
+    {
+      "match": "flux-3-text-to-image",
+      "pricing": [
+        {
+          "price": 0.05863,
+          "unit": "per_image",
+          "variant": "resolution=768sq"
+        },
+        {
+          "price": 0.06864,
+          "unit": "per_image",
+          "variant": "resolution=1k"
+        },
+        {
+          "price": 0.1001,
+          "unit": "per_image",
+          "variant": "resolution=1.5k"
+        },
+        {
+          "price": 0.143,
+          "unit": "per_image",
+          "variant": "resolution=2k"
+        },
+        {
+          "price": 0.86801,
+          "unit": "per_image",
+          "variant": "resolution=4k"
+        }
+      ]
+    },
+    {
+      "match": "flux-schnell",
+      "pricing": [
+        {
+          "price": 0.001625,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": "grok-imagine-image-2",
+      "pricing": [
+        {
+          "price": 0.054,
+          "unit": "per_image",
+          "variant": "quality=low;resolution=1k"
+        },
+        {
+          "price": 0.081,
+          "unit": "per_image",
+          "variant": "quality=low;resolution=2k"
+        },
+        {
+          "price": 0.081,
+          "unit": "per_image",
+          "variant": "quality=medium;resolution=1k"
+        },
+        {
+          "price": 0.108,
+          "unit": "per_image",
+          "variant": "quality=medium;resolution=2k"
+        }
+      ],
+      "reference_price": {
+        "each": 0.0135
+      }
+    },
+    {
+      "match": "kling-2.5-turbo",
+      "pricing": [
+        {
+          "price": 0.088,
+          "unit": "per_second"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": "kling-4-image-to-video",
+      "pricing": [
+        {
+          "price": 0.1661375661,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.2486772487,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": "ltx-2.5-pro",
+      "pricing": [
+        {
+          "price": 0.15,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.2125,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": "minimax-h3-max-image-to-video",
+      "pricing": [
+        {
+          "price": 0.05291,
+          "unit": "per_second",
+          "variant": "resolution=480P"
+        },
+        {
+          "price": 0.084656,
+          "unit": "per_second",
+          "variant": "resolution=768P"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": "nano-banana-2",
+      "pricing": [
+        {
+          "price": 0.05625,
+          "unit": "per_image",
+          "variant": "output_resolution=512px;web_search=false"
+        },
+        {
+          "price": 0.07375,
+          "unit": "per_image",
+          "variant": "output_resolution=512px;web_search=true"
+        },
+        {
+          "price": 0.08375,
+          "unit": "per_image",
+          "variant": "output_resolution=1K;web_search=false"
+        },
+        {
+          "price": 0.10125,
+          "unit": "per_image",
+          "variant": "output_resolution=1K;web_search=true"
+        },
+        {
+          "price": 0.12625,
+          "unit": "per_image",
+          "variant": "output_resolution=2K;web_search=false"
+        },
+        {
+          "price": 0.14375,
+          "unit": "per_image",
+          "variant": "output_resolution=2K;web_search=true"
+        },
+        {
+          "price": 0.18875,
+          "unit": "per_image",
+          "variant": "output_resolution=4K;web_search=false"
+        },
+        {
+          "price": 0.20625,
+          "unit": "per_image",
+          "variant": "output_resolution=4K;web_search=true"
+        }
+      ]
+    },
+    {
+      "match": "p-image",
+      "pricing": [
+        {
+          "price": 0.005,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": "seedance-2.0-fast",
+      "pricing": [
+        {
+          "price": 0.05625,
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": 0.12173,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": "seedance-2.0-mini",
+      "pricing": [
+        {
+          "price": 0.03516,
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": 0.07608,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": "seedance-2.0",
+      "pricing": [
+        {
+          "price": 0.07401,
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": 0.16017,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.3972,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        },
+        {
+          "price": 0.82535,
+          "unit": "per_second",
+          "variant": "resolution=4k"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": "seedance-2.5-flash",
+      "pricing": [
+        {
+          "price": 0.07155,
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": 0.16154,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": "seedance-2.5",
+      "pricing": [
+        {
+          "price": 0.10937,
+          "unit": "per_second",
+          "variant": "resolution=480p"
+        },
+        {
+          "price": 0.24692,
+          "unit": "per_second",
+          "variant": "resolution=720p"
+        },
+        {
+          "price": 0.60722,
+          "unit": "per_second",
+          "variant": "resolution=1080p"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": "seedream-4.5",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": "seedream-v5-lite-text-to-image",
+      "pricing": [
+        {
+          "price": 0.035,
+          "unit": "per_image"
+        }
+      ]
+    },
+    {
+      "match": "veo-3.1-fast",
+      "pricing": [
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=720p"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=1080p"
+        },
+        {
+          "price": 0.3,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=4k"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=720p"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=1080p"
+        },
+        {
+          "price": 0.25,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=4k"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "match": "veo-3.1",
+      "pricing": [
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=720p"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=1080p"
+        },
+        {
+          "price": 0.6,
+          "unit": "per_second",
+          "variant": "generate_audio=true;resolution=4k"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=720p"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=1080p"
+        },
+        {
+          "price": 0.4,
+          "unit": "per_second",
+          "variant": "generate_audio=false;resolution=4k"
+        }
+      ],
+      "quantity_field": "duration"
+    },
+    {
+      "canonical": "Wan 3.0",
+      "match": "wan3.0-video",
+      "pricing": [
+        {
+          "price": 0.0526315,
+          "unit": "per_second",
+          "variant": "resolution=480P"
+        },
+        {
+          "price": 0.105263,
+          "unit": "per_second",
+          "variant": "resolution=720P"
+        },
+        {
+          "price": 0.210526,
+          "unit": "per_second",
+          "variant": "resolution=1080P"
+        }
+      ],
+      "quantity_field": "duration"
+    }
+  ]
+}

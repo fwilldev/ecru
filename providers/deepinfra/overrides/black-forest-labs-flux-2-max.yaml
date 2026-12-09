@@ -4,4 +4,4 @@ match: "black-forest-labs/FLUX-2-max"
 name: "FLUX.2 Max"
 family: "flux.2"
 tasks: ["t2i", "edit"]
-pricing: [{"unit": "per_image", "price": 0.07}]
+pricing: [{ "unit": "per_image", "price": 0.07 }]

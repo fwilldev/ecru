@@ -1,0 +1,967 @@
+[
+  {
+    "provider": "segmind",
+    "model": "bg-removal-v2",
+    "name": "Background Removal V2",
+    "modality": "image",
+    "tasks": [
+      "bg_remove"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "This model removes the background image from any image",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "faceswap-v5",
+    "name": "Segmind Faceswap v5",
+    "modality": "image",
+    "tasks": [],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Ultra-fast face and head swapping in images.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "nano-banana-2",
+    "name": "Nano Banana 2",
+    "modality": "image",
+    "tasks": [
+      "edit",
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05625
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "output_resolution": "512px",
+            "web_search": "false"
+          },
+          "unit": "image",
+          "usd": 0.05625
+        },
+        {
+          "variant": {
+            "output_resolution": "512px",
+            "web_search": "true"
+          },
+          "unit": "image",
+          "usd": 0.07375
+        },
+        {
+          "variant": {
+            "output_resolution": "1K",
+            "web_search": "false"
+          },
+          "unit": "image",
+          "usd": 0.08375
+        },
+        {
+          "variant": {
+            "output_resolution": "1K",
+            "web_search": "true"
+          },
+          "unit": "image",
+          "usd": 0.10125
+        },
+        {
+          "variant": {
+            "output_resolution": "2K",
+            "web_search": "false"
+          },
+          "unit": "image",
+          "usd": 0.12625
+        },
+        {
+          "variant": {
+            "output_resolution": "2K",
+            "web_search": "true"
+          },
+          "unit": "image",
+          "usd": 0.14375
+        },
+        {
+          "variant": {
+            "output_resolution": "4K",
+            "web_search": "false"
+          },
+          "unit": "image",
+          "usd": 0.18875
+        },
+        {
+          "variant": {
+            "output_resolution": "4K",
+            "web_search": "true"
+          },
+          "unit": "image",
+          "usd": 0.20625
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Fast photorealistic images — ideal for marketing and ads.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "seedream-5.5",
+    "name": "Seedream 5.5",
+    "modality": "image",
+    "tasks": [],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Generate and edit images with transparent backgrounds and legible text.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "esrgan",
+    "name": "ESRGAN",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "ERGAN is an Image Super-Resolution (upscaler) model that enhances images with stunning, high-quality upscaling while preserving the exact composition of the original source. It improves detail without altering the image content.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "seedream-4.5",
+    "name": "Seedream 4.5",
+    "modality": "image",
+    "tasks": [
+      "edit",
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Photorealistic image generation with precise text understanding.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "p-image",
+    "name": "Pruna P Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.005
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.005
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "p-image generates high-quality images from text prompts in seconds, optimizing for speed and fidelity.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "flux-schnell",
+    "name": "Flux.1 Schnell",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.001625
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.001625
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Flux Schnell  is a state-of-the-art text-to-image generation model engineered for speed and efficiency.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "seedream-v5-lite-text-to-image",
+    "name": "Seedream 5.0 Lite: Text-to-Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.035
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.035
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Fast, affordable instruction-following image generation.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "grok-imagine-image-2",
+    "name": "Grok Imagine Image 2",
+    "modality": "image",
+    "tasks": [
+      "edit",
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.054
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "quality": "low",
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.054
+        },
+        {
+          "variant": {
+            "quality": "low",
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.081
+        },
+        {
+          "variant": {
+            "quality": "medium",
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.081
+        },
+        {
+          "variant": {
+            "quality": "medium",
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.108
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false,
+      "references": {
+        "each": 0.0135,
+        "fields": []
+      }
+    },
+    "promptField": "prompt",
+    "description": "Text-to-image and image editing with crisp, legible text.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "flux-3-text-to-image",
+    "name": "FLUX 3 Text to Image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05863
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "768sq"
+          },
+          "unit": "image",
+          "usd": 0.05863
+        },
+        {
+          "variant": {
+            "resolution": "1k"
+          },
+          "unit": "image",
+          "usd": 0.06864
+        },
+        {
+          "variant": {
+            "resolution": "1.5k"
+          },
+          "unit": "image",
+          "usd": 0.1001
+        },
+        {
+          "variant": {
+            "resolution": "2k"
+          },
+          "unit": "image",
+          "usd": 0.143
+        },
+        {
+          "variant": {
+            "resolution": "4k"
+          },
+          "unit": "image",
+          "usd": 0.86801
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Bounding-box layout control, native 4K text-to-image.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "seedance-2.5",
+    "name": "Seedance 2.5",
+    "modality": "video",
+    "tasks": [
+      "i2v",
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.10937
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.10937
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.24692
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.60722
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Generate cinematic multi-shot AI videos up to 30 seconds with synchronized native audio from text, images, or references.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "seedance-2.0-fast",
+    "name": "Seedance 2.0 Fast",
+    "modality": "video",
+    "tasks": [
+      "i2v",
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05625
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.05625
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.12173
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Professional-grade video creation model with native audio, similar to SeeDance 2.0 but faster and cheaper.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "seedance-2.0",
+    "name": "Seedance 2.0",
+    "modality": "video",
+    "tasks": [
+      "i2v",
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.07401
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480p"
+          },
+          "unit": "second",
+          "usd": 0.07401
+        },
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.16017
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.3972
+        },
+        {
+          "variant": {
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 0.82535
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Cinematic AI videos with native audio and multi-shot narratives.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "wan3.0-video",
+    "name": "Wan 3.0 Video",
+    "modality": "video",
+    "tasks": [
+      "i2v",
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0526315
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480P"
+          },
+          "unit": "second",
+          "usd": 0.0526315
+        },
+        {
+          "variant": {
+            "resolution": "720P"
+          },
+          "unit": "second",
+          "usd": 0.105263
+        },
+        {
+          "variant": {
+            "resolution": "1080P"
+          },
+          "unit": "second",
+          "usd": 0.210526
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Generate 30-second 1080p video with native audio.",
+    "required": [
+      "prompt"
+    ],
+    "canonical": "Wan 3.0"
+  },
+  {
+    "provider": "segmind",
+    "model": "topaz-video-upscale",
+    "name": "Topaz Labs Video Upscale",
+    "modality": "video",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Topaz Video AI upscales, enhances, denoises, stabilizes, and increases frame rates in video footage, transforming low-quality or standard-definition videos into ultra-sharp, high-resolution cinematic outputs up to 4k and 120FPS. ",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "kling-4-image-to-video",
+    "name": "Kling 4.0 Image to Video",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.1661375661
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.1661375661
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.2486772487
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Animate images into 3-30s 1080p video with native audio.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "sync.so-lipsync-2-pro",
+    "name": "Sync.so Lipsync 2 Pro",
+    "modality": "video",
+    "tasks": [
+      "lipsync"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "description": "Lipsync-2-Pro seamlessly synchronizes lips in videos for instant, high-quality multilingual content creation.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "ltx-2.5-pro",
+    "name": "LTX 2.5 Pro",
+    "modality": "video",
+    "tasks": [
+      "i2v",
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.15
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.15
+        },
+        {
+          "variant": {
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.2125
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Generate 1080p video with native audio and multi-shot scenes.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "veo-3.1",
+    "name": "Veo 3.1",
+    "modality": "video",
+    "tasks": [
+      "i2v",
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.2
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "generate_audio": "true",
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "generate_audio": "true",
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.4
+        },
+        {
+          "variant": {
+            "generate_audio": "true",
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 0.6
+        },
+        {
+          "variant": {
+            "generate_audio": "false",
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.2
+        },
+        {
+          "variant": {
+            "generate_audio": "false",
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.2
+        },
+        {
+          "variant": {
+            "generate_audio": "false",
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 0.4
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Static images into high-quality videos with synchronized audio.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "minimax-h3-max-image-to-video",
+    "name": "MiniMax Hailuo H3 Max Image to Video",
+    "modality": "video",
+    "tasks": [
+      "i2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05291
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "resolution": "480P"
+          },
+          "unit": "second",
+          "usd": 0.05291
+        },
+        {
+          "variant": {
+            "resolution": "768P"
+          },
+          "unit": "second",
+          "usd": 0.084656
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Animate a still image into 768P video with audio.",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "segmind",
+    "model": "veo-3.1-fast",
+    "name": "Veo 3.1 Fast",
+    "modality": "video",
+    "tasks": [
+      "i2v",
+      "t2v"
+    ],
+    "controls": [],
+    "extra": {},
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "generate_audio": "true",
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "generate_audio": "true",
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "generate_audio": "true",
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 0.3
+        },
+        {
+          "variant": {
+            "generate_audio": "false",
+            "resolution": "720p"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "generate_audio": "false",
+            "resolution": "1080p"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "generate_audio": "false",
+            "resolution": "4k"
+          },
+          "unit": "second",
+          "usd": 0.25
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "duration",
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "description": "Transforms static images into dynamic 1080p videos with synchronized audio and natural motion.",
+    "required": [
+      "prompt"
+    ]
+  }
+]
