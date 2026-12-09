@@ -27,6 +27,9 @@
     "media": {},
     "content": "filtered",
     "promptField": "prompt",
+    "fixed": {
+      "model": "wan2.6"
+    },
     "required": [
       "model"
     ],
@@ -133,6 +136,9 @@
       "floor": false
     },
     "promptField": "prompt",
+    "fixed": {
+      "model": "gpt-image-2"
+    },
     "required": [
       "model",
       "prompt"
