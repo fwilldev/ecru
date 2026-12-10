@@ -27,7 +27,7 @@ Static `catalog.yaml`, transcribed from the public per-model docs (`fixtures/raw
 
 - Content: `filtered` (safety checkers on by default; the acceptable-use policy bans explicit content, https://wavespeed.ai/static/acceptable-use). WaveSpeed lists `*-spicy` variants; they are not in the curated list, and the id rule would rate them explicit.
 - Terms §8.5 forbid scraping, so the catalog uses only the published llms.txt docs, not the model pages' HTML.
-- Sign-up: https://wavespeed.ai/sign-in. Affiliate program (10 %, max $150 per customer, Tolt): see [`../affiliates.md`](../affiliates.md); the package stays `affiliate: false` until an id is set.
+- Sign-up: partner link `https://wavespeed.ai/?ref={{affiliate_id}}` (id in `config/affiliates.yaml`; without it the plain site). Affiliate program (10 %, max $150 per customer, Tolt): see [`../affiliates.md`](../affiliates.md).
 
 ## First real run (checklist)
 

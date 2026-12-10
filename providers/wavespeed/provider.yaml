@@ -20,7 +20,7 @@ balance:
   url: https://api.wavespeed.ai/api/v3/balance
   value: /data/balance
 signup:
-  url: https://wavespeed.ai/sign-in
-  affiliate: false
+  url: https://wavespeed.ai/?ref={{affiliate_id}}
+  affiliate: true
 router_spec: builtin
 untested: true

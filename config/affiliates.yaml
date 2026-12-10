@@ -13,7 +13,7 @@ nanogpt:
 # https://novita.ai/?ref={{affiliate_id}}&utm_source=affiliate (docs/affiliates.md).
 novita:
   affiliate_id: yjuwyza
+wavespeed:
+  affiliate_id: wss
 # Prepared, not joined yet, in the order of docs/affiliates.md › Ranked recommendation. Paste the id,
 # match `signup.url` in the package's provider.yaml to the program's link and set `affiliate: true`.
-# wavespeed:
-#   affiliate_id: ""

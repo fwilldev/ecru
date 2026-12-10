@@ -256,12 +256,14 @@ mod tests {
         );
         assert_eq!(no_id.url, "https://novita.ai/");
         assert!(!no_id.affiliate);
+        let wavespeed = reg.get("wavespeed").unwrap();
+        let on = wavespeed.info(&[]).signup.unwrap();
+        assert_eq!(on.url, "https://wavespeed.ai/?ref=wss");
+        assert!(on.affiliate);
         // Every other bundled package has no id yet: plain, unlabelled links.
-        for p in reg
-            .packages
-            .iter()
-            .filter(|p| !["runpod", "cometapi", "nanogpt", "novita"].contains(&p.id.as_str()))
-        {
+        for p in reg.packages.iter().filter(|p| {
+            !["runpod", "cometapi", "nanogpt", "novita", "wavespeed"].contains(&p.id.as_str())
+        }) {
             if let Some(s) = p.info(&[]).signup {
                 assert!(!s.affiliate, "{}", p.id);
                 assert!(!s.url.contains("affiliate_id"), "{}", p.id);
