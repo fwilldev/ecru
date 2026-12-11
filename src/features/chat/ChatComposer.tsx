@@ -145,7 +145,7 @@ export function ChatComposer({
   };
 
   const importFiles = async (files: File[]) => {
-    const media = files.filter((f) => /^(image|video)\//.test(f.type));
+    const media = files.filter((f) => ["image/", "video/"].some((k) => f.type.startsWith(k)));
     const ids = await Promise.all(media.map((f) => actions.importAsset(f)));
     attach(ids.filter((x): x is string => !!x));
   };

@@ -5,7 +5,6 @@
   grid-template-columns: 248px minmax(0, 1fr);
 }
 
-/* Chat list */
 .chat-list {
   display: flex;
   flex-direction: column;
@@ -87,7 +86,6 @@
   padding: var(--sp-1) var(--sp-2);
 }
 
-/* Main column */
 .chat-main {
   display: flex;
   flex-direction: column;
@@ -149,7 +147,6 @@
   border-top: 1px solid var(--line);
 }
 
-/* Thread */
 .chat-thread {
   flex: 1;
   min-height: 0;
@@ -308,7 +305,6 @@
   animation-delay: 160ms;
 }
 
-/* Markdown */
 .md {
   color: var(--fg);
   line-height: var(--lh-base);
@@ -342,7 +338,6 @@
   background: none;
 }
 
-/* Tool rows */
 .tool-rows {
   display: grid;
   gap: 2px;
@@ -388,7 +383,6 @@
   animation: ecru-fade-in var(--dur-fast) var(--ease-out);
 }
 
-/* Plan card */
 .plan-card {
   display: grid;
   border: 1px solid var(--line-strong);
@@ -605,7 +599,6 @@
   margin-left: auto;
 }
 
-/* Results */
 .chat-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -692,7 +685,6 @@
   color: var(--fg-3);
 }
 
-/* Composer */
 .chat-composer {
   position: relative;
   width: 100%;
@@ -807,7 +799,6 @@
   white-space: nowrap;
 }
 
-/* Inspector: "From chat" */
 .from-chat {
   display: inline-flex;
   align-items: center;
