@@ -1,0 +1,78 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { setIntel, modelIntel, type IntelData } from "./intel";
+import { matchEntry, normName } from "./rank-match";
+import type { CatalogModel } from "./types";
+
+const entry = (slug: string, name: string, elo: number) => ({
+  slug,
+  name,
+  creator: "",
+  elo,
+  ci95: 10,
+});
+const DATA: IntelData = {
+  rankings: {
+    boards: {
+      t2i: [
+        entry("gpt-image-2-6-sunburst", "GPT Image 2.6 Sunburst (max)", 1266),
+        entry("flux-2-pro", "FLUX.2 [pro]", 1002),
+        entry("x", "Mystery Model", 900),
+      ],
+      edit: [],
+      t2v: [],
+      i2v: [],
+    },
+  },
+  aliases: { x: ["Mystery*"] },
+  capabilities: { families: [{ match: ["flux 2*"], tags: ["photoreal"] }] },
+};
+
+const model = (name: string, over: Partial<CatalogModel> = {}): CatalogModel => ({
+  provider: "p",
+  model: name,
+  name,
+  modality: "image",
+  tasks: ["t2i"],
+  controls: [],
+  extra: {},
+  media: {},
+  content: "filtered",
+  ...over,
+});
+
+afterEach(() => setIntel(null));
+
+describe("normName", () => {
+  it("drops vendor prefixes, brackets-free suffixes and version punctuation", () => {
+    expect(normName("GPT Image 2.6 Sunburst (max)")).toBe("gpt image 2 6 sunburst");
+    expect(normName("Black Forest Labs: FLUX.2 [pro]")).toBe("flux 2 pro");
+    expect(normName("Google Veo 4")).toBe("veo 4");
+    expect(normName("Kling V3 · Text to Video")).toBe("kling 3");
+    expect(normName("Seedream 4-5")).toBe("seedream 4 5");
+  });
+});
+
+describe("matchEntry", () => {
+  const board = DATA.rankings.boards.t2i;
+  it("matches by normalised name, then by alias prefix", () => {
+    expect(matchEntry("OpenAI: GPT Image 2.6 Sunburst", board)?.elo).toBe(1266);
+    expect(matchEntry("Mystery Model Turbo", board, DATA.aliases)?.slug).toBe("x");
+    expect(matchEntry("Mystery Model Turbo", board)).toBeUndefined();
+  });
+});
+
+describe("modelIntel", () => {
+  it("is empty without data and derives tags from the catalog", () => {
+    expect(modelIntel(model("FLUX.2 Turbo", { priceHint: { unit: "image", usd: 0.01 } }))).toEqual({
+      tags: ["fast", "budget"],
+    });
+  });
+
+  it("adds Elo with rank and curated tags", () => {
+    setIntel(DATA);
+    const got = modelIntel(model("FLUX.2 [pro]"), "t2i");
+    expect(got.elo).toEqual({ board: "t2i", value: 1002, ci95: 10, rank: 2, total: 3 });
+    expect(got.tags).toContain("photoreal");
+    expect(modelIntel(model("Unknown")).elo).toBeUndefined();
+  });
+});

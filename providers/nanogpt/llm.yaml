@@ -9,3 +9,5 @@ models:
   url: https://nano-gpt.com/api/v1/models?detailed=true
   vision: /capabilities/vision
 default_model: qwen/qwen3.7-flash
+# The chat needs tool calling; the list has no tool flag, so models stay `unknown` for tools.
+chat_default_model: deepseek/deepseek-v4.1-flash-1017

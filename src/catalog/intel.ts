@@ -1,0 +1,91 @@
+/** Elo and capability tags per catalog model: Artificial Analysis rankings (bundled, refreshed by the core) plus curated and derived tags. */
+import { modelIntelGet } from "../core";
+import { inTauri } from "../shell/window-controls";
+import { displayName } from "./merge";
+import { matchEntry, normName, type Aliases, type RankEntry } from "./rank-match";
+import type { CatalogModel, Task } from "./types";
+
+export type Board = "t2i" | "edit" | "t2v" | "i2v";
+
+export interface Elo {
+  board: Board;
+  value: number;
+  ci95: number;
+  /** 1 = best of `total` ranked models on the board. */
+  rank: number;
+  total: number;
+}
+
+export interface IntelData {
+  rankings: { boards: Record<Board, RankEntry[]> };
+  aliases: Aliases;
+  capabilities: { families: { match: string[]; tags: string[] }[] };
+}
+
+const BOARD_OF: Partial<Record<Task, Board>> = { t2i: "t2i", edit: "edit", t2v: "t2v", i2v: "i2v" };
+
+let data: IntelData | null = null;
+
+export const setIntel = (d: IntelData | null) => {
+  data = d;
+};
+
+/** Loads the data from the core once; outside the desktop app there is none and the lookups stay empty. */
+export async function loadIntel(): Promise<boolean> {
+  if (data || !inTauri) return !!data;
+  data = (await modelIntelGet().catch(() => null)) as IntelData | null;
+  return !!data;
+}
+
+const glob = (p: string) => new RegExp(`^${p.toLowerCase().split("*").map(escape).join(".*")}$`);
+const escape = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+
+const FAST = /\b(fast|turbo|flash|lightning|schnell|klein|instant|lite)\b/i;
+
+/** Tags the catalog entry itself implies. */
+function derivedTags(m: CatalogModel): string[] {
+  const tags: string[] = [];
+  if (m.modality === "video") tags.push("motion");
+  if (m.media.mask) tags.push("edit-precision");
+  if (
+    m.tasks.includes("r2v") ||
+    m.media.images?.some((s) => s.max > (s.roles?.length ?? 0) && s.max > 1)
+  )
+    tags.push("references");
+  if (FAST.test(m.name)) tags.push("fast");
+  const price = m.priceHint;
+  if (price && price.usd <= (price.unit === "second" ? 0.05 : 0.02)) tags.push("budget");
+  return tags;
+}
+
+/** Elo on the board of `task` (default: the model's first ranked task) and capability tags. */
+export function modelIntel(m: CatalogModel, task?: Task): { elo?: Elo; tags: string[] } {
+  const tags = new Set(derivedTags(m));
+  const first = task ?? m.tasks[0] ?? "t2i";
+  if (!data) return { tags: [...tags] };
+  const key = normName(displayName(m, first));
+  for (const f of data.capabilities.families ?? []) {
+    if (f.match.some((p) => glob(p).test(key))) {
+      f.tags.forEach((t) => tags.add(t));
+      break;
+    }
+  }
+  const tasks = task ? [task] : m.tasks;
+  for (const t of tasks) {
+    const board = BOARD_OF[t];
+    const list = board && data.rankings.boards[board];
+    const entry = list && matchEntry(displayName(m, t), list, data.aliases);
+    if (board && list && entry)
+      return {
+        elo: {
+          board,
+          value: entry.elo,
+          ci95: entry.ci95,
+          rank: list.indexOf(entry) + 1,
+          total: list.length,
+        },
+        tags: [...tags],
+      };
+  }
+  return { tags: [...tags] };
+}

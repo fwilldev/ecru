@@ -1,0 +1,31 @@
+# Curated strengths of well-known model families, shown to the user and to the Director chat.
+# `match`: names as `normName` sees them (lower case, version dots = spaces); a trailing * is a
+# prefix. First matching rule wins. Tags: photoreal, text-rendering, illustration, edit-precision,
+# references, motion, fast, budget. Unknown models still get `fast`, `budget`, `references`,
+# `motion` and `edit-precision` from catalog data (src/catalog/intel.ts); curated tags are added.
+families:
+  - match: [gpt image*]
+    tags: [photoreal, text-rendering, edit-precision, references]
+  - match: [nano banana*, gemini*image*]
+    tags: [photoreal, text-rendering, edit-precision, references]
+  - match: [flux 3*, flux 2*]
+    tags: [photoreal, text-rendering, references]
+  - match: [flux 1*]
+    tags: [photoreal]
+  - match: [seedream*]
+    tags: [photoreal, text-rendering, references]
+  - match: [ideogram*]
+    tags: [text-rendering, illustration]
+  - match: [recraft*]
+    tags: [illustration, text-rendering]
+  - match: [midjourney*]
+    tags: [illustration, photoreal]
+  - match: [qwen image*, qwen*image*]
+    tags: [text-rendering, edit-precision]
+  - match: [hidream*, fibo*]
+    tags: [photoreal]
+  - match: [grok imagine*]
+    tags: [photoreal, motion]
+  - match:
+      [kling*, veo*, seedance*, sora*, hailuo*, minimax h*, wan*, runway*, luma*, pixverse*, vidu*]
+    tags: [motion]

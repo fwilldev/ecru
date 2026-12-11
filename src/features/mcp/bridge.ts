@@ -5,6 +5,7 @@
  * Everything goes through the same helpers the Composer uses; nothing here is MCP-specific logic
  * except the argument mapping.
  */
+import { loadIntel, modelIntel } from "../../catalog/intel";
 import { buildInput, defaultValues, type Values } from "../../catalog/input";
 import { cheapestFirst, estimateCost } from "../../catalog/price";
 import type { CatalogModel, Control, ImageRole, Task } from "../../catalog/types";
@@ -55,6 +56,7 @@ const control = <K extends Control["kind"]>(m: CatalogModel, kind: K) =>
 /** What list_models shows of a model: everything a client needs to call generate with it. */
 export function modelInfo(m: CatalogModel) {
   const duration = control(m, "duration");
+  const intel = modelIntel(m);
   return {
     id: offerKey(m),
     name: m.name,
@@ -72,6 +74,15 @@ export function modelInfo(m: CatalogModel) {
     seed: !!control(m, "seed"),
     negativePrompt: !!control(m, "negative"),
     maxReferences: maxRefs(m),
+    elo: intel.elo
+      ? {
+          board: intel.elo.board,
+          value: intel.elo.value,
+          ci95: intel.elo.ci95,
+          rank: intel.elo.rank,
+        }
+      : null,
+    tags: intel.tags,
   };
 }
 
@@ -325,6 +336,7 @@ async function context(): Promise<PlanContext> {
 async function answer(op: string, args: Record<string, unknown>): Promise<unknown> {
   switch (op) {
     case "list_models":
+      await loadIntel();
       return listModels(await readyCatalog(), args as ListArgs);
     case "list_characters":
       return characterList(getState().characters);

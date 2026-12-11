@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { openOnboarding } from "../onboarding/state";
 import {
@@ -20,7 +20,8 @@ import {
 import type { Task } from "../../catalog/types";
 import { groupOffers } from "../../catalog/merge";
 import { cheapestFirst, estimateCost, formatUsd, fromPrice } from "../../catalog/price";
-import { modelPageOpen } from "../../core";
+import { intelSourceOpen, modelPageOpen } from "../../core";
+import { loadIntel, modelIntel } from "../../catalog/intel";
 import { formatBytes } from "../../loras/loras";
 import { ANY_CLOTHING, characterOutfits } from "../../characters/characters";
 import { parseCharacter, serializeCharacter } from "../../characters/fields";
@@ -90,6 +91,11 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
   const preflight = useStudio((s) => s.preflight);
   const submitting = useStudio((s) => s.submitting);
   const model = catalog.find((m) => offerKey(m) === c.offer);
+  // Re-render once the rankings are loaded.
+  const [, setIntelReady] = useState(false);
+  useEffect(() => {
+    void loadIntel().then(setIntelReady);
+  }, []);
   const slots = slotsOf(model, c.task);
   const blocker = useStudio(blockerOf);
   const presets = groupPresets(useStudio(presetsOf));
@@ -122,6 +128,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
       // ComfyUI templates are grouped together; their own family (sd1.5, flux.1, …) filters LoRAs.
       const family = g.offers[0]?.workflow ? t("composer.localGroup") : g.family;
       const twice = (m: CatalogModel) => sorted.filter((x) => x.provider === m.provider).length > 1;
+      const elo = g.offers[0] && modelIntel(g.offers[0], c.task).elo;
       return {
         id: g.key,
         name: g.name,
@@ -136,6 +143,10 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
             .map((k) => t(`tasks.${k}`))
             .join(" / "),
         }),
+        elo: elo && {
+          value: elo.value,
+          title: t("intel.eloTitle", { ...elo, task: t(`tasks.${c.task}`) }),
+        },
         from: from
           ? t("picker.from", { price: t(`price.${from.unit}`, { price: formatUsd(from.usd) }) })
           : undefined,
@@ -280,6 +291,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
                   : "ready"
             }
             onRetry={actions.reload}
+            onEloSource={() => void intelSourceOpen().catch(() => undefined)}
           />
           {model?.workflow && <LocalNotes model={model} />}
         </Section>

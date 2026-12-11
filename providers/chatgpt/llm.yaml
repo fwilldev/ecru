@@ -10,5 +10,8 @@ models:
   id: /slug
   name: /display_name
   where: { /visibility: list }
+  tools_default: true
 # The model the docs' examples use.
 default_model: gpt-6.2-sol
+# The list names no smaller model than the docs' example; the chat starts with it.
+chat_default_model: gpt-6.2-sol

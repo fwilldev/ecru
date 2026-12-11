@@ -2569,5 +2569,17 @@
     "started": "Video started. It appears in the library, tagged {{name}}.",
     "failed": "Video could not start",
     "desktopOnly": "Videos are generated in the desktop app."
+  },
+  "intel": {
+    "sort": "Sort models",
+    "sortDefault": "Default",
+    "sortElo": "Elo",
+    "eloTitle": "Elo by Artificial Analysis: {{value}} ±{{ci95}}, rank {{rank}} of {{total}} for {{task}}",
+    "attribution": "Elo by Artificial Analysis (artificialanalysis.ai)",
+    "chatModel": "Default text model",
+    "chatModelHint": "Used by the chat. Models that cannot call tools are disabled.",
+    "chatModelSuggested": "Suggested ({{model}})",
+    "noTools": "(no tools)",
+    "toolsUnknown": "(tools unknown)"
   }
 }

@@ -57,6 +57,8 @@ pub struct Endpoint {
     pub base_url: String,
     pub models: ModelsDef,
     pub default_model: Option<String>,
+    /// `llm.yaml` `chat_default_model`: the suggestion for the chat (needs tools), else `default_model`.
+    pub chat_default_model: Option<String>,
     pub key_env: Option<String>,
     /// `llm.yaml` `extra_body`: merged into every chat request.
     pub extra_body: Option<Value>,
@@ -74,6 +76,10 @@ pub struct ModelsDef {
     pub id: String,
     pub name: Option<String>,
     pub vision: Option<String>,
+    /// JSON Pointer to the tool-support flag: a boolean, or a list/string of supported parameters containing `tools`.
+    pub tools_path: Option<String>,
+    /// Tool support of models the list says nothing about; missing = unknown.
+    pub tools_default: Option<bool>,
     #[serde(default, rename = "where")]
     pub where_: BTreeMap<String, String>,
 }
@@ -104,6 +110,7 @@ impl Endpoint {
                     name: m["name"].as_str().unwrap_or(&id).to_owned(),
                     vision: m["vision"].as_bool(),
                     price: None,
+                    tools: m["tools"].as_bool(),
                     id,
                 })
             })
@@ -122,6 +129,7 @@ impl Endpoint {
                 .to_owned(),
             models,
             default_model: llm["default_model"].as_str().map(Into::into),
+            chat_default_model: llm["chat_default_model"].as_str().map(Into::into),
             key_env: llm["key_env"].as_str().map(Into::into),
             extra_body: llm.get("extra_body").filter(|v| v.is_object()).cloned(),
             package: Some(pkg.clone()),
@@ -141,6 +149,7 @@ impl Endpoint {
             },
             base_url: base,
             default_model: None,
+            chat_default_model: None,
             key_env: None,
             extra_body: None,
             package: None,
@@ -214,6 +223,36 @@ pub struct LlmModel {
     pub vision: Option<bool>,
     /// USD per prompt and per completion token, when the list says (OpenRouter `pricing`).
     pub price: Option<[f64; 2]>,
+    /// Can call tools (the chat needs it): from the list, `tools_default`, or `None` = unknown.
+    pub tools: Option<bool>,
+}
+
+fn tools_of(v: &Value) -> Option<bool> {
+    match v {
+        Value::Bool(b) => Some(*b),
+        Value::String(s) => Some(s.split(',').any(|x| x.trim() == "tools")),
+        Value::Array(a) => Some(a.iter().any(|x| x.as_str() == Some("tools"))),
+        _ => None,
+    }
+}
+
+/// The model the chat starts with for a provider and whether it can call tools: the user's choice
+/// when the list still has it, else the package's `chat_default_model`, else its `default_model`.
+#[allow(dead_code)] // The chat job calls it; only tests use it until then.
+pub fn default_chat_model(
+    ep: &Endpoint,
+    chosen: Option<&str>,
+    models: &[LlmModel],
+) -> Option<(String, Option<bool>)> {
+    let listed = |id: &str| models.iter().find(|m| m.id == id);
+    [
+        chosen,
+        ep.chat_default_model.as_deref(),
+        ep.default_model.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    .find_map(|id| listed(id).map(|m| (m.id.clone(), m.tools)))
 }
 
 fn price_of(it: &Value) -> Option<[f64; 2]> {
@@ -263,11 +302,18 @@ pub fn parse_models(def: &ModelsDef, body: &Value, default_model: Option<&str>) 
             }
             .or_else(|| (Some(id.as_str()) == default_model).then_some(true));
             let price = price_of(it);
+            let tools = def
+                .tools_path
+                .as_deref()
+                .and_then(|p| it.pointer(p))
+                .and_then(tools_of)
+                .or(def.tools_default);
             Some(LlmModel {
                 id,
                 name,
                 vision,
                 price,
+                tools,
             })
         })
         .collect();
@@ -891,6 +937,7 @@ pub struct LlmProviderInfo {
     pub name: String,
     pub base_url: String,
     pub default_model: Option<String>,
+    pub chat_default_model: Option<String>,
     pub key_env: Option<String>,
     pub key_set: bool,
     pub local: bool,
@@ -938,6 +985,7 @@ pub fn llm_providers(core: State<Core>) -> Result<Vec<LlmProviderInfo>, String> 
             name: e.name,
             base_url: e.base_url,
             default_model: e.default_model,
+            chat_default_model: e.chat_default_model,
             key_env: e.key_env,
         })
         .collect())
@@ -1321,22 +1369,83 @@ mod tests {
                     id: "n/nano".into(),
                     name: "n/nano".into(),
                     vision: Some(true),
-                    price: None
+                    price: None,
+                    tools: None
                 },
                 LlmModel {
                     id: "q/flash".into(),
                     name: "Qwen Flash".into(),
                     vision: Some(true),
-                    price: Some([0.0000001, 0.0000004])
+                    price: Some([0.0000001, 0.0000004]),
+                    tools: None
                 },
                 LlmModel {
                     id: "t/text".into(),
                     name: "Text Only".into(),
                     vision: Some(false),
-                    price: None
+                    price: None,
+                    tools: None
                 },
             ]
         );
+    }
+
+    #[test]
+    fn tools_flag_comes_from_the_list_or_the_default() {
+        let d = def(json!({ "url": "https://x/models", "tools_path": "/supported_parameters" }));
+        let body = json!({ "data": [
+            { "id": "a", "supported_parameters": ["temperature", "tools"] },
+            { "id": "b", "supported_parameters": ["temperature"] },
+            { "id": "c" }
+        ]});
+        let got: Vec<_> = parse_models(&d, &body, None)
+            .into_iter()
+            .map(|m| (m.id, m.tools))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                ("a".into(), Some(true)),
+                ("b".into(), Some(false)),
+                ("c".into(), None)
+            ]
+        );
+        let d = def(json!({ "url": "https://x/models", "tools_default": true }));
+        assert_eq!(parse_models(&d, &body, None)[2].tools, Some(true));
+    }
+
+    #[test]
+    fn chat_default_falls_back_to_the_package_defaults() {
+        let m = |id: &str, tools| LlmModel {
+            id: id.into(),
+            name: id.into(),
+            vision: None,
+            price: None,
+            tools,
+        };
+        let models = [
+            m("pick", Some(true)),
+            m("chat", Some(true)),
+            m("prompt", None),
+        ];
+        let ep = Endpoint {
+            chat_default_model: Some("chat".into()),
+            default_model: Some("prompt".into()),
+            ..Endpoint::custom(&db::LlmEndpoint {
+                id: "x".into(),
+                name: "x".into(),
+                base_url: "http://localhost".into(),
+            })
+        };
+        let got = |chosen| default_chat_model(&ep, chosen, &models);
+        assert_eq!(got(Some("pick")), Some(("pick".into(), Some(true))));
+        assert_eq!(got(Some("gone")), Some(("chat".into(), Some(true))));
+        assert_eq!(got(None), Some(("chat".into(), Some(true))));
+        assert_eq!(
+            default_chat_model(&ep, None, &models[2..]),
+            Some(("prompt".into(), None))
+        );
+        assert_eq!(default_chat_model(&ep, None, &[]), None);
     }
 
     #[test]

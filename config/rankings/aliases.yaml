@@ -1,0 +1,5 @@
+# AA slug -> catalog model names (a trailing * matches a prefix) for names `normName` cannot match.
+# Only needed where the maker spells a model differently from Artificial Analysis. Add as the
+# unmatched list of `pnpm rankings:update` shows. Example:
+#   gpt-image-2-6-sunburst:
+#     - GPT Image 2.6
