@@ -155,3 +155,33 @@
     --stagger: 0ms;
   }
 }
+
+/* Trait swatches of the influencer builder (skin, eye and hair colours): data colours, not theme. */
+:root {
+  --swatch-skin-porcelain: #f3dccb;
+  --swatch-skin-fair: #e8c4a8;
+  --swatch-skin-light: #ddb08c;
+  --swatch-skin-olive: #c69a6d;
+  --swatch-skin-tan: #b98157;
+  --swatch-skin-brown: #8d5a3b;
+  --swatch-skin-deep: #5e3a26;
+  --swatch-skin-ebony: #3b241a;
+  --swatch-eye-brown: #5b3a24;
+  --swatch-eye-dark-brown: #3a2417;
+  --swatch-eye-hazel: #8a6a3a;
+  --swatch-eye-green: #5f7d4e;
+  --swatch-eye-blue: #5f86b0;
+  --swatch-eye-grey: #8a939b;
+  --swatch-hair-black: #1c1714;
+  --swatch-hair-dark-brown: #3b2a20;
+  --swatch-hair-brown: #6a4a32;
+  --swatch-hair-light-brown: #9a7350;
+  --swatch-hair-dirty-blonde: #b89566;
+  --swatch-hair-blonde: #d9b56f;
+  --swatch-hair-platinum: #e8dcc0;
+  --swatch-hair-auburn: #8a3e22;
+  --swatch-hair-ginger: #b5551f;
+  --swatch-hair-grey: #a7a7a7;
+  --swatch-hair-balayage: #a07a4f;
+  --swatch-hair-pastel: #e5a9c0;
+}

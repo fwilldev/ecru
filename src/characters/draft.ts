@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { Asset } from "../data/assets";
 import { OPTIONAL_VIEWS, type View } from "./characters";
 import { FIELDS, emptyFields, type Fields } from "./fields";
+import { cleanTraits, type TraitSelection } from "./traits";
 
 export const STEPS = ["describe", "face", "body", "outfit", "save"] as const;
 export type StepId = (typeof STEPS)[number];
@@ -25,6 +26,10 @@ export interface Pending {
 export interface Draft {
   step: StepId;
   fields: Fields;
+  /** Influencer builder tiles; their text lives in `fields`. */
+  traits: TraitSelection;
+  /** Library asset id of an uploaded photo the face is made from (same person). */
+  photo?: string;
   outfits: OutfitDraft[];
   activeOutfit: string;
   /** `offerKey` of the chosen models. */
@@ -58,6 +63,7 @@ export function freshDraft(init: Partial<Draft> = {}): Draft {
   return {
     step: "describe",
     fields: emptyFields(),
+    traits: {},
     outfits: [],
     activeOutfit: "",
     count: lastCount(),
@@ -124,6 +130,8 @@ export function parseDraft(raw: string | null | undefined): Draft | null {
   return {
     step,
     fields,
+    traits: cleanTraits(v.traits),
+    photo: typeof v.photo === "string" ? v.photo : undefined,
     outfits,
     activeOutfit: typeof v.activeOutfit === "string" ? v.activeOutfit : "",
     faceModel: typeof v.faceModel === "string" ? v.faceModel : undefined,

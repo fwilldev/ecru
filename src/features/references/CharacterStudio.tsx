@@ -78,6 +78,7 @@ import {
   type OutfitSide,
 } from "../../characters/fields";
 import { runSampleAi } from "../../characters/sample-ai";
+import { applyTraits, type TraitSelection } from "../../characters/traits";
 import { runStep, type Step } from "../../characters/studio";
 import {
   STEPS,
@@ -97,6 +98,7 @@ import {
 import { AiModelLine } from "../prompt-ai/TaskChoice";
 import { CostLine, ModelChoice, overBudget } from "./Characters";
 import { Lightbox, thumbOf } from "./common";
+import { InfluencerBuilder } from "./InfluencerBuilder";
 
 /** Image slots: base views by name, outfit shots as `o:<outfit key>:<side>`. */
 type Slot = string;
@@ -185,6 +187,18 @@ export function CharacterStudio({
   const { candidates, chosen, name, pending: busy } = d;
   const setStep = setter("step");
   const setFields = setter("fields");
+  const setTraits = (next: TraitSelection) =>
+    patch((x) => ({ ...x, traits: next, fields: applyTraits(x.fields, x.traits, next) }));
+  const setPhoto = (id: string | undefined) =>
+    patch((x) => {
+      const chosen = { ...x.chosen };
+      // A face made from another photo (or none) no longer fits.
+      if (x.photo !== id) {
+        delete chosen.face;
+        delete chosen.body;
+      }
+      return { ...x, photo: id, chosen };
+    });
   const setActiveOutfit = setter("activeOutfit");
   const setUnderwear = setter("underwear");
   const setDraft = setter("draft");
@@ -238,13 +252,20 @@ export function CharacterStudio({
       };
     }
     const view = slot as View;
+    const fromPhoto = view === "face" && !!d.photo;
     const refs =
-      view === "face" ? [] : view === "body" ? [chosen.face] : [chosen.face, chosen.body];
+      view === "face"
+        ? fromPhoto
+          ? [d.photo]
+          : []
+        : view === "body"
+          ? [chosen.face]
+          : [chosen.face, chosen.body];
     return {
       view,
       refs,
-      model: view === "face" ? faceModel : editModel,
-      prompt: viewPrompt(view, who, { underwear }),
+      model: view === "face" && !fromPhoto ? faceModel : editModel,
+      prompt: viewPrompt(view, who, { underwear, fromPhoto }),
     };
   };
 
@@ -457,6 +478,9 @@ export function CharacterStudio({
   const barDisabled =
     !barStep || (step === "outfit" && !outfit?.prompt.trim()) || barSlots.every((s) => busy[s]);
 
+  /** The face step uses the text-to-image model, unless it starts from a photo (edit model). */
+  const portraitStep = step === "face" && !d.photo;
+
   const slotProps = (slot: Slot) => ({
     slot,
     candidates: candidates[slot] ?? [],
@@ -502,11 +526,24 @@ export function CharacterStudio({
             <div className="cs-adult">
               <span className="t-meta fg-3">{t("characters.adultOnly")}</span>
             </div>
-            {step === "describe" && <DescribeStep fields={fields} onChange={setFields} />}
+            {step === "describe" && (
+              <DescribeStep fields={fields} onChange={setFields}>
+                <InfluencerBuilder
+                  traits={d.traits}
+                  onTraits={setTraits}
+                  photo={d.photo}
+                  onPhoto={setPhoto}
+                />
+              </DescribeStep>
+            )}
 
             {step === "face" && (
               <section className="cs-step">
-                <StepHead n={2} title={t("characters.faceTitle")} body={t("characters.faceBody")} />
+                <StepHead
+                  n={2}
+                  title={t("characters.faceTitle")}
+                  body={t(d.photo ? "influencer.faceFromPhoto" : "characters.faceBody")}
+                />
                 <Gallery {...slotProps("face")} large />
               </section>
             )}
@@ -692,13 +729,13 @@ export function CharacterStudio({
         {barSlots.length > 0 ? (
           <div className="cs-bar-gen">
             <ModelChoice
-              label={step === "face" ? t("characters.portraitModel") : t("characters.editModel")}
-              models={step === "face" ? portraits : edit.map((x) => x.model)}
+              label={portraitStep ? t("characters.portraitModel") : t("characters.editModel")}
+              models={portraitStep ? portraits : edit.map((x) => x.model)}
               suitable={
-                step === "face" ? undefined : (m) => !!edit.find((x) => x.model === m)?.suitable
+                portraitStep ? undefined : (m) => !!edit.find((x) => x.model === m)?.suitable
               }
-              value={step === "face" ? faceModel : editModel}
-              onChange={step === "face" ? setFaceModel : setEditModel}
+              value={portraitStep ? faceModel : editModel}
+              onChange={portraitStep ? setFaceModel : setEditModel}
             />
             <Segmented
               mono
@@ -1117,9 +1154,12 @@ function FieldCard({
 function DescribeStep({
   fields,
   onChange,
+  children,
 }: {
   fields: Fields;
   onChange: Dispatch<SetStateAction<Fields>>;
+  /** The influencer builder, between the AI line and the fields. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState<"expand" | "suggest" | null>(null);
@@ -1206,6 +1246,7 @@ function DescribeStep({
               ))}
         </div>
       )}
+      {children}
       <div className="cs-fields">
         {FIELDS.map((k) => (
           <FieldCard

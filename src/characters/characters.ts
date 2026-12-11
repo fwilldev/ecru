@@ -23,6 +23,8 @@ export interface ViewOptions {
   underwear?: boolean;
   /** Outfit shots (body, side, back): this clothing replaces the base clothing. */
   outfit?: string;
+  /** Face made from an uploaded photo: same person as the reference. */
+  fromPhoto?: boolean;
 }
 
 /** Generation prompt for one view. Face and body come first; the others repeat the anchors. */
@@ -57,6 +59,8 @@ export function viewPrompt(view: View, description: string, o: ViewOptions = {})
         : same;
     return `Full-body studio photo, ${angle}, of ${anchor}: ${who}. Standing straight, arms relaxed at the sides, wearing ${wear}, whole body from head to feet in frame, ${studio}. ${ADULT_PROMPT}`;
   }
+  if (view === "face" && o.fromPhoto)
+    return `Studio portrait photo of the same person as in the reference image (identical face, identity and features): ${who}. Head and shoulders, facing the camera, neutral expression, ${studio}. ${ADULT_PROMPT}`;
   return `${parts[view]} ${ADULT_PROMPT}`;
 }
 
