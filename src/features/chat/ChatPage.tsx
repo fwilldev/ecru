@@ -36,10 +36,19 @@ import {
 } from "../../components";
 import logo from "../../assets/ecru-logo-cream.svg";
 import type { LlmModel, LlmProvider } from "../../core";
-import { findAsset, getState, live, useStudio } from "../../data/store";
+import { actions, findAsset, getState, live, useStudio } from "../../data/store";
+import { useShortcut } from "../../shortcuts/registry";
 import { openSettings } from "../../shell/routes";
 import type { ChatInfo, ChatLlm, ChatPlan, ChatQuality } from "./api";
 import { chat, llm } from "./backend";
+import {
+  AssetPanel,
+  AssetPanelContext,
+  AssetPanelToggle,
+  PANEL_DEFAULT_W,
+  PANEL_MAX_W,
+  PANEL_MIN_W,
+} from "./AssetPanel";
 import { ChatComposer, type ComposerHandle } from "./ChatComposer";
 import { ChatSettings } from "./ChatSettings";
 import { Message } from "./Message";
@@ -75,7 +84,24 @@ const LIST_MIN_W = 200;
 const LIST_MAX_W = 420;
 const LIST_W_KEY = "ecru.chat.listWidth";
 
+const PANEL_W_KEY = "ecru.chat.panelWidth";
+const PANEL_OPEN_KEY = "ecru.chat.panelOpen";
+
 export function ChatPage() {
+  const [panelWidth, setPanelWidth] = useState(() => {
+    const v = Number(localStorage.getItem(PANEL_W_KEY));
+    return v >= PANEL_MIN_W && v <= PANEL_MAX_W ? v : PANEL_DEFAULT_W;
+  });
+  const [panelOpen, setPanelOpen] = useState(() => localStorage.getItem(PANEL_OPEN_KEY) === "1");
+  // Transition only while toggling, so dragging a resize handle stays direct.
+  const [sliding, setSliding] = useState(false);
+  const togglePanel = (open: boolean) => {
+    setSliding(true);
+    setPanelOpen(open);
+    localStorage.setItem(PANEL_OPEN_KEY, open ? "1" : "0");
+    window.setTimeout(() => setSliding(false), 400);
+  };
+  useShortcut("asset.close", () => togglePanel(false), panelOpen);
   const [listWidth, setListWidth] = useState(() => {
     const v = Number(localStorage.getItem(LIST_W_KEY));
     return v >= LIST_MIN_W && v <= LIST_MAX_W ? v : 248;
@@ -106,6 +132,16 @@ export function ChatPage() {
   const quality = active?.quality ?? draft.quality;
   const pinned = active?.pinned ?? draft.pinned;
   const prefs = useMemo(() => prefsOf(settings), [settings]);
+  const resultIds = useMemo(() => [...new Set(thread.flatMap((m) => m.assetIds))], [thread]);
+  const panelApi = useMemo(
+    () => ({
+      show: (id: string) => {
+        actions.select(id, false);
+        if (!panelOpen) togglePanel(true);
+      },
+    }),
+    [panelOpen],
+  );
 
   const loadList = useCallback(
     () => chat.chatsList().then((l) => setChats(byActivity(l)), fail(t("chat.loadFailed"))),
@@ -306,110 +342,122 @@ export function ChatPage() {
 
   return (
     <div
-      className="page chat-page"
-      style={{ gridTemplateColumns: `${listWidth}px minmax(0, 1fr)` }}
+      className={cx("page chat-page", sliding && "is-sliding")}
+      style={{
+        gridTemplateColumns: `${listWidth}px minmax(0, 1fr) ${panelOpen ? panelWidth : 0}px`,
+      }}
     >
-      <ChatList
-        width={listWidth}
-        onWidth={setListWidth}
-        chats={chats}
-        activeId={activeId}
-        onOpen={(id) => open(id)}
-        onNew={() => void newChat().catch(fail(t("chat.createFailed")))}
-        onRename={(id, title) => {
-          setChats((l) => l.map((c) => (c.id === id ? { ...c, title } : c)));
-          chat.chatRename(id, title).catch(fail(t("chat.renameFailed")));
-        }}
-        onDelete={(id) => {
-          setChats((l) => l.filter((c) => c.id !== id));
-          if (id === activeId) open(null);
-          chat.chatDelete(id).catch(fail(t("chat.deleteFailed")));
-        }}
-      />
-      <section ref={main} className={cx("chat-main", hero && "is-hero")}>
-        <header className="chat-head">
-          <h2 className="t-panel chat-title">{active?.title ?? t("chat.newTitle")}</h2>
-        </header>
-        {hero ? (
-          <HeroIntro />
-        ) : (
-          <Thread
-            messages={thread}
-            focus={focusMsg}
-            onSuggest={(text) => composer.current?.prefill(text)}
-            onPrompt={(text) => void send(text, [])}
-            renderPlan={(m) =>
-              active && m.plan ? (
-                <PlanCard
-                  chatId={active.id}
-                  message={m}
-                  onRun={(edited) => runPlan(m.id, m.plan as ChatPlan, edited)}
-                  onDiscard={() => discard((m.plan as ChatPlan).id, m.id)}
-                  onCancel={() =>
-                    chat
-                      .chatPlanCancel((m.plan as ChatPlan).id)
-                      .catch(fail(t("chat.plan.cancelFailed")))
-                  }
-                  onSwap={rememberSwap}
-                />
-              ) : null
-            }
-          />
-        )}
-        <ChatComposer
-          ref={composer}
-          running={running}
-          toolbar={
-            <>
-              <LlmPicker
-                providers={providers ?? []}
-                settings={settings}
-                value={llmChoice}
-                onChange={pickLlm}
-              />
-              <Select
-                compact
-                aria-label={t("chat.settings.quality")}
-                value={quality}
-                onValueChange={(q) => patchChat({ quality: q as ChatQuality })}
-                options={(["quality", "balanced", "cheap"] as const).map((q) => ({
-                  value: q,
-                  label: t(`chat.quality.${q}`),
-                }))}
-              />
-              <span className="chat-models">
-                <Popover
-                  className="chat-settings"
-                  trigger={
-                    <Button size="sm" variant="ghost" icon={<SlidersHorizontal />}>
-                      {t("chat.settings.button")}
-                    </Button>
-                  }
-                >
-                  <ChatSettings
-                    pinned={pinned}
-                    prefs={prefs}
-                    onPinned={(p) => patchChat({ pinned: p })}
-                    onResetPref={(task) => setSetting(`${PREF_PREFIX}${task}`, "")}
-                  />
-                </Popover>
-                {Object.keys(pinned).length > 0 && (
-                  <span className="chat-models-dot" title={t("chat.settings.pinnedBadge")} />
-                )}
-              </span>
-            </>
-          }
-          onSend={send}
-          onStop={() => activeId && chat.chatCancel(activeId).catch(fail(t("chat.stopFailed")))}
+      <AssetPanelContext.Provider value={panelApi}>
+        <ChatList
+          width={listWidth}
+          onWidth={setListWidth}
+          chats={chats}
+          activeId={activeId}
+          onOpen={(id) => open(id)}
+          onNew={() => void newChat().catch(fail(t("chat.createFailed")))}
+          onRename={(id, title) => {
+            setChats((l) => l.map((c) => (c.id === id ? { ...c, title } : c)));
+            chat.chatRename(id, title).catch(fail(t("chat.renameFailed")));
+          }}
+          onDelete={(id) => {
+            setChats((l) => l.filter((c) => c.id !== id));
+            if (id === activeId) open(null);
+            chat.chatDelete(id).catch(fail(t("chat.deleteFailed")));
+          }}
         />
-        {hero && <Ideas onPrompt={(text) => void send(text, [])} />}
-        {leaving && (
-          <>
-            <HeroIntro top={leaving.intro} onDone={() => setLeaving(null)} />
-            <Ideas top={leaving.ideas} />
-          </>
-        )}
-      </section>
+        <section ref={main} className={cx("chat-main", hero && "is-hero")}>
+          <header className="chat-head">
+            <h2 className="t-panel chat-title">{active?.title ?? t("chat.newTitle")}</h2>
+            <AssetPanelToggle open={panelOpen} onClick={() => togglePanel(!panelOpen)} />
+          </header>
+          {hero ? (
+            <HeroIntro />
+          ) : (
+            <Thread
+              messages={thread}
+              focus={focusMsg}
+              onSuggest={(text) => composer.current?.prefill(text)}
+              onPrompt={(text) => void send(text, [])}
+              renderPlan={(m) =>
+                active && m.plan ? (
+                  <PlanCard
+                    chatId={active.id}
+                    message={m}
+                    onRun={(edited) => runPlan(m.id, m.plan as ChatPlan, edited)}
+                    onDiscard={() => discard((m.plan as ChatPlan).id, m.id)}
+                    onCancel={() =>
+                      chat
+                        .chatPlanCancel((m.plan as ChatPlan).id)
+                        .catch(fail(t("chat.plan.cancelFailed")))
+                    }
+                    onSwap={rememberSwap}
+                  />
+                ) : null
+              }
+            />
+          )}
+          <ChatComposer
+            ref={composer}
+            running={running}
+            toolbar={
+              <>
+                <LlmPicker
+                  providers={providers ?? []}
+                  settings={settings}
+                  value={llmChoice}
+                  onChange={pickLlm}
+                />
+                <Select
+                  compact
+                  aria-label={t("chat.settings.quality")}
+                  value={quality}
+                  onValueChange={(q) => patchChat({ quality: q as ChatQuality })}
+                  options={(["quality", "balanced", "cheap"] as const).map((q) => ({
+                    value: q,
+                    label: t(`chat.quality.${q}`),
+                  }))}
+                />
+                <span className="chat-models">
+                  <Popover
+                    className="chat-settings"
+                    trigger={
+                      <Button size="sm" variant="ghost" icon={<SlidersHorizontal />}>
+                        {t("chat.settings.button")}
+                      </Button>
+                    }
+                  >
+                    <ChatSettings
+                      pinned={pinned}
+                      prefs={prefs}
+                      onPinned={(p) => patchChat({ pinned: p })}
+                      onResetPref={(task) => setSetting(`${PREF_PREFIX}${task}`, "")}
+                    />
+                  </Popover>
+                  {Object.keys(pinned).length > 0 && (
+                    <span className="chat-models-dot" title={t("chat.settings.pinnedBadge")} />
+                  )}
+                </span>
+              </>
+            }
+            onSend={send}
+            onStop={() => activeId && chat.chatCancel(activeId).catch(fail(t("chat.stopFailed")))}
+          />
+          {hero && <Ideas onPrompt={(text) => void send(text, [])} />}
+          {leaving && (
+            <>
+              <HeroIntro top={leaving.intro} onDone={() => setLeaving(null)} />
+              <Ideas top={leaving.ideas} />
+            </>
+          )}
+        </section>
+        <AssetPanel
+          ids={resultIds}
+          width={panelWidth}
+          onWidth={setPanelWidth}
+          onSave={(w) => localStorage.setItem(PANEL_W_KEY, String(w))}
+          onClose={() => togglePanel(false)}
+        />
+      </AssetPanelContext.Provider>
     </div>
   );
 }

@@ -2819,6 +2819,13 @@
       "extra": "Extra",
       "saved": "Saved to {{name}}.",
       "open": "Open in Characters"
+    },
+    "panel": {
+      "title": "Details",
+      "toggle": "Details",
+      "close": "Collapse details",
+      "empty": "Select a result to see its details",
+      "position": "{{n}} / {{total}}"
     }
   },
   "crash": {

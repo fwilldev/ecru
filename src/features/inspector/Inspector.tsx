@@ -461,7 +461,7 @@ function Kv({ rows }: { rows: [string, ReactNode, boolean?][] }) {
   );
 }
 
-function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
+export function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
   const blurAll = useStudio((s) => s.blurAll);
   const revealed = useStudio((s) => s.revealed);
   const { t } = useTranslation();

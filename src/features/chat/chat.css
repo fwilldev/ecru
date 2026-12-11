@@ -2,7 +2,76 @@
 
 .chat-page {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr) 0;
+}
+/* The third column opens and closes; the panel inside keeps its width, so only the column animates. */
+.chat-page.is-sliding {
+  transition: grid-template-columns var(--dur-slow) var(--ease-emphasized);
+}
+.chat-panel-slot {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.chat-panel {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  background: var(--bg-1);
+}
+.app[data-bg] .chat-panel {
+  background: var(--glass-1);
+}
+.chat-panel-resize {
+  right: auto;
+  left: -3px;
+}
+.chat-panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: var(--panel-head-h);
+  padding: 0 var(--sp-2);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.chat-panel-title {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--sp-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.chat-panel-preview {
+  padding: var(--sp-4);
+}
+.chat-panel-preview .chat-thumb {
+  max-height: 46vh;
+}
+.chat-panel-body .insp-data {
+  overflow: visible;
+  border-left: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+}
+.chat-panel-empty {
+  padding: var(--sp-6) var(--sp-4);
+}
+.chat-panel .chat-thumb.is-selected {
+  outline: none;
+}
+.chat-thumb.is-selected {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
 }
 
 /* Same surface as the Studio Composer panel (also its glass tint over the app background). */
