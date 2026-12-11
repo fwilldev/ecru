@@ -1,0 +1,771 @@
+use super::*;
+use crate::mcp::fake::Fake;
+use std::path::Path;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+/// A core without a router or window (the router "is not running").
+fn test_core(dir: &Path) -> Core {
+    core_with(dir, &dir.join("none"))
+}
+
+fn core_with(dir: &Path, providers: &Path) -> Core {
+    let home = dir.join("router");
+    std::fs::create_dir_all(&home).unwrap();
+    let reg = crate::providers::Registry::discover(
+        providers,
+        &dir.join("none2"),
+        false,
+        &|_: &Path| Ok(String::new()),
+    );
+    let keys = Arc::new(crate::keys::KeyStore::file(dir.join("keys.json")));
+    Core {
+        keys,
+        registry: std::sync::RwLock::new(Arc::new(reg)),
+        engines: std::sync::RwLock::new(Default::default()),
+        paths: crate::Paths {
+            builtin: dir.join("none"),
+            user: dir.join("providers"),
+            router_home: home.clone(),
+            binary: dir.join("no-router"),
+        },
+        catalog: crate::catalog::Cache::new(dir.join("catalog")),
+        provider_http: reqwest::Client::new(),
+        sidecar: crate::sidecar::Sidecar::start(crate::sidecar::Config {
+            binary: dir.join("no-router"),
+            home: home.clone(),
+            log_file: dir.join("router.log"),
+            clear_env: Box::new(Vec::new),
+            env: Box::new(Vec::new),
+        }),
+        ffmpeg: crate::ffmpeg::detect(),
+        http: reqwest::Client::new(),
+        media: crate::media::Media::new(&home),
+        jobs: Default::default(),
+        library: Default::default(),
+        log_dir: dir.join("logs"),
+        pending_update: tokio::sync::Mutex::new(None),
+        db: std::sync::Mutex::new(db::open(&dir.join("app.db")).unwrap()),
+        llm: llm::LlmState::new(),
+        data: dir.to_owned(),
+        loras: Default::default(),
+        comfy_http: crate::comfyui::client(),
+        comfy_info: Default::default(),
+        comfy_ws: Default::default(),
+        local_env: Default::default(),
+    }
+}
+
+/// The window's answers: two mock models; `mock:bad` is unknown; references become `{{asset:…}}`.
+fn answer(op: &str, args: &Value) -> Result<Value, String> {
+    match op {
+        "list_models" => Ok(json!({ "total": 2, "models": [
+            { "id": "mock:mock/still-fast", "name": "Mock Still Fast", "tasks": ["text-to-image", "image-to-image"], "price": { "usd": 0.002, "unit": "image" } },
+            { "id": "mock:mock/clip", "name": "Mock Clip", "tasks": ["image-to-video"], "price": { "usd": 0.01, "unit": "video" } },
+        ] })),
+        "list_characters" => Ok(json!({ "characters": [] })),
+        "prepare_generate" => {
+            let model = args["model"].as_str().unwrap_or_default();
+            let Some(m) = model.strip_prefix("mock:").filter(|m| *m != "bad") else {
+                return Err(format!(
+                    "model {model} is not available (no key, hidden, or unknown); see list_models"
+                ));
+            };
+            let refs = strings(&args["references"]);
+            let image: Vec<Value> = refs
+                .iter()
+                .map(|r| json!(format!("{{{{asset:{r}}}}}")))
+                .collect();
+            let mut input = json!({ "prompt": args["prompt"] });
+            if !image.is_empty() {
+                input["image"] = json!(image);
+            }
+            Ok(json!({
+                "request": { "provider": "mock", "model": m, "input": input,
+                    "estimatedCostUsd": if m == "mock/clip" { 0.01 } else { 0.002 }, "project": "Chat Test",
+                    "threads": refs.iter().map(|r| json!({ "sourceAssetId": r, "role": "first", "slotField": "image" })).collect::<Vec<_>>() },
+                "count": args["count"].as_u64().unwrap_or(1),
+                "tags": [],
+                "model": { "id": model, "name": m, "content": "filtered" },
+                "floor": false,
+                "priceSource": "catalog",
+            }))
+        }
+        _ => Err(format!("unexpected op {op}")),
+    }
+}
+
+fn host(dir: &Path) -> Host {
+    Host::Test(Arc::new(Fake {
+        core: test_core(dir),
+        answer: Box::new(answer),
+    }))
+}
+
+#[derive(Clone)]
+enum Reply {
+    Sse(String),
+    Status(u16, String),
+    Stall,
+}
+
+fn text(t: &str) -> Reply {
+    Reply::Sse(format!(
+        "data: {}\n\ndata: {}\n\ndata: [DONE]\n\n",
+        json!({ "choices": [{ "delta": { "content": t } }] }),
+        json!({ "choices": [{ "delta": {}, "finish_reason": "stop" }], "usage": { "prompt_tokens": 100, "completion_tokens": 10, "cost": 0.0001 } })
+    ))
+}
+
+/// A tool call whose arguments arrive in two pieces.
+fn tool(id: &str, name: &str, args: Value) -> Reply {
+    let a = args.to_string();
+    let (x, y) = a.split_at(a.len() / 2);
+    Reply::Sse(format!(
+        "data: {}\n\ndata: {}\n\ndata: [DONE]\n\n",
+        json!({ "choices": [{ "delta": { "tool_calls": [{ "index": 0, "id": id, "type": "function", "function": { "name": name, "arguments": x } }] } }] }),
+        json!({ "choices": [{ "delta": { "tool_calls": [{ "index": 0, "function": { "arguments": y } }] }, "finish_reason": "tool_calls" }] })
+    ))
+}
+
+/// An OpenAI-compatible chat server answering requests with `replies` in order (the last repeats);
+/// returns the base URL and the request bodies it got.
+async fn mock_llm(replies: Vec<Reply>) -> (String, Arc<Mutex<Vec<Value>>>) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let bodies: Arc<Mutex<Vec<Value>>> = Arc::default();
+    let got = bodies.clone();
+    tokio::spawn(async move {
+        loop {
+            let Ok((mut s, _)) = listener.accept().await else {
+                return;
+            };
+            let got = got.clone();
+            let replies = replies.clone();
+            tokio::spawn(async move {
+                let mut buf = Vec::new();
+                let mut chunk = [0u8; 8192];
+                let body = loop {
+                    let n = s.read(&mut chunk).await.unwrap_or(0);
+                    if n == 0 {
+                        return;
+                    }
+                    buf.extend_from_slice(&chunk[..n]);
+                    let text = String::from_utf8_lossy(&buf).to_string();
+                    if let Some(h) = text.find("\r\n\r\n") {
+                        let len = text[..h]
+                            .lines()
+                            .find_map(|l| {
+                                l.to_lowercase()
+                                    .strip_prefix("content-length:")
+                                    .map(|v| v.trim().parse::<usize>().unwrap())
+                            })
+                            .unwrap_or(0);
+                        if buf.len() >= h + 4 + len {
+                            break text[h + 4..].to_owned();
+                        }
+                    }
+                };
+                let i = {
+                    let mut g = got.lock().unwrap();
+                    g.push(serde_json::from_str(&body).unwrap_or(Value::Null));
+                    g.len() - 1
+                };
+                let reply = replies.get(i).or(replies.last()).cloned().unwrap();
+                match reply {
+                    Reply::Sse(sse) => {
+                        let _ = s.write_all(format!("HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n{sse}").as_bytes()).await;
+                    }
+                    Reply::Status(code, body) => {
+                        let _ = s.write_all(format!("HTTP/1.1 {code} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len()).as_bytes()).await;
+                    }
+                    Reply::Stall => {
+                        let _ = s.write_all(b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\ndata: {\"choices\":[{\"delta\":{\"content\":\"Thinking\"}}]}\n\n").await;
+                        tokio::time::sleep(Duration::from_secs(30)).await;
+                    }
+                }
+            });
+        }
+    });
+    (base, bodies)
+}
+
+/// A chat whose model is a keyless local endpoint at `base`.
+fn chat_at(core: &Core, base: &str) -> ChatInfo {
+    let conn = core.db.lock().unwrap();
+    let ep = db::add_llm_endpoint(&conn, "Mock LLM", &format!("{base}/v1")).unwrap();
+    create(
+        &conn,
+        None,
+        Some(&LlmChoice {
+            provider_id: ep,
+            model: "mock-chat".into(),
+        }),
+    )
+    .unwrap()
+}
+
+async fn run(h: &Host, chat: &ChatInfo, text: &str, cancel: Arc<Cancel>) -> Vec<ChatEvent> {
+    let events: Arc<Mutex<Vec<ChatEvent>>> = Arc::default();
+    let sink = events.clone();
+    let emit: Emit = Arc::new(move |e| sink.lock().unwrap().push(e));
+    let req = SendRequest {
+        chat_id: chat.id.clone(),
+        text: text.into(),
+        attachments: Vec::new(),
+        llm: None,
+        quality: None,
+        selected: Vec::new(),
+    };
+    send(
+        h,
+        Arc::new(Shared::default()),
+        "0.0.0-test",
+        req,
+        cancel,
+        emit,
+    )
+    .await
+    .unwrap();
+    events.lock().unwrap().clone()
+}
+
+fn valid_plan() -> Value {
+    json!({ "title": "Red lantern", "summary": "One still.", "steps": [
+        { "action": "generate", "task": "text-to-image", "model": "mock:mock/still-fast",
+          "reason": "cheap and good at simple stills", "prompt": "a red paper lantern", "count": 2 }
+    ] })
+}
+
+#[test]
+fn chat_tools_are_the_read_tools_plus_plan_and_ask() {
+    let names: Vec<String> = mcp_tools::chat_definitions()
+        .iter()
+        .filter_map(|t| t["name"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "list_models",
+            "estimate_cost",
+            "get_job",
+            "search_library",
+            "get_asset",
+            "list_characters",
+            "list_projects",
+            "propose_plan",
+            "ask_user"
+        ]
+    );
+    for paid_or_writing in ["generate", "tag_asset", "spend_status"] {
+        assert!(!mcp_tools::in_scope(Scope::Chat, paid_or_writing));
+        assert!(mcp_tools::validate_in(Scope::Chat, paid_or_writing, &json!({})).is_err());
+    }
+    // The public server is unchanged: no chat-only tools there.
+    assert!(!mcp_tools::in_scope(Scope::Mcp, "propose_plan"));
+    assert_eq!(mcp_tools::definitions().len(), 10);
+    assert!(mcp_tools::validate_in(Scope::Chat, "propose_plan", &valid_plan()).is_ok());
+    assert!(
+        mcp_tools::validate_in(
+            Scope::Chat,
+            "list_models",
+            &json!({ "task": "remove-background" })
+        )
+        .is_ok()
+    );
+    assert!(
+        mcp_tools::validate_in(
+            Scope::Mcp,
+            "list_models",
+            &json!({ "task": "remove-background" })
+        )
+        .is_err()
+    );
+    let e = mcp_tools::validate_in(
+        Scope::Chat,
+        "ask_user",
+        &json!({ "question": "Which?", "choices": ["a", "b", "c", "d", "e"] }),
+    )
+    .unwrap_err();
+    assert!(e.contains("/choices"), "{e}");
+}
+
+#[tokio::test]
+async fn a_tool_round_trip_ends_in_a_proposed_plan() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let (base, bodies) = mock_llm(vec![
+        tool("call_1", "list_models", json!({ "task": "text-to-image" })),
+        tool("call_2", "propose_plan", valid_plan()),
+        text("One still with Mock Still Fast, about 0.004 USD."),
+    ])
+    .await;
+    let chat = chat_at(h.core(), &base);
+    let events = run(
+        &h,
+        &chat,
+        "Make me a red paper lantern, twice",
+        Arc::new(Cancel::default()),
+    )
+    .await;
+
+    let kinds: Vec<&str> = events
+        .iter()
+        .map(|e| match e {
+            ChatEvent::Started { .. } => "started",
+            ChatEvent::Title { .. } => "title",
+            ChatEvent::TextDelta { .. } => "text",
+            ChatEvent::ToolCall { .. } => "call",
+            ChatEvent::ToolResult { ok: true, .. } => "ok",
+            ChatEvent::ToolResult { ok: false, .. } => "failed",
+            ChatEvent::Plan { .. } => "plan",
+            ChatEvent::AskUser { .. } => "ask",
+            ChatEvent::Done { .. } => "done",
+            ChatEvent::Error { .. } => "error",
+        })
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            "title", "started", "call", "ok", "call", "plan", "ok", "text", "done"
+        ],
+        "{events:?}"
+    );
+    let ChatEvent::Plan { plan } = &events[5] else {
+        unreachable!()
+    };
+    assert_eq!(plan.steps[0].quote.count, 2);
+    assert_eq!(plan.estimate.total_usd, 0.004);
+    assert_eq!(plan.project.as_deref(), Some("Chat Test"));
+
+    let sent = bodies.lock().unwrap().clone();
+    assert_eq!(sent.len(), 3);
+    let tools: Vec<&str> = sent[0]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|t| t["function"]["name"].as_str())
+        .collect();
+    assert!(
+        tools.contains(&"propose_plan") && !tools.contains(&"generate"),
+        "{tools:?}"
+    );
+    assert!(
+        sent[0]["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("Quality preference: balanced")
+    );
+    // Round 2 carries the call and its result back.
+    let msgs = sent[1]["messages"].as_array().unwrap();
+    assert_eq!(msgs[2]["tool_calls"][0]["function"]["name"], "list_models");
+    assert_eq!(msgs[3]["role"], "tool");
+    assert_eq!(msgs[3]["tool_call_id"], "call_1");
+    assert!(
+        msgs[3]["content"]
+            .as_str()
+            .unwrap()
+            .contains("mock:mock/still-fast")
+    );
+
+    let conn = h.core().db.lock().unwrap();
+    let stored = messages(&conn, &chat.id).unwrap();
+    assert_eq!(stored.len(), 2);
+    assert_eq!(stored[1].plan_status.as_deref(), Some("proposed"));
+    assert_eq!(stored[1].content.tool_calls.len(), 2);
+    assert!(stored[1].content.text.starts_with("One still"));
+    // Three ledger rounds; a local server is free even when it reports a cost.
+    assert_eq!(stored[1].cost_usd, Some(0.0));
+    assert_eq!(crate::spend::since(&conn, 0).unwrap().len(), 3);
+    assert_eq!(
+        info(&conn, &chat.id).unwrap().title,
+        "Make me a red paper lantern, twice"
+    );
+    let plan_id = stored[1].plan.as_ref().unwrap().id.clone();
+    assert_eq!(message_of_plan(&conn, &plan_id).unwrap().id, stored[1].id);
+}
+
+#[tokio::test]
+async fn propose_plan_validates_steps_and_names_them() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let plans: Arc<Mutex<Vec<ChatEvent>>> = Arc::default();
+    let sink = plans.clone();
+    let mut pinned = Map::new();
+    pinned.insert("video".into(), json!("mock:mock/clip"));
+    let session = Session::new(
+        "c",
+        "balanced",
+        pinned,
+        Arc::new(move |e| sink.lock().unwrap().push(e)),
+    );
+    let s = Server {
+        shared: Arc::new(Shared::default()),
+        host: h.clone(),
+        port: 0,
+        version: "t".into(),
+        chat: None,
+    };
+    let bad = [
+        (
+            json!({ "title": "x", "steps": [{ "action": "generate", "prompt": "p" }] }),
+            "step 1: needs a model",
+        ),
+        (
+            json!({ "title": "x", "steps": [{ "action": "generate", "model": "mock:bad", "prompt": "p" }] }),
+            "step 1: model mock:bad is not available",
+        ),
+        (
+            json!({ "title": "x", "steps": [{ "action": "generate", "model": "mock:mock/still-fast", "references": ["{{step:1}}"] }] }),
+            "step 1: can only use earlier steps",
+        ),
+        (
+            json!({ "title": "x", "steps": [
+            { "action": "generate", "model": "mock:mock/still-fast", "prompt": "p", "count": 2 },
+            { "action": "generate", "task": "image-to-video", "model": "mock:mock/still-fast", "references": ["{{step:1}}"] }
+        ] }),
+            "step 1: in a plan with several steps every step makes one result (count 1); step 2: the user pinned mock:mock/clip",
+        ),
+        (
+            json!({ "title": "x", "steps": [{ "action": "edit", "op": "explode", "params": {} }] }),
+            "invalid arguments",
+        ),
+        (
+            json!({ "title": "x", "steps": [{ "action": "vectorize" }] }),
+            "step 1: needs a `source`",
+        ),
+    ];
+    for (args, want) in bad {
+        let e = session
+            .run_tool(&s, None, "propose_plan", args.clone())
+            .await
+            .err()
+            .unwrap_or_default();
+        assert!(e.contains(want), "{args}: {e}");
+    }
+    assert!(
+        !plans
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, ChatEvent::Plan { .. }))
+    );
+
+    let ok = json!({ "title": "Lantern clip", "steps": [
+        { "action": "generate", "model": "mock:mock/still-fast", "prompt": "a lantern", "reason": "cheap" },
+        { "action": "generate", "task": "image-to-video", "model": "mock:mock/clip", "references": ["{{step:1}}"], "prompt": "it sways", "reason": "pinned" },
+        { "action": "vectorize", "source": "{{step:1}}", "preset": "logo" }
+    ] });
+    let out = session
+        .run_tool(&s, None, "propose_plan", ok)
+        .await
+        .unwrap();
+    assert_eq!(out.data["estimate"]["totalUsd"], 0.012);
+    let plan = session.turn.lock().unwrap().plan.clone().unwrap();
+    assert_eq!(plan.steps[2].quote.per_job_usd, Some(0.0));
+
+    // The chain the plan becomes: placeholders back to step references, roles kept.
+    let steps = chain_steps(&s, &plan).await.unwrap();
+    assert_eq!(steps[1].input["image"], json!(["{{step:1}}"]));
+    assert_eq!(steps[1].roles["image"], "first");
+    assert_eq!(
+        (steps[1].provider.as_deref(), steps[1].model.as_deref()),
+        (Some("mock"), Some("mock/clip"))
+    );
+    assert_eq!(steps[2].op.as_deref(), Some(chains::VECTORIZE));
+    assert_eq!(steps[2].input["asset_id"], "{{step:1}}");
+}
+
+#[test]
+fn step_references_survive_the_input_building() {
+    assert_eq!(step_ref("{{step:2}}"), Some((2, false)));
+    assert_eq!(step_ref("{{step:3:last_frame}}"), Some((3, true)));
+    assert_eq!(step_ref("{{step:0}}"), None);
+    assert_eq!(
+        unplace(&placeholder(4, true)).as_deref(),
+        Some("{{step:4:last_frame}}")
+    );
+    let mut step = Map::new();
+    step.insert("references".into(), json!(["a1", "{{step:1:last_frame}}"]));
+    step.insert("reason".into(), json!("x"));
+    let b = bridge_args(&step);
+    assert_eq!(b["references"], json!(["a1", "chatstep-1-last"]));
+    assert!(b.get("reason").is_none());
+    let mut input = json!({ "image": "{{asset:chatstep-1-last}}", "refs": ["{{asset:a1}}"] });
+    restore_refs(&mut input);
+    assert_eq!(
+        input,
+        json!({ "image": "{{step:1:last_frame}}", "refs": ["{{asset:a1}}"] })
+    );
+}
+
+#[tokio::test]
+async fn the_loop_stops_after_eight_tool_rounds() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let (base, bodies) = mock_llm(vec![tool("c", "list_characters", json!({}))]).await;
+    let chat = chat_at(h.core(), &base);
+    let events = run(&h, &chat, "loop forever", Arc::new(Cancel::default())).await;
+    assert_eq!(bodies.lock().unwrap().len(), MAX_ROUNDS + 1);
+    let calls = events
+        .iter()
+        .filter(|e| matches!(e, ChatEvent::ToolCall { .. }))
+        .count();
+    assert_eq!(calls, MAX_ROUNDS);
+    let Some(ChatEvent::Error { message, .. }) = events.last() else {
+        panic!("{events:?}")
+    };
+    assert!(message.contains("8 tool rounds"), "{message}");
+    let stored = messages(&h.core().db.lock().unwrap(), &chat.id).unwrap();
+    assert!(
+        stored[1]
+            .content
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("8 tool rounds")
+    );
+}
+
+#[tokio::test]
+async fn cancel_stops_a_running_answer() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let (base, _) = mock_llm(vec![Reply::Stall]).await;
+    let chat = chat_at(h.core(), &base);
+    let cancel = Arc::new(Cancel::default());
+    let c2 = cancel.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        c2.cancel();
+    });
+    let started = std::time::Instant::now();
+    let events = run(&h, &chat, "slow", cancel).await;
+    assert!(started.elapsed() < Duration::from_secs(10));
+    assert!(
+        matches!(
+            events.last(),
+            Some(ChatEvent::Done {
+                cancelled: true,
+                ..
+            })
+        ),
+        "{events:?}"
+    );
+    let stored = messages(&h.core().db.lock().unwrap(), &chat.id).unwrap();
+    assert!(stored[1].content.cancelled);
+    assert_eq!(stored[1].content.text, "Thinking");
+}
+
+#[tokio::test]
+async fn generate_is_not_callable_from_the_chat() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let (base, bodies) = mock_llm(vec![
+        tool(
+            "g",
+            "generate",
+            json!({ "prompt": "a cat", "model": "mock:mock/still-fast" }),
+        ),
+        text("I can only propose plans."),
+    ])
+    .await;
+    let chat = chat_at(h.core(), &base);
+    let events = run(&h, &chat, "just generate it", Arc::new(Cancel::default())).await;
+    assert!(
+        events.iter().any(|e| matches!(e, ChatEvent::ToolResult { name, ok: false, summary, .. } if name == "generate" && summary.contains("not available"))),
+        "{events:?}"
+    );
+    let sent = bodies.lock().unwrap().clone();
+    let back = sent[1]["messages"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()
+        .clone();
+    assert!(
+        back["content"]
+            .as_str()
+            .unwrap()
+            .contains("not available in the chat"),
+        "{back}"
+    );
+}
+
+#[tokio::test]
+async fn a_model_without_tools_gets_a_clear_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let (base, _) = mock_llm(vec![Reply::Status(
+        404,
+        r#"{"error":{"message":"No endpoints found that support tool use."}}"#.into(),
+    )])
+    .await;
+    let chat = chat_at(h.core(), &base);
+    let events = run(&h, &chat, "hi", Arc::new(Cancel::default())).await;
+    let Some(ChatEvent::Error { message, .. }) = events.last() else {
+        panic!("{events:?}")
+    };
+    assert!(message.contains("mock-chat cannot call tools"), "{message}");
+}
+
+#[tokio::test]
+async fn ask_user_ends_the_answer() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let (base, bodies) = mock_llm(vec![
+        tool(
+            "a",
+            "ask_user",
+            json!({ "question": "Image or video?", "choices": ["Image", "Video"] }),
+        ),
+        text("never sent"),
+    ])
+    .await;
+    let chat = chat_at(h.core(), &base);
+    let events = run(
+        &h,
+        &chat,
+        "something with my cat",
+        Arc::new(Cancel::default()),
+    )
+    .await;
+    assert_eq!(bodies.lock().unwrap().len(), 1);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, ChatEvent::AskUser { choices, .. } if choices.len() == 2))
+    );
+    let stored = messages(&h.core().db.lock().unwrap(), &chat.id).unwrap();
+    assert_eq!(
+        stored[1].content.ask.as_ref().unwrap().question,
+        "Image or video?"
+    );
+    // The next turn sees the question in the history.
+    assert!(history_text(&stored[1]).contains("[Asked: Image or video? (Image / Video)]"));
+}
+
+#[test]
+fn chats_are_stored_listed_renamed_and_deleted_without_their_assets() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut conn = db::open(&dir.path().join("app.db")).unwrap();
+    let a = create(&conn, None, None).unwrap();
+    assert_eq!(
+        (a.title.as_str(), a.quality.as_str(), a.llm.is_none()),
+        (DEFAULT_TITLE, "balanced", true)
+    );
+    let b = create(
+        &conn,
+        Some("Logos"),
+        Some(&LlmChoice {
+            provider_id: "openrouter".into(),
+            model: "x/y".into(),
+        }),
+    )
+    .unwrap();
+    assert!(set_quality(&conn, &b.id, "cheap").is_ok());
+    assert!(set_quality(&conn, &b.id, "free").is_err());
+    rename(&conn, &a.id, "  Cats ").unwrap();
+    assert!(rename(&conn, &a.id, " ").is_err());
+    let m = ChatMessage {
+        id: "m1".into(),
+        chat_id: a.id.clone(),
+        role: "assistant".into(),
+        content: Content {
+            text: "hi".into(),
+            ..Content::default()
+        },
+        plan: None,
+        plan_status: None,
+        job_ids: vec![],
+        asset_ids: vec![],
+        cost_usd: None,
+        created_at: 1,
+    };
+    insert_message(&conn, &m).unwrap();
+    link_assets(&conn, "m1", &["asset-1".into(), "asset-2".into()]).unwrap();
+    assert_eq!(
+        origin_of(&conn, "asset-2").unwrap(),
+        Some((a.id.clone(), "m1".into()))
+    );
+    assert_eq!(
+        messages(&conn, &a.id).unwrap()[0].asset_ids,
+        ["asset-1", "asset-2"]
+    );
+    let listed = list(&conn).unwrap();
+    assert_eq!(
+        listed[0].title, "Cats",
+        "the chat with the newest message comes first"
+    );
+    assert_eq!(listed.len(), 2);
+    delete(&mut conn, &a.id).unwrap();
+    assert_eq!(list(&conn).unwrap().len(), 1);
+    assert_eq!(origin_of(&conn, "asset-2").unwrap(), None);
+    assert_eq!(
+        auto_title("  make   me a logo for my bakery called Sunny Crumbs please "),
+        "make me a logo for my bakery called"
+    );
+    assert_eq!(auto_title(""), DEFAULT_TITLE);
+}
+
+#[test]
+fn events_serialize_as_the_ts_api_expects() {
+    let e = serde_json::to_value(ChatEvent::ToolResult {
+        id: "1".into(),
+        name: "list_models".into(),
+        ok: true,
+        summary: "x".into(),
+    })
+    .unwrap();
+    assert_eq!(
+        e,
+        json!({ "type": "tool_result", "id": "1", "name": "list_models", "ok": true, "summary": "x" })
+    );
+    let e = serde_json::to_value(ChatEvent::Done {
+        message_id: "m".into(),
+        cost_usd: None,
+        cancelled: false,
+    })
+    .unwrap();
+    assert_eq!(
+        e,
+        json!({ "type": "done", "messageId": "m", "costUsd": null, "cancelled": false })
+    );
+    let e = serde_json::to_value(ChatEvent::TextDelta { text: "a".into() }).unwrap();
+    assert_eq!(e["type"], "text_delta");
+}
+
+/// One real answer on the signed-in Claude subscription (haiku, one short prompt): the CLI reaches
+/// the chat-scoped MCP server and calls an Ecru tool.
+/// `cargo test --lib chat::tests::real_claude_code -- --ignored --nocapture`
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "real call: uses the signed-in Claude subscription"]
+async fn real_claude_code_calls_an_ecru_tool() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = Host::Test(Arc::new(Fake {
+        core: core_with(dir.path(), &crate::providers::tests::repo_providers()),
+        answer: Box::new(answer),
+    }));
+    let chat = {
+        let conn = h.core().db.lock().unwrap();
+        db::set_setting(&conn, claude_code::ENABLED_SETTING, "1").unwrap();
+        create(&conn, None, Some(&LlmChoice { provider_id: "claude-code".into(), model: "haiku".into() })).unwrap()
+    };
+    let events = run(
+        &h,
+        &chat,
+        "Call list_models with task text-to-image. Then reply with only the id of the first model, nothing else.",
+        Arc::new(Cancel::default()),
+    )
+    .await;
+    println!("SMOKE events: {events:#?}");
+    assert!(events.iter().any(|e| matches!(e, ChatEvent::ToolCall { name, .. } if name == "list_models")));
+    let text: String = events
+        .iter()
+        .filter_map(|e| match e {
+            ChatEvent::TextDelta { text } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert!(text.contains("mock:mock/still-fast"), "{text}");
+    assert!(matches!(events.last(), Some(ChatEvent::Done { .. })));
+}

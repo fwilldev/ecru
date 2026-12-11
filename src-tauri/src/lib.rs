@@ -1,6 +1,7 @@
 mod affiliates;
 mod catalog;
 mod chains;
+mod chat;
 mod claude_code;
 mod comfy_ws;
 mod comfyui;
@@ -852,6 +853,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .manage(tray::TrayState::default())
         .manage(mcp::Mcp::default())
+        .manage(chat::ChatState::default())
         .setup(setup)
         .on_window_event(tray::on_window_event)
         .register_asynchronous_uri_scheme_protocol("media", |ctx, req, responder| {
@@ -1003,7 +1005,19 @@ pub fn run() {
             mcp::mcp_configure,
             mcp::mcp_token,
             mcp::mcp_client_config,
-            mcp::mcp_bridge_reply
+            mcp::mcp_bridge_reply,
+            chat::chats_list,
+            chat::chat_get,
+            chat::chat_create,
+            chat::chat_rename,
+            chat::chat_delete,
+            chat::chat_set_llm,
+            chat::chat_send,
+            chat::chat_cancel,
+            chat::chat_plan_estimate,
+            chat::chat_plan_run,
+            chat::chat_plan_cancel,
+            chat::chat_asset_origin
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
