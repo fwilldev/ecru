@@ -57,8 +57,16 @@ a {
 
 input,
 textarea,
-[data-selectable] {
+[data-selectable],
+/* Chat answers, the user's own messages, code and prompts in plan cards can be selected and copied. */
+.md,
+.msg-user-text,
+.msg-error,
+.plan-prompt-text,
+.plan-reason {
   user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
 }
 
 ::selection {

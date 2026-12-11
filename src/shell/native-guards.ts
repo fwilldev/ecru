@@ -7,7 +7,9 @@ import { isEditable } from "../shortcuts/registry";
  */
 export function installNativeGuards(allowReloadKeys: boolean) {
   window.addEventListener("contextmenu", (e) => {
-    if (!isEditable(e.target)) e.preventDefault();
+    // Selected text keeps the native menu (Copy, Look Up, …), e.g. in chat answers.
+    const selected = !!window.getSelection()?.toString().trim();
+    if (!isEditable(e.target) && !selected) e.preventDefault();
   });
 
   window.addEventListener(
