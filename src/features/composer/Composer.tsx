@@ -18,10 +18,9 @@ import {
   X,
 } from "lucide-react";
 import type { Task } from "../../catalog/types";
-import { groupOffers } from "../../catalog/merge";
-import { cheapestFirst, estimateCost, formatUsd, fromPrice } from "../../catalog/price";
+import { estimateCost, formatUsd } from "../../catalog/price";
 import { intelSourceOpen, modelPageOpen } from "../../core";
-import { loadIntel, modelIntel } from "../../catalog/intel";
+import { loadIntel } from "../../catalog/intel";
 import { formatBytes } from "../../loras/loras";
 import { ANY_CLOTHING, characterOutfits } from "../../characters/characters";
 import { parseCharacter, serializeCharacter } from "../../characters/fields";
@@ -41,7 +40,6 @@ import {
   Tooltip,
   cx,
   toast,
-  type ModelOption,
 } from "../../components";
 import { ASSET_MIME, mediaOf } from "../../data/assets";
 import { autoTagOn, setAutoTag } from "../../prompt-ai/autotag";
@@ -72,6 +70,7 @@ import { navigate } from "../../shell/routes";
 import { useShortcut } from "../../shortcuts/registry";
 import { Advanced, Controls } from "./controls";
 import { LoraSection } from "./LoraSection";
+import { modelOptions } from "./options";
 import { MaskEditor } from "./MaskEditor";
 import { PhraseChip } from "./PhraseChip";
 
@@ -121,54 +120,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
     onPrompt: (prompt) => actions.composer({ prompt }),
   });
 
-  const options: ModelOption[] = groupOffers(offersFor(catalog, c.modality, c.task), c.task).map(
-    (g) => {
-      const sorted = cheapestFirst(g.offers);
-      const from = fromPrice(g.offers);
-      // ComfyUI templates are grouped together; their own family (sd1.5, flux.1, …) filters LoRAs.
-      const family = g.offers[0]?.workflow ? t("composer.localGroup") : g.family;
-      const twice = (m: CatalogModel) => sorted.filter((x) => x.provider === m.provider).length > 1;
-      const elo = g.offers[0] && modelIntel(g.offers[0], c.task).elo;
-      return {
-        id: g.key,
-        name: g.name,
-        family,
-        mark: family
-          .replace(/[^a-z]/gi, "")
-          .slice(0, 3)
-          .toUpperCase(),
-        sub: t("composer.modelSub", {
-          family,
-          tasks: [...new Set(g.offers.flatMap((m) => m.tasks))]
-            .map((k) => t(`tasks.${k}`))
-            .join(" / "),
-        }),
-        elo: elo && {
-          value: elo.value,
-          title: t("intel.eloTitle", { ...elo, task: t(`tasks.${c.task}`) }),
-        },
-        from: from
-          ? t("picker.from", { price: t(`price.${from.unit}`, { price: formatUsd(from.usd) }) })
-          : undefined,
-        providers: sorted.map((m, i) => {
-          const provider = PROVIDERS[m.provider] ?? m.provider;
-          return {
-            id: offerKey(m),
-            provider,
-            // One provider with two endpoints of the model (NanoGPT): the id tells them apart.
-            name: twice(m) ? t("picker.providerOffer", { provider, model: m.model }) : provider,
-            price: m.workflow
-              ? t("composer.localPrice")
-              : m.priceHint
-                ? t(`price.${m.priceHint.unit}`, { price: formatUsd(m.priceHint.usd) })
-                : "",
-            content: m.content,
-            cheapest: i === 0 && sorted.length > 1,
-          };
-        }),
-      };
-    },
-  );
+  const options = modelOptions(offersFor(catalog, c.modality, c.task), c.task, t);
 
   const input = model ? (isLive ? composedInput(getState(), model) : c.values) : null;
   const estimate = model && input ? estimateCost(model, input, c.count) : null;

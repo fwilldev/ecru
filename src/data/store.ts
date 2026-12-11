@@ -821,13 +821,38 @@ export const actions = {
 
   async importDropped(file: File, index: number) {
     if (state.scenario !== "live") return actions.importFile(file.name, index);
+    const id = await actions.importAsset(file);
+    if (id) actions.setSlot(index, id);
+  },
+
+  /** Imports a dropped or pasted file into the library (sample scenarios: a local stand-in). */
+  async importAsset(file: File): Promise<string | null> {
+    if (state.scenario !== "live") {
+      const rnd = rng(Date.now());
+      const a = localAsset(
+        {
+          id: newAssetId(rnd),
+          createdAt: Date.now(),
+          theme: "texture-ice",
+          ratio: "3x4",
+          refs: [],
+          prompt: "",
+        },
+        "import",
+        file.name,
+        rnd,
+      );
+      set((s) => ({ assets: [...s.assets, a] }));
+      return a.id;
+    }
     try {
       const item = await assetImport(file);
       const a = toAsset(item, catalog(), state.project);
       set((s) => ({ assets: [...s.assets.filter((x) => x.id !== a.id), a] }));
-      actions.setSlot(index, a.id);
+      return a.id;
     } catch (e) {
       toast({ tone: "err", title: t("jobs.importFailed"), description: String(e) });
+      return null;
     }
   },
 
