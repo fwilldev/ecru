@@ -134,8 +134,14 @@ pub fn parse_range(header: &str, len: u64) -> Result<Option<(u64, u64)>, ()> {
     }
 }
 
+/// Error answers carry CORS too: without it the window's `fetch` sees only an opaque network
+/// error ("Load failed") instead of the status.
 fn status(code: StatusCode) -> Response<Vec<u8>> {
-    Response::builder().status(code).body(Vec::new()).unwrap()
+    Response::builder()
+        .status(code)
+        .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+        .body(Vec::new())
+        .unwrap()
 }
 
 /// Serves `path` for a request with an optional Range header, reading only the bytes it sends.

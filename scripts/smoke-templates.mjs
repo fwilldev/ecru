@@ -16,7 +16,8 @@ const check = (ok, what) => {
 const previews = () =>
   p.evaluate(
     () =>
-      [...document.querySelectorAll("main img")].filter((i) => i.src.startsWith("blob:")).length,
+      [...document.querySelectorAll("main img")].filter((i) => i.src.startsWith("data:image/"))
+        .length,
   );
 
 await p.goto(`${base}/#/templates`);

@@ -402,7 +402,11 @@ async fn asset_file(core: &Core, id: &str) -> Result<(Vec<u8>, Value), String> {
 }
 
 fn status(code: StatusCode) -> Response<Vec<u8>> {
-    Response::builder().status(code).body(Vec::new()).unwrap()
+    Response::builder()
+        .status(code)
+        .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
+        .body(Vec::new())
+        .unwrap()
 }
 
 /// `asset`: the sanitized SVG (sanitized again on every read, whatever is on disk) with a CSP that
@@ -448,6 +452,8 @@ pub async fn serve(endpoint: &str, id: &str, file: &Path, root: &Path) -> Respon
                 "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
             )
             .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+            // SVG logos are drawn into a canvas (local edits, templates), which needs CORS.
+            .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
             .header(header::CACHE_CONTROL, "max-age=31536000, immutable")
             .body(body)
             .unwrap(),

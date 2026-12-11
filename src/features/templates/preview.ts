@@ -76,7 +76,19 @@ export interface Preview {
 
 const EMPTY: Preview = { url: null, source: null, missingFonts: [], error: null, busy: false };
 
-/** Live preview of an image template with these values (debounced); `url` is an object URL. */
+/**
+ * A rendered preview as a data URL: the app's CSP allows `data:` images but not `blob:`, so an
+ * object URL would show as a broken image in the desktop app.
+ */
+export const dataUrl = (b: Blob) =>
+  new Promise<string>((ok, fail) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => fail(r.error ?? new Error("read"));
+    r.readAsDataURL(b);
+  });
+
+/** Live preview of an image template with these values (debounced); `url` is a data URL. */
 export function usePreview(
   template: Template | null,
   vars: Vars,
@@ -90,7 +102,6 @@ export function usePreview(
   useEffect(() => {
     if (!template || !active) return;
     let live = true;
-    let made: string | null = null;
     const timer = setTimeout(() => {
       setP((x) => ({ ...x, busy: true }));
       templateExpand(template, vars, brand, overrides)
@@ -99,9 +110,8 @@ export function usePreview(
           const src = step?.source && fullOf(step.source);
           if (!step?.source || !src) return { ...EMPTY };
           const out = await renderLocalEdit(src, step.ops ?? [], fullOf, max);
-          made = URL.createObjectURL(out.blob);
-          if (!live) URL.revokeObjectURL(made);
-          return { ...EMPTY, url: made, source: step.source, missingFonts: out.missingFonts };
+          const url = await dataUrl(out.blob);
+          return { ...EMPTY, url, source: step.source, missingFonts: out.missingFonts };
         })
         .then(
           (next) => live && setP(next),
@@ -112,7 +122,6 @@ export function usePreview(
     return () => {
       live = false;
       clearTimeout(timer);
-      if (made) URL.revokeObjectURL(made);
     };
     // `key` stands for the template, values and brand kit.
     // eslint-disable-next-line react-hooks/exhaustive-deps

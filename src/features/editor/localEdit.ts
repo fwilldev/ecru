@@ -501,8 +501,7 @@ export async function renderLocalEdit(
   if (!res.ok) throw new Error(`source: HTTP ${res.status}`);
   const file = await res.blob();
   if (file.type.startsWith("video/")) throw new Error("local edits work on images only");
-  const local = URL.createObjectURL(file);
-  const { bitmap } = await loadSource(local, WORK_MAX).finally(() => URL.revokeObjectURL(local));
+  const { bitmap } = await loadSource(file, WORK_MAX);
   const logos = await loadLogos(ops, urlOf);
   const missingFonts = await loadFonts(ops);
 

@@ -15,6 +15,7 @@ import { SAMPLE_CATALOG, offerKey } from "../../data/catalog";
 import { actions, getState } from "../../data/store";
 import logo from "../../assets/ecru-logo-cream.svg";
 import { renderLocalEdit, type LocalOp } from "../editor/localEdit";
+import { dataUrl } from "../templates/preview";
 import { fullOf } from "../references/common";
 import { inTauri } from "../../shell/window-controls";
 import { applyCharacterStep, findCharacter, type CharacterStepArgs } from "../../characters/step";
@@ -344,7 +345,8 @@ async function mockLocalEdit(args: PlanStepArgs): Promise<string> {
   const out = await renderLocalEdit(url, args.ops ?? [], (id) =>
     id === MOCK_LOGO ? logo : fullOf(id),
   );
-  const media = URL.createObjectURL(out.blob);
+  // A data URL like the template previews: the app's CSP has no `blob:`.
+  const media = await dataUrl(out.blob);
   const id = `local-${uid()}`;
   actions.addAssets([
     {

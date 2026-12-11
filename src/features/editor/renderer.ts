@@ -235,16 +235,21 @@ function link(gl: WebGL2RenderingContext): WebGLProgram {
 }
 
 /**
- * Decodes an image URL to a bitmap with EXIF orientation applied and colour converted to sRGB,
- * scaled down when its longest side exceeds `max`. Returns the original size too.
+ * Decodes an image (URL or already fetched file) to a bitmap with EXIF orientation applied and colour
+ * converted to sRGB, scaled down when its longest side exceeds `max`. Returns the original size too.
+ * Pass a fetched file as the Blob itself: the app's CSP has no `blob:` in connect-src, so fetching
+ * an object URL fails in the desktop app ("Load failed") while it works in a plain browser.
  */
 export async function loadSource(
-  url: string,
+  src: string | Blob,
   max: number,
 ): Promise<{ bitmap: ImageBitmap; original: [number, number] }> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const blob = await res.blob();
+  let blob: Blob;
+  if (typeof src === "string") {
+    const res = await fetch(src);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    blob = await res.blob();
+  } else blob = src;
   const opts: ImageBitmapOptions = {
     premultiplyAlpha: "none",
     colorSpaceConversion: "default",
