@@ -1,6 +1,8 @@
 //! Prompt AI through the user's own Claude Code CLI (`api: claude-code`). Ecru never touches
 //! credentials: it runs the unmodified `claude` binary, signed in by the user (`claude auth login`),
 //! as a request-scoped text client: one `claude -p` process per request, no tools, one turn.
+//! As the chat LLM (`chat_args`) it gets exactly Ecru's chat tools over a chat-scoped MCP server and
+//! runs its own tool loop within that one process.
 //! Same approach as Hermes' claude-subscription-directsdk plugin (MIT), without its relay.
 
 use std::{
@@ -278,6 +280,129 @@ pub fn args(model: &str, system: &str) -> Vec<String> {
     a
 }
 
+/// The error text of a chat answer that used up its `--max-turns`.
+pub const MAX_TURNS: &str = "max turns reached";
+
+/// Default model alias of the chat.
+pub const CHAT_MODEL: &str = "sonnet";
+/// The MCP server name the CLI sees; its tools are `mcp__ecru__<tool>`.
+pub const CHAT_SERVER: &str = "ecru";
+
+/// Arguments of one chat answer: no built-in tools, no settings, only the MCP config in `mcp_config`
+/// (strict), every `mcp__ecru__*` tool allowed without asking, `max_turns` agent turns.
+pub fn chat_args(model: &str, system: &str, mcp_config: &Path, max_turns: u32) -> Vec<String> {
+    let mut a: Vec<String> = [
+        "-p",
+        "--model",
+        model,
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--include-partial-messages",
+        "--tools",
+        "",
+        "--setting-sources",
+        "",
+        "--strict-mcp-config",
+        "--mcp-config",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    a.push(mcp_config.to_string_lossy().into_owned());
+    a.extend(
+        [
+            "--allowedTools",
+            &format!("mcp__{CHAT_SERVER}__*"),
+            "--disable-slash-commands",
+            "--max-turns",
+            &max_turns.to_string(),
+            "--permission-mode",
+            "dontAsk",
+            "--no-session-persistence",
+        ]
+        .map(|s| s.to_owned()),
+    );
+    if !system.trim().is_empty() {
+        a.extend(["--system-prompt".to_owned(), system.to_owned()]);
+    }
+    a
+}
+
+/// The `--mcp-config` file content: Ecru's chat-scoped server with its short-lived token.
+pub fn chat_mcp_config(port: u16, token: &str) -> Value {
+    json!({ "mcpServers": { CHAT_SERVER: {
+        "type": "http",
+        "url": format!("http://127.0.0.1:{port}/mcp"),
+        "headers": { "Authorization": format!("Bearer {token}") },
+    } } })
+}
+
+/// The user frame of a chat answer: the text (history included) and images as base64 blocks.
+pub fn chat_frame(text: &str, images: &[String]) -> Result<Value, String> {
+    let mut blocks = vec![json!({ "type": "text", "text": text })];
+    for url in images {
+        let (media, data) = url
+            .strip_prefix("data:")
+            .and_then(|r| r.split_once(";base64,"))
+            .ok_or("images must be base64 data")?;
+        blocks.push(json!({ "type": "image", "source": { "type": "base64", "media_type": media, "data": data } }));
+    }
+    Ok(json!({ "type": "user", "message": { "role": "user", "content": blocks } }))
+}
+
+/// Runs one chat answer with tools. The token sits in a file only this user can read, in a
+/// directory removed afterwards (not on the command line, where other processes could see it).
+#[allow(clippy::too_many_arguments)]
+pub async fn run_chat(
+    core: &Core,
+    settings: &BTreeMap<String, String>,
+    model: &str,
+    system: &str,
+    frame: &Value,
+    mcp: (u16, &str),
+    max_turns: u32,
+    cancel: Arc<Notify>,
+    emit: &mut (dyn FnMut(LlmEvent) + Send),
+) -> Result<(), String> {
+    if !enabled(settings) {
+        return Err("Claude Code (local) is off: enable it under Settings › Prompt AI".into());
+    }
+    let program = locate_here(settings).ok_or(
+        "Claude Code is not installed: install it, or set its path under Settings › Local",
+    )?;
+    let dir = std::env::temp_dir().join(format!("ecru-claude-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let config = dir.join("mcp.json");
+    let r = async {
+        write_private(&config, &chat_mcp_config(mcp.0, mcp.1).to_string())?;
+        stream(
+            &program,
+            &chat_args(model, system, &config, max_turns),
+            frame,
+            &core.keys.names(),
+            &dir,
+            cancel,
+            emit,
+        )
+        .await
+    }
+    .await;
+    let _ = std::fs::remove_dir_all(&dir);
+    r
+}
+
+fn write_private(path: &Path, text: &str) -> Result<(), String> {
+    use std::io::Write;
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    let mut f = o.open(path).map_err(|e| e.to_string())?;
+    f.write_all(text.as_bytes()).map_err(|e| e.to_string())
+}
+
 /// System text and the single user frame (stream-json input; images as base64 blocks).
 pub fn frame(
     req: &ChatRequest,
@@ -335,6 +460,8 @@ pub fn frame(
 #[derive(Debug, PartialEq)]
 pub enum Line {
     Text(String),
+    /// A new model turn begins (after tool calls): its text starts a new paragraph.
+    TurnStart,
     /// The final `result` event: its text (used only when no delta came) or the error.
     Result(Result<String, String>),
     /// An assistant error (`authentication_failed`, …) with the CLI's text.
@@ -355,6 +482,9 @@ pub fn parse_line(line: &str) -> Line {
                     .to_owned(),
             )
         }
+        "stream_event" if v.pointer("/event/type") == Some(&json!("message_start")) => {
+            Line::TurnStart
+        }
         "assistant" if v["error"].is_string() || v.pointer("/message/error").is_some() => {
             let text = v
                 .pointer("/message/content")
@@ -369,6 +499,7 @@ pub fn parse_line(line: &str) -> Line {
                 .or(v.pointer("/message/error").and_then(Value::as_str));
             Line::Failed(code.map(str::to_owned), text)
         }
+        "result" if v["subtype"] == "error_max_turns" => Line::Result(Err(MAX_TURNS.to_owned())),
         "result" => {
             let text = v["result"].as_str().unwrap_or_default().to_owned();
             if v["is_error"] == true || v["subtype"].as_str().is_some_and(|s| s != "success") {
@@ -489,6 +620,7 @@ pub async fn stream(
     let mut lines = BufReader::new(stdout).lines();
     let started = tokio::time::Instant::now();
     let mut got_text = false;
+    let mut new_turn = false;
     let mut failed: Option<(Option<String>, String)> = None;
     let outcome: Result<(), String> = loop {
         if started.elapsed() > TOTAL_TIMEOUT {
@@ -520,9 +652,15 @@ pub async fn stream(
         };
         match parse_line(&l) {
             Line::Text(t) if !t.is_empty() => {
+                if std::mem::take(&mut new_turn) {
+                    emit(LlmEvent::Delta {
+                        text: "\n\n".into(),
+                    });
+                }
                 got_text = true;
                 emit(LlmEvent::Delta { text: t });
             }
+            Line::TurnStart => new_turn = got_text,
             Line::Failed(c, t) => failed = Some((c, t)),
             Line::Result(Ok(text)) if failed.is_none() => {
                 if !got_text && !text.is_empty() {
@@ -791,6 +929,71 @@ echo '{"type":"result","subtype":"success","is_error":true,"result":"There may b
             f["message"]["content"][1]["source"],
             json!({ "type": "base64", "media_type": "image/jpeg", "data": "AA" })
         );
+    }
+
+    #[test]
+    fn chat_args_give_exactly_the_ecru_tools() {
+        let a = chat_args("sonnet", "Plan.", Path::new("/tmp/x/mcp.json"), 9);
+        let at = |flag: &str| a.iter().position(|x| x == flag).expect(flag);
+        assert_eq!(a[at("--tools") + 1], "");
+        assert_eq!(a[at("--mcp-config") + 1], "/tmp/x/mcp.json");
+        assert_eq!(a[at("--allowedTools") + 1], "mcp__ecru__*");
+        assert_eq!(a[at("--max-turns") + 1], "9");
+        assert_eq!(a[at("--model") + 1], "sonnet");
+        assert_eq!(a[at("--permission-mode") + 1], "dontAsk");
+        assert_eq!(a[at("--system-prompt") + 1], "Plan.");
+        for f in [
+            "--strict-mcp-config",
+            "--no-session-persistence",
+            "--disable-slash-commands",
+        ] {
+            at(f);
+        }
+        // The token never reaches the command line.
+        assert!(!a.iter().any(|x| x.contains("Bearer")));
+        let c = chat_mcp_config(51234, "tok");
+        assert_eq!(c["mcpServers"]["ecru"]["url"], "http://127.0.0.1:51234/mcp");
+        assert_eq!(
+            c["mcpServers"]["ecru"]["headers"]["Authorization"],
+            "Bearer tok"
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("mcp.json");
+        write_private(&p, "{}").unwrap();
+        let mode = std::fs::metadata(&p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        let f = chat_frame("hi", &["data:image/png;base64,AA".into()]).unwrap();
+        assert_eq!(
+            f["message"]["content"][1]["source"]["media_type"],
+            "image/png"
+        );
+        assert!(chat_frame("x", &["https://x".into()]).is_err());
+    }
+
+    #[tokio::test]
+    async fn turns_after_tool_calls_start_a_new_paragraph() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = fake(
+            dir.path(),
+            "claude",
+            r#"cat >/dev/null
+echo '{"type":"stream_event","event":{"type":"message_start"}}'
+echo '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Checking."}}}'
+echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"mcp__ecru__list_models","input":{}}]}}'
+echo '{"type":"stream_event","event":{"type":"message_start"}}'
+echo '{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Done."}}}'
+echo '{"type":"result","subtype":"success","is_error":false,"result":"Done."}'"#,
+        );
+        let (events, r) = collect(&program, &[], dir.path(), Arc::new(Notify::new())).await;
+        r.unwrap();
+        let text: String = events
+            .iter()
+            .filter_map(|e| match e {
+                LlmEvent::Delta { text } => Some(text.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(text, "Checking.\n\nDone.");
     }
 
     /// Real call on a machine with a signed-in `claude`: `cargo test --lib claude_code::tests::real_haiku -- --ignored`.

@@ -1,0 +1,2036 @@
+//! The CHAT tab's core ("Director"): the user writes what they want, the chat LLM the user picked
+//! (provider + model, never chosen for them) looks things up with Ecru's read tools and proposes a
+//! plan; nothing paid runs before the user confirms that plan (`chat_plan_run`).
+//!
+//! Event flow of `chat_send`: the user message is stored, then up to `MAX_ROUNDS` tool rounds run
+//! against the LLM (chat completions or Responses with `tools`; Claude Code runs its own loop
+//! against a chat-scoped MCP server with a one-off token), every tool call goes through `Session`
+//! (the chat's tool executor over the shared registry in `mcp_tools.rs`), and the assistant message
+//! is stored with its text, tool log, plan or question and LLM cost. Plans run the Composer's way:
+//! one step through `mcp_tools::send_jobs`, several as a chain (`chains.rs`).
+
+use std::{
+    collections::HashMap,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
+
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
+use tauri::{AppHandle, Manager, ipc::Channel};
+use tokio::sync::Notify;
+
+use crate::{
+    Core, chains, claude_code, db, jobs, keys, library,
+    llm::{self, Api, Endpoint, LlmEvent},
+    llm_tools::{self, Turn},
+    mcp::{self, BoxFut, ChatTools, Host, Output, Server, Shared},
+    mcp_tools::{self, Scope},
+};
+
+/// Tool rounds per user message; the round after the last must answer without tools.
+pub const MAX_ROUNDS: usize = 8;
+const SYSTEM: &str = include_str!("chat_prompt.md");
+/// Jobs of chat plans carry this as their client (Inspector label, ledger source).
+pub const CLIENT: &str = "Ecru chat";
+const HISTORY: usize = 30;
+const RESULT_MAX: usize = 12_000;
+const SHORT: usize = 200;
+const DEFAULT_TITLE: &str = "New chat";
+const QUALITIES: [&str; 3] = ["quality", "balanced", "cheap"];
+/// Placeholder asset ids for `{{step:N}}` while a step goes through the Composer's input building.
+const STEP_ID: &str = "chatstep-";
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmChoice {
+    pub provider_id: String,
+    pub model: String,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatInfo {
+    pub id: String,
+    pub title: String,
+    pub llm: Option<LlmChoice>,
+    pub quality: String,
+    /// Task (`text-to-image`, …) or modality (`image`, `video`) → model id (`provider:model`).
+    pub pinned: Map<String, Value>,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolLog {
+    pub name: String,
+    pub arguments: Value,
+    pub ok: bool,
+    pub summary: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Ask {
+    pub question: String,
+    pub choices: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Content {
+    pub text: String,
+    #[serde(default)]
+    pub attachments: Vec<String>,
+    #[serde(default)]
+    pub tool_calls: Vec<ToolLog>,
+    #[serde(default)]
+    pub ask: Option<Ask>,
+    /// The LLM's or provider's error, shown as it came.
+    #[serde(default)]
+    pub error: Option<String>,
+    #[serde(default)]
+    pub cancelled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatMessage {
+    pub id: String,
+    pub chat_id: String,
+    /// `user` or `assistant`.
+    pub role: String,
+    pub content: Content,
+    pub plan: Option<Plan>,
+    /// `proposed`, `running`, `done`, `failed` or `cancelled`.
+    pub plan_status: Option<String>,
+    pub job_ids: Vec<String>,
+    pub asset_ids: Vec<String>,
+    pub cost_usd: Option<f64>,
+    pub created_at: i64,
+}
+
+/// Price of one step as the Composer computes it.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Quote {
+    pub model_name: Option<String>,
+    pub content: Option<String>,
+    pub count: u32,
+    pub per_job_usd: Option<f64>,
+    pub lower_bound: bool,
+    pub price_source: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanStep {
+    /// The step as `propose_plan` takes it (`action`, `model`, `prompt`, `count`, …); the UI edits these.
+    pub args: Map<String, Value>,
+    #[serde(default)]
+    pub quote: Quote,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Estimate {
+    /// Sum of the priced steps.
+    pub total_usd: f64,
+    /// A step has no price (unknown, maybe paid).
+    pub unknown: bool,
+    pub lower_bound: bool,
+    /// `None` when the budgets could not be read.
+    pub allowed: Option<bool>,
+    pub problem: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Plan {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub summary: Option<String>,
+    pub steps: Vec<PlanStep>,
+    #[serde(default)]
+    pub estimate: Estimate,
+    #[serde(default)]
+    pub project: Option<String>,
+    /// The chain run of a multi-step plan.
+    #[serde(default)]
+    pub run_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(
+    tag = "type",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase"
+)]
+pub enum ChatEvent {
+    Started {
+        user_message_id: String,
+        message_id: String,
+    },
+    Title {
+        title: String,
+    },
+    TextDelta {
+        text: String,
+    },
+    ToolCall {
+        id: String,
+        name: String,
+        arguments: Value,
+    },
+    ToolResult {
+        id: String,
+        name: String,
+        ok: bool,
+        summary: String,
+    },
+    Plan {
+        plan: Plan,
+    },
+    AskUser {
+        question: String,
+        choices: Vec<String>,
+    },
+    Done {
+        message_id: String,
+        cost_usd: Option<f64>,
+        cancelled: bool,
+    },
+    Error {
+        message_id: String,
+        message: String,
+    },
+}
+
+/// Progress of a running plan (`chat_plan_run`).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanProgress {
+    pub message_id: String,
+    pub plan_id: String,
+    pub status: String,
+    pub job_ids: Vec<String>,
+    pub asset_ids: Vec<String>,
+    pub run_id: Option<String>,
+    pub steps: Option<Vec<chains::StepState>>,
+    pub error: Option<String>,
+}
+
+pub type Emit = Arc<dyn Fn(ChatEvent) + Send + Sync>;
+
+/// A cancel that stays set: it also stops between rounds and tool calls, not only a waiting stream.
+#[derive(Default)]
+pub struct Cancel {
+    set: AtomicBool,
+    pub notify: Arc<Notify>,
+}
+
+impl Cancel {
+    pub fn cancel(&self) {
+        self.set.store(true, Ordering::SeqCst);
+        self.notify.notify_one();
+    }
+    pub fn is_set(&self) -> bool {
+        self.set.load(Ordering::SeqCst)
+    }
+}
+
+/// Managed by Tauri: running answers per chat.
+#[derive(Default)]
+pub struct ChatState {
+    running: Mutex<HashMap<String, Arc<Cancel>>>,
+}
+
+/* Storage */
+
+fn info_row(r: &rusqlite::Row) -> rusqlite::Result<ChatInfo> {
+    let provider: Option<String> = r.get(2)?;
+    let model: Option<String> = r.get(3)?;
+    Ok(ChatInfo {
+        id: r.get(0)?,
+        title: r.get(1)?,
+        llm: provider
+            .zip(model)
+            .map(|(provider_id, model)| LlmChoice { provider_id, model }),
+        quality: r.get(4)?,
+        pinned: serde_json::from_str(&r.get::<_, String>(5)?).unwrap_or_default(),
+        created_at: r.get(6)?,
+        updated_at: r.get(7)?,
+    })
+}
+
+const CHAT_COLS: &str = "id, title, provider_id, model, quality, pinned, created_at, updated_at";
+
+pub fn list(conn: &Connection) -> rusqlite::Result<Vec<ChatInfo>> {
+    conn.prepare(&format!(
+        "SELECT {CHAT_COLS} FROM chats ORDER BY updated_at DESC"
+    ))?
+    .query_map([], info_row)?
+    .collect()
+}
+
+pub fn info(conn: &Connection, id: &str) -> Result<ChatInfo, String> {
+    conn.query_row(
+        &format!("SELECT {CHAT_COLS} FROM chats WHERE id = ?1"),
+        [id],
+        info_row,
+    )
+    .optional()
+    .map_err(|e| e.to_string())?
+    .ok_or_else(|| format!("no chat `{id}`"))
+}
+
+pub fn create(
+    conn: &Connection,
+    title: Option<&str>,
+    llm: Option<&LlmChoice>,
+) -> Result<ChatInfo, String> {
+    let id = uuid::Uuid::new_v4().to_string();
+    let now = now_ms();
+    let title = title
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .unwrap_or(DEFAULT_TITLE);
+    conn.execute(
+        "INSERT INTO chats (id, title, provider_id, model, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)",
+        params![id, title, llm.map(|l| &l.provider_id), llm.map(|l| &l.model), now],
+    )
+    .map_err(|e| e.to_string())?;
+    info(conn, &id)
+}
+
+fn touch(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE chats SET updated_at = ?2 WHERE id = ?1",
+        params![id, now_ms()],
+    )
+    .map(|_| ())
+}
+
+fn message_row(r: &rusqlite::Row) -> rusqlite::Result<ChatMessage> {
+    let json = |i: usize| -> rusqlite::Result<Option<String>> { r.get(i) };
+    Ok(ChatMessage {
+        id: r.get(0)?,
+        chat_id: r.get(1)?,
+        role: r.get(2)?,
+        content: serde_json::from_str(&json(3)?.unwrap_or_default()).unwrap_or_default(),
+        plan: json(4)?.and_then(|p| serde_json::from_str(&p).ok()),
+        plan_status: r.get(5)?,
+        job_ids: serde_json::from_str(&json(6)?.unwrap_or_default()).unwrap_or_default(),
+        asset_ids: Vec::new(),
+        cost_usd: r.get(7)?,
+        created_at: r.get(8)?,
+    })
+}
+
+const MSG_COLS: &str =
+    "id, chat_id, role, content, plan, plan_status, job_ids, cost_usd, created_at";
+
+fn with_assets(conn: &Connection, mut m: ChatMessage) -> rusqlite::Result<ChatMessage> {
+    m.asset_ids = conn
+        .prepare("SELECT asset_id FROM chat_message_assets WHERE message_id = ?1 ORDER BY rowid")?
+        .query_map([&m.id], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(m)
+}
+
+pub fn messages(conn: &Connection, chat_id: &str) -> rusqlite::Result<Vec<ChatMessage>> {
+    let list: Vec<ChatMessage> = conn
+        .prepare(&format!(
+            "SELECT {MSG_COLS} FROM chat_messages WHERE chat_id = ?1 ORDER BY seq"
+        ))?
+        .query_map([chat_id], message_row)?
+        .collect::<rusqlite::Result<_>>()?;
+    list.into_iter().map(|m| with_assets(conn, m)).collect()
+}
+
+pub fn message(conn: &Connection, id: &str) -> Result<ChatMessage, String> {
+    let m = conn
+        .query_row(
+            &format!("SELECT {MSG_COLS} FROM chat_messages WHERE id = ?1"),
+            [id],
+            message_row,
+        )
+        .optional()
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| format!("no chat message `{id}`"))?;
+    with_assets(conn, m).map_err(|e| e.to_string())
+}
+
+fn message_of_plan(conn: &Connection, plan_id: &str) -> Result<ChatMessage, String> {
+    let id: String = conn
+        .query_row(
+            "SELECT id FROM chat_messages WHERE plan_id = ?1",
+            [plan_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| format!("no plan `{plan_id}`"))?;
+    message(conn, &id)
+}
+
+pub fn insert_message(conn: &Connection, m: &ChatMessage) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO chat_messages (id, chat_id, seq, role, content, plan_id, plan, plan_status, job_ids, cost_usd, created_at)
+         VALUES (?1, ?2, (SELECT COALESCE(MAX(seq), 0) + 1 FROM chat_messages WHERE chat_id = ?2), ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        params![
+            m.id,
+            m.chat_id,
+            m.role,
+            serde_json::to_string(&m.content).unwrap_or_default(),
+            m.plan.as_ref().map(|p| &p.id),
+            m.plan.as_ref().map(|p| serde_json::to_string(p).unwrap_or_default()),
+            m.plan_status,
+            serde_json::to_string(&m.job_ids).unwrap_or_default(),
+            m.cost_usd,
+            m.created_at,
+        ],
+    )?;
+    touch(conn, &m.chat_id)
+}
+
+fn save_plan(
+    conn: &Connection,
+    message_id: &str,
+    plan: &Plan,
+    status: &str,
+    job_ids: &[String],
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE chat_messages SET plan = ?2, plan_status = ?3, job_ids = ?4 WHERE id = ?1",
+        params![
+            message_id,
+            serde_json::to_string(plan).unwrap_or_default(),
+            status,
+            serde_json::to_string(job_ids).unwrap_or_default()
+        ],
+    )
+    .map(|_| ())
+}
+
+fn set_status(conn: &Connection, message_id: &str, status: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE chat_messages SET plan_status = ?2 WHERE id = ?1",
+        params![message_id, status],
+    )
+    .map(|_| ())
+}
+
+pub fn link_assets(conn: &Connection, message_id: &str, assets: &[String]) -> rusqlite::Result<()> {
+    for a in assets {
+        conn.execute(
+            "INSERT OR IGNORE INTO chat_message_assets (message_id, asset_id) VALUES (?1, ?2)",
+            params![message_id, a],
+        )?;
+    }
+    Ok(())
+}
+
+/// The chat and message an asset came from, for "from chat …" in the Library and Inspector.
+pub fn origin_of(conn: &Connection, asset_id: &str) -> rusqlite::Result<Option<(String, String)>> {
+    conn.query_row(
+        "SELECT m.chat_id, m.id FROM chat_message_assets a JOIN chat_messages m ON m.id = a.message_id
+         WHERE a.asset_id = ?1 LIMIT 1",
+        [asset_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
+    .optional()
+}
+
+/// Deletes the chat and its messages; the assets stay in the library.
+pub fn delete(conn: &mut Connection, id: &str) -> rusqlite::Result<()> {
+    let tx = conn.transaction()?;
+    tx.execute(
+        "DELETE FROM chat_message_assets WHERE message_id IN (SELECT id FROM chat_messages WHERE chat_id = ?1)",
+        [id],
+    )?;
+    tx.execute("DELETE FROM chat_messages WHERE chat_id = ?1", [id])?;
+    tx.execute("DELETE FROM chats WHERE id = ?1", [id])?;
+    tx.commit()
+}
+
+/// The first words of the first message.
+pub fn auto_title(text: &str) -> String {
+    let mut t = String::new();
+    for w in text.split_whitespace().take(8) {
+        if t.chars().count() + w.chars().count() > 60 {
+            break;
+        }
+        if !t.is_empty() {
+            t.push(' ');
+        }
+        t.push_str(w);
+    }
+    if t.is_empty() {
+        DEFAULT_TITLE.into()
+    } else {
+        t
+    }
+}
+
+/* Tools */
+
+/// The chat's tool executor for one answer: the shared read tools plus `propose_plan` and `ask_user`.
+pub struct Session {
+    pub chat_id: String,
+    pub quality: String,
+    pub pinned: Map<String, Value>,
+    pub emit: Emit,
+    turn: Mutex<TurnState>,
+}
+
+#[derive(Default)]
+struct TurnState {
+    plan: Option<Plan>,
+    ask: Option<Ask>,
+    tools: Vec<ToolLog>,
+}
+
+fn short(s: &str, n: usize) -> String {
+    let t: String = s.chars().take(n).collect();
+    if s.chars().count() > n {
+        format!("{t}…")
+    } else {
+        t
+    }
+}
+
+impl Session {
+    pub fn new(chat_id: &str, quality: &str, pinned: Map<String, Value>, emit: Emit) -> Session {
+        Session {
+            chat_id: chat_id.to_owned(),
+            quality: quality.to_owned(),
+            pinned,
+            emit,
+            turn: Mutex::default(),
+        }
+    }
+
+    fn asked(&self) -> bool {
+        self.turn.lock().unwrap().ask.is_some()
+    }
+
+    /// Runs one tool call and reports it; `id` is the LLM's call id (none over MCP).
+    pub async fn run_tool(
+        &self,
+        s: &Server,
+        id: Option<String>,
+        name: &str,
+        args: Value,
+    ) -> Result<Output, String> {
+        let id = id.unwrap_or_else(|| uuid::Uuid::new_v4().simple().to_string());
+        (self.emit)(ChatEvent::ToolCall {
+            id: id.clone(),
+            name: name.to_owned(),
+            arguments: args.clone(),
+        });
+        let res = match mcp_tools::validate_in(Scope::Chat, name, &args) {
+            Err(_) if !mcp_tools::in_scope(Scope::Chat, name) => Err(format!(
+                "`{name}` is not available in the chat; propose a plan instead"
+            )),
+            Err(e) => Err(e),
+            Ok(()) => match name {
+                "propose_plan" => self.propose(s, &args).await,
+                "ask_user" => Ok(self.ask(&args)),
+                _ => self.read_tool(s, name, args.clone()).await,
+            },
+        };
+        let (ok, summary) = match &res {
+            Ok(o) => (true, short(&o.data.to_string(), SHORT)),
+            Err(e) => (false, short(&keys::redact(e), SHORT)),
+        };
+        self.turn.lock().unwrap().tools.push(ToolLog {
+            name: name.to_owned(),
+            arguments: args,
+            ok,
+            summary: summary.clone(),
+        });
+        (self.emit)(ChatEvent::ToolResult {
+            id,
+            name: name.to_owned(),
+            ok,
+            summary,
+        });
+        res
+    }
+
+    async fn read_tool(&self, s: &Server, name: &str, mut args: Value) -> Result<Output, String> {
+        if name == "list_models" && args.get("limit").is_none() {
+            args["limit"] = json!(8);
+        }
+        let mut out = mcp_tools::call(s, CLIENT, name, args).await?;
+        // seam(model-intel): rankings arrive as optional `elo` per model; until then the order stays.
+        if name == "list_models"
+            && self.quality == "quality"
+            && let Some(models) = out.data["models"].as_array_mut()
+            && models.iter().any(|m| m["elo"].is_number())
+        {
+            models.sort_by(|a, b| {
+                b["elo"]
+                    .as_f64()
+                    .unwrap_or(0.0)
+                    .total_cmp(&a["elo"].as_f64().unwrap_or(0.0))
+            });
+        }
+        Ok(out)
+    }
+
+    fn ask(&self, args: &Value) -> Output {
+        let ask = Ask {
+            question: args["question"].as_str().unwrap_or_default().to_owned(),
+            choices: strings(&args["choices"]),
+        };
+        (self.emit)(ChatEvent::AskUser {
+            question: ask.question.clone(),
+            choices: ask.choices.clone(),
+        });
+        self.turn.lock().unwrap().ask = Some(ask);
+        Output::json(
+            json!({ "shown": true, "next": "End your answer now; the user's reply comes as the next message." }),
+        )
+    }
+
+    async fn propose(&self, s: &Server, args: &Value) -> Result<Output, String> {
+        let steps: Vec<Map<String, Value>> = args["steps"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_object().cloned())
+            .collect();
+        let plan = build_plan(
+            s,
+            &self.pinned,
+            None,
+            args["title"].as_str().unwrap_or_default(),
+            args["summary"].as_str().map(str::to_owned),
+            steps,
+        )
+        .await?;
+        (self.emit)(ChatEvent::Plan { plan: plan.clone() });
+        let out = json!({
+            "planId": plan.id,
+            "estimate": plan.estimate,
+            "next": "The plan card is shown; the user confirms, edits or rejects it in Ecru. Now summarise it in one or two sentences.",
+        });
+        self.turn.lock().unwrap().plan = Some(plan);
+        Ok(Output::json(out))
+    }
+}
+
+impl ChatTools for Session {
+    fn call<'a>(
+        &'a self,
+        server: &'a Server,
+        name: &'a str,
+        args: Value,
+    ) -> BoxFut<'a, Result<Output, String>> {
+        Box::pin(self.run_tool(server, None, name, args))
+    }
+}
+
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|x| x.as_str().map(str::to_owned))
+        .collect()
+}
+
+/* Plans */
+
+/// `{{step:N}}` / `{{step:N:last_frame}}` → (N, last frame).
+fn step_ref(s: &str) -> Option<(usize, bool)> {
+    let inner = s.trim().strip_prefix("{{step:")?.strip_suffix("}}")?;
+    let (n, tail) = inner.split_once(':').unwrap_or((inner, ""));
+    let n = n.trim().parse().ok().filter(|n| *n > 0)?;
+    match tail {
+        "" => Some((n, false)),
+        "last_frame" => Some((n, true)),
+        _ => None,
+    }
+}
+
+fn placeholder(n: usize, last: bool) -> String {
+    format!("{STEP_ID}{n}{}", if last { "-last" } else { "" })
+}
+
+/// Placeholder id back to the chain's step reference.
+fn unplace(id: &str) -> Option<String> {
+    let rest = id.strip_prefix(STEP_ID)?;
+    let (n, last) = match rest.strip_suffix("-last") {
+        Some(n) => (n, true),
+        None => (rest, false),
+    };
+    let n: usize = n.parse().ok()?;
+    Some(if last {
+        format!("{{{{step:{n}:last_frame}}}}")
+    } else {
+        format!("{{{{step:{n}}}}}")
+    })
+}
+
+/// Every step reference in `v` must point to an earlier step.
+fn check_refs(v: &Value, at: usize) -> Result<(), String> {
+    match v {
+        Value::String(s) if s.contains("{{step:") => match step_ref(s) {
+            Some((n, _)) if n < at => Ok(()),
+            Some((n, _)) => Err(format!("can only use earlier steps, not step {n}")),
+            None => Err(format!("`{s}` is not a step reference ({{{{step:N}}}})")),
+        },
+        Value::Array(l) => l.iter().try_for_each(|x| check_refs(x, at)),
+        Value::Object(m) => m.values().try_for_each(|x| check_refs(x, at)),
+        _ => Ok(()),
+    }
+}
+
+fn modality(task: &str) -> &'static str {
+    if task.contains("video") {
+        "video"
+    } else {
+        "image"
+    }
+}
+
+/// The bridge's `prepare_generate` arguments of a generate step: plan-only fields out, step
+/// references as placeholder asset ids.
+fn bridge_args(step: &Map<String, Value>) -> Value {
+    let mut a = step.clone();
+    for k in ["action", "label", "reason"] {
+        a.remove(k);
+    }
+    if let Some(refs) = a.get_mut("references").and_then(Value::as_array_mut) {
+        for r in refs {
+            if let Some((n, last)) = r.as_str().and_then(step_ref) {
+                *r = json!(placeholder(n, last));
+            }
+        }
+    }
+    Value::Object(a)
+}
+
+/// Validates and prices a plan (the same estimate path as `estimate_cost`); errors name the steps.
+pub async fn build_plan(
+    s: &Server,
+    pinned: &Map<String, Value>,
+    id: Option<String>,
+    title: &str,
+    summary: Option<String>,
+    steps: Vec<Map<String, Value>>,
+) -> Result<Plan, String> {
+    let core = s.host.core();
+    if title.trim().is_empty() {
+        return Err("the plan needs a title".into());
+    }
+    if steps.is_empty() || steps.len() > 6 {
+        return Err("a plan has 1 to 6 steps".into());
+    }
+    let multi = steps.len() > 1;
+    let mut errors = Vec::new();
+    let mut out = Vec::new();
+    let mut est = Estimate::default();
+    let mut project: Option<String> = None;
+    for (i, args) in steps.into_iter().enumerate() {
+        let at = i + 1;
+        let mut quote = Quote {
+            count: 1,
+            ..Quote::default()
+        };
+        let checked: Result<(), String> = async {
+            check_refs(&Value::Object(args.clone()), at)?;
+            match args
+                .get("action")
+                .and_then(Value::as_str)
+                .unwrap_or("generate")
+            {
+                "generate" => {
+                    let model = args.get("model").and_then(Value::as_str).unwrap_or("");
+                    if model.is_empty() || model == "auto" {
+                        return Err("needs a model id from list_models".into());
+                    }
+                    let task = args
+                        .get("task")
+                        .and_then(Value::as_str)
+                        .unwrap_or("text-to-image");
+                    let pin = pinned
+                        .get(task)
+                        .or_else(|| pinned.get(modality(task)))
+                        .and_then(Value::as_str);
+                    if let Some(p) = pin.filter(|p| *p != model) {
+                        return Err(format!("the user pinned {p} for {task}; use it"));
+                    }
+                    let count = args.get("count").and_then(Value::as_u64).unwrap_or(1);
+                    if multi && count > 1 {
+                        return Err(
+                            "in a plan with several steps every step makes one result (count 1)"
+                                .into(),
+                        );
+                    }
+                    let p = mcp_tools::plan(s, &bridge_args(&args)).await?;
+                    project = project.take().or(p.request.project.clone());
+                    quote = Quote {
+                        model_name: Some(p.model.name),
+                        content: Some(p.model.content),
+                        count: p.count,
+                        per_job_usd: p.request.estimated_cost_usd,
+                        lower_bound: p.floor,
+                        price_source: p.price_source,
+                    };
+                    match quote.per_job_usd {
+                        Some(u) => est.total_usd += u * f64::from(p.count),
+                        None => est.unknown = true,
+                    }
+                    est.lower_bound |= p.floor;
+                    Ok(())
+                }
+                "edit" => {
+                    let op = args.get("op").and_then(Value::as_str).unwrap_or("");
+                    if !crate::tools::OPS.contains(&op) {
+                        return Err(format!(
+                            "needs a media tool `op`: {}",
+                            crate::tools::OPS.join(", ")
+                        ));
+                    }
+                    if !args.get("params").is_some_and(Value::is_object) {
+                        return Err("needs the tool's `params`".into());
+                    }
+                    quote.per_job_usd = Some(0.0);
+                    Ok(())
+                }
+                "vectorize" => {
+                    if args
+                        .get("source")
+                        .and_then(Value::as_str)
+                        .is_none_or(str::is_empty)
+                    {
+                        return Err("needs a `source` image (asset id or {{step:N}})".into());
+                    }
+                    quote.per_job_usd = Some(0.0);
+                    Ok(())
+                }
+                "svg" => {
+                    if multi {
+                        return Err("an svg step is the plan's only step".into());
+                    }
+                    let code = args.get("code").and_then(Value::as_str).unwrap_or("");
+                    crate::svg::sanitize::parse(code).map_err(|e| format!("svg `code`: {e}"))?;
+                    quote.per_job_usd = Some(0.0);
+                    Ok(())
+                }
+                a => Err(format!("unknown action `{a}`")),
+            }
+        }
+        .await;
+        if let Err(e) = checked {
+            errors.push(format!(
+                "step {at}: {}",
+                e.trim_start_matches("bridge:")
+                    .trim_start_matches("content:")
+            ));
+        }
+        out.push(PlanStep { args, quote });
+    }
+    if !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
+    let project = project.or_else(|| current_project(core));
+    match jobs::budgets(core, project.as_deref()).await {
+        Ok(b) => {
+            let check = jobs::check_budgets(
+                (!est.unknown || est.total_usd > 0.0).then_some(est.total_usd),
+                &b,
+            );
+            est.allowed = Some(check.is_ok());
+            est.problem = check.err();
+        }
+        Err(e) => log::info!("chat plan: budgets not checked: {e}"),
+    }
+    Ok(Plan {
+        id: id.unwrap_or_else(|| uuid::Uuid::new_v4().to_string()),
+        title: title.trim().to_owned(),
+        summary,
+        steps: out,
+        estimate: est,
+        project,
+        run_id: None,
+    })
+}
+
+fn current_project(core: &Core) -> Option<String> {
+    db::settings(&core.db.lock().unwrap())
+        .ok()?
+        .remove("project.current")
+        .filter(|p| !p.is_empty())
+}
+
+/// `{{asset:chatstep-N}}` → `{{step:N}}` everywhere in a generation input.
+fn restore_refs(v: &mut Value) {
+    match v {
+        Value::String(s) => {
+            if let Some(id) = s
+                .strip_prefix("{{asset:")
+                .and_then(|r| r.strip_suffix("}}"))
+                && let Some(r) = unplace(id)
+            {
+                *s = r;
+            }
+        }
+        Value::Array(l) => l.iter_mut().for_each(restore_refs),
+        Value::Object(m) => m.values_mut().for_each(restore_refs),
+        _ => {}
+    }
+}
+
+/// The chain steps of a multi-step plan; generations are built by the Composer's logic (bridge).
+pub async fn chain_steps(s: &Server, plan: &Plan) -> Result<Vec<chains::Step>, String> {
+    let mut out = Vec::new();
+    for (i, st) in plan.steps.iter().enumerate() {
+        let a = &st.args;
+        let label = a
+            .get("label")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .unwrap_or_else(|| format!("Step {}", i + 1));
+        let step = match a
+            .get("action")
+            .and_then(Value::as_str)
+            .unwrap_or("generate")
+        {
+            "edit" => chains::Step {
+                label,
+                kind: "edit".into(),
+                provider: None,
+                model: None,
+                op: a.get("op").and_then(Value::as_str).map(str::to_owned),
+                input: a
+                    .get("params")
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default(),
+                estimated_cost_usd: Some(0.0),
+                roles: Map::new(),
+            },
+            "vectorize" => {
+                let mut input = Map::new();
+                input.insert(
+                    "asset_id".into(),
+                    a.get("source").cloned().unwrap_or_default(),
+                );
+                input.insert(
+                    "preset".into(),
+                    a.get("preset").cloned().unwrap_or(json!("logo")),
+                );
+                chains::Step {
+                    label,
+                    kind: "edit".into(),
+                    provider: None,
+                    model: None,
+                    op: Some(chains::VECTORIZE.into()),
+                    input,
+                    estimated_cost_usd: Some(0.0),
+                    roles: Map::new(),
+                }
+            }
+            _ => {
+                let p = mcp_tools::plan(s, &bridge_args(a))
+                    .await
+                    .map_err(|e| format!("step {}: {e}", i + 1))?;
+                let mut input = Value::Object(p.request.input);
+                restore_refs(&mut input);
+                let roles: Map<String, Value> = p
+                    .request
+                    .threads
+                    .iter()
+                    .filter_map(|t| t.slot_field.clone().map(|f| (f, json!(t.role))))
+                    .collect();
+                chains::Step {
+                    label,
+                    kind: "generate".into(),
+                    provider: Some(p.request.provider),
+                    model: Some(p.request.model),
+                    op: None,
+                    input: input.as_object().cloned().unwrap_or_default(),
+                    estimated_cost_usd: p.request.estimated_cost_usd,
+                    roles,
+                }
+            }
+        };
+        out.push(step);
+    }
+    chains::check_steps(&out)?;
+    Ok(out)
+}
+
+/// Waits for router jobs to finish; returns the result assets and the errors of failed jobs.
+pub async fn await_jobs(core: &Core, ids: &[String]) -> (Vec<String>, Vec<String>) {
+    let mut assets = Vec::new();
+    let mut errors = Vec::new();
+    for id in ids {
+        let path = format!("/v1/jobs/{}?wait_secs=25", library::encode(id));
+        let mut tries = 0;
+        loop {
+            match jobs::router(core, reqwest::Method::GET, &path, None).await {
+                Ok(job) => match jobs::Phase::of(&job) {
+                    jobs::Phase::Done => {
+                        assets.extend(
+                            job["assets"]
+                                .as_array()
+                                .into_iter()
+                                .flatten()
+                                .filter_map(|a| a["id"].as_str().map(str::to_owned)),
+                        );
+                        break;
+                    }
+                    p if p.finished() => {
+                        errors.push(job["error"].as_str().unwrap_or("the job failed").to_owned());
+                        break;
+                    }
+                    _ => {}
+                },
+                Err(e) if e.contains("HTTP 404") || tries > 20 => {
+                    errors.push(e);
+                    break;
+                }
+                Err(_) => {
+                    tries += 1;
+                    tokio::time::sleep(Duration::from_secs(3)).await;
+                }
+            }
+        }
+    }
+    (assets, errors)
+}
+
+/* The answer loop */
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SendRequest {
+    pub chat_id: String,
+    pub text: String,
+    #[serde(default)]
+    pub attachments: Vec<String>,
+    /// Saved on the chat when given; else the chat's choice.
+    #[serde(default)]
+    pub llm: Option<LlmChoice>,
+    /// `quality`, `balanced` or `cheap`; saved on the chat when given.
+    #[serde(default)]
+    pub quality: Option<String>,
+    /// Assets selected in Ecru right now (context for "this one").
+    #[serde(default)]
+    pub selected: Vec<String>,
+    /// Soft model preferences the user showed earlier ("user preferred X over Y for t2i").
+    #[serde(default)]
+    pub preferences: Vec<String>,
+}
+
+enum Finish {
+    Done,
+    Cancelled,
+}
+
+fn system_prompt(
+    chat: &ChatInfo,
+    req: &SendRequest,
+    last: &[String],
+    project: Option<&str>,
+) -> String {
+    let ids = |l: &[String]| {
+        if l.is_empty() {
+            "none".to_owned()
+        } else {
+            l.join(", ")
+        }
+    };
+    let pins = if chat.pinned.is_empty() {
+        "none".to_owned()
+    } else {
+        chat.pinned
+            .iter()
+            .map(|(k, v)| format!("{k} → {}", v.as_str().unwrap_or_default()))
+            .collect::<Vec<_>>()
+            .join("; ")
+    };
+    format!(
+        "{SYSTEM}\n## Context\n\n- Quality preference: {}\n- Pinned models: {pins}\n- Attached to this message: {}\n- Selected in Ecru: {}\n- Last results of this chat: {}\n- Current project: {}\n- Model preferences (soft, from earlier swaps): {}\n",
+        chat.quality,
+        ids(&req.attachments),
+        ids(&req.selected),
+        ids(last),
+        project.unwrap_or("none"),
+        if req.preferences.is_empty() {
+            "none".to_owned()
+        } else {
+            req.preferences.join("; ")
+        },
+    )
+}
+
+/// An earlier message as the LLM sees it: text, plus what was planned, asked or made.
+fn history_text(m: &ChatMessage) -> String {
+    let mut t = m.content.text.clone();
+    let mut note = |s: String| {
+        if !t.is_empty() {
+            t.push_str("\n\n");
+        }
+        t.push_str(&s);
+    };
+    if !m.content.attachments.is_empty() {
+        note(format!("[Attached: {}]", m.content.attachments.join(", ")));
+    }
+    if let Some(p) = &m.plan {
+        let models: Vec<&str> = p
+            .steps
+            .iter()
+            .filter_map(|s| s.args.get("model").and_then(Value::as_str))
+            .collect();
+        note(format!(
+            "[Plan \"{}\" ({} steps; models {}): {}]",
+            p.title,
+            p.steps.len(),
+            if models.is_empty() {
+                "none".into()
+            } else {
+                models.join(", ")
+            },
+            m.plan_status.as_deref().unwrap_or("proposed")
+        ));
+    }
+    if let Some(a) = &m.content.ask {
+        note(format!(
+            "[Asked: {} ({})]",
+            a.question,
+            a.choices.join(" / ")
+        ));
+    }
+    if !m.asset_ids.is_empty() {
+        note(format!("[Results: {}]", m.asset_ids.join(", ")));
+    }
+    if let Some(e) = &m.content.error {
+        note(format!("[Failed: {e}]"));
+    }
+    t
+}
+
+fn vision(core: &Core, ep: &Endpoint, model: &str) -> bool {
+    if ep.api == Api::ClaudeCode {
+        return true;
+    }
+    let flag = db::llm_vision(&core.db.lock().unwrap(), &ep.id)
+        .ok()
+        .and_then(|f| f.get(model).copied());
+    flag.or_else(|| llm::cached_vision(core, &ep.id, model))
+        .unwrap_or(false)
+}
+
+/// One user message → one assistant message. Always ends with one `done` or `error` event.
+pub async fn send(
+    host: &Host,
+    shared: Arc<Shared>,
+    version: &str,
+    req: SendRequest,
+    cancel: Arc<Cancel>,
+    emit: Emit,
+) -> Result<(), String> {
+    let core = host.core();
+    let text = req.text.trim().to_owned();
+    if text.is_empty() && req.attachments.is_empty() {
+        return Err("write a message first".into());
+    }
+    let (chat, history) = {
+        let conn = core.db.lock().unwrap();
+        let mut chat = info(&conn, &req.chat_id)?;
+        if let Some(l) = &req.llm {
+            set_llm(&conn, &chat.id, l)?;
+            chat.llm = Some(l.clone());
+        }
+        if let Some(q) = &req.quality {
+            set_quality(&conn, &chat.id, q)?;
+            chat.quality = q.clone();
+        }
+        let history = messages(&conn, &chat.id).map_err(|e| e.to_string())?;
+        (chat, history)
+    };
+    let llm = chat
+        .llm
+        .clone()
+        .ok_or("pick a chat model (provider and model) first")?;
+    let user = ChatMessage {
+        id: uuid::Uuid::new_v4().to_string(),
+        chat_id: chat.id.clone(),
+        role: "user".into(),
+        content: Content {
+            text: text.clone(),
+            attachments: req.attachments.clone(),
+            ..Content::default()
+        },
+        plan: None,
+        plan_status: None,
+        job_ids: Vec::new(),
+        asset_ids: Vec::new(),
+        cost_usd: None,
+        created_at: now_ms(),
+    };
+    {
+        let conn = core.db.lock().unwrap();
+        insert_message(&conn, &user).map_err(|e| e.to_string())?;
+        if history.is_empty() && chat.title == DEFAULT_TITLE {
+            let title = auto_title(&text);
+            rename(&conn, &chat.id, &title)?;
+            emit(ChatEvent::Title { title });
+        }
+    }
+    let message_id = uuid::Uuid::new_v4().to_string();
+    emit(ChatEvent::Started {
+        user_message_id: user.id.clone(),
+        message_id: message_id.clone(),
+    });
+    let session = Arc::new(Session::new(
+        &chat.id,
+        &chat.quality,
+        chat.pinned.clone(),
+        emit.clone(),
+    ));
+    let mut answer = String::new();
+    let mut cost: Option<f64> = None;
+    let last: Vec<String> = history
+        .iter()
+        .rev()
+        .find(|m| !m.asset_ids.is_empty())
+        .map(|m| m.asset_ids.iter().take(8).cloned().collect())
+        .unwrap_or_default();
+    let project = current_project(core);
+    let system = system_prompt(&chat, &req, &last, project.as_deref());
+    let recent = &history[history.len().saturating_sub(HISTORY)..];
+    let result = run_answer(
+        host,
+        shared,
+        version,
+        &session,
+        &llm,
+        &system,
+        recent,
+        &user,
+        &cancel,
+        &mut answer,
+        &mut cost,
+    )
+    .await;
+
+    let turn = std::mem::take(&mut *session.turn.lock().unwrap());
+    let (error, cancelled) = match &result {
+        Ok(Finish::Done) => (None, false),
+        Ok(Finish::Cancelled) => (None, true),
+        Err(e) => (Some(keys::redact(e)), false),
+    };
+    let msg = ChatMessage {
+        id: message_id.clone(),
+        chat_id: chat.id.clone(),
+        role: "assistant".into(),
+        content: Content {
+            text: answer,
+            attachments: Vec::new(),
+            tool_calls: turn.tools,
+            ask: turn.ask,
+            error: error.clone(),
+            cancelled,
+        },
+        plan_status: turn.plan.as_ref().map(|_| "proposed".into()),
+        plan: turn.plan,
+        job_ids: Vec::new(),
+        asset_ids: Vec::new(),
+        cost_usd: cost,
+        created_at: now_ms(),
+    };
+    insert_message(&core.db.lock().unwrap(), &msg).map_err(|e| e.to_string())?;
+    emit(match error {
+        Some(message) => ChatEvent::Error {
+            message_id,
+            message,
+        },
+        None => ChatEvent::Done {
+            message_id,
+            cost_usd: cost,
+            cancelled,
+        },
+    });
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn run_answer(
+    host: &Host,
+    shared: Arc<Shared>,
+    version: &str,
+    session: &Arc<Session>,
+    llm: &LlmChoice,
+    system: &str,
+    history: &[ChatMessage],
+    user: &ChatMessage,
+    cancel: &Arc<Cancel>,
+    answer: &mut String,
+    cost: &mut Option<f64>,
+) -> Result<Finish, String> {
+    let core = host.core();
+    let ep = llm::endpoint(core, &llm.provider_id)?;
+    let model = match llm.model.trim() {
+        "" if ep.api == Api::ClaudeCode => claude_code::CHAT_MODEL.to_owned(),
+        "" => return Err("pick a chat model first".into()),
+        m => m.to_owned(),
+    };
+    let images = if !user.content.attachments.is_empty() && vision(core, &ep, &model) {
+        let loaded = llm::load_images(core, &user.content.attachments).await?;
+        user.content
+            .attachments
+            .iter()
+            .filter_map(|id| loaded.get(id).cloned())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    log::info!(
+        "chat {}: {} {} ({} images)",
+        session.chat_id,
+        ep.id,
+        model,
+        images.len()
+    );
+    let server = Server {
+        shared: shared.clone(),
+        host: host.clone(),
+        port: 0,
+        version: version.to_owned(),
+        chat: Some(session.clone()),
+    };
+    if ep.api == Api::ClaudeCode {
+        return claude_answer(
+            &server, session, &model, system, history, user, &images, cancel, answer,
+        )
+        .await;
+    }
+    let mut turns: Vec<Turn> = history
+        .iter()
+        .filter(|m| !m.content.cancelled || !m.content.text.is_empty())
+        .map(|m| {
+            let text = history_text(m);
+            if m.role == "user" {
+                Turn::User {
+                    text,
+                    images: Vec::new(),
+                }
+            } else {
+                Turn::Assistant {
+                    text,
+                    tool_calls: Vec::new(),
+                }
+            }
+        })
+        .collect();
+    turns.push(Turn::User {
+        text: history_text(user),
+        images,
+    });
+    let tools = llm_tools::functions(ep.api, &mcp_tools::chat_definitions());
+    for round in 0..=MAX_ROUNDS {
+        if cancel.is_set() {
+            return Ok(Finish::Cancelled);
+        }
+        let mut body = match ep.api {
+            Api::OpenaiResponses => llm_tools::responses_body(&model, system, &turns, &tools),
+            _ => llm_tools::completions_body(&model, system, &turns, &tools),
+        };
+        if ep.api == Api::Openai && ep.package.is_some() && !ep.is_local() {
+            body["stream_options"] = json!({ "include_usage": true });
+        }
+        let mut text = String::new();
+        let streamed = stream_round(core, &ep, &body, cancel, &mut |t| {
+            if text.is_empty() && !answer.is_empty() {
+                (session.emit)(ChatEvent::TextDelta {
+                    text: "\n\n".into(),
+                });
+                answer.push_str("\n\n");
+            }
+            text.push_str(&t);
+            answer.push_str(&t);
+            (session.emit)(ChatEvent::TextDelta { text: t });
+        })
+        .await
+        .map_err(|e| {
+            if llm_tools::tools_unsupported(&e) {
+                format!(
+                    "{model} cannot call tools, which the chat needs: pick another chat model ({e})"
+                )
+            } else {
+                e
+            }
+        })?;
+        if !llm::is_oauth(&ep) {
+            let out_len = text.len()
+                + streamed
+                    .tool_calls
+                    .iter()
+                    .map(|c| c.arguments.len())
+                    .sum::<usize>();
+            let usd = record_cost(
+                host,
+                &ep,
+                &model,
+                streamed.usage.as_ref(),
+                body.to_string().len(),
+                out_len,
+            );
+            *cost = Some(cost.unwrap_or(0.0) + usd);
+        }
+        if streamed.cancelled {
+            return Ok(Finish::Cancelled);
+        }
+        if streamed.tool_calls.is_empty() {
+            return Ok(Finish::Done);
+        }
+        if round == MAX_ROUNDS {
+            return Err(format!(
+                "stopped after {MAX_ROUNDS} tool rounds without an answer; try a narrower request"
+            ));
+        }
+        turns.push(Turn::Assistant {
+            text,
+            tool_calls: streamed.tool_calls.clone(),
+        });
+        for c in streamed.tool_calls {
+            if cancel.is_set() {
+                return Ok(Finish::Cancelled);
+            }
+            let output = match serde_json::from_str::<Value>(&c.arguments) {
+                Ok(args) => tool_text(
+                    session
+                        .run_tool(&server, Some(c.id.clone()), &c.name, args)
+                        .await,
+                ),
+                Err(e) => format!("error: the arguments are not valid JSON ({e})"),
+            };
+            turns.push(Turn::Tool {
+                call_id: c.id,
+                output,
+            });
+        }
+        if session.asked() {
+            return Ok(Finish::Done);
+        }
+    }
+    Ok(Finish::Done)
+}
+
+/// A tool result as the LLM reads it (images are only for MCP clients).
+fn tool_text(r: Result<Output, String>) -> String {
+    match r {
+        Ok(o) => {
+            let t = o.data.to_string();
+            if t.len() > RESULT_MAX {
+                format!("{}… (cut; narrow the query)", short(&t, RESULT_MAX))
+            } else {
+                t
+            }
+        }
+        Err(e) => format!("error: {}", keys::redact(&e)),
+    }
+}
+
+/// One streamed round with the user's credential (a sign-in token is refreshed once after a 401).
+async fn stream_round(
+    core: &Core,
+    ep: &Endpoint,
+    body: &Value,
+    cancel: &Arc<Cancel>,
+    on_text: &mut (dyn FnMut(String) + Send),
+) -> Result<llm::Streamed, String> {
+    let mut force = false;
+    loop {
+        let key = llm::credential(core, ep, force).await?;
+        let mut sent = false;
+        let r = llm::stream_full(
+            &core.llm.http,
+            ep,
+            key.as_deref(),
+            body,
+            cancel.notify.clone(),
+            &mut |e| {
+                sent = true;
+                if let LlmEvent::Delta { text } = e {
+                    on_text(text);
+                }
+            },
+        )
+        .await;
+        match r {
+            Err(e) if llm::is_oauth(ep) && !force && !sent && e.contains(": HTTP 401") => {
+                force = true
+            }
+            r => return r.map_err(|e| keys::redact_with(&e, &key.into_iter().collect::<Vec<_>>())),
+        }
+    }
+}
+
+/// Ledger row of one LLM round; returns its USD.
+fn record_cost(
+    host: &Host,
+    ep: &Endpoint,
+    model: &str,
+    usage: Option<&Value>,
+    sent: usize,
+    got: usize,
+) -> f64 {
+    let core = host.core();
+    let price = llm::cached_price(core, &ep.id, model);
+    let (usd, estimated) = crate::spend::llm_cost(
+        usage,
+        price,
+        ep.is_local(),
+        ((sent / 4) as u64, (got / 4) as u64),
+    );
+    let entry = crate::spend::Entry {
+        key: format!("llm:{}", uuid::Uuid::new_v4()),
+        at: crate::loras::now(),
+        provider: ep.id.clone(),
+        model: model.to_owned(),
+        category: "text".into(),
+        usd,
+        estimated,
+        source: None,
+    };
+    match crate::spend::record(&core.db.lock().unwrap(), &entry) {
+        Ok(true) => host.emit("spend-changed", ()),
+        Ok(false) => {}
+        Err(e) => log::warn!("chat spend: {e}"),
+    }
+    usd
+}
+
+/// Claude Code: one CLI process runs the whole tool loop against a chat-scoped MCP server that only
+/// lives for this answer, with its own token (the public MCP server may be off).
+#[allow(clippy::too_many_arguments)]
+async fn claude_answer(
+    server: &Server,
+    session: &Arc<Session>,
+    model: &str,
+    system: &str,
+    history: &[ChatMessage],
+    user: &ChatMessage,
+    images: &[String],
+    cancel: &Arc<Cancel>,
+    answer: &mut String,
+) -> Result<Finish, String> {
+    let core = server.host.core();
+    let mut transcript = String::new();
+    for m in history {
+        let who = if m.role == "user" { "User" } else { "You" };
+        transcript.push_str(&format!("{who}: {}\n\n", history_text(m)));
+    }
+    let text = if transcript.is_empty() {
+        history_text(user)
+    } else {
+        format!(
+            "Conversation so far:\n\n{transcript}New message from the user:\n\n{}",
+            history_text(user)
+        )
+    };
+    let frame = claude_code::chat_frame(&text, images)?;
+    let token = mcp::new_token();
+    keys::remember([token.clone()]);
+    let listener = mcp::listen(0)
+        .await
+        .map_err(|e| format!("chat tools: {e}"))?;
+    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let scoped = Arc::new(Server {
+        shared: Arc::new(Shared::scoped(&server.shared, &token)),
+        host: server.host.clone(),
+        port,
+        version: server.version.clone(),
+        chat: Some(session.clone()),
+    });
+    let (stop, stopped) = tokio::sync::watch::channel(false);
+    tokio::spawn(mcp::serve(listener, scoped, stopped));
+    let settings = db::settings(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
+    let mut cancelled = false;
+    let r = claude_code::run_chat(
+        core,
+        &settings,
+        model,
+        system,
+        &frame,
+        (port, &token),
+        MAX_ROUNDS as u32 + 1,
+        cancel.notify.clone(),
+        &mut |e| match e {
+            LlmEvent::Delta { text } => {
+                answer.push_str(&text);
+                (session.emit)(ChatEvent::TextDelta { text });
+            }
+            LlmEvent::Done { cancelled: c, .. } => cancelled = c,
+            LlmEvent::Error { .. } => {}
+        },
+    )
+    .await;
+    let _ = stop.send(true);
+    match r {
+        Err(e) if e.contains(claude_code::MAX_TURNS) => Err(format!(
+            "stopped after {MAX_ROUNDS} tool rounds without an answer; try a narrower request"
+        )),
+        Err(e) => Err(e),
+        Ok(()) if cancelled || cancel.is_set() => Ok(Finish::Cancelled),
+        Ok(()) => Ok(Finish::Done),
+    }
+}
+
+/* Plan runs */
+
+/// Validates a (possibly edited) plan against the chat's pins and prices it again.
+async fn reestimate(s: &Server, chat: &ChatInfo, plan: &Plan) -> Result<Plan, String> {
+    let steps = plan.steps.iter().map(|st| st.args.clone()).collect();
+    build_plan(
+        s,
+        &chat.pinned,
+        Some(plan.id.clone()),
+        &plan.title,
+        plan.summary.clone(),
+        steps,
+    )
+    .await
+}
+
+/// Starts a confirmed plan: one step the Composer's way, several as a chain. Returns the job ids
+/// (single step) or the chain run. `progress` gets every change until the plan is finished.
+pub async fn run_plan(
+    s: &Server,
+    plan_id: &str,
+    edited: Option<Plan>,
+    app: Option<&AppHandle>,
+    progress: Arc<dyn Fn(PlanProgress) + Send + Sync>,
+) -> Result<PlanProgress, String> {
+    let core = s.host.core();
+    let (msg, chat) = {
+        let conn = core.db.lock().unwrap();
+        let msg = message_of_plan(&conn, plan_id)?;
+        let chat = info(&conn, &msg.chat_id)?;
+        (msg, chat)
+    };
+    match msg.plan_status.as_deref() {
+        Some("running") => return Err("this plan is already running".into()),
+        Some("done") => return Err("this plan already ran; ask for a new one".into()),
+        _ => {}
+    }
+    let base = match edited {
+        Some(p) if p.id != plan_id => return Err("the edited plan has another id".into()),
+        Some(p) => p,
+        None => msg.plan.clone().ok_or("the message has no plan")?,
+    };
+    let mut plan = reestimate(s, &chat, &base).await?;
+    if plan.estimate.allowed == Some(false) {
+        return Err(plan
+            .estimate
+            .problem
+            .clone()
+            .unwrap_or_else(|| "over budget".into()));
+    }
+    let report = |status: &str,
+                  job_ids: Vec<String>,
+                  assets: Vec<String>,
+                  run: Option<&chains::Run>,
+                  error: Option<String>| PlanProgress {
+        message_id: msg.id.clone(),
+        plan_id: plan_id.to_owned(),
+        status: status.into(),
+        job_ids,
+        asset_ids: assets,
+        run_id: run.map(|r| r.id.clone()),
+        steps: run.map(|r| r.states.clone()),
+        error,
+    };
+    let action = plan.steps[0]
+        .args
+        .get("action")
+        .and_then(Value::as_str)
+        .unwrap_or("generate");
+    if action == "svg" {
+        let a = &plan.steps[0].args;
+        let text = |k: &str| a.get(k).and_then(Value::as_str).unwrap_or("");
+        let prompt = [text("prompt"), text("label"), plan.title.as_str()]
+            .into_iter()
+            .find(|t| !t.is_empty())
+            .unwrap_or_default();
+        let made = crate::svg::create(core, text("code"), prompt, plan.project.as_deref()).await;
+        let (status, assets, error) = match made {
+            Ok(id) => ("done", vec![id], None),
+            Err(e) => ("failed", Vec::new(), Some(e)),
+        };
+        {
+            let conn = core.db.lock().unwrap();
+            save_plan(&conn, &msg.id, &plan, status, &[]).map_err(|e| e.to_string())?;
+            link_assets(&conn, &msg.id, &assets).map_err(|e| e.to_string())?;
+        }
+        let out = report(status, Vec::new(), assets, None, error);
+        progress(out.clone());
+        return Ok(out);
+    }
+    let single = plan.steps.len() == 1 && action == "generate";
+    if single {
+        let p = mcp_tools::plan(s, &bridge_args(&plan.steps[0].args)).await?;
+        let ids = mcp_tools::send_jobs(s, CLIENT, &p).await?;
+        save_plan(&core.db.lock().unwrap(), &msg.id, &plan, "running", &ids)
+            .map_err(|e| e.to_string())?;
+        let started = report("running", ids.clone(), Vec::new(), None, None);
+        let (host, message_id) = (s.host.clone(), msg.id.clone());
+        let started_c = started.clone();
+        let follow = async move {
+            let (assets, errors) = await_jobs(host.core(), &ids).await;
+            let status = if assets.is_empty() { "failed" } else { "done" };
+            {
+                let conn = host.core().db.lock().unwrap();
+                let _ = link_assets(&conn, &message_id, &assets);
+                let _ = set_status(&conn, &message_id, status);
+            }
+            progress(PlanProgress {
+                status: status.into(),
+                asset_ids: assets,
+                error: (!errors.is_empty()).then(|| errors.join("; ")),
+                ..started_c
+            });
+        };
+        match app {
+            Some(_) => {
+                tauri::async_runtime::spawn(follow);
+            }
+            None => follow.await,
+        }
+        return Ok(started);
+    }
+    let app = app.ok_or("multi-step plans need the app")?;
+    let steps = chain_steps(s, &plan).await?;
+    let run = chains::start(app, &plan.title, steps, plan.project.clone())?;
+    plan.run_id = Some(run.id.clone());
+    save_plan(&core.db.lock().unwrap(), &msg.id, &plan, "running", &[])
+        .map_err(|e| e.to_string())?;
+    let started = report("running", Vec::new(), Vec::new(), Some(&run), None);
+    let (app2, message_id, run_id) = (app.clone(), msg.id.clone(), run.id.clone());
+    let report_c = started.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut last_states = None;
+        loop {
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            let core = app2.state::<Core>();
+            let Ok(r) = chains::load_run(&core.db.lock().unwrap(), &run_id) else {
+                break;
+            };
+            let finished = r.state != "running" || !chains::is_running(&run_id);
+            if last_states.as_ref() != Some(&r.states) || finished {
+                let assets: Vec<String> =
+                    r.states.iter().flat_map(|s| s.asset_ids.clone()).collect();
+                let jobs: Vec<String> = r.states.iter().filter_map(|s| s.job_id.clone()).collect();
+                let status = match r.state.as_str() {
+                    "running" if !finished => "running",
+                    "done" => "done",
+                    "cancelled" => "cancelled",
+                    _ => "failed",
+                };
+                {
+                    let conn = core.db.lock().unwrap();
+                    let _ = link_assets(&conn, &message_id, &assets);
+                    let _ = conn.execute(
+                        "UPDATE chat_messages SET plan_status = ?2, job_ids = ?3 WHERE id = ?1",
+                        params![
+                            message_id,
+                            status,
+                            serde_json::to_string(&jobs).unwrap_or_default()
+                        ],
+                    );
+                }
+                let error = r.states.iter().find_map(|s| s.error.clone());
+                progress(PlanProgress {
+                    status: status.into(),
+                    job_ids: jobs,
+                    asset_ids: assets,
+                    steps: Some(r.states.clone()),
+                    error,
+                    ..report_c.clone()
+                });
+                last_states = Some(r.states);
+            }
+            if finished {
+                break;
+            }
+        }
+    });
+    Ok(started)
+}
+
+/* Commands */
+
+fn server_for(app: &AppHandle, chat: Option<Arc<dyn ChatTools>>) -> Server {
+    Server {
+        shared: app.state::<mcp::Mcp>().shared.clone(),
+        host: Host::App(app.clone()),
+        port: 0,
+        version: app.package_info().version.to_string(),
+        chat,
+    }
+}
+
+pub fn set_llm(conn: &Connection, id: &str, llm: &LlmChoice) -> Result<(), String> {
+    if llm.provider_id.trim().is_empty() {
+        return Err("pick a provider".into());
+    }
+    conn.execute(
+        "UPDATE chats SET provider_id = ?2, model = ?3 WHERE id = ?1",
+        params![id, llm.provider_id, llm.model],
+    )
+    .map(|_| ())
+    .map_err(|e| e.to_string())
+}
+
+fn set_quality(conn: &Connection, id: &str, q: &str) -> Result<(), String> {
+    if !QUALITIES.contains(&q) {
+        return Err(format!("quality is one of {}", QUALITIES.join(", ")));
+    }
+    conn.execute(
+        "UPDATE chats SET quality = ?2 WHERE id = ?1",
+        params![id, q],
+    )
+    .map(|_| ())
+    .map_err(|e| e.to_string())
+}
+
+fn rename(conn: &Connection, id: &str, title: &str) -> Result<(), String> {
+    let t = title.trim();
+    if t.is_empty() || t.chars().count() > 120 {
+        return Err("a chat title needs 1 to 120 characters".into());
+    }
+    conn.execute("UPDATE chats SET title = ?2 WHERE id = ?1", params![id, t])
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn chats_list(app: AppHandle) -> Result<Vec<ChatInfo>, String> {
+    list(&app.state::<Core>().db.lock().unwrap()).map_err(|e| e.to_string())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatFull {
+    pub chat: ChatInfo,
+    pub messages: Vec<ChatMessage>,
+    pub running: bool,
+}
+
+#[tauri::command]
+pub fn chat_get(app: AppHandle, id: String) -> Result<ChatFull, String> {
+    let core = app.state::<Core>();
+    let conn = core.db.lock().unwrap();
+    Ok(ChatFull {
+        chat: info(&conn, &id)?,
+        messages: messages(&conn, &id).map_err(|e| e.to_string())?,
+        running: app
+            .state::<ChatState>()
+            .running
+            .lock()
+            .unwrap()
+            .contains_key(&id),
+    })
+}
+
+#[tauri::command]
+pub fn chat_create(
+    app: AppHandle,
+    title: Option<String>,
+    llm: Option<LlmChoice>,
+) -> Result<ChatInfo, String> {
+    create(
+        &app.state::<Core>().db.lock().unwrap(),
+        title.as_deref(),
+        llm.as_ref(),
+    )
+}
+
+#[tauri::command]
+pub fn chat_rename(app: AppHandle, id: String, title: String) -> Result<(), String> {
+    rename(&app.state::<Core>().db.lock().unwrap(), &id, &title)
+}
+
+#[tauri::command]
+pub fn chat_delete(app: AppHandle, id: String) -> Result<(), String> {
+    if let Some(c) = app.state::<ChatState>().running.lock().unwrap().get(&id) {
+        c.cancel();
+    }
+    delete(&mut app.state::<Core>().db.lock().unwrap(), &id).map_err(|e| e.to_string())
+}
+
+/// Model, quality preference and pinned models of a chat; only the given ones change.
+#[tauri::command]
+pub fn chat_set_llm(
+    app: AppHandle,
+    id: String,
+    llm: Option<LlmChoice>,
+    quality: Option<String>,
+    pinned: Option<Map<String, Value>>,
+) -> Result<ChatInfo, String> {
+    let core = app.state::<Core>();
+    let conn = core.db.lock().unwrap();
+    info(&conn, &id)?;
+    if let Some(l) = &llm {
+        set_llm(&conn, &id, l)?;
+    }
+    if let Some(q) = &quality {
+        set_quality(&conn, &id, q)?;
+    }
+    if let Some(p) = &pinned {
+        if p.values().any(|v| !v.is_string()) {
+            return Err("pinned models are model ids".into());
+        }
+        conn.execute(
+            "UPDATE chats SET pinned = ?2 WHERE id = ?1",
+            params![id, Value::Object(p.clone()).to_string()],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    info(&conn, &id)
+}
+
+#[tauri::command]
+pub async fn chat_send(
+    app: AppHandle,
+    req: SendRequest,
+    on_event: Channel<ChatEvent>,
+) -> Result<(), String> {
+    let cancel = Arc::new(Cancel::default());
+    {
+        let state = app.state::<ChatState>();
+        let mut running = state.running.lock().unwrap();
+        if running.contains_key(&req.chat_id) {
+            return Err("this chat is still answering".into());
+        }
+        running.insert(req.chat_id.clone(), cancel.clone());
+    }
+    let emit: Emit = Arc::new(move |e| {
+        let _ = on_event.send(e);
+    });
+    let server = server_for(&app, None);
+    let chat_id = req.chat_id.clone();
+    let r = send(
+        &server.host,
+        server.shared.clone(),
+        &server.version,
+        req,
+        cancel,
+        emit,
+    )
+    .await;
+    app.state::<ChatState>()
+        .running
+        .lock()
+        .unwrap()
+        .remove(&chat_id);
+    r
+}
+
+#[tauri::command]
+pub fn chat_cancel(app: AppHandle, chat_id: String) {
+    if let Some(c) = app
+        .state::<ChatState>()
+        .running
+        .lock()
+        .unwrap()
+        .get(&chat_id)
+    {
+        c.cancel();
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanIn {
+    pub id: Option<String>,
+    pub title: String,
+    #[serde(default)]
+    pub summary: Option<String>,
+    pub steps: Vec<Map<String, Value>>,
+}
+
+/// Prices an edited plan again (nothing is stored or started).
+#[tauri::command]
+pub async fn chat_plan_estimate(
+    app: AppHandle,
+    chat_id: String,
+    plan: PlanIn,
+) -> Result<Plan, String> {
+    let chat = info(&app.state::<Core>().db.lock().unwrap(), &chat_id)?;
+    let s = server_for(&app, None);
+    let steps = plan
+        .steps
+        .into_iter()
+        .map(|mut st| {
+            // The UI sends steps back as it got them (`{args, quote}`).
+            match st.remove("args") {
+                Some(Value::Object(a)) => a,
+                _ => st,
+            }
+        })
+        .collect();
+    build_plan(&s, &chat.pinned, plan.id, &plan.title, plan.summary, steps).await
+}
+
+/// Runs a plan the user confirmed, optionally as edited; progress goes to `on_event`.
+#[tauri::command]
+pub async fn chat_plan_run(
+    app: AppHandle,
+    plan_id: String,
+    edited_plan: Option<Plan>,
+    on_event: Channel<PlanProgress>,
+) -> Result<PlanProgress, String> {
+    let s = server_for(&app, None);
+    let progress: Arc<dyn Fn(PlanProgress) + Send + Sync> = Arc::new(move |p| {
+        let _ = on_event.send(p);
+    });
+    run_plan(&s, &plan_id, edited_plan, Some(&app), progress).await
+}
+
+/// Cancels a running plan: its router jobs, or its chain.
+#[tauri::command]
+pub async fn chat_plan_cancel(app: AppHandle, plan_id: String) -> Result<(), String> {
+    let core = app.state::<Core>();
+    let msg = message_of_plan(&core.db.lock().unwrap(), &plan_id)?;
+    if let Some(run) = msg.plan.as_ref().and_then(|p| p.run_id.clone()) {
+        chains::chain_cancel(run);
+        return Ok(());
+    }
+    for id in &msg.job_ids {
+        let _ = jobs::job_cancel(app.clone(), id.clone()).await;
+    }
+    set_status(&core.db.lock().unwrap(), &msg.id, "cancelled").map_err(|e| e.to_string())
+}
+
+/// Where an asset came from in the chat (`[chatId, messageId]`), if it did.
+#[tauri::command]
+pub fn chat_asset_origin(
+    app: AppHandle,
+    asset_id: String,
+) -> Result<Option<(String, String)>, String> {
+    origin_of(&app.state::<Core>().db.lock().unwrap(), &asset_id).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests;

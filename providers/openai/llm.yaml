@@ -8,3 +8,5 @@ key_env: OPENAI_API_KEY
 models:
   url: https://api.openai.com/v1/models
 default_model: gpt-6-luna
+# Small and cheap; OpenAI chat models call tools.
+chat_default_model: gpt-6-luna

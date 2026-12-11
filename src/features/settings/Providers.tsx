@@ -28,6 +28,7 @@ import {
 import {
   keyDelete,
   keySet,
+  llmModels,
   providerBalance,
   providerOpen,
   providersFolderOpen,
@@ -35,6 +36,7 @@ import {
   settingSet,
   settingsGet,
   type CatalogState,
+  type LlmModel,
   type ProviderInfo,
 } from "../../core";
 import { loadCatalog, type Catalog } from "../../catalog/load";
@@ -350,6 +352,13 @@ function ProviderCard({
       </dl>
 
       <DefaultModels p={p} models={models} settings={settings} onDefault={onDefault} />
+      {p.llm && !needsKey && (
+        <ChatModel
+          key={settings[chatModelKey(p.id)] ?? ""}
+          p={p}
+          saved={settings[chatModelKey(p.id)] ?? ""}
+        />
+      )}
 
       <div className="pv-actions">
         {needsKey && <CreateAccount p={p} />}
@@ -391,6 +400,53 @@ function ProviderCard({
 }
 
 const NO_DEFAULT = "__none";
+
+/** Settings key of a provider's default text model for the chat (missing/empty = the package's suggestion). */
+export const chatModelKey = (provider: string) => `chat.model.${provider}`;
+
+/** "Default text model" of a provider with an `llm.yaml`: the live list, models without tool calling disabled. */
+function ChatModel({ p, saved }: { p: ProviderInfo; saved: string }) {
+  const { t } = useTranslation();
+  const [models, setModels] = useState<LlmModel[]>([]);
+  const [value, setValue] = useState(saved);
+  useEffect(() => {
+    if (inTauri) llmModels(p.id).then(setModels, () => undefined);
+  }, [p.id]);
+  if (!p.llm || !models.length) return null;
+  const fallback = p.llm.chat_default_model ?? p.llm.default_model;
+  const hint = (m: LlmModel) =>
+    m.tools === false
+      ? ` ${t("intel.noTools")}`
+      : m.tools == null
+        ? ` ${t("intel.toolsUnknown")}`
+        : "";
+  return (
+    <div className="pv-defaults">
+      <Field label={t("intel.chatModel")} hint={t("intel.chatModelHint")}>
+        {(id) => (
+          <Select
+            id={id}
+            aria-label={t("intel.chatModel")}
+            value={value || NO_DEFAULT}
+            onValueChange={(v) => {
+              const next = v === NO_DEFAULT ? "" : v;
+              setValue(next);
+              settingSet(chatModelKey(p.id), next).catch(fail(t("providers.settingFailed")));
+            }}
+            options={[
+              { value: NO_DEFAULT, label: t("intel.chatModelSuggested", { model: fallback }) },
+              ...models.map((m) => ({
+                value: m.id,
+                label: `${m.name}${hint(m)}`,
+                disabled: m.tools === false,
+              })),
+            ]}
+          />
+        )}
+      </Field>
+    </div>
+  );
+}
 
 /** Default model per modality the provider offers; the Composer's reset switches to it. */
 function DefaultModels({

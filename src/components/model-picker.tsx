@@ -27,6 +27,8 @@ export interface ModelOption {
   sub: string;
   /** Lowest known price across its offers, formatted ("from $0.004/img"); omitted when unknown. */
   from?: string;
+  /** Artificial Analysis Elo for the current task; `title` is its tooltip (value, interval, rank). */
+  elo?: { value: number; title: string };
   providers: ProviderOffer[];
 }
 
@@ -40,6 +42,8 @@ interface ModelPickerProps {
   onSetup?: () => void;
   onRetry?: () => void;
   defaultOpen?: boolean;
+  /** Opens the Elo source (attribution link shown while any model has an Elo). */
+  onEloSource?: () => void;
 }
 
 /** cmdk filter: case-insensitive substring of the model name (fuzzy scoring matched unrelated models). */
@@ -65,15 +69,21 @@ export function ModelPicker({
   onSetup,
   onRetry,
   defaultOpen,
+  onEloSource,
 }: ModelPickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen ?? false);
   const [only, setOnly] = useState(ALL);
+  const [byElo, setByElo] = useState(false);
   const model = models.find((m) => m.id === value);
   const running = model?.providers.find((p) => p.id === provider);
   const allProviders = [...new Set(models.flatMap(providersOf))];
   const filter = allProviders.includes(only) ? only : ALL;
-  const shown = filter ? models.filter((m) => providersOf(m).includes(filter)) : models;
+  const hasElo = models.some((m) => m.elo);
+  const elo = (m: ModelOption) => (byElo && m.elo?.value) || -1;
+  const filtered = filter ? models.filter((m) => providersOf(m).includes(filter)) : models;
+  const shown = byElo ? [...filtered].sort((a, b) => elo(b) - elo(a)) : filtered;
+  // Elo order: the family with the best model first.
   const families = [...new Set(shown.map((m) => m.family))];
 
   if (state === "loading") {
@@ -175,6 +185,20 @@ export function ModelPicker({
                   />
                 </div>
               )}
+              {hasElo && (
+                <div className="cmd-filter">
+                  <Segmented
+                    mono
+                    aria-label={t("intel.sort")}
+                    value={byElo ? "elo" : "default"}
+                    onValueChange={(v) => setByElo(v === "elo")}
+                    options={[
+                      { value: "default", label: t("intel.sortDefault") },
+                      { value: "elo", label: t("intel.sortElo") },
+                    ]}
+                  />
+                </div>
+              )}
               <Command.List className="cmd-list">
                 <Command.Empty className="cmd-empty">{t("picker.noMatch")}</Command.Empty>
                 {families.map((f) => (
@@ -193,6 +217,11 @@ export function ModelPicker({
                           }}
                         >
                           <span className="menu-text">{m.name}</span>
+                          {m.elo && (
+                            <span className="menu-aux t-mono" title={m.elo.title}>
+                              {m.elo.value}
+                            </span>
+                          )}
                           {m.from && <span className="menu-aux t-mono">{m.from}</span>}
                           <ProviderNames names={providersOf(m)} />
                         </Command.Item>
@@ -200,6 +229,11 @@ export function ModelPicker({
                   </Command.Group>
                 ))}
               </Command.List>
+              {hasElo && onEloSource && (
+                <button type="button" className="cmd-empty" onClick={onEloSource}>
+                  {t("intel.attribution")}
+                </button>
+              )}
             </Command>
           </P.Content>
         </P.Portal>

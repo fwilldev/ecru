@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export const TABS = ["studio", "library", "tools", "references", "loras"] as const;
+export const TABS = ["studio", "chat", "library", "tools", "references", "loras"] as const;
 export type Tab = (typeof TABS)[number];
 export type Route = Tab | "settings" | "dev/components";
 

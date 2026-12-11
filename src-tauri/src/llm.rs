@@ -14,7 +14,12 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, State, ipc::Channel};
 use tokio::sync::Notify;
 
-use crate::{Core, claude_code, db, jobs, keys, library, oauth, providers::Package};
+use crate::{
+    Core, claude_code, db, jobs, keys, library,
+    llm_tools::{ToolAcc, ToolCall},
+    oauth,
+    providers::Package,
+};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// Until the response headers arrive (a cold local model can take a while to load).
@@ -57,6 +62,8 @@ pub struct Endpoint {
     pub base_url: String,
     pub models: ModelsDef,
     pub default_model: Option<String>,
+    /// `llm.yaml` `chat_default_model`: the suggestion for the chat (needs tools), else `default_model`.
+    pub chat_default_model: Option<String>,
     pub key_env: Option<String>,
     /// `llm.yaml` `extra_body`: merged into every chat request.
     pub extra_body: Option<Value>,
@@ -74,6 +81,10 @@ pub struct ModelsDef {
     pub id: String,
     pub name: Option<String>,
     pub vision: Option<String>,
+    /// JSON Pointer to the tool-support flag: a boolean, or a list/string of supported parameters containing `tools`.
+    pub tools_path: Option<String>,
+    /// Tool support of models the list says nothing about; missing = unknown.
+    pub tools_default: Option<bool>,
     #[serde(default, rename = "where")]
     pub where_: BTreeMap<String, String>,
 }
@@ -104,6 +115,7 @@ impl Endpoint {
                     name: m["name"].as_str().unwrap_or(&id).to_owned(),
                     vision: m["vision"].as_bool(),
                     price: None,
+                    tools: m["tools"].as_bool(),
                     id,
                 })
             })
@@ -122,6 +134,7 @@ impl Endpoint {
                 .to_owned(),
             models,
             default_model: llm["default_model"].as_str().map(Into::into),
+            chat_default_model: llm["chat_default_model"].as_str().map(Into::into),
             key_env: llm["key_env"].as_str().map(Into::into),
             extra_body: llm.get("extra_body").filter(|v| v.is_object()).cloned(),
             package: Some(pkg.clone()),
@@ -141,6 +154,7 @@ impl Endpoint {
             },
             base_url: base,
             default_model: None,
+            chat_default_model: None,
             key_env: None,
             extra_body: None,
             package: None,
@@ -214,6 +228,36 @@ pub struct LlmModel {
     pub vision: Option<bool>,
     /// USD per prompt and per completion token, when the list says (OpenRouter `pricing`).
     pub price: Option<[f64; 2]>,
+    /// Can call tools (the chat needs it): from the list, `tools_default`, or `None` = unknown.
+    pub tools: Option<bool>,
+}
+
+fn tools_of(v: &Value) -> Option<bool> {
+    match v {
+        Value::Bool(b) => Some(*b),
+        Value::String(s) => Some(s.split(',').any(|x| x.trim() == "tools")),
+        Value::Array(a) => Some(a.iter().any(|x| x.as_str() == Some("tools"))),
+        _ => None,
+    }
+}
+
+/// The model the chat starts with for a provider and whether it can call tools: the user's choice
+/// when the list still has it, else the package's `chat_default_model`, else its `default_model`.
+#[allow(dead_code)] // The chat job calls it; only tests use it until then.
+pub fn default_chat_model(
+    ep: &Endpoint,
+    chosen: Option<&str>,
+    models: &[LlmModel],
+) -> Option<(String, Option<bool>)> {
+    let listed = |id: &str| models.iter().find(|m| m.id == id);
+    [
+        chosen,
+        ep.chat_default_model.as_deref(),
+        ep.default_model.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+    .find_map(|id| listed(id).map(|m| (m.id.clone(), m.tools)))
 }
 
 fn price_of(it: &Value) -> Option<[f64; 2]> {
@@ -263,11 +307,18 @@ pub fn parse_models(def: &ModelsDef, body: &Value, default_model: Option<&str>) 
             }
             .or_else(|| (Some(id.as_str()) == default_model).then_some(true));
             let price = price_of(it);
+            let tools = def
+                .tools_path
+                .as_deref()
+                .and_then(|p| it.pointer(p))
+                .and_then(tools_of)
+                .or(def.tools_default);
             Some(LlmModel {
                 id,
                 name,
                 vision,
                 price,
+                tools,
             })
         })
         .collect();
@@ -285,6 +336,15 @@ pub enum Chunk {
     Error(String),
     /// The `usage` object (token counts; OpenRouter adds `cost` in USD), usually in the last chunk.
     Usage(Value),
+    /// A piece of a streamed tool call (chat completions): fields arrive spread over many chunks.
+    ToolDelta {
+        index: usize,
+        id: Option<String>,
+        name: Option<String>,
+        args: String,
+    },
+    /// A complete tool call (Responses API `function_call` item).
+    ToolCall(ToolCall),
 }
 
 /// Splits a byte stream into SSE `data:` payloads. Chunks may end anywhere, even inside a UTF-8
@@ -352,6 +412,26 @@ pub fn chunk_of(data: &str) -> Vec<Chunk> {
     {
         out.push(Chunk::Text(c.into()));
     }
+    for t in v
+        .pointer("/choices/0/delta/tool_calls")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        out.push(Chunk::ToolDelta {
+            index: t["index"].as_u64().unwrap_or(0) as usize,
+            id: t["id"].as_str().map(Into::into),
+            name: t
+                .pointer("/function/name")
+                .and_then(Value::as_str)
+                .map(Into::into),
+            args: t
+                .pointer("/function/arguments")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .into(),
+        });
+    }
     if let Some(f) = v
         .pointer("/choices/0/finish_reason")
         .and_then(Value::as_str)
@@ -379,6 +459,14 @@ pub fn responses_chunk_of(data: &str) -> Vec<Chunk> {
             .filter(|d| !d.is_empty())
             .map(|d| vec![Chunk::Text(d.into())])
             .unwrap_or_default(),
+        "response.output_item.done" if v.pointer("/item/type") == Some(&json!("function_call")) => {
+            let it = &v["item"];
+            vec![Chunk::ToolCall(ToolCall {
+                id: it["call_id"].as_str().unwrap_or_default().into(),
+                name: it["name"].as_str().unwrap_or_default().into(),
+                arguments: it["arguments"].as_str().unwrap_or("{}").into(),
+            })]
+        }
         "response.completed" => vec![Chunk::Finish("stop".into()), Chunk::Done],
         "response.incomplete" => vec![
             Chunk::Finish(
@@ -634,6 +722,29 @@ pub async fn stream_chat(
     cancel: Arc<Notify>,
     emit: &mut (dyn FnMut(LlmEvent) + Send),
 ) -> Result<Option<Value>, String> {
+    stream_full(http, ep, key, body, cancel, emit)
+        .await
+        .map(|s| s.usage)
+}
+
+/// What a stream produced besides its text events.
+#[derive(Debug, Default)]
+pub struct Streamed {
+    pub usage: Option<Value>,
+    /// Tool calls of the answer (empty without `tools` in the body).
+    pub tool_calls: Vec<ToolCall>,
+    pub cancelled: bool,
+}
+
+/// `stream_chat` that also collects tool calls.
+pub async fn stream_full(
+    http: &reqwest::Client,
+    ep: &Endpoint,
+    key: Option<&str>,
+    body: &Value,
+    cancel: Arc<Notify>,
+    emit: &mut (dyn FnMut(LlmEvent) + Send),
+) -> Result<Streamed, String> {
     let responses = ep.api == Api::OpenaiResponses;
     let url = ep.url(&format!(
         "{}/{}",
@@ -664,7 +775,7 @@ pub async fn stream_chat(
         let res = tokio::select! {
             _ = cancel.notified() => {
                 emit(LlmEvent::Done { finish_reason: None, cancelled: true });
-                return Ok(None);
+                return Ok(Streamed { cancelled: true, ..Streamed::default() });
             }
             r = send => r
                 .map_err(|_| format!("{}: no answer within {} s", ep.name, FIRST_BYTE_TIMEOUT.as_secs()))?
@@ -702,6 +813,7 @@ pub async fn stream_chat(
     let mut parser = SseParser::default();
     let mut finish: Option<String> = None;
     let mut usage: Option<Value> = None;
+    let mut tools = ToolAcc::default();
     loop {
         if started.elapsed() > TOTAL_TIMEOUT {
             return Err(format!(
@@ -714,7 +826,7 @@ pub async fn stream_chat(
         let chunk = tokio::select! {
             _ = cancel.notified() => {
                 emit(LlmEvent::Done { finish_reason: None, cancelled: true });
-                return Ok(usage);
+                return Ok(Streamed { usage, tool_calls: Vec::new(), cancelled: true });
             }
             c = next => c
                 .map_err(|_| format!("{}: stream stalled for {} s", ep.name, IDLE_TIMEOUT.as_secs()))?
@@ -736,13 +848,24 @@ pub async fn stream_chat(
                     Chunk::Text(text) => emit(LlmEvent::Delta { text }),
                     Chunk::Finish(f) => finish = Some(f),
                     Chunk::Usage(u) => usage = Some(u),
+                    Chunk::ToolDelta {
+                        index,
+                        id,
+                        name,
+                        args,
+                    } => tools.delta(index, id, name, &args),
+                    Chunk::ToolCall(c) => tools.push(c),
                     Chunk::Error(e) => return Err(format!("{}: {}", ep.name, excerpt(&e))),
                     Chunk::Done => {
                         emit(LlmEvent::Done {
                             finish_reason: finish.take(),
                             cancelled: false,
                         });
-                        return Ok(usage);
+                        return Ok(Streamed {
+                            usage,
+                            tool_calls: tools.finish(),
+                            cancelled: false,
+                        });
                     }
                 }
             }
@@ -759,7 +882,11 @@ pub async fn stream_chat(
                 finish_reason: finish.take(),
                 cancelled: false,
             });
-            return Ok(usage);
+            return Ok(Streamed {
+                usage,
+                tool_calls: tools.finish(),
+                cancelled: false,
+            });
         }
     }
 }
@@ -849,14 +976,14 @@ fn endpoints(core: &Core) -> Result<Vec<Endpoint>, String> {
     Ok(out)
 }
 
-fn endpoint(core: &Core, id: &str) -> Result<Endpoint, String> {
+pub(crate) fn endpoint(core: &Core, id: &str) -> Result<Endpoint, String> {
     endpoints(core)?
         .into_iter()
         .find(|e| e.id == id)
         .ok_or_else(|| format!("unknown prompt AI provider `{id}`"))
 }
 
-fn is_oauth(ep: &Endpoint) -> bool {
+pub(crate) fn is_oauth(ep: &Endpoint) -> bool {
     ep.package
         .as_ref()
         .and_then(|p| p.manifest.as_ref())
@@ -865,7 +992,11 @@ fn is_oauth(ep: &Endpoint) -> bool {
 
 /// The credential of a request: the stored key, or a current sign-in access token (refreshed when
 /// due, or now when `force` after a 401).
-async fn credential(core: &Core, ep: &Endpoint, force: bool) -> Result<Option<String>, String> {
+pub(crate) async fn credential(
+    core: &Core,
+    ep: &Endpoint,
+    force: bool,
+) -> Result<Option<String>, String> {
     match ep.package.as_ref().filter(|_| is_oauth(ep)) {
         Some(pkg) => oauth::access_token(&core.llm.http, &core.llm.oauth, &core.keys, pkg, force)
             .await
@@ -891,6 +1022,7 @@ pub struct LlmProviderInfo {
     pub name: String,
     pub base_url: String,
     pub default_model: Option<String>,
+    pub chat_default_model: Option<String>,
     pub key_env: Option<String>,
     pub key_set: bool,
     pub local: bool,
@@ -938,6 +1070,7 @@ pub fn llm_providers(core: State<Core>) -> Result<Vec<LlmProviderInfo>, String> 
             name: e.name,
             base_url: e.base_url,
             default_model: e.default_model,
+            chat_default_model: e.chat_default_model,
             key_env: e.key_env,
         })
         .collect())
@@ -986,7 +1119,10 @@ pub async fn llm_models(
 }
 
 /// Image assets as data URLs: the router's JPEG preview (512 px wide), else the file itself up to 5 MB.
-async fn load_images(core: &Core, ids: &[String]) -> Result<HashMap<String, String>, String> {
+pub(crate) async fn load_images(
+    core: &Core,
+    ids: &[String],
+) -> Result<HashMap<String, String>, String> {
     use base64::Engine;
     let mut out = HashMap::new();
     for id in ids {
@@ -1156,6 +1292,28 @@ fn record_spend(
     );
 }
 
+/// The per-token price of a model from the cached model list (any age), if the list has one.
+pub fn cached_price(core: &Core, provider: &str, model: &str) -> Option<[f64; 2]> {
+    core.llm
+        .models
+        .lock()
+        .unwrap()
+        .get(provider)
+        .and_then(|(_, l)| l.iter().find(|m| m.id == model))
+        .and_then(|m| m.price)
+}
+
+/// The vision flag of a model from the cached model list, if the list says.
+pub fn cached_vision(core: &Core, provider: &str, model: &str) -> Option<bool> {
+    core.llm
+        .models
+        .lock()
+        .unwrap()
+        .get(provider)
+        .and_then(|(_, l)| l.iter().find(|m| m.id == model))
+        .and_then(|m| m.vision)
+}
+
 #[tauri::command]
 pub fn llm_cancel(core: State<Core>, id: String) {
     if let Some(n) = core.llm.running.lock().unwrap().get(&id) {
@@ -1321,22 +1479,83 @@ mod tests {
                     id: "n/nano".into(),
                     name: "n/nano".into(),
                     vision: Some(true),
-                    price: None
+                    price: None,
+                    tools: None
                 },
                 LlmModel {
                     id: "q/flash".into(),
                     name: "Qwen Flash".into(),
                     vision: Some(true),
-                    price: Some([0.0000001, 0.0000004])
+                    price: Some([0.0000001, 0.0000004]),
+                    tools: None
                 },
                 LlmModel {
                     id: "t/text".into(),
                     name: "Text Only".into(),
                     vision: Some(false),
-                    price: None
+                    price: None,
+                    tools: None
                 },
             ]
         );
+    }
+
+    #[test]
+    fn tools_flag_comes_from_the_list_or_the_default() {
+        let d = def(json!({ "url": "https://x/models", "tools_path": "/supported_parameters" }));
+        let body = json!({ "data": [
+            { "id": "a", "supported_parameters": ["temperature", "tools"] },
+            { "id": "b", "supported_parameters": ["temperature"] },
+            { "id": "c" }
+        ]});
+        let got: Vec<_> = parse_models(&d, &body, None)
+            .into_iter()
+            .map(|m| (m.id, m.tools))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                ("a".into(), Some(true)),
+                ("b".into(), Some(false)),
+                ("c".into(), None)
+            ]
+        );
+        let d = def(json!({ "url": "https://x/models", "tools_default": true }));
+        assert_eq!(parse_models(&d, &body, None)[2].tools, Some(true));
+    }
+
+    #[test]
+    fn chat_default_falls_back_to_the_package_defaults() {
+        let m = |id: &str, tools| LlmModel {
+            id: id.into(),
+            name: id.into(),
+            vision: None,
+            price: None,
+            tools,
+        };
+        let models = [
+            m("pick", Some(true)),
+            m("chat", Some(true)),
+            m("prompt", None),
+        ];
+        let ep = Endpoint {
+            chat_default_model: Some("chat".into()),
+            default_model: Some("prompt".into()),
+            ..Endpoint::custom(&db::LlmEndpoint {
+                id: "x".into(),
+                name: "x".into(),
+                base_url: "http://localhost".into(),
+            })
+        };
+        let got = |chosen| default_chat_model(&ep, chosen, &models);
+        assert_eq!(got(Some("pick")), Some(("pick".into(), Some(true))));
+        assert_eq!(got(Some("gone")), Some(("chat".into(), Some(true))));
+        assert_eq!(got(None), Some(("chat".into(), Some(true))));
+        assert_eq!(
+            default_chat_model(&ep, None, &models[2..]),
+            Some(("prompt".into(), None))
+        );
+        assert_eq!(default_chat_model(&ep, None, &[]), None);
     }
 
     #[test]

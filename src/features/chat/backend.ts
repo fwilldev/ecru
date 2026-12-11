@@ -1,0 +1,301 @@
+/**
+ * The chat calls the page uses: the core's commands in the desktop app, a scripted mock LLM in the
+ * browser preview (sample scenario), so the page can be seen and screenshotted without the core.
+ * The mock never calls anything; its "results" are sample assets already in the store.
+ */
+import {
+  llmModels,
+  llmProviders,
+  settingSet,
+  settingsGet,
+  type LlmModel,
+  type LlmProvider,
+} from "../../core";
+import { SAMPLE_CATALOG, offerKey } from "../../data/catalog";
+import { getState } from "../../data/store";
+import { inTauri } from "../../shell/window-controls";
+import * as api from "./api";
+import type {
+  ChatEvent,
+  ChatFull,
+  ChatInfo,
+  ChatMessage,
+  ChatPlan,
+  ChatSend,
+  PlanProgress,
+  PlanStep,
+  PlanStepArgs,
+} from "./api";
+
+const chats: ChatInfo[] = [];
+const messages = new Map<string, ChatMessage[]>();
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const offerFor = (task: string) =>
+  SAMPLE_CATALOG.find((m) => m.tasks.includes(task as never) && m.priceHint);
+
+function quote(a: PlanStepArgs): PlanStep {
+  const m =
+    SAMPLE_CATALOG.find((x) => offerKey(x) === a.model) ??
+    offerFor(a.task?.includes("video") ? "i2v" : "t2i");
+  const per = m?.priceHint ? m.priceHint.usd * (m.priceHint.unit === "second" ? 5 : 1) : null;
+  return {
+    args: a,
+    quote: {
+      modelName: m?.name ?? null,
+      content: m?.content ?? null,
+      count: a.count ?? 1,
+      perJobUsd: per,
+      lowerBound: false,
+      priceSource: "catalog",
+    },
+  };
+}
+
+function priced(p: Pick<ChatPlan, "title" | "steps"> & Partial<ChatPlan>): ChatPlan {
+  const steps = p.steps.map((s) => quote(s.args));
+  const total = steps.reduce((n, s) => n + (s.quote.perJobUsd ?? 0) * s.quote.count, 0);
+  return {
+    id: p.id ?? uid(),
+    title: p.title,
+    summary: p.summary ?? null,
+    steps,
+    estimate: { totalUsd: total, unknown: false, lowerBound: false, allowed: true, problem: null },
+    project: null,
+    runId: null,
+  };
+}
+
+function mockPlan(text: string, last: string[]): ChatPlan {
+  const t2i = offerFor("t2i");
+  const i2v = offerFor("i2v");
+  const still = (prompt: string, count: number, refs?: string[]): PlanStepArgs => ({
+    action: "generate",
+    task: refs ? "image-to-image" : "text-to-image",
+    model: t2i && offerKey(t2i),
+    reason: "Strong prompt adherence at a low price per image.",
+    prompt,
+    count,
+    aspect_ratio: "3:4",
+    references: refs,
+  });
+  if (/video|animate/i.test(text))
+    return priced({
+      title: "Lantern festival clip",
+      steps: [
+        { ...quote(still("Paper lanterns rising over a dark river, warm glow, film still", 1)) },
+        quote({
+          action: "generate",
+          task: "image-to-video",
+          model: i2v && offerKey(i2v),
+          reason: "Smooth camera motion from a start frame.",
+          prompt: "The lanterns drift upward, slow push-in",
+          references: ["{{step:1}}"],
+          duration: 5,
+          aspect_ratio: "16:9",
+        }),
+      ],
+    });
+  const edit = /darker|change|edit|make the/i.test(text) && last.length > 0;
+  return priced({
+    title: edit ? "Darker sky" : "Neon portrait set",
+    summary: null,
+    steps: [
+      quote(
+        edit
+          ? still("Same scene, the sky a deep night blue, stars visible", 1, last.slice(0, 1))
+          : still(
+              "Portrait of a woman in a rain-soaked neon street at night, cinematic rim light",
+              4,
+            ),
+      ),
+    ],
+  });
+}
+
+async function mockSend(req: ChatSend, emit: (e: ChatEvent) => void) {
+  const list = messages.get(req.chatId) ?? [];
+  const chat = chats.find((c) => c.id === req.chatId);
+  const now = Date.now();
+  const user: ChatMessage = {
+    id: uid(),
+    chatId: req.chatId,
+    role: "user",
+    content: {
+      text: req.text,
+      attachments: req.attachments ?? [],
+      toolCalls: [],
+      ask: null,
+      error: null,
+      cancelled: false,
+    },
+    plan: null,
+    planStatus: null,
+    jobIds: [],
+    assetIds: [],
+    costUsd: null,
+    createdAt: now,
+  };
+  const reply: ChatMessage = { ...user, id: uid(), role: "assistant", createdAt: now + 1 };
+  reply.content = { ...user.content, text: "", attachments: [] };
+  emit({ type: "started", userMessageId: user.id, messageId: reply.id });
+  if (chat && chat.title === "New chat") {
+    chat.title = req.text.split(/\s+/).slice(0, 5).join(" ");
+    emit({ type: "title", title: chat.title });
+  }
+  await wait(400);
+  const last = [...list].reverse().find((m) => m.assetIds.length)?.assetIds ?? [];
+  if (/\?$/.test(req.text.trim()) && !/darker/.test(req.text)) {
+    const ask = {
+      question: "Should it be an image or a short video?",
+      choices: ["Image", "Video"],
+    };
+    emit({ type: "ask_user", ...ask });
+    reply.content.ask = ask;
+  } else {
+    const args = { task: "text-to-image" };
+    emit({ type: "tool_call", id: "t1", name: "list_models", arguments: args });
+    await wait(500);
+    const summary = "8 models for text-to-image";
+    emit({ type: "tool_result", id: "t1", name: "list_models", ok: true, summary });
+    reply.content.toolCalls.push({ name: "list_models", arguments: args, ok: true, summary });
+    const plan = mockPlan(req.text, last);
+    const words = `Here is a plan: **${plan.title}** with ${plan.steps.length === 1 ? (plan.steps[0]?.quote.modelName ?? "") : "two steps"}. It picks a model with good prompt adherence for the price; the estimate is on the card. Edit anything you like, then press *Run*.`;
+    for (const w of words.split(/(?<= )/)) {
+      emit({ type: "text_delta", text: w });
+      reply.content.text += w;
+      await wait(35);
+    }
+    emit({ type: "plan", plan });
+    reply.plan = plan;
+    reply.planStatus = "proposed";
+  }
+  reply.costUsd = 0.0004;
+  messages.set(req.chatId, [...list, user, reply]);
+  if (chat) chat.updatedAt = Date.now();
+  emit({ type: "done", messageId: reply.id, costUsd: reply.costUsd, cancelled: false });
+  return null;
+}
+
+async function mockRun(planId: string, edited: ChatPlan | null, on: (p: PlanProgress) => void) {
+  const msg = [...messages.values()].flat().find((m) => m.plan?.id === planId);
+  if (!msg) throw new Error("unknown plan");
+  if (edited) msg.plan = edited;
+  const count = msg.plan?.steps.reduce((n, s) => n + (s.args.count ?? 1), 0) ?? 1;
+  const video = msg.plan?.steps.some((s) => s.args.task?.includes("video"));
+  const pool = getState().assets.filter(
+    (a) => a.status === "done" && (video ? a.kind === "video" : a.kind === "image"),
+  );
+  const assets = pool.slice(0, video ? 1 : count).map((a) => a.id);
+  const base: PlanProgress = {
+    messageId: msg.id,
+    planId,
+    status: "running",
+    jobIds: assets.map(() => uid()),
+    assetIds: [],
+    runId: null,
+    steps: null,
+    error: null,
+  };
+  msg.planStatus = "running";
+  void wait(2600).then(() => {
+    msg.planStatus = "done";
+    msg.assetIds = assets;
+    on({ ...base, status: "done", assetIds: assets });
+  });
+  return base;
+}
+
+const mock: { [K in keyof typeof api as K extends `chat${string}` ? K : never]: (typeof api)[K] } =
+  {
+    chatsList: async () => [...chats],
+    chatGet: async (id: string): Promise<ChatFull> => {
+      const chat = chats.find((c) => c.id === id);
+      if (!chat) throw new Error("unknown chat");
+      return { chat, messages: messages.get(id) ?? [], running: false };
+    },
+    chatCreate: async (title?: string, llm?: api.ChatLlm) => {
+      const now = Date.now();
+      const c: ChatInfo = {
+        id: uid(),
+        title: title ?? "New chat",
+        llm: llm ?? null,
+        quality: "balanced",
+        pinned: {},
+        createdAt: now,
+        updatedAt: now,
+      };
+      chats.push(c);
+      return c;
+    },
+    chatRename: async (id: string, title: string) => {
+      const c = chats.find((x) => x.id === id);
+      if (c) c.title = title;
+      return null;
+    },
+    chatDelete: async (id: string) => {
+      chats.splice(
+        chats.findIndex((c) => c.id === id),
+        1,
+      );
+      return null;
+    },
+    chatSetLlm: async (id: string, patch: Parameters<typeof api.chatSetLlm>[1]) => {
+      const c = chats.find((x) => x.id === id);
+      if (!c) throw new Error("unknown chat");
+      Object.assign(
+        c,
+        Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)),
+      );
+      return { ...c };
+    },
+    chatSend: mockSend,
+    chatCancel: async () => null,
+    chatPlanEstimate: async (_chatId: string, plan: Parameters<typeof api.chatPlanEstimate>[1]) =>
+      priced(plan),
+    chatPlanRun: mockRun,
+    chatPlanCancel: async () => null,
+    chatAssetOrigin: async () => null,
+  };
+
+export const chat: typeof mock = inTauri ? api : mock;
+
+const mockSettings: Record<string, string> = {};
+const mockProvider = (id: string, name: string, model: string): LlmProvider => ({
+  id,
+  name,
+  baseUrl: "",
+  defaultModel: model,
+  chatDefaultModel: model,
+  keyEnv: null,
+  keySet: true,
+  local: false,
+  custom: false,
+  api: id === "claude-code" ? "claude-code" : "openai",
+  auth: "none",
+});
+const MOCK_MODELS: Record<string, LlmModel[]> = {
+  "claude-code": [{ id: "sonnet", name: "Claude Sonnet", vision: true, tools: true }],
+  openrouter: [
+    { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", vision: false, tools: true },
+    { id: "some/no-tools-model", name: "Tiny Instruct", vision: false, tools: false },
+    { id: "other/maybe", name: "Maybe Tools 7B", vision: false, tools: null },
+  ],
+};
+
+/** Prompt-AI providers, their models and app settings (the browser preview keeps them in memory). */
+export const llm = inTauri
+  ? { providers: llmProviders, models: llmModels, settings: settingsGet, set: settingSet }
+  : {
+      providers: async () => [
+        mockProvider("claude-code", "Claude Code", "sonnet"),
+        mockProvider("openrouter", "OpenRouter", "deepseek/deepseek-v4.1-flash"),
+      ],
+      models: async (id: string) => MOCK_MODELS[id] ?? [],
+      settings: async () => ({ ...mockSettings }),
+      set: async (k: string, v: string) => {
+        mockSettings[k] = v;
+        return null;
+      },
+    };

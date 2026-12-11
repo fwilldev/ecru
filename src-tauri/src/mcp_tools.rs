@@ -31,6 +31,24 @@ const TASKS: [&str; 5] = [
     "upscale",
 ];
 
+/// The chat may also plan background removal (a catalog task MCP clients don't get).
+pub const CHAT_TASKS: [&str; 6] = [
+    "text-to-image",
+    "image-to-image",
+    "text-to-video",
+    "image-to-video",
+    "upscale",
+    "remove-background",
+];
+
+/// Who sees a tool: the public MCP server, the chat LLM (`chat.rs`), or both. One registry, so a
+/// tool the chat must not call (`generate`, anything paid or writing) is simply not in its scope.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Scope {
+    Mcp,
+    Chat,
+}
+
 fn tool(name: &str, title: &str, description: &str, schema: Value, read_only: bool) -> Value {
     json!({
         "name": name,
@@ -55,12 +73,12 @@ fn object(properties: Value, required: &[&str]) -> Value {
     })
 }
 
-/// Fields shared by `estimate_cost` and `generate`.
-fn plan_properties() -> serde_json::Map<String, Value> {
+/// Fields shared by `estimate_cost`, `generate` and the chat's plan steps.
+fn plan_properties(tasks: &[&str]) -> serde_json::Map<String, Value> {
     let v = json!({
         "prompt": { "type": "string", "maxLength": 8000, "description": "What to create. Optional for upscale." },
         "model": { "type": "string", "maxLength": 300, "description": "Model id from list_models (`provider:model`), or `auto`: the model last used in Ecru's Composer when it fits the task, else the user's default, else the cheapest one." },
-        "task": { "enum": TASKS, "description": "Default: text-to-image, or image-to-image when references are given." },
+        "task": { "enum": tasks, "description": "Default: text-to-image, or image-to-image when references are given." },
         "aspect_ratio": { "type": "string", "maxLength": 20, "description": "One of the model's ratios, e.g. `16:9` (list_models shows them)." },
         "resolution": { "type": "string", "maxLength": 20, "description": "One of the model's resolutions, e.g. `1080p`." },
         "duration": { "type": "number", "minimum": 0, "maximum": 120, "description": "Video length in seconds, within the model's range." },
@@ -74,9 +92,35 @@ fn plan_properties() -> serde_json::Map<String, Value> {
     v.as_object().cloned().unwrap_or_default()
 }
 
+/// The public MCP server's tools.
 pub fn definitions() -> Vec<Value> {
-    let task = json!({ "enum": TASKS });
-    let mut generate = plan_properties();
+    defs(Scope::Mcp)
+}
+
+/// The chat LLM's tools: the read tools plus `propose_plan` and `ask_user`; never `generate`.
+pub fn chat_definitions() -> Vec<Value> {
+    defs(Scope::Chat)
+}
+
+pub fn in_scope(scope: Scope, name: &str) -> bool {
+    VALIDATORS.contains_key(&(scope, name.to_owned()))
+}
+
+fn defs(scope: Scope) -> Vec<Value> {
+    use Scope::{Chat, Mcp};
+    let tasks: &[&str] = if scope == Chat { &CHAT_TASKS } else { &TASKS };
+    let task = json!({ "enum": tasks });
+    let (list_desc, list_limit) = match scope {
+        Mcp => (
+            "Models Ecru can use right now (providers with a key), with price in USD, content label and the values aspect_ratio, resolution and duration accept. Cheapest first.",
+            "Default 30.",
+        ),
+        Chat => (
+            "A shortlist of models Ecru can use right now (providers with a key) for a task, with price in USD, content label and the values aspect_ratio, resolution and duration accept. Cheapest first unless the user prefers quality. Always pick plan models from here.",
+            "Default 8.",
+        ),
+    };
+    let mut generate = plan_properties(&TASKS);
     generate.insert(
         "project".into(),
         json!({ "type": "string", "maxLength": 80, "description": "Project to file the results in. Default: Ecru's current project." }),
@@ -93,134 +137,254 @@ pub fn definitions() -> Vec<Value> {
         "timeout_seconds".into(),
         json!({ "type": "integer", "minimum": 10, "maximum": 600, "description": "How long `wait` waits. Default 120." }),
     );
-    vec![
-        tool(
-            "list_models",
-            "List models",
-            "Models Ecru can use right now (providers with a key), with price in USD, content label and the values aspect_ratio, resolution and duration accept. Cheapest first.",
-            object(
-                json!({
-                    "task": task,
-                    "provider": { "type": "string", "maxLength": 60, "description": "Provider id, e.g. `spicyapi`." },
-                    "query": { "type": "string", "maxLength": 200, "description": "Words in the model name or id." },
-                    "limit": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Default 30." },
-                }),
-                &[],
+    let all: Vec<(&[Scope], Value)> = vec![
+        (
+            &[Mcp, Chat],
+            tool(
+                "list_models",
+                "List models",
+                list_desc,
+                object(
+                    json!({
+                        "task": task,
+                        "provider": { "type": "string", "maxLength": 60, "description": "Provider id, e.g. `spicyapi`." },
+                        "query": { "type": "string", "maxLength": 200, "description": "Words in the model name or id." },
+                        "limit": { "type": "integer", "minimum": 1, "maximum": 100, "description": list_limit },
+                    }),
+                    &[],
+                ),
+                true,
             ),
-            true,
         ),
-        tool(
-            "estimate_cost",
-            "Estimate cost",
-            "Price of a planned generation in USD, as Ecru's Composer computes it (provider quote when available, else the catalog price), and whether Ecru's budgets allow it. Costs nothing.",
-            object(Value::Object(plan_properties()), &[]),
-            true,
-        ),
-        tool(
-            "generate",
-            "Generate image or video",
-            "Starts a paid generation in Ecru. Results appear in Ecru's Studio, timeline and library. Refused when over the budgets set in Ecru; the user may have to confirm it in Ecru. Returns job ids (or the results with `wait`).",
-            object(Value::Object(generate), &[]),
-            false,
-        ),
-        tool(
-            "get_job",
-            "Get job",
-            "Status, progress, cost and result assets of a generation job.",
-            object(
-                json!({ "id": { "type": "string", "minLength": 1, "maxLength": 100 } }),
-                &["id"],
+        (
+            &[Mcp, Chat],
+            tool(
+                "estimate_cost",
+                "Estimate cost",
+                "Price of a planned generation in USD, as Ecru's Composer computes it (provider quote when available, else the catalog price), and whether Ecru's budgets allow it. Costs nothing.",
+                object(Value::Object(plan_properties(tasks)), &[]),
+                true,
             ),
-            true,
         ),
-        tool(
-            "search_library",
-            "Search library",
-            "Finds images and videos in Ecru's library by words in prompt, tags, notes, provider or model, with filters. Newest first. Dates are UTC.",
-            object(
-                json!({
-                    "query": { "type": "string", "maxLength": 200 },
-                    "kind": { "enum": ["image", "video", "svg"] },
-                    "provider": { "type": "string", "maxLength": 60 },
-                    "model": { "type": "string", "maxLength": 300, "description": "Part of the model id." },
-                    "project": { "type": "string", "maxLength": 80 },
-                    "tags": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 60 }, "description": "All must be present." },
-                    "from": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "YYYY-MM-DD, inclusive." },
-                    "to": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "YYYY-MM-DD, inclusive." },
-                    "sort": { "enum": ["newest", "oldest"] },
-                    "offset": { "type": "integer", "minimum": 0 },
-                    "limit": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Default 20." },
-                }),
-                &[],
+        (
+            &[Mcp],
+            tool(
+                "generate",
+                "Generate image or video",
+                "Starts a paid generation in Ecru. Results appear in Ecru's Studio, timeline and library. Refused when over the budgets set in Ecru; the user may have to confirm it in Ecru. Returns job ids (or the results with `wait`).",
+                object(Value::Object(generate), &[]),
+                false,
             ),
-            true,
         ),
-        tool(
-            "get_asset",
-            "Get asset",
-            "Metadata and file path of one library asset; with `preview` also a small JPEG (at most 512 px) to look at.",
-            object(
-                json!({
-                    "id": { "type": "string", "minLength": 1, "maxLength": 100 },
-                    "preview": { "type": "boolean" },
-                }),
-                &["id"],
+        (
+            &[Mcp, Chat],
+            tool(
+                "get_job",
+                "Get job",
+                "Status, progress, cost and result assets of a generation job.",
+                object(
+                    json!({ "id": { "type": "string", "minLength": 1, "maxLength": 100 } }),
+                    &["id"],
+                ),
+                true,
             ),
-            true,
         ),
-        tool(
-            "list_characters",
-            "List characters",
-            "Characters saved in Ecru with their outfits and reference asset ids; pass a name to generate as `character`.",
-            object(json!({}), &[]),
-            true,
-        ),
-        tool(
-            "list_projects",
-            "List projects",
-            "Projects (collections) with asset counts and budgets, and the one Ecru has open.",
-            object(json!({}), &[]),
-            true,
-        ),
-        tool(
-            "tag_asset",
-            "Tag assets",
-            "Adds and removes tags on library assets (their other tags stay).",
-            object(
-                json!({
-                    "ids": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 100 } },
-                    "add": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 60 } },
-                    "remove": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 60 } },
-                }),
-                &["ids"],
+        (
+            &[Mcp, Chat],
+            tool(
+                "search_library",
+                "Search library",
+                "Finds images and videos in Ecru's library by words in prompt, tags, notes, provider or model, with filters. Newest first. Dates are UTC.",
+                object(
+                    json!({
+                        "query": { "type": "string", "maxLength": 200 },
+                        "kind": { "enum": ["image", "video", "svg"] },
+                        "provider": { "type": "string", "maxLength": 60 },
+                        "model": { "type": "string", "maxLength": 300, "description": "Part of the model id." },
+                        "project": { "type": "string", "maxLength": 80 },
+                        "tags": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 60 }, "description": "All must be present." },
+                        "from": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "YYYY-MM-DD, inclusive." },
+                        "to": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "YYYY-MM-DD, inclusive." },
+                        "sort": { "enum": ["newest", "oldest"] },
+                        "offset": { "type": "integer", "minimum": 0 },
+                        "limit": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Default 20." },
+                    }),
+                    &[],
+                ),
+                true,
             ),
-            false,
         ),
-        tool(
-            "spend_status",
-            "Spend status",
-            "Spending today and this month (Ecru's ledger), budgets, and whether Ecru asks before paid MCP generations.",
-            object(json!({}), &[]),
-            true,
+        (
+            &[Mcp, Chat],
+            tool(
+                "get_asset",
+                "Get asset",
+                "Metadata and file path of one library asset; with `preview` also a small JPEG (at most 512 px) to look at.",
+                object(
+                    json!({
+                        "id": { "type": "string", "minLength": 1, "maxLength": 100 },
+                        "preview": { "type": "boolean" },
+                    }),
+                    &["id"],
+                ),
+                true,
+            ),
         ),
-    ]
+        (
+            &[Mcp, Chat],
+            tool(
+                "list_characters",
+                "List characters",
+                "Characters saved in Ecru with their outfits and reference asset ids; pass a name to generate as `character`.",
+                object(json!({}), &[]),
+                true,
+            ),
+        ),
+        (
+            &[Mcp, Chat],
+            tool(
+                "list_projects",
+                "List projects",
+                "Projects (collections) with asset counts and budgets, and the one Ecru has open.",
+                object(json!({}), &[]),
+                true,
+            ),
+        ),
+        (
+            &[Mcp],
+            tool(
+                "tag_asset",
+                "Tag assets",
+                "Adds and removes tags on library assets (their other tags stay).",
+                object(
+                    json!({
+                        "ids": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 100 } },
+                        "add": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 60 } },
+                        "remove": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 60 } },
+                    }),
+                    &["ids"],
+                ),
+                false,
+            ),
+        ),
+        (
+            &[Mcp],
+            tool(
+                "spend_status",
+                "Spend status",
+                "Spending today and this month (Ecru's ledger), budgets, and whether Ecru asks before paid MCP generations.",
+                object(json!({}), &[]),
+                true,
+            ),
+        ),
+        (
+            &[Chat],
+            tool(
+                "propose_plan",
+                "Propose plan",
+                "Shows the user a plan of paid or local steps to confirm. Nothing runs before the user confirms it in Ecru. One plan per answer; it is validated and priced, and the result says what to fix. Returns the plan id and the estimate.",
+                propose_plan_schema(),
+                true,
+            ),
+        ),
+        (
+            &[Chat],
+            tool(
+                "ask_user",
+                "Ask the user",
+                "Asks the user one short question with up to 4 answer choices, when the request is unclear. End your answer after calling it; the reply comes as the next message.",
+                object(
+                    json!({
+                        "question": { "type": "string", "minLength": 1, "maxLength": 500 },
+                        "choices": { "type": "array", "maxItems": 4, "items": { "type": "string", "minLength": 1, "maxLength": 120 } },
+                    }),
+                    &["question"],
+                ),
+                true,
+            ),
+        ),
+    ];
+    all.into_iter()
+        .filter(|(scopes, _)| scopes.contains(&scope))
+        .map(|(_, t)| t)
+        .collect()
 }
 
-static VALIDATORS: LazyLock<HashMap<String, jsonschema::Validator>> = LazyLock::new(|| {
-    definitions()
-        .into_iter()
-        .map(|t| {
-            let name = t["name"].as_str().unwrap_or_default().to_owned();
-            let v = jsonschema::draft202012::new(&t["inputSchema"]).expect("tool schema compiles");
-            (name, v)
-        })
-        .collect()
-});
+/// One step of a chat plan: a generation, a media tool (`edit`) or a vectorization (SVG).
+fn propose_plan_schema() -> Value {
+    let mut step = plan_properties(&CHAT_TASKS);
+    step.insert(
+        "references".into(),
+        json!({ "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 100 }, "description": "Library asset ids used as input images (start frame first for image-to-video), or `{{step:N}}` for the result of an earlier step, `{{step:N:last_frame}}` for the last frame of its video." }),
+    );
+    step.insert(
+        "model".into(),
+        json!({ "type": "string", "minLength": 1, "maxLength": 300, "description": "Model id from list_models (`provider:model`). Required for generate steps." }),
+    );
+    for (k, v) in [
+        (
+            "action",
+            json!({ "enum": ["generate", "edit", "vectorize", "svg"], "description": "generate: a model creates or changes media (also upscale, remove-background). edit: a free local media tool. vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step)." }),
+        ),
+        (
+            "label",
+            json!({ "type": "string", "maxLength": 80, "description": "Short step title shown on the plan card." }),
+        ),
+        (
+            "reason",
+            json!({ "type": "string", "maxLength": 300, "description": "One line: why this model for this step." }),
+        ),
+        (
+            "op",
+            json!({ "enum": crate::tools::OPS, "description": "Media tool of an edit step." }),
+        ),
+        (
+            "params",
+            json!({ "type": "object", "description": "Parameters of the media tool; asset fields may be `{{step:N}}`." }),
+        ),
+        (
+            "source",
+            json!({ "type": "string", "maxLength": 100, "description": "Vectorize: asset id or `{{step:N}}`." }),
+        ),
+        (
+            "preset",
+            json!({ "enum": ["logo", "illustration", "lineart"], "description": "Vectorize style. Default logo." }),
+        ),
+        (
+            "code",
+            json!({ "type": "string", "maxLength": 100000, "description": "svg: complete SVG markup with a viewBox; no scripts, no external links." }),
+        ),
+    ] {
+        step.insert(k.into(), v);
+    }
+    object(
+        json!({
+            "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "summary": { "type": "string", "maxLength": 1000, "description": "What the plan makes, in one or two sentences." },
+            "steps": { "type": "array", "minItems": 1, "maxItems": 6, "items": object(Value::Object(step), &["action"]) },
+        }),
+        &["title", "steps"],
+    )
+}
 
-/// Checks `args` against the tool's input schema; the error names the field.
-pub fn validate(name: &str, args: &Value) -> Result<(), String> {
+static VALIDATORS: LazyLock<HashMap<(Scope, String), jsonschema::Validator>> =
+    LazyLock::new(|| {
+        [Scope::Mcp, Scope::Chat]
+            .into_iter()
+            .flat_map(|scope| defs(scope).into_iter().map(move |t| (scope, t)))
+            .map(|(scope, t)| {
+                let name = t["name"].as_str().unwrap_or_default().to_owned();
+                let v =
+                    jsonschema::draft202012::new(&t["inputSchema"]).expect("tool schema compiles");
+                ((scope, name), v)
+            })
+            .collect()
+    });
+
+/// Checks `args` against the tool's input schema in `scope`; the error names the field.
+pub fn validate_in(scope: Scope, name: &str, args: &Value) -> Result<(), String> {
     let v = VALIDATORS
-        .get(name)
+        .get(&(scope, name.to_owned()))
         .ok_or_else(|| format!("unknown tool: {name}"))?;
     match v.iter_errors(args).next() {
         None => Ok(()),
@@ -356,7 +520,7 @@ pub struct Plan {
     pub price_source: Option<String>,
 }
 
-async fn plan(s: &Server, args: &Value) -> Result<Plan, String> {
+pub async fn plan(s: &Server, args: &Value) -> Result<Plan, String> {
     let v = s
         .host
         .bridge(&s.shared, "prepare_generate", args.clone(), BRIDGE_WAIT)
@@ -424,25 +588,7 @@ async fn generate(s: &Server, client: &str, args: Value) -> Result<Output, Strin
             }
         }
     }
-    let pf = jobs::preflight(core, p.request.clone()).await?;
-    if !pf.ready {
-        return Err(format!("preflight:{}", pf.problems.join("; ")));
-    }
-    let mut ids = Vec::new();
-    for _ in 0..p.count {
-        let job = jobs::send(core, &p.request).await?;
-        let id = job["id"].as_str().ok_or("router:no job id")?.to_owned();
-        mcp::record_job(
-            &core.db.lock().unwrap(),
-            &id,
-            client,
-            per_job.unwrap_or(0.0),
-            &p.tags,
-        )
-        .map_err(|e| e.to_string())?;
-        s.host.watch(&id);
-        ids.push(id);
-    }
+    let ids = send_jobs(s, client, &p).await?;
     let wait = args["wait"].as_bool().unwrap_or(false);
     let timeout = Duration::from_secs(args["timeout_seconds"].as_u64().unwrap_or(120));
     let mut jobs_out = Vec::new();
@@ -486,7 +632,33 @@ async fn generate(s: &Server, client: &str, args: Value) -> Result<Output, Strin
     })))
 }
 
-fn job_view(job: &Value) -> Value {
+/// Preflight, then one job per `count` the Composer's way (budgets, `jobs::send`); each is recorded
+/// for `client` (Inspector label, ledger source, tags when done) and watched.
+pub async fn send_jobs(s: &Server, client: &str, p: &Plan) -> Result<Vec<String>, String> {
+    let core = s.host.core();
+    let pf = jobs::preflight(core, p.request.clone()).await?;
+    if !pf.ready {
+        return Err(format!("preflight:{}", pf.problems.join("; ")));
+    }
+    let mut ids = Vec::new();
+    for _ in 0..p.count {
+        let job = jobs::send(core, &p.request).await?;
+        let id = job["id"].as_str().ok_or("router:no job id")?.to_owned();
+        mcp::record_job(
+            &core.db.lock().unwrap(),
+            &id,
+            client,
+            p.request.estimated_cost_usd.unwrap_or(0.0),
+            &p.tags,
+        )
+        .map_err(|e| e.to_string())?;
+        s.host.watch(&id);
+        ids.push(id);
+    }
+    Ok(ids)
+}
+
+pub fn job_view(job: &Value) -> Value {
     let reported = (job["cost_unit"] == "USD")
         .then(|| job["cost"].as_f64())
         .flatten();
@@ -841,7 +1013,7 @@ mod tests {
                 "{t}"
             );
             assert_eq!(t["inputSchema"]["type"], "object");
-            assert!(VALIDATORS.contains_key(t["name"].as_str().unwrap()));
+            assert!(in_scope(Scope::Mcp, t["name"].as_str().unwrap()));
         }
         // No delete over MCP in v1.
         assert!(!names.iter().any(|n| n.contains("delete")));
@@ -849,34 +1021,76 @@ mod tests {
 
     #[test]
     fn arguments_are_checked_against_the_schema() {
-        assert!(validate("generate", &json!({ "prompt": "a cat" })).is_ok());
+        assert!(validate_in(Scope::Mcp, "generate", &json!({ "prompt": "a cat" })).is_ok());
         assert!(
-            validate(
+            validate_in(
+                Scope::Mcp,
                 "generate",
                 &json!({ "prompt": "a cat", "count": 2, "wait": true, "tags": ["x"] })
             )
             .is_ok()
         );
-        let e = validate("generate", &json!({ "prompt": 5 })).unwrap_err();
+        let e = validate_in(Scope::Mcp, "generate", &json!({ "prompt": 5 })).unwrap_err();
         assert!(e.contains("/prompt"), "{e}");
-        let e = validate("generate", &json!({ "prompt": "x", "count": 9 })).unwrap_err();
+        let e = validate_in(
+            Scope::Mcp,
+            "generate",
+            &json!({ "prompt": "x", "count": 9 }),
+        )
+        .unwrap_err();
         assert!(e.contains("/count"), "{e}");
-        assert!(validate("generate", &json!({ "prompt": "x", "task": "teleport" })).is_err());
-        assert!(validate("generate", &json!({ "prompt": "x", "price": 0 })).is_err());
-        assert!(validate("estimate_cost", &json!({ "prompt": "x", "wait": true })).is_err());
         assert!(
-            validate(
+            validate_in(
+                Scope::Mcp,
+                "generate",
+                &json!({ "prompt": "x", "task": "teleport" })
+            )
+            .is_err()
+        );
+        assert!(
+            validate_in(
+                Scope::Mcp,
+                "generate",
+                &json!({ "prompt": "x", "price": 0 })
+            )
+            .is_err()
+        );
+        assert!(
+            validate_in(
+                Scope::Mcp,
+                "estimate_cost",
+                &json!({ "prompt": "x", "wait": true })
+            )
+            .is_err()
+        );
+        assert!(
+            validate_in(
+                Scope::Mcp,
                 "search_library",
                 &json!({ "from": "2026-12-01", "limit": 5 })
             )
             .is_ok()
         );
-        assert!(validate("search_library", &json!({ "from": "yesterday" })).is_err());
-        assert!(validate("tag_asset", &json!({ "ids": [] })).is_err());
-        assert!(validate("get_asset", &json!({ "id": "a", "preview": "yes" })).is_err());
-        assert!(validate("list_projects", &json!({})).is_ok());
         assert!(
-            validate("nope", &json!({}))
+            validate_in(
+                Scope::Mcp,
+                "search_library",
+                &json!({ "from": "yesterday" })
+            )
+            .is_err()
+        );
+        assert!(validate_in(Scope::Mcp, "tag_asset", &json!({ "ids": [] })).is_err());
+        assert!(
+            validate_in(
+                Scope::Mcp,
+                "get_asset",
+                &json!({ "id": "a", "preview": "yes" })
+            )
+            .is_err()
+        );
+        assert!(validate_in(Scope::Mcp, "list_projects", &json!({})).is_ok());
+        assert!(
+            validate_in(Scope::Mcp, "nope", &json!({}))
                 .unwrap_err()
                 .contains("unknown tool")
         );

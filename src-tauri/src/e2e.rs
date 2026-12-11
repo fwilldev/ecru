@@ -4229,6 +4229,69 @@ impl McpClient {
     }
 }
 
+/// A core on the real router with the mock provider's key (the mock must be running).
+async fn mock_core(tmp: &Path) -> (crate::Core, std::sync::Arc<Sidecar>, PathBuf) {
+    let home = tmp.join("router");
+    let bin = router_binary();
+    let reg = Registry::discover(
+        &repo_providers(),
+        Path::new("/none"),
+        true,
+        &router_spec_check(&bin),
+    );
+    assert!(reg.sync_router_specs(&home).unwrap());
+    let keys = std::sync::Arc::new(KeyStore::file(tmp.join("keys.json")));
+    keys.set_names(reg.key_names());
+    keys.set("MOCK_API_KEY", "mock-key-mcp").unwrap();
+    let (env_keys, name_keys) = (keys.clone(), keys.clone());
+    let router = Sidecar::start(sidecar::Config {
+        binary: bin.clone(),
+        home: home.clone(),
+        log_file: tmp.join("router.log"),
+        clear_env: Box::new(move || name_keys.names()),
+        env: Box::new(move || env_keys.env().unwrap()),
+    });
+    let mut rx = router.subscribe();
+    tokio::time::timeout(
+        Duration::from_secs(40),
+        rx.wait_for(|s| s.state == State::Healthy),
+    )
+    .await
+    .expect("router did not become healthy")
+    .unwrap();
+
+    let core = crate::Core {
+        keys,
+        registry: std::sync::RwLock::new(std::sync::Arc::new(reg)),
+        engines: std::sync::RwLock::new(Default::default()),
+        paths: crate::Paths {
+            builtin: repo_providers(),
+            user: tmp.join("providers"),
+            router_home: home.clone(),
+            binary: bin,
+        },
+        catalog: Cache::new(tmp.join("catalog")),
+        provider_http: http_client(),
+        sidecar: router.clone(),
+        ffmpeg: crate::ffmpeg::detect(),
+        http: http_client(),
+        media: crate::media::Media::new(&home),
+        jobs: Default::default(),
+        library: Default::default(),
+        log_dir: tmp.join("logs"),
+        pending_update: tokio::sync::Mutex::new(None),
+        db: std::sync::Mutex::new(crate::db::open(&tmp.join("app.db")).unwrap()),
+        llm: crate::llm::LlmState::new(),
+        data: tmp.to_owned(),
+        loras: Default::default(),
+        comfy_http: crate::comfyui::client(),
+        comfy_info: Default::default(),
+        comfy_ws: Default::default(),
+        local_env: Default::default(),
+    };
+    (core, router, home)
+}
+
 /// Free: the MCP server over real HTTP (token, sessions, JSON-RPC, schemas) with the real tools on a
 /// core driving the real router and the mock provider. The window's part of the bridge is played by
 /// fixed answers shaped like `src/features/mcp/bridge.ts` (tested there). Also the stdio bridge.
@@ -4241,56 +4304,7 @@ async fn mcp_server_round_trip_against_the_mock() {
     within(async {
         let _mock = start_mock().await;
         let tmp = tempfile::tempdir().unwrap();
-        let home = tmp.path().join("router");
-        let bin = router_binary();
-        let reg = Registry::discover(&repo_providers(), Path::new("/none"), true, &router_spec_check(&bin));
-        assert!(reg.sync_router_specs(&home).unwrap());
-        let keys = std::sync::Arc::new(KeyStore::file(tmp.path().join("keys.json")));
-        keys.set_names(reg.key_names());
-        keys.set("MOCK_API_KEY", "mock-key-mcp").unwrap();
-        let (env_keys, name_keys) = (keys.clone(), keys.clone());
-        let router = Sidecar::start(sidecar::Config {
-            binary: bin.clone(),
-            home: home.clone(),
-            log_file: tmp.path().join("router.log"),
-            clear_env: Box::new(move || name_keys.names()),
-            env: Box::new(move || env_keys.env().unwrap()),
-        });
-        let mut rx = router.subscribe();
-        tokio::time::timeout(Duration::from_secs(40), rx.wait_for(|s| s.state == State::Healthy))
-            .await
-            .expect("router did not become healthy")
-            .unwrap();
-
-        let core = crate::Core {
-            keys,
-            registry: std::sync::RwLock::new(std::sync::Arc::new(reg)),
-            engines: std::sync::RwLock::new(Default::default()),
-            paths: crate::Paths {
-                builtin: repo_providers(),
-                user: tmp.path().join("providers"),
-                router_home: home.clone(),
-                binary: bin,
-            },
-            catalog: Cache::new(tmp.path().join("catalog")),
-            provider_http: http_client(),
-            sidecar: router.clone(),
-            ffmpeg: crate::ffmpeg::detect(),
-            http: http_client(),
-            media: crate::media::Media::new(&home),
-            jobs: Default::default(),
-            library: Default::default(),
-            log_dir: tmp.path().join("logs"),
-            pending_update: tokio::sync::Mutex::new(None),
-            db: std::sync::Mutex::new(crate::db::open(&tmp.path().join("app.db")).unwrap()),
-            llm: crate::llm::LlmState::new(),
-            data: tmp.path().to_owned(),
-            loras: Default::default(),
-            comfy_http: crate::comfyui::client(),
-            comfy_info: Default::default(),
-            comfy_ws: Default::default(),
-            local_env: Default::default(),
-        };
+        let (core, router, home) = mock_core(tmp.path()).await;
 
         // The window's answers: the Composer's request for the mock model (input = e2e-input.json,
         // which src/catalog/packages.test.ts proves buildInput makes), estimate 0.002 USD.
@@ -4335,6 +4349,7 @@ async fn mcp_server_round_trip_against_the_mock() {
             host: Host::Test(fake.clone()),
             port,
             version: "0.0.0-test".into(),
+            chat: None,
         });
         let (stop, stopped) = tokio::sync::watch::channel(false);
         tokio::spawn(mcp::serve(listener, server, stopped));
@@ -4482,6 +4497,126 @@ async fn mcp_server_round_trip_against_the_mock() {
         }
 
         let _ = stop.send(true);
+        router.stop().await;
+    })
+    .await;
+}
+
+/// Free: a confirmed chat plan runs against the mock provider. One step goes the Composer's way
+/// (`send_jobs`, ledger source and result link); a two-step plan becomes a chain whose steps the real
+/// router accepts and runs. The window's answers are fixed, shaped like `bridge.ts`.
+#[tokio::test(flavor = "multi_thread")]
+async fn chat_plan_runs_against_the_mock() {
+    use crate::chat;
+    use crate::mcp::{Host, Server, Shared, fake::Fake};
+    use serde_json::json;
+    use std::sync::{Arc, Mutex};
+
+    within(async {
+        let _mock = start_mock().await;
+        let tmp = tempfile::tempdir().unwrap();
+        let (core, router, _home) = mock_core(tmp.path()).await;
+        let input: Value = serde_json::from_str(
+            &std::fs::read_to_string(repo_providers().join("mock/fixtures/raw/e2e-input.json")).unwrap(),
+        )
+        .unwrap();
+        let answer = move |op: &str, args: &Value| -> Result<Value, String> {
+            assert_eq!(op, "prepare_generate");
+            let mut input = input.clone();
+            input["prompt"] = args["prompt"].clone();
+            Ok(json!({
+                "request": { "provider": "mock", "model": "mock/still-fast", "input": input,
+                    "estimatedCostUsd": 0.002, "project": "Chat Test", "threads": [] },
+                "count": args["count"].as_u64().unwrap_or(1),
+                "tags": [],
+                "model": { "id": "mock:mock/still-fast", "name": "Mock Still Fast", "content": "filtered" },
+                "floor": false,
+                "priceSource": "catalog",
+            }))
+        };
+        let fake = Arc::new(Fake { core, answer: Box::new(answer) });
+        let s = Server {
+            shared: Arc::new(Shared::default()),
+            host: Host::Test(fake.clone()),
+            port: 0,
+            version: "0.0.0-test".into(),
+            chat: None,
+        };
+        let step = |prompt: &str, count: u64| {
+            json!({ "action": "generate", "model": "mock:mock/still-fast", "prompt": prompt, "count": count, "reason": "cheap" })
+                .as_object()
+                .cloned()
+                .unwrap()
+        };
+        let chat_info = chat::create(&fake.core.db.lock().unwrap(), Some("E2E"), None).unwrap();
+        let plan = chat::build_plan(&s, &Default::default(), None, "Lanterns", None, vec![step("a red paper lantern", 2)])
+            .await
+            .unwrap();
+        println!("plan estimate: {:?}", plan.estimate);
+        assert_eq!(plan.estimate.total_usd, 0.004);
+        assert_eq!(plan.estimate.allowed, Some(true));
+        let msg = chat::ChatMessage {
+            id: "m1".into(),
+            chat_id: chat_info.id.clone(),
+            role: "assistant".into(),
+            content: Default::default(),
+            plan_status: Some("proposed".into()),
+            plan: Some(plan.clone()),
+            job_ids: vec![],
+            asset_ids: vec![],
+            cost_usd: None,
+            created_at: 1,
+        };
+        chat::insert_message(&fake.core.db.lock().unwrap(), &msg).unwrap();
+
+        let seen: Arc<Mutex<Vec<chat::PlanProgress>>> = Arc::default();
+        let sink = seen.clone();
+        let started = chat::run_plan(&s, &plan.id, None, None, Arc::new(move |p| sink.lock().unwrap().push(p)))
+            .await
+            .unwrap();
+        println!("started: {started:?}");
+        assert_eq!(started.job_ids.len(), 2);
+        let last = seen.lock().unwrap().last().cloned().unwrap();
+        println!("finished: {last:?}");
+        assert_eq!(last.status, "done", "{last:?}");
+        assert_eq!(last.asset_ids.len(), 2);
+        {
+            let conn = fake.core.db.lock().unwrap();
+            let m = chat::message(&conn, "m1").unwrap();
+            assert_eq!(m.plan_status.as_deref(), Some("done"));
+            assert_eq!(m.job_ids, started.job_ids);
+            assert_eq!(m.asset_ids, last.asset_ids);
+            assert_eq!(
+                chat::origin_of(&conn, &last.asset_ids[0]).unwrap(),
+                Some((chat_info.id.clone(), "m1".into()))
+            );
+            assert_eq!(crate::mcp::clients(&conn).unwrap()[&started.job_ids[0]], chat::CLIENT);
+        }
+        let again = chat::run_plan(&s, &plan.id, None, None, Arc::new(|_| {})).await.unwrap_err();
+        assert!(again.contains("already ran"), "{again}");
+
+        // Two steps: the chain the plan becomes runs on the real router.
+        let two = chat::build_plan(
+            &s,
+            &Default::default(),
+            None,
+            "Two lanterns",
+            None,
+            vec![step("a red paper lantern", 1), step("a blue paper lantern", 1)],
+        )
+        .await
+        .unwrap();
+        let steps = chat::chain_steps(&s, &two).await.unwrap();
+        let engine = crate::chains::RouterEngine {
+            http: http_client(),
+            base: fake.core.sidecar.base_url().unwrap(),
+        };
+        let mut run = crate::chains::new_run("Two lanterns", None, steps, Some("Chat Test".into()));
+        crate::chains::drive(&engine, &mut run).await;
+        println!("chain: {} {:?}", run.state, run.states.iter().map(|s| &s.state).collect::<Vec<_>>());
+        assert_eq!(run.state, "done", "{:?}", run.states);
+        assert!(run.states.iter().all(|s| s.asset_ids.len() == 1));
+
         router.stop().await;
     })
     .await;

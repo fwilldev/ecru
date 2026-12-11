@@ -52,6 +52,15 @@
           "type": "string",
           "pattern": "^(/.*)?$"
         },
+        "tools_path": {
+          "description": "JSON Pointer to the \"can call tools\" flag: a boolean, or a list/string of supported parameters containing `tools` (OpenRouter: `/supported_parameters`). The chat needs tools.",
+          "type": "string",
+          "pattern": "^(/.*)?$"
+        },
+        "tools_default": {
+          "description": "Tool support of models the list says nothing about. Missing = unknown (selectable with a hint).",
+          "type": "boolean"
+        },
         "static": {
           "description": "Fixed models instead of a list request (`claude-code`: the CLI has no list route).",
           "type": "array",
@@ -63,7 +72,8 @@
             "properties": {
               "id": { "type": "string", "minLength": 1 },
               "name": { "type": "string" },
-              "vision": { "type": "boolean" }
+              "vision": { "type": "boolean" },
+              "tools": { "type": "boolean" }
             }
           }
         },
@@ -78,6 +88,11 @@
     },
     "default_model": {
       "description": "Suggested model id: cheap and able to read images (the prompt AI describes reference images).",
+      "type": "string",
+      "minLength": 1
+    },
+    "chat_default_model": {
+      "description": "Suggested model for the chat (Settings › Providers › Default text model): one that can call tools. Missing = `default_model`.",
       "type": "string",
       "minLength": 1
     },

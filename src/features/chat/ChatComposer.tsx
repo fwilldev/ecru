@@ -1,0 +1,283 @@
+import {
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type DragEvent,
+  type KeyboardEvent,
+  type Ref,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { ArrowUp, Paperclip, Square, User, X } from "lucide-react";
+import { IconButton, cx } from "../../components";
+import { ASSETS_MIME, ASSET_MIME, mediaOf } from "../../data/assets";
+import { characterOutfits } from "../../characters/characters";
+import { actions, useStudio } from "../../data/store";
+import { AssetPicker } from "../references/common";
+import { ChatThumb } from "./Gallery";
+import { insertMention, mentionQuery } from "./state";
+
+export interface ComposerHandle {
+  focus: () => void;
+  prefill: (text: string) => void;
+}
+
+interface Suggestion {
+  key: string;
+  label: string;
+  sub?: string;
+  thumb?: string;
+  assetId?: string;
+}
+
+/** Multiline input: Enter sends, Shift+Enter breaks; attachments by picker, drag, drop and paste; @ mentions. */
+export function ChatComposer({
+  ref,
+  running,
+  onSend,
+  onStop,
+}: {
+  ref: Ref<ComposerHandle>;
+  running: boolean;
+  onSend: (text: string, attachments: string[]) => Promise<boolean>;
+  onStop: () => void;
+}) {
+  const { t } = useTranslation();
+  const [text, setText] = useState("");
+  const [attachments, setAttachments] = useState<string[]>([]);
+  const [picking, setPicking] = useState(false);
+  const [over, setOver] = useState(false);
+  const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
+  const [active, setActive] = useState(0);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const characters = useStudio((s) => s.characters);
+  const recent = useStudio((s) => s.assets);
+  const blurAll = useStudio((s) => s.blurAll);
+  const revealed = useStudio((s) => s.revealed);
+
+  useImperativeHandle(ref, () => ({
+    focus: () => box.current?.focus(),
+    prefill: (next) => {
+      setText(next);
+      requestAnimationFrame(() => {
+        box.current?.focus();
+        box.current?.setSelectionRange(next.length, next.length);
+      });
+    },
+  }));
+
+  const attach = (ids: string[]) =>
+    setAttachments((l) => [...l, ...ids.filter((id) => !l.includes(id))]);
+
+  const suggestions: Suggestion[] = mention
+    ? [
+        ...characters.flatMap((ch) => [
+          { key: ch.id, label: ch.name, sub: t("chat.mention.character") },
+          ...characterOutfits(ch).map((o) => ({
+            key: `${ch.id}:${o.name}`,
+            label: t("chat.mention.outfitLabel", { name: ch.name, outfit: o.name }),
+            sub: t("chat.mention.outfit"),
+          })),
+        ]),
+        ...recent
+          .filter((a) => a.status === "done")
+          .slice(-8)
+          .reverse()
+          .map((a) => ({
+            key: a.id,
+            label: a.id,
+            sub: a.prompt || a.modelName,
+            thumb: mediaOf(a).thumb,
+            assetId: a.id,
+          })),
+      ]
+        .filter((s) => s.label.toLowerCase().includes(mention.query.toLowerCase()))
+        .slice(0, 8)
+    : [];
+
+  const pick = (s: Suggestion) => {
+    const el = box.current;
+    if (!mention || !el) return;
+    const next = insertMention(text, mention.start, el.selectionStart, s.label);
+    setText(next.text);
+    if (s.assetId) attach([s.assetId]);
+    setMention(null);
+    requestAnimationFrame(() => el.setSelectionRange(next.caret, next.caret));
+  };
+
+  const submit = async () => {
+    const body = text.trim();
+    if (!body || running) return;
+    const sent = attachments;
+    setText("");
+    setAttachments([]);
+    setMention(null);
+    if (!(await onSend(body, sent))) {
+      setText(body);
+      setAttachments(sent);
+    }
+  };
+
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (suggestions.length) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const by = e.key === "ArrowDown" ? 1 : -1;
+        setActive((i) => (i + by + suggestions.length) % suggestions.length);
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        const s = suggestions[Math.min(active, suggestions.length - 1)];
+        if (s) pick(s);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMention(null);
+        return;
+      }
+    }
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      void submit();
+    }
+  };
+
+  const importFiles = async (files: File[]) => {
+    const media = files.filter((f) => ["image/", "video/"].some((k) => f.type.startsWith(k)));
+    const ids = await Promise.all(media.map((f) => actions.importAsset(f)));
+    attach(ids.filter((x): x is string => !!x));
+  };
+
+  const accepts = (e: DragEvent) =>
+    [ASSET_MIME, ASSETS_MIME, "Files"].some((k) => e.dataTransfer.types.includes(k));
+
+  const drop = (e: DragEvent) => {
+    e.preventDefault();
+    setOver(false);
+    const many = e.dataTransfer.getData(ASSETS_MIME);
+    const one = e.dataTransfer.getData(ASSET_MIME);
+    if (many || one) {
+      attach(many ? (JSON.parse(many) as string[]) : [one]);
+      return;
+    }
+    void importFiles(Array.from(e.dataTransfer.files));
+  };
+
+  const paste = (e: ClipboardEvent) => {
+    const files = Array.from(e.clipboardData.files);
+    if (!files.length) return;
+    e.preventDefault();
+    void importFiles(files);
+  };
+
+  return (
+    <div
+      className={cx("chat-composer", over && "is-over")}
+      onDragOver={(e) => {
+        if (!accepts(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        setOver(true);
+      }}
+      onDragLeave={(e) => e.currentTarget === e.target && setOver(false)}
+      onDrop={drop}
+    >
+      {suggestions.length > 0 && (
+        <ul className="mention-list menu" role="listbox" aria-label={t("chat.mention.label")}>
+          {suggestions.map((s, i) => (
+            <li
+              key={s.key}
+              role="option"
+              aria-selected={i === active}
+              className={cx("menu-item", i === active && "is-active")}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pick(s);
+              }}
+            >
+              {s.thumb ? (
+                <span
+                  className={cx(
+                    "mention-thumb",
+                    blurAll && s.assetId && !revealed.has(s.assetId) && "is-blurred",
+                  )}
+                >
+                  <img src={s.thumb} alt="" />
+                </span>
+              ) : (
+                <User className="mention-icon" aria-hidden />
+              )}
+              <span className="menu-text">{s.label}</span>
+              {s.sub && <span className="menu-aux mention-sub">{s.sub}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {attachments.length > 0 && (
+        <div className="chat-attachments">
+          {attachments.map((id) => (
+            <span key={id} className="chat-attachment">
+              <ChatThumb id={id} small />
+              <IconButton
+                size="sm"
+                className="chat-attachment-rm"
+                label={t("chat.removeAttachment")}
+                icon={<X />}
+                onClick={() => setAttachments((l) => l.filter((x) => x !== id))}
+              />
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="chat-input">
+        <IconButton
+          label={t("chat.attach")}
+          icon={<Paperclip />}
+          onClick={() => setPicking(true)}
+        />
+        <textarea
+          ref={box}
+          rows={1}
+          value={text}
+          aria-label={t("chat.input")}
+          placeholder={t("chat.placeholder")}
+          onChange={(e) => {
+            setText(e.target.value);
+            setMention(mentionQuery(e.target.value, e.target.selectionStart));
+            setActive(0);
+          }}
+          onKeyDown={onKey}
+          onPaste={paste}
+          onBlur={() => setMention(null)}
+        />
+        {running ? (
+          <IconButton
+            className="chat-send is-stop"
+            label={t("chat.stop")}
+            icon={<Square />}
+            onClick={onStop}
+          />
+        ) : (
+          <IconButton
+            className="chat-send"
+            label={t("chat.send")}
+            icon={<ArrowUp />}
+            disabled={!text.trim()}
+            onClick={() => void submit()}
+          />
+        )}
+      </div>
+      <p className="chat-input-hint t-meta fg-3">{t("chat.hint")}</p>
+      <AssetPicker
+        open={picking}
+        onOpenChange={setPicking}
+        onPick={(ids) => {
+          setPicking(false);
+          attach(ids);
+        }}
+      />
+    </div>
+  );
+}

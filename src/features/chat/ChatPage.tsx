@@ -1,0 +1,559 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { MessagesSquare, Pencil, Plus, PlugZap, SlidersHorizontal, Trash2 } from "lucide-react";
+import {
+  Button,
+  Dialog,
+  EmptyState,
+  IconButton,
+  Input,
+  Popover,
+  ScrollArea,
+  Select,
+  cx,
+  toast,
+} from "../../components";
+import type { LlmModel, LlmProvider } from "../../core";
+import { findAsset, getState, live, useStudio } from "../../data/store";
+import { openSettings } from "../../shell/routes";
+import type { ChatInfo, ChatLlm, ChatPlan, ChatQuality } from "./api";
+import { chat, llm } from "./backend";
+import { ChatComposer, type ComposerHandle } from "./ChatComposer";
+import { ChatSettings } from "./ChatSettings";
+import { Message } from "./Message";
+import { PlanCard } from "./PlanCard";
+import {
+  LAST_LLM,
+  PREF_PREFIX,
+  applyEvent,
+  applyProgress,
+  byActivity,
+  defaultLlm,
+  pendingPair,
+  prefLines,
+  prefsOf,
+  providerModel,
+  type UiMessage,
+} from "./state";
+
+const fail = (title: string) => (e: unknown) =>
+  toast({ tone: "err", title, description: String(e instanceof Error ? e.message : e) });
+
+/** `#/chat#<chatId>/<messageId>`: the chat and message to open (Inspector "From chat"). */
+const target = () => {
+  const m = /^#\/?chat#([^/]+)(?:\/(.+))?$/.exec(window.location.hash);
+  return m ? { chat: m[1] ?? "", message: m[2] ?? null } : null;
+};
+
+export function openChatAt(chatId: string, messageId?: string) {
+  window.location.replace(`#/chat#${chatId}${messageId ? `/${messageId}` : ""}`);
+}
+
+export function ChatPage() {
+  const { t } = useTranslation();
+  const [chats, setChats] = useState<ChatInfo[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [thread, setThread] = useState<UiMessage[]>([]);
+  const [running, setRunning] = useState(false);
+  const [settings, setSettings] = useState<Record<string, string>>({});
+  const [providers, setProviders] = useState<LlmProvider[] | null>(null);
+  const [draftLlm, setDraftLlm] = useState<ChatLlm | null>(null);
+  const [focusMsg, setFocusMsg] = useState<string | null>(null);
+  const composer = useRef<ComposerHandle>(null);
+  const active = chats.find((c) => c.id === activeId) ?? null;
+  const currentLlm = active?.llm ?? draftLlm;
+  const prefs = useMemo(() => prefsOf(settings), [settings]);
+
+  const loadList = useCallback(
+    () => chat.chatsList().then((l) => setChats(byActivity(l)), fail(t("chat.loadFailed"))),
+    [t],
+  );
+
+  const open = useCallback(
+    (id: string | null, messageId?: string | null) => {
+      setActiveId(id);
+      setFocusMsg(messageId ?? null);
+      if (!id) {
+        setThread([]);
+        setRunning(false);
+        return;
+      }
+      chat.chatGet(id).then(
+        (f) => {
+          setThread(f.messages);
+          setRunning(f.running);
+        },
+        fail(t("chat.loadFailed")),
+      );
+    },
+    [t],
+  );
+
+  useEffect(() => {
+    void loadList().then(() => {
+      const to = target();
+      if (to) open(to.chat, to.message);
+    });
+    void llm.settings().then(setSettings, () => undefined);
+    void llm.providers().then(setProviders, () => setProviders([]));
+    void live.loadReferences();
+    const onHash = () => {
+      const to = target();
+      if (to) void loadList().then(() => open(to.chat, to.message));
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [loadList, open]);
+
+  // An answer that streamed when the page opened: poll until the core finished it.
+  useEffect(() => {
+    if (!running || !activeId || thread.some((m) => m.streaming)) return;
+    const id = setInterval(() => {
+      chat.chatGet(activeId).then(
+        (f) => {
+          setThread(f.messages);
+          setRunning(f.running);
+        },
+        () => undefined,
+      );
+    }, 2000);
+    return () => clearInterval(id);
+  }, [running, activeId, thread]);
+
+  const fallbackLlm = providers ? defaultLlm(settings, providers) : null;
+  const llmChoice = currentLlm ?? fallbackLlm;
+
+  const setSetting = (key: string, value: string) => {
+    setSettings((s) => ({ ...s, [key]: value }));
+    llm.set(key, value).catch(fail(t("chat.settingFailed")));
+  };
+
+  const patchChat = (patch: Parameters<typeof chat.chatSetLlm>[1]) => {
+    if (!active) return;
+    setChats((l) => l.map((c) => (c.id === active.id ? { ...c, ...patch } : c)));
+    chat.chatSetLlm(active.id, patch).catch(fail(t("chat.settingFailed")));
+  };
+
+  const pickLlm = (next: ChatLlm) => {
+    setSetting(LAST_LLM, JSON.stringify(next));
+    if (active) patchChat({ llm: next });
+    else setDraftLlm(next);
+  };
+
+  const newChat = async () => {
+    const c = await chat.chatCreate(undefined, llmChoice ?? undefined);
+    setChats((l) => byActivity([c, ...l]));
+    setThread([]);
+    setActiveId(c.id);
+    composer.current?.focus();
+    return c;
+  };
+
+  const send = async (text: string, attachments: string[]) => {
+    if (!llmChoice) {
+      toast({ tone: "warn", title: t("chat.needsLlm") });
+      return false;
+    }
+    let c = active;
+    try {
+      c ??= await newChat();
+    } catch (e) {
+      fail(t("chat.createFailed"))(e);
+      return false;
+    }
+    const chatId = c.id;
+    setThread((l) => [...l, ...pendingPair(chatId, text, attachments, Date.now())]);
+    setRunning(true);
+    const selected = getState().selected;
+    await chat
+      .chatSend(
+        {
+          chatId,
+          text,
+          attachments,
+          llm: c.llm ? undefined : llmChoice,
+          quality: c.quality,
+          selected: selected ? [selected] : [],
+          preferences: prefLines(prefs),
+        },
+        (e) => {
+          if (e.type === "title")
+            setChats((l) => l.map((x) => (x.id === chatId ? { ...x, title: e.title } : x)));
+          setThread((l) => applyEvent(l, e));
+        },
+      )
+      .catch((e) =>
+        setThread((l) => applyEvent(l, { type: "error", messageId: "", message: String(e) })),
+      );
+    setRunning(false);
+    void loadList();
+    return true;
+  };
+
+  const runPlan = async (messageId: string, plan: ChatPlan, edited: ChatPlan | null) => {
+    const onProgress = (p: Parameters<typeof applyProgress>[1]) => {
+      setThread((l) => applyProgress(l, p));
+      // Results the store does not know yet (SVGs, chains): reload the library once.
+      if (p.status === "done" && p.assetIds.some((id) => !findAsset(id)))
+        void live.loadLibrary(true);
+    };
+    if (edited) setThread((l) => l.map((m) => (m.id === messageId ? { ...m, plan: edited } : m)));
+    await chat
+      .chatPlanRun(plan.id, edited, onProgress)
+      .then(onProgress, fail(t("chat.plan.runFailed")));
+  };
+
+  const discard = (planId: string, messageId: string) => {
+    setThread((l) => l.map((m) => (m.id === messageId ? { ...m, planStatus: "cancelled" } : m)));
+    chat.chatPlanCancel(planId).catch(fail(t("chat.plan.cancelFailed")));
+  };
+
+  const rememberSwap = (task: string, from: string, to: string) =>
+    setSetting(`${PREF_PREFIX}${task}`, JSON.stringify({ model: to, over: from }));
+
+  if (providers && !providers.some((p) => p.keySet)) {
+    return (
+      <div className="page chat-page">
+        <div className="page-body">
+          <EmptyState
+            icon={<PlugZap />}
+            title={t("chat.noLlmTitle")}
+            body={t("chat.noLlmBody")}
+            actions={
+              <Button variant="primary" onClick={() => openSettings("providers", "providers.text")}>
+                {t("common.openSettings")}
+              </Button>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page chat-page">
+      <ChatList
+        chats={chats}
+        activeId={activeId}
+        onOpen={(id) => open(id)}
+        onNew={() => void newChat().catch(fail(t("chat.createFailed")))}
+        onRename={(id, title) => {
+          setChats((l) => l.map((c) => (c.id === id ? { ...c, title } : c)));
+          chat.chatRename(id, title).catch(fail(t("chat.renameFailed")));
+        }}
+        onDelete={(id) => {
+          setChats((l) => l.filter((c) => c.id !== id));
+          if (id === activeId) open(null);
+          chat.chatDelete(id).catch(fail(t("chat.deleteFailed")));
+        }}
+      />
+      <section className="chat-main">
+        <header className="chat-head">
+          <h2 className="t-panel chat-title">{active?.title ?? t("chat.newTitle")}</h2>
+          <LlmPicker
+            providers={providers ?? []}
+            settings={settings}
+            value={llmChoice}
+            onChange={pickLlm}
+          />
+          <Popover
+            align="end"
+            className="chat-settings"
+            trigger={<IconButton label={t("chat.settings.title")} icon={<SlidersHorizontal />} />}
+          >
+            <ChatSettings
+              quality={active?.quality ?? "balanced"}
+              pinned={active?.pinned ?? {}}
+              prefs={prefs}
+              disabled={!active}
+              onQuality={(q: ChatQuality) => patchChat({ quality: q })}
+              onPinned={(pinned) => patchChat({ pinned })}
+              onResetPref={(task) => setSetting(`${PREF_PREFIX}${task}`, "")}
+            />
+          </Popover>
+        </header>
+        <Thread
+          messages={thread}
+          focus={focusMsg}
+          onSuggest={(text) => composer.current?.prefill(text)}
+          onPrompt={(text) => void send(text, [])}
+          renderPlan={(m) =>
+            active && m.plan ? (
+              <PlanCard
+                chatId={active.id}
+                message={m}
+                onRun={(edited) => runPlan(m.id, m.plan as ChatPlan, edited)}
+                onDiscard={() => discard((m.plan as ChatPlan).id, m.id)}
+                onCancel={() =>
+                  chat
+                    .chatPlanCancel((m.plan as ChatPlan).id)
+                    .catch(fail(t("chat.plan.cancelFailed")))
+                }
+                onSwap={rememberSwap}
+              />
+            ) : null
+          }
+        />
+        <ChatComposer
+          ref={composer}
+          running={running}
+          onSend={send}
+          onStop={() => activeId && chat.chatCancel(activeId).catch(fail(t("chat.stopFailed")))}
+        />
+      </section>
+    </div>
+  );
+}
+
+function ChatList({
+  chats,
+  activeId,
+  onOpen,
+  onNew,
+  onRename,
+  onDelete,
+}: {
+  chats: ChatInfo[];
+  activeId: string | null;
+  onOpen: (id: string) => void;
+  onNew: () => void;
+  onRename: (id: string, title: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [deleting, setDeleting] = useState<ChatInfo | null>(null);
+  const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+  return (
+    <aside className="chat-list">
+      <div className="chat-list-head">
+        <span className="t-label">{t("nav.chat")}</span>
+        <Button size="sm" icon={<Plus />} onClick={onNew}>
+          {t("chat.new")}
+        </Button>
+      </div>
+      <ScrollArea className="chat-list-body">
+        {chats.length === 0 && <p className="t-meta fg-3 chat-list-empty">{t("chat.noChats")}</p>}
+        <ul>
+          {chats.map((c) => (
+            <li key={c.id} className={cx("chat-item", c.id === activeId && "is-active")}>
+              {renaming === c.id ? (
+                <form
+                  className="chat-rename"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (name.trim()) onRename(c.id, name.trim());
+                    setRenaming(null);
+                  }}
+                >
+                  <Input
+                    autoFocus
+                    aria-label={t("chat.rename")}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    onBlur={() => setRenaming(null)}
+                    onKeyDown={(e) => e.key === "Escape" && setRenaming(null)}
+                  />
+                </form>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="chat-item-open"
+                    aria-current={c.id === activeId ? "page" : undefined}
+                    onClick={() => onOpen(c.id)}
+                  >
+                    <span className="chat-item-title">{c.title}</span>
+                    <span className="t-mono t-meta fg-3">{when.format(c.updatedAt)}</span>
+                  </button>
+                  <span className="chat-item-actions">
+                    <IconButton
+                      size="sm"
+                      label={t("chat.rename")}
+                      icon={<Pencil />}
+                      onClick={() => {
+                        setName(c.title);
+                        setRenaming(c.id);
+                      }}
+                    />
+                    <IconButton
+                      size="sm"
+                      label={t("chat.delete")}
+                      icon={<Trash2 />}
+                      onClick={() => setDeleting(c)}
+                    />
+                  </span>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </ScrollArea>
+      <Dialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title={t("chat.deleteTitle")}
+        description={t("chat.deleteBody", { title: deleting?.title ?? "" })}
+        footer={
+          <>
+            <Button variant="ghost" data-autofocus onClick={() => setDeleting(null)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (deleting) onDelete(deleting.id);
+                setDeleting(null);
+              }}
+            >
+              {t("chat.delete")}
+            </Button>
+          </>
+        }
+      />
+    </aside>
+  );
+}
+
+/** Provider + model of the chat LLM; models that cannot call tools are disabled. Never auto-picked mid-chat. */
+function LlmPicker({
+  providers,
+  settings,
+  value,
+  onChange,
+}: {
+  providers: LlmProvider[];
+  settings: Record<string, string>;
+  value: ChatLlm | null;
+  onChange: (l: ChatLlm) => void;
+}) {
+  const { t } = useTranslation();
+  const [models, setModels] = useState<Record<string, LlmModel[]>>({});
+  const ready = providers.filter((p) => p.keySet);
+  const pid = value?.providerId;
+  useEffect(() => {
+    if (!pid || models[pid]) return;
+    llm.models(pid).then(
+      (l) => setModels((m) => ({ ...m, [pid]: l })),
+      () => setModels((m) => ({ ...m, [pid]: [] })),
+    );
+  }, [pid, models]);
+  const list = (pid && models[pid]) || [];
+  const hint = (m: LlmModel) =>
+    m.tools === false
+      ? ` ${t("intel.noTools")}`
+      : m.tools == null
+        ? ` ${t("intel.toolsUnknown")}`
+        : "";
+  const chosen = list.find((m) => m.id === value?.model);
+  return (
+    <div className="chat-llm">
+      <Select
+        compact
+        aria-label={t("chat.llm.provider")}
+        value={pid}
+        placeholder={t("chat.llm.pickProvider")}
+        onValueChange={(id) => {
+          const p = ready.find((x) => x.id === id);
+          if (p) onChange({ providerId: p.id, model: providerModel(settings, p) });
+        }}
+        options={ready.map((p) => ({ value: p.id, label: p.name }))}
+      />
+      <Select
+        compact
+        aria-label={t("chat.llm.model")}
+        value={value?.model || undefined}
+        placeholder={t("chat.llm.pickModel")}
+        onValueChange={(model) => pid && onChange({ providerId: pid, model })}
+        options={[
+          // The saved model stays selectable while the live list loads or lacks it.
+          ...(value?.model && !chosen ? [{ value: value.model, label: value.model }] : []),
+          ...list.map((m) => ({
+            value: m.id,
+            label: `${m.name}${hint(m)}`,
+            disabled: m.tools === false,
+          })),
+        ]}
+      />
+      {chosen?.tools == null && chosen && (
+        <span className="t-meta warn-text chat-llm-hint">{t("chat.llm.toolsUnknown")}</span>
+      )}
+    </div>
+  );
+}
+
+function Thread({
+  messages,
+  focus,
+  onSuggest,
+  onPrompt,
+  renderPlan,
+}: {
+  messages: UiMessage[];
+  focus: string | null;
+  onSuggest: (text: string) => void;
+  onPrompt: (text: string) => void;
+  renderPlan: (m: UiMessage) => ReactNode;
+}) {
+  const { t } = useTranslation();
+  const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
+  const tail = messages
+    .map((m) => `${m.content.text.length}:${m.planStatus}:${m.content.toolCalls.length}`)
+    .join("|");
+  // Follow the stream and new results only while the user stays at the bottom.
+  useEffect(() => {
+    if (!focus && atBottom.current) end.current?.scrollIntoView({ block: "end" });
+  }, [tail, focus]);
+  useEffect(() => {
+    if (!focus) return;
+    box.current
+      ?.querySelector(`[data-msg="${CSS.escape(focus)}"]`)
+      ?.scrollIntoView({ block: "center" });
+  }, [focus, messages.length]);
+  useStudio((s) => s.assets.length);
+
+  if (!messages.length) {
+    const ideas = ["chat.ideas.portrait", "chat.ideas.video", "chat.ideas.logo"] as const;
+    return (
+      <div className="chat-thread chat-empty">
+        <MessagesSquare aria-hidden className="chat-empty-icon" />
+        <h3 className="t-page">{t("chat.emptyTitle")}</h3>
+        <p className="fg-2">{t("chat.emptyBody")}</p>
+        <div className="chat-ideas">
+          {ideas.map((k) => (
+            <button key={k} type="button" className="chip" onClick={() => onPrompt(t(k))}>
+              {t(k)}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div
+      className="chat-thread"
+      ref={box}
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+      }}
+    >
+      <div className="chat-thread-inner">
+        {messages.map((m) => (
+          <Message
+            key={m.id}
+            message={m}
+            focused={m.id === focus}
+            plan={renderPlan(m)}
+            onSuggest={onSuggest}
+            onPrompt={onPrompt}
+          />
+        ))}
+        <div ref={end} />
+      </div>
+    </div>
+  );
+}

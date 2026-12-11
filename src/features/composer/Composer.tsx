@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { openOnboarding } from "../onboarding/state";
 import {
@@ -18,9 +18,9 @@ import {
   X,
 } from "lucide-react";
 import type { Task } from "../../catalog/types";
-import { groupOffers } from "../../catalog/merge";
-import { cheapestFirst, estimateCost, formatUsd, fromPrice } from "../../catalog/price";
-import { modelPageOpen } from "../../core";
+import { estimateCost, formatUsd } from "../../catalog/price";
+import { intelSourceOpen, modelPageOpen } from "../../core";
+import { loadIntel } from "../../catalog/intel";
 import { formatBytes } from "../../loras/loras";
 import { ANY_CLOTHING, characterOutfits } from "../../characters/characters";
 import { parseCharacter, serializeCharacter } from "../../characters/fields";
@@ -40,7 +40,6 @@ import {
   Tooltip,
   cx,
   toast,
-  type ModelOption,
 } from "../../components";
 import { ASSET_MIME, mediaOf } from "../../data/assets";
 import { autoTagOn, setAutoTag } from "../../prompt-ai/autotag";
@@ -71,6 +70,7 @@ import { navigate } from "../../shell/routes";
 import { useShortcut } from "../../shortcuts/registry";
 import { Advanced, Controls } from "./controls";
 import { LoraSection } from "./LoraSection";
+import { modelOptions } from "./options";
 import { MaskEditor } from "./MaskEditor";
 import { PhraseChip } from "./PhraseChip";
 
@@ -90,6 +90,11 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
   const preflight = useStudio((s) => s.preflight);
   const submitting = useStudio((s) => s.submitting);
   const model = catalog.find((m) => offerKey(m) === c.offer);
+  // Re-render once the rankings are loaded.
+  const [, setIntelReady] = useState(false);
+  useEffect(() => {
+    void loadIntel().then(setIntelReady);
+  }, []);
   const slots = slotsOf(model, c.task);
   const blocker = useStudio(blockerOf);
   const presets = groupPresets(useStudio(presetsOf));
@@ -115,49 +120,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
     onPrompt: (prompt) => actions.composer({ prompt }),
   });
 
-  const options: ModelOption[] = groupOffers(offersFor(catalog, c.modality, c.task), c.task).map(
-    (g) => {
-      const sorted = cheapestFirst(g.offers);
-      const from = fromPrice(g.offers);
-      // ComfyUI templates are grouped together; their own family (sd1.5, flux.1, …) filters LoRAs.
-      const family = g.offers[0]?.workflow ? t("composer.localGroup") : g.family;
-      const twice = (m: CatalogModel) => sorted.filter((x) => x.provider === m.provider).length > 1;
-      return {
-        id: g.key,
-        name: g.name,
-        family,
-        mark: family
-          .replace(/[^a-z]/gi, "")
-          .slice(0, 3)
-          .toUpperCase(),
-        sub: t("composer.modelSub", {
-          family,
-          tasks: [...new Set(g.offers.flatMap((m) => m.tasks))]
-            .map((k) => t(`tasks.${k}`))
-            .join(" / "),
-        }),
-        from: from
-          ? t("picker.from", { price: t(`price.${from.unit}`, { price: formatUsd(from.usd) }) })
-          : undefined,
-        providers: sorted.map((m, i) => {
-          const provider = PROVIDERS[m.provider] ?? m.provider;
-          return {
-            id: offerKey(m),
-            provider,
-            // One provider with two endpoints of the model (NanoGPT): the id tells them apart.
-            name: twice(m) ? t("picker.providerOffer", { provider, model: m.model }) : provider,
-            price: m.workflow
-              ? t("composer.localPrice")
-              : m.priceHint
-                ? t(`price.${m.priceHint.unit}`, { price: formatUsd(m.priceHint.usd) })
-                : "",
-            content: m.content,
-            cheapest: i === 0 && sorted.length > 1,
-          };
-        }),
-      };
-    },
-  );
+  const options = modelOptions(offersFor(catalog, c.modality, c.task), c.task, t);
 
   const input = model ? (isLive ? composedInput(getState(), model) : c.values) : null;
   const estimate = model && input ? estimateCost(model, input, c.count) : null;
@@ -280,6 +243,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
                   : "ready"
             }
             onRetry={actions.reload}
+            onEloSource={() => void intelSourceOpen().catch(() => undefined)}
           />
           {model?.workflow && <LocalNotes model={model} />}
         </Section>

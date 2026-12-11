@@ -29,6 +29,9 @@ use crate::{
 };
 
 pub const MAX_STEPS: usize = 20;
+/// An `edit` op besides the router's media tools: raster to SVG in the core (`svg::vectorize_asset`,
+/// parameters `asset_id`, `preset`, `colors`).
+pub const VECTORIZE: &str = "vectorize";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -134,7 +137,10 @@ pub fn check_steps(steps: &[Step]) -> Result<(), String> {
         let at = i + 1;
         match s.kind.as_str() {
             "generate" if s.provider.is_some() && s.model.is_some() => {}
-            "edit" if s.op.as_deref().is_some_and(|op| tools::OPS.contains(&op)) => {}
+            "edit"
+                if s.op
+                    .as_deref()
+                    .is_some_and(|op| tools::OPS.contains(&op) || op == VECTORIZE) => {}
             _ => return Err(format!("step {at} needs a model or a tool")),
         }
         let mut refs = Vec::new();
@@ -304,7 +310,7 @@ fn row_run(r: &rusqlite::Row) -> rusqlite::Result<Run> {
 
 const RUN_COLS: &str = "id, chain_id, name, project, state, steps, states, created_at";
 
-fn load_run(conn: &rusqlite::Connection, id: &str) -> Result<Run, String> {
+pub(crate) fn load_run(conn: &rusqlite::Connection, id: &str) -> Result<Run, String> {
     conn.query_row(
         &format!("SELECT {RUN_COLS} FROM chain_runs WHERE id = ?1"),
         [id],
@@ -394,8 +400,29 @@ impl Engine for AppEngine {
     ) -> BoxFut<'_, Result<(String, Option<String>), String>> {
         let op = op.to_owned();
         Box::pin(async move {
-            let item =
-                tools::run_edit(&self.0.state::<Core>(), &op, &params, project.as_deref()).await?;
+            let core = self.0.state::<Core>();
+            let item = if op == VECTORIZE {
+                let trace = crate::svg::Trace {
+                    preset: params
+                        .get("preset")
+                        .and_then(Value::as_str)
+                        .unwrap_or("logo")
+                        .to_owned(),
+                    colors: params
+                        .get("colors")
+                        .and_then(Value::as_u64)
+                        .map(|c| c as usize),
+                    speckle: None,
+                    mode: None,
+                };
+                let id = params
+                    .get("asset_id")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                crate::svg::vectorize_asset(&core, id, trace, project.as_deref()).await?
+            } else {
+                tools::run_edit(&core, &op, &params, project.as_deref()).await?
+            };
             let job = item
                 .job
                 .as_ref()
@@ -755,6 +782,24 @@ pub fn chain_runs(app: AppHandle) -> Result<Vec<Run>, String> {
         }
     }
     Ok(runs)
+}
+
+/// Saves and starts a run of `steps` (the chat's multi-step plans).
+pub fn start(
+    app: &AppHandle,
+    name: &str,
+    steps: Vec<Step>,
+    project: Option<String>,
+) -> Result<Run, String> {
+    check_steps(&steps)?;
+    let run = new_run(name, None, steps, project);
+    save_run(&app.state::<Core>().db.lock().unwrap(), &run)?;
+    spawn(app.clone(), run.clone());
+    Ok(run)
+}
+
+pub fn is_running(id: &str) -> bool {
+    RUNNING.lock().unwrap().contains(id)
 }
 
 /// Starts a saved chain (or the given steps) in a project.

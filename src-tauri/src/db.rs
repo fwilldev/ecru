@@ -222,6 +222,39 @@ const MIGRATIONS: &[&str] = &[
         finished INTEGER NOT NULL DEFAULT 0
     );
     CREATE INDEX mcp_jobs_at ON mcp_jobs (at);",
+    // Chat (chat.rs): conversations with the chat LLM; messages keep their content (text, tool calls,
+    // question) and plan as JSON; a message's results are linked for "from chat" in the Library.
+    // Times in unix milliseconds.
+    "CREATE TABLE chats (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        provider_id TEXT,
+        model TEXT,
+        quality TEXT NOT NULL DEFAULT 'balanced',
+        pinned TEXT NOT NULL DEFAULT '{}',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE chat_messages (
+        id TEXT PRIMARY KEY,
+        chat_id TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        plan_id TEXT UNIQUE,
+        plan TEXT,
+        plan_status TEXT,
+        job_ids TEXT NOT NULL DEFAULT '[]',
+        cost_usd REAL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE INDEX chat_messages_chat ON chat_messages (chat_id, seq);
+    CREATE TABLE chat_message_assets (
+        message_id TEXT NOT NULL,
+        asset_id TEXT NOT NULL,
+        PRIMARY KEY (message_id, asset_id)
+    );
+    CREATE INDEX chat_message_assets_asset ON chat_message_assets (asset_id);",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";

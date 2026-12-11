@@ -10,6 +10,7 @@ import "./shell/shell.css";
 import "./features/studio/studio.css";
 import "./features/references/references.css";
 import "./features/loras/loras.css";
+import "./features/chat/chat.css";
 import App from "./App";
 import { checkForUpdate } from "./features/about/update";
 import { inTauri } from "./shell/window-controls";

@@ -202,7 +202,8 @@ pub struct Shared {
     token: RwLock<String>,
     sessions: Mutex<HashMap<String, Client>>,
     calls: Mutex<VecDeque<CallLog>>,
-    pending: Mutex<HashMap<String, Reply>>,
+    /// Shared with chat-scoped servers: the window answers every bridge call through one map.
+    pending: Arc<Mutex<HashMap<String, Reply>>>,
     error: Mutex<Option<String>>,
 }
 
@@ -210,6 +211,16 @@ impl Shared {
     #[cfg(test)]
     pub fn with_token(token: &str) -> Shared {
         let s = Shared::default();
+        *s.token.write().unwrap() = token.to_owned();
+        s
+    }
+
+    /// State of a chat-scoped server: its own token and sessions, the app's bridge.
+    pub fn scoped(parent: &Shared, token: &str) -> Shared {
+        let s = Shared {
+            pending: parent.pending.clone(),
+            ..Shared::default()
+        };
         *s.token.write().unwrap() = token.to_owned();
         s
     }
@@ -319,6 +330,20 @@ pub struct Server {
     pub host: Host,
     pub port: u16,
     pub version: String,
+    /// Set on a chat-scoped server (Claude Code as the chat LLM): only the chat's tools.
+    pub chat: Option<Arc<dyn ChatTools>>,
+}
+
+pub type BoxFut<'a, T> = std::pin::Pin<Box<dyn std::future::Future<Output = T> + Send + 'a>>;
+
+/// The chat's tool executor (`chat.rs`), reached by the agent loop directly or over a chat-scoped server.
+pub trait ChatTools: Send + Sync {
+    fn call<'a>(
+        &'a self,
+        server: &'a Server,
+        name: &'a str,
+        args: Value,
+    ) -> BoxFut<'a, Result<Output, String>>;
 }
 
 /* HTTP */
@@ -559,16 +584,26 @@ async fn dispatch(
 ) -> Result<Value, (i64, String)> {
     match method {
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": mcp_tools::definitions() })),
+        "tools/list" => Ok(json!({ "tools": match s.chat {
+            Some(_) => mcp_tools::chat_definitions(),
+            None => mcp_tools::definitions(),
+        } })),
         "tools/call" => {
             let name = params["name"]
                 .as_str()
                 .ok_or((-32602, "missing tool name".to_owned()))?
                 .to_owned();
             let args = params.get("arguments").cloned().unwrap_or(json!({}));
-            mcp_tools::validate(&name, &args).map_err(|e| (-32602, e))?;
+            let scope = match s.chat {
+                Some(_) => mcp_tools::Scope::Chat,
+                None => mcp_tools::Scope::Mcp,
+            };
+            mcp_tools::validate_in(scope, &name, &args).map_err(|e| (-32602, e))?;
             let start = Instant::now();
-            let res = mcp_tools::call(s, client, &name, args).await;
+            let res = match &s.chat {
+                Some(chat) => chat.call(s, &name, args).await,
+                None => mcp_tools::call(s, client, &name, args).await,
+            };
             let ms = start.elapsed().as_millis() as u64;
             // Tool name and outcome only: arguments carry prompts.
             log::info!(
@@ -605,7 +640,7 @@ impl Output {
         Output { data, image: None }
     }
 
-    fn result(self) -> Value {
+    pub fn result(self) -> Value {
         let text = serde_json::to_string_pretty(&self.data).unwrap_or_default();
         let mut content = vec![json!({ "type": "text", "text": text })];
         if let Some((mime, data)) = self.image {
@@ -716,6 +751,7 @@ pub async fn apply(app: &AppHandle) -> Result<(), String> {
         host: Host::App(app.clone()),
         port: cfg.port,
         version: app.package_info().version.to_string(),
+        chat: None,
     });
     tauri::async_runtime::spawn(serve(listener, server, rx));
     *mcp.run.lock().unwrap() = Some(tx);

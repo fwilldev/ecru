@@ -5,6 +5,7 @@
  * Everything goes through the same helpers the Composer uses; nothing here is MCP-specific logic
  * except the argument mapping.
  */
+import { loadIntel, modelIntel } from "../../catalog/intel";
 import { buildInput, defaultValues, type Values } from "../../catalog/input";
 import { cheapestFirst, estimateCost } from "../../catalog/price";
 import type { CatalogModel, Control, ImageRole, Task } from "../../catalog/types";
@@ -40,6 +41,8 @@ export const MCP_TASKS = {
   "text-to-video": "t2v",
   "image-to-video": "i2v",
   upscale: "upscale",
+  // Only the chat's tool schema offers it; the public MCP schema keeps the five above.
+  "remove-background": "bg_remove",
 } as const satisfies Record<string, Task>;
 export type McpTask = keyof typeof MCP_TASKS;
 
@@ -47,7 +50,7 @@ const taskName = (t: Task): McpTask | undefined =>
   (Object.keys(MCP_TASKS) as McpTask[]).find((k) => MCP_TASKS[k] === t);
 
 /** Tasks that start from an input image (the Composer's `needsInput` blocker). */
-const NEEDS_INPUT: Task[] = ["edit", "i2v", "upscale"];
+const NEEDS_INPUT: Task[] = ["edit", "i2v", "upscale", "bg_remove"];
 
 const control = <K extends Control["kind"]>(m: CatalogModel, kind: K) =>
   m.controls.find((c): c is Extract<Control, { kind: K }> => c.kind === kind);
@@ -55,6 +58,7 @@ const control = <K extends Control["kind"]>(m: CatalogModel, kind: K) =>
 /** What list_models shows of a model: everything a client needs to call generate with it. */
 export function modelInfo(m: CatalogModel) {
   const duration = control(m, "duration");
+  const intel = modelIntel(m);
   return {
     id: offerKey(m),
     name: m.name,
@@ -72,6 +76,15 @@ export function modelInfo(m: CatalogModel) {
     seed: !!control(m, "seed"),
     negativePrompt: !!control(m, "negative"),
     maxReferences: maxRefs(m),
+    elo: intel.elo
+      ? {
+          board: intel.elo.board,
+          value: intel.elo.value,
+          ci95: intel.elo.ci95,
+          rank: intel.elo.rank,
+        }
+      : null,
+    tags: intel.tags,
   };
 }
 
@@ -325,6 +338,7 @@ async function context(): Promise<PlanContext> {
 async function answer(op: string, args: Record<string, unknown>): Promise<unknown> {
   switch (op) {
     case "list_models":
+      await loadIntel();
       return listModels(await readyCatalog(), args as ListArgs);
     case "list_characters":
       return characterList(getState().characters);

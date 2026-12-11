@@ -676,6 +676,17 @@ pub struct SaveRequest {
     project: Option<String>,
 }
 
+/// Sanitizes markup the chat LLM wrote and stores it like the SVG studio's `llm` source.
+pub async fn create(
+    core: &Core,
+    code: &str,
+    prompt: &str,
+    project: Option<&str>,
+) -> Result<String, String> {
+    let root = sanitize::parse(code)?;
+    Ok(store(core, &root, "llm", prompt, None, project).await?.id)
+}
+
 #[tauri::command]
 pub async fn svg_save(app: AppHandle, req: SaveRequest) -> Result<library::Item, String> {
     if !matches!(req.source.as_str(), "llm" | "edit" | "import") {
@@ -702,8 +713,17 @@ pub async fn svg_vectorize(
     trace: Trace,
     project: Option<String>,
 ) -> Result<library::Item, String> {
-    let core = app.state::<Core>();
-    let (bytes, a) = asset_file(&core, &asset_id).await?;
+    vectorize_asset(&app.state::<Core>(), &asset_id, trace, project.as_deref()).await
+}
+
+/// Traces a raster library asset into a new SVG asset (also a chain step, `chains.rs`).
+pub async fn vectorize_asset(
+    core: &Core,
+    asset_id: &str,
+    trace: Trace,
+    project: Option<&str>,
+) -> Result<library::Item, String> {
+    let (bytes, a) = asset_file(core, asset_id).await?;
     let mime = a["mime"].as_str().unwrap_or_default().to_owned();
     if !mime.starts_with("image/") || mime == MIME {
         return Err("only raster images can be vectorized".into());
@@ -713,12 +733,12 @@ pub async fn svg_vectorize(
         .map_err(|e| e.to_string())??;
     let root = sanitize::parse(&svg)?;
     store(
-        &core,
+        core,
         &root,
         "vectorize",
         &format!("Vectorized {asset_id}"),
-        Some((&asset_id, "edit")),
-        project.as_deref(),
+        Some((asset_id, "edit")),
+        project,
     )
     .await
 }
