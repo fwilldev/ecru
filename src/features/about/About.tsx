@@ -85,9 +85,10 @@ export function UpdateNotice() {
         variant="ghost"
         icon={<Download />}
         loading={phase.kind === "installing"}
+        aria-label={t("about.install")}
         onClick={() => void installUpdate()}
       >
-        {t("about.install")}
+        <span className="tb-word">{t("about.install")}</span>
       </Button>
     </Tooltip>
   );

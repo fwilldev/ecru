@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleHelp, RotateCw, Search, Settings2 } from "lucide-react";
 import { onRouterStatus, routerStatus, type RouterState, type RouterStatus } from "../core";
@@ -125,9 +125,42 @@ function SpendMenu() {
   );
 }
 
+const COMPACT_STEPS = 5;
+
+/**
+ * Steps the bar through `data-compact` levels (shell.css) until nothing is clipped. What fits depends
+ * on content (jobs, spend, update notice, the platform's window controls), which media queries can't see.
+ */
+function useCompact() {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const fit = () => {
+      const steps: number[] = [];
+      el.dataset.compact = "";
+      while (steps.length < COMPACT_STEPS && el.scrollWidth > el.clientWidth) {
+        steps.push(steps.length + 1);
+        el.dataset.compact = steps.join(" ");
+      }
+    };
+    const ro = new ResizeObserver(fit);
+    const mo = new MutationObserver(fit);
+    ro.observe(el);
+    mo.observe(el, { childList: true, subtree: true, characterData: true });
+    fit();
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, []);
+  return ref;
+}
+
 export function TopBar({ route, onPalette }: { route: Route; onPalette: () => void }) {
   const { t } = useTranslation();
   const router = useRouterStatus();
+  const bar = useCompact();
   const nav = useIndicator<HTMLElement>('[aria-current="page"]', true);
   const routerText = router
     ? t("router.label", {
@@ -138,7 +171,7 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
     : t("router.unknown");
 
   return (
-    <header className="topbar" data-platform={platform} data-tauri-drag-region>
+    <header ref={bar} className="topbar" data-platform={platform} data-tauri-drag-region>
       <div className="wordmark" data-tauri-drag-region>
         <MonolithMark className="wordmark-mark" />
         <span className="wordmark-text">{t("app.wordmark")}</span>

@@ -385,16 +385,17 @@ span.chip {
   min-height: 0;
   overflow: hidden;
 }
+/* Wraps onto a second row in narrow windows instead of clipping the filters and switches. */
 .tl-toolbar {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
-  height: var(--panel-head-h);
-  padding: 0 var(--sp-3) 0 var(--sp-4);
+  min-height: var(--panel-head-h);
+  padding: 6px var(--sp-3) 6px var(--sp-4);
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
-  overflow: hidden;
 }
 .tl-toolbar .t-panel {
   flex: none;
@@ -906,7 +907,7 @@ span.chip {
   z-index: 10;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
-  grid-template-rows: var(--panel-head-h) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   background: var(--bg-0-a97);
   animation: ecru-fade-in var(--dur-base) var(--ease-out);
 }
@@ -914,30 +915,48 @@ span.chip {
 .inspector .insp-data {
   animation: ecru-slide-in var(--dur-slow) var(--ease-emphasized);
 }
+/* The actions wrap onto more rows instead of being clipped; Delete and Close stay in the first. */
 .insp-head {
   grid-column: span 2;
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--sp-2);
   min-width: 0;
-  padding: 0 var(--sp-2) 0 var(--sp-3);
+  min-height: var(--panel-head-h);
+  padding: 7px var(--sp-2) 7px var(--sp-3);
   background: var(--bg-0);
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
-  overflow: hidden;
+}
+.insp-head > .spacer {
+  flex: none;
 }
 .insp-head .t-panel {
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 28px;
   margin-left: var(--sp-1);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .insp-pos {
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 28px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.insp-head > .tl-sep {
+  margin-top: 4px;
+}
 .insp-actions {
+  flex: 1 1 280px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--sp-1);
+  min-width: 0;
 }
 .icon-btn.is-danger,
 .btn.is-danger {
@@ -950,6 +969,23 @@ span.chip {
   min-width: 0;
   min-height: 0;
   padding: var(--sp-6) var(--sp-8) var(--sp-4);
+}
+/* Narrow windows: the data panel and media padding give way so the player keeps its controls. */
+@media (max-width: 1240px) {
+  .inspector {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  }
+  .insp-head > .spacer {
+    flex: 1;
+  }
+  .insp-actions {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .insp-media {
+    padding: var(--sp-4) var(--sp-4) var(--sp-3);
+  }
 }
 .stage {
   position: relative;
@@ -1049,6 +1085,7 @@ span.chip {
 .transport {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1);
   margin-top: var(--sp-3);
@@ -1277,11 +1314,15 @@ span.chip {
 .lib-head {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-4) var(--sp-6) var(--sp-3);
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
+}
+.lib-head > .seg {
+  flex: none;
 }
 .lib-search {
   width: 280px;

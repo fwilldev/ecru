@@ -74,6 +74,8 @@
   gap: var(--sp-2);
   height: var(--ctl-h);
   max-width: 200px;
+  min-width: 56px;
+  flex-shrink: 0;
   padding: 0 var(--sp-2) 0 var(--sp-3);
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
@@ -87,6 +89,7 @@
   text-overflow: ellipsis;
 }
 .project svg {
+  flex: none;
   width: var(--icon-sm);
   height: var(--icon-sm);
   color: var(--fg-3);
@@ -137,7 +140,7 @@
   align-items: center;
   gap: var(--sp-2);
   width: 280px;
-  min-width: 0;
+  min-width: 160px;
   flex-shrink: 1;
   height: var(--ctl-h);
   padding: 0 6px 0 10px;
@@ -179,6 +182,12 @@
 }
 button.tb-stat {
   cursor: pointer;
+}
+/* These popovers size and pad themselves; the default 280 px box clipped them. */
+.popover:has(> .jobs-pop),
+.popover:has(> .spend-pop) {
+  width: auto;
+  padding: 0;
 }
 .spend-pop {
   display: flex;
@@ -236,6 +245,7 @@ button.tb-stat {
 @media (max-width: 1480px) {
   .cmdk-trigger {
     width: auto;
+    min-width: 0;
     flex-shrink: 0;
   }
   .tab {
@@ -252,6 +262,54 @@ button.tb-stat {
   .wordmark-text {
     display: none;
   }
+}
+/*
+ * Content-driven steps (topbar.tsx sets them while the bar would clip): tighter spacing first, then
+ * labels that have a tooltip or aria-label; the project name ellipsizes last. Every control stays.
+ */
+.topbar[data-compact~="1"] {
+  gap: var(--sp-2);
+}
+.topbar[data-compact~="1"] .tb-stat {
+  padding-left: var(--sp-3);
+}
+.topbar[data-compact~="1"] .cmdk-trigger {
+  width: auto;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.topbar[data-compact~="1"] .wordmark-text,
+.topbar[data-compact~="1"] .cmdk-text,
+.topbar[data-compact~="2"] .cmdk-trigger .kbd-group,
+.topbar[data-compact~="3"] .tb-stat > .t-label,
+.topbar[data-compact~="3"] .tb-word {
+  display: none;
+}
+.topbar[data-compact~="1"] .tab {
+  padding: 0 10px;
+  font-stretch: var(--stretch-semi);
+}
+.topbar[data-compact~="3"] .tab {
+  padding: 0 7px;
+  letter-spacing: 0.04em;
+}
+.topbar[data-compact~="3"] .project {
+  max-width: 140px;
+}
+.topbar[data-compact~="4"] .tabs {
+  margin-left: 0;
+}
+.topbar[data-compact~="4"] .tab {
+  padding: 0 5px;
+}
+.topbar[data-compact~="4"] .tb-stat {
+  padding-left: var(--sp-2);
+}
+.topbar[data-compact~="4"] .project {
+  flex-shrink: 1;
+}
+.topbar[data-compact~="5"] {
+  gap: var(--sp-1);
 }
 
 .page {

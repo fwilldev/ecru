@@ -98,9 +98,8 @@ export function JobsMenu() {
       trigger={
         <button type="button" className="tb-stat tb-jobs" aria-label={t("jobs.title")}>
           <ListChecks aria-hidden />
-          <span className="t-mono">
-            {running ? t("jobs.running", { count: running }) : jobs.length}
-          </span>
+          <span className="t-mono">{running || jobs.length}</span>
+          {running > 0 && <span className="t-mono tb-word">{t("jobs.running")}</span>}
         </button>
       }
     >
