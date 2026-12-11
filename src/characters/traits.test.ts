@@ -20,7 +20,7 @@ const seeded = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-describe("influencer traits", () => {
+describe("character traits", () => {
   it("compose readable field text, pronouns following the gender", () => {
     const sel: TraitSelection = {
       gender: ["man"],
@@ -33,7 +33,7 @@ describe("influencer traits", () => {
       features: ["freckles", "glasses"],
     };
     expect(composeTraits(sel)).toEqual({
-      general: "a man, in his late 20s, fitness influencer, sporty and energetic",
+      general: "a man, in his late 20s, fitness look, sporty and energetic",
       face: "hazel eyes",
       hair: "short fade with a textured top, dark brown color",
       body: "athletic build",

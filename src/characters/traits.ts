@@ -1,7 +1,7 @@
 import type { FieldKey, Fields } from "./fields";
 
 /**
- * Influencer builder: trait tiles that compose into the character fields. Labels live in en.json
+ * Character builder: trait tiles that compose into the character fields. Labels live in en.json
  * (`influencer.group.<group>`, `influencer.option.<group>.<option>`); `text` is what the prompt gets.
  * Humans only, adults only: every age option is 21 or older.
  */
@@ -90,14 +90,14 @@ export const TRAIT_GROUPS: TraitGroup[] = [
     field: "general",
     multi: true,
     options: [
-      o("lifestyle", "lifestyle influencer look, natural and approachable", { weight: 3 }),
-      o("fitness", "fitness influencer, sporty and energetic", { weight: 2 }),
-      o("fashion", "fashion influencer, polished and stylish", { weight: 2 }),
-      o("beauty", "beauty influencer, flawless makeup and glowing skin", { weight: 2 }),
+      o("lifestyle", "lifestyle look, natural and approachable", { weight: 3 }),
+      o("fitness", "fitness look, sporty and energetic", { weight: 2 }),
+      o("fashion", "fashion-forward, polished and stylish", { weight: 2 }),
+      o("beauty", "beauty look, flawless makeup and glowing skin", { weight: 2 }),
       o("streetwear", "streetwear style, urban and relaxed"),
       o("business", "business professional, confident and well groomed"),
       o("cozy", "cozy homebody vibe, warm and soft"),
-      o("travel", "travel influencer, sun-kissed and adventurous"),
+      o("travel", "travel look, sun-kissed and adventurous"),
       o("gamer", "gamer and tech creator, casual and friendly"),
       o("foodie", "food creator, cheerful and down to earth"),
       o("wellness", "wellness and yoga creator, calm and natural"),

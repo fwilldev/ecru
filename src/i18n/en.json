@@ -2304,7 +2304,7 @@
     "noProvider": "No prompt AI is set up. Add a text provider in Settings › Providers."
   },
   "influencer": {
-    "title": "Influencer builder",
+    "title": "Character builder",
     "hint": "Pick traits as tiles; they write into the fields below, which you can still edit. Changing a tile replaces only the text it wrote.",
     "shuffle": "Shuffle",
     "clear": "Clear tiles",
