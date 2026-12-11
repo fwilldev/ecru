@@ -1,8 +1,18 @@
 import { useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronLeft, ChevronRight, ImagePlus, Upload, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ImagePlus, Maximize2, Upload, X } from "lucide-react";
 import { Dialog as D } from "radix-ui";
-import { Button, Dialog, IconButton, cx, toast } from "../../components";
+import {
+  Button,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+  Dialog,
+  IconButton,
+  cx,
+  toast,
+} from "../../components";
 import { RecreateActions } from "../prompt-ai/EditPrompt";
 import { assetImport, mediaUrl } from "../../core";
 import { ASSETS_MIME, ASSET_MIME, mediaOf } from "../../data/assets";
@@ -156,52 +166,84 @@ export function AssetPicker({
     .slice(-200)
     .reverse();
   const [sel, setSel] = useState<string[]>([]);
+  // Right click › Preview: full size, arrows step through the picker's list, "Use this" selects.
+  const [preview, setPreview] = useState<string | null>(null);
+  const ids = images.map((a) => a.id);
   return (
-    <Dialog
-      wide
-      open={open}
-      onOpenChange={(v) => {
-        if (!v) setSel([]);
-        onOpenChange(v);
-      }}
-      title={t(kind === "video" ? "motion.pickVideoTitle" : "references.pickTitle")}
-      description={t(kind === "video" ? "motion.pickVideoBody" : "references.pickBody")}
-      footer={
-        <Button
-          variant="primary"
-          disabled={!sel.length}
-          onClick={() => {
-            onPick(sel);
-            setSel([]);
+    <>
+      <Dialog
+        wide
+        open={open}
+        onOpenChange={(v) => {
+          if (!v) setSel([]);
+          onOpenChange(v);
+        }}
+        title={t(kind === "video" ? "motion.pickVideoTitle" : "references.pickTitle")}
+        description={t(kind === "video" ? "motion.pickVideoBody" : "references.pickBody")}
+        footer={
+          <Button
+            variant="primary"
+            disabled={!sel.length}
+            onClick={() => {
+              onPick(sel);
+              setSel([]);
+            }}
+          >
+            {t("references.addCount", { count: sel.length })}
+          </Button>
+        }
+      >
+        {images.length === 0 ? (
+          <p className="fg-3">{t(kind === "video" ? "motion.noVideos" : "references.noImages")}</p>
+        ) : (
+          <div className="ref-picker">
+            {images.map((a) => {
+              const on = sel.includes(a.id);
+              return (
+                <ContextMenu key={a.id}>
+                  <ContextMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className={cx("ref-pick", on && "is-on")}
+                      aria-pressed={on}
+                      aria-label={a.prompt || a.id}
+                      onClick={() => setSel(on ? sel.filter((x) => x !== a.id) : [...sel, a.id])}
+                    >
+                      <img src={mediaOf(a).thumb} alt="" loading="lazy" />
+                      {on && <Check aria-hidden />}
+                    </button>
+                  </ContextMenuTrigger>
+                  <ContextMenuContent>
+                    <ContextMenuItem icon={<Maximize2 />} onSelect={() => setPreview(a.id)}>
+                      {t("references.preview")}
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      icon={<Check />}
+                      onSelect={() => setSel(on ? sel.filter((x) => x !== a.id) : [...sel, a.id])}
+                    >
+                      {t(on ? "references.unselect" : "references.select")}
+                    </ContextMenuItem>
+                  </ContextMenuContent>
+                </ContextMenu>
+              );
+            })}
+          </div>
+        )}
+      </Dialog>
+      {kind === "image" && (
+        <Lightbox
+          open={!!preview}
+          list={ids}
+          id={preview ?? ""}
+          chosen={preview && sel.includes(preview) ? preview : undefined}
+          onMove={setPreview}
+          onPick={(id) => {
+            if (!sel.includes(id)) setSel([...sel, id]);
           }}
-        >
-          {t("references.addCount", { count: sel.length })}
-        </Button>
-      }
-    >
-      {images.length === 0 ? (
-        <p className="fg-3">{t(kind === "video" ? "motion.noVideos" : "references.noImages")}</p>
-      ) : (
-        <div className="ref-picker">
-          {images.map((a) => {
-            const on = sel.includes(a.id);
-            return (
-              <button
-                key={a.id}
-                type="button"
-                className={cx("ref-pick", on && "is-on")}
-                aria-pressed={on}
-                aria-label={a.prompt || a.id}
-                onClick={() => setSel(on ? sel.filter((x) => x !== a.id) : [...sel, a.id])}
-              >
-                <img src={mediaOf(a).thumb} alt="" loading="lazy" />
-                {on && <Check aria-hidden />}
-              </button>
-            );
-          })}
-        </div>
+          onClose={() => setPreview(null)}
+        />
       )}
-    </Dialog>
+    </>
   );
 }
 

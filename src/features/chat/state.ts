@@ -319,3 +319,65 @@ export function insertMention(text: string, start: number, caret: number, label:
 
 export const byActivity = <T extends { updatedAt: number }>(list: T[]) =>
   [...list].sort((a, b) => b.updatedAt - a.updatedAt);
+
+/** Draft slot of the composer: a chat's id, or the not yet created chat. */
+export const NEW_CHAT = "new";
+const DRAFT_PREFIX = "ecru.chat.draft.";
+
+export interface ChatDraft {
+  text: string;
+  attachments: string[];
+}
+
+/** Unsent text and attachments of a chat, kept across chat and page switches and restarts. */
+export function readDraft(chatId: string): ChatDraft {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(DRAFT_PREFIX + chatId) ?? "null");
+    if (raw && typeof raw === "object") {
+      const d = raw as Partial<ChatDraft>;
+      return {
+        text: typeof d.text === "string" ? d.text : "",
+        attachments: Array.isArray(d.attachments)
+          ? d.attachments.filter((x): x is string => typeof x === "string")
+          : [],
+      };
+    }
+  } catch {
+    // Unreadable entry: start empty.
+  }
+  return { text: "", attachments: [] };
+}
+
+export function writeDraft(chatId: string, d: ChatDraft) {
+  try {
+    if (!d.text && !d.attachments.length) localStorage.removeItem(DRAFT_PREFIX + chatId);
+    else localStorage.setItem(DRAFT_PREFIX + chatId, JSON.stringify(d));
+  } catch {
+    // Storage full or blocked: the draft only lives in memory.
+  }
+}
+
+export const clearDraft = (chatId: string) => writeDraft(chatId, { text: "", attachments: [] });
+
+/**
+ * Assets dropped on the Chat tab while another page is open: the composer takes them when it
+ * mounts (or at once, if it is already open).
+ */
+let queued: string[] = [];
+const queueListeners = new Set<() => void>();
+
+export function queueAttachments(ids: string[]) {
+  queued = [...queued, ...ids.filter((id) => !queued.includes(id))];
+  queueListeners.forEach((l) => l());
+}
+
+export function takeQueued(): string[] {
+  const ids = queued;
+  queued = [];
+  return ids;
+}
+
+export function onQueued(l: () => void) {
+  queueListeners.add(l);
+  return () => void queueListeners.delete(l);
+}

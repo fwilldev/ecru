@@ -128,6 +128,12 @@
 .tab[aria-current="page"] {
   color: var(--fg);
 }
+/* A dragged tile or file rests on the tab: it opens shortly (spring-loading). */
+.tab[data-drop-over] {
+  color: var(--fg);
+  border-bottom-color: var(--fg);
+  background: var(--fg-a08);
+}
 .tab:focus-visible {
   outline-offset: -4px;
 }

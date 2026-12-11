@@ -1,8 +1,14 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import type { ChatPlan } from "./api";
 import {
   PENDING,
   applyEvent,
+  clearDraft,
+  queueAttachments,
+  readDraft,
+  takeQueued,
+  writeDraft,
   applyProgress,
   defaultLlm,
   editStep,
@@ -204,5 +210,30 @@ describe("thinking", () => {
     expect(thinkingOf("max", undefined, { reasoning: true }, "openai").value).toBe("high");
     expect(thinkingOf("max", undefined, { reasoning: true }, "claude-code").value).toBe("max");
     expect(thinkingOf(null, "bogus", { reasoning: true }, "openai").value).toBe("low");
+  });
+});
+
+describe("chat drafts", () => {
+  it("keeps text and attachments per chat and forgets empty ones", () => {
+    writeDraft("c1", { text: "a fox", attachments: ["a1"] });
+    writeDraft("c2", { text: "other", attachments: [] });
+    expect(readDraft("c1")).toEqual({ text: "a fox", attachments: ["a1"] });
+    expect(readDraft("c2").text).toBe("other");
+    writeDraft("c1", { text: "", attachments: [] });
+    expect(localStorage.getItem("ecru.chat.draft.c1")).toBeNull();
+    clearDraft("c2");
+    expect(readDraft("c2")).toEqual({ text: "", attachments: [] });
+  });
+
+  it("reads broken entries as empty", () => {
+    localStorage.setItem("ecru.chat.draft.bad", "{nope");
+    expect(readDraft("bad")).toEqual({ text: "", attachments: [] });
+  });
+
+  it("hands queued tab drops over once, without duplicates", () => {
+    queueAttachments(["a", "b"]);
+    queueAttachments(["b", "c"]);
+    expect(takeQueued()).toEqual(["a", "b", "c"]);
+    expect(takeQueued()).toEqual([]);
   });
 });

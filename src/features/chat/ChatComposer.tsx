@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
@@ -9,14 +10,32 @@ import {
   type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowUp, LayoutTemplate, Palette, Paperclip, Square, User, X } from "lucide-react";
-import { IconButton, cx, tokenMs } from "../../components";
+import {
+  ArrowUp,
+  ImagePlus,
+  LayoutTemplate,
+  Palette,
+  Paperclip,
+  Square,
+  Upload,
+  User,
+  X,
+} from "lucide-react";
+import {
+  IconButton,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+  cx,
+  tokenMs,
+} from "../../components";
 import { ASSETS_MIME, ASSET_MIME, mediaOf } from "../../data/assets";
 import { characterOutfits } from "../../characters/characters";
 import { actions, useStudio } from "../../data/store";
 import { AssetPicker } from "../references/common";
 import { ChatThumb } from "./Gallery";
-import { insertMention, mentionQuery } from "./state";
+import { insertMention, mentionQuery, onQueued, readDraft, takeQueued, writeDraft } from "./state";
 import { useTemplateStore } from "../templates/store";
 
 export interface ComposerHandle {
@@ -35,15 +54,21 @@ interface Suggestion {
   icon?: "template" | "brand";
 }
 
-/** Multiline input: Enter sends, Shift+Enter breaks; attachments by picker, drag, drop and paste; @ mentions. */
+/**
+ * Multiline input: Enter sends, Shift+Enter breaks; attachments by picker, file dialog, drag, drop and
+ * paste; @ mentions. Unsent text and attachments are kept per chat (`draftId`) as a draft.
+ */
 export function ChatComposer({
   ref,
+  draftId,
   running,
   toolbar,
   onSend,
   onStop,
 }: {
   ref: Ref<ComposerHandle>;
+  /** Chat id the draft belongs to (`NEW_CHAT` before the chat exists). */
+  draftId: string;
   running: boolean;
   /** Model, quality and settings controls; rendered in the box next to the attach button. */
   toolbar: ReactNode;
@@ -51,9 +76,19 @@ export function ChatComposer({
   onStop: () => void;
 }) {
   const { t } = useTranslation();
-  const [text, setText] = useState("");
-  const [attachments, setAttachments] = useState<string[]>([]);
+  const [draftFor, setDraftFor] = useState(draftId);
+  const [text, setText] = useState(() => readDraft(draftId).text);
+  const [attachments, setAttachments] = useState<string[]>(() => readDraft(draftId).attachments);
+  // Another chat opened: show its draft (adjusted while rendering, so no frame shows the old one).
+  if (draftFor !== draftId) {
+    const d = readDraft(draftId);
+    setDraftFor(draftId);
+    setText(d.text);
+    setAttachments(d.attachments);
+  }
+  useEffect(() => writeDraft(draftId, { text, attachments }), [draftId, text, attachments]);
   const [picking, setPicking] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
   const [active, setActive] = useState(0);
@@ -90,6 +125,16 @@ export function ChatComposer({
 
   const attach = (ids: string[]) =>
     setAttachments((l) => [...l, ...ids.filter((id) => !l.includes(id))]);
+
+  // Tiles dropped on the Chat tab from another page.
+  useEffect(() => {
+    const take = () => {
+      const ids = takeQueued();
+      if (ids.length) setAttachments((l) => [...l, ...ids.filter((id) => !l.includes(id))]);
+    };
+    take();
+    return onQueued(take);
+  }, []);
 
   const suggestions: Suggestion[] = mention
     ? [
@@ -287,10 +332,29 @@ export function ChatComposer({
           onBlur={() => setMention(null)}
         />
         <div className="chat-bar">
-          <IconButton
-            label={t("chat.attach")}
-            icon={<Paperclip />}
-            onClick={() => setPicking(true)}
+          <Menu>
+            <MenuTrigger asChild>
+              <IconButton label={t("chat.attach")} icon={<Paperclip />} />
+            </MenuTrigger>
+            <MenuContent side="top">
+              <MenuItem icon={<ImagePlus />} onSelect={() => setPicking(true)}>
+                {t("chat.attachLibrary")}
+              </MenuItem>
+              <MenuItem icon={<Upload />} onSelect={() => fileInput.current?.click()}>
+                {t("chat.attachFiles")}
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/*,video/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files?.length) void importFiles(Array.from(e.target.files));
+              e.target.value = "";
+            }}
           />
           {toolbar}
           {running ? (

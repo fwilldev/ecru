@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { CircleHelp, RotateCw, Search, Settings2 } from "lucide-react";
 import { onRouterStatus, routerStatus, type RouterState, type RouterStatus } from "../core";
@@ -15,13 +15,15 @@ import {
   type Tone,
 } from "../components";
 import { PROVIDERS } from "../data/catalog";
-import { saveDraft, spendOf, useStudio } from "../data/store";
+import { actions, saveDraft, spendOf, useStudio } from "../data/store";
+import { ASSETS_MIME, ASSET_MIME } from "../data/assets";
+import { queueAttachments } from "../features/chat/state";
 import { spendSummary, type SpendPart, type SpendTotal } from "../data/spend";
 import { UpdateNotice } from "../features/about/About";
 import { platform } from "../shortcuts/registry";
 import { openHelp } from "./overlays";
 import { JobsMenu, ProjectMenu } from "./projects";
-import { TABS, navigate, type Route } from "./routes";
+import { TABS, navigate, type Route, type Tab } from "./routes";
 import { WindowControls, inTauri } from "./window-controls";
 import { MonolithMark } from "./mark";
 
@@ -125,6 +127,86 @@ function SpendMenu() {
   );
 }
 
+/** How long a drag must rest on a tab before the tab opens (spring-loading, as in the Finder). */
+const SPRING_MS = 500;
+
+const isMediaDrag = (dt: DataTransfer) =>
+  [ASSET_MIME, ASSETS_MIME, "Files"].some((k) => dt.types.includes(k));
+
+/** Asset ids of a Library/timeline drag: the multi-selection list, else the single id. */
+function dropIds(dt: DataTransfer): string[] {
+  try {
+    const list: unknown = JSON.parse(dt.getData(ASSETS_MIME) || "[]");
+    if (Array.isArray(list) && list.length) return list.filter((x) => typeof x === "string");
+  } catch {
+    // Malformed list: fall back to the single id.
+  }
+  const one = dt.getData(ASSET_MIME);
+  return one ? [one] : [];
+}
+
+/**
+ * Dragging a Library tile or a file onto a tab opens that page after a short rest, so the drag can
+ * continue to a drop target there (Chat composer, Studio slots, References). Dropping right on the
+ * Chat tab attaches to the chat's message.
+ */
+function useTabSpring(route: Route) {
+  const timer = useRef<number | undefined>(undefined);
+  const [over, setOver] = useState<Tab | null>(null);
+  const stop = () => {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    setOver(null);
+  };
+  // The drag usually ends on the opened page, where the tab never sees a dragleave.
+  useEffect(() => {
+    const end = () => {
+      window.clearTimeout(timer.current);
+      timer.current = undefined;
+      setOver(null);
+    };
+    window.addEventListener("drop", end, true);
+    window.addEventListener("dragend", end, true);
+    return () => {
+      end();
+      window.removeEventListener("drop", end, true);
+      window.removeEventListener("dragend", end, true);
+    };
+  }, []);
+  return (tab: Tab) => ({
+    "data-drop-over": over === tab || undefined,
+    onDragEnter: (e: DragEvent) => {
+      if (!isMediaDrag(e.dataTransfer)) return;
+      setOver(tab);
+      window.clearTimeout(timer.current);
+      if (route !== tab) timer.current = window.setTimeout(() => navigate(tab), SPRING_MS);
+    },
+    onDragOver: (e: DragEvent) => {
+      if (tab !== "chat" || !isMediaDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) stop();
+    },
+    onDrop: (e: DragEvent) => {
+      if (tab !== "chat") return;
+      e.preventDefault();
+      stop();
+      const ids = dropIds(e.dataTransfer);
+      const files = Array.from(e.dataTransfer.files).filter((f) =>
+        ["image/", "video/"].some((k) => f.type.startsWith(k)),
+      );
+      navigate("chat");
+      if (ids.length) queueAttachments(ids);
+      else
+        void Promise.all(files.map((f) => actions.importAsset(f))).then((got) =>
+          queueAttachments(got.filter((x): x is string => !!x)),
+        );
+    },
+  });
+}
+
 const COMPACT_STEPS = 5;
 
 /**
@@ -162,6 +244,7 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
   const router = useRouterStatus();
   const bar = useCompact();
   const nav = useIndicator<HTMLElement>('[aria-current="page"]', true);
+  const spring = useTabSpring(route);
   const routerText = router
     ? t("router.label", {
         state: t(`router.state.${router.state}`),
@@ -186,6 +269,7 @@ export function TopBar({ route, onPalette }: { route: Route; onPalette: () => vo
               href={`#/${tab}`}
               className="tab"
               aria-current={route === tab ? "page" : undefined}
+              {...spring(tab)}
               onClick={(e) => {
                 e.preventDefault();
                 navigate(tab);

@@ -57,8 +57,10 @@ import { PlanCard } from "./PlanCard";
 import {
   LAST_LLM,
   LAST_THINKING,
+  NEW_CHAT,
   PREF_PREFIX,
   applyEvent,
+  clearDraft,
   applyProgress,
   byActivity,
   defaultLlm,
@@ -387,6 +389,7 @@ export function ChatPage() {
           }}
           onDelete={(id) => {
             setChats((l) => l.filter((c) => c.id !== id));
+            clearDraft(id);
             if (id === activeId) open(null);
             chat.chatDelete(id).catch(fail(t("chat.deleteFailed")));
           }}
@@ -424,6 +427,7 @@ export function ChatPage() {
           )}
           <ChatComposer
             ref={composer}
+            draftId={activeId ?? NEW_CHAT}
             running={running}
             toolbar={
               <>
