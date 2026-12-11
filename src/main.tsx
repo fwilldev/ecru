@@ -15,6 +15,7 @@ import App from "./App";
 import { checkForUpdate } from "./features/about/update";
 import { inTauri } from "./shell/window-controls";
 import { installNativeGuards } from "./shell/native-guards";
+import { hideSplashWhenReady } from "./shell/splash";
 
 installNativeGuards(import.meta.env.DEV);
 
@@ -33,3 +34,4 @@ createRoot(document.getElementById("root") as HTMLElement).render(
     <App />
   </StrictMode>,
 );
+hideSplashWhenReady();

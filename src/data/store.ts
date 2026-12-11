@@ -540,6 +540,8 @@ const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
+/** Store changes outside React (the startup splash). */
+export const subscribeStudio = subscribe;
 
 export function useStudio<T>(selector: (s: State) => T): T {
   return useSyncExternalStore(subscribe, () => selector(state));
