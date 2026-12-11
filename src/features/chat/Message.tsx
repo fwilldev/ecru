@@ -9,6 +9,7 @@ import {
   LoaderCircle,
   Maximize2,
   Pencil,
+  Shuffle,
   SquareArrowOutUpRight,
 } from "lucide-react";
 import { formatUsd } from "../../catalog/price";
@@ -198,6 +199,10 @@ function Suggestions({
       >
         <Pencil aria-hidden />
         {t("chat.suggest.edit")}
+      </button>
+      <button type="button" className="chip" onClick={() => actions.recreate(first)}>
+        <Shuffle aria-hidden />
+        {t("actions.recreate")}
       </button>
       <button type="button" className="chip" onClick={() => void actions.openInStudio(first)}>
         <SquareArrowOutUpRight aria-hidden />
