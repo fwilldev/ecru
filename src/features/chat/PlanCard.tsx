@@ -14,12 +14,14 @@ import {
   Wand2,
 } from "lucide-react";
 import { modelIntel } from "../../catalog/intel";
+import type { CatalogModel, Control } from "../../catalog/types";
 import { formatUsd } from "../../catalog/price";
 import {
   Badge,
   Button,
   Input,
   ModelPicker,
+  Select,
   StatusDot,
   Tag,
   Textarea,
@@ -354,21 +356,28 @@ function StepRow({
               )}
             </Param>
           )}
-          {a.aspect_ratio && (
-            <Param label={t("chat.plan.aspect")}>
-              <span className="t-mono">{a.aspect_ratio}</span>
-            </Param>
-          )}
-          {a.resolution && (
-            <Param label={t("chat.plan.resolution")}>
-              <span className="t-mono">{a.resolution}</span>
-            </Param>
-          )}
-          {a.duration != null && (
-            <Param label={t("chat.plan.duration")}>
-              <span className="t-mono">{t("chat.plan.seconds", { n: a.duration })}</span>
-            </Param>
-          )}
+          <ControlParam
+            label={t("chat.plan.aspect")}
+            control={controlOf(offer, "aspect_ratio")}
+            value={a.aspect_ratio}
+            editable={editable && generate}
+            onChange={(v) => onEdit({ aspect_ratio: v })}
+          />
+          <ControlParam
+            label={t("chat.plan.resolution")}
+            control={controlOf(offer, "resolution")}
+            value={a.resolution}
+            editable={editable && generate}
+            onChange={(v) => onEdit({ resolution: v })}
+          />
+          <ControlParam
+            label={t("chat.plan.duration")}
+            control={controlOf(offer, "duration")}
+            value={a.duration == null ? undefined : String(a.duration)}
+            format={(v) => t("chat.plan.seconds", { n: Number(v) })}
+            editable={editable && generate}
+            onChange={(v) => onEdit({ duration: Number(v) })}
+          />
           {a.character && (
             <Param label={t("chat.plan.character")}>
               <span>
@@ -389,6 +398,70 @@ function StepRow({
 
 const stateTone = (s: string): Tone | undefined =>
   s === "done" ? "ok" : s === "failed" ? "err" : s === "running" ? "warn" : undefined;
+
+/** The model's control of a kind (aspect ratio, resolution, duration), if it has one. */
+const controlOf = (m: CatalogModel | undefined, kind: "aspect_ratio" | "resolution" | "duration") =>
+  m?.controls.find((c) => c.kind === kind);
+
+/** Choices of a control as strings; a duration range becomes its steps (at most 16). */
+function choicesOf(c: Control | undefined): string[] {
+  if (!c) return [];
+  if (c.kind === "aspect_ratio" || c.kind === "resolution") return c.options;
+  if (c.kind === "duration") {
+    if (c.options?.length) return c.options.map(String);
+    const step = c.step ?? 1;
+    const out: string[] = [];
+    for (let v = c.min; v <= c.max && out.length < 16; v += step) out.push(String(v));
+    return out;
+  }
+  return [];
+}
+
+/**
+ * Aspect ratio, resolution or duration of a step: a select with the model's own choices when the plan is
+ * editable, else the value as text. The model default shows when the plan left it open.
+ */
+function ControlParam({
+  label,
+  control,
+  value,
+  editable,
+  format = (v) => v,
+  onChange,
+}: {
+  label: string;
+  control: Control | undefined;
+  value: string | undefined;
+  editable: boolean;
+  format?: (v: string) => string;
+  onChange: (v: string) => void;
+}) {
+  const choices = choicesOf(control);
+  const fallback =
+    control && "default" in control && control.default != null
+      ? String(control.default)
+      : undefined;
+  const current = value ?? fallback;
+  if (!current && !choices.length) return null;
+  if (!editable || choices.length < 2)
+    return current ? (
+      <Param label={label}>
+        <span className="t-mono">{format(current)}</span>
+      </Param>
+    ) : null;
+  return (
+    <Param label={label}>
+      <Select
+        compact
+        aria-label={label}
+        value={current && choices.includes(current) ? current : undefined}
+        placeholder={current ? format(current) : "–"}
+        options={choices.map((c) => ({ value: c, label: format(c) }))}
+        onValueChange={onChange}
+      />
+    </Param>
+  );
+}
 
 function Param({ label, children }: { label: string; children: ReactNode }) {
   return (
