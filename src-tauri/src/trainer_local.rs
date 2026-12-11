@@ -30,7 +30,114 @@ pub struct Tool {
     pub program: String,
     /// `<app data>/training/<run id>`.
     pub run_dir: PathBuf,
+    /// `<app data>/cache/base-models`: single-file base models downloaded for local runs.
+    pub cache: PathBuf,
+    /// Stored tokens (HF_TOKEN, CIVITAI_API_KEY): each only to its own host; HF_TOKEN also into the
+    /// trainer's environment (ai-toolkit downloads gated repos itself).
+    pub secrets: Vec<(String, String)>,
     pub ffmpeg: Option<PathBuf>,
+}
+
+impl Tool {
+    fn secret(&self, name: &str) -> Option<&str> {
+        self.secrets
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
+    }
+}
+
+/// A single-file base model in the cache (downloaded once, reused by later runs), with the run's
+/// fetch phase shown on its row.
+async fn fetch_base(
+    cx: &Ctx<'_>,
+    tool: &Tool,
+    id: &str,
+    base: &crate::engines::BaseModel,
+) -> Result<PathBuf, String> {
+    let url = base
+        .source
+        .url()
+        .ok_or("the base model has no download link")?;
+    let file = base
+        .source
+        .file_name()
+        .unwrap_or_else(|| "model.safetensors".into());
+    let key = match &base.source {
+        crate::engines::Source::Civitai { version_id, .. } => format!("civitai-{version_id}"),
+        _ => format!("{:x}", md5_like(&url)),
+    };
+    let path = tool.cache.join(key).join(&file);
+    if path.is_file() {
+        return Ok(path);
+    }
+    std::fs::create_dir_all(path.parent().unwrap_or(&tool.cache)).map_err(|e| e.to_string())?;
+    let token = if url.starts_with("https://huggingface.co/") {
+        tool.secret("HF_TOKEN")
+    } else if url.starts_with("https://civitai.com/") {
+        tool.secret("CIVITAI_API_KEY")
+    } else {
+        None
+    };
+    let mut req = cx.http.get(&url).timeout(Duration::from_secs(6 * 3600));
+    if let Some(t) = token {
+        // reqwest drops it on the redirect to another host (the file CDN).
+        req = req.bearer_auth(t);
+    }
+    let mut res = req
+        .send()
+        .await
+        .map_err(|e| format!("downloading {}: {}", base.name, e.without_url()))?;
+    let status = res.status().as_u16();
+    if url.starts_with("https://civitai.com/") {
+        crate::training::civitai_refused(status, token.is_some(), &base.name)?;
+    }
+    if status == 401 || status == 403 {
+        return Err(format!(
+            "{} is gated: accept its license on Hugging Face and add HF_TOKEN under RunPod in Settings › Providers",
+            base.name
+        ));
+    }
+    if !res.status().is_success() {
+        return Err(format!("downloading {}: HTTP {status}", base.name));
+    }
+    let total = res.content_length();
+    let part = path.with_extension("part");
+    let mut out = std::fs::File::create(&part).map_err(|e| e.to_string())?;
+    let mut done = 0u64;
+    let mut shown = Instant::now() - Duration::from_secs(10);
+    while let Some(chunk) = res
+        .chunk()
+        .await
+        .map_err(|e| format!("downloading {}: {}", base.name, e.without_url()))?
+    {
+        std::io::Write::write_all(&mut out, &chunk).map_err(|e| e.to_string())?;
+        done += chunk.len() as u64;
+        if shown.elapsed() >= Duration::from_secs(1) {
+            shown = Instant::now();
+            let fraction = total.map(|t| (done as f64 / t.max(1) as f64).min(1.0));
+            let run_dir = tool.run_dir.to_string_lossy().into_owned();
+            if transition(cx, id, State::Queued, |t| {
+                t.request["runDir"] = json!(run_dir);
+                t.request["progress"] = json!({ "phase": "fetch", "fraction": fraction });
+            })
+            .is_err()
+            {
+                let _ = std::fs::remove_file(&part);
+                return Err("stopped".into());
+            }
+        }
+    }
+    drop(out);
+    std::fs::rename(&part, &path).map_err(|e| e.to_string())?;
+    Ok(path)
+}
+
+/// A short stable name for a URL's cache folder (FNV-1a, not for security).
+fn md5_like(s: &str) -> u64 {
+    s.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    })
 }
 
 pub fn device() -> &'static str {
@@ -220,18 +327,22 @@ pub async fn run(
     vars.insert("output_dir", json!(output.to_string_lossy()));
     vars.insert("config", json!(config_path.to_string_lossy()));
     vars.insert("device", json!(device()));
-    if let Some(s) = row.request["steps"].as_u64() {
-        vars.insert("steps", json!(s));
-    }
+    crate::training::run_vars(&row, &mut vars);
     let text = if spec.get("engine").is_some() {
-        // Engine trainers: the base model the user picked (a repo id ai-toolkit downloads, or a file).
+        // Engine trainers: the base model the user picked (a repo id ai-toolkit downloads, a local
+        // file, or a single file downloaded into the cache first).
         let base: crate::engines::BaseModel =
             serde_json::from_value(row.request["baseModel"].clone())
                 .map_err(|_| "the run has no base model")?;
         let model = match &base.source {
             crate::engines::Source::HfRepo { repo } => repo.clone(),
             crate::engines::Source::File { path } => path.clone(),
-            _ => return Err("the local trainer reads repos or local files".into()),
+            _ => match fetch_base(cx, tool, id, &base).await {
+                Ok(p) => p.to_string_lossy().into_owned(),
+                // Stopped during the download: the row is already cancelled.
+                Err(e) if e == "stopped" => return Ok(()),
+                Err(e) => return Err(e),
+            },
         };
         vars.insert("base_model", json!(model));
         crate::engines::section_vars(local, &mut vars);
@@ -261,6 +372,7 @@ pub async fn run(
     cmd.args(&args)
         .current_dir(&tool.dir)
         .env("PYTHONUNBUFFERED", "1")
+        .envs(tool.secret("HF_TOKEN").map(|t| ("HF_TOKEN", t.to_owned())))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -271,8 +383,27 @@ pub async fn run(
         .spawn()
         .map_err(|e| format!("cannot start {}: {e}", tool.program))?;
     log::info!("training {id}: {} {}", tool.program, args.join(" "));
+    let dir_of = |k: &str| {
+        local[k]
+            .as_str()
+            .map(|d| PathBuf::from(fill_text(d, &vars)))
+    };
+    let (samples_dir, checkpoints_dir) = (dir_of("samples"), dir_of("checkpoints"));
+    let final_file = PathBuf::from(fill_text(
+        local["output"].as_str().unwrap_or_default(),
+        &vars,
+    ));
     transition(cx, id, State::Queued, |t| {
         t.request["runDir"] = json!(tool.run_dir.to_string_lossy());
+        if let Some(d) = &samples_dir {
+            t.request["samplesDir"] = json!(d.to_string_lossy());
+        }
+        if let Some(d) = &checkpoints_dir {
+            t.request["checkpointsDir"] = json!(d.to_string_lossy());
+            if final_file.parent() == Some(d.as_path()) {
+                t.request["finalFile"] = json!(final_file.file_name().map(|n| n.to_string_lossy()));
+            }
+        }
     })?;
 
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
@@ -313,13 +444,22 @@ pub async fn run(
     let status = loop {
         tokio::select! {
             line = rx.recv() => {
-                let Some(line) = line else { continue };
+                // Both streams closed: the process is ending (no busy loop on a closed channel).
+                let Some(line) = line else {
+                    break child.wait().await.map_err(|e| e.to_string())?;
+                };
                 if let Some((step, total)) = tqdm_progress(&line) {
                     if Some(step) != last_step && last_emit.elapsed() >= Duration::from_secs(1) {
                         last_step = Some(step);
                         last_emit = Instant::now();
+                        let samples = samples_dir
+                            .as_deref()
+                            .map(|d| crate::training::list_files(d, &crate::training::SAMPLE_EXTS).len());
                         let Ok(_) = transition(cx, id, State::Running, |t| {
                             t.request["progress"] = json!({ "step": step, "total": total });
+                            if let Some(n) = samples {
+                                t.request["samplesCount"] = json!(n);
+                            }
                         }) else {
                             // The run was stopped in the meantime.
                             let _ = child.kill().await;
@@ -364,11 +504,15 @@ pub async fn run(
             lines.join(" / ").chars().take(600).collect::<String>()
         ));
     }
-    transition(cx, id, State::Downloading, |_| {})?;
-    let out = PathBuf::from(fill_text(
-        local["output"].as_str().unwrap_or_default(),
-        &vars,
-    ));
+    let samples = samples_dir
+        .as_deref()
+        .map(|d| crate::training::list_files(d, &crate::training::SAMPLE_EXTS).len());
+    transition(cx, id, State::Downloading, |t| {
+        if let Some(n) = samples {
+            t.request["samplesCount"] = json!(n);
+        }
+    })?;
+    let out = final_file;
     let bytes = std::fs::read(&out)
         .map_err(|e| format!("the trainer finished without {}: {e}", out.display()))?;
     let lora = save_lora(cx, &row, &bytes, None)?;

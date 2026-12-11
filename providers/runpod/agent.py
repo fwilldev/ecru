@@ -9,6 +9,8 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -77,11 +79,24 @@ def fetch_files():
             continue
         os.makedirs(os.path.dirname(path), exist_ok=True)
         req = urllib.request.Request(f["url"], headers={"User-Agent": "ecru-agent"})
-        token = os.environ.get("HF_TOKEN")
-        if token and f["url"].startswith("https://huggingface.co/"):
-            # Not repeated on the redirect to Hugging Face's file CDN.
+        civitai = f["url"].startswith("https://civitai.com/")
+        token = os.environ.get("CIVITAI_API_KEY" if civitai else "HF_TOKEN")
+        if token and (civitai or f["url"].startswith("https://huggingface.co/")):
+            # Not repeated on the redirect to the file CDN.
             req.add_unredirected_header("Authorization", "Bearer " + token)
-        with urllib.request.urlopen(req, timeout=120) as r, open(path + ".part", "wb") as out:
+        try:
+            r = urllib.request.urlopen(req, timeout=120)
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403) and civitai:
+                raise Exception(
+                    "Civitai refused the base model download (HTTP %d): add your Civitai API key under Civitai in Settings › Providers, or accept the model's terms on Civitai" % e.code
+                ) from None
+            if e.code in (401, 403):
+                raise Exception(
+                    "Hugging Face refused the download (HTTP %d): accept the model's license there and add HF_TOKEN under RunPod in Settings › Providers" % e.code
+                ) from None
+            raise
+        with r, open(path + ".part", "wb") as out:
             while True:
                 chunk = r.read(1 << 20)
                 if not chunk:
@@ -120,6 +135,17 @@ def train(output):
             set_state(state="done")
     except Exception as e:  # noqa: BLE001 - reported to Ecru as text
         set_state(state="failed", error=str(e)[:500])
+
+
+def listing(folder, exts):
+    if not folder or not os.path.isdir(folder):
+        return []
+    out = []
+    for name in sorted(os.listdir(folder)):
+        full = os.path.join(folder, name)
+        if os.path.isfile(full) and name.lower().rsplit(".", 1)[-1] in exts:
+            out.append({"name": name, "bytes": os.path.getsize(full)})
+    return out
 
 
 def terminate_self(reason):
@@ -187,22 +213,37 @@ class Handler(BaseHTTPRequestHandler):
             out["dataset_bytes"] = os.path.getsize(path("dataset.zip")) if os.path.exists(path("dataset.zip")) else 0
             out["output_bytes"] = os.path.getsize(state.get("output") or "") if state.get("output") and os.path.exists(state["output"]) else 0
             return self.reply(200, out)
+        if route == "/files":
+            return self.reply(200, {
+                "samples": listing(state.get("samples"), ("jpg", "jpeg", "png", "webp")),
+                "checkpoints": listing(state.get("checkpoints"), ("safetensors",)),
+            })
+        if route == "/file":
+            q = urllib.parse.parse_qs(self.path.partition("?")[2])
+            name = os.path.basename(q.get("name", [""])[0])
+            folder = state.get("samples" if q.get("kind", [""])[0] == "sample" else "checkpoints")
+            if not name or not folder or not os.path.isfile(os.path.join(folder, name)):
+                return self.reply(404, {"error": "no such file"})
+            return self.send_file(os.path.join(folder, name))
         if route == "/result":
             out = state.get("output")
             if state["state"] != "done" or not out:
                 return self.reply(409, {"error": "no result yet"})
-            size = os.path.getsize(out)
-            start, end = 0, size - 1
-            m = re.match(r"bytes=(\d+)-(\d*)", self.headers.get("Range") or "")
-            if m:
-                start = int(m.group(1))
-                end = min(int(m.group(2)) if m.group(2) else size - 1, size - 1)
-            with open(out, "rb") as f:
-                f.seek(start)
-                data = f.read(max(0, end - start + 1))
-            headers = {"Accept-Ranges": "bytes", "Content-Range": "bytes %d-%d/%d" % (start, end, size)}
-            return self.reply(206 if m else 200, data, "application/octet-stream", headers)
+            return self.send_file(out)
         self.reply(404, {"error": "not found"})
+
+    def send_file(self, out):
+        size = os.path.getsize(out)
+        start, end = 0, size - 1
+        m = re.match(r"bytes=(\d+)-(\d*)", self.headers.get("Range") or "")
+        if m:
+            start = int(m.group(1))
+            end = min(int(m.group(2)) if m.group(2) else size - 1, size - 1)
+        with open(out, "rb") as f:
+            f.seek(start)
+            data = f.read(max(0, end - start + 1))
+        headers = {"Accept-Ranges": "bytes", "Content-Range": "bytes %d-%d/%d" % (start, end, size)}
+        return self.reply(206 if m else 200, data, "application/octet-stream", headers)
 
     def do_PUT(self):
         if not self.authorized():
@@ -236,9 +277,11 @@ class Handler(BaseHTTPRequestHandler):
                 if state["state"] in ("running", "fetching", "done"):
                     return self.reply(200, {"state": state["state"]})
             try:
-                output = json.loads(self.body() or b"{}").get("output") or ""
+                body = json.loads(self.body() or b"{}")
             except ValueError:
                 return self.reply(400, {"error": "bad json"})
+            output = body.get("output") or ""
+            set_state(samples=body.get("samples"), checkpoints=body.get("checkpoints"))
             if not os.path.exists(path("dataset.zip")) or not os.path.exists(path("config.yaml")):
                 return self.reply(409, {"error": "upload the dataset and the config first"})
             set_state(state="running", output=output, step=None, total=None, error=None)

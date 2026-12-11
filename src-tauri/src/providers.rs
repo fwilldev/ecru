@@ -928,7 +928,11 @@ pub(crate) mod tests {
         let trainers = fal.training.as_ref().unwrap()["trainers"]
             .as_array()
             .unwrap();
-        assert_eq!(trainers.len(), 3);
+        assert_eq!(trainers.len(), 7);
+        assert!(
+            trainers.iter().all(|x| x["bases"].is_array()),
+            "every fal trainer names the base it trains"
+        );
         assert!(!fal.manifest.as_ref().unwrap().lora.as_ref().unwrap().upload);
         assert!(
             reg.get("spicyapi").unwrap().training.is_none(),
@@ -990,7 +994,10 @@ pub(crate) mod tests {
             ["RUNPOD_API_KEY"],
             "HF_TOKEN is never the key"
         );
-        assert_eq!(pod.secret_names(), ["RUNPOD_API_KEY", "HF_TOKEN"]);
+        assert_eq!(
+            pod.secret_names(),
+            ["RUNPOD_API_KEY", "HF_TOKEN", "CIVITAI_API_KEY"]
+        );
         assert_eq!(
             pod.training.as_ref().unwrap()["engines"],
             serde_json::json!(["ai-toolkit", "musubi-tuner"])

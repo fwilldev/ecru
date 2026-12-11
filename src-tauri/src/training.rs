@@ -90,6 +90,8 @@ pub struct TrainerInfo {
     pub missing_env: Vec<String>,
     /// A Hugging Face token is stored (gated base models need it).
     pub hf_token: bool,
+    /// A Civitai key is stored (Civitai checkpoints that need a login).
+    pub civitai_key: bool,
     /// The trainer exactly as declared (id, name, base_family, price, steps, duration, …).
     pub spec: Value,
 }
@@ -142,6 +144,130 @@ pub fn fill(template: &Value, vars: &HashMap<&str, Value>) -> Value {
             Value::Object(m.iter().map(|(k, x)| (k.clone(), fill(x, vars))).collect())
         }
         _ => template.clone(),
+    }
+}
+
+/// `fill` for a provider request body: an object entry whose value is a placeholder without a value
+/// (an optional field like `{{lr}}` the user left at the provider's default) is left out.
+pub fn fill_optional(template: &Value, vars: &HashMap<&str, Value>) -> Value {
+    let unset = |v: &Value| {
+        v.as_str()
+            .and_then(|s| s.strip_prefix("{{")?.strip_suffix("}}"))
+            .is_some_and(|k| !vars.contains_key(k))
+    };
+    match template {
+        Value::Object(m) => Value::Object(
+            m.iter()
+                .filter(|(_, x)| !unset(x))
+                .map(|(k, x)| (k.clone(), fill_optional(x, vars)))
+                .collect(),
+        ),
+        Value::Array(l) => Value::Array(l.iter().map(|x| fill_optional(x, vars)).collect()),
+        _ => fill(template, vars),
+    }
+}
+
+/// Sample prompts during an engine run: the trigger word in the run's caption style, adult and
+/// clothed like the dataset.
+pub fn sample_prompts(trigger: &str, style: &str) -> Vec<String> {
+    let rest: [&str; 3] = if style == "tags" {
+        [
+            "portrait, looking at viewer, smile, soft lighting",
+            "full body, walking, park, denim jacket",
+            "upper body, sitting, cafe, evening",
+        ]
+    } else {
+        [
+            "portrait photo, looking at the camera, soft daylight",
+            "full body photo, walking in a park, wearing a denim jacket",
+            "upper body, sitting in a cafe, warm evening light",
+        ]
+    };
+    rest.iter().map(|r| format!("{trigger}, {r}")).collect()
+}
+
+/// Steps between checkpoints and samples: about four per run, in steps of 50.
+pub fn save_every(steps: u64) -> u64 {
+    ((steps / 4).max(50) + 25) / 50 * 50
+}
+
+/// The placeholders an engine run takes from its row: steps, checkpoint and sample cadence, sample
+/// prompts, and the wizard's Advanced values (rank, learning rate, resolution) over the defaults.
+pub fn run_vars(row: &db::Training, vars: &mut HashMap<&str, Value>) {
+    let steps = row.request["steps"].as_u64();
+    if let Some(s) = steps {
+        vars.insert("steps", json!(s));
+    }
+    vars.insert("save_every", json!(save_every(steps.unwrap_or(1000))));
+    let style = row.request["captionStyle"].as_str().unwrap_or("natural");
+    vars.insert(
+        "sample_prompts",
+        json!(sample_prompts(&row.trigger_word, style)),
+    );
+    let adv = &row.request["advanced"];
+    for (k, key) in [("rank", "rank"), ("lr", "lr"), ("resolution", "resolution")] {
+        if let Some(v) = adv.get(key).filter(|v| v.is_number()) {
+            vars.insert(k, v.clone());
+        }
+    }
+}
+
+/// Advanced values from the wizard, checked: rank 1–256, learning rate above 0 up to 0.01,
+/// resolution 256–2048 px.
+pub fn check_advanced(a: &Value) -> Result<Value, String> {
+    let mut out = json!({});
+    if let Some(r) = a["rank"].as_u64() {
+        if !(1..=256).contains(&r) {
+            return Err("the rank must be between 1 and 256".into());
+        }
+        out["rank"] = json!(r);
+    }
+    if let Some(lr) = a["lr"].as_f64() {
+        if !(lr > 0.0 && lr <= 0.01) {
+            return Err("the learning rate must be above 0 and at most 0.01".into());
+        }
+        out["lr"] = json!(lr);
+    }
+    if let Some(px) = a["resolution"].as_u64() {
+        if !(256..=2048).contains(&px) {
+            return Err("the resolution must be between 256 and 2048 px".into());
+        }
+        out["resolution"] = json!(px);
+    }
+    Ok(out)
+}
+
+/// Whether a Civitai file can be downloaded with what is stored (one byte with a Range request; the
+/// key goes only to civitai.com, reqwest drops it on the redirect to the file host).
+pub async fn civitai_access(
+    http: &reqwest::Client,
+    url: &str,
+    token: Option<&str>,
+    name: &str,
+) -> Result<(), String> {
+    let mut r = http
+        .get(url)
+        .header("Range", "bytes=0-0")
+        .timeout(Duration::from_secs(30));
+    if let Some(t) = token.filter(|_| url.starts_with("https://civitai.com/")) {
+        r = r.bearer_auth(t);
+    }
+    let Ok(res) = r.send().await else {
+        return Ok(());
+    };
+    civitai_refused(res.status().as_u16(), token.is_some(), name)
+}
+
+/// The message for a Civitai download that was refused, or Ok.
+pub fn civitai_refused(status: u16, has_key: bool, name: &str) -> Result<(), String> {
+    match (status, has_key) {
+        (401 | 403, false) => Err(format!(
+            "{name} needs a Civitai login to download: add your Civitai API key (civitai.com › Account settings › API keys) under Civitai in Settings › Providers"
+        )),
+        (401 | 403, true) => Err(format!(
+            "Civitai refused the download of {name} with your key (HTTP {status}): it may be Early Access, or its license must be accepted on the model page"
+        )),
+        _ => Ok(()),
     }
 }
 
@@ -306,6 +432,7 @@ pub fn trainers_list(app: AppHandle) -> Result<Vec<TrainerInfo>, String> {
                     .map(str::to_owned)
                     .collect(),
                 hf_token: core.keys.get("HF_TOKEN").ok().flatten().is_some(),
+                civitai_key: core.keys.get("CIVITAI_API_KEY").ok().flatten().is_some(),
                 provider: pkg.id.clone(),
                 provider_name: pkg
                     .manifest
@@ -390,8 +517,7 @@ fn local_tool_pkg(pkg: &crate::providers::Package) -> bool {
 }
 
 /// Whether a base model can feed an engine trainer: same architecture, a source form the
-/// architecture takes, and where it runs (a pod cannot read a file on this computer; the local
-/// trainer does not download single files).
+/// architecture takes, and where it runs (a pod cannot read a file on this computer).
 pub fn base_fits(spec: &Value, base: &crate::engines::BaseModel, pod: bool) -> Result<(), String> {
     use crate::engines::Source;
     if spec["arch"].as_str() != Some(base.arch.as_str()) {
@@ -427,9 +553,9 @@ pub fn base_fits(spec: &Value, base: &crate::engines::BaseModel, pod: bool) -> R
             }
         ));
     }
+    // A local trainer downloads single files into the app cache first (trainer_local).
     match (&base.source, pod) {
         (Source::File { .. }, true) => Err("a rented pod cannot read a file on this computer: add the base model by its Hugging Face file or a download URL".into()),
-        (Source::HfFile { .. } | Source::Url { .. }, false) => Err("the local trainer reads repos or local files: download the file and add it as a local file".into()),
         _ => Ok(()),
     }
 }
@@ -452,6 +578,12 @@ pub struct StartRequest {
     /// Engine trainers: the base model entry (user entry or starter id).
     #[serde(default)]
     pub base_model: Option<String>,
+    /// The wizard's Advanced values (`rank`, `lr`, `resolution`); unset ones keep the defaults.
+    #[serde(default)]
+    pub advanced: Option<Value>,
+    /// `natural` or `tags`: the dataset's caption style, also used for the sample prompts.
+    #[serde(default)]
+    pub caption_style: Option<String>,
 }
 
 /// Starts a paid training run after the explicit confirm; returns the new row.
@@ -500,6 +632,10 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
                     "{} is gated on Hugging Face: accept its license there and add HF_TOKEN under RunPod in Settings › Providers",
                     base.name
                 ));
+            }
+            if let crate::engines::Source::Civitai { url, .. } = &base.source {
+                let token = core.keys.get("CIVITAI_API_KEY")?;
+                civitai_access(&core.http, url, token.as_deref(), &base.name).await?;
             }
             Some(base)
         }
@@ -565,6 +701,16 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
     if let Some(b) = &base {
         request["baseModel"] = json!(b);
     }
+    if let Some(a) = &req.advanced {
+        request["advanced"] = check_advanced(a)?;
+    }
+    if let Some(s) = req
+        .caption_style
+        .as_deref()
+        .filter(|s| ["natural", "tags"].contains(s))
+    {
+        request["captionStyle"] = json!(s);
+    }
     if let Some(o) = pod_request.as_object() {
         for (k, v) in o {
             request[k] = v.clone();
@@ -607,6 +753,11 @@ pub async fn training_start(app: AppHandle, req: StartRequest) -> Result<db::Tra
                     dir,
                     program,
                     run_dir: core.data.join("training").join(&row.id),
+                    cache: core.data.join("cache").join("base-models"),
+                    secrets: ["HF_TOKEN", "CIVITAI_API_KEY"]
+                        .iter()
+                        .filter_map(|n| Some((n.to_string(), core.keys.get(n).ok()??)))
+                        .collect(),
                     ffmpeg: core.ffmpeg.ffmpeg.as_ref().map(|t| t.path.clone()),
                 };
                 crate::trainer_local::run(&cx, &tool, &spec, &row.id, items).await
@@ -794,6 +945,182 @@ pub async fn pod_terminate(app: AppHandle, provider: String, pod_id: String) -> 
     }
 }
 
+/// A step number from an ai-toolkit file name: `<time>_<step 9 digits>_<n>.jpg` (sample) or
+/// `<name>_<step 9 digits>.safetensors` (checkpoint).
+pub fn file_step(name: &str) -> Option<u64> {
+    let stem = name.rsplit_once('.')?.0;
+    let mut parts = stem.rsplit('_');
+    let last = parts.next()?;
+    let digits = |s: &str| s.len() == 9 && s.chars().all(|c| c.is_ascii_digit());
+    if digits(last) {
+        return last.parse().ok();
+    }
+    parts.next().filter(|s| digits(s))?.parse().ok()
+}
+
+/// Files of a folder with one of the extensions, sorted by name (no folders, nothing hidden).
+pub fn list_files(dir: &std::path::Path, exts: &[&str]) -> Vec<(String, u64)> {
+    let mut out: Vec<(String, u64)> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let ext = name.rsplit_once('.')?.1.to_ascii_lowercase();
+            (!name.starts_with('.') && exts.contains(&ext.as_str()) && e.path().is_file())
+                .then(|| (name, e.metadata().map_or(0, |m| m.len())))
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+pub const SAMPLE_EXTS: [&str; 4] = ["jpg", "jpeg", "png", "webp"];
+
+/// Checkpoints of a run, step order; the final file (no step) is not one of them.
+pub fn checkpoints(dir: &std::path::Path) -> Vec<(u64, String, u64)> {
+    let mut out: Vec<(u64, String, u64)> = list_files(dir, &["safetensors"])
+        .into_iter()
+        .filter_map(|(n, b)| Some((file_step(&n)?, n, b)))
+        .collect();
+    out.sort();
+    out
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SampleImage {
+    pub step: Option<u64>,
+    pub name: String,
+    pub data_url: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Checkpoint {
+    pub step: u64,
+    pub name: String,
+    pub bytes: u64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrainingFiles {
+    pub samples: Vec<SampleImage>,
+    pub checkpoints: Vec<Checkpoint>,
+    /// The checkpoint the library LoRA holds now; `None`: the final file.
+    pub chosen: Option<String>,
+}
+
+/// Sample images (newest 24, as data URLs) and step checkpoints of a run.
+#[tauri::command]
+pub fn training_files(app: AppHandle, id: String) -> Result<TrainingFiles, String> {
+    use base64::Engine;
+    let core = app.state::<Core>();
+    let row = db::training(&core.db.lock().unwrap(), &id)
+        .map_err(|e| e.to_string())?
+        .ok_or("training not found")?;
+    let dir = |k: &str| row.request[k].as_str().map(PathBuf::from);
+    let mut samples: Vec<SampleImage> = dir("samplesDir")
+        .map(|d| {
+            list_files(&d, &SAMPLE_EXTS)
+                .into_iter()
+                .rev()
+                .take(24)
+                .filter_map(|(name, _)| {
+                    let bytes = std::fs::read(d.join(&name)).ok()?;
+                    let mime = match name.rsplit_once('.').map(|x| x.1.to_ascii_lowercase()) {
+                        Some(e) if e == "png" => "image/png",
+                        Some(e) if e == "webp" => "image/webp",
+                        _ => "image/jpeg",
+                    };
+                    Some(SampleImage {
+                        step: file_step(&name),
+                        data_url: format!(
+                            "data:{mime};base64,{}",
+                            base64::engine::general_purpose::STANDARD.encode(bytes)
+                        ),
+                        name,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    samples.sort_by(|a, b| a.step.cmp(&b.step).then(a.name.cmp(&b.name)));
+    Ok(TrainingFiles {
+        samples,
+        checkpoints: dir("checkpointsDir")
+            .map(|d| {
+                checkpoints(&d)
+                    .into_iter()
+                    .map(|(step, name, bytes)| Checkpoint { step, name, bytes })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        chosen: row.request["checkpoint"].as_str().map(str::to_owned),
+    })
+}
+
+/// Makes a step checkpoint (or `None`: the final file again) the run's library LoRA.
+#[tauri::command]
+pub fn training_use_checkpoint(
+    app: AppHandle,
+    id: String,
+    name: Option<String>,
+) -> Result<(), String> {
+    let core = app.state::<Core>();
+    let row = db::training(&core.db.lock().unwrap(), &id)
+        .map_err(|e| e.to_string())?
+        .ok_or("training not found")?;
+    let lora_id = row.lora_id.clone().ok_or("the run has no LoRA yet")?;
+    let dir = PathBuf::from(
+        row.request["checkpointsDir"]
+            .as_str()
+            .ok_or("this run kept no checkpoints")?,
+    );
+    let file = match &name {
+        Some(n) => {
+            checkpoints(&dir)
+                .into_iter()
+                .find(|(_, x, _)| x == n)
+                .ok_or_else(|| format!("no checkpoint {n}"))?
+                .1
+        }
+        None => row.request["finalFile"]
+            .as_str()
+            .ok_or("the final file is not kept")?
+            .to_owned(),
+    };
+    let bytes = std::fs::read(dir.join(&file)).map_err(|e| e.to_string())?;
+    loras::check_safetensors(&file, bytes.len() as u64, &bytes)?;
+    let conn = core.db.lock().unwrap();
+    let lora = db::lora(&conn, &lora_id)
+        .map_err(|e| e.to_string())?
+        .ok_or("the LoRA was deleted")?;
+    let path = lora.file_path.ok_or("the LoRA has no file")?;
+    std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+    let step = name.as_deref().and_then(file_step);
+    let notes = match step {
+        Some(s) => format!(
+            "Trained at {} with {}; checkpoint at step {s}.",
+            row.provider, row.trainer
+        ),
+        None => format!("Trained at {} with {}.", row.provider, row.trainer),
+    };
+    db::set_lora_file(&conn, &lora_id, bytes.len() as i64, &notes).map_err(|e| e.to_string())?;
+    let mut t = row;
+    match &name {
+        Some(n) => t.request["checkpoint"] = json!(n),
+        None => {
+            t.request.as_object_mut().map(|o| o.remove("checkpoint"));
+        }
+    }
+    db::save_training(&conn, &t).map_err(|e| e.to_string())?;
+    drop(conn);
+    let _ = app.emit("training-event", &t);
+    Ok(())
+}
+
 /// What a run needs, without `Core`, so the e2e test can drive it against the mock provider.
 pub struct Ctx<'a> {
     /// No redirects: requests with the key.
@@ -803,6 +1130,14 @@ pub struct Ctx<'a> {
     pub db: &'a std::sync::Mutex<rusqlite::Connection>,
     pub loras_dir: std::path::PathBuf,
     pub emit: Box<dyn Fn(&db::Training) + Send + Sync + 'a>,
+}
+
+impl Ctx<'_> {
+    /// `<app data>/training/<id>`: a run's files on this computer (local runs, a pod's samples and
+    /// checkpoints); the LoRA library sits next to it in `<app data>/loras`.
+    pub fn run_dir(&self, id: &str) -> PathBuf {
+        self.loras_dir.with_file_name("training").join(id)
+    }
 }
 
 pub fn ctx<'a>(app: &AppHandle, core: &'a Core) -> Ctx<'a> {
@@ -898,6 +1233,11 @@ pub async fn run(
     if let Some(s) = row.request["steps"].as_u64() {
         vars.insert("steps", json!(s));
     }
+    for k in ["lr", "resolution"] {
+        if let Some(v) = row.request["advanced"].get(k).filter(|v| v.is_number()) {
+            vars.insert(k, v.clone());
+        }
+    }
     for k in ["request_id", "status_url", "response_url"] {
         if let Some(v) = row.request[k].as_str() {
             vars.insert(k, json!(v));
@@ -943,7 +1283,7 @@ pub async fn run(
         vars.insert("dataset_url", json!(file));
 
         let sub = &spec["submit"];
-        let body = fill(&sub["body"], &vars);
+        let body = fill_optional(&sub["body"], &vars);
         let (status, v, text) = send(
             cx,
             pkg,
@@ -1306,6 +1646,83 @@ mod tests {
         );
         let u = HashMap::from([("status_url", json!("https://q/s"))]);
         assert_eq!(fill_url("{{status_url}}", &u), "https://q/s");
+    }
+
+    #[test]
+    fn optional_placeholders_drop_out_of_provider_bodies() {
+        let vars = HashMap::from([("steps", json!(1000)), ("lr", json!(0.0002))]);
+        let body = json!({ "steps": "{{steps}}", "learning_rate": "{{lr}}", "resolution": "{{resolution}}", "fixed": "content" });
+        assert_eq!(
+            fill_optional(&body, &vars),
+            json!({ "steps": 1000, "learning_rate": 0.0002, "fixed": "content" })
+        );
+    }
+
+    #[test]
+    fn run_vars_carry_cadence_samples_and_advanced_values() {
+        assert_eq!(save_every(1500), 400);
+        assert_eq!(save_every(2000), 500);
+        assert_eq!(save_every(100), 50);
+        assert!(
+            sample_prompts("mara_tw", "tags")[0]
+                .starts_with("mara_tw, portrait, looking at viewer")
+        );
+        assert!(sample_prompts("mara_tw", "natural")[0].contains("portrait photo"));
+        let row = db::Training {
+            id: "x".into(),
+            character_id: None,
+            provider: "runpod".into(),
+            trainer: "ai-toolkit:sdxl".into(),
+            name: "n".into(),
+            trigger_word: "mara_tw".into(),
+            base_family: "sdxl".into(),
+            state: "uploading".into(),
+            request: json!({ "steps": 1200, "captionStyle": "tags", "advanced": { "rank": 32, "lr": 0.0002 } }),
+            estimate_usd: None,
+            error: None,
+            lora_id: None,
+            created_at: String::new(),
+            updated_at: String::new(),
+        };
+        let mut vars = HashMap::new();
+        run_vars(&row, &mut vars);
+        assert_eq!(vars["steps"], 1200);
+        assert_eq!(vars["save_every"], 300);
+        assert_eq!(vars["rank"], 32);
+        assert_eq!(vars["lr"], 0.0002);
+        assert!(!vars.contains_key("resolution"), "unset: the defaults stay");
+        assert!(
+            vars["sample_prompts"][0]
+                .as_str()
+                .unwrap()
+                .contains("looking at viewer")
+        );
+        assert_eq!(
+            check_advanced(&json!({ "rank": 16, "resolution": 768 })).unwrap(),
+            json!({ "rank": 16, "resolution": 768 })
+        );
+        assert!(check_advanced(&json!({ "rank": 0 })).is_err());
+        assert!(check_advanced(&json!({ "lr": 0.5 })).is_err());
+        assert!(check_advanced(&json!({ "resolution": 4096 })).is_err());
+    }
+
+    #[test]
+    fn step_files_and_civitai_refusals() {
+        assert_eq!(file_step("1733923000123_000000250_0.jpg"), Some(250));
+        assert_eq!(file_step("mara_tw_000000500.safetensors"), Some(500));
+        assert_eq!(file_step("mara_tw.safetensors"), None);
+        assert_eq!(file_step("notes.txt"), None);
+        assert!(civitai_refused(200, false, "X").is_ok());
+        assert!(
+            civitai_refused(401, false, "X")
+                .unwrap_err()
+                .contains("Civitai API key")
+        );
+        assert!(
+            civitai_refused(403, true, "X")
+                .unwrap_err()
+                .contains("Early Access")
+        );
     }
 
     #[test]

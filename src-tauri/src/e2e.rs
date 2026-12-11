@@ -2607,6 +2607,8 @@ async fn local_training_runs_against_the_mock_ai_toolkit() {
             dir: repo_providers().join("../scripts/mock-ai-toolkit"),
             program: "node".into(),
             run_dir: tmp.path().join("training").join(id),
+            cache: tmp.path().join("cache"),
+            secrets: vec![("HF_TOKEN".into(), "hf_e2e_secret".into())],
             ffmpeg: None,
         };
 
@@ -2643,6 +2645,27 @@ async fn local_training_runs_against_the_mock_ai_toolkit() {
         );
         assert_eq!(p["model"]["name_or_path"], "black-forest-labs/FLUX.1-dev");
         assert_eq!(p["model"]["arch"], "flux");
+        // Samples and checkpoints every `save_every` steps, prompts with the trigger word.
+        assert_eq!(p["datasets"][0]["resolution"], serde_json::json!([1024]));
+        assert_eq!(p["save"]["save_every"], p["sample"]["sample_every"]);
+        assert!(
+            p["sample"]["prompts"][0]
+                .as_str()
+                .unwrap()
+                .starts_with("mara_ecru, ")
+        );
+        let samples = done.request["samplesDir"].as_str().unwrap();
+        assert_eq!(
+            crate::training::list_files(Path::new(samples), &crate::training::SAMPLE_EXTS).len(),
+            4,
+            "two samples halfway, two at the end"
+        );
+        assert_eq!(done.request["samplesCount"], 4);
+        let cps = crate::training::checkpoints(Path::new(
+            done.request["checkpointsDir"].as_str().unwrap(),
+        ));
+        assert_eq!(cps.iter().map(|c| c.0).collect::<Vec<_>>(), [10], "{cps:?}");
+        assert_eq!(done.request["finalFile"], "mara_ecru.safetensors");
         let lora = crate::db::lora(&db.lock().unwrap(), done.lora_id.as_deref().unwrap())
             .unwrap()
             .unwrap();
@@ -2915,6 +2938,13 @@ async fn runpod_training_runs_against_the_mock() {
         .unwrap();
     assert_eq!(lora.character_id.as_deref(), Some(character.as_str()));
     assert_eq!(lora.base_family, "sdxl");
+    // Sample images came along during the run; the step checkpoint and the final file are kept.
+    assert_eq!(done.request["samplesCount"], 4, "{:?}", done.request);
+    let cps = crate::training::checkpoints(Path::new(
+        done.request["checkpointsDir"].as_str().unwrap(),
+    ));
+    assert_eq!(cps.iter().map(|c| c.0).collect::<Vec<_>>(), [10]);
+    assert_eq!(done.request["finalFile"], "slow.safetensors");
     let pod = done.request["podId"].as_str().unwrap().to_owned();
     let st = mock_runpod_state().await;
     assert!(
@@ -3293,6 +3323,59 @@ async fn runpod_training_runs_against_the_mock() {
         );
         assert!(!all.contains(RUNPOD_KEY));
     }
+
+    // A Civitai checkpoint as the SDXL base (NoobAI from the Civitai version fixture): the agent
+    // fetches its download link, the Civitai key goes into the pod, the Hugging Face token does not.
+    let civ: Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            repo_providers().join("../engines/fixtures/civitai/version-1116447.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let found = crate::engines::civitai_detected(&engines, &civ).unwrap();
+    assert_eq!(found.candidates[0].arch, "sdxl");
+    let noob: crate::engines::BaseModel = serde_json::from_value(serde_json::json!({
+        "id": "user-noob", "name": found.name, "arch": "sdxl", "baseFamily": "sdxl",
+        "source": found.source, "civitaiBase": found.civitai_base,
+    }))
+    .unwrap();
+    crate::training::base_fits(&spec, &noob, true).unwrap();
+    let cv = row("mara_tw", 0.34, 1.5);
+    {
+        let mut t = get(&cv);
+        t.request["baseModel"] = serde_json::json!(noob);
+        crate::db::save_training(&db.lock().unwrap(), &t).unwrap();
+    }
+    let with_civitai = vec![
+        ("HF_TOKEN".to_owned(), "hf_e2e_secret".to_owned()),
+        ("CIVITAI_API_KEY".to_owned(), "civ_e2e_secret".to_owned()),
+    ];
+    crate::trainer_pod::run(&cx, &pkg, &spec, RUNPOD_KEY, &cv, Some(items()), &with_civitai)
+        .await
+        .unwrap();
+    assert_eq!(get(&cv).state, "succeeded");
+    let st = mock_runpod_state().await;
+    let created = st["created"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == get(&cv).request["podId"])
+        .unwrap()
+        .clone();
+    assert_eq!(
+        created["fetch"],
+        serde_json::json!([
+            "https://civitai.com/api/download/models/1116447?fileId=1021349"
+        ])
+    );
+    let names: Vec<&str> = created["envNames"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(names.contains(&"CIVITAI_API_KEY") && !names.contains(&"HF_TOKEN"), "{names:?}");
 
     // Nothing of Ecru's is left running on the mock.
     let (_, text) = catalog::fetch(

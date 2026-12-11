@@ -7,8 +7,10 @@
 //! - **Architectures** (`engines/architectures.yaml`): Ecru's vocabulary (`flux.1`, `krea-2`, `sdxl`, …)
 //!   with the LoRA base family and the signals that detect it (diffusers pipeline class, safetensors
 //!   key names and shapes, names).
-//! - **Base models**: entries the user adds by Hugging Face repo / file, URL or local file; Ecru detects
-//!   the architecture and the user confirms. Starters (`engines/starters.yaml`) are pre-filled entries.
+//! - **Base models**: entries the user adds by Hugging Face repo / file, URL, local file or Civitai
+//!   checkpoint; Ecru detects the architecture and the user confirms. Starters (`engines/starters.yaml`)
+//!   are pre-filled entries; `engines/base-models.yaml` maps Civitai's base-model names to architectures
+//!   and default starters (the wizard's first step, and a Civitai checkpoint's `baseModel`).
 //!
 //! A training package lists the engines it runs (`training.yaml` `engines`); its trainers are
 //! synthesized per engine architecture (`<engine>:<arch key>`) and the run gets the base model.
@@ -34,6 +36,8 @@ pub struct Engines {
     pub engines: BTreeMap<String, Value>,
     pub archs: BTreeMap<String, Value>,
     pub starters: Vec<Value>,
+    /// base-models.yaml: Civitai base-model name → architecture, group, starter, caption style.
+    pub base_models: Vec<Value>,
     pub errors: Vec<String>,
 }
 
@@ -57,6 +61,18 @@ impl Engines {
                 Ok(Some(v)) => {
                     for (k, a) in v["architectures"].as_object().into_iter().flatten() {
                         out.archs.insert(k.clone(), a.clone());
+                    }
+                }
+                Ok(None) => {}
+                Err(e) => out.errors.push(e),
+            }
+            match read_yaml(&root.join("base-models.yaml")) {
+                Ok(Some(v)) => {
+                    for s in v["base_models"].as_array().into_iter().flatten() {
+                        match out.base_models.iter_mut().find(|x| x["name"] == s["name"]) {
+                            Some(x) => *x = s.clone(),
+                            None => out.base_models.push(s.clone()),
+                        }
                     }
                 }
                 Ok(None) => {}
@@ -180,6 +196,15 @@ impl Engines {
         }
         Ok(list)
     }
+
+    /// The base-models.yaml entry of a Civitai base-model name (`Pony`, `SDXL 1.0`, …).
+    pub fn civitai_base(&self, name: &str) -> Option<&Value> {
+        self.base_models.iter().find(|b| {
+            b["name"]
+                .as_str()
+                .is_some_and(|n| n.eq_ignore_ascii_case(name.trim()))
+        })
+    }
 }
 
 /// One synthesized trainer (the shape training.yaml trainers have, plus `engine`, `arch`, `sources`).
@@ -204,6 +229,9 @@ fn trainer_spec(
     if !vars.is_object() {
         vars = json!({});
     }
+    if let Some(r) = arch.get("resolution") {
+        vars["resolution"] = r.clone();
+    }
     for (k, v) in a["vars"].as_object().into_iter().flatten() {
         vars[k] = v.clone();
     }
@@ -226,6 +254,8 @@ fn trainer_spec(
         "output": output,
         "images": images,
         "companions": a.get("companions").cloned().unwrap_or(json!([])),
+        "samples": engine.get("samples").cloned().unwrap_or(Value::Null),
+        "checkpoints": engine.get("checkpoints").cloned().unwrap_or(Value::Null),
     });
     let mut spec = json!({
         "id": format!("{}:{key}", engine["id"].as_str().unwrap_or_default()),
@@ -255,7 +285,7 @@ fn trainer_spec(
         let need = a["vram_gb"].as_u64().unwrap_or(24);
         p["min_vram_gb"] = json!(need);
         p["default_gpu"] = json!(default_gpu(&training["pod_api"], need));
-        p["env_keys"] = json!(["HF_TOKEN"]);
+        p["env_keys"] = json!(["HF_TOKEN", "CIVITAI_API_KEY"]);
         spec["pod"] = p;
         spec["poll_secs"] = training["pod_api"]["poll_secs"].clone();
     } else {
@@ -353,6 +383,14 @@ pub enum Source {
     File {
         path: String,
     },
+    /// A Civitai model version's file (downloaded with the Civitai key when it needs a login).
+    Civitai {
+        #[serde(default)]
+        model_id: Option<u64>,
+        version_id: u64,
+        file: String,
+        url: String,
+    },
 }
 
 impl Source {
@@ -360,7 +398,10 @@ impl Source {
         match self {
             Source::HfRepo { .. } => "hf_repo",
             // Single files reach a trainer as a local file (prefetched into the pod or local).
-            Source::HfFile { .. } | Source::Url { .. } | Source::File { .. } => "file",
+            Source::HfFile { .. }
+            | Source::Url { .. }
+            | Source::File { .. }
+            | Source::Civitai { .. } => "file",
         }
     }
 
@@ -370,6 +411,7 @@ impl Source {
             Source::HfFile { file, .. } => file.as_str(),
             Source::Url { url } => url.split(['?', '#']).next().unwrap_or(url),
             Source::File { path } => path.as_str(),
+            Source::Civitai { file, .. } => file.as_str(),
         };
         s.rsplit(['/', '\\'])
             .next()
@@ -383,9 +425,49 @@ impl Source {
             Source::HfFile { repo, file } => {
                 Some(format!("https://huggingface.co/{repo}/resolve/main/{file}"))
             }
-            Source::Url { url } => Some(url.clone()),
+            Source::Url { url } | Source::Civitai { url, .. } => Some(url.clone()),
             _ => None,
         }
+    }
+}
+
+/// A Civitai checkpoint reference: a model page (`civitai.com/models/<id>[?modelVersionId=<v>]`), an
+/// AIR URN (`urn:air:<eco>:checkpoint:civitai:<model>@<version>`), a download link
+/// (`civitai.com/api/download/models/<version>`), `civitai:<version>` or a bare version id. Returns
+/// (model id, version id); `None` when it is not Civitai.
+pub fn parse_civitai(raw: &str) -> Option<(Option<u64>, Option<u64>)> {
+    let s = raw.trim();
+    let num = |x: &str| x.parse::<u64>().ok();
+    if let Some(rest) = s.strip_prefix("urn:air:") {
+        let tail = rest.split(":civitai:").nth(1)?;
+        let (m, v) = tail
+            .split_once('@')
+            .map_or((tail, None), |(m, v)| (m, Some(v)));
+        return Some((num(m), v.and_then(num)));
+    }
+    if let Some(v) = s.strip_prefix("civitai:") {
+        return num(v.trim()).map(|v| (None, Some(v)));
+    }
+    if !s.is_empty() && s.len() <= 12 && s.chars().all(|c| c.is_ascii_digit()) {
+        return Some((None, num(s)));
+    }
+    let rest = s
+        .strip_prefix("https://")
+        .or_else(|| s.strip_prefix("http://"))?
+        .trim_start_matches("www.");
+    let rest = rest
+        .strip_prefix("civitai.com/")
+        .or_else(|| rest.strip_prefix("civitai.red/"))?;
+    let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
+    let query_version = query
+        .split('&')
+        .find_map(|kv| kv.strip_prefix("modelVersionId="))
+        .and_then(num);
+    let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
+    match parts.as_slice() {
+        ["api", "download", "models", v, ..] => Some((None, num(v))),
+        ["models", m, ..] => Some((num(m), query_version)),
+        _ => None,
     }
 }
 
@@ -702,6 +784,9 @@ pub struct BaseModel {
     /// A starter from engines/starters.yaml (not stored, cannot be deleted).
     #[serde(default)]
     pub suggested: bool,
+    /// The Civitai base-model name it was added as (`Pony`, …): picks the caption style.
+    #[serde(default)]
+    pub civitai_base: Option<String>,
 }
 
 const STORE_KEY: &str = "training.baseModels";
@@ -732,6 +817,11 @@ impl Engines {
                 }))
                 .ok()?;
                 m.base_family = self.family_of(&m.arch);
+                m.civitai_base = self
+                    .base_models
+                    .iter()
+                    .find(|b| b["starter"] == s["id"])
+                    .and_then(|b| b["name"].as_str().map(str::to_owned));
                 Some(m)
             })
             .collect()
@@ -758,6 +848,167 @@ pub struct Detected {
     pub bytes: Option<u64>,
     /// What was read (Hub record, header of which file), for the user and the docs.
     pub notes: Vec<String>,
+    /// Civitai: the version's model files (primary first) the user may pick from.
+    #[serde(default)]
+    pub files: Vec<CivitaiFile>,
+    /// Civitai: the version's `baseModel`.
+    pub civitai_base: Option<String>,
+}
+
+/// One downloadable model file of a Civitai version.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CivitaiFile {
+    pub name: String,
+    pub url: String,
+    pub bytes: Option<u64>,
+    pub primary: bool,
+    /// `fp16`, `bf16`, `pruned`, … from the file's metadata.
+    pub label: String,
+}
+
+/// What a Civitai model-version record says, mapped through base-models.yaml (no guessing: an unknown
+/// `baseModel` gives no candidate). Only safetensors model files, primary first.
+pub fn civitai_detected(engines: &Engines, v: &Value) -> Result<Detected, String> {
+    let version_id = v["id"]
+        .as_u64()
+        .ok_or("Civitai answered without a model version")?;
+    let mut files: Vec<CivitaiFile> = v["files"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|f| f["type"] == "Model" && f["metadata"]["format"] == "SafeTensor")
+        .filter_map(|f| {
+            let meta = &f["metadata"];
+            Some(CivitaiFile {
+                name: f["name"].as_str()?.to_owned(),
+                url: f["downloadUrl"].as_str()?.to_owned(),
+                bytes: f["sizeKB"].as_f64().map(|kb| (kb * 1024.0).round() as u64),
+                primary: f["primary"].as_bool().unwrap_or(false),
+                label: [meta["fp"].as_str(), meta["size"].as_str()]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            })
+        })
+        .collect();
+    files.sort_by_key(|f| !f.primary);
+    let first = files
+        .first()
+        .ok_or("this Civitai version has no safetensors model file")?;
+    let base = v["baseModel"].as_str().map(str::to_owned);
+    let mut out = Detected {
+        source: Source::Civitai {
+            model_id: v["modelId"].as_u64(),
+            version_id,
+            file: first.name.clone(),
+            url: first.url.clone(),
+        },
+        name: format!(
+            "{} {}",
+            v["model"]["name"].as_str().unwrap_or("Civitai model"),
+            v["name"].as_str().unwrap_or_default()
+        )
+        .trim()
+        .to_owned(),
+        candidates: Vec::new(),
+        gated: false,
+        license: None,
+        bytes: first.bytes,
+        notes: vec![format!("Civitai model version {version_id}")],
+        files: files.clone(),
+        civitai_base: base.clone(),
+    };
+    if v["model"]["type"]
+        .as_str()
+        .is_some_and(|t| t != "Checkpoint")
+    {
+        out.notes.push(format!(
+            "this is a {} on Civitai, not a checkpoint: a LoRA trains on a base checkpoint",
+            v["model"]["type"].as_str().unwrap_or("file")
+        ));
+    }
+    let Some(name) = base else {
+        out.notes
+            .push("Civitai names no base model for this version".into());
+        return Ok(out);
+    };
+    match engines.civitai_base(&name) {
+        Some(entry) => match entry["arch"].as_str() {
+            Some(arch) => {
+                let a = engines.archs.get(arch);
+                out.candidates.push(Candidate {
+                    arch: arch.to_owned(),
+                    name: a.and_then(|a| a["name"].as_str()).unwrap_or(arch).to_owned(),
+                    base_family: engines.family_of(arch),
+                    score: 3,
+                    reasons: vec![format!("Civitai base model {name}")],
+                    variant: entry["variant"].as_str().map(str::to_owned),
+                });
+            }
+            None => out.notes.push(format!(
+                "{name} is not trainable here yet{}",
+                entry["note"]
+                    .as_str()
+                    .map(|n| format!(": {n}"))
+                    .unwrap_or_default()
+            )),
+        },
+        None => out.notes.push(format!(
+            "Ecru does not know Civitai's base model `{name}`: pick the architecture by hand, or it is not trainable here"
+        )),
+    }
+    Ok(out)
+}
+
+/// Looks a Civitai checkpoint up (public API; the key, if any, only to civitai.com): the version, or
+/// the model's newest version when only the model is known.
+pub async fn civitai_lookup(
+    http: &reqwest::Client,
+    engines: &Engines,
+    token: Option<&str>,
+    model: Option<u64>,
+    version: Option<u64>,
+) -> Result<Detected, String> {
+    let get = |url: String| {
+        let mut r = http.get(url).timeout(std::time::Duration::from_secs(30));
+        if let Some(t) = token {
+            r = r.bearer_auth(t);
+        }
+        r.send()
+    };
+    let version = match (version, model) {
+        (Some(v), _) => v,
+        (None, Some(m)) => {
+            let res = get(format!("https://civitai.com/api/v1/models/{m}"))
+                .await
+                .map_err(|e| format!("Civitai: {}", e.without_url()))?;
+            if !res.status().is_success() {
+                return Err(format!(
+                    "Civitai answered HTTP {} for model {m}",
+                    res.status().as_u16()
+                ));
+            }
+            let v: Value = res.json().await.map_err(|e| e.without_url().to_string())?;
+            v["modelVersions"][0]["id"]
+                .as_u64()
+                .ok_or_else(|| format!("Civitai model {m} has no version"))?
+        }
+        (None, None) => return Err("give a Civitai model or version".into()),
+    };
+    let res = get(format!(
+        "https://civitai.com/api/v1/model-versions/{version}"
+    ))
+    .await
+    .map_err(|e| format!("Civitai: {}", e.without_url()))?;
+    match res.status().as_u16() {
+        200 => {}
+        404 => return Err(format!("Civitai has no model version {version}")),
+        s => return Err(format!("Civitai answered HTTP {s} for version {version}")),
+    }
+    let v: Value = res.json().await.map_err(|e| e.without_url().to_string())?;
+    civitai_detected(engines, &v)
 }
 
 const MAX_HEADER: u64 = 64 * 1024 * 1024;
@@ -852,6 +1103,8 @@ pub async fn detect_source(
         license: None,
         bytes: None,
         notes: Vec::new(),
+        files: Vec::new(),
+        civitai_base: None,
         source: source.clone(),
     };
     let repo = match &source {
@@ -985,9 +1238,26 @@ pub fn engines_list(app: AppHandle) -> Value {
     let archs: Vec<Value> = e
         .archs
         .iter()
-        .map(|(id, a)| json!({ "id": id, "name": a["name"], "baseFamily": a["base_family"] }))
+        .map(|(id, a)| {
+            json!({
+                "id": id, "name": a["name"], "baseFamily": a["base_family"],
+                "captionStyle": a.get("caption_style").cloned().unwrap_or(json!("natural")),
+                "resolution": a.get("resolution").cloned().unwrap_or(json!(1024)),
+            })
+        })
         .collect();
-    json!({ "engines": engines, "architectures": archs, "errors": e.errors })
+    let bases: Vec<Value> = e
+        .base_models
+        .iter()
+        .map(|b| {
+            json!({
+                "name": b["name"], "group": b.get("group").cloned().unwrap_or(json!("image")),
+                "arch": b.get("arch"), "variant": b.get("variant"), "starter": b.get("starter"),
+                "captionStyle": b.get("caption_style"), "note": b.get("note"),
+            })
+        })
+        .collect();
+    json!({ "engines": engines, "architectures": archs, "baseModels": bases, "errors": e.errors })
 }
 
 /// The user's base models, then the starters not shadowed by an entry of the same id.
@@ -1007,9 +1277,23 @@ pub fn base_models_list(app: AppHandle) -> Vec<BaseModel> {
 #[tauri::command]
 pub async fn base_model_detect(app: AppHandle, source: String) -> Result<Detected, String> {
     let core = app.state::<crate::Core>();
+    let engines = core.engines();
+    if let Some((model, version)) = parse_civitai(&source) {
+        let token = core.keys.get("CIVITAI_API_KEY").ok().flatten();
+        let mut found = civitai_lookup(&core.http, &engines, token.as_deref(), model, version)
+            .await
+            .map_err(|e| crate::keys::redact(&e))?;
+        if let Some(Err(e)) = found
+            .candidates
+            .first()
+            .map(|c| engines.engines_for(&c.arch))
+        {
+            found.notes.push(e);
+        }
+        return Ok(found);
+    }
     let src = parse_source(&source)?;
     let token = core.keys.get("HF_TOKEN").ok().flatten();
-    let engines = core.engines();
     let mut found = detect_source(&core.http, &engines.archs, token.as_deref(), src)
         .await
         .map_err(|e| crate::keys::redact(&e))?;
@@ -1297,6 +1581,8 @@ mod tests {
             ("text_encoder2", json!("/w/te2")),
             ("t5", json!("/w/t5.pth")),
             ("dit_high", json!("/w/high.safetensors")),
+            ("save_every", json!(300)),
+            ("sample_prompts", json!(["anna_ecru, portrait photo"])),
         ]);
         section_vars(&spec[section], &mut vars);
         vars
@@ -1340,7 +1626,18 @@ mod tests {
                 assert_eq!(p["train"]["steps"], 1200, "{id}");
                 assert_eq!(p["network"]["linear"], 16, "{id}");
                 assert_eq!(p["datasets"][0]["folder_path"], "/w/dataset", "{id}");
-                assert_eq!(p["train"]["disable_sampling"], true, "{id}");
+                assert_eq!(p["train"]["disable_sampling"], false, "{id}");
+                assert_eq!(p["sample"]["sample_every"], 300, "{id}");
+                assert_eq!(p["save"]["save_every"], 300, "{id}");
+                assert_eq!(
+                    p["sample"]["prompts"],
+                    json!(["anna_ecru, portrait photo"]),
+                    "{id}"
+                );
+                let px = e.archs[spec["arch"].as_str().unwrap()]["resolution"].clone();
+                if key != "wan21_14b" {
+                    assert_eq!(p["datasets"][0]["resolution"], json!([px]), "{id}");
+                }
             } else {
                 assert!(text.contains("--max_train_steps 1200"), "{id}");
                 assert!(text.contains("--output_name \"anna_ecru\""), "{id}");
@@ -1373,6 +1670,37 @@ mod tests {
         assert_eq!(
             v["config"]["process"][0]["train"]["noise_scheduler"],
             "ddpm"
+        );
+        assert_eq!(v["config"]["process"][0]["sample"]["sampler"], "ddpm");
+        let sd1 = pod.iter().find(|t| t["id"] == "ai-toolkit:sd1").unwrap();
+        let v: Value =
+            serde_yaml_ng::from_str(&render_config(&sd1["pod"], &run_vars(sd1, "pod")).unwrap())
+                .unwrap();
+        assert_eq!(
+            v["config"]["process"][0]["datasets"][0]["resolution"],
+            json!([768])
+        );
+        let wan = pod
+            .iter()
+            .find(|t| t["id"] == "ai-toolkit:wan21_14b")
+            .unwrap();
+        let v: Value =
+            serde_yaml_ng::from_str(&render_config(&wan["pod"], &run_vars(wan, "pod")).unwrap())
+                .unwrap();
+        assert_eq!(
+            v["config"]["process"][0]["datasets"][0]["resolution"],
+            json!([632]),
+            "the engine's own value beats the architecture's"
+        );
+        // A run's Advanced resolution beats both.
+        let mut vars = run_vars(wan, "pod");
+        vars.insert("resolution", json!(512));
+        section_vars(&wan["pod"], &mut vars);
+        let v: Value =
+            serde_yaml_ng::from_str(&render_config(&wan["pod"], &vars).unwrap()).unwrap();
+        assert_eq!(
+            v["config"]["process"][0]["datasets"][0]["resolution"],
+            json!([512])
         );
 
         // Local: only engines with a `local` section, i.e. ai-toolkit.
@@ -1455,6 +1783,143 @@ mod tests {
             ..Evidence::default()
         };
         assert!(detect(&e.archs, &ev).is_empty());
+    }
+
+    #[test]
+    fn base_model_names_follow_civitai_and_map_to_known_architectures() {
+        let e = bundled();
+        assert!(e.errors.is_empty(), "{:?}", e.errors);
+        let enums: Value = serde_json::from_str(
+            &std::fs::read_to_string(
+                PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                    .join("../engines/fixtures/civitai/enums.json"),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        let civitai: Vec<&str> = enums["BaseModel"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        let starters = e.starter_models();
+        let mut seen_video = false;
+        for b in &e.base_models {
+            let name = b["name"].as_str().unwrap();
+            assert!(
+                civitai.contains(&name),
+                "{name} is not a Civitai base model name"
+            );
+            let video = b["group"] == "video";
+            assert!(!(seen_video && !video), "{name}: images come before videos");
+            seen_video |= video;
+            if let Some(arch) = b["arch"].as_str() {
+                assert!(e.archs.contains_key(arch), "{name}: unknown arch {arch}");
+            } else {
+                assert!(
+                    b["note"].is_string(),
+                    "{name}: says why it is not trainable"
+                );
+            }
+            if let Some(s) = b["starter"].as_str() {
+                let st = starters
+                    .iter()
+                    .find(|m| m.id == s)
+                    .unwrap_or_else(|| panic!("{s}"));
+                assert_eq!(Some(st.arch.as_str()), b["arch"].as_str(), "{name}");
+            }
+        }
+        let names: Vec<&str> = e.base_models[..4]
+            .iter()
+            .map(|b| b["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(names, ["Flux.1 D", "SDXL 1.0", "Pony", "Illustrious"]);
+        for n in ["Pony", "illustrious", "NoobAI"] {
+            assert_eq!(e.civitai_base(n).unwrap()["caption_style"], "tags", "{n}");
+        }
+        assert_eq!(e.archs["sdxl"]["caption_style"], "natural");
+        assert_eq!(e.archs["sd1.5"]["resolution"], 768);
+        assert!(e.civitai_base("Pony V7").unwrap()["arch"].is_null());
+        let pony = starters.iter().find(|m| m.id == "pony-v6").unwrap();
+        assert_eq!(pony.civitai_base.as_deref(), Some("Pony"));
+    }
+
+    #[test]
+    fn civitai_links_air_urns_and_ids_parse() {
+        for (raw, want) in [
+            (
+                "https://civitai.com/models/257749/pony-diffusion-v6-xl?modelVersionId=290640",
+                Some((Some(257749), Some(290640))),
+            ),
+            (
+                "https://civitai.com/models/257749",
+                Some((Some(257749), None)),
+            ),
+            (
+                "urn:air:sdxl:checkpoint:civitai:257749@290640",
+                Some((Some(257749), Some(290640))),
+            ),
+            (
+                "urn:air:flux1:checkpoint:civitai:618692",
+                Some((Some(618692), None)),
+            ),
+            (
+                "https://civitai.com/api/download/models/290640?type=Model",
+                Some((None, Some(290640))),
+            ),
+            ("civitai:290640", Some((None, Some(290640)))),
+            ("290640", Some((None, Some(290640)))),
+            ("krea/Krea-2-Raw", None),
+            ("https://huggingface.co/a/b", None),
+            ("/Users/me/290640.safetensors", None),
+        ] {
+            assert_eq!(parse_civitai(raw), want, "{raw}");
+        }
+    }
+
+    #[test]
+    fn civitai_versions_map_through_the_base_model_names() {
+        let e = bundled();
+        let read = |v: &str| -> Value {
+            serde_json::from_str(
+                &std::fs::read_to_string(
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                        .join(format!("../engines/fixtures/civitai/version-{v}.json")),
+                )
+                .unwrap(),
+            )
+            .unwrap()
+        };
+        let pony = civitai_detected(&e, &read("290640")).unwrap();
+        assert_eq!(pony.candidates[0].arch, "sdxl");
+        assert_eq!(pony.civitai_base.as_deref(), Some("Pony"));
+        assert_eq!(pony.files.len(), 1, "the VAE is not a model file");
+        assert!(pony.files[0].primary && pony.files[0].name == "v6.safetensors");
+        assert_eq!(
+            pony.source,
+            Source::Civitai {
+                model_id: Some(257749),
+                version_id: 290640,
+                file: "v6.safetensors".into(),
+                url: "https://civitai.com/api/download/models/290640?fileId=228616".into(),
+            }
+        );
+        assert!(pony.bytes.unwrap() > 6_000_000_000);
+        assert_eq!(pony.source.kind(), "file");
+        let mut odd = read("290640");
+        odd["baseModel"] = json!("Some Future Model");
+        let none = civitai_detected(&e, &odd).unwrap();
+        assert!(none.candidates.is_empty(), "no guess: {none:?}");
+        assert!(none.notes.iter().any(|n| n.contains("Some Future Model")));
+        odd["baseModel"] = json!("Pony V7");
+        let v7 = civitai_detected(&e, &odd).unwrap();
+        assert!(v7.candidates.is_empty());
+        assert!(
+            v7.notes
+                .iter()
+                .any(|n| n.contains("not trainable here yet"))
+        );
     }
 
     #[test]

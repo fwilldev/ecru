@@ -1024,6 +1024,8 @@ pub fn run() {
             training::trainers_list,
             training::trainings_list,
             training::training_start,
+            training::training_files,
+            training::training_use_checkpoint,
             training::training_cancel,
             training::dataset_export,
             training::pod_offers,

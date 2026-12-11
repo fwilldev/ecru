@@ -883,6 +883,18 @@ pub fn update_lora(conn: &Connection, id: &str, e: &LoraEdit) -> rusqlite::Resul
     )
 }
 
+/// A trained LoRA's weights were replaced (another checkpoint): new size and note; a router copy of
+/// the old file is forgotten.
+pub fn set_lora_file(conn: &Connection, id: &str, size: i64, notes: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        &format!(
+            "UPDATE loras SET file_size = ?2, notes = ?3, router_asset_id = NULL, updated_at = {NOW} WHERE id = ?1"
+        ),
+        rusqlite::params![id, size, notes],
+    )?;
+    Ok(())
+}
+
 pub fn set_lora_router_asset(conn: &Connection, id: &str, asset: &str) -> rusqlite::Result<()> {
     conn.execute(
         &format!("UPDATE loras SET router_asset_id = ?2, updated_at = {NOW} WHERE id = ?1"),

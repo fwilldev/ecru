@@ -517,13 +517,20 @@ async fn drive(
             let base: Option<crate::engines::BaseModel> =
                 serde_json::from_value(row.request["baseModel"].clone()).ok();
             let (fetch, _) = fetch_plan(spec, base.as_ref());
-            // Engine runs: the Hugging Face token travels only for a gated base model.
+            // Engine runs: the Hugging Face token travels only for a gated base model, the Civitai
+            // key only for a Civitai checkpoint.
+            let civitai = base
+                .as_ref()
+                .is_some_and(|b| matches!(b.source, crate::engines::Source::Civitai { .. }));
             let secrets: Vec<(String, String)> = secrets
                 .iter()
                 .filter(|(k, _)| {
                     spec.get("engine").is_none()
-                        || k != "HF_TOKEN"
-                        || base.as_ref().is_some_and(|b| b.gated)
+                        || match k.as_str() {
+                            "HF_TOKEN" => base.as_ref().is_some_and(|b| b.gated),
+                            "CIVITAI_API_KEY" => civitai,
+                            _ => true,
+                        }
                 })
                 .cloned()
                 .collect();
@@ -729,7 +736,13 @@ async fn drive(
         let config = config_text(pkg, spec, &row)?;
         agent_send(cx, &agent, &token, "PUT", "/config", config.into_bytes()).await?;
         let output = output_path(spec, &row);
-        let body = json!({ "output": output }).to_string().into_bytes();
+        let body = json!({
+            "output": output,
+            "samples": pod_dir(spec, "samples", &row),
+            "checkpoints": pod_dir(spec, "checkpoints", &row),
+        })
+        .to_string()
+        .into_bytes();
         agent_send(cx, &agent, &token, "POST", "/start", body).await?;
         transition(cx, id, State::Queued, |t| {
             t.request["progress"] = json!({ "phase": "start" });
@@ -737,11 +750,17 @@ async fn drive(
         status = json!({ "state": "running" });
     }
 
-    // 4. Training.
+    // 4. Training; sample images come along while it runs.
     let every = Duration::from_secs(spec["poll_secs"].as_u64().unwrap_or(10));
     let mut errors = 0u32;
     let mut last_step = None;
+    let run_dir = cx.run_dir(id);
+    let samples_dir = run_dir.join("samples");
+    let wants_files = spec["pod"]["samples"].is_string();
     loop {
+        if wants_files && status["state"] == "running" {
+            fetch_samples(cx, &agent, &token, id, &samples_dir).await;
+        }
         if cancelled(cx, id) {
             let _ = agent_send(cx, &agent, &token, "POST", "/stop", Vec::new()).await;
             return Ok(());
@@ -824,14 +843,27 @@ async fn drive(
         }
     }
 
-    // 5. The LoRA.
+    // 5. The LoRA, the last samples and the step checkpoints (kept for the checkpoint choice).
     transition(cx, id, State::Downloading, |t| {
         t.request["progress"] = Value::Null;
     })?;
-    let bytes = download(cx, &agent, &token, status["output_bytes"].as_u64()).await?;
+    if wants_files {
+        fetch_samples(cx, &agent, &token, id, &samples_dir).await;
+    }
+    let bytes = download(
+        cx,
+        &agent,
+        &token,
+        "/result",
+        status["output_bytes"].as_u64(),
+    )
+    .await?;
     let row = db::training(&cx.db.lock().unwrap(), id)
         .map_err(|e| e.to_string())?
         .ok_or("training not found")?;
+    if wants_files && let Err(e) = keep_checkpoints(cx, &agent, &token, id, &row, &bytes).await {
+        log::warn!("training {id}: checkpoints not kept: {e}");
+    }
     let lora = save_lora(cx, &row, &bytes, None)?;
     transition(cx, id, State::Succeeded, |t| t.lora_id = Some(lora))?;
     log::info!("training {id} succeeded on pod {pod_id}");
@@ -851,9 +883,7 @@ fn config_text(
     vars.insert("output_dir", json!(format!("{DATA_DIR}/output")));
     vars.insert("work_dir", json!(format!("{DATA_DIR}/work")));
     vars.insert("device", json!("cuda:0"));
-    if let Some(s) = row.request["steps"].as_u64() {
-        vars.insert("steps", json!(s));
-    }
+    crate::training::run_vars(row, &mut vars);
     let base: Option<crate::engines::BaseModel> =
         serde_json::from_value(row.request["baseModel"].clone()).ok();
     let (_, planned) = fetch_plan(spec, base.as_ref());
@@ -868,6 +898,93 @@ fn config_text(
     let text = std::fs::read_to_string(pkg.dir.join(template))
         .map_err(|e| format!("config template {template}: {e}"))?;
     Ok(crate::trainer_local::fill_config(&text, &vars))
+}
+
+/// An engine folder template (`samples`, `checkpoints`) with the pod's paths.
+fn pod_dir(spec: &Value, key: &str, row: &db::Training) -> Option<String> {
+    spec["pod"][key].as_str().map(|d| {
+        d.replace("{{output_dir}}", &format!("{DATA_DIR}/output"))
+            .replace("{{name}}", &safe_name(&row.trigger_word))
+    })
+}
+
+/// Sample images the agent has and this computer has not (each a small file, one GET), into the
+/// run folder; the row learns the folder and the count. Errors only skip this round.
+async fn fetch_samples(cx: &Ctx<'_>, agent: &str, token: &str, id: &str, dir: &std::path::Path) {
+    let Ok(list) = agent_get(cx, agent, token, "/files").await else {
+        return;
+    };
+    let names: Vec<&str> = list["samples"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|s| s["name"].as_str())
+        .filter(|n| !n.contains(['/', '\\']) && !dir.join(n).exists())
+        .collect();
+    if names.is_empty() {
+        return;
+    }
+    let _ = std::fs::create_dir_all(dir);
+    for name in names {
+        let url = format!(
+            "{agent}/file?kind=sample&name={}",
+            crate::library::encode(name)
+        );
+        let res = cx
+            .http
+            .get(url)
+            .bearer_auth(token)
+            .timeout(Duration::from_secs(60))
+            .send()
+            .await;
+        if let Ok(r) = res.and_then(|r| r.error_for_status())
+            && let Ok(bytes) = r.bytes().await
+        {
+            let _ = std::fs::write(dir.join(name), &bytes);
+        }
+    }
+    let count = crate::training::list_files(dir, &crate::training::SAMPLE_EXTS).len();
+    let path = dir.to_string_lossy().into_owned();
+    update_request(cx, id, |r| {
+        r["samplesDir"] = json!(path);
+        r["samplesCount"] = json!(count);
+    });
+}
+
+/// The step checkpoints from the pod and the final file next to them, so the user can pick one later.
+async fn keep_checkpoints(
+    cx: &Ctx<'_>,
+    agent: &str,
+    token: &str,
+    id: &str,
+    row: &db::Training,
+    final_bytes: &[u8],
+) -> Result<(), String> {
+    let dir = cx.run_dir(id).join("checkpoints");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let list = agent_get(cx, agent, token, "/files").await?;
+    for c in list["checkpoints"].as_array().into_iter().flatten() {
+        let Some(name) = c["name"]
+            .as_str()
+            .filter(|n| crate::training::file_step(n).is_some() && !n.contains(['/', '\\']))
+        else {
+            continue;
+        };
+        let path = format!(
+            "/file?kind=checkpoint&name={}",
+            crate::library::encode(name)
+        );
+        let bytes = download(cx, agent, token, &path, c["bytes"].as_u64()).await?;
+        std::fs::write(dir.join(name), bytes).map_err(|e| e.to_string())?;
+    }
+    let final_name = format!("{}.safetensors", safe_name(&row.trigger_word));
+    std::fs::write(dir.join(&final_name), final_bytes).map_err(|e| e.to_string())?;
+    let path = dir.to_string_lossy().into_owned();
+    update_request(cx, id, |r| {
+        r["checkpointsDir"] = json!(path);
+        r["finalFile"] = json!(final_name);
+    });
+    Ok(())
 }
 
 fn output_path(spec: &Value, row: &db::Training) -> String {
@@ -937,11 +1054,13 @@ async fn agent_send(
     Ok(())
 }
 
-/// The trained file in Range chunks (each request well under the proxy's 100 s), retried per chunk.
+/// A file of the agent (`/result`, `/file?…`) in Range chunks (each request well under the proxy's
+/// 100 s), retried per chunk.
 async fn download(
     cx: &Ctx<'_>,
     base: &str,
     token: &str,
+    path: &str,
     size: Option<u64>,
 ) -> Result<Vec<u8>, String> {
     let mut out: Vec<u8> = Vec::new();
@@ -955,7 +1074,7 @@ async fn download(
         let end = start + DOWNLOAD_CHUNK - 1;
         let res = cx
             .http
-            .get(format!("{base}/result"))
+            .get(format!("{base}{path}"))
             .bearer_auth(token)
             .header("Range", format!("bytes={start}-{end}"))
             .timeout(Duration::from_secs(90))
@@ -1135,7 +1254,10 @@ mod tests {
         // A top-level array (seen once in the wild) reads the same.
         let bare = live["gpus"].clone();
         assert_eq!(offers(&t["pod_api"], &sdxl, Some(&bare)), gpus);
-        assert!(gpus.iter().all(|g| g.live));
+        // GPUs added after this fixture was taken (2026-12-06) keep their list prices.
+        assert!(gpus.iter().filter(|g| g.vram_gb <= 48).all(|g| g.live));
+        let h200 = gpus.iter().find(|g| g.id == "NVIDIA H200").unwrap();
+        assert!(h200.usd_per_hr["SECURE"] > 5.0);
     }
 
     fn names(l: &[PodOption]) -> Vec<String> {
@@ -1162,7 +1284,13 @@ mod tests {
                 "RTX 4090 SECURE",
                 "RTX A6000 SECURE",
                 "L40S SECURE",
-                "RTX 5090 SECURE"
+                "RTX 5090 SECURE",
+                "A100 PCIe SECURE",
+                "A100 SXM SECURE",
+                "RTX PRO 6000 SECURE",
+                "H100 PCIe SECURE",
+                "H100 SXM SECURE",
+                "H200 SXM SECURE"
             ]
         );
         assert_eq!(secure[0].usd, 0.5299, "3233 s at 0.59 USD/h");
@@ -1286,6 +1414,31 @@ mod tests {
                 "base_model".to_owned(),
                 "black-forest-labs/FLUX.1-dev".to_owned()
             )]
+        );
+        // A Civitai checkpoint: the agent fetches its download link into the base folder.
+        let sdxl = &trainer(&t, "ai-toolkit:sdxl");
+        let civ: crate::engines::BaseModel = serde_json::from_value(json!({
+            "id": "c", "name": "NoobAI", "arch": "sdxl",
+            "source": { "kind": "civitai", "model_id": 833294, "version_id": 1116447,
+                "file": "NoobAI-XL-v1.1.safetensors",
+                "url": "https://civitai.com/api/download/models/1116447" }
+        }))
+        .unwrap();
+        let (fetch, vars) = fetch_plan(sdxl, Some(&civ));
+        assert_eq!(
+            fetch,
+            [json!({
+                "url": "https://civitai.com/api/download/models/1116447",
+                "path": "/workspace/ecru/work/base/NoobAI-XL-v1.1.safetensors"
+            })]
+        );
+        assert_eq!(
+            vars[0].1,
+            "/workspace/ecru/work/base/NoobAI-XL-v1.1.safetensors"
+        );
+        assert_eq!(
+            sdxl["pod"]["env_keys"],
+            json!(["HF_TOKEN", "CIVITAI_API_KEY"])
         );
     }
 
