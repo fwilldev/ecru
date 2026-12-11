@@ -124,8 +124,17 @@ export function PlanCard({ chatId, message, onRun, onDiscard, onCancel, onSwap }
   const blocked = est.allowed === false || !!problem;
   const progress = message.progress;
 
-  const edit = (i: number, patch: Partial<PlanStepArgs>) =>
-    setDraft((d) => d && editStep(d, i, patch));
+  // Back to the proposed arguments (e.g. swapped back to the original model): the plan itself, with its
+  // own quotes and estimate, else the card keeps the last swap's name and price (no re-estimate then).
+  const edit = (i: number, patch: Partial<PlanStepArgs>) => {
+    const next = draft && editStep(draft, i, patch);
+    if (next && !isEdited(plan, next)) {
+      seq.current++;
+      setProblem(null);
+      setEstimating(false);
+      setDraft(plan);
+    } else setDraft(next);
+  };
 
   return (
     <section
