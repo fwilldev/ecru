@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -69,7 +70,15 @@ export function openChatAt(chatId: string, messageId?: string) {
   window.location.replace(`#/chat#${chatId}${messageId ? `/${messageId}` : ""}`);
 }
 
+const LIST_MIN_W = 200;
+const LIST_MAX_W = 420;
+const LIST_W_KEY = "ecru.chat.listWidth";
+
 export function ChatPage() {
+  const [listWidth, setListWidth] = useState(() => {
+    const v = Number(localStorage.getItem(LIST_W_KEY));
+    return v >= LIST_MIN_W && v <= LIST_MAX_W ? v : 248;
+  });
   const { t } = useTranslation();
   const [chats, setChats] = useState<ChatInfo[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -295,8 +304,13 @@ export function ChatPage() {
   }
 
   return (
-    <div className="page chat-page">
+    <div
+      className="page chat-page"
+      style={{ gridTemplateColumns: `${listWidth}px minmax(0, 1fr)` }}
+    >
       <ChatList
+        width={listWidth}
+        onWidth={setListWidth}
         chats={chats}
         activeId={activeId}
         onOpen={(id) => open(id)}
@@ -400,6 +414,8 @@ export function ChatPage() {
 }
 
 function ChatList({
+  width,
+  onWidth,
   chats,
   activeId,
   onOpen,
@@ -412,6 +428,8 @@ function ChatList({
   onOpen: (id: string) => void;
   onNew: () => void;
   onRename: (id: string, title: string) => void;
+  width: number;
+  onWidth: (w: number) => void;
   onDelete: (id: string) => void;
 }) {
   const { t } = useTranslation();
@@ -419,8 +437,49 @@ function ChatList({
   const [name, setName] = useState("");
   const [deleting, setDeleting] = useState<ChatInfo | null>(null);
   const when = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+  const save = (w: number) => localStorage.setItem(LIST_W_KEY, String(w));
+  const clamp = (w: number) => Math.max(LIST_MIN_W, Math.min(LIST_MAX_W, w));
+  const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    const x0 = e.clientX;
+    let w = width;
+    const move = (ev: PointerEvent) => {
+      w = clamp(width + ev.clientX - x0);
+      onWidth(w);
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      save(w);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+  };
   return (
     <aside className="chat-list">
+      <div
+        className="composer-resize"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t("studio.resize")}
+        aria-valuemin={LIST_MIN_W}
+        aria-valuemax={LIST_MAX_W}
+        aria-valuenow={width}
+        tabIndex={0}
+        onPointerDown={startResize}
+        onDoubleClick={() => {
+          onWidth(248);
+          save(248);
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          const w = clamp(width + (e.key === "ArrowLeft" ? -16 : 16));
+          onWidth(w);
+          save(w);
+        }}
+      />
       <div className="chat-list-head">
         <span className="t-label">{t("nav.chat")}</span>
         <Button size="sm" icon={<Plus />} onClick={onNew}>

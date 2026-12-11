@@ -571,6 +571,7 @@ button.tb-stat {
     background: var(--bg-0);
   }
   .app[data-bg] .composer,
+  .app[data-bg] .chat-list,
   .app[data-bg] .lib-side {
     background: var(--bg-1);
   }

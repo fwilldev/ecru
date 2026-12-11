@@ -5,12 +5,17 @@
   grid-template-columns: 248px minmax(0, 1fr);
 }
 
+/* Same surface as the Studio Composer panel (also its glass tint over the app background). */
 .chat-list {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--line);
-  background: var(--bg-0);
+  background: var(--bg-1);
+}
+.app[data-bg] .chat-list {
+  background: var(--glass-1);
 }
 .chat-list-head {
   display: flex;
@@ -963,7 +968,7 @@
 }
 /*
  * Busy composer: two thin highlights travel along the top and bottom edge in opposite
- * directions (transform only, clipped by the box), and the Stop button wears a turning arc.
+ * directions (transform only, clipped by the box).
  */
 /* The border steps back while busy so the travelling highlight reads clearly. */
 .chat-composer.is-running .chat-input {
@@ -1001,20 +1006,6 @@
   to {
     transform: translateX(250%);
   }
-}
-.chat-send.is-stop {
-  position: relative;
-  overflow: visible;
-}
-.chat-send.is-stop::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  border: 2px solid var(--fg-a12);
-  border-top-color: var(--fg);
-  border-radius: 50%;
-  pointer-events: none;
-  animation: ecru-spin calc(var(--dur-loop) * 5) linear infinite;
 }
 .chat-input-hint {
   margin: var(--sp-1) 0 0;
