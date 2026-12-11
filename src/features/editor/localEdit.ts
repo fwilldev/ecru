@@ -293,8 +293,6 @@ function textDraw(
   };
 }
 
-/* Rendering (window only) */
-
 function loadImage(url: string): Promise<HTMLImageElement> {
   const img = new Image();
   // media:// answers with CORS headers; without this the canvas would be tainted.
