@@ -11,12 +11,10 @@ fn test_core(dir: &Path) -> Core {
 fn core_with(dir: &Path, providers: &Path) -> Core {
     let home = dir.join("router");
     std::fs::create_dir_all(&home).unwrap();
-    let reg = crate::providers::Registry::discover(
-        providers,
-        &dir.join("none2"),
-        false,
-        &|_: &Path| Ok(String::new()),
-    );
+    let reg =
+        crate::providers::Registry::discover(providers, &dir.join("none2"), false, &|_: &Path| {
+            Ok(String::new())
+        });
     let keys = Arc::new(crate::keys::KeyStore::file(dir.join("keys.json")));
     Core {
         keys,
@@ -748,7 +746,15 @@ async fn real_claude_code_calls_an_ecru_tool() {
     let chat = {
         let conn = h.core().db.lock().unwrap();
         db::set_setting(&conn, claude_code::ENABLED_SETTING, "1").unwrap();
-        create(&conn, None, Some(&LlmChoice { provider_id: "claude-code".into(), model: "haiku".into() })).unwrap()
+        create(
+            &conn,
+            None,
+            Some(&LlmChoice {
+                provider_id: "claude-code".into(),
+                model: "haiku".into(),
+            }),
+        )
+        .unwrap()
     };
     let events = run(
         &h,
@@ -758,7 +764,11 @@ async fn real_claude_code_calls_an_ecru_tool() {
     )
     .await;
     println!("SMOKE events: {events:#?}");
-    assert!(events.iter().any(|e| matches!(e, ChatEvent::ToolCall { name, .. } if name == "list_models")));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, ChatEvent::ToolCall { name, .. } if name == "list_models"))
+    );
     let text: String = events
         .iter()
         .filter_map(|e| match e {

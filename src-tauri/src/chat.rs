@@ -52,8 +52,6 @@ fn now_ms() -> i64 {
         .unwrap_or(0)
 }
 
-/* Types */
-
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct LlmChoice {
