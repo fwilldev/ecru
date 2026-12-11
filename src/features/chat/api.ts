@@ -64,7 +64,7 @@ export type MediaOp = "extract_frame" | "reframe" | "trim" | "concat" | "overlay
  * `references`, `params` and `source` may hold `{{step:N}}` or `{{step:N:last_frame}}`.
  */
 export interface PlanStepArgs {
-  action: "generate" | "edit" | "vectorize";
+  action: "generate" | "edit" | "vectorize" | "svg";
   label?: string;
   reason?: string;
   model?: string;
@@ -83,6 +83,8 @@ export interface PlanStepArgs {
   params?: Record<string, unknown>;
   source?: string;
   preset?: "logo" | "illustration" | "lineart";
+  /** `svg` steps: markup the LLM wrote (free, single-step plans only). */
+  code?: string;
 }
 
 export interface PlanQuote {
@@ -164,6 +166,8 @@ export interface ChatSend {
   quality?: ChatQuality;
   /** Assets selected in Ecru right now. */
   selected?: string[];
+  /** Soft model preferences ("user preferred X over Y for text-to-image"). */
+  preferences?: string[];
 }
 
 export interface PlanProgress {
@@ -209,6 +213,7 @@ export function chatSend(req: ChatSend, onEvent: (e: ChatEvent) => void) {
       llm: req.llm ?? null,
       quality: req.quality ?? null,
       selected: req.selected ?? [],
+      preferences: req.preferences ?? [],
     },
     onEvent: channel,
   });

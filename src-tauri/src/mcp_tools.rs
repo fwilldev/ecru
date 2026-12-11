@@ -324,7 +324,7 @@ fn propose_plan_schema() -> Value {
     for (k, v) in [
         (
             "action",
-            json!({ "enum": ["generate", "edit", "vectorize"], "description": "generate: a model creates or changes media (also upscale, remove-background). edit: a free local media tool. vectorize: turn a raster image into SVG (free, local)." }),
+            json!({ "enum": ["generate", "edit", "vectorize", "svg"], "description": "generate: a model creates or changes media (also upscale, remove-background). edit: a free local media tool. vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step)." }),
         ),
         (
             "label",
@@ -349,6 +349,10 @@ fn propose_plan_schema() -> Value {
         (
             "preset",
             json!({ "enum": ["logo", "illustration", "lineart"], "description": "Vectorize style. Default logo." }),
+        ),
+        (
+            "code",
+            json!({ "type": "string", "maxLength": 100000, "description": "svg: complete SVG markup with a viewBox; no scripts, no external links." }),
         ),
     ] {
         step.insert(k.into(), v);

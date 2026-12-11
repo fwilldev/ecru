@@ -824,6 +824,15 @@ pub async fn build_plan(
                     quote.per_job_usd = Some(0.0);
                     Ok(())
                 }
+                "svg" => {
+                    if multi {
+                        return Err("an svg step is the plan's only step".into());
+                    }
+                    let code = args.get("code").and_then(Value::as_str).unwrap_or("");
+                    crate::svg::sanitize::parse(code).map_err(|e| format!("svg `code`: {e}"))?;
+                    quote.per_job_usd = Some(0.0);
+                    Ok(())
+                }
                 a => Err(format!("unknown action `{a}`")),
             }
         }
@@ -1026,6 +1035,9 @@ pub struct SendRequest {
     /// Assets selected in Ecru right now (context for "this one").
     #[serde(default)]
     pub selected: Vec<String>,
+    /// Soft model preferences the user showed earlier ("user preferred X over Y for t2i").
+    #[serde(default)]
+    pub preferences: Vec<String>,
 }
 
 enum Finish {
@@ -1056,12 +1068,17 @@ fn system_prompt(
             .join("; ")
     };
     format!(
-        "{SYSTEM}\n## Context\n\n- Quality preference: {}\n- Pinned models: {pins}\n- Attached to this message: {}\n- Selected in Ecru: {}\n- Last results of this chat: {}\n- Current project: {}\n",
+        "{SYSTEM}\n## Context\n\n- Quality preference: {}\n- Pinned models: {pins}\n- Attached to this message: {}\n- Selected in Ecru: {}\n- Last results of this chat: {}\n- Current project: {}\n- Model preferences (soft, from earlier swaps): {}\n",
         chat.quality,
         ids(&req.attachments),
         ids(&req.selected),
         ids(last),
         project.unwrap_or("none"),
+        if req.preferences.is_empty() {
+            "none".to_owned()
+        } else {
+            req.preferences.join("; ")
+        },
     )
 }
 
@@ -1644,13 +1661,33 @@ pub async fn run_plan(
         steps: run.map(|r| r.states.clone()),
         error,
     };
-    let single = plan.steps.len() == 1
-        && plan.steps[0]
-            .args
-            .get("action")
-            .and_then(Value::as_str)
-            .unwrap_or("generate")
-            == "generate";
+    let action = plan.steps[0]
+        .args
+        .get("action")
+        .and_then(Value::as_str)
+        .unwrap_or("generate");
+    if action == "svg" {
+        let a = &plan.steps[0].args;
+        let text = |k: &str| a.get(k).and_then(Value::as_str).unwrap_or("");
+        let prompt = [text("prompt"), text("label"), plan.title.as_str()]
+            .into_iter()
+            .find(|t| !t.is_empty())
+            .unwrap_or_default();
+        let made = crate::svg::create(core, text("code"), prompt, plan.project.as_deref()).await;
+        let (status, assets, error) = match made {
+            Ok(id) => ("done", vec![id], None),
+            Err(e) => ("failed", Vec::new(), Some(e)),
+        };
+        {
+            let conn = core.db.lock().unwrap();
+            save_plan(&conn, &msg.id, &plan, status, &[]).map_err(|e| e.to_string())?;
+            link_assets(&conn, &msg.id, &assets).map_err(|e| e.to_string())?;
+        }
+        let out = report(status, Vec::new(), assets, None, error);
+        progress(out.clone());
+        return Ok(out);
+    }
+    let single = plan.steps.len() == 1 && action == "generate";
     if single {
         let p = mcp_tools::plan(s, &bridge_args(&plan.steps[0].args)).await?;
         let ids = mcp_tools::send_jobs(s, CLIENT, &p).await?;

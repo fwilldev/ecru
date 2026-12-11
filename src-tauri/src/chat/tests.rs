@@ -213,6 +213,7 @@ async fn run(h: &Host, chat: &ChatInfo, text: &str, cancel: Arc<Cancel>) -> Vec<
         llm: None,
         quality: None,
         selected: Vec::new(),
+        preferences: Vec::new(),
     };
     send(
         h,
@@ -431,6 +432,17 @@ async fn propose_plan_validates_steps_and_names_them() {
             json!({ "title": "x", "steps": [{ "action": "vectorize" }] }),
             "step 1: needs a `source`",
         ),
+        (
+            json!({ "title": "x", "steps": [{ "action": "svg", "code": "<svg" }] }),
+            "step 1: svg `code`",
+        ),
+        (
+            json!({ "title": "x", "steps": [
+            { "action": "svg", "code": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\"/>" },
+            { "action": "vectorize", "source": "a1" }
+        ] }),
+            "step 1: an svg step is the plan's only step",
+        ),
     ];
     for (args, want) in bad {
         let e = session
@@ -471,6 +483,29 @@ async fn propose_plan_validates_steps_and_names_them() {
     );
     assert_eq!(steps[2].op.as_deref(), Some(chains::VECTORIZE));
     assert_eq!(steps[2].input["asset_id"], "{{step:1}}");
+
+    let svg = json!({ "title": "Logo", "steps": [{ "action": "svg", "code": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\"><circle cx=\"2\" cy=\"2\" r=\"2\"/></svg>" }] });
+    let out = session
+        .run_tool(&s, None, "propose_plan", svg)
+        .await
+        .unwrap();
+    assert_eq!(out.data["estimate"]["totalUsd"], 0.0);
+}
+
+#[tokio::test]
+async fn soft_preferences_reach_the_system_prompt() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = test_core(dir.path());
+    let chat = create(&core.db.lock().unwrap(), Some("P"), None).unwrap();
+    let req: SendRequest = serde_json::from_value(json!({
+        "chatId": chat.id, "text": "hi",
+        "preferences": ["user preferred mock:a over mock:b for text-to-image"]
+    }))
+    .unwrap();
+    let p = system_prompt(&chat, &req, &[], None);
+    assert!(p.contains(
+        "Model preferences (soft, from earlier swaps): user preferred mock:a over mock:b"
+    ));
 }
 
 #[test]

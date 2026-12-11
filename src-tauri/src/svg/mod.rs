@@ -676,6 +676,17 @@ pub struct SaveRequest {
     project: Option<String>,
 }
 
+/// Sanitizes markup the chat LLM wrote and stores it like the SVG studio's `llm` source.
+pub async fn create(
+    core: &Core,
+    code: &str,
+    prompt: &str,
+    project: Option<&str>,
+) -> Result<String, String> {
+    let root = sanitize::parse(code)?;
+    Ok(store(core, &root, "llm", prompt, None, project).await?.id)
+}
+
 #[tauri::command]
 pub async fn svg_save(app: AppHandle, req: SaveRequest) -> Result<library::Item, String> {
     if !matches!(req.source.as_str(), "llm" | "edit" | "import") {
