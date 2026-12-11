@@ -56,7 +56,10 @@ await p
 await p.waitForTimeout(800);
 await top();
 await p.screenshot({ path: `${out}/3-where-to-train.png` });
-check(await p.getByText("Fast · ").first().isVisible(), "presets replace raw steps");
+check(
+  await p.getByRole("radio", { name: "Fast" }).first().isVisible(),
+  "presets replace raw steps",
+);
 
 await p.getByRole("button", { name: "Next" }).click();
 await p.waitForTimeout(600);

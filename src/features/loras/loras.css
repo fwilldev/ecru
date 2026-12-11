@@ -262,9 +262,6 @@
 .dataset-item.is-off {
   opacity: 0.45;
 }
-.dataset-final {
-  overflow-wrap: anywhere;
-}
 .char-loras {
   display: flex;
   flex-wrap: wrap;

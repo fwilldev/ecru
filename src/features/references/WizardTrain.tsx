@@ -25,6 +25,10 @@ import {
 } from "../../loras/base-models";
 import { navigate } from "../../shell/routes";
 
+/** Provider name without its parenthetical ("RunPod (rented GPU)" → "RunPod"): the option says the kind. */
+const shortProvider = (t: { provider: string; providerName: string }): string =>
+  (PROVIDERS[t.provider] ?? t.providerName).replace(/\s*\([^)]*\)\s*$/, "");
+
 /** A local preset fits the GPU set in Settings › Local (unknown memory: the user decides). */
 export const fitsGpu = (x: TrainerInfo) =>
   !x.local || !x.spec.vram_gb || !x.vramGb || x.vramGb >= x.spec.vram_gb;
@@ -108,7 +112,7 @@ export function TrainStep({
     ready = false;
   };
   if (trainer && spec) {
-    const provider = PROVIDERS[trainer.provider] ?? trainer.providerName;
+    const provider = shortProvider(trainer);
     if (!trainer.keySet)
       block(
         t(trainer.local ? "loraWizard.needsSetupLong" : "loraWizard.needsKeyLong", { provider }),
@@ -190,9 +194,13 @@ export function TrainStep({
               onValueChange={(v) => setPreset(v as Preset)}
               options={(Object.keys(PRESETS) as Preset[]).map((p) => ({
                 value: p,
-                label: t(`loraWizard.presets.${p}`, { steps: presetSteps(spec, p) ?? "—" }),
+                label: t(`loraWizard.presets.${p}`),
               }))}
             />
+            <span />
+            <span className="t-meta fg-3">
+              {t("loraWizard.presetSteps", { steps: presetSteps(spec, preset) ?? "—" })}
+            </span>
           </div>
           <details className="wizard-advanced" open={hasAdvanced || !!raw.steps}>
             <summary className="t-label">{t("loraWizard.advanced")}</summary>
@@ -331,7 +339,7 @@ function OptionCard({
     >
       <span className="t-strong">
         {t(`loraWizard.kind.${kind}`, {
-          provider: PROVIDERS[trainer.provider] ?? trainer.providerName,
+          provider: shortProvider(trainer),
         })}
       </span>
       <span className="t-meta fg-2">{spec.name}</span>

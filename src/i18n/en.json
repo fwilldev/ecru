@@ -1638,6 +1638,7 @@
     "missingHint_one": "{{count}} slot is missing; you can train without it.",
     "missingHint_other": "{{count}} slots are missing; you can train without them.",
     "trigger": "Trigger word",
+    "triggerHint": "Put in front of every caption when the dataset is built.",
     "captionAll": "Caption with prompt AI",
     "captionFailed": "Captioning stopped: the prompt AI did not answer",
     "caption": "Caption",
@@ -1702,10 +1703,11 @@
     "howTitle": "How long",
     "preset": "Preset",
     "presets": {
-      "fast": "Fast · {{steps}} steps",
-      "standard": "Standard · {{steps}} steps",
-      "thorough": "Thorough · {{steps}} steps"
+      "fast": "Fast",
+      "standard": "Standard",
+      "thorough": "Thorough"
     },
+    "presetSteps": "{{steps}} steps",
     "advanced": "Advanced",
     "advancedHint": "Empty fields keep the preset and the engine's defaults. Only the fields this trainer takes are shown.",
     "engineDefault": "default",

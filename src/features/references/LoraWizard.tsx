@@ -428,6 +428,8 @@ function DatasetStep({
             value={trigger}
             onChange={(e) => setTrigger(e.target.value.replace(/\s+/g, "_"))}
           />
+          <span />
+          <span className="t-meta fg-3">{t("loraWizard.triggerHint")}</span>
           <span className="t-label">{t("loraWizard.captionStyle")}</span>
           <Segmented
             aria-label={t("loraWizard.captionStyle")}
@@ -521,17 +523,12 @@ function DatasetStep({
                       )}
                     </div>
                     {it && (
-                      <>
-                        <Textarea
-                          aria-label={t("loraWizard.caption")}
-                          rows={3}
-                          value={it.caption || captionOf(s, it)}
-                          onChange={(e) => setItem(s.id, { ...it, caption: e.target.value })}
-                        />
-                        <span className="t-mono t-meta fg-3 dataset-final">
-                          {withTrigger(captionOf(s, it), trigger)}
-                        </span>
-                      </>
+                      <Textarea
+                        aria-label={t("loraWizard.caption")}
+                        rows={3}
+                        value={it.caption || captionOf(s, it)}
+                        onChange={(e) => setItem(s.id, { ...it, caption: e.target.value })}
+                      />
                     )}
                   </div>
                 );
