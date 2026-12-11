@@ -1,10 +1,7 @@
-# Base models in the LoRA wizard, named like Civitai names them (GET https://civitai.com/api/v1/enums,
-# `BaseModel`, 2026-12-11; fixture engines/fixtures/civitai/enums.json). Each name maps to an Ecru
-# architecture (engines/architectures.yaml); a Civitai checkpoint's `baseModel` goes through the same
-# map. `starter` is the default checkpoint (engines/starters.yaml); `caption_style` overrides the
-# architecture's; a name without `arch` stays listed as "not trainable here yet" with its `note`.
-# Order is the wizard's: most used first, image before video. A user file with the same name in
-# <app data>/engines/base-models.yaml adds or replaces entries.
+# Civitai base-model names (api/v1/enums, 2026-12-11; fixtures/civitai/enums.json) → Ecru architecture,
+# default starter and caption style; a Civitai checkpoint's `baseModel` maps through the same list.
+# No `arch`: listed as "not trainable here yet" with its `note`. Order is the wizard's.
+# A user file <app data>/engines/base-models.yaml adds or replaces entries by name.
 base_models:
   - { name: Flux.1 D, group: image, arch: flux.1, starter: flux1-dev }
   - { name: SDXL 1.0, group: image, arch: sdxl, starter: sdxl-base }
