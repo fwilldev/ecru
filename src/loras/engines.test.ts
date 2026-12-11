@@ -88,9 +88,10 @@ describe("engine trainers in the wizard", () => {
 
   it("say where a source cannot go", () => {
     const local = at(5);
-    expect(baseProblem(local, base("sdxl", { kind: "url", url: "https://x/y.safetensors" }))).toBe(
-      "localDownload",
-    );
+    // The local trainer downloads single files into the app cache first.
+    expect(
+      baseProblem(local, base("sdxl", { kind: "url", url: "https://x/y.safetensors" })),
+    ).toBeNull();
     expect(
       baseProblem(local, base("sdxl", { kind: "file", path: "/m/pony.safetensors" })),
     ).toBeNull();
@@ -102,5 +103,13 @@ describe("engine trainers in the wizard", () => {
     expect(
       sourceLabel({ kind: "hf_file", repo: "Comfy-Org/Krea-2", file: "d/krea2.safetensors" }),
     ).toBe("Comfy-Org/Krea-2/krea2.safetensors");
+    expect(
+      sourceLabel({
+        kind: "civitai",
+        version_id: 290640,
+        file: "v6.safetensors",
+        url: "https://c",
+      }),
+    ).toBe("civitai 290640 · v6.safetensors");
   });
 });

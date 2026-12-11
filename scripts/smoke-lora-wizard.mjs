@@ -1,0 +1,78 @@
+/* global document */
+// Screenshots of the LoRA wizard (base model, shot list, where to train, review) and the training
+// list with samples, in WebKit against the browser preview (src/loras/mock.ts; not the app). Usage:
+// `pnpm dev --port 5391` in one shell, then `node scripts/smoke-lora-wizard.mjs http://localhost:5391 <dir>`.
+import { webkit } from "playwright";
+
+const [base = "http://localhost:5391", out = "."] = process.argv.slice(2);
+const b = await webkit.launch();
+const p = await b.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
+const errors = [];
+p.on("pageerror", (e) => errors.push(e.message));
+const top = () => p.evaluate(() => document.querySelector(".scroll-root")?.scrollTo(0, 0));
+const check = (ok, what) => {
+  console.log(`${ok ? "ok" : "FAIL"}: ${what}`);
+  if (!ok) process.exitCode = 1;
+};
+await p.addInitScript(() => {
+  globalThis.localStorage.setItem(
+    "ecru.references.view",
+    JSON.stringify({ kind: "lora", id: "mock-mara" }),
+  );
+});
+
+await p.goto(`${base}/#/references`);
+await p.getByRole("radio", { name: /^Pony/ }).first().waitFor({ timeout: 15000 });
+await p.getByRole("radio", { name: /^Pony/ }).first().click();
+await p.waitForTimeout(400);
+await p.screenshot({ path: `${out}/1-base-model.png` });
+check(
+  await p.getByText("Not trainable here yet").first().isVisible(),
+  "untrainable names stay listed",
+);
+
+await p.getByRole("button", { name: "Next" }).click();
+await p.waitForTimeout(800);
+await top();
+await p.screenshot({ path: `${out}/2-references.png` });
+check(
+  await p
+    .getByText(/covered/)
+    .first()
+    .isVisible(),
+  "shot list shows covered slots",
+);
+check(
+  (await p.locator("textarea").first().inputValue()).includes("portrait"),
+  "captions are prefilled in the base's style",
+);
+
+await p.getByRole("button", { name: "Next" }).click();
+await p.waitForTimeout(800);
+await p
+  .getByRole("radio", { name: /RunPod/ })
+  .first()
+  .click();
+await p.waitForTimeout(800);
+await top();
+await p.screenshot({ path: `${out}/3-where-to-train.png` });
+check(await p.getByText("Fast · ").first().isVisible(), "presets replace raw steps");
+
+await p.getByRole("button", { name: "Next" }).click();
+await p.waitForTimeout(600);
+await top();
+await p.screenshot({ path: `${out}/4-review.png` });
+check(await p.getByText("Cost limit").first().isVisible(), "review shows the cost limit");
+
+await p.goto(`${base}/#/loras`);
+await p.waitForTimeout(1200);
+await p
+  .getByRole("button", { name: /^Samples/ })
+  .first()
+  .click();
+await p.waitForTimeout(800);
+await p.screenshot({ path: `${out}/5-training-samples.png` });
+check((await p.locator(".sample-grid img").count()) > 0, "samples show in the training list");
+
+check(errors.length === 0, `no page errors ${errors.join(" | ")}`);
+await b.close();

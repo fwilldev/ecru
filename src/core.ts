@@ -801,6 +801,10 @@ export interface TrainerSpec {
   id: string;
   name: string;
   base_family: string;
+  /** Provider-hosted trainers: the starter base models (engines/starters.yaml ids) they train on. */
+  bases?: string[];
+  /** Provider-hosted trainers: the request body; `{{lr}}` etc. mark the Advanced fields it takes. */
+  submit?: { body?: unknown };
   docs?: string;
   min_images: number;
   max_images?: number;
@@ -827,7 +831,10 @@ export interface TrainerSpec {
     seconds_per_step: number;
     overhead_min: number;
     needs_env?: string[];
+    /** ai-toolkit: sample images and step checkpoints come along. */
+    samples?: string | null;
   };
+  local?: { samples?: string | null };
 }
 
 /** One GPU a rented-GPU trainer can run on (list or live prices, USD per hour per cloud). */
@@ -866,6 +873,8 @@ export interface TrainerInfo {
   missingEnv?: string[];
   /** A Hugging Face token is stored (gated base models need it). */
   hfToken?: boolean;
+  /** A Civitai key is stored (Civitai checkpoints that need a login). */
+  civitaiKey?: boolean;
   spec: TrainerSpec;
 }
 
@@ -907,13 +916,32 @@ export const trainingStart = (req: {
   confirmedUsd: number;
   pod?: PodChoice;
   baseModel?: string;
+  advanced?: { rank?: number; lr?: number; resolution?: number };
+  captionStyle?: CaptionStyle;
 }) => invoke<Training>("training_start", { req });
+
+export type CaptionStyle = "natural" | "tags";
+
+export interface TrainingFiles {
+  samples: { step: number | null; name: string; dataUrl: string }[];
+  checkpoints: { step: number; name: string; bytes: number }[];
+  /** The checkpoint the library LoRA holds now; null: the final file. */
+  chosen: string | null;
+}
+
+/** Sample images and step checkpoints of a run (ai-toolkit). */
+export const trainingFiles = (id: string) =>
+  trainingInvoke<TrainingFiles>("training_files", { id });
+/** Makes a step checkpoint (null: the final file) the run's library LoRA. */
+export const trainingUseCheckpoint = (id: string, name: string | null) =>
+  invoke<null>("training_use_checkpoint", { id, name });
 
 export type BaseSource =
   | { kind: "hf_repo"; repo: string }
   | { kind: "hf_file"; repo: string; file: string }
   | { kind: "url"; url: string }
-  | { kind: "file"; path: string };
+  | { kind: "file"; path: string }
+  | { kind: "civitai"; model_id?: number | null; version_id: number; file: string; url: string };
 
 /** A trainable base model: the user's entry (architecture detected and confirmed) or a starter. */
 export interface BaseModel {
@@ -927,6 +955,8 @@ export interface BaseModel {
   license?: string | null;
   bytes?: number | null;
   suggested: boolean;
+  /** The Civitai base-model name it was added as (picks the caption style). */
+  civitaiBase?: string | null;
 }
 
 export interface ArchCandidate {
@@ -946,6 +976,20 @@ export interface DetectedBase {
   license: string | null;
   bytes: number | null;
   notes: string[];
+  /** Civitai: the version's model files, primary first. */
+  files: { name: string; url: string; bytes: number | null; primary: boolean; label: string }[];
+  civitaiBase: string | null;
+}
+
+/** engines/base-models.yaml: a Civitai base-model name and what Ecru trains for it. */
+export interface BaseEntry {
+  name: string;
+  group: "image" | "video";
+  arch: string | null;
+  variant: string | null;
+  starter: string | null;
+  captionStyle: CaptionStyle | null;
+  note: string | null;
 }
 
 export interface EnginesInfo {
@@ -957,19 +1001,32 @@ export interface EnginesInfo {
     local: boolean;
     architectures: { key: string; arch: string; vramGb: number; sources: string[] | null }[];
   }[];
-  architectures: { id: string; name: string; baseFamily: string }[];
+  architectures: {
+    id: string;
+    name: string;
+    baseFamily: string;
+    captionStyle: CaptionStyle;
+    resolution: number;
+  }[];
+  baseModels: BaseEntry[];
   errors: string[];
 }
 
-export const baseModelsList = () => invoke<BaseModel[]>("base_models_list");
+/** Training reads: the core in the app, a sample mock in the browser preview (src/loras/mock.ts). */
+const trainingInvoke = <T>(cmd: string, args?: Record<string, unknown>): Promise<T> =>
+  typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
+    ? invoke<T>(cmd, args)
+    : import("./loras/mock").then((m) => m.mockCall(cmd, args) as T);
+
+export const baseModelsList = () => trainingInvoke<BaseModel[]>("base_models_list");
 /** Reads the Hugging Face record and one safetensors header (never the weights). */
 export const baseModelDetect = (source: string) =>
   invoke<DetectedBase>("base_model_detect", { source });
 export const baseModelSave = (model: BaseModel) => invoke<BaseModel>("base_model_save", { model });
 export const baseModelDelete = (id: string) => invoke<null>("base_model_delete", { id });
-export const enginesList = () => invoke<EnginesInfo>("engines_list");
+export const enginesList = () => trainingInvoke<EnginesInfo>("engines_list");
 export const podOffers = (provider: string, trainerId: string) =>
-  invoke<PodOffers>("pod_offers", { provider, trainerId });
+  trainingInvoke<PodOffers>("pod_offers", { provider, trainerId });
 /** Ecru-named pods no unfinished run owns (left over after a crash). */
 export const podOrphans = (provider: string) =>
   invoke<{ id: string; name: string; usdPerHr: number | null }[]>("pod_orphans", { provider });

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Layers, Plus, TriangleAlert, X } from "lucide-react";
+import { Layers, Plus, Sparkles, TriangleAlert, X } from "lucide-react";
 import type { CatalogModel } from "../../catalog/types";
 import {
   Button,
@@ -52,6 +52,7 @@ export function LoraSection({ model }: { model: CatalogModel }) {
   const c = useStudio((s) => s.composer);
   const library = useStudio(lorasOf);
   const problemText = useProblemText();
+  const character = useStudio((s) => s.characters.find((ch) => ch.id === s.composer.character));
   const support = model.lora;
   if (!support) return null;
   const range = scaleRange(support);
@@ -59,6 +60,15 @@ export function LoraSection({ model }: { model: CatalogModel }) {
   const families = support.baseFamilies.join(", ") || t("composer.anyFamily");
   const choices = pickable(library, model);
   const fitting = choices.some((x) => !x.problem);
+  // The picked character's own LoRA that fits this model: offered with one click, never added silently.
+  const suggestion = character
+    ? choices.find(
+        (x) =>
+          !x.problem &&
+          x.lora.characterId === character.id &&
+          !c.loras.some((l) => l.id === x.lora.id),
+      )?.lora
+    : undefined;
 
   return (
     <Section
@@ -119,6 +129,16 @@ export function LoraSection({ model }: { model: CatalogModel }) {
       }
     >
       <p className="fg-3 t-meta">{t("composer.loraIntro", { family: families })}</p>
+      {suggestion && character && !full && (
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<Sparkles />}
+          onClick={() => actions.addLora(suggestion.id)}
+        >
+          {t("composer.useCharacterLora", { name: character.name })}
+        </Button>
+      )}
       {(fitting || c.loras.length > 0) && (
         <Switch
           checked={c.autoTrigger}

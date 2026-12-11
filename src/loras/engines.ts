@@ -20,7 +20,7 @@ export function engineGroups(trainers: TrainerInfo[]): EngineGroup[] {
   return out;
 }
 
-export type BaseProblem = "arch" | "needsRepo" | "needsFile" | "localDownload" | "podLocalFile";
+export type BaseProblem = "arch" | "needsRepo" | "needsFile" | "podLocalFile";
 
 /** Why a base model cannot feed a trainer, as an i18n key under `baseModels.problem`, or null. */
 export function baseProblem(t: TrainerInfo, base: BaseModel): BaseProblem | null {
@@ -29,8 +29,6 @@ export function baseProblem(t: TrainerInfo, base: BaseModel): BaseProblem | null
   const kind = base.source.kind === "hf_repo" ? "hf_repo" : "file";
   if (!sources.includes(kind) && !(kind === "hf_repo" && t.spec.repo_file))
     return kind === "file" ? "needsRepo" : "needsFile";
-  if (t.local && (base.source.kind === "hf_file" || base.source.kind === "url"))
-    return "localDownload";
   if (!t.local && base.source.kind === "file") return "podLocalFile";
   return null;
 }
@@ -67,5 +65,7 @@ export function sourceLabel(s: BaseModel["source"]): string {
       return s.url.replace(/^https?:\/\//, "").slice(0, 60);
     case "file":
       return s.path.split(/[/\\]/).pop() ?? s.path;
+    case "civitai":
+      return `civitai ${s.version_id} · ${s.file}`;
   }
 }

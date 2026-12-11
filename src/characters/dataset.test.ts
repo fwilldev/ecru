@@ -6,36 +6,84 @@ import { toCatalogModels, type CatalogEntry } from "../catalog/schema";
 import type { TrainerSpec } from "../core";
 import { ADULT_PROMPT, characterModels } from "./characters";
 import {
+  SHOT_GROUPS,
+  assignSlots,
   datasetModel,
-  datasetPrompts,
   defaultCap,
   defaultTrigger,
   podEstimate,
+  shotCaption,
+  shotList,
+  shotPrompt,
   sortOffers,
   stepsFor,
   trainingEstimate,
+  viewCaption,
   withTrigger,
+  type Shot,
 } from "./dataset";
 import { stepEstimate, stepInput, type Step } from "./studio";
 import { DESCRIPTION } from "./studio.test";
 
-describe("dataset prompts", () => {
-  it("vary the picked aspects and keep the character adult and clothed", () => {
-    const p = datasetPrompts(
-      "a woman in her thirties with short red hair.",
-      ["pose", "lighting"],
-      4,
-    );
-    expect(p).toHaveLength(4);
-    expect(new Set(p).size).toBe(4);
-    for (const x of p) {
-      expect(x).toContain(ADULT_PROMPT);
-      expect(x).toContain("Fully clothed");
-      expect(x).toContain("a woman in her thirties with short red hair.");
-      expect(x).toContain("simple everyday clothes");
+describe("shot list", () => {
+  it("has 8 face, 6 upper and 6 full-body shots at 20 and scales 12–40", () => {
+    const by = (n: number) => {
+      const l = shotList(n);
+      return [l.length, ...SHOT_GROUPS.map((g) => l.filter((s) => s.group === g).length)];
+    };
+    expect(by(20)).toEqual([20, 8, 6, 6]);
+    expect(by(12)).toEqual([12, 5, 4, 3]);
+    expect(by(40)).toEqual([40, 16, 12, 12]);
+    expect(by(5)).toEqual(by(12));
+    expect(by(99)).toEqual(by(40));
+    for (const n of [12, 20, 40]) {
+      const l = shotList(n);
+      expect(new Set(l.map((s) => s.id)).size).toBe(n);
+      const prompts = l.map((s) => shotPrompt(s, "x"));
+      expect(new Set(prompts).size).toBe(n);
     }
-    expect(p[0]).toContain("Standing, full body");
-    expect(p[1]).toContain("Sitting on a wooden chair");
+  });
+
+  it("prompts keep the character adult and clothed; captions name only what changes", () => {
+    const face = shotList(20)[0] as Shot;
+    const p = shotPrompt(face, "a woman in her thirties with short red hair.");
+    expect(p).toContain(ADULT_PROMPT);
+    expect(p).toContain("Fully clothed");
+    expect(p).toContain("a woman in her thirties with short red hair.");
+    for (const s of shotList(40)) {
+      for (const style of ["natural", "tags"] as const) {
+        const c = shotCaption(s, style).toLowerCase();
+        for (const identity of ["hair", "eyes", "skin", "freckles", "face shape"])
+          expect(c).not.toMatch(new RegExp(`\\b${identity}\\b`));
+      }
+    }
+    const tags = shotCaption(face, "tags");
+    expect(tags).toMatch(/^portrait, close-up/);
+    expect(tags).not.toMatch(/\.$/);
+    const natural = shotCaption(face, "natural");
+    expect(natural).toMatch(/^A close-up portrait, .*\.$/);
+    expect(viewCaption(face, "tags")).toContain("simple background");
+  });
+
+  it("puts the character's own views into their slots first", () => {
+    const shots = shotList(20);
+    const got = assignSlots(shots, [
+      { view: "face", assetId: "f" },
+      { view: "body", assetId: "b" },
+      { view: "profile", assetId: "p" },
+      { view: "side", assetId: "s" },
+      { view: "outfit:Coat:front", assetId: "o1" },
+      { view: "outfit:Coat:back", assetId: "o2" },
+      { view: "unknown", assetId: "u" },
+    ]);
+    expect(got).toEqual({
+      "face:frontNeutral": "f",
+      "full:fullFront": "b",
+      "face:profileLeft": "p",
+      "full:fullSide": "s",
+      "upper:upper1": "o1",
+      "full:fullBack": "o2",
+    });
   });
 });
 
@@ -104,29 +152,31 @@ describe("dataset builder run (pinned for real_dataset_run_spicyapi in src-tauri
     expect(characterModels(models)[0]?.model.model).toBe("openai/gpt-image-2.5-flare/edit");
   });
 
-  it("four images from the face, adult and clothed, as the wizard sends them", () => {
+  it("four shots from the face, adult and clothed, as the wizard sends them", () => {
     const m = datasetModel(characterModels(models));
     if (!m) throw new Error("no model");
-    const steps: Step[] = datasetPrompts(
-      DESCRIPTION,
-      ["pose", "outfit", "lighting", "expression"],
-      4,
-    ).map((prompt) => ({
-      view: "body",
-      model: m,
-      prompt,
-      refs: ["FACE_ASSET"],
-      count: 1,
-      draft: true,
-    }));
+    const steps: Step[] = shotList(20)
+      .slice(8, 12)
+      .map((s) => shotPrompt(s, DESCRIPTION))
+      .map((prompt) => ({
+        view: "body",
+        model: m,
+        prompt,
+        refs: ["FACE_ASSET"],
+        count: 1,
+        draft: true,
+      }));
     const inputs = steps.map(stepInput);
     for (const i of inputs) {
       expect(i.image_urls).toEqual(["{{asset:FACE_ASSET}}"]);
       expect(String(i.prompt)).toContain(ADULT_PROMPT);
     }
     expect(steps.reduce((s, x) => s + (stepEstimate(x)?.totalUsd ?? 0), 0)).toBeCloseTo(0.034, 6);
-    // Exactly what the paid run sent (src-tauri/src/e2e.rs real_dataset_run_spicyapi).
-    expect(inputs).toEqual(pinned);
+    // Same request shape as the paid run of the earlier wizard (real_dataset_run_spicyapi in
+    // src-tauri/src/e2e.rs); only the prompt text follows the shot list now.
+    expect(inputs.map((i) => Object.keys(i).sort())).toEqual(
+      pinned.map((i: object) => Object.keys(i).sort()),
+    );
   });
 });
 

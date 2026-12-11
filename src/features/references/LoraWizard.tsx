@@ -1,17 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Check, Download, GraduationCap, Plus, Sparkles, Wand2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Download,
+  GraduationCap,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  Wand2,
+} from "lucide-react";
 import {
   Button,
   Dialog,
-  EmptyState,
-  Field,
+  IconButton,
   Input,
   PanelHeader,
   ScrollArea,
   Section,
   Segmented,
-  Select,
+  Slider,
   Textarea,
   cx,
   toast,
@@ -22,153 +30,118 @@ import {
   baseModelsList,
   datasetExport,
   enginesList,
-  podOffers,
   trainingStart,
   type BaseModel,
+  type CaptionStyle,
   type Character,
-  type PodChoice,
-  type PodOffers,
-  type TrainerInfo,
+  type EnginesInfo,
 } from "../../core";
 import { characterModels } from "../../characters/characters";
 import {
-  GROUPS,
+  DEFAULT_SHOTS,
+  MAX_SHOTS,
+  MIN_SHOTS,
+  SHOT_GROUPS,
+  assignSlots,
   datasetModel,
-  datasetPrompts,
-  defaultCap,
   defaultTrigger,
-  podEstimate,
-  sortOffers,
-  stepsFor,
-  trainingEstimate,
+  shotCaption,
+  shotList,
+  shotPrompt,
+  viewCaption,
   withTrigger,
-  type VariationGroup,
+  type Shot,
 } from "../../characters/dataset";
+import { characterText, parseCharacter } from "../../characters/fields";
 import { runStep, stepEstimate, type Step } from "../../characters/studio";
 import { PROVIDERS } from "../../data/catalog";
 import { budgetLeft, catalogOf, live, useStudio } from "../../data/store";
+import { captionStyleFor } from "../../loras/base-models";
 import { runAi } from "../../prompt-ai/state";
-import { navigate } from "../../shell/routes";
 import { inTauri } from "../../shell/window-controls";
 import { TrainingList } from "../loras/TrainingList";
-import {
-  baseProblem,
-  engineGroups,
-  groupArchs,
-  sourceLabel,
-  trainersFor,
-} from "../../loras/engines";
-import { AddBaseModel } from "./AddBaseModel";
 import { ModelChoice } from "./Characters";
 import { Thumb } from "./common";
-import { characterText, parseCharacter } from "../../characters/fields";
+import { BaseStep } from "./WizardBase";
+import { TrainStep, type TrainChoice } from "./WizardTrain";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
 
+/** A dataset image in a shot slot: the character's own view or a generated one. */
 interface Item {
   assetId: string;
-  on: boolean;
+  generated: boolean;
+  /** Set by the prompt AI or by hand; empty: the slot's own caption in the current style. */
   caption: string;
 }
 
+const STEPS = [1, 2, 3, 4] as const;
+type WizardStep = (typeof STEPS)[number];
+
+/** Engines, architectures, base-model names and base models, loaded once (the mock in the browser). */
+function useTrainingData() {
+  const [info, setInfo] = useState<EnginesInfo | null>(null);
+  const [bases, setBases] = useState<BaseModel[]>([]);
+  const reload = () =>
+    baseModelsList().then(
+      (l) => setBases(l ?? []),
+      () => undefined,
+    );
+  useEffect(() => {
+    void enginesList().then(setInfo, () => undefined);
+    void reload();
+  }, []);
+  return { info, bases, reload };
+}
+
 /**
- * Guided LoRA setup for one character: (a) more images from the character set with a cheap edit
- * model, (b) captions with the trigger word (prompt AI or by hand), (c) the dataset as a zip and
- * (d) a training run at a provider whose package declares a trainer. The result joins the LoRA
- * library linked to the character (core, `training.rs`).
+ * Character LoRA in four steps, base model first: (1) the base model as Civitai names it, or an own
+ * checkpoint; (2) the shot list filled with the character's views and cheap edits, captioned in the
+ * base's style; (3) where to train it (the provider's own trainer, a rented GPU, this computer) with a
+ * preset; (4) review and start. Going back keeps every choice.
  */
 export function LoraWizard({ character, onBack }: { character: Character; onBack: () => void }) {
   const { t } = useTranslation();
+  const [step, setStep] = useState<WizardStep>(1);
+  const [seen, setSeen] = useState<WizardStep>(1);
+  const go = (s: WizardStep) => {
+    setStep(s);
+    setSeen((x) => (s > x ? s : x));
+  };
+  const { info, bases, reload } = useTrainingData();
+  const [baseId, setBaseId] = useState<string | null>(null);
+  const base = bases.find((b) => b.id === baseId);
+
+  // Dataset (step 2).
   const catalog = useStudio(catalogOf);
   const models = characterModels(catalog);
   const [model, setModel] = useState<CatalogModel | undefined>(() => datasetModel(models));
-  const [groups, setGroups] = useState<VariationGroup[]>([...GROUPS]);
-  const [count, setCount] = useState(12);
-  const [items, setItems] = useState<Item[]>(() =>
-    character.images.map((i) => ({ assetId: i.assetId, on: true, caption: "" })),
-  );
-  const [busy, setBusy] = useState<{ done: number; of: number } | null>(null);
-  const [captioning, setCaptioning] = useState(false);
+  const [count, setCount] = useState(DEFAULT_SHOTS);
+  const shots = useMemo(() => shotList(count), [count]);
+  const assigned = useMemo(() => assignSlots(shots, character.images), [shots, character.images]);
+  /** slot id → image; `null`: dropped (the character's view is not used either). */
+  const [items, setItems] = useState<Record<string, Item | null>>({});
+  const itemOf = (s: Shot): Item | null => {
+    const own = items[s.id];
+    if (own !== undefined) return own;
+    const a = assigned[s.id];
+    return a ? { assetId: a, generated: false, caption: "" } : null;
+  };
   const [trigger, setTrigger] = useState(() => defaultTrigger(character.name));
-  const left = useStudio(budgetLeft);
-
-  const anchors = ["face", "body"]
-    .map((v) => character.images.find((i) => i.view === v)?.assetId)
-    .filter((x): x is string => !!x);
-  const steps: Step[] = model
-    ? datasetPrompts(
-        characterText(parseCharacter(character.description).fields),
-        groups,
-        count,
-      ).map((prompt, i) => ({
-        view: i % 6 === 5 ? "face" : "body",
-        model,
-        prompt,
-        refs: anchors.slice(0, Math.max(1, Math.min(anchors.length, refsOf(model)))),
-        count: 1,
-        draft: true,
-        character: character.name,
-      }))
-    : [];
-  const cost = steps.reduce((sum, s) => sum + (stepEstimate(s)?.totalUsd ?? 0), 0);
-  const floor = steps.some((s) => stepEstimate(s)?.floor);
-  const over = left !== null && cost > left + 1e-9;
-  const chosen = items.filter((i) => i.on);
-
-  const generate = () => {
-    if (!steps.length || busy) return;
-    if (over) {
-      toast({ tone: "warn", title: t("composer.blocker.budget") });
-      return;
-    }
-    setBusy({ done: 0, of: steps.length });
-    let done = 0;
-    void Promise.allSettled(
-      steps.map((s) =>
-        runStep(s).then((made) => {
-          done += 1;
-          setBusy({ done, of: steps.length });
-          setItems((list) => [
-            ...list,
-            ...made.map((a) => ({ assetId: a.id, on: true, caption: "" })),
-          ]);
-        }),
-      ),
-    ).then((results) => {
-      setBusy(null);
-      const failed = results.filter((r) => r.status === "rejected");
-      if (failed.length)
-        fail(t("loraWizard.someFailed", { count: failed.length }))(
-          (failed[0] as PromiseRejectedResult).reason,
-        );
-    });
-  };
-
-  /** Captions one image after the other with the Describe model (vision) and the caption prompt. */
-  const captionAll = async () => {
-    setCaptioning(true);
-    for (const it of items.filter((i) => i.on && !i.caption.trim())) {
-      const text = await new Promise<string | null>((resolve) =>
-        runAi(
-          "characterCaption",
-          { prompt: "", modality: "image", imageAssetId: it.assetId },
-          { onText: () => undefined, onDone: resolve, onError: () => resolve(null) },
-        ),
-      );
-      if (text === null) {
-        toast({ tone: "err", title: t("loraWizard.captionFailed") });
-        break;
-      }
-      setItems((list) =>
-        list.map((x) => (x.assetId === it.assetId ? { ...x, caption: oneLine(text) } : x)),
-      );
-    }
-    setCaptioning(false);
-  };
-
+  const [styleOverride, setStyleOverride] = useState<CaptionStyle | null>(null);
+  const style = styleOverride ?? (info ? captionStyleFor(base, info) : "natural");
+  const captionOf = (s: Shot, it: Item) =>
+    it.caption.trim() || (it.generated ? shotCaption(s, style) : viewCaption(s, style));
+  const covered = shots.filter((s) => itemOf(s));
+  const missing = shots.filter((s) => !itemOf(s));
   const dataset = () =>
-    chosen.map((i) => ({ assetId: i.assetId, caption: withTrigger(i.caption, trigger) }));
+    shots.flatMap((s) => {
+      const it = itemOf(s);
+      return it ? [{ assetId: it.assetId, caption: withTrigger(captionOf(s, it), trigger) }] : [];
+    });
+
+  const [train, setTrain] = useState<TrainChoice | null>(null);
 
   return (
     <div className="page">
@@ -182,141 +155,101 @@ export function LoraWizard({ character, onBack }: { character: Character; onBack
       />
       <ScrollArea className="page-body scroll-root">
         <div className="refs-col lora-wizard">
-          <p className="fg-2">{t("loraWizard.intro")}</p>
+          <ol className="wizard-steps" aria-label={t("loraWizard.stepsLabel")}>
+            {STEPS.map((s) => (
+              <li key={s}>
+                <button
+                  type="button"
+                  className="wizard-step"
+                  aria-current={s === step ? "step" : undefined}
+                  disabled={s > seen}
+                  onClick={() => go(s)}
+                >
+                  <span className="t-mono">{s}</span>
+                  {t(`loraWizard.step.${s}`)}
+                </button>
+              </li>
+            ))}
+          </ol>
 
-          <Section label={t("loraWizard.datasetTitle")}>
-            {models.length === 0 ? (
-              <p className="fg-3">{t("loraWizard.noModel")}</p>
-            ) : (
-              <div className="wizard-grid">
-                <span className="t-label">{t("characters.editModel")}</span>
-                <ModelChoice
-                  label={t("characters.editModel")}
-                  models={models.map((x) => x.model)}
-                  suitable={(m) => !!models.find((x) => x.model === m)?.suitable}
-                  value={model}
-                  onChange={setModel}
-                />
-                <span className="t-label">{t("loraWizard.vary")}</span>
-                <div className="chips" role="group" aria-label={t("loraWizard.vary")}>
-                  {GROUPS.map((g) => (
-                    <button
-                      key={g}
-                      type="button"
-                      className="chip"
-                      aria-pressed={groups.includes(g)}
-                      onClick={() =>
-                        setGroups(
-                          groups.includes(g) ? groups.filter((x) => x !== g) : [...groups, g],
-                        )
-                      }
-                    >
-                      {t(`loraWizard.group.${g}`)}
-                    </button>
-                  ))}
-                </div>
-                <span className="t-label">{t("loraWizard.count")}</span>
-                <Segmented
-                  mono
-                  aria-label={t("loraWizard.count")}
-                  value={String(count)}
-                  onValueChange={(v) => setCount(Number(v))}
-                  options={[4, 8, 12, 16].map((n) => ({ value: String(n), label: String(n) }))}
-                />
-              </div>
+          {step === 1 && (
+            <BaseStep
+              info={info}
+              bases={bases}
+              value={baseId}
+              onChange={(id) => {
+                setBaseId(id);
+                setTrain(null);
+              }}
+              onAdded={(m) => void reload().then(() => setBaseId(m.id))}
+            />
+          )}
+          {step === 2 && (
+            <DatasetStep
+              character={character}
+              models={models}
+              model={model}
+              setModel={setModel}
+              count={count}
+              setCount={setCount}
+              shots={shots}
+              itemOf={itemOf}
+              setItem={(id, it) => setItems((x) => ({ ...x, [id]: it }))}
+              missing={missing}
+              captionOf={captionOf}
+              trigger={trigger}
+              setTrigger={setTrigger}
+              style={style}
+              setStyle={setStyleOverride}
+            />
+          )}
+          {step === 3 && base && info && (
+            <TrainStep
+              base={base}
+              info={info}
+              images={covered.length}
+              value={train}
+              onChange={setTrain}
+            />
+          )}
+          {step === 4 && base && (
+            <ReviewStep
+              character={character}
+              base={base}
+              images={covered.length}
+              style={style}
+              trigger={trigger}
+              train={train}
+              dataset={dataset}
+            />
+          )}
+
+          <div className="wizard-nav">
+            {step > 1 && (
+              <Button icon={<ArrowLeft />} onClick={() => go((step - 1) as WizardStep)}>
+                {t("loraWizard.back")}
+              </Button>
             )}
-            <div className="wizard-actions">
+            {step < 4 && (
               <Button
                 variant="primary"
-                icon={<Wand2 />}
-                loading={!!busy}
-                disabled={!model || !!busy || !anchors.length}
-                onClick={generate}
+                icon={<ArrowRight />}
+                disabled={
+                  (step === 1 && !base) ||
+                  (step === 2 && (!covered.length || !trigger)) ||
+                  (step === 3 && !train?.ready)
+                }
+                onClick={() => go((step + 1) as WizardStep)}
               >
-                {busy
-                  ? t("loraWizard.generating", { done: busy.done, of: busy.of })
-                  : t("loraWizard.generate", { count })}
+                {t("loraWizard.next")}
               </Button>
-              <span className={over ? "t-mono t-meta err-text" : "t-mono t-meta fg-2"}>
-                {t(floor ? "characters.costFloor" : "characters.cost", { price: formatUsd(cost) })}
+            )}
+            {step === 2 && missing.length > 0 && (
+              <span className="t-meta fg-3">
+                {t("loraWizard.missingHint", { count: missing.length })}
               </span>
-            </div>
-            <p className="t-meta fg-3">{t("loraWizard.adultNote")}</p>
-          </Section>
-
-          <Section
-            label={t("loraWizard.reviewTitle")}
-            aux={
-              <span className="t-mono fg-3">
-                {t("loraWizard.selected", { n: chosen.length, total: items.length })}
-              </span>
-            }
-          >
-            <div className="wizard-grid">
-              <span className="t-label">{t("loraWizard.trigger")}</span>
-              <Input
-                mono
-                aria-label={t("loraWizard.trigger")}
-                value={trigger}
-                onChange={(e) => setTrigger(e.target.value.replace(/\s+/g, "_"))}
-              />
-            </div>
-            <div className="wizard-actions">
-              <Button
-                icon={<Sparkles />}
-                loading={captioning}
-                disabled={captioning || !chosen.length}
-                onClick={() => void captionAll()}
-              >
-                {t("loraWizard.captionAll")}
-              </Button>
-              <span className="t-meta fg-3">{t("loraWizard.captionHint")}</span>
-            </div>
-            <div className="dataset-grid">
-              {items.map((it) => (
-                <div key={it.assetId} className={cx("dataset-item", !it.on && "is-off")}>
-                  <button
-                    type="button"
-                    className="dataset-pick"
-                    aria-pressed={it.on}
-                    aria-label={t(it.on ? "loraWizard.deselect" : "loraWizard.select")}
-                    onClick={() =>
-                      setItems(
-                        items.map((x) => (x.assetId === it.assetId ? { ...x, on: !x.on } : x)),
-                      )
-                    }
-                  >
-                    <Thumb id={it.assetId} />
-                    {it.on && <Check aria-hidden />}
-                  </button>
-                  <Textarea
-                    aria-label={t("loraWizard.caption")}
-                    rows={3}
-                    value={it.caption}
-                    disabled={!it.on}
-                    placeholder={t("loraWizard.captionPlaceholder")}
-                    onChange={(e) =>
-                      setItems(
-                        items.map((x) =>
-                          x.assetId === it.assetId ? { ...x, caption: e.target.value } : x,
-                        ),
-                      )
-                    }
-                  />
-                  <span className="t-mono t-meta fg-3 dataset-final">
-                    {withTrigger(it.caption, trigger)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </Section>
-
-          <TrainSection
-            character={character}
-            trigger={trigger}
-            dataset={dataset}
-            images={chosen.length}
-          />
+            )}
+          </div>
           <TrainingList characterId={character.id} />
         </div>
       </ScrollArea>
@@ -331,79 +264,315 @@ const oneLine = (s: string) =>
     .replace(/^["']|["']$/g, "")
     .trim();
 
-/** A local preset fits the GPU set in Settings › Local (unknown memory: the user decides). */
-export const fitsGpu = (x: TrainerInfo) =>
-  !x.local || !x.spec.vram_gb || !x.vramGb || x.vramGb >= x.spec.vram_gb;
-
-function TrainSection({
+/**
+ * The shot list: 8 face, 6 upper-body and 6 full-body slots at 20 images (12–40, scaled). The
+ * character's views fill their slots first; missing slots are made with the cheap edit model (price
+ * shown, budget respected). Each image can be dropped or made again; captions follow the base's style.
+ */
+function DatasetStep({
   character,
+  models,
+  model,
+  setModel,
+  count,
+  setCount,
+  shots,
+  itemOf,
+  setItem,
+  missing,
+  captionOf,
   trigger,
-  dataset,
-  images,
+  setTrigger,
+  style,
+  setStyle,
 }: {
   character: Character;
+  models: ReturnType<typeof characterModels>;
+  model: CatalogModel | undefined;
+  setModel: (m: CatalogModel) => void;
+  count: number;
+  setCount: (n: number) => void;
+  shots: Shot[];
+  itemOf: (s: Shot) => Item | null;
+  setItem: (slot: string, it: Item | null) => void;
+  missing: Shot[];
+  captionOf: (s: Shot, it: Item) => string;
   trigger: string;
-  dataset: () => { assetId: string; caption: string }[];
-  images: number;
+  setTrigger: (s: string) => void;
+  style: CaptionStyle;
+  setStyle: (s: CaptionStyle) => void;
 }) {
   const { t } = useTranslation();
-  const trainers = useStudio((s) => s.trainers);
-  const groups = engineGroups(trainers);
-  const fixed = trainers.filter((x) => !x.spec.engine);
-  const [pick, setPick] = useState(() => {
-    const ready = fixed.find((x) => x.keySet && fitsGpu(x));
-    if (ready) return `${ready.provider}|${ready.spec.id}`;
-    const group = groups.find((g) => trainers.some((x) => x.provider === g.provider && x.keySet));
-    if (group) return `group|${group.provider}`;
-    const any = fixed[0];
-    return any ? `${any.provider}|${any.spec.id}` : groups[0] ? `group|${groups[0].provider}` : "";
+  const left = useStudio(budgetLeft);
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [captioning, setCaptioning] = useState(false);
+  const anchors = ["face", "body"]
+    .map((v) => character.images.find((i) => i.view === v)?.assetId)
+    .filter((x): x is string => !!x);
+  const who = characterText(parseCharacter(character.description).fields);
+  const stepOf = (s: Shot): Step | null =>
+    model
+      ? {
+          view: s.group === "face" ? "face" : "body",
+          model,
+          prompt: shotPrompt(s, who),
+          refs: anchors.slice(0, Math.max(1, Math.min(anchors.length, refsOf(model)))),
+          count: 1,
+          draft: true,
+          character: character.name,
+        }
+      : null;
+  const todo = missing.filter((s) => !busy.has(s.id));
+  const cost = todo.reduce((sum, s) => {
+    const st = stepOf(s);
+    return sum + ((st && stepEstimate(st)?.totalUsd) || 0);
+  }, 0);
+  const floor = todo.some((s) => {
+    const st = stepOf(s);
+    return st && stepEstimate(st)?.floor;
   });
-  const group = pick.startsWith("group|") ? pick.slice(6) : null;
-  const [bases, setBases] = useState<BaseModel[]>([]);
-  const [baseId, setBaseId] = useState("");
-  const [engineId, setEngineId] = useState("");
-  const [adding, setAdding] = useState(false);
-  const loadBases = () =>
-    baseModelsList().then(
-      (l) => setBases(l ?? []),
-      () => undefined,
-    );
-  const [archNames, setArchNames] = useState<Record<string, string>>({});
-  useEffect(() => {
-    if (!inTauri) return;
-    void loadBases();
-    enginesList().then(
-      (e) => setArchNames(Object.fromEntries(e.architectures.map((a) => [a.id, a.name]))),
-      () => undefined,
-    );
-  }, []);
-  const archName = (id: string) => archNames[id] ?? id;
-  const archs = group ? groupArchs(trainers, group) : new Set<string | undefined>();
-  const base =
-    bases.find((b) => b.id === baseId) ??
-    (group ? bases.find((b) => archs.has(b.arch)) : undefined);
-  const choices = group && base ? trainersFor(trainers, group, base) : [];
-  const [steps, setSteps] = useState<number | null>(null);
+  const over = left !== null && cost > left + 1e-9;
+
+  const make = (list: Shot[]) => {
+    if (!list.length) return;
+    if (over) {
+      toast({ tone: "warn", title: t("composer.blocker.budget") });
+      return;
+    }
+    setBusy((b) => new Set([...b, ...list.map((s) => s.id)]));
+    void Promise.allSettled(
+      list.map((s) => {
+        const st = stepOf(s);
+        if (!st) return Promise.reject(new Error(t("loraWizard.noModel")));
+        return runStep(st)
+          .then((made) => {
+            const a = made[0];
+            if (a) setItem(s.id, { assetId: a.id, generated: true, caption: "" });
+          })
+          .finally(() =>
+            setBusy((b) => {
+              const n = new Set(b);
+              n.delete(s.id);
+              return n;
+            }),
+          );
+      }),
+    ).then((results) => {
+      const failed = results.filter((r) => r.status === "rejected");
+      if (failed.length)
+        fail(t("loraWizard.someFailed", { count: failed.length }))(
+          (failed[0] as PromiseRejectedResult).reason,
+        );
+    });
+  };
+
+  /** Captions one image after the other with the Describe model, in the base's caption style. */
+  const captionAll = async () => {
+    setCaptioning(true);
+    for (const s of shots) {
+      const it = itemOf(s);
+      if (!it || it.caption.trim()) continue;
+      const text = await new Promise<string | null>((resolve) =>
+        runAi(
+          "characterCaption",
+          { prompt: "", modality: "image", imageAssetId: it.assetId, captionStyle: style },
+          { onText: () => undefined, onDone: resolve, onError: () => resolve(null) },
+        ),
+      );
+      if (text === null) {
+        toast({ tone: "err", title: t("loraWizard.captionFailed") });
+        break;
+      }
+      setItem(s.id, { ...it, caption: oneLine(text) });
+    }
+    setCaptioning(false);
+  };
+
+  return (
+    <>
+      <Section
+        label={t("loraWizard.datasetTitle")}
+        aux={
+          <span className="t-mono fg-3">
+            {t("loraWizard.covered", { n: shots.length - missing.length, total: shots.length })}
+          </span>
+        }
+      >
+        <p className="fg-2 t-meta">{t("loraWizard.datasetIntro")}</p>
+        <div className="wizard-grid">
+          <span className="t-label">{t("loraWizard.count")}</span>
+          <Slider
+            aria-label={t("loraWizard.count")}
+            value={count}
+            min={MIN_SHOTS}
+            max={MAX_SHOTS}
+            step={2}
+            onValueChange={setCount}
+          />
+          <span className="t-label">{t("characters.editModel")}</span>
+          {models.length === 0 ? (
+            <p className="fg-3 t-meta">{t("loraWizard.noModel")}</p>
+          ) : (
+            <ModelChoice
+              label={t("characters.editModel")}
+              models={models.map((x) => x.model)}
+              suitable={(m) => !!models.find((x) => x.model === m)?.suitable}
+              value={model}
+              onChange={setModel}
+            />
+          )}
+          <span className="t-label">{t("loraWizard.trigger")}</span>
+          <Input
+            mono
+            aria-label={t("loraWizard.trigger")}
+            value={trigger}
+            onChange={(e) => setTrigger(e.target.value.replace(/\s+/g, "_"))}
+          />
+          <span className="t-label">{t("loraWizard.captionStyle")}</span>
+          <Segmented
+            aria-label={t("loraWizard.captionStyle")}
+            value={style}
+            onValueChange={(v) => setStyle(v as CaptionStyle)}
+            options={(["natural", "tags"] as const).map((v) => ({
+              value: v,
+              label: t(`loraWizard.style.${v}`),
+            }))}
+          />
+        </div>
+        <div className="wizard-actions">
+          <Button
+            variant="primary"
+            icon={<Wand2 />}
+            loading={busy.size > 0}
+            disabled={!model || !todo.length || !anchors.length}
+            onClick={() => make(todo)}
+          >
+            {busy.size
+              ? t("loraWizard.generating", { count: busy.size })
+              : t("loraWizard.generateMissing", { count: todo.length })}
+          </Button>
+          {todo.length > 0 && (
+            <span className={over ? "t-mono t-meta err-text" : "t-mono t-meta fg-2"}>
+              {t(floor ? "characters.costFloor" : "characters.cost", { price: formatUsd(cost) })}
+            </span>
+          )}
+          <Button
+            icon={<Sparkles />}
+            loading={captioning}
+            disabled={captioning || missing.length === shots.length}
+            onClick={() => void captionAll()}
+          >
+            {t("loraWizard.captionAll")}
+          </Button>
+        </div>
+        <p className="t-meta fg-3">{t("loraWizard.adultNote")}</p>
+        {!anchors.length && <p className="t-meta warn-text">{t("loraWizard.noAnchors")}</p>}
+      </Section>
+
+      {SHOT_GROUPS.map((g) => {
+        const list = shots.filter((s) => s.group === g);
+        const have = list.filter((s) => itemOf(s)).length;
+        return (
+          <Section
+            key={g}
+            label={t(`loraWizard.group.${g}`)}
+            aux={
+              <span className="t-mono fg-3">
+                {t("loraWizard.covered", { n: have, total: list.length })}
+              </span>
+            }
+          >
+            <div className="dataset-grid">
+              {list.map((s) => {
+                const it = itemOf(s);
+                const working = busy.has(s.id);
+                return (
+                  <div key={s.id} className={cx("dataset-item", !it && "is-off")}>
+                    <div className="dataset-slot">
+                      {it ? <Thumb id={it.assetId} /> : <span className="dataset-missing" />}
+                      <span className="t-meta dataset-slot-label">
+                        {t("loraWizard.slotLabel", {
+                          shot: t(`loraWizard.shot.${s.key}`),
+                          state: t(
+                            it
+                              ? it.generated
+                                ? "loraWizard.slotGenerated"
+                                : "loraWizard.slotCharacter"
+                              : "loraWizard.slotMissing",
+                          ),
+                        })}
+                      </span>
+                    </div>
+                    <div className="dataset-tools">
+                      <IconButton
+                        size="sm"
+                        label={t(it ? "loraWizard.regenerate" : "loraWizard.generateOne")}
+                        icon={<RefreshCw className={working ? "spin" : undefined} />}
+                        disabled={!model || working || !anchors.length}
+                        onClick={() => make([s])}
+                      />
+                      {it && (
+                        <IconButton
+                          size="sm"
+                          label={t("loraWizard.drop")}
+                          icon={<Trash2 />}
+                          onClick={() => setItem(s.id, null)}
+                        />
+                      )}
+                    </div>
+                    {it && (
+                      <>
+                        <Textarea
+                          aria-label={t("loraWizard.caption")}
+                          rows={3}
+                          value={it.caption || captionOf(s, it)}
+                          onChange={(e) => setItem(s.id, { ...it, caption: e.target.value })}
+                        />
+                        <span className="t-mono t-meta fg-3 dataset-final">
+                          {withTrigger(captionOf(s, it), trigger)}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </Section>
+        );
+      })}
+    </>
+  );
+}
+
+/** Summary, dataset export, cost-limit confirmation and the paid start. */
+function ReviewStep({
+  character,
+  base,
+  images,
+  style,
+  trigger,
+  train,
+  dataset,
+}: {
+  character: Character;
+  base: BaseModel;
+  images: number;
+  style: CaptionStyle;
+  trigger: string;
+  train: TrainChoice | null;
+  dataset: () => { assetId: string; caption: string }[];
+}) {
+  const { t } = useTranslation();
   const [confirm, setConfirm] = useState(false);
   const [starting, setStarting] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const trainer = group
-    ? (choices.find((c) => c.spec.id === engineId) ?? choices[0])
-    : trainers.find((x) => `${x.provider}|${x.spec.id}` === pick);
-  const problem = group && trainer && base ? baseProblem(trainer, base) : null;
-  const noEngine = !!group && !!base && !choices.length;
-  const needsToken = !!group && !!base?.gated && !!trainer && !trainer.hfToken;
-  const [pod, setPod] = useState<{ choice: PodChoice; usd: number; secs: number } | null>(null);
-  const usd = trainer?.spec.pod
-    ? (pod?.usd ?? null)
-    : trainer
-      ? trainingEstimate(trainer.spec, steps)
-      : null;
-  const missingEnv = trainer?.missingEnv ?? [];
-  const sendSteps = trainer?.spec.steps ? stepsFor(trainer.spec, steps) : null;
-  const tooFew = !!trainer && images < trainer.spec.min_images;
-  const tooMany = !!trainer?.spec.max_images && images > trainer.spec.max_images;
-  const tooSmall = !!trainer && !fitsGpu(trainer);
+  const trainer = train?.option.trainer;
+  const usd = train?.usd ?? null;
+  const where = trainer
+    ? t(`loraWizard.kind.${train.option.kind}`, {
+        provider: PROVIDERS[trainer.provider] ?? trainer.providerName,
+      })
+    : "—";
 
   const exportZip = () => {
     if (!inTauri) return toast({ tone: "info", title: t("references.desktopOnly") });
@@ -417,7 +586,7 @@ function TrainSection({
   };
 
   const start = () => {
-    if (!trainer || usd === null) return;
+    if (!train || !trainer || usd === null) return;
     setStarting(true);
     trainingStart({
       characterId: character.id,
@@ -425,11 +594,13 @@ function TrainSection({
       trainer: trainer.spec.id,
       name: t("loraWizard.loraName", { name: character.name }),
       triggerWord: trigger,
-      steps: sendSteps,
+      steps: train.steps,
       images: dataset(),
       confirmedUsd: usd,
-      pod: trainer.spec.pod ? pod?.choice : undefined,
-      baseModel: trainer.spec.engine ? base?.id : undefined,
+      pod: train.pod?.choice,
+      baseModel: trainer.spec.engine ? base.id : undefined,
+      advanced: train.advanced,
+      captionStyle: style,
     })
       .then(
         () => {
@@ -442,242 +613,91 @@ function TrainSection({
       .finally(() => setStarting(false));
   };
 
+  const rows: [string, string][] = [
+    [t("loraWizard.sum.base"), base.name],
+    [
+      t("loraWizard.sum.images"),
+      t("loraWizard.sum.imagesValue", { count: images, style: t(`loraWizard.style.${style}`) }),
+    ],
+    [t("loraWizard.sum.trigger"), trigger],
+    [t("loraWizard.sum.where"), trainer ? `${where} · ${trainer.spec.name}` : "—"],
+    ...(train?.pod
+      ? ([
+          [
+            t("loraWizard.sum.gpu"),
+            t("loraWizard.sum.gpuValue", {
+              gpu: train.pod.gpuName,
+              cloud: t(`loraWizard.cloud.${train.pod.choice.cloud}`),
+            }),
+          ],
+          [t("loraWizard.sum.limit"), formatUsd(train.pod.choice.maxUsd)],
+        ] as [string, string][])
+      : []),
+    [t("loraWizard.sum.steps"), train?.steps ? String(train.steps) : "—"],
+    [
+      t("loraWizard.sum.estimate"),
+      usd === null
+        ? "—"
+        : train?.minutes
+          ? t("loraWizard.sum.estimateValue", { price: formatUsd(usd), minutes: train.minutes })
+          : formatUsd(usd),
+    ],
+  ];
+
   return (
-    <Section label={t("loraWizard.trainTitle")}>
-      <div className="wizard-actions">
-        <Button icon={<Download />} loading={exporting} disabled={!images} onClick={exportZip}>
-          {t("loraWizard.export", { count: images })}
-        </Button>
-        <span className="t-meta fg-3">{t("loraWizard.exportHint")}</span>
-      </div>
-      {trainers.length === 0 ? (
-        <EmptyState compact icon={<GraduationCap />} title={t("loraWizard.noTrainer")} />
-      ) : (
-        <div className="wizard-grid">
-          <span className="t-label">{t("loraWizard.trainer")}</span>
-          <Select
-            aria-label={t("loraWizard.trainer")}
-            value={pick}
-            onValueChange={(v) => {
-              setPick(v);
-              setSteps(null);
-              setEngineId("");
-            }}
-            options={[
-              ...fixed.map((x) => ({
-                value: `${x.provider}|${x.spec.id}`,
-                label: `${x.spec.name} · ${PROVIDERS[x.provider] ?? x.providerName}${
-                  !fitsGpu(x)
-                    ? ` · ${t("loraWizard.needsVram", { gb: x.spec.vram_gb })}`
-                    : x.keySet
-                      ? ""
-                      : ` · ${t(x.local ? "loraWizard.needsSetup" : "loraWizard.needsKey")}`
-                }`,
-              })),
-              ...groups.map((g) => ({
-                value: `group|${g.provider}`,
-                label: t(g.local ? "baseModels.groupLocal" : "baseModels.groupPod", {
-                  provider: PROVIDERS[g.provider] ?? g.providerName,
-                }),
-              })),
-            ]}
-          />
-          {group && (
-            <>
-              <span className="t-label">{t("baseModels.base")}</span>
-              <div className="wizard-base">
-                <Select
-                  aria-label={t("baseModels.base")}
-                  value={base?.id ?? ""}
-                  placeholder={t("baseModels.pick")}
-                  onValueChange={(v) => {
-                    setBaseId(v);
-                    setEngineId("");
-                    setSteps(null);
-                  }}
-                  options={bases.map((b) => ({
-                    value: b.id,
-                    disabled: !archs.has(b.arch),
-                    label: `${b.name} · ${archName(b.arch)}${
-                      b.suggested ? ` · ${t("baseModels.suggested")}` : ""
-                    }${archs.has(b.arch) ? "" : ` · ${t("baseModels.notHere")}`}`,
-                  }))}
-                />
-                <Button size="sm" icon={<Plus />} onClick={() => setAdding(true)}>
-                  {t("baseModels.add")}
-                </Button>
-              </div>
-              {choices.length > 1 && (
-                <>
-                  <span className="t-label">{t("baseModels.engine")}</span>
-                  <Segmented
-                    mono
-                    aria-label={t("baseModels.engine")}
-                    value={trainer?.spec.id ?? ""}
-                    onValueChange={(v) => {
-                      setEngineId(v);
-                      setSteps(null);
-                    }}
-                    options={choices.map((c) => ({
-                      value: c.spec.id,
-                      label: c.spec.id.split(":")[0] ?? c.spec.id,
-                    }))}
-                  />
-                </>
-              )}
-            </>
-          )}
-          {trainer?.spec.steps && (
-            <>
-              <span className="t-label">{t("loraWizard.steps")}</span>
-              <Field hint={t("loraWizard.stepsHint", { def: trainer.spec.steps.default })}>
-                {(id) => (
-                  <Input
-                    id={id}
-                    mono
-                    type="number"
-                    min={trainer.spec.steps?.min}
-                    max={trainer.spec.steps?.max}
-                    value={String(sendSteps ?? "")}
-                    onChange={(e) => setSteps(Number(e.target.value) || null)}
-                  />
-                )}
-              </Field>
-            </>
-          )}
-        </div>
-      )}
-      {group && base && (
-        <p className="t-mono t-meta fg-3">
-          {t("baseModels.facts", {
-            source: sourceLabel(base.source),
-            family: base.baseFamily,
-            license: base.license ?? t("baseModels.licenseUnknown"),
-          })}
+    <Section label={t("loraWizard.reviewTitle")}>
+      <dl className="wizard-summary">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt className="t-label">{k}</dt>
+            <dd className="t-mono">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {train?.warnings.map((w) => (
+        <p key={w} className="t-meta warn-text">
+          {w}
         </p>
-      )}
-      {noEngine && base && (
-        <p className="t-meta warn-text">
-          {t("baseModels.noEngine", { arch: archName(base.arch) })}
-        </p>
-      )}
-      {problem && base && (
-        <p className="t-meta warn-text">
-          {t(`baseModels.problem.${problem}`, { name: base.name })}
-        </p>
-      )}
-      {needsToken && base && (
-        <p className="t-meta warn-text">{t("baseModels.gated", { name: base.name })}</p>
-      )}
-      {trainer?.spec.dataset_note && <p className="t-meta fg-2">{trainer.spec.dataset_note}</p>}
-      {trainer?.spec.vram_note && (
-        <p className="t-mono t-meta fg-3">
-          {t("baseModels.vram", { gb: trainer.spec.vram_gb, note: trainer.spec.vram_note })}
-        </p>
-      )}
-      {trainer?.spec.pod && !problem && (
-        <PodSetup
-          key={`${pick}|${trainer.spec.id}`}
-          trainer={trainer}
-          steps={sendSteps}
-          onChange={setPod}
-        />
-      )}
-      {adding && (
-        <AddBaseModel
-          onClose={() => setAdding(false)}
-          onSaved={(m) => {
-            setAdding(false);
-            void loadBases().then(() => setBaseId(m.id));
-          }}
-        />
-      )}
-      {missingEnv.length > 0 && (
-        <p className="t-meta warn-text">
-          {t("loraWizard.needsEnv", {
-            names: missingEnv.join(", "),
-            provider: trainer?.providerName,
-          })}
-        </p>
-      )}
-      {trainer && !trainer.spec.pod && (
-        <p className="t-mono t-meta fg-2">
-          {t("loraWizard.trainFacts", {
-            price: usd === null ? "—" : formatUsd(usd),
-            duration: trainer.spec.duration ?? "—",
-            family: trainer.spec.base_family,
-            min: trainer.spec.min_images,
-          })}
-        </p>
-      )}
-      {tooSmall && trainer && (
-        <p className="t-meta warn-text">
-          {t("loraWizard.vramShort", {
-            name: trainer.spec.name,
-            need: trainer.spec.vram_gb,
-            have: trainer.vramGb,
-          })}
-        </p>
-      )}
-      {(tooFew || tooMany) && trainer && (
-        <p className="t-meta err-text">
-          {tooFew
-            ? t("loraWizard.tooFew", { min: trainer.spec.min_images })
-            : t("loraWizard.tooMany", { max: trainer.spec.max_images })}
-        </p>
-      )}
+      ))}
       <div className="wizard-actions">
         <Button
           variant="primary"
           icon={<GraduationCap />}
-          disabled={
-            !trainer ||
-            !trainer.keySet ||
-            usd === null ||
-            tooFew ||
-            tooMany ||
-            tooSmall ||
-            missingEnv.length > 0 ||
-            !!problem ||
-            needsToken ||
-            (!!group && !base) ||
-            !trigger
-          }
+          disabled={!train?.ready || usd === null || !trigger || !images}
           onClick={() => setConfirm(true)}
         >
           {t("loraWizard.train")}
         </Button>
-        {trainer && !trainer.keySet && (
-          <Button variant="ghost" onClick={() => navigate("settings")}>
-            {trainer.local
-              ? t("loraWizard.setUpLocal")
-              : t("loraWizard.addKey", {
-                  provider: PROVIDERS[trainer.provider] ?? trainer.provider,
-                })}
-          </Button>
-        )}
+        <Button icon={<Download />} loading={exporting} disabled={!images} onClick={exportZip}>
+          {t("loraWizard.export", { count: images })}
+        </Button>
       </div>
       <Dialog
         open={confirm}
         onOpenChange={setConfirm}
         title={t("loraWizard.confirmTitle")}
         description={
-          trainer?.spec.pod && pod
+          train?.pod
             ? t("loraWizard.confirmPodBody", {
-                price: formatUsd(pod.usd),
-                limit: formatUsd(pod.choice.maxUsd),
-                gpu: pod.choice.gpu,
-                trainer: trainer.spec.name,
-                count: images,
-                trigger,
-              })
-            : t("loraWizard.confirmBody", {
-                price: usd === null ? "—" : formatUsd(usd),
-                provider: trainer ? (PROVIDERS[trainer.provider] ?? trainer.provider) : "",
+                price: formatUsd(usd ?? 0),
+                limit: formatUsd(train.pod.choice.maxUsd),
+                gpu: train.pod.gpuName,
                 trainer: trainer?.spec.name ?? "",
                 count: images,
                 trigger,
               })
+            : t(
+                train?.option.kind === "local"
+                  ? "loraWizard.confirmLocalBody"
+                  : "loraWizard.confirmBody",
+                {
+                  price: usd === null ? "—" : formatUsd(usd),
+                  provider: trainer ? (PROVIDERS[trainer.provider] ?? trainer.provider) : "",
+                  trainer: trainer?.spec.name ?? "",
+                  count: images,
+                  trigger,
+                },
+              )
         }
         footer={
           <>
@@ -689,111 +709,5 @@ function TrainSection({
         }
       />
     </Section>
-  );
-}
-
-const minutes = (secs: number) => Math.max(1, Math.round(secs / 60));
-
-/**
- * Rented GPU: GPU and cloud tier with the hourly price, the estimated total and the cost limit (the
- * pod is deleted when its price × runtime reaches it). Reports the choice and the estimate.
- */
-function PodSetup({
-  trainer,
-  steps,
-  onChange,
-}: {
-  trainer: TrainerInfo;
-  steps: number | null;
-  onChange: (v: { choice: PodChoice; usd: number; secs: number } | null) => void;
-}) {
-  const { t } = useTranslation();
-  const [offers, setOffers] = useState<PodOffers | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [gpu, setGpu] = useState("");
-  const [cloud, setCloud] = useState<"SECURE" | "COMMUNITY">("SECURE");
-  const [cap, setCap] = useState<string | null>(null);
-  useEffect(() => {
-    podOffers(trainer.provider, trainer.spec.id).then(
-      (o) => {
-        setOffers(o);
-        const c = o.clouds[0] ?? "SECURE";
-        setCloud(c);
-        // A sold-out default would only hit the capacity error: take the cheapest free one instead.
-        const free = sortOffers(o.gpus, c).filter(
-          (g) => g.availability !== "NONE" && g.usdPerHr[c] !== undefined,
-        );
-        setGpu((free.find((g) => g.id === o.defaultGpu) ?? free[0] ?? o.gpus[0])?.id ?? "");
-      },
-      (e: unknown) => setError(String(e)),
-    );
-  }, [trainer.provider, trainer.spec.id]);
-  const offer = offers?.gpus.find((g) => g.id === gpu);
-  const est = offer ? podEstimate(trainer.spec, offer, cloud, steps) : null;
-  const maxUsd = cap === null ? (est ? defaultCap(est.usd) : 0) : Number(cap) || 0;
-  const below = !!est && maxUsd < est.usd;
-  useEffect(() => {
-    onChange(
-      est && !below ? { choice: { gpu, cloud, maxUsd }, usd: est.usd, secs: est.secs } : null,
-    );
-  }, [est?.usd, est?.secs, gpu, cloud, maxUsd, below]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (error) return <p className="t-meta err-text">{error}</p>;
-  if (!offers) return <p className="t-meta fg-3">{t("loraWizard.podLoading")}</p>;
-  return (
-    <div className="wizard-grid">
-      <span className="t-label">{t("loraWizard.podGpu")}</span>
-      <Select
-        aria-label={t("loraWizard.podGpu")}
-        value={gpu}
-        onValueChange={setGpu}
-        options={sortOffers(offers.gpus, cloud).map((g) => ({
-          value: g.id,
-          disabled: g.availability === "NONE",
-          label: t(g.availability ? "loraWizard.podGpuOptionStock" : "loraWizard.podGpuOption", {
-            name: g.name,
-            vram: g.vramGb,
-            price: g.usdPerHr[cloud] === undefined ? "—" : formatUsd(g.usdPerHr[cloud] ?? 0),
-            stock: g.availability ? t(`loraWizard.podStock.${g.availability}`) : "",
-          }),
-        }))}
-      />
-      <span className="t-label">{t("loraWizard.podCloud")}</span>
-      <Segmented
-        mono
-        aria-label={t("loraWizard.podCloud")}
-        value={cloud}
-        onValueChange={(v) => setCloud(v as "SECURE" | "COMMUNITY")}
-        options={offers.clouds.map((c) => ({ value: c, label: t(`loraWizard.cloud.${c}`) }))}
-      />
-      <span className="t-label">{t("loraWizard.podLimit")}</span>
-      <Field
-        hint={t("loraWizard.podLimitHint")}
-        error={below ? t("loraWizard.podLimitLow") : undefined}
-      >
-        {(id) => (
-          <Input
-            id={id}
-            mono
-            type="number"
-            min={0}
-            step={0.5}
-            value={cap ?? (est ? String(defaultCap(est.usd)) : "")}
-            onChange={(e) => setCap(e.target.value)}
-          />
-        )}
-      </Field>
-      <p className="t-mono t-meta fg-2 wizard-wide">
-        {est && offer
-          ? t("loraWizard.podFacts", {
-              perHour: formatUsd(offer.usdPerHr[cloud] ?? 0),
-              minutes: minutes(est.secs),
-              price: formatUsd(est.usd),
-              source: t(offer.live ? "loraWizard.podLive" : "loraWizard.podList"),
-            })
-          : t("loraWizard.podNoPrice")}
-      </p>
-      <p className="t-meta fg-3 wizard-wide">{t("loraWizard.podFallbackHint")}</p>
-    </div>
   );
 }

@@ -23,3 +23,9 @@ export function takeTab(): RefTab | null {
   pending = null;
   return t;
 }
+
+/** Opens the LoRA wizard of a character (e.g. "New LoRA" on the LoRAs page). */
+export function openLoraWizard(id: string) {
+  globalThis.localStorage?.setItem(VIEW_KEY, JSON.stringify({ kind: "lora", id }));
+  openReferences("characters");
+}

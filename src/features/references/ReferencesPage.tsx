@@ -94,6 +94,8 @@ export function ReferencesPage() {
     void live.loadReferences();
     void live.loadPresets();
     migrateLegacyDraft();
+    // Browser preview: a sample character, trainers and runs (src/loras/mock.ts).
+    if (!inTauri) void import("../../loras/mock").then((m) => m.installPreview());
   }, []);
 
   if (view.kind === "studio")

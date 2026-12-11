@@ -62,6 +62,8 @@ export interface AiContext {
   change?: string;
   /** Auto-tag: the library's most used tags, to prefer over new ones. */
   vocabulary?: string[];
+  /** LoRA captions: booru-style tags (Pony, Illustrious, NoobAI) or natural sentences. */
+  captionStyle?: "natural" | "tags";
 }
 
 export type AiAction =
@@ -78,7 +80,11 @@ export type AiAction =
   | "edit-prompt";
 
 /** Which task's provider/model an action uses and which system prompt file. */
-export function promptIdOf(action: AiAction, modality: "image" | "video"): string {
+export function promptIdOf(
+  action: AiAction,
+  modality: "image" | "video",
+  captionStyle?: "natural" | "tags",
+): string {
   switch (action) {
     case "enhance":
       return `enhance.${modality}`;
@@ -97,7 +103,7 @@ export function promptIdOf(action: AiAction, modality: "image" | "video"): strin
     case "characterPhrase":
       return "character.phrase";
     case "characterCaption":
-      return "character.caption";
+      return captionStyle === "tags" ? "character.caption-tags" : "character.caption";
     case "tags":
       return "tags";
     case "edit-prompt":
@@ -137,7 +143,7 @@ export function buildMessages(
   ctx: AiContext,
   overrides: Record<string, string>,
 ): LlmMessage[] {
-  const system = systemPrompt(promptIdOf(action, ctx.modality), overrides);
+  const system = systemPrompt(promptIdOf(action, ctx.modality, ctx.captionStyle), overrides);
   let user: string | LlmPart[];
   switch (action) {
     case "enhance":

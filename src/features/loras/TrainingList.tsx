@@ -1,12 +1,20 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleAlert, CircleCheck, LoaderCircle, Server, X } from "lucide-react";
-import { Button, IconButton, toast } from "../../components";
+import { CircleAlert, CircleCheck, Images, LoaderCircle, Server, X } from "lucide-react";
+import { Button, IconButton, Select, toast } from "../../components";
 import { formatUsd } from "../../catalog/price";
-import { podOrphans, podTerminate, trainingCancel, type Training } from "../../core";
+import {
+  podOrphans,
+  podTerminate,
+  trainingCancel,
+  trainingFiles,
+  trainingUseCheckpoint,
+  type Training,
+  type TrainingFiles,
+} from "../../core";
 import { PROVIDERS } from "../../data/catalog";
 import { progressView } from "../../data/progress";
-import { useStudio } from "../../data/store";
+import { live, useStudio } from "../../data/store";
 
 const RUNNING = ["uploading", "queued", "running", "downloading"];
 
@@ -52,6 +60,7 @@ export function TrainingList({
               <PodFallback x={x} />
               {isRunning(x) && <TrainingProgress x={x} />}
               {x.error && <p className="t-meta err-text">{x.error}</p>}
+              <Samples x={x} />
             </div>
             {isRunning(x) && (
               <IconButton
@@ -68,6 +77,79 @@ export function TrainingList({
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/**
+ * Sample images the trainer made during the run (ai-toolkit, every checkpoint), newest first, and
+ * after a successful run the checkpoint that becomes the LoRA (default: the last).
+ */
+function Samples({ x }: { x: Training }) {
+  const { t } = useTranslation();
+  const count = Number(x.request.samplesCount ?? 0);
+  const kept = typeof x.request.checkpointsDir === "string";
+  const [open, setOpen] = useState(false);
+  const [files, setFiles] = useState<TrainingFiles | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    trainingFiles(x.id).then(setFiles, () => setFiles(null));
+  }, [open, x.id, count, x.state]);
+  if (!count && !kept) return null;
+  const use = (name: string) => {
+    setBusy(true);
+    trainingUseCheckpoint(x.id, name === "final" ? null : name)
+      .then(
+        () => {
+          toast({ tone: "ok", title: t("training.checkpointUsed") });
+          void live.loadLoras();
+          return trainingFiles(x.id).then(setFiles);
+        },
+        (e: unknown) =>
+          toast({ tone: "err", title: t("training.checkpointFailed"), description: String(e) }),
+      )
+      .finally(() => setBusy(false));
+  };
+  return (
+    <div className="training-samples">
+      <Button size="sm" variant="ghost" icon={<Images />} onClick={() => setOpen(!open)}>
+        {t(open ? "training.hideSamples" : "training.showSamples", { count })}
+      </Button>
+      {open && files && (
+        <>
+          {files.samples.length > 0 && (
+            <ul className="sample-grid">
+              {files.samples.map((s) => (
+                <li key={s.name}>
+                  <img src={s.dataUrl} alt={t("training.sampleAlt", { step: s.step ?? "—" })} />
+                  <span className="t-mono t-meta fg-3">
+                    {t("training.sampleStep", { step: s.step ?? "—" })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {x.state === "succeeded" && files.checkpoints.length > 0 && (
+            <div className="training-checkpoint">
+              <span className="t-label">{t("training.checkpoint")}</span>
+              <Select
+                aria-label={t("training.checkpoint")}
+                value={files.chosen ?? "final"}
+                disabled={busy}
+                onValueChange={use}
+                options={[
+                  { value: "final", label: t("training.checkpointFinal") },
+                  ...files.checkpoints.map((c) => ({
+                    value: c.name,
+                    label: t("training.checkpointStep", { step: c.step }),
+                  })),
+                ]}
+              />
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

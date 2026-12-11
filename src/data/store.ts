@@ -894,6 +894,11 @@ export const actions = {
     set({ characters });
   },
 
+  /** Browser preview only: sample trainers and runs for the LoRA wizard (src/loras/mock.ts). */
+  setTrainingPreview(trainers: TrainerInfo[], trainings: Training[]) {
+    set({ trainers, trainings });
+  },
+
   /**
    * Fills the reference slots from a character set (best images per model and task). A text-only task
    * switches to the matching reference task first.

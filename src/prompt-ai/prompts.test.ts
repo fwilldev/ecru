@@ -16,6 +16,7 @@ describe("system prompts", () => {
   it("ships one file per task and modality, all asking for English output", () => {
     expect(PROMPT_IDS).toEqual([
       "character.caption",
+      "character.caption-tags",
       "character.expand",
       "character.field",
       "character.phrase",

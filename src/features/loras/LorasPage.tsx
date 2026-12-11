@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { FolderOpen, Layers, Link2, Plus, Upload, Wand2 } from "lucide-react";
+import { FolderOpen, GraduationCap, Layers, Link2, Plus, Upload, Wand2 } from "lucide-react";
 import {
   Badge,
   Button,
@@ -40,6 +40,7 @@ import { DeleteButton } from "../references/ReferencesPage";
 import { AssetPicker, Thumb } from "../references/common";
 import { LoraThumb } from "../composer/LoraSection";
 import { PodLeftovers, TrainingList } from "./TrainingList";
+import { openLoraWizard } from "../references/tab";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
@@ -58,6 +59,7 @@ export function LorasPage() {
   const loras = useStudio(lorasOf);
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState<"url" | "file" | "provider" | null>(null);
+  const [training, setTraining] = useState(false);
   const [over, setOver] = useState(false);
   const [importing, setImporting] = useState<{ name: string; share: number } | null>(null);
   const current = loras.find((l) => l.id === selected) ?? loras[0];
@@ -65,6 +67,8 @@ export function LorasPage() {
   useEffect(() => {
     void live.loadLoras();
     void live.loadTrainings();
+    // Browser preview: a sample character, trainers and runs (src/loras/mock.ts).
+    if (!inTauri) void import("../../loras/mock").then((m) => m.installPreview());
   }, []);
 
   /** Drop or pick: imports right away with the file name; family and trigger words are edited after. */
@@ -118,6 +122,9 @@ export function LorasPage() {
         title={t("nav.loras")}
         actions={
           <>
+            <Button size="sm" icon={<GraduationCap />} onClick={() => setTraining(true)}>
+              {t("loras.train")}
+            </Button>
             <Button size="sm" icon={<Upload />} onClick={() => setAdding("file")}>
               {t("loras.addFile")}
             </Button>
@@ -202,7 +209,54 @@ export function LorasPage() {
           }}
         />
       )}
+      {training && <NewLoraDialog onClose={() => setTraining(false)} />}
     </div>
+  );
+}
+
+/** "New LoRA": a character LoRA starts from a character, so the dialog asks which one first. */
+function NewLoraDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const characters = useStudio((s) => s.characters);
+  const [id, setId] = useState(characters[0]?.id ?? "");
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("loras.trainTitle")}
+      description={t("loras.trainBody")}
+      footer={
+        <>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
+          <Button
+            variant="primary"
+            icon={<GraduationCap />}
+            disabled={!id}
+            onClick={() => {
+              onClose();
+              openLoraWizard(id);
+            }}
+          >
+            {t("loras.trainStart")}
+          </Button>
+        </>
+      }
+    >
+      {characters.length === 0 ? (
+        <p className="t-meta fg-2">{t("loras.trainNoCharacter")}</p>
+      ) : (
+        <Field label={t("composer.character")}>
+          {(fid) => (
+            <Select
+              id={fid}
+              value={id}
+              onValueChange={setId}
+              options={characters.map((c) => ({ value: c.id, label: c.name }))}
+            />
+          )}
+        </Field>
+      )}
+    </Dialog>
   );
 }
 

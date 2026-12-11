@@ -262,26 +262,6 @@
 .dataset-item.is-off {
   opacity: 0.45;
 }
-.dataset-pick {
-  position: relative;
-  padding: 0;
-  border: 1px solid var(--line);
-  background: none;
-  cursor: pointer;
-}
-.dataset-pick[aria-pressed="true"] {
-  border-color: var(--fg);
-}
-.dataset-pick > svg {
-  position: absolute;
-  top: var(--sp-1);
-  right: var(--sp-1);
-  width: 18px;
-  height: 18px;
-  padding: 2px;
-  background: var(--fg);
-  color: var(--on-fg);
-}
 .dataset-final {
   overflow-wrap: anywhere;
 }
@@ -331,4 +311,134 @@
 }
 .training-row > svg:first-child:not(.spin) {
   animation: ecru-fade-in var(--dur-fast) var(--ease-out);
+}
+
+/* Wizard steps, base list, ways to train, summary, samples */
+.wizard-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-2);
+  padding: 0;
+  list-style: none;
+}
+.wizard-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--ctl-h);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--fg-2);
+  font: inherit;
+  cursor: pointer;
+}
+.wizard-step[aria-current="step"] {
+  border-color: var(--fg);
+  color: var(--fg);
+}
+.wizard-step:disabled {
+  color: var(--fg-disabled);
+  cursor: default;
+}
+.wizard-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: var(--sp-4) 0;
+}
+.base-list,
+.train-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--sp-2);
+}
+.base-row,
+.train-option {
+  display: grid;
+  gap: var(--sp-1);
+  align-content: start;
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.base-row:hover:not(:disabled),
+.train-option:hover {
+  border-color: var(--line-strong);
+}
+.base-row.is-on,
+.train-option.is-on {
+  border-color: var(--fg);
+  background: var(--fg-a04);
+}
+.base-row.is-off {
+  opacity: 0.55;
+  cursor: default;
+}
+.wizard-advanced {
+  margin: var(--sp-3) 0;
+}
+.wizard-advanced summary {
+  cursor: pointer;
+  margin-bottom: var(--sp-2);
+}
+.wizard-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-4);
+  max-width: 640px;
+  margin: 0;
+}
+.wizard-summary > div {
+  display: contents;
+}
+.wizard-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dataset-slot {
+  position: relative;
+  display: grid;
+  gap: var(--sp-1);
+}
+.dataset-missing {
+  display: block;
+  aspect-ratio: 1;
+  border: 1px dashed var(--line-strong);
+}
+.dataset-tools {
+  display: flex;
+  gap: var(--sp-1);
+}
+.training-samples {
+  margin-top: var(--sp-2);
+}
+.sample-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0;
+  padding: 0;
+  list-style: none;
+}
+.sample-grid li {
+  display: grid;
+  gap: var(--sp-1);
+}
+.sample-grid img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.training-checkpoint {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: 360px;
 }
