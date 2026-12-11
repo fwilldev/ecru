@@ -37,7 +37,7 @@ import { inTauri } from "../../shell/window-controls";
 import { CharacterDetail, CharactersTab } from "./Characters";
 import { CharacterStudio } from "./CharacterStudio";
 import { MotionStudio } from "./Motion";
-import { draftKey, useDraft } from "../../characters/draft";
+import { migrateLegacyDraft, newDraftKey } from "../../characters/draft";
 import { LoraWizard } from "./LoraWizard";
 import { AddImages, Thumb } from "./common";
 import { takeTab, type RefTab } from "./tab";
@@ -56,7 +56,7 @@ const fail = (title: string) => (err: unknown) =>
 
 type View =
   | { kind: "tabs" }
-  | { kind: "studio"; id?: string }
+  | { kind: "studio"; id?: string; draft?: string }
   | { kind: "character"; id: string }
   | { kind: "lora"; id: string }
   | { kind: "motion"; id: string };
@@ -66,7 +66,8 @@ const VIEW_KEY = "ecru.references.view";
 function lastView(): View {
   try {
     const v = JSON.parse(globalThis.localStorage?.getItem(VIEW_KEY) ?? "") as View;
-    return ["tabs", "studio", "character", "lora", "motion"].includes(v.kind)
+    return ["tabs", "studio", "character", "lora", "motion"].includes(v.kind) &&
+      !(v.kind === "studio" && !v.id && !v.draft)
       ? v
       : { kind: "tabs" };
   } catch {
@@ -85,7 +86,7 @@ export function ReferencesPage() {
     globalThis.localStorage?.setItem(VIEW_KEY, JSON.stringify(v));
     setViewState(v);
   };
-  const newDraft = useDraft(draftKey());
+  const newCharacter = () => setView({ kind: "studio", draft: newDraftKey() });
   const [editing, setEditing] = useState<Reference | "new" | null>(null);
   const [presetEdit, setPresetEdit] = useState<Preset | "new" | null>(null);
   const characters = useStudio((s) => s.characters);
@@ -93,14 +94,15 @@ export function ReferencesPage() {
   useEffect(() => {
     void live.loadReferences();
     void live.loadPresets();
+    migrateLegacyDraft();
   }, []);
 
   if (view.kind === "studio")
     return (
       <CharacterStudio
         // Remount once the character has loaded (after a restart), so its fields fill the studio.
-        key={`${view.id ?? "new"}:${characters.some((c) => c.id === view.id)}`}
-        characterId={view.id}
+        key={`${view.id ?? view.draft}:${characters.some((c) => c.id === view.id)}`}
+        draftKey={view.id ?? view.draft ?? ""}
         character={characters.find((c) => c.id === view.id)}
         onClose={() => setView(view.id ? { kind: "character", id: view.id } : { kind: "tabs" })}
         onSaved={(id) => setView({ kind: "character", id })}
@@ -134,13 +136,8 @@ export function ReferencesPage() {
 
   const action =
     tab === "characters" ? (
-      <Button
-        variant="primary"
-        size="sm"
-        icon={<UserRoundPlus />}
-        onClick={() => setView({ kind: "studio" })}
-      >
-        {t(newDraft?.dirty ? "characters.continueDraft" : "characters.new")}
+      <Button variant="primary" size="sm" icon={<UserRoundPlus />} onClick={newCharacter}>
+        {t("characters.new")}
       </Button>
     ) : tab === "references" ? (
       <Button variant="primary" size="sm" icon={<Plus />} onClick={() => setEditing("new")}>
@@ -166,7 +163,8 @@ export function ReferencesPage() {
                 label: t("references.tabs.characters"),
                 content: (
                   <CharactersTab
-                    onNew={() => setView({ kind: "studio" })}
+                    onNew={newCharacter}
+                    onOpenDraft={(draft) => setView({ kind: "studio", draft })}
                     onOpen={(id) => setView({ kind: "character", id })}
                   />
                 ),

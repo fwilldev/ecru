@@ -201,7 +201,12 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
-export const draftKey = (characterId?: string) => characterId ?? "new";
+/** Keys of new-character drafts; newest sort last. Saved characters use their id as key. */
+const NEW_PREFIX = "new:";
+export const newDraftKey = () =>
+  `${NEW_PREFIX}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+export const isNewKey = (key: string) => key.startsWith(NEW_PREFIX);
+let version = 0;
 
 export function getDraft(key: string): Draft | null {
   if (!drafts.has(key)) drafts.set(key, parseDraft(ls()?.getItem(DRAFT_KEY + key)));
@@ -216,6 +221,7 @@ export function putDraft(key: string, d: Draft | null) {
   } catch {
     // Storage full or unavailable: the draft still lives in memory for this session.
   }
+  version++;
   listeners.forEach((l) => l());
 }
 
@@ -227,3 +233,39 @@ export function updateDraft(key: string, fn: (d: Draft) => Draft) {
 }
 
 export const useDraft = (key: string) => useSyncExternalStore(subscribe, () => getDraft(key));
+
+const LEGACY_KEY = "new";
+
+/** Moves the single draft of older versions to its own keyed draft. */
+export function migrateLegacyDraft() {
+  const old = getDraft(LEGACY_KEY);
+  if (!old) return;
+  putDraft(newDraftKey(), old);
+  putDraft(LEGACY_KEY, null);
+}
+
+/** Drafts worth showing: something changed or generated. New-character drafts first (newest first), then drafts of saved characters. */
+export function listDrafts(): { key: string; draft: Draft }[] {
+  const keys = new Set([...drafts.keys()]);
+  const store = ls();
+  for (let i = 0; store && i < store.length; i++) {
+    const k = store.key(i);
+    if (k?.startsWith(DRAFT_KEY)) keys.add(k.slice(DRAFT_KEY.length));
+  }
+  return [...keys]
+    .sort()
+    .reverse()
+    .flatMap((key) => {
+      const draft = getDraft(key);
+      const worth = draft && (draft.dirty || Object.values(draft.candidates).some((l) => l.length));
+      return worth ? [{ key, draft }] : [];
+    })
+    .sort((a, b) => Number(isNewKey(b.key)) - Number(isNewKey(a.key)));
+}
+
+let listed: { version: number; list: ReturnType<typeof listDrafts> } | null = null;
+const listedSnapshot = () => {
+  if (listed?.version !== version) listed = { version, list: listDrafts() };
+  return listed.list;
+};
+export const useDrafts = () => useSyncExternalStore(subscribe, listedSnapshot);

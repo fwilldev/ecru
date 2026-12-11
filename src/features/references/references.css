@@ -395,6 +395,15 @@ button.prompt-llm:hover {
 .char-card > span {
   padding: 0 var(--sp-3);
 }
+.char-card-wrap {
+  position: relative;
+  display: grid;
+}
+.char-card-delete {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+}
 .char-card:hover {
   border-color: var(--line-strong);
 }

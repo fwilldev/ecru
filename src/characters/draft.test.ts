@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { freshDraft, landResults, lastCount, parseDraft, resumePending, type Draft } from "./draft";
+import {
+  freshDraft,
+  landResults,
+  lastCount,
+  listDrafts,
+  migrateLegacyDraft,
+  newDraftKey,
+  parseDraft,
+  putDraft,
+  resumePending,
+  getDraft,
+  type Draft,
+} from "./draft";
 
 const asset = (id: string, jobId: string, status: "done" | "running" | "failed" = "done") => ({
   id,
@@ -88,4 +100,24 @@ describe("character drafts", () => {
 it("defaults to one variant", () => {
   expect(lastCount()).toBe(1);
   expect(freshDraft().count).toBe(1);
+});
+
+describe("draft list", () => {
+  it("lists only worked-on drafts, new ones first, and migrates the legacy key", () => {
+    putDraft("char1", { ...freshDraft(), dirty: true });
+    putDraft("char2", freshDraft());
+    putDraft("legacy-probe", { ...freshDraft(), candidates: { face: ["a"] } });
+    putDraft("new", { ...freshDraft(), name: "Old", dirty: true });
+    migrateLegacyDraft();
+    expect(getDraft("new")).toBeNull();
+    const keys = listDrafts().map((x) => x.key);
+    expect(keys[0]).toMatch(/^new:/);
+    expect(keys).toContain("char1");
+    expect(keys).toContain("legacy-probe");
+    expect(keys).not.toContain("char2");
+    const k = newDraftKey();
+    putDraft(k, { ...freshDraft(), dirty: true });
+    putDraft(k, null);
+    expect(listDrafts().map((x) => x.key)).not.toContain(k);
+  });
 });

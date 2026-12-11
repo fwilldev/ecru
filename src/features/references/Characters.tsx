@@ -53,6 +53,7 @@ import {
   viewPrompt,
   type View,
 } from "../../characters/characters";
+import { isNewKey, putDraft, useDrafts } from "../../characters/draft";
 import { runStep, stepEstimate, stepInput, type Step } from "../../characters/studio";
 import {
   FIELDS,
@@ -79,13 +80,18 @@ const fail = (title: string) => (err: unknown) =>
 export function CharactersTab({
   onNew,
   onOpen,
+  onOpenDraft,
 }: {
   onNew: () => void;
   onOpen: (id: string) => void;
+  onOpenDraft: (key: string) => void;
 }) {
   const { t } = useTranslation();
   const characters = useStudio((s) => s.characters);
-  if (!characters.length)
+  const all = useDrafts();
+  const drafts = all.filter((x) => isNewKey(x.key));
+  const editing = new Set(all.map((x) => x.key));
+  if (!characters.length && !drafts.length)
     return (
       <EmptyState
         icon={<UserRoundPlus />}
@@ -100,6 +106,35 @@ export function CharactersTab({
     );
   return (
     <div className="char-grid">
+      {drafts.map(({ key, draft }) => {
+        const face =
+          draft.chosen.face ??
+          draft.candidates.face?.[0] ??
+          Object.values(draft.candidates).flat()[0];
+        return (
+          <div key={key} className="char-card-wrap">
+            <button type="button" className="char-card" onClick={() => onOpenDraft(key)}>
+              {face ? <Thumb id={face} /> : <span className="ref-thumb ref-thumb-missing" />}
+              <span className="t-strong">{draft.name.trim() || t("characters.untitled")}</span>
+              <span className="t-mono fg-3 t-meta">
+                {Object.keys(draft.pending).length
+                  ? t("characters.draftRunning")
+                  : t(`characters.step.${draft.step}`)}
+              </span>
+              <span>
+                <Badge>{t("characters.draftBadge")}</Badge>
+              </span>
+            </button>
+            <span className="char-card-delete">
+              <DeleteButton
+                label={t("characters.draftDelete")}
+                confirm={t("characters.draftDeleteConfirm")}
+                onConfirm={() => putDraft(key, null)}
+              />
+            </span>
+          </div>
+        );
+      })}
       {characters.map((c) => {
         const face = c.images.find((i) => i.view === "face") ?? c.images[0];
         return (
@@ -109,6 +144,11 @@ export function CharactersTab({
             <span className="t-mono fg-3 t-meta">
               {t("characters.viewCount", { count: c.images.length })}
             </span>
+            {editing.has(c.id) && (
+              <span>
+                <Badge>{t("characters.draftBadge")}</Badge>
+              </span>
+            )}
           </button>
         );
       })}

@@ -82,7 +82,6 @@ import { applyTraits, type TraitSelection } from "../../characters/traits";
 import { runStep, type Step } from "../../characters/studio";
 import {
   STEPS,
-  draftKey,
   freshDraft,
   getDraft,
   landResults,
@@ -150,16 +149,17 @@ function fromCharacter(c: Character | undefined): Draft {
  * Character Studio: element fields → face (pick one of several portraits) → body front, side and back
  * → outfits (optional) → save as a reference set. Every generation runs through the Composer's
  * preflight/budget/job path. With `character` it edits that character. The work in progress lives
- * in the draft store (per character, "new" for a new one), so it survives navigation and restarts.
+ * in the draft store (per character id, or its own key for each new one), so it survives navigation and restarts.
  */
 export function CharacterStudio({
-  characterId,
+  draftKey: key,
   character,
   onClose,
   onSaved,
 }: {
-  /** Draft key; the character itself may still be loading. */
-  characterId?: string;
+  /** Where the work in progress lives: the character id, or `new:…` for a new character. */
+  draftKey: string;
+  /** The saved character being edited; it may still be loading. */
   character?: Character;
   onClose: () => void;
   onSaved: (id: string) => void;
@@ -169,7 +169,6 @@ export function CharacterStudio({
   // Recommended families first, so they are also the default choice.
   const edit = recommendedFirst(characterModels(catalog), (x) => x.model);
   const portraits = portraitModels(catalog);
-  const key = draftKey(characterId);
   const [init] = useState(() => getDraft(key) ?? fromCharacter(character));
   const d = useDraft(key) ?? init;
   /** User edits: mark the draft dirty (Start over then asks first). */
