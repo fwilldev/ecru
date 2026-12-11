@@ -4549,7 +4549,7 @@ async fn chat_plan_runs_against_the_mock() {
                 .unwrap()
         };
         let chat_info = chat::create(&fake.core.db.lock().unwrap(), Some("E2E"), None).unwrap();
-        let plan = chat::build_plan(&s, &Default::default(), None, "Lanterns", None, vec![step("a red paper lantern", 2)])
+        let plan = chat::build_plan(&s, &Default::default(), None, "Lanterns", None, vec![step("a red paper lantern", 2)], None)
             .await
             .unwrap();
         println!("plan estimate: {:?}", plan.estimate);
@@ -4603,6 +4603,7 @@ async fn chat_plan_runs_against_the_mock() {
             "Two lanterns",
             None,
             vec![step("a red paper lantern", 1), step("a blue paper lantern", 1)],
+            None,
         )
         .await
         .unwrap();

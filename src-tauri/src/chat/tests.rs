@@ -257,6 +257,11 @@ fn chat_tools_are_the_read_tools_plus_plan_and_ask() {
             "search_library",
             "get_asset",
             "list_characters",
+            "list_templates",
+            "get_template",
+            "list_brands",
+            "get_brand",
+            "list_fonts",
             "list_projects",
             "propose_plan",
             "ask_user"
@@ -266,9 +271,9 @@ fn chat_tools_are_the_read_tools_plus_plan_and_ask() {
         assert!(!mcp_tools::in_scope(Scope::Chat, paid_or_writing));
         assert!(mcp_tools::validate_in(Scope::Chat, paid_or_writing, &json!({})).is_err());
     }
-    // The public server is unchanged: no chat-only tools there.
+    // The public server gets the read-only template tools, no chat-only ones.
     assert!(!mcp_tools::in_scope(Scope::Mcp, "propose_plan"));
-    assert_eq!(mcp_tools::definitions().len(), 10);
+    assert_eq!(mcp_tools::definitions().len(), 15);
     assert!(mcp_tools::validate_in(Scope::Chat, "propose_plan", &valid_plan()).is_ok());
     assert!(
         mcp_tools::validate_in(
@@ -530,9 +535,9 @@ async fn local_edit_steps_are_free_validated_chained_and_run_in_the_window() {
         (
             json!({ "title": "x", "steps": [
                 { "action": "generate", "task": "image-to-video", "model": "mock:mock/clip", "references": ["a1"], "prompt": "p" },
-                { "action": "local_edit", "source": "{{step:1}}", "ops": [text] }
+                { "action": "local_edit", "source": "{{step:1}}", "ops": [text, { "op": "adjust", "contrast": 10 }] }
             ] }),
-            "step 2: local edits work on images only",
+            "step 2: op 2 (adjust): on a video a local edit only adds layers",
         ),
         (
             json!({ "title": "x", "steps": [{ "action": "local_edit", "source": "{{step:2}}", "ops": [text] }] }),

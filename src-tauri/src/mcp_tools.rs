@@ -243,6 +243,65 @@ fn defs(scope: Scope) -> Vec<Value> {
         (
             &[Mcp, Chat],
             tool(
+                "list_templates",
+                "List templates",
+                "Saved templates (Instagram posts, stories, quote cards, video overlays, …) with format, slots to fill, layer ids for overrides, brand kit and caption hint.",
+                object(json!({}), &[]),
+                true,
+            ),
+        ),
+        (
+            &[Mcp, Chat],
+            tool(
+                "get_template",
+                "Get template",
+                "One template by id or name with its slots and its steps (placeholders `{{slot:key}}`, `{{brand.…}}`).",
+                object(
+                    json!({ "template": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Id or name." } }),
+                    &["template"],
+                ),
+                true,
+            ),
+        ),
+        (
+            &[Mcp, Chat],
+            tool(
+                "list_brands",
+                "List brand kits",
+                "Brand kits (one per account or brand): handle, logos (asset ids), colours, fonts and text style names.",
+                object(json!({}), &[]),
+                true,
+            ),
+        ),
+        (
+            &[Mcp, Chat],
+            tool(
+                "get_brand",
+                "Get brand kit",
+                "One brand kit by id or name with logos, colours, fonts, text styles, style phrase, style references and logo placement.",
+                object(
+                    json!({ "brand": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Id or name." } }),
+                    &["brand"],
+                ),
+                true,
+            ),
+        ),
+        (
+            &[Mcp, Chat],
+            tool(
+                "list_fonts",
+                "List fonts",
+                "Fonts for text in local edits and templates (bundled, system and the user's own). With `query` (a loose name like \"fraunces bold\") also the matching font id and weight.",
+                object(
+                    json!({ "query": { "type": "string", "maxLength": 100 } }),
+                    &[],
+                ),
+                true,
+            ),
+        ),
+        (
+            &[Mcp, Chat],
+            tool(
                 "list_projects",
                 "List projects",
                 "Projects (collections) with asset counts and budgets, and the one Ecru has open.",
@@ -314,9 +373,18 @@ const LOCAL_OPS: &str = "local_edit: edits applied in one pass to one new image.
 {op:'adjust', <keys>} with exposure (-3..3 EV) or brightness, contrast, highlights, shadows, whites, blacks, temperature, tint, saturation, vibrance, vignette (-100..100), sharpness, grain (0..100); \
 {op:'crop', aspect:'1:1'|'16:9'|…, anchor?} or {op:'crop', rect:{x,y,w,h} 0..1}; {op:'rotate', degrees:90|180|270}; {op:'flip', axis:'h'|'v'}; \
 {op:'resize', max:px} or {op:'resize', width?, height?} (both: cropped to that ratio, no stretching); \
+{op:'canvas', width, height (px), fit? cover|contain (default cover), anchor? (what cover keeps), background? colour or 'blur' (around a contained image)}: a fixed output format, first op for posts and stories; \
+{op:'shape', w_pct, h_pct, anchor? or x_pct+y_pct (top-left, % of the image), margin_pct?, fill? colour (#rrggbbaa for alpha), gradient? {from, to, direction: top|bottom|left|right (where `to` ends)}, radius_pct?, opacity?}: bars, boxes, dark fades behind text; \
 {op:'overlay_image', asset:<logo asset id or {{step:N}}>, anchor?, width_pct? (of image width, default 20), margin_pct? (default 3), opacity? 0..1}; \
-{op:'text', text:<exact text>, anchor? or x_pct+y_pct, size_pct? (of image height, default 6), color? (#hex or name, default white), font? archivo|jetbrains-mono|helvetica|georgia|times|impact, weight? normal|bold|100..900, shadow?, outline? colour, background? colour, padding_pct?, radius_pct?, align? left|center|right, max_width_pct? (wraps), margin_pct?}. \
-Anchors: top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right. Geometry and adjustments apply first, then overlays and text in order.";
+{op:'text', text:<exact text>, anchor? or x_pct+y_pct, size_pct? (of image height, default 6), color? (#hex or name, default white), font? (a font id from list_fonts, loose names are resolved), weight? normal|bold|100..900, line_height? (default 1.2), letter_spacing? (em, -0.2..1), uppercase?, fit? (shrink until it fits max_width_pct × max_height_pct, down to min_size_pct), shadow?, outline? colour, background? colour, padding_pct?, radius_pct?, align? left|center|right, max_width_pct? (wraps), margin_pct?}. \
+Every op may have an `id` (layer name). Anchors: top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right. Geometry and adjustments apply first, then shapes, logos and text in order. \
+On a video `source` only canvas, shape, overlay_image and text work (free, ffmpeg): the layers stay for the whole clip.";
+
+const TEMPLATE_OPS: &str = "template steps (free; no delete): create (template = new name, definition {description?, kind image|video, width, height, brand? (brand kit name), slots [{key, label, type image|video|text|choice|color, required, default?, choices?}], steps [plan steps with {{slot:key}}, {{brand.logo}}, {{brand.logo.dark}}, {{brand.color.<name>}}, {{brand.font.<style>}}, {{brand.style}}, {{brand.handle}}; text ops may use style: headline|body|caption; give layers an id], caption_hint?}); \
+update (template, definition with only the fields to change); rename (template, rename); duplicate (template, rename? = name of the copy).";
+
+const BRAND_OPS: &str = "brand steps (free; no delete): create (brand = new name, any fields below); update; add_logo (logos {default?, dark?, light?} → asset id or {{step:N}}); set_fonts (fonts: names); set_colors (colors {primary, secondary, text, background, …} → #hex; empty string removes); \
+set_text_style (text_style {name: headline|body|caption|…, font, weight, size_pct, color, letter_spacing, line_height, uppercase, shadow, outline, background}). Any op also takes handle, rename, style_phrase, style_refs (asset ids), logo_placement {anchor, width_pct, margin_pct, opacity}.";
 
 const CHARACTER_OPS: &str = "character steps (free; never delete a character): \
 create (character = new name, fields, phrase?, images face/body…, extras?); \
@@ -339,7 +407,7 @@ fn propose_plan_schema() -> Value {
     for (k, v) in [
         (
             "action",
-            json!({ "enum": ["generate", "edit", "local_edit", "vectorize", "svg", "character"], "description": "generate: a model creates or changes media (also upscale, remove-background). character: create or edit a saved character or its outfits (free, `character_op`). local_edit: free deterministic image edits without a model (text, logo/watermark, crop, rotate, flip, resize, brightness/contrast/colour) on `source` with `ops`. edit: a free local media tool (ffmpeg, also video). vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step)." }),
+            json!({ "enum": ["generate", "edit", "local_edit", "vectorize", "svg", "character", "template", "brand"], "description": "generate: a model creates or changes media (also upscale, remove-background). character: create or edit a saved character or its outfits (free, `character_op`). local_edit: free deterministic edits without a model (text, logo/watermark, shapes, canvas/format, crop, rotate, flip, resize, brightness/contrast/colour) on `source` with `ops`; on a video only layers. edit: a free local media tool (ffmpeg, also video). vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step). template / brand: create or change a template or brand kit (free, `template_op` / `brand_op`)." }),
         ),
         (
             "label",
@@ -406,6 +474,49 @@ fn propose_plan_schema() -> Value {
             json!({ "enum": ["logo", "illustration", "lineart"], "description": "Vectorize style. Default logo." }),
         ),
         (
+            "template_op",
+            json!({ "enum": crate::templates::TEMPLATE_OPS, "description": TEMPLATE_OPS }),
+        ),
+        (
+            "template",
+            json!({ "type": "string", "maxLength": 100, "description": "template steps: the template to change, or the new template's name." }),
+        ),
+        (
+            "definition",
+            json!({ "type": "object", "description": "template create/update: {description, kind, width, height, brand, slots, steps, caption_hint}." }),
+        ),
+        (
+            "brand_op",
+            json!({ "enum": crate::templates::BRAND_OPS, "description": BRAND_OPS }),
+        ),
+        (
+            "brand",
+            json!({ "type": "string", "maxLength": 100, "description": "brand steps: the brand kit to change, or the new kit's name." }),
+        ),
+        ("handle", json!({ "type": "string", "maxLength": 60 })),
+        (
+            "logos",
+            json!({ "type": "object", "additionalProperties": { "type": "string", "maxLength": 100 } }),
+        ),
+        (
+            "colors",
+            json!({ "type": "object", "additionalProperties": { "type": "string", "maxLength": 30 } }),
+        ),
+        (
+            "fonts",
+            json!({ "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 100 } }),
+        ),
+        ("text_style", json!({ "type": "object" })),
+        (
+            "style_phrase",
+            json!({ "type": "string", "maxLength": 500 }),
+        ),
+        (
+            "style_refs",
+            json!({ "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 100 } }),
+        ),
+        ("logo_placement", json!({ "type": "object" })),
+        (
             "code",
             json!({ "type": "string", "maxLength": 100000, "description": "svg: complete SVG markup with a viewBox; no scripts, no external links." }),
         ),
@@ -416,9 +527,13 @@ fn propose_plan_schema() -> Value {
         json!({
             "title": { "type": "string", "minLength": 1, "maxLength": 120 },
             "summary": { "type": "string", "maxLength": 1000, "description": "What the plan makes, in one or two sentences." },
-            "steps": { "type": "array", "minItems": 1, "maxItems": 6, "items": object(Value::Object(step), &["action"]) },
+            "steps": { "type": "array", "minItems": 1, "maxItems": 6, "items": object(Value::Object(step), &["action"]), "description": "The steps; leave out when running a `template`." },
+            "template": { "type": "string", "maxLength": 100, "description": "Run a saved template (id or name from list_templates) instead of `steps`: Ecru expands it with `vars`, the brand kit and `overrides`." },
+            "vars": { "type": "object", "description": "Template slot values by key: asset ids for image/video slots, text exactly as the user wrote it, a choice, a colour. A list of values for ONE image, video or text slot makes a batch (one result per value, up to 20)." },
+            "overrides": { "type": "object", "description": "One-off changes for this run only: `format: {width, height}` and patches per layer id, e.g. `{\"logo\": {\"anchor\": \"bottom-left\"}, \"headline\": {\"color\": \"#ffcc00\"}}` (null removes a field)." },
+            "brand": { "type": "string", "maxLength": 100, "description": "Run the template with this brand kit (id or name) instead of its own." },
         }),
-        &["title", "steps"],
+        &["title"],
     )
 }
 
@@ -474,6 +589,9 @@ pub async fn call(s: &Server, client: &str, name: &str, args: Value) -> Result<O
             Ok(Output::json(job_view(&job)))
         }
         "search_library" => search(core, &args).await.map(Output::json),
+        "list_templates" | "get_template" | "list_brands" | "get_brand" | "list_fonts" => {
+            crate::templates::tool(core, name, &args).map(Output::json)
+        }
         "get_asset" => asset(core, &args).await,
         "list_projects" => {
             let current = db::settings(&core.db.lock().unwrap())
@@ -1057,6 +1175,11 @@ mod tests {
                 "search_library",
                 "get_asset",
                 "list_characters",
+                "list_templates",
+                "get_template",
+                "list_brands",
+                "get_brand",
+                "list_fonts",
                 "list_projects",
                 "tag_asset",
                 "spend_status"

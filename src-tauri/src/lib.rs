@@ -13,6 +13,7 @@ mod e2e;
 mod editor;
 mod engines;
 mod ffmpeg;
+mod fonts;
 mod intel;
 mod jobs;
 mod keys;
@@ -31,12 +32,14 @@ mod references;
 mod sidecar;
 mod spend;
 mod svg;
+mod templates;
 mod tools;
 mod trainer_local;
 mod trainer_pod;
 mod training;
 mod trash;
 mod tray;
+mod video_layers;
 
 use std::{
     collections::BTreeMap,
@@ -669,6 +672,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             &format!("ecru-{}", uuid::Uuid::new_v4().simple()),
         )?;
     }
+    if let Err(e) = templates::seed(&db) {
+        log::error!("starter templates: {e}");
+    }
     let keys = Arc::new(keys::KeyStore::open(data.join("keys.json")));
     let paths = Paths {
         builtin: builtin_providers(app)?,
@@ -926,6 +932,26 @@ pub fn run() {
             library::asset_reveal,
             library::asset_import,
             editor::asset_edit_save,
+            video_layers::video_layers_save,
+            fonts::fonts_list,
+            fonts::font_import,
+            fonts::font_remove,
+            fonts::font_bytes,
+            templates::templates_list,
+            templates::template_save,
+            templates::template_delete,
+            templates::template_duplicate,
+            templates::template_expand,
+            templates::template_export,
+            templates::template_import,
+            templates::brands_list,
+            templates::brand_save,
+            templates::brand_delete,
+            templates::brand_duplicate,
+            templates::brand_export,
+            templates::brand_import,
+            chat::template_plan_cmd,
+            chat::template_run,
             library::projects_list,
             library::project_create,
             organize::asset_update,

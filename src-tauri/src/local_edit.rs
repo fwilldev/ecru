@@ -2,7 +2,9 @@
 //! the editor's adjustments). The core validates the ops; the open window renders them with the
 //! editor's WebGL renderer plus a 2D canvas for overlays (bridge op `local_edit`) and saves the
 //! result through the editor's save path, so it is one new asset with an `edit` thread to its source.
-//! Free: nothing leaves the machine.
+//! On a video, only layers (`canvas`, `shape`, `text`, `overlay_image`) work: the window renders
+//! them as one transparent PNG and the core composites it over the whole clip with ffmpeg
+//! (`video_layers.rs`). Free: nothing leaves the machine.
 
 use std::time::Duration;
 
@@ -12,7 +14,7 @@ use crate::mcp::{Host, Shared};
 
 /// Chain `edit` op and bridge op.
 pub const OP: &str = "local_edit";
-pub const MAX_OPS: usize = 12;
+pub const MAX_OPS: usize = 24;
 /// Setting prefix of the ops of a local edit (the editor's own recipes use `editor.recipe.`).
 pub const OPS_PREFIX: &str = "editor.local.";
 const WAIT: Duration = Duration::from_secs(120);
@@ -27,14 +29,6 @@ pub const ANCHORS: [&str; 9] = [
     "bottom-left",
     "bottom",
     "bottom-right",
-];
-pub const FONTS: [&str; 6] = [
-    "archivo",
-    "jetbrains-mono",
-    "helvetica",
-    "georgia",
-    "times",
-    "impact",
 ];
 /// The editor's adjustments and ranges (`src/features/editor/recipe.ts`, `ADJUST`).
 const ADJUST: [(&str, f64, f64); 17] = [
@@ -56,17 +50,48 @@ const ADJUST: [(&str, f64, f64); 17] = [
     ("grain", 0.0, 100.0),
     ("grainSize", 0.0, 100.0),
 ];
-pub const KINDS: [&str; 7] = [
+pub const KINDS: [&str; 9] = [
     "adjust",
     "crop",
     "rotate",
     "flip",
     "resize",
+    "canvas",
+    "shape",
     "overlay_image",
     "text",
 ];
+/// Ops that work on a video: layers over the whole clip, plus reframing to a canvas.
+pub const VIDEO_OPS: [&str; 4] = ["canvas", "shape", "overlay_image", "text"];
+/// Fields of a `text` op; a brand text style (templates) sets the same ones except `text` and placement.
+pub const TEXT_FIELDS: [&str; 24] = [
+    "text",
+    "anchor",
+    "x_pct",
+    "y_pct",
+    "size_pct",
+    "color",
+    "font",
+    "weight",
+    "shadow",
+    "outline",
+    "background",
+    "padding_pct",
+    "radius_pct",
+    "align",
+    "max_width_pct",
+    "margin_pct",
+    "line_height",
+    "letter_spacing",
+    "uppercase",
+    "fit",
+    "max_height_pct",
+    "min_size_pct",
+    "style",
+    "id",
+];
 
-fn num(o: &Map<String, Value>, k: &str, lo: f64, hi: f64) -> Result<Option<f64>, String> {
+pub fn num(o: &Map<String, Value>, k: &str, lo: f64, hi: f64) -> Result<Option<f64>, String> {
     match o.get(k) {
         None | Some(Value::Null) => Ok(None),
         Some(v) => match v.as_f64() {
@@ -76,7 +101,7 @@ fn num(o: &Map<String, Value>, k: &str, lo: f64, hi: f64) -> Result<Option<f64>,
     }
 }
 
-fn one_of(o: &Map<String, Value>, k: &str, allowed: &[&str]) -> Result<(), String> {
+pub fn one_of(o: &Map<String, Value>, k: &str, allowed: &[&str]) -> Result<(), String> {
     match o.get(k) {
         None => Ok(()),
         Some(v) if v.as_str().is_some_and(|s| allowed.contains(&s)) => Ok(()),
@@ -85,7 +110,7 @@ fn one_of(o: &Map<String, Value>, k: &str, allowed: &[&str]) -> Result<(), Strin
 }
 
 /// A CSS colour as the canvas takes it: `#rgb`, `#rrggbb`, `#rrggbbaa` or a colour name.
-fn color(o: &Map<String, Value>, k: &str) -> Result<(), String> {
+pub fn color(o: &Map<String, Value>, k: &str) -> Result<(), String> {
     let Some(v) = o.get(k) else { return Ok(()) };
     let s = v.as_str().unwrap_or_default();
     let ok = match s.strip_prefix('#') {
@@ -108,10 +133,10 @@ pub fn asset_ref(s: &str) -> bool {
                 .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
 }
 
-fn only(o: &Map<String, Value>, allowed: &[&str]) -> Result<(), String> {
+pub fn only(o: &Map<String, Value>, allowed: &[&str]) -> Result<(), String> {
     match o
         .keys()
-        .find(|k| *k != "op" && !allowed.contains(&k.as_str()))
+        .find(|k| *k != "op" && *k != "id" && !allowed.contains(&k.as_str()))
     {
         Some(k) => Err(format!(
             "unknown field `{k}` (allowed: {})",
@@ -121,8 +146,57 @@ fn only(o: &Map<String, Value>, allowed: &[&str]) -> Result<(), String> {
     }
 }
 
+fn boolean(o: &Map<String, Value>, k: &str) -> Result<(), String> {
+    if o.get(k).is_some_and(|v| !v.is_boolean()) {
+        return Err(format!("`{k}` is true or false"));
+    }
+    Ok(())
+}
+
+/// Text look shared by text ops and brand text styles.
+pub fn check_text_look(o: &Map<String, Value>) -> Result<(), String> {
+    num(o, "size_pct", 0.5, 50.0)?;
+    num(o, "padding_pct", 0.0, 10.0)?;
+    num(o, "radius_pct", 0.0, 10.0)?;
+    num(o, "max_width_pct", 10.0, 100.0)?;
+    num(o, "max_height_pct", 2.0, 100.0)?;
+    num(o, "min_size_pct", 0.5, 50.0)?;
+    num(o, "margin_pct", 0.0, 40.0)?;
+    num(o, "line_height", 0.6, 3.0)?;
+    num(o, "letter_spacing", -0.2, 1.0)?;
+    if let Some(f) = o.get("font")
+        && !f.as_str().is_some_and(crate::fonts::valid_id)
+    {
+        return Err("`font` is a font id from list_fonts".into());
+    }
+    one_of(o, "align", &["left", "center", "right"])?;
+    color(o, "color")?;
+    color(o, "outline")?;
+    color(o, "background")?;
+    match o.get("weight") {
+        None => {}
+        Some(Value::String(s)) if s == "normal" || s == "bold" => {}
+        Some(v) if v.as_u64().is_some_and(|w| (100..=900).contains(&w)) => {}
+        _ => return Err("`weight` is normal, bold or 100 to 900".into()),
+    }
+    for k in ["shadow", "uppercase", "fit"] {
+        boolean(o, k)?;
+    }
+    Ok(())
+}
+
 fn check_op(o: &Map<String, Value>) -> Result<(), String> {
     let kind = o.get("op").and_then(Value::as_str).unwrap_or("");
+    if let Some(id) = o.get("id")
+        && !id.as_str().is_some_and(|s| {
+            !s.is_empty()
+                && s.len() <= 40
+                && s.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        })
+    {
+        return Err("`id` is a short layer name (letters, digits, - and _)".into());
+    }
     match kind {
         "adjust" => {
             let keys: Vec<&str> = ADJUST.iter().map(|(k, ..)| *k).collect();
@@ -216,28 +290,81 @@ fn check_op(o: &Map<String, Value>) -> Result<(), String> {
             num(o, "margin_pct", 0.0, 40.0)?;
             num(o, "opacity", 0.0, 1.0)?;
         }
-        "text" => {
+        "canvas" => {
+            only(o, &["width", "height", "fit", "anchor", "background"])?;
+            for k in ["width", "height"] {
+                num(o, k, 16.0, 8192.0)?.ok_or("needs `width` and `height` in px")?;
+            }
+            one_of(o, "fit", &["cover", "contain"])?;
+            one_of(o, "anchor", &ANCHORS)?;
+            if o.get("background").and_then(Value::as_str) != Some("blur") {
+                color(o, "background")?;
+            }
+        }
+        "shape" => {
             only(
                 o,
                 &[
-                    "text",
-                    "anchor",
                     "x_pct",
                     "y_pct",
-                    "size_pct",
-                    "color",
-                    "font",
-                    "weight",
-                    "shadow",
-                    "outline",
-                    "background",
-                    "padding_pct",
-                    "radius_pct",
-                    "align",
-                    "max_width_pct",
+                    "w_pct",
+                    "h_pct",
+                    "anchor",
                     "margin_pct",
+                    "fill",
+                    "gradient",
+                    "radius_pct",
+                    "opacity",
                 ],
             )?;
+            for k in ["w_pct", "h_pct"] {
+                num(o, k, 0.1, 100.0)?
+                    .ok_or("needs `w_pct` and `h_pct` (size in % of the image)")?;
+            }
+            let x = num(o, "x_pct", -100.0, 100.0)?;
+            let y = num(o, "y_pct", -100.0, 100.0)?;
+            if x.is_some() != y.is_some() {
+                return Err("give both `x_pct` and `y_pct`, or an `anchor`".into());
+            }
+            if x.is_some() && o.contains_key("anchor") {
+                return Err("give either `anchor` or `x_pct`/`y_pct`".into());
+            }
+            one_of(o, "anchor", &ANCHORS)?;
+            num(o, "margin_pct", 0.0, 40.0)?;
+            num(o, "radius_pct", 0.0, 50.0)?;
+            num(o, "opacity", 0.0, 1.0)?;
+            color(o, "fill")?;
+            match o.get("gradient") {
+                None => {
+                    if !o.contains_key("fill") {
+                        return Err("needs `fill` or `gradient`".into());
+                    }
+                }
+                Some(Value::Object(g)) => {
+                    only(g, &["from", "to", "direction"])
+                        .map_err(|e| format!("`gradient`: {e}"))?;
+                    if !g.contains_key("from") || !g.contains_key("to") {
+                        return Err("`gradient` needs `from` and `to` colours".into());
+                    }
+                    color(g, "from")?;
+                    color(g, "to")?;
+                    one_of(g, "direction", &["top", "bottom", "left", "right"])?;
+                }
+                Some(_) => {
+                    return Err("`gradient` is {from, to, direction: top|bottom|left|right}".into());
+                }
+            }
+        }
+        "text" => {
+            let fields: Vec<&str> = TEXT_FIELDS
+                .iter()
+                .copied()
+                .filter(|k| *k != "style")
+                .collect();
+            if o.contains_key("style") {
+                return Err("`style` (a brand text style) works in templates only".into());
+            }
+            only(o, &fields)?;
             let text = o.get("text").and_then(Value::as_str).unwrap_or("");
             if text.trim().is_empty() || text.chars().count() > 500 {
                 return Err("needs `text` (1 to 500 characters)".into());
@@ -251,25 +378,7 @@ fn check_op(o: &Map<String, Value>) -> Result<(), String> {
             if x.is_some() && o.contains_key("anchor") {
                 return Err("give either `anchor` or `x_pct`/`y_pct`".into());
             }
-            num(o, "size_pct", 1.0, 50.0)?;
-            num(o, "padding_pct", 0.0, 10.0)?;
-            num(o, "radius_pct", 0.0, 10.0)?;
-            num(o, "max_width_pct", 10.0, 100.0)?;
-            num(o, "margin_pct", 0.0, 40.0)?;
-            one_of(o, "font", &FONTS)?;
-            one_of(o, "align", &["left", "center", "right"])?;
-            color(o, "color")?;
-            color(o, "outline")?;
-            color(o, "background")?;
-            match o.get("weight") {
-                None => {}
-                Some(Value::String(s)) if s == "normal" || s == "bold" => {}
-                Some(v) if v.as_u64().is_some_and(|w| (100..=900).contains(&w)) => {}
-                _ => return Err("`weight` is normal, bold or 100 to 900".into()),
-            }
-            if o.get("shadow").is_some_and(|v| !v.is_boolean()) {
-                return Err("`shadow` is true or false".into());
-            }
+            check_text_look(o)?;
         }
         k => {
             return Err(format!("unknown op `{k}` (one of {})", KINDS.join(", ")));
@@ -314,8 +423,28 @@ pub fn is_video(core: &crate::Core, id: &str) -> bool {
         .unwrap_or(false)
 }
 
-pub const VIDEO_ERROR: &str =
-    "local edits work on images only; for a logo on a video use an `edit` step with op `overlay`";
+/// A local edit on a video: only layers (and a canvas) work there.
+pub fn check_video(args: &Map<String, Value>) -> Result<(), String> {
+    for (i, op) in args
+        .get("ops")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let kind = op.get("op").and_then(Value::as_str).unwrap_or("?");
+        if !VIDEO_OPS.contains(&kind) {
+            return Err(format!(
+                "op {} ({kind}): on a video a local edit only adds layers ({}); use an `edit` step (trim, reframe) for the rest",
+                i + 1,
+                VIDEO_OPS.join(", ")
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub const NO_FFMPEG: &str = "ffmpeg:ffmpeg is needed to put layers on a video";
 
 /// Renders and saves one local edit in the open window; returns the new asset id.
 pub async fn run(
@@ -326,8 +455,8 @@ pub async fn run(
     project: Option<&str>,
     name: &str,
 ) -> Result<String, String> {
-    if is_video(host.core(), source) {
-        return Err(VIDEO_ERROR.into());
+    if is_video(host.core(), source) && host.core().ffmpeg.ffmpeg.is_none() {
+        return Err(NO_FFMPEG.into());
     }
     let out = host
         .bridge(
@@ -367,8 +496,84 @@ mod tests {
             { "op": "overlay_image", "asset": "{{step:1}}", "anchor": "bottom-right", "width_pct": 15, "margin_pct": 3, "opacity": 0.9 },
             { "op": "text", "text": "test", "anchor": "bottom", "size_pct": 8, "color": "#fff", "font": "archivo", "weight": "bold", "shadow": true, "outline": "black", "background": "#00000080", "padding_pct": 1, "radius_pct": 1, "align": "center", "max_width_pct": 80 },
             { "op": "text", "text": "x", "x_pct": 50, "y_pct": 10, "weight": 700 },
+            { "op": "canvas", "width": 1080, "height": 1350, "fit": "contain", "background": "blur" },
+            { "op": "canvas", "width": 1080, "height": 1080, "anchor": "top", "background": "#000" },
+            { "id": "scrim", "op": "shape", "anchor": "bottom", "w_pct": 100, "h_pct": 40, "gradient": { "from": "#00000000", "to": "#000000cc", "direction": "bottom" } },
+            { "op": "shape", "x_pct": 5, "y_pct": 80, "w_pct": 30, "h_pct": 5, "fill": "#ffcc00", "radius_pct": 50, "opacity": 0.8 },
+            { "id": "headline", "op": "text", "text": "Hallo", "font": "fraunces", "weight": 800, "line_height": 1.05, "letter_spacing": 0.02, "uppercase": true, "fit": true, "max_height_pct": 30, "min_size_pct": 3 },
+            { "op": "text", "text": "x", "font": "user-abc123" },
         ]);
         check(&step(ok)).unwrap();
+    }
+
+    #[test]
+    fn new_ops_say_what_is_wrong() {
+        let bad = [
+            (
+                json!([{ "op": "canvas", "width": 1080 }]),
+                "needs `width` and `height`",
+            ),
+            (
+                json!([{ "op": "canvas", "width": 1080, "height": 1080, "fit": "fill" }]),
+                "`fit` is one of",
+            ),
+            (
+                json!([{ "op": "canvas", "width": 1080, "height": 1080, "background": "#zz" }]),
+                "`background` is a colour",
+            ),
+            (
+                json!([{ "op": "shape", "w_pct": 10 }]),
+                "needs `w_pct` and `h_pct`",
+            ),
+            (
+                json!([{ "op": "shape", "w_pct": 10, "h_pct": 10 }]),
+                "needs `fill` or `gradient`",
+            ),
+            (
+                json!([{ "op": "shape", "w_pct": 10, "h_pct": 10, "gradient": { "from": "#000" } }]),
+                "needs `from` and `to`",
+            ),
+            (
+                json!([{ "op": "shape", "w_pct": 10, "h_pct": 10, "fill": "#000", "x_pct": 1, "anchor": "top" }]),
+                "both `x_pct`",
+            ),
+            (
+                json!([{ "op": "text", "text": "a", "style": "headline" }]),
+                "templates only",
+            ),
+            (
+                json!([{ "op": "text", "text": "a", "line_height": 9 }]),
+                "`line_height`",
+            ),
+            (
+                json!([{ "op": "text", "text": "a", "uppercase": "yes" }]),
+                "`uppercase` is true or false",
+            ),
+            (
+                json!([{ "id": "a b", "op": "flip", "axis": "h" }]),
+                "`id` is a short layer name",
+            ),
+        ];
+        for (ops, want) in bad {
+            let e = check(&step(ops.clone())).unwrap_err();
+            assert!(e.contains(want), "{ops}: {e}");
+        }
+    }
+
+    #[test]
+    fn videos_take_layers_only() {
+        let s = step(json!([
+            { "op": "canvas", "width": 1080, "height": 1920 },
+            { "op": "text", "text": "Hi" },
+            { "op": "overlay_image", "asset": "logo" },
+            { "op": "shape", "anchor": "bottom", "w_pct": 100, "h_pct": 30, "fill": "#0008" },
+        ]));
+        check_video(&s).unwrap();
+        let e = check_video(&step(
+            json!([{ "op": "text", "text": "a" }, { "op": "adjust", "contrast": 5 }]),
+        ))
+        .unwrap_err();
+        assert!(e.contains("op 2 (adjust)"), "{e}");
     }
 
     #[test]
@@ -414,7 +619,7 @@ mod tests {
             ),
             (
                 json!([{ "op": "text", "text": "a", "font": "comic" }]),
-                "`font` is one of",
+                "`font` is a font id",
             ),
             (
                 json!([{ "op": "text", "text": "a", "color": "rgb(0,0,0)" }]),

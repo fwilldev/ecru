@@ -77,15 +77,36 @@ pub async fn asset_edit_save(
     tokio::fs::write(&path, bytes)
         .await
         .map_err(|e| e.to_string())?;
+    let prefix = if local {
+        crate::local_edit::OPS_PREFIX
+    } else {
+        RECIPE_PREFIX
+    };
+    save_file(&core, &path, &name, source, refs, project, prefix, &recipe).await
+}
+
+/// Imports an edited file (removed afterwards) as a new asset with an `edit` thread to `source` and
+/// reference threads to `refs` (logos), stores its recipe under `prefix` and files it into `project`.
+#[allow(clippy::too_many_arguments)]
+pub async fn save_file(
+    core: &Core,
+    path: &std::path::Path,
+    name: &str,
+    source: String,
+    refs: Vec<String>,
+    project: Option<String>,
+    prefix: &str,
+    recipe: &str,
+) -> Result<library::Item, String> {
     // The router copies the file into its library, so the temp file can go either way.
     let v = jobs::router(
-        &core,
+        core,
         reqwest::Method::POST,
         "/v1/assets",
         Some(&json!({ "path": path, "prompt": name })),
     )
     .await;
-    let _ = tokio::fs::remove_file(&path).await;
+    let _ = tokio::fs::remove_file(path).await;
     let v = v?;
     let asset = if v["asset"].is_object() {
         v["asset"].clone()
@@ -107,15 +128,10 @@ pub async fn asset_edit_save(
         role: "reference".into(),
         slot_field: Some("overlay".into()),
     }));
-    let prefix = if local {
-        crate::local_edit::OPS_PREFIX
-    } else {
-        RECIPE_PREFIX
-    };
     {
         let conn = core.db.lock().unwrap();
         db::add_thread_roles(&conn, &id, &threads).map_err(|e| e.to_string())?;
-        db::set_setting(&conn, &format!("{prefix}{id}"), &recipe).map_err(|e| e.to_string())?;
+        db::set_setting(&conn, &format!("{prefix}{id}"), recipe).map_err(|e| e.to_string())?;
         if let Some(p) = &project {
             db::add_project(&conn, p).map_err(|e| e.to_string())?;
         }

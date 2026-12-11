@@ -41,6 +41,7 @@ const HISTORY: usize = 30;
 const RESULT_MAX: usize = 12_000;
 const SHORT: usize = 200;
 const DEFAULT_TITLE: &str = "New chat";
+const MAX_PLAN_STEPS: usize = 6;
 const QUALITIES: [&str; 3] = ["quality", "balanced", "cheap"];
 /// Placeholder asset ids for `{{step:N}}` while a step goes through the Composer's input building.
 const STEP_ID: &str = "chatstep-";
@@ -177,6 +178,9 @@ pub struct Plan {
     /// The chain run of a multi-step plan.
     #[serde(default)]
     pub run_id: Option<String>,
+    /// The template (with slot values, brand kit and overrides) the steps were expanded from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template: Option<crate::templates::TemplateUse>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -213,7 +217,7 @@ pub enum ChatEvent {
         summary: String,
     },
     Plan {
-        plan: Plan,
+        plan: Box<Plan>,
     },
     AskUser {
         question: String,
@@ -628,16 +632,40 @@ impl Session {
             .flatten()
             .filter_map(|v| v.as_object().cloned())
             .collect();
-        let plan = build_plan(
-            s,
-            &self.pinned,
-            None,
-            args["title"].as_str().unwrap_or_default(),
-            args["summary"].as_str().map(str::to_owned),
-            steps,
-        )
-        .await?;
-        (self.emit)(ChatEvent::Plan { plan: plan.clone() });
+        let plan = match args["template"].as_str().filter(|t| !t.trim().is_empty()) {
+            Some(t) => {
+                if !steps.is_empty() {
+                    return Err("give either `template` (with `vars`) or `steps`, not both".into());
+                }
+                template_plan(
+                    s,
+                    &self.pinned,
+                    None,
+                    args["title"].as_str(),
+                    args["summary"].as_str().map(str::to_owned),
+                    t,
+                    args["brand"].as_str(),
+                    args["vars"].as_object().cloned().unwrap_or_default(),
+                    args["overrides"].as_object().cloned().unwrap_or_default(),
+                )
+                .await?
+            }
+            None => {
+                build_plan(
+                    s,
+                    &self.pinned,
+                    None,
+                    args["title"].as_str().unwrap_or_default(),
+                    args["summary"].as_str().map(str::to_owned),
+                    steps,
+                    None,
+                )
+                .await?
+            }
+        };
+        (self.emit)(ChatEvent::Plan {
+            plan: Box::new(plan.clone()),
+        });
         let out = json!({
             "planId": plan.id,
             "estimate": plan.estimate,
@@ -757,13 +785,20 @@ pub async fn build_plan(
     title: &str,
     summary: Option<String>,
     steps: Vec<Map<String, Value>>,
+    template: Option<crate::templates::TemplateUse>,
 ) -> Result<Plan, String> {
     let core = s.host.core();
     if title.trim().is_empty() {
         return Err("the plan needs a title".into());
     }
-    if steps.is_empty() || steps.len() > 6 {
-        return Err("a plan has 1 to 6 steps".into());
+    // Template batches expand to one step group per value; their size is checked by the expansion.
+    let limit = if template.is_some() {
+        chains::MAX_STEPS
+    } else {
+        MAX_PLAN_STEPS
+    };
+    if steps.is_empty() || steps.len() > limit {
+        return Err(format!("a plan has 1 to {limit} steps"));
     }
     let multi = steps.len() > 1;
     let mut errors = Vec::new();
@@ -773,13 +808,25 @@ pub async fn build_plan(
     // Which steps make a video (local edits only take images) and which make no media at all.
     let mut videos: Vec<bool> = Vec::new();
     let mut no_media: Vec<bool> = Vec::new();
-    let characters = db::characters(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
-    for (i, args) in steps.into_iter().enumerate() {
+    let (characters, fonts, templates, brands) = {
+        let conn = core.db.lock().unwrap();
+        (
+            db::characters(&conn).map_err(|e| e.to_string())?,
+            crate::fonts::all(&conn, &core.data).map_err(|e| e.to_string())?,
+            crate::templates::templates(&conn).map_err(|e| e.to_string())?,
+            crate::templates::brands(&conn).map_err(|e| e.to_string())?,
+        )
+    };
+    // Brand kits that earlier steps of this plan create (a template step may already name them).
+    let mut planned_brands: Vec<String> = Vec::new();
+    for (i, mut args) in steps.into_iter().enumerate() {
         let at = i + 1;
         let action = args
             .get("action")
             .and_then(Value::as_str)
-            .unwrap_or("generate");
+            .unwrap_or("generate")
+            .to_owned();
+        let action = action.as_str();
         videos.push(match action {
             "generate" => args
                 .get("task")
@@ -791,14 +838,38 @@ pub async fn build_plan(
                 .is_some_and(|op| ["concat", "trim", "mux_audio"].contains(&op)),
             _ => false,
         });
-        no_media.push(action == crate::character_step::OP);
+        no_media.push(
+            [
+                crate::character_step::OP,
+                crate::templates::TEMPLATE_STEP,
+                crate::templates::BRAND_STEP,
+            ]
+            .contains(&action),
+        );
+        if action == "local_edit" {
+            for o in args
+                .get_mut("ops")
+                .and_then(Value::as_array_mut)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_object_mut)
+            {
+                if let Err(e) = crate::fonts::canonicalize(o, &fonts) {
+                    errors.push(format!("step {at}: {e}"));
+                }
+            }
+        }
+        // A template definition holds its own `{{step:N}}`s, which are not this plan's steps.
+        let mut refs = args.clone();
+        refs.remove("definition");
+        let refs = Value::Object(refs);
         let mut quote = Quote {
             count: 1,
             ..Quote::default()
         };
         let checked: Result<(), String> = async {
-            check_refs(&Value::Object(args.clone()), at)?;
-            if let Some(n) = used_steps(&Value::Object(args.clone()))
+            check_refs(&refs, at)?;
+            if let Some(n) = used_steps(&refs)
                 .into_iter()
                 .find(|n| no_media.get(n - 1).copied().unwrap_or(false))
             {
@@ -878,7 +949,32 @@ pub async fn build_plan(
                         None => crate::local_edit::is_video(core, source),
                     };
                     if video {
-                        return Err(crate::local_edit::VIDEO_ERROR.into());
+                        crate::local_edit::check_video(&args)?;
+                        if core.ffmpeg.ffmpeg.is_none() {
+                            return Err(crate::local_edit::NO_FFMPEG.into());
+                        }
+                    }
+                    quote.per_job_usd = Some(0.0);
+                    Ok(())
+                }
+                crate::templates::TEMPLATE_STEP => {
+                    crate::templates::build_template(&args, &templates, &brands, &planned_brands)?;
+                    quote.per_job_usd = Some(0.0);
+                    Ok(())
+                }
+                crate::templates::BRAND_STEP => {
+                    let b = crate::templates::build_brand(&args, &brands, &fonts)?;
+                    for id in [&b.logos.default, &b.logos.dark, &b.logos.light]
+                        .into_iter()
+                        .flatten()
+                        .chain(&b.style_refs)
+                    {
+                        if step_ref(id).is_none() {
+                            crate::character_step::library_image(core, id)?;
+                        }
+                    }
+                    if args.get("brand_op").and_then(Value::as_str) == Some("create") {
+                        planned_brands.push(b.name);
                     }
                     quote.per_job_usd = Some(0.0);
                     Ok(())
@@ -940,7 +1036,43 @@ pub async fn build_plan(
         estimate: est,
         project,
         run_id: None,
+        template,
     })
+}
+
+/// A plan from a template: expanded in the core (slot values, brand kit, overrides), then validated
+/// and priced like any plan.
+#[allow(clippy::too_many_arguments)]
+pub async fn template_plan(
+    s: &Server,
+    pinned: &Map<String, Value>,
+    id: Option<String>,
+    title: Option<&str>,
+    summary: Option<String>,
+    template: &str,
+    brand: Option<&str>,
+    vars: Map<String, Value>,
+    overrides: Map<String, Value>,
+) -> Result<Plan, String> {
+    let (t, b, steps) = {
+        let conn = s.host.core().db.lock().unwrap();
+        let (t, b) = crate::templates::resolve(&conn, template, brand)?;
+        let steps = crate::templates::expand(&t, b.as_ref(), &vars, &overrides)?;
+        (t, b, steps)
+    };
+    let use_ = crate::templates::TemplateUse {
+        id: t.id.clone(),
+        name: t.name.clone(),
+        brand: b.as_ref().map(|b| b.id.clone()),
+        brand_name: b.map(|b| b.name),
+        vars,
+        overrides,
+    };
+    let title = title
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .unwrap_or(&t.name);
+    build_plan(s, pinned, id, title, summary, steps, Some(use_)).await
 }
 
 fn current_project(core: &Core) -> Option<String> {
@@ -1029,6 +1161,26 @@ pub async fn chain_steps(s: &Server, plan: &Plan) -> Result<Vec<chains::Step>, S
                     roles: Map::new(),
                 }
             }
+            op @ (crate::templates::TEMPLATE_STEP | crate::templates::BRAND_STEP) => {
+                let mut input = a.clone();
+                for k in ["label", "reason"] {
+                    input.remove(k);
+                }
+                // A template's definition carries its own `{{step:N}}`s: as text the chain leaves it alone.
+                if let Some(d) = input.remove("definition") {
+                    input.insert("definition_json".into(), json!(d.to_string()));
+                }
+                chains::Step {
+                    label,
+                    kind: "edit".into(),
+                    provider: None,
+                    model: None,
+                    op: Some(op.into()),
+                    input,
+                    estimated_cost_usd: Some(0.0),
+                    roles: Map::new(),
+                }
+            }
             "vectorize" => {
                 let mut input = Map::new();
                 input.insert(
@@ -1078,6 +1230,19 @@ pub async fn chain_steps(s: &Server, plan: &Plan) -> Result<Vec<chains::Step>, S
     }
     chains::check_steps(&out)?;
     Ok(out)
+}
+
+/// Runs a `template` or `brand` plan step (a chain step's input has the definition as text).
+pub fn apply_data_step(core: &Core, args: &Map<String, Value>) -> Result<String, String> {
+    let mut a = args.clone();
+    if let Some(d) = a.remove("definition_json") {
+        let d: Value = serde_json::from_str(d.as_str().unwrap_or_default())
+            .map_err(|e| format!("definition: {e}"))?;
+        a.insert("definition".into(), d);
+    }
+    let conn = core.db.lock().unwrap();
+    let fonts = crate::fonts::all(&conn, &core.data).map_err(|e| e.to_string())?;
+    crate::templates::apply_step(&conn, &fonts, &a)
 }
 
 /// Waits for router jobs to finish; returns the result assets and the errors of failed jobs.
@@ -1199,6 +1364,17 @@ fn history_text(m: &ChatMessage) -> String {
     };
     if !m.content.attachments.is_empty() {
         note(format!("[Attached: {}]", m.content.attachments.join(", ")));
+    }
+    if let Some(t) = m.plan.as_ref().and_then(|p| p.template.as_ref()) {
+        note(format!(
+            "[Template \"{}\"{} with {}]",
+            t.name,
+            t.brand_name
+                .as_deref()
+                .map(|b| format!(" for brand kit {b}"))
+                .unwrap_or_default(),
+            Value::Object(t.vars.clone())
+        ));
     }
     if let Some(p) = &m.plan {
         let models: Vec<&str> = p
@@ -1779,6 +1955,7 @@ async fn reestimate(s: &Server, chat: &ChatInfo, plan: &Plan) -> Result<Plan, St
         &plan.title,
         plan.summary.clone(),
         steps,
+        plan.template.clone(),
     )
     .await
 }
@@ -1836,10 +2013,23 @@ pub async fn run_plan(
         .get("action")
         .and_then(Value::as_str)
         .unwrap_or("generate");
-    if plan.steps.len() == 1 && action == crate::character_step::OP {
+    let data_step = [
+        crate::character_step::OP,
+        crate::templates::TEMPLATE_STEP,
+        crate::templates::BRAND_STEP,
+    ]
+    .contains(&action);
+    if plan.steps.len() == 1 && data_step {
         set_status(&core.db.lock().unwrap(), &msg.id, "running").map_err(|e| e.to_string())?;
         progress(report("running", Vec::new(), Vec::new(), None, None));
-        let made = crate::character_step::run(&s.host, &s.shared, &plan.steps[0].args).await;
+        let made = if action == crate::character_step::OP {
+            crate::character_step::run(&s.host, &s.shared, &plan.steps[0].args).await
+        } else {
+            apply_data_step(core, &plan.steps[0].args)
+        };
+        if made.is_ok() {
+            s.host.emit("templates-changed", ());
+        }
         let status = if made.is_ok() { "done" } else { "failed" };
         save_plan(&core.db.lock().unwrap(), &msg.id, &plan, status, &[])
             .map_err(|e| e.to_string())?;
@@ -2180,6 +2370,9 @@ pub struct PlanIn {
     #[serde(default)]
     pub summary: Option<String>,
     pub steps: Vec<Map<String, Value>>,
+    /// With no steps, the plan is expanded again from this template (a slot changed on the card).
+    #[serde(default)]
+    pub template: Option<crate::templates::TemplateUse>,
 }
 
 /// Prices an edited plan again (nothing is stored or started).
@@ -2201,8 +2394,81 @@ pub async fn chat_plan_estimate(
                 _ => st,
             }
         })
-        .collect();
-    build_plan(&s, &chat.pinned, plan.id, &plan.title, plan.summary, steps).await
+        .collect::<Vec<_>>();
+    match plan.template {
+        Some(t) if steps.is_empty() => {
+            template_plan(
+                &s,
+                &chat.pinned,
+                plan.id,
+                Some(&plan.title),
+                plan.summary,
+                &t.id,
+                t.brand.as_deref(),
+                t.vars,
+                t.overrides,
+            )
+            .await
+        }
+        t => {
+            build_plan(
+                &s,
+                &chat.pinned,
+                plan.id,
+                &plan.title,
+                plan.summary,
+                steps,
+                t,
+            )
+            .await
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TemplateRun {
+    pub template: String,
+    #[serde(default)]
+    pub brand: Option<String>,
+    #[serde(default)]
+    pub vars: Map<String, Value>,
+    #[serde(default)]
+    pub overrides: Map<String, Value>,
+}
+
+/// The plan of a template run from the Templates tab (expanded, validated, priced; nothing starts).
+#[tauri::command]
+pub async fn template_plan_cmd(app: AppHandle, req: TemplateRun) -> Result<Plan, String> {
+    let s = server_for(&app, None);
+    template_plan(
+        &s,
+        &Map::new(),
+        None,
+        None,
+        None,
+        &req.template,
+        req.brand.as_deref(),
+        req.vars,
+        req.overrides,
+    )
+    .await
+}
+
+/// Runs a template from the Templates tab without the LLM: the same expansion and validation as a
+/// chat plan, then a chain (results go to the timeline and library; progress via `chain-event`).
+#[tauri::command]
+pub async fn template_run(app: AppHandle, req: TemplateRun) -> Result<chains::Run, String> {
+    let plan = template_plan_cmd(app.clone(), req).await?;
+    if plan.estimate.allowed == Some(false) {
+        return Err(plan
+            .estimate
+            .problem
+            .unwrap_or_else(|| "over budget".into()));
+    }
+    let s = server_for(&app, None);
+    let steps = chain_steps(&s, &plan).await?;
+    chains::start(&app, &plan.title, steps, plan.project)
 }
 
 /// Runs a plan the user confirmed, optionally as edited; progress goes to `on_event`.

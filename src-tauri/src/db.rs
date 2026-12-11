@@ -257,6 +257,29 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX chat_message_assets_asset ON chat_message_assets (asset_id);",
     // Chat thinking setting (`off` … `max`); NULL until the user picks one.
     "ALTER TABLE chats ADD COLUMN thinking TEXT;",
+    // Templates (templates.rs): brand kits and templates as JSON (`data`) with their name for lookups;
+    // user fonts (fonts.rs) are files in `fonts/` below the app data dir. Times in unix milliseconds.
+    "CREATE TABLE brands (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        data TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE templates (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        data TEXT NOT NULL,
+        starter TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE fonts (
+        id TEXT PRIMARY KEY,
+        family TEXT NOT NULL,
+        file TEXT NOT NULL,
+        added_at INTEGER NOT NULL
+    );",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";

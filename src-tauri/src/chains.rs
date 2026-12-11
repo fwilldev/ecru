@@ -140,8 +140,14 @@ pub fn check_steps(steps: &[Step]) -> Result<(), String> {
             "edit"
                 if s.op.as_deref().is_some_and(|op| {
                     tools::OPS.contains(&op)
-                        || [VECTORIZE, crate::local_edit::OP, crate::character_step::OP]
-                            .contains(&op)
+                        || [
+                            VECTORIZE,
+                            crate::local_edit::OP,
+                            crate::character_step::OP,
+                            crate::templates::TEMPLATE_STEP,
+                            crate::templates::BRAND_STEP,
+                        ]
+                        .contains(&op)
                 }) => {}
             _ => return Err(format!("step {at} needs a model or a tool")),
         }
@@ -422,6 +428,11 @@ impl Engine for AppEngine {
                 let shared = self.0.state::<crate::mcp::Mcp>().shared.clone();
                 crate::character_step::run(&host, &shared, &params).await?;
                 // A character makes no asset; the step ends without a result.
+                return Ok((String::new(), None));
+            }
+            if op == crate::templates::TEMPLATE_STEP || op == crate::templates::BRAND_STEP {
+                crate::chat::apply_data_step(&core, &params)?;
+                let _ = self.0.emit("templates-changed", ());
                 return Ok((String::new(), None));
             }
             let item = if op == VECTORIZE {
