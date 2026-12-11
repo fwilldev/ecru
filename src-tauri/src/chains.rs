@@ -138,9 +138,9 @@ pub fn check_steps(steps: &[Step]) -> Result<(), String> {
         match s.kind.as_str() {
             "generate" if s.provider.is_some() && s.model.is_some() => {}
             "edit"
-                if s.op
-                    .as_deref()
-                    .is_some_and(|op| tools::OPS.contains(&op) || op == VECTORIZE) => {}
+                if s.op.as_deref().is_some_and(|op| {
+                    tools::OPS.contains(&op) || op == VECTORIZE || op == crate::local_edit::OP
+                }) => {}
             _ => return Err(format!("step {at} needs a model or a tool")),
         }
         let mut refs = Vec::new();
@@ -401,6 +401,20 @@ impl Engine for AppEngine {
         let op = op.to_owned();
         Box::pin(async move {
             let core = self.0.state::<Core>();
+            if op == crate::local_edit::OP {
+                let host = crate::mcp::Host::App(self.0.clone());
+                let shared = self.0.state::<crate::mcp::Mcp>().shared.clone();
+                let id = crate::local_edit::run(
+                    &host,
+                    &shared,
+                    params.get("source").and_then(Value::as_str).unwrap_or(""),
+                    params.get("ops").unwrap_or(&Value::Null),
+                    project.as_deref(),
+                    "Local edit",
+                )
+                .await?;
+                return Ok((id, None));
+            }
             let item = if op == VECTORIZE {
                 let trace = crate::svg::Trace {
                     preset: params

@@ -61,6 +61,9 @@ fn answer(op: &str, args: &Value) -> Result<Value, String> {
             { "id": "mock:mock/clip", "name": "Mock Clip", "tasks": ["image-to-video"], "price": { "usd": 0.01, "unit": "video" } },
         ] })),
         "list_characters" => Ok(json!({ "characters": [] })),
+        "local_edit" => Ok(
+            json!({ "assetId": format!("edited-{}", args["source"].as_str().unwrap_or_default()) }),
+        ),
         "prepare_generate" => {
             let model = args["model"].as_str().unwrap_or_default();
             let Some(m) = model.strip_prefix("mock:").filter(|m| *m != "bad") else {
@@ -490,6 +493,126 @@ async fn propose_plan_validates_steps_and_names_them() {
         .await
         .unwrap();
     assert_eq!(out.data["estimate"]["totalUsd"], 0.0);
+}
+
+#[tokio::test]
+async fn local_edit_steps_are_free_validated_chained_and_run_in_the_window() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let session = Session::new("c", "balanced", Map::new(), Arc::new(|_| {}));
+    let s = Server {
+        shared: Arc::new(Shared::default()),
+        host: h.clone(),
+        port: 0,
+        version: "t".into(),
+        chat: None,
+    };
+    let text = json!({ "op": "text", "text": "test", "anchor": "bottom", "color": "white", "shadow": true });
+    let bad = [
+        (
+            json!({ "title": "x", "steps": [{ "action": "local_edit", "source": "a1", "ops": [] }] }),
+            "invalid arguments",
+        ),
+        (
+            json!({ "title": "x", "steps": [{ "action": "local_edit", "source": "a1", "ops": [{ "op": "text", "text": "a", "anchor": "middle" }] }] }),
+            "step 1: op 1 (text): `anchor` is one of",
+        ),
+        (
+            json!({ "title": "x", "steps": [{ "action": "local_edit", "ops": [text] }] }),
+            "step 1: needs a `source`",
+        ),
+        (
+            json!({ "title": "x", "steps": [
+                { "action": "generate", "task": "image-to-video", "model": "mock:mock/clip", "references": ["a1"], "prompt": "p" },
+                { "action": "local_edit", "source": "{{step:1}}", "ops": [text] }
+            ] }),
+            "step 2: local edits work on images only",
+        ),
+        (
+            json!({ "title": "x", "steps": [{ "action": "local_edit", "source": "{{step:2}}", "ops": [text] }] }),
+            "can only use earlier steps",
+        ),
+    ];
+    for (args, want) in bad {
+        let e = session
+            .run_tool(&s, None, "propose_plan", args.clone())
+            .await
+            .err()
+            .unwrap_or_default();
+        assert!(e.contains(want), "{args}: {e}");
+    }
+
+    // After a generate step, from a video's last frame, with a logo from step 1: free and chained.
+    let chained = json!({ "title": "Captioned", "steps": [
+        { "action": "generate", "model": "mock:mock/still-fast", "prompt": "a lantern", "reason": "cheap" },
+        { "action": "local_edit", "source": "{{step:1}}", "ops": [text, { "op": "overlay_image", "asset": "logo1" }, { "op": "crop", "aspect": "1:1" }] },
+        { "action": "generate", "task": "image-to-video", "model": "mock:mock/clip", "references": ["{{step:2}}"], "prompt": "it sways", "reason": "i2v" }
+    ] });
+    let out = session
+        .run_tool(&s, None, "propose_plan", chained)
+        .await
+        .unwrap();
+    assert_eq!(out.data["estimate"]["totalUsd"], 0.012);
+    let plan = session.turn.lock().unwrap().plan.clone().unwrap();
+    assert_eq!(plan.steps[1].quote.per_job_usd, Some(0.0));
+    assert_eq!(plan.steps[1].quote.model_name, None);
+    let steps = chain_steps(&s, &plan).await.unwrap();
+    assert_eq!(steps[1].kind, "edit");
+    assert_eq!(steps[1].op.as_deref(), Some(crate::local_edit::OP));
+    assert_eq!(steps[1].input["source"], "{{step:1}}");
+    assert_eq!(steps[1].input["ops"][0]["text"], "test");
+    assert_eq!(steps[2].input["image"], json!(["{{step:2}}"]));
+    // The chain runner fills the source like any tool step.
+    let states = vec![
+        chains::StepState {
+            state: "done".into(),
+            asset_ids: vec!["img1".into()],
+            ..Default::default()
+        },
+        chains::StepState::default(),
+    ];
+    let filled = chains::fill(&Value::Object(steps[1].input.clone()), &states, true).unwrap();
+    assert_eq!(filled["source"], "img1");
+
+    // One local edit runs right away through the window's bridge op, no job and no cost.
+    let single = json!({ "title": "Text", "steps": [{ "action": "local_edit", "source": "a1", "ops": [text] }] });
+    session
+        .run_tool(&s, None, "propose_plan", single)
+        .await
+        .unwrap();
+    let plan = session.turn.lock().unwrap().plan.clone().unwrap();
+    assert_eq!(plan.estimate.total_usd, 0.0);
+    let chat = create(&h.core().db.lock().unwrap(), Some("L"), None).unwrap();
+    let msg = ChatMessage {
+        id: "m1".into(),
+        chat_id: chat.id.clone(),
+        role: "assistant".into(),
+        content: Content::default(),
+        plan: Some(plan.clone()),
+        plan_status: Some("proposed".into()),
+        job_ids: Vec::new(),
+        asset_ids: Vec::new(),
+        cost_usd: None,
+        created_at: 1,
+    };
+    insert_message(&h.core().db.lock().unwrap(), &msg).unwrap();
+    let seen: Arc<Mutex<Vec<String>>> = Arc::default();
+    let sink = seen.clone();
+    let out = run_plan(
+        &s,
+        &plan.id,
+        None,
+        None,
+        Arc::new(move |p| sink.lock().unwrap().push(p.status)),
+    )
+    .await
+    .unwrap();
+    assert_eq!(out.status, "done");
+    assert_eq!(out.asset_ids, vec!["edited-a1".to_owned()]);
+    assert_eq!(*seen.lock().unwrap(), vec!["running", "done"]);
+    let stored = message(&h.core().db.lock().unwrap(), "m1").unwrap();
+    assert_eq!(stored.plan_status.as_deref(), Some("done"));
+    assert_eq!(stored.asset_ids, vec!["edited-a1".to_owned()]);
 }
 
 #[tokio::test]

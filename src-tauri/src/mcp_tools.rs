@@ -310,7 +310,15 @@ fn defs(scope: Scope) -> Vec<Value> {
         .collect()
 }
 
-/// One step of a chat plan: a generation, a media tool (`edit`) or a vectorization (SVG).
+const LOCAL_OPS: &str = "local_edit: edits applied in one pass to one new image. Each item has `op`: \
+{op:'adjust', <keys>} with exposure (-3..3 EV) or brightness, contrast, highlights, shadows, whites, blacks, temperature, tint, saturation, vibrance, vignette (-100..100), sharpness, grain (0..100); \
+{op:'crop', aspect:'1:1'|'16:9'|…, anchor?} or {op:'crop', rect:{x,y,w,h} 0..1}; {op:'rotate', degrees:90|180|270}; {op:'flip', axis:'h'|'v'}; \
+{op:'resize', max:px} or {op:'resize', width?, height?} (both: cropped to that ratio, no stretching); \
+{op:'overlay_image', asset:<logo asset id or {{step:N}}>, anchor?, width_pct? (of image width, default 20), margin_pct? (default 3), opacity? 0..1}; \
+{op:'text', text:<exact text>, anchor? or x_pct+y_pct, size_pct? (of image height, default 6), color? (#hex or name, default white), font? archivo|jetbrains-mono|helvetica|georgia|times|impact, weight? normal|bold|100..900, shadow?, outline? colour, background? colour, padding_pct?, radius_pct?, align? left|center|right, max_width_pct? (wraps), margin_pct?}. \
+Anchors: top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right. Geometry and adjustments apply first, then overlays and text in order.";
+
+/// One step of a chat plan: a generation, a local edit, a media tool (`edit`) or a vectorization (SVG).
 fn propose_plan_schema() -> Value {
     let mut step = plan_properties(&CHAT_TASKS);
     step.insert(
@@ -324,7 +332,7 @@ fn propose_plan_schema() -> Value {
     for (k, v) in [
         (
             "action",
-            json!({ "enum": ["generate", "edit", "vectorize", "svg"], "description": "generate: a model creates or changes media (also upscale, remove-background). edit: a free local media tool. vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step)." }),
+            json!({ "enum": ["generate", "edit", "local_edit", "vectorize", "svg"], "description": "generate: a model creates or changes media (also upscale, remove-background). local_edit: free deterministic image edits without a model (text, logo/watermark, crop, rotate, flip, resize, brightness/contrast/colour) on `source` with `ops`. edit: a free local media tool (ffmpeg, also video). vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step)." }),
         ),
         (
             "label",
@@ -344,7 +352,11 @@ fn propose_plan_schema() -> Value {
         ),
         (
             "source",
-            json!({ "type": "string", "maxLength": 100, "description": "Vectorize: asset id or `{{step:N}}`." }),
+            json!({ "type": "string", "maxLength": 100, "description": "vectorize and local_edit: the input image, an asset id or `{{step:N}}`." }),
+        ),
+        (
+            "ops",
+            json!({ "type": "array", "minItems": 1, "maxItems": crate::local_edit::MAX_OPS, "items": { "type": "object" }, "description": LOCAL_OPS }),
         ),
         (
             "preset",

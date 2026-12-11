@@ -58,6 +58,20 @@ pub async fn asset_edit_save(
     let ext = check(&header("x-file-name").unwrap_or_default(), &source, &recipe)?;
     let project = header("x-project").filter(|p| !p.trim().is_empty());
     let name = header("x-name").unwrap_or_else(|| "edit".into());
+    // Local edits (chat): the ops are kept apart from editor recipes, and logos get a reference thread.
+    let local = header("x-kind").as_deref() == Some("local");
+    let refs: Vec<String> = header("x-refs")
+        .unwrap_or_default()
+        .split(',')
+        .filter(|r| !r.is_empty())
+        .map(str::to_owned)
+        .collect();
+    if refs
+        .iter()
+        .any(|r| !crate::local_edit::asset_ref(r) || r.starts_with('{'))
+    {
+        return Err("invalid reference asset id".into());
+    }
 
     let path = std::env::temp_dir().join(format!("ecru-edit-{}.{ext}", uuid::Uuid::new_v4()));
     tokio::fs::write(&path, bytes)
@@ -83,16 +97,25 @@ pub async fn asset_edit_save(
         let base = core.sidecar.base_url().ok_or("router:not running")?;
         organize::collection_at(&core.http, &base, p, std::slice::from_ref(&id), true).await?;
     }
-    let threads = vec![db::Thread {
+    let mut threads = vec![db::Thread {
         source_asset_id: source,
         role: "edit".into(),
         slot_field: Some("edit".into()),
     }];
+    threads.extend(refs.into_iter().map(|r| db::Thread {
+        source_asset_id: r,
+        role: "reference".into(),
+        slot_field: Some("overlay".into()),
+    }));
+    let prefix = if local {
+        crate::local_edit::OPS_PREFIX
+    } else {
+        RECIPE_PREFIX
+    };
     {
         let conn = core.db.lock().unwrap();
         db::add_thread_roles(&conn, &id, &threads).map_err(|e| e.to_string())?;
-        db::set_setting(&conn, &format!("{RECIPE_PREFIX}{id}"), &recipe)
-            .map_err(|e| e.to_string())?;
+        db::set_setting(&conn, &format!("{prefix}{id}"), &recipe).map_err(|e| e.to_string())?;
         if let Some(p) = &project {
             db::add_project(&conn, p).map_err(|e| e.to_string())?;
         }

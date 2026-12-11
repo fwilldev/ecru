@@ -18,6 +18,7 @@ mod keys;
 mod library;
 mod llm;
 mod llm_tools;
+mod local_edit;
 mod loras;
 mod mcp;
 mod mcp_tools;

@@ -746,19 +746,32 @@ pub async fn build_plan(
     let mut out = Vec::new();
     let mut est = Estimate::default();
     let mut project: Option<String> = None;
+    // Which steps make a video (local edits only take images).
+    let mut videos: Vec<bool> = Vec::new();
     for (i, args) in steps.into_iter().enumerate() {
         let at = i + 1;
+        let action = args
+            .get("action")
+            .and_then(Value::as_str)
+            .unwrap_or("generate");
+        videos.push(match action {
+            "generate" => args
+                .get("task")
+                .and_then(Value::as_str)
+                .is_some_and(|t| t.contains("video")),
+            "edit" => args
+                .get("op")
+                .and_then(Value::as_str)
+                .is_some_and(|op| ["concat", "trim", "mux_audio"].contains(&op)),
+            _ => false,
+        });
         let mut quote = Quote {
             count: 1,
             ..Quote::default()
         };
         let checked: Result<(), String> = async {
             check_refs(&Value::Object(args.clone()), at)?;
-            match args
-                .get("action")
-                .and_then(Value::as_str)
-                .unwrap_or("generate")
-            {
+            match action {
                 "generate" => {
                     let model = args.get("model").and_then(Value::as_str).unwrap_or("");
                     if model.is_empty() || model == "auto" {
@@ -820,6 +833,19 @@ pub async fn build_plan(
                         .is_none_or(str::is_empty)
                     {
                         return Err("needs a `source` image (asset id or {{step:N}})".into());
+                    }
+                    quote.per_job_usd = Some(0.0);
+                    Ok(())
+                }
+                "local_edit" => {
+                    crate::local_edit::check(&args)?;
+                    let source = args.get("source").and_then(Value::as_str).unwrap_or("");
+                    let video = match step_ref(source) {
+                        Some((n, last)) => !last && videos.get(n - 1).copied().unwrap_or(false),
+                        None => crate::local_edit::is_video(core, source),
+                    };
+                    if video {
+                        return Err(crate::local_edit::VIDEO_ERROR.into());
                     }
                     quote.per_job_usd = Some(0.0);
                     Ok(())
@@ -926,6 +952,22 @@ pub async fn chain_steps(s: &Server, plan: &Plan) -> Result<Vec<chains::Step>, S
                 estimated_cost_usd: Some(0.0),
                 roles: Map::new(),
             },
+            "local_edit" => {
+                let mut input = Map::new();
+                for k in ["source", "ops"] {
+                    input.insert(k.into(), a.get(k).cloned().unwrap_or_default());
+                }
+                chains::Step {
+                    label,
+                    kind: "edit".into(),
+                    provider: None,
+                    model: None,
+                    op: Some(crate::local_edit::OP.into()),
+                    input,
+                    estimated_cost_usd: Some(0.0),
+                    roles: Map::new(),
+                }
+            }
             "vectorize" => {
                 let mut input = Map::new();
                 input.insert(
@@ -1666,14 +1708,29 @@ pub async fn run_plan(
         .get("action")
         .and_then(Value::as_str)
         .unwrap_or("generate");
-    if action == "svg" {
+    let local = plan.steps.len() == 1 && action == "local_edit";
+    if action == "svg" || local {
         let a = &plan.steps[0].args;
         let text = |k: &str| a.get(k).and_then(Value::as_str).unwrap_or("");
         let prompt = [text("prompt"), text("label"), plan.title.as_str()]
             .into_iter()
             .find(|t| !t.is_empty())
             .unwrap_or_default();
-        let made = crate::svg::create(core, text("code"), prompt, plan.project.as_deref()).await;
+        let made = if local {
+            set_status(&core.db.lock().unwrap(), &msg.id, "running").map_err(|e| e.to_string())?;
+            progress(report("running", Vec::new(), Vec::new(), None, None));
+            crate::local_edit::run(
+                &s.host,
+                &s.shared,
+                text("source"),
+                a.get("ops").unwrap_or(&Value::Null),
+                plan.project.as_deref(),
+                prompt,
+            )
+            .await
+        } else {
+            crate::svg::create(core, text("code"), prompt, plan.project.as_deref()).await
+        };
         let (status, assets, error) = match made {
             Ok(id) => ("done", vec![id], None),
             Err(e) => ("failed", Vec::new(), Some(e)),
