@@ -6,6 +6,11 @@
   }
 }
 
+/* Any loader icon with `spin` turns, not only inside buttons and inputs (e.g. the chat's "thinking"). */
+.spin {
+  animation: ecru-spin calc(var(--dur-loop) * 5) linear infinite;
+}
+
 @keyframes ecru-fade-in {
   from {
     opacity: 0;
