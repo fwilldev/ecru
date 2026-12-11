@@ -6,8 +6,10 @@
 # the pod's HTTP proxy and runs the trainer; Ecru polls it, downloads the LoRA and always DELETEs the
 # pod (also on error, Stop, and after a restart). Guards: the cost limit confirmed in the wizard and
 # the agent's own deadline / idle timer.
-# Prices: list prices from https://www.runpod.io/pricing (2026-12-06); with a key Ecru reads the live
-# ones from /v2/catalog/gpus. Speeds and seconds per step are rough estimates (docs/providers/runpod.md).
+# Prices: list prices from https://www.runpod.io/pricing (2026-12-06; the GPUs above 48 GB 2026-12-11,
+# matching /v2/catalog/gpus that day, fixtures/raw/catalog-gpus-2026-12-11.json); with a key Ecru
+# reads the live ones from /v2/catalog/gpus. Speeds (RTX 4090 = 1) and seconds per step are rough
+# estimates (docs/providers/runpod.md).
 pod_api:
   create:
     url: https://api.runpod.io/v2/pods
@@ -91,9 +93,53 @@ pod_api:
         usd_per_hr: { SECURE: 1.09, COMMUNITY: 0.79 },
         speed: 1,
       }
+    - {
+        id: NVIDIA A100 80GB PCIe,
+        name: A100 PCIe,
+        vram_gb: 80,
+        usd_per_hr: { SECURE: 2.09, COMMUNITY: 1.19 },
+        speed: 1.2,
+      }
+    - {
+        id: NVIDIA A100-SXM4-80GB,
+        name: A100 SXM,
+        vram_gb: 80,
+        usd_per_hr: { SECURE: 2.19, COMMUNITY: 1.39 },
+        speed: 1.3,
+      }
+    - {
+        id: NVIDIA H100 PCIe,
+        name: H100 PCIe,
+        vram_gb: 80,
+        usd_per_hr: { SECURE: 2.89, COMMUNITY: 1.99 },
+        speed: 1.7,
+      }
+    - {
+        id: NVIDIA H100 80GB HBM3,
+        name: H100 SXM,
+        vram_gb: 80,
+        usd_per_hr: { SECURE: 4.39, COMMUNITY: 2.69 },
+        speed: 2,
+      }
+    - {
+        id: NVIDIA RTX PRO 6000 Blackwell Server Edition,
+        name: RTX PRO 6000,
+        vram_gb: 96,
+        usd_per_hr: { SECURE: 2.69, COMMUNITY: 1.69 },
+        speed: 1.6,
+      }
+    - {
+        id: NVIDIA H200,
+        name: H200 SXM,
+        vram_gb: 141,
+        usd_per_hr: { SECURE: 5.29, COMMUNITY: 3.59 },
+        speed: 2.1,
+      }
   # GPU per memory need of an architecture: the first that fits is the wizard's default.
   default_gpus:
     - [24, NVIDIA GeForce RTX 4090]
     - [32, NVIDIA GeForce RTX 5090]
     - [48, NVIDIA L40S]
+    - [80, NVIDIA A100 80GB PCIe]
+    - [96, NVIDIA RTX PRO 6000 Blackwell Server Edition]
 engines: [ai-toolkit, musubi-tuner]

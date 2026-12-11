@@ -42,47 +42,8 @@
         "required": ["status", "request_id"]
       },
       "Flux2TrainerInput": {
-        "properties": {
-          "image_data_url": {
-            "type": "string",
-            "description": "\n    URL to zip archive with images of a consistent style. Try to use at least 10 images, although more is better.\n\n    The zip can also contain a text file for each image. The text file should be named:\n    ROOT.txt\n    For example:\n    photo.txt\n\n    This text file can be used to specify the edit instructions for the image pair.\n\n    If no text file is provided, the default_caption will be used.\n\n    If no default_caption is provided, the training will fail.\n    ",
-            "title": "Image Data Url"
-          },
-          "steps": {
-            "default": 1000,
-            "minimum": 100,
-            "title": "Steps",
-            "multipleOf": 100,
-            "maximum": 10000,
-            "type": "integer",
-            "description": "Total number of training steps."
-          },
-          "enable_safety_checker": {
-            "default": true,
-            "type": "boolean",
-            "description": "Enable safety checks for training media. Disabling requires account permission.",
-            "title": "Enable Safety Checker"
-          },
-          "default_caption": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
-            "description": "Default caption to use when caption files are missing. If None, missing captions will cause an error.",
-            "title": "Default Caption"
-          },
-          "learning_rate": {
-            "default": 0.00005,
-            "type": "number",
-            "description": "Learning rate applied to trainable parameters.",
-            "title": "Learning Rate"
-          },
-          "output_lora_format": {
-            "default": "fal",
-            "enum": ["fal", "comfy"],
-            "type": "string",
-            "description": "Dictates the naming scheme for the output weights",
-            "title": "Output Lora Format"
-          }
-        },
         "type": "object",
+        "required": ["image_data_url"],
         "title": "InputT2I",
         "x-fal-order-properties": [
           "enable_safety_checker",
@@ -92,54 +53,93 @@
           "default_caption",
           "output_lora_format"
         ],
-        "required": ["image_data_url"]
+        "properties": {
+          "default_caption": {
+            "description": "Default caption to use when caption files are missing. If None, missing captions will cause an error.",
+            "title": "Default Caption",
+            "anyOf": [{ "type": "string" }, { "type": "null" }]
+          },
+          "learning_rate": {
+            "type": "number",
+            "description": "Learning rate applied to trainable parameters.",
+            "default": 0.00005,
+            "title": "Learning Rate"
+          },
+          "output_lora_format": {
+            "type": "string",
+            "description": "Dictates the naming scheme for the output weights",
+            "default": "fal",
+            "enum": ["fal", "comfy"],
+            "title": "Output Lora Format"
+          },
+          "enable_safety_checker": {
+            "type": "boolean",
+            "description": "Enable safety checks for training media. Disabling requires account permission.",
+            "default": true,
+            "title": "Enable Safety Checker"
+          },
+          "image_data_url": {
+            "type": "string",
+            "description": "\n    URL to zip archive with images of a consistent style. Try to use at least 10 images, although more is better.\n\n    The zip can also contain a text file for each image. The text file should be named:\n    ROOT.txt\n    For example:\n    photo.txt\n\n    This text file can be used to specify the edit instructions for the image pair.\n\n    If no text file is provided, the default_caption will be used.\n\n    If no default_caption is provided, the training will fail.\n    ",
+            "title": "Image Data Url"
+          },
+          "steps": {
+            "default": 1000,
+            "multipleOf": 100,
+            "type": "integer",
+            "description": "Total number of training steps.",
+            "maximum": 10000,
+            "title": "Steps",
+            "minimum": 100
+          }
+        }
       },
       "Flux2TrainerOutput": {
-        "properties": {
-          "diffusers_lora_file": {
-            "$ref": "#/components/schemas/File",
-            "description": "URL to the trained diffusers lora weights."
-          },
-          "config_file": {
-            "$ref": "#/components/schemas/File",
-            "description": "URL to the configuration file for the trained model."
-          }
-        },
         "type": "object",
+        "required": ["diffusers_lora_file", "config_file"],
         "title": "Output",
         "x-fal-order-properties": ["diffusers_lora_file", "config_file"],
-        "required": ["diffusers_lora_file", "config_file"]
+        "properties": {
+          "config_file": {
+            "description": "URL to the configuration file for the trained model.",
+            "$ref": "#/components/schemas/File"
+          },
+          "diffusers_lora_file": {
+            "description": "URL to the trained diffusers lora weights.",
+            "$ref": "#/components/schemas/File"
+          }
+        }
       },
       "File": {
+        "type": "object",
+        "required": ["url"],
+        "title": "File",
+        "x-fal-order-properties": ["url", "content_type", "file_name", "file_size"],
         "properties": {
+          "file_size": {
+            "description": "The size of the file in bytes.",
+            "title": "File Size",
+            "examples": [4404019],
+            "anyOf": [{ "type": "integer" }, { "type": "null" }]
+          },
           "url": {
             "type": "string",
             "description": "The URL where the file can be downloaded from.",
             "title": "Url"
           },
           "content_type": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
-            "examples": ["image/png"],
             "description": "The mime type of the file.",
-            "title": "Content Type"
-          },
-          "file_size": {
-            "anyOf": [{ "type": "integer" }, { "type": "null" }],
-            "examples": [4404019],
-            "description": "The size of the file in bytes.",
-            "title": "File Size"
+            "title": "Content Type",
+            "examples": ["image/png"],
+            "anyOf": [{ "type": "string" }, { "type": "null" }]
           },
           "file_name": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
-            "examples": ["z9RV14K95DvU.png"],
             "description": "The name of the file. It will be auto-generated if not provided.",
-            "title": "File Name"
+            "title": "File Name",
+            "examples": ["z9RV14K95DvU.png"],
+            "anyOf": [{ "type": "string" }, { "type": "null" }]
           }
-        },
-        "type": "object",
-        "title": "File",
-        "x-fal-order-properties": ["url", "content_type", "file_name", "file_size"],
-        "required": ["url"]
+        }
       }
     }
   },

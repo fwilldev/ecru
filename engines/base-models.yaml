@@ -1,0 +1,47 @@
+# Base models in the LoRA wizard, named like Civitai names them (GET https://civitai.com/api/v1/enums,
+# `BaseModel`, 2026-12-11; fixture engines/fixtures/civitai/enums.json). Each name maps to an Ecru
+# architecture (engines/architectures.yaml); a Civitai checkpoint's `baseModel` goes through the same
+# map. `starter` is the default checkpoint (engines/starters.yaml); `caption_style` overrides the
+# architecture's; a name without `arch` stays listed as "not trainable here yet" with its `note`.
+# Order is the wizard's: most used first, image before video. A user file with the same name in
+# <app data>/engines/base-models.yaml adds or replaces entries.
+base_models:
+  - { name: Flux.1 D, group: image, arch: flux.1, starter: flux1-dev }
+  - { name: SDXL 1.0, group: image, arch: sdxl, starter: sdxl-base }
+  - { name: Pony, group: image, arch: sdxl, starter: pony-v6, caption_style: tags }
+  - { name: Illustrious, group: image, arch: sdxl, starter: illustrious-v0, caption_style: tags }
+  - { name: ZImageTurbo, group: image, arch: z-image, variant: turbo, starter: zimage-turbo }
+  - { name: ZImageBase, group: image, arch: z-image, starter: zimage-base }
+  - { name: Qwen, group: image, arch: qwen-image, starter: qwen-image-2512 }
+  - { name: Krea 2, group: image, arch: krea-2, starter: krea2-raw-file }
+  # Raw and Turbo share the tensors; LoRAs are trained on Raw and run on both.
+  - { name: Krea 2 Turbo, group: image, arch: krea-2, starter: krea2-raw-file }
+  - { name: Flux.2 Klein 4B, group: image, arch: flux.2-klein-4b, starter: flux2-klein-4b }
+  - { name: Flux.2 Klein 4B-base, group: image, arch: flux.2-klein-4b, starter: flux2-klein-4b }
+  - { name: Flux.2 Klein 9B, group: image, arch: flux.2-klein-9b, starter: flux2-klein-9b }
+  - { name: Flux.2 Klein 9B-base, group: image, arch: flux.2-klein-9b, starter: flux2-klein-9b }
+  - { name: Chroma, group: image, arch: chroma, starter: chroma1-base }
+  - { name: NoobAI, group: image, arch: sdxl, starter: noobai-xl, caption_style: tags }
+  - { name: SD 1.5, group: image, arch: sd1.5, starter: sd15 }
+  - { name: Flux.1 Krea, group: image, arch: flux.1, starter: flux1-krea-dev }
+  - { name: SD 3.5, group: image, arch: sd3.5, starter: sd35-large }
+  - { name: SD 3.5 Medium, group: image, arch: sd3.5 }
+  - { name: SD 3.5 Large, group: image, arch: sd3.5, starter: sd35-large }
+  - { name: HiDream, group: image, arch: hidream, starter: hidream-i1 }
+  - { name: Flux.2 D, group: image, arch: flux.2, starter: flux2-dev }
+  - { name: Lumina, group: image, arch: lumina2 }
+  - name: Flux.1 S
+    group: image
+    note: Schnell LoRAs are usually trained on FLUX.1 dev; pick Flux.1 D.
+  - name: Flux.1 Kontext
+    group: image
+    note: Kontext LoRAs need before/after image pairs, not a character dataset.
+  - { name: Pony V7, group: image, note: AuraFlow-based; no bundled engine trains it. }
+  - { name: Flux.3 Klein, group: image, note: No bundled engine trains FLUX.3 klein yet. }
+  - { name: Flux.3 Klein-base, group: image, note: No bundled engine trains FLUX.3 klein yet. }
+  - { name: Wan Video 2.2 T2V-A14B, group: video, arch: wan2.2, starter: wan22-t2v }
+  - { name: Wan Video 2.2 I2V-A14B, group: video, arch: wan2.2-i2v }
+  - { name: Wan Video 2.2 TI2V-5B, group: video, arch: wan2.2-5b, starter: wan22-5b }
+  - { name: Wan Video 14B t2v, group: video, arch: wan2.1, starter: wan21-t2v }
+  - { name: LTXV 2.3, group: video, arch: ltx-2, starter: ltx2 }
+  - { name: Hunyuan Video, group: video, arch: hunyuan-video }

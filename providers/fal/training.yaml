@@ -1,16 +1,24 @@
 # yaml-language-server: $schema=../../config/schemas/training.schema.json
-# fal LoRA trainers (docs/providers/fal.md › Training). Dataset: a zip of images with same-name .txt
-# captions, uploaded to fal's CDN (initiate → signed PUT, as fal's own JS client does; one PUT up to
-# 90 MB), then the queue: submit → status → result with `diffusers_lora_file.url`. Prices from the model
-# pages on 2026-12-05; durations are fal's "minutes, not hours" (no exact numbers published).
+# fal LoRA trainers (docs/providers/fal.md › Training): fal's managed trainers on fal's own base model
+# (`bases`: the starters they match), fixed price per step, no GPU choice. Dataset: a zip of images
+# with same-name .txt captions, uploaded to fal's CDN (initiate → signed PUT, as fal's own JS client
+# does; one PUT up to 90 MB), then the queue: submit → status → result. Inputs from each trainer's
+# OpenAPI (fixtures/raw/openapi/, 2026-12-11), prices from the model pages (2026-12-11); durations are
+# estimates (fal publishes none). Unset optional placeholders ({{lr}}, {{resolution}}) are left out.
+# Not added: wan-22-trainer (OpenAPI 404), ltx23-trainer-v2 (video clips of ≥ 9 frames, no stills),
+# FLUX.3 klein and Krea 3 trainers (no architecture in engines/architectures.yaml yet). Deprecated
+# and removed: flux-krea-trainer, qwen-image-trainer*, z-image-base-trainer, flux-2-klein-4b-base-trainer,
+# wan-22-image-trainer, wan-trainer.
 trainers:
+  # Not in GET /v1/models any more, but its page and OpenAPI answer (2026-12-11).
+  # "$2 per training run (scales linearly with steps)": $2 at the default 1000 steps.
   - id: fal-ai/flux-lora-fast-training
-    name: FLUX.1 LoRA (fast training)
+    name: FLUX.1 dev LoRA (fast training)
     base_family: flux.1
+    bases: [flux1-dev]
     docs: https://fal.ai/models/fal-ai/flux-lora-fast-training
     min_images: 4
     steps: { default: 1000, min: 1, max: 10000 }
-    # "$2 per training run (scales linearly with steps)": $2 at the default 1000 steps.
     price: { usd: 0.002, per: step }
     duration: "about 5–15 min"
     poll_secs: 15
@@ -37,15 +45,17 @@ trainers:
       url: "{{response_url}}"
       lora_url: /diffusers_lora_file/url
       error: /detail
-  - id: fal-ai/z-image-trainer
-    name: Z-Image LoRA
-    base_family: z-image
-    docs: https://fal.ai/models/fal-ai/z-image-trainer
-    min_images: 4
-    steps: { default: 1000, min: 100, max: 10000 }
-    price: { usd: 0.00226, per: step, min_usd: 0.226 }
-    duration: "about 5–20 min"
-    poll_secs: 15
+  # "$2.40 for 1,000 requested steps, minimum charge $2.40"; fal's default is 2500 steps.
+  - id: fal-ai/flux-lora-portrait-trainer
+    name: FLUX.1 dev portrait LoRA
+    base_family: flux.1
+    bases: [flux1-dev]
+    docs: https://fal.ai/models/fal-ai/flux-lora-portrait-trainer
+    min_images: 10
+    steps: { default: 2500, min: 1, max: 10000 }
+    price: { usd: 0.0024, per: step, min_usd: 2.4 }
+    duration: "about 15–40 min"
+    poll_secs: 20
     dataset:
       upload:
         url: https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3
@@ -53,14 +63,13 @@ trainers:
         upload_url: /upload_url
         file_url: /file_url
     submit:
-      url: https://queue.fal.run/fal-ai/z-image-trainer
-      # Captions carry the trigger word (Ecru writes it into every .txt); `default_caption` is the fallback.
+      url: https://queue.fal.run/fal-ai/flux-lora-portrait-trainer
       body:
         {
-          image_data_url: "{{dataset_url}}",
+          images_data_url: "{{dataset_url}}",
+          trigger_phrase: "{{trigger_word}}",
           steps: "{{steps}}",
-          training_type: content,
-          default_caption: "{{trigger_word}}",
+          learning_rate: "{{lr}}",
         }
       request_id: /request_id
       status_url: /status_url
@@ -75,9 +84,90 @@ trainers:
       url: "{{response_url}}"
       lora_url: /diffusers_lora_file/url
       error: /detail
-  - id: fal-ai/flux-2-trainer
-    name: FLUX.2 [dev] LoRA
+  # Captions carry the trigger word (Ecru writes it into every .txt); `default_caption` is the fallback.
+  - id: fal-ai/z-image-trainer
+    name: Z-Image Turbo LoRA
+    base_family: z-image
+    bases: [zimage-turbo]
+    docs: https://fal.ai/models/fal-ai/z-image-trainer
+    min_images: 4
+    steps: { default: 1000, min: 100, max: 10000 }
+    price: { usd: 0.00226, per: step, min_usd: 0.226 }
+    duration: "about 5–20 min"
+    poll_secs: 15
+    dataset:
+      upload:
+        url: https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3
+        body: { content_type: application/zip, file_name: "{{file_name}}" }
+        upload_url: /upload_url
+        file_url: /file_url
+    submit:
+      url: https://queue.fal.run/fal-ai/z-image-trainer
+      body:
+        {
+          image_data_url: "{{dataset_url}}",
+          steps: "{{steps}}",
+          training_type: content,
+          default_caption: "{{trigger_word}}",
+          learning_rate: "{{lr}}",
+        }
+      request_id: /request_id
+      status_url: /status_url
+      response_url: /response_url
+    status:
+      url: "{{status_url}}"
+      state: /status
+      done: [COMPLETED]
+      error: /error
+      queue: /queue_position
+    result:
+      url: "{{response_url}}"
+      lora_url: /diffusers_lora_file/url
+      error: /detail
+  # "With 1000 steps, your request will cost $6.40".
+  - id: fal-ai/flux-2-trainer-v2
+    name: FLUX.2 dev LoRA (trainer v2)
     base_family: flux.2
+    bases: [flux2-dev]
+    docs: https://fal.ai/models/fal-ai/flux-2-trainer-v2
+    min_images: 10
+    steps: { default: 1000, min: 100, max: 20000 }
+    price: { usd: 0.0064, per: step }
+    duration: "about 10–30 min"
+    poll_secs: 20
+    dataset:
+      upload:
+        url: https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3
+        body: { content_type: application/zip, file_name: "{{file_name}}" }
+        upload_url: /upload_url
+        file_url: /file_url
+    submit:
+      url: https://queue.fal.run/fal-ai/flux-2-trainer-v2
+      body:
+        {
+          image_data_url: "{{dataset_url}}",
+          steps: "{{steps}}",
+          default_caption: "{{trigger_word}}",
+          learning_rate: "{{lr}}",
+        }
+      request_id: /request_id
+      status_url: /status_url
+      response_url: /response_url
+    status:
+      url: "{{status_url}}"
+      state: /status
+      done: [COMPLETED]
+      error: /error
+      queue: /queue_position
+    result:
+      url: "{{response_url}}"
+      lora_url: /diffusers_lora_file/url
+      error: /detail
+  # "With 1000 steps, your request will cost $6.40".
+  - id: fal-ai/flux-2-trainer
+    name: FLUX.2 dev LoRA
+    base_family: flux.2
+    bases: [flux2-dev]
     docs: https://fal.ai/models/fal-ai/flux-2-trainer
     min_images: 10
     steps: { default: 1000, min: 100, max: 10000 }
@@ -97,6 +187,7 @@ trainers:
           image_data_url: "{{dataset_url}}",
           steps: "{{steps}}",
           default_caption: "{{trigger_word}}",
+          learning_rate: "{{lr}}",
         }
       request_id: /request_id
       status_url: /status_url
@@ -110,4 +201,84 @@ trainers:
     result:
       url: "{{response_url}}"
       lora_url: /diffusers_lora_file/url
+      error: /detail
+  # "With 1000 steps, your request will cost $4.30".
+  - id: fal-ai/flux-2-klein-9b-base-trainer
+    name: FLUX.2 klein base 9B LoRA
+    base_family: flux.2-klein-9b
+    bases: [flux2-klein-9b]
+    docs: https://fal.ai/models/fal-ai/flux-2-klein-9b-base-trainer
+    min_images: 10
+    steps: { default: 1000, min: 100, max: 20000 }
+    price: { usd: 0.0043, per: step }
+    duration: "about 10–30 min"
+    poll_secs: 20
+    dataset:
+      upload:
+        url: https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3
+        body: { content_type: application/zip, file_name: "{{file_name}}" }
+        upload_url: /upload_url
+        file_url: /file_url
+    submit:
+      url: https://queue.fal.run/fal-ai/flux-2-klein-9b-base-trainer
+      body:
+        {
+          image_data_url: "{{dataset_url}}",
+          steps: "{{steps}}",
+          default_caption: "{{trigger_word}}",
+          learning_rate: "{{lr}}",
+        }
+      request_id: /request_id
+      status_url: /status_url
+      response_url: /response_url
+    status:
+      url: "{{status_url}}"
+      state: /status
+      done: [COMPLETED]
+      error: /error
+      queue: /queue_position
+    result:
+      url: "{{response_url}}"
+      lora_url: /diffusers_lora_file/url
+      error: /detail
+  # "$0.003 per step (minimum of 100 steps is charged)"; fal's own default is 100 steps, its page
+  # prices 1000. Result in `lora_file` (OpenAPI); `resolution` takes 768 or 1024 only.
+  - id: fal-ai/krea-2-trainer
+    name: Krea 2 LoRA
+    base_family: krea-2
+    bases: [krea2-raw, krea2-raw-file]
+    docs: https://fal.ai/models/fal-ai/krea-2-trainer
+    min_images: 4
+    steps: { default: 1000, min: 100, max: 10000 }
+    price: { usd: 0.003, per: step, min_usd: 0.3 }
+    duration: "about 10–30 min"
+    poll_secs: 20
+    dataset:
+      upload:
+        url: https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3
+        body: { content_type: application/zip, file_name: "{{file_name}}" }
+        upload_url: /upload_url
+        file_url: /file_url
+    submit:
+      url: https://queue.fal.run/fal-ai/krea-2-trainer
+      body:
+        {
+          images_data_url: "{{dataset_url}}",
+          trigger_phrase: "{{trigger_word}}",
+          steps: "{{steps}}",
+          learning_rate: "{{lr}}",
+          resolution: "{{resolution}}",
+        }
+      request_id: /request_id
+      status_url: /status_url
+      response_url: /response_url
+    status:
+      url: "{{status_url}}"
+      state: /status
+      done: [COMPLETED]
+      error: /error
+      queue: /queue_position
+    result:
+      url: "{{response_url}}"
+      lora_url: /lora_file/url
       error: /detail

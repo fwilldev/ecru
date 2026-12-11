@@ -1,0 +1,310 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Queue OpenAPI for fal-ai/flux-2-trainer-v2",
+    "version": "1.0.0",
+    "description": "Train text-to-image LoRAs for Flux.2, BFL's latest image model. Flux.2 offers enhanced realism, crisper and more accurate text generation, and native image editing capabilities.",
+    "x-fal-metadata": {
+      "endpointId": "fal-ai/flux-2-trainer-v2",
+      "category": "training",
+      "thumbnailUrl": "https://v3b.fal.media/files/b/tiger/nYv87OHdt503yjlNUk1P3_2551388f5f4e4537b67e8ed436333bca.jpg",
+      "playgroundUrl": "https://fal.ai/models/fal-ai/flux-2-trainer-v2",
+      "documentationUrl": "https://fal.ai/models/fal-ai/flux-2-trainer-v2/api",
+      "about": "Train Text To Image"
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Fal Key"
+      }
+    },
+    "schemas": {
+      "QueueStatus": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["IN_QUEUE", "IN_PROGRESS", "COMPLETED"] },
+          "request_id": { "type": "string", "description": "The request id." },
+          "response_url": { "type": "string", "description": "The response url." },
+          "status_url": { "type": "string", "description": "The status url." },
+          "cancel_url": { "type": "string", "description": "The cancel url." },
+          "logs": { "type": "object", "description": "The logs.", "additionalProperties": true },
+          "metrics": {
+            "type": "object",
+            "description": "The metrics.",
+            "additionalProperties": true
+          },
+          "queue_position": { "type": "integer", "description": "The queue position." }
+        },
+        "required": ["status", "request_id"]
+      },
+      "Flux2TrainerV2Input": {
+        "type": "object",
+        "x-fal-order-properties": [
+          "enable_safety_checker",
+          "image_data_url",
+          "steps",
+          "learning_rate",
+          "default_caption",
+          "output_lora_format"
+        ],
+        "title": "InputT2IV2",
+        "required": ["image_data_url"],
+        "description": "V2 input with multi-resolution bucketing.",
+        "properties": {
+          "output_lora_format": {
+            "type": "string",
+            "title": "Output Lora Format",
+            "default": "fal",
+            "description": "Dictates the naming scheme for the output weights",
+            "enum": ["fal", "comfy"]
+          },
+          "learning_rate": {
+            "type": "number",
+            "title": "Learning Rate",
+            "default": 0.00005,
+            "description": "Learning rate applied to trainable parameters."
+          },
+          "image_data_url": {
+            "type": "string",
+            "title": "Image Data Url",
+            "description": "\n    URL to zip archive with images of a consistent style. Try to use at least 10 images, although more is better.\n\n    The zip can also contain a text file for each image. The text file should be named:\n    ROOT.txt\n    For example:\n    photo.txt\n\n    This text file can be used to specify the edit instructions for the image pair.\n\n    If no text file is provided, the default_caption will be used.\n\n    If no default_caption is provided, the training will fail.\n    "
+          },
+          "steps": {
+            "minimum": 100,
+            "multipleOf": 100,
+            "default": 1000,
+            "type": "integer",
+            "title": "Steps",
+            "description": "Total number of training steps.",
+            "maximum": 20000
+          },
+          "default_caption": {
+            "title": "Default Caption",
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "Default caption to use when caption files are missing. If None, missing captions will cause an error."
+          },
+          "enable_safety_checker": {
+            "type": "boolean",
+            "title": "Enable Safety Checker",
+            "default": true,
+            "description": "Enable safety checks for training media. Disabling requires account permission."
+          }
+        }
+      },
+      "Flux2TrainerV2Output": {
+        "type": "object",
+        "x-fal-order-properties": ["diffusers_lora_file", "config_file"],
+        "title": "Output",
+        "required": ["diffusers_lora_file", "config_file"],
+        "properties": {
+          "config_file": {
+            "$ref": "#/components/schemas/File",
+            "description": "URL to the configuration file for the trained model."
+          },
+          "diffusers_lora_file": {
+            "$ref": "#/components/schemas/File",
+            "description": "URL to the trained diffusers lora weights."
+          }
+        }
+      },
+      "File": {
+        "type": "object",
+        "x-fal-order-properties": ["url", "content_type", "file_name", "file_size"],
+        "title": "File",
+        "required": ["url"],
+        "properties": {
+          "content_type": {
+            "examples": ["image/png"],
+            "title": "Content Type",
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "The mime type of the file."
+          },
+          "file_name": {
+            "examples": ["z9RV14K95DvU.png"],
+            "title": "File Name",
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "The name of the file. It will be auto-generated if not provided."
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "The URL where the file can be downloaded from."
+          },
+          "file_size": {
+            "examples": [4404019],
+            "title": "File Size",
+            "anyOf": [{ "type": "integer" }, { "type": "null" }],
+            "description": "The size of the file in bytes."
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/fal-ai/flux-2-trainer-v2/requests/{request_id}/status": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          },
+          {
+            "name": "logs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "description": "Whether to include logs (`1`) in the response or not (`0`)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/flux-2-trainer-v2/requests/{request_id}/cancel": {
+      "put": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request was in the queue. fal removed it from the queue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["OK"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "OK" }
+              }
+            }
+          },
+          "202": {
+            "description": "The request is in progress. fal sent a cancellation signal to the runner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["CANCELLATION_REQUESTED"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "CANCELLATION_REQUESTED" }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is already complete.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["ALREADY_COMPLETED"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "ALREADY_COMPLETED" }
+              }
+            }
+          },
+          "404": {
+            "description": "The request was not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["NOT_FOUND"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "NOT_FOUND" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/flux-2-trainer-v2": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Flux2TrainerV2Input" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/flux-2-trainer-v2/requests/{request_id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result of the request.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Flux2TrainerV2Output" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [{ "url": "https://queue.fal.run" }],
+  "security": [{ "apiKeyAuth": [] }]
+}

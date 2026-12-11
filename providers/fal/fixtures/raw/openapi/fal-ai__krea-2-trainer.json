@@ -1,0 +1,340 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Queue OpenAPI for fal-ai/krea-2-trainer",
+    "version": "1.0.0",
+    "description": "The OpenAPI schema for the fal-ai/krea-2-trainer queue.",
+    "x-fal-metadata": {
+      "endpointId": "fal-ai/krea-2-trainer",
+      "category": "training",
+      "thumbnailUrl": "https://v3b.fal.media/files/b/0a9ef656/Ov0Byfl71Sas_ciPWfIME_c44dbe42b1b5457284c6e3ede2aa48af.jpg",
+      "playgroundUrl": "https://fal.ai/models/fal-ai/krea-2-trainer",
+      "documentationUrl": "https://fal.ai/models/fal-ai/krea-2-trainer/api",
+      "about": "Train"
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Fal Key"
+      }
+    },
+    "schemas": {
+      "QueueStatus": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["IN_QUEUE", "IN_PROGRESS", "COMPLETED"] },
+          "request_id": { "type": "string", "description": "The request id." },
+          "response_url": { "type": "string", "description": "The response url." },
+          "status_url": { "type": "string", "description": "The status url." },
+          "cancel_url": { "type": "string", "description": "The cancel url." },
+          "logs": { "type": "object", "description": "The logs.", "additionalProperties": true },
+          "metrics": {
+            "type": "object",
+            "description": "The metrics.",
+            "additionalProperties": true
+          },
+          "queue_position": { "type": "integer", "description": "The queue position." }
+        },
+        "required": ["status", "request_id"]
+      },
+      "Krea2TrainerInput": {
+        "type": "object",
+        "x-fal-order-properties": [
+          "enable_safety_checker",
+          "images_data_url",
+          "trigger_phrase",
+          "auto_captioning",
+          "steps",
+          "learning_rate",
+          "resolution",
+          "debug_dataset"
+        ],
+        "properties": {
+          "steps": {
+            "maximum": 10000,
+            "title": "Steps",
+            "minimum": 50,
+            "type": "integer",
+            "default": 100,
+            "description": "Number of LoRA training steps."
+          },
+          "learning_rate": {
+            "maximum": 0.01,
+            "title": "Learning Rate",
+            "type": "number",
+            "minimum": 0.000001,
+            "description": "Learning rate for the LoRA B factor (and for A when lora_a_lr_multiplier=1). Krea recommends 3e-4–7e-4 (constant schedule). For muon this is the match_rms_adamw-scaled (AdamW-equivalent) rate.",
+            "default": 0.0005
+          },
+          "images_data_url": {
+            "type": "string",
+            "title": "Images Data Url",
+            "description": "URL to a .zip archive of training images (PNG/JPG/JPEG/WebP). Each image may carry a same-stem caption: an image named ROOT.EXT (e.g. 001.jpg) pairs with a caption file named ROOT.txt (e.g. 001.txt). Images with no caption file fall back to `trigger_phrase`, so each image must have either a caption file or a non-empty `trigger_phrase` — otherwise the request is rejected (422)."
+          },
+          "resolution": {
+            "type": "integer",
+            "title": "Resolution",
+            "enum": [768, 1024],
+            "description": "Training resolution (images are cover-resized + center-cropped to a square). 768 trains ~1.7x faster at lower VRAM with near-identical style quality; 1024 maximizes fine detail.",
+            "default": 768
+          },
+          "auto_captioning": {
+            "type": "string",
+            "title": "Auto Captioning",
+            "enum": ["Off", "Object/Character", "Style", "Custom"],
+            "description": "Optional automatic captioning mode. Off preserves the existing behavior: every image must include a same-stem .txt caption or fall back to trigger_phrase. Object/Character, Style, and Custom use dataset-captioner to generate captions with google/gemma-4-31B-it; trigger_phrase is included in the captioning prompt and normalized in the final sidecars using the selected LoRA captioning convention. Cost of captioning will be passed through directly.",
+            "default": "Off"
+          },
+          "enable_safety_checker": {
+            "type": "boolean",
+            "title": "Enable Safety Checker",
+            "description": "Enable safety checks for training media. Disabling requires account permission.",
+            "default": true
+          },
+          "trigger_phrase": {
+            "type": "string",
+            "title": "Trigger Phrase",
+            "description": "Instance phrase used as the caption for any image that ships no .txt caption file (DreamBooth-style); also seeds the default validation prompts. Required when some images have no caption file and auto_captioning is Off.",
+            "default": ""
+          },
+          "debug_dataset": {
+            "type": "boolean",
+            "title": "Debug Dataset",
+            "description": "When enabled, returns a downloadable archive of the exact dataset used for training after caption backfill or auto-captioning.",
+            "default": false
+          }
+        },
+        "title": "Input",
+        "required": ["images_data_url"]
+      },
+      "Krea2TrainerOutput": {
+        "type": "object",
+        "x-fal-order-properties": [
+          "lora_file",
+          "config_file",
+          "prompt_enhancement_system_prompt",
+          "debug_dataset"
+        ],
+        "properties": {
+          "debug_dataset": {
+            "description": "Downloadable archive of the prepared training data, including auto-generated captions, when debug_dataset is enabled.",
+            "anyOf": [{ "$ref": "#/components/schemas/File" }, { "type": "null" }]
+          },
+          "lora_file": {
+            "description": "URL to the trained Krea-2 LoRA weights (safetensors).",
+            "$ref": "#/components/schemas/File"
+          },
+          "prompt_enhancement_system_prompt": {
+            "description": "System prompt for writing or enhancing inference prompts so they match the captioning convention used during auto-captioned training. Returned when auto_captioning is enabled.",
+            "title": "Prompt Enhancement System Prompt",
+            "anyOf": [{ "type": "string" }, { "type": "null" }]
+          },
+          "config_file": {
+            "description": "URL to the training/LoRA configuration JSON.",
+            "$ref": "#/components/schemas/File"
+          }
+        },
+        "title": "Output",
+        "required": ["lora_file", "config_file"]
+      },
+      "File": {
+        "type": "object",
+        "x-fal-order-properties": ["url", "content_type", "file_name", "file_size"],
+        "properties": {
+          "content_type": {
+            "description": "The mime type of the file.",
+            "title": "Content Type",
+            "examples": ["image/png"],
+            "anyOf": [{ "type": "string" }, { "type": "null" }]
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "The URL where the file can be downloaded from."
+          },
+          "file_name": {
+            "description": "The name of the file. It will be auto-generated if not provided.",
+            "title": "File Name",
+            "examples": ["z9RV14K95DvU.png"],
+            "anyOf": [{ "type": "string" }, { "type": "null" }]
+          },
+          "file_size": {
+            "description": "The size of the file in bytes.",
+            "title": "File Size",
+            "examples": [4404019],
+            "anyOf": [{ "type": "integer" }, { "type": "null" }]
+          }
+        },
+        "title": "File",
+        "required": ["url"]
+      }
+    }
+  },
+  "paths": {
+    "/fal-ai/krea-2-trainer/requests/{request_id}/status": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          },
+          {
+            "name": "logs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "description": "Whether to include logs (`1`) in the response or not (`0`)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/krea-2-trainer/requests/{request_id}/cancel": {
+      "put": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request was in the queue. fal removed it from the queue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["OK"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "OK" }
+              }
+            }
+          },
+          "202": {
+            "description": "The request is in progress. fal sent a cancellation signal to the runner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["CANCELLATION_REQUESTED"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "CANCELLATION_REQUESTED" }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is already complete.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["ALREADY_COMPLETED"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "ALREADY_COMPLETED" }
+              }
+            }
+          },
+          "404": {
+            "description": "The request was not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["NOT_FOUND"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "NOT_FOUND" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/krea-2-trainer": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Krea2TrainerInput" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/krea-2-trainer/requests/{request_id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result of the request.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Krea2TrainerOutput" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [{ "url": "https://queue.fal.run" }],
+  "security": [{ "apiKeyAuth": [] }]
+}

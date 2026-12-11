@@ -42,46 +42,8 @@
         "required": ["status", "request_id"]
       },
       "ZImageTrainerInput": {
-        "properties": {
-          "training_type": {
-            "description": "Type of training to perform. Use 'content' to focus on the content of the images, 'style' to focus on the style of the images, and 'balanced' to focus on a combination of both.",
-            "default": "balanced",
-            "type": "string",
-            "title": "Training Type",
-            "enum": ["content", "style", "balanced"]
-          },
-          "default_caption": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
-            "title": "Default Caption",
-            "description": "Default caption to use when caption files are missing. If None, missing captions will cause an error."
-          },
-          "enable_safety_checker": {
-            "default": true,
-            "type": "boolean",
-            "title": "Enable Safety Checker",
-            "description": "Enable safety checks for training media. Disabling requires account permission."
-          },
-          "image_data_url": {
-            "type": "string",
-            "title": "Image Data Url",
-            "description": "\n    URL to zip archive with images of a consistent style. Try to use at least 10 images, although more is better.\n\n    The zip can also contain a text file for each image. The text file should be named:\n    ROOT.txt\n    For example:\n    photo.txt\n\n    This text file can be used to specify the edit instructions for the image pair.\n\n    If no text file is provided, the default_caption will be used.\n\n    If no default_caption is provided, the training will fail.\n    "
-          },
-          "steps": {
-            "default": 1000,
-            "multipleOf": 100,
-            "title": "Steps",
-            "minimum": 100,
-            "description": "Total number of training steps.",
-            "type": "integer",
-            "maximum": 10000
-          },
-          "learning_rate": {
-            "default": 0.0001,
-            "type": "number",
-            "title": "Learning Rate",
-            "description": "Learning rate applied to trainable parameters."
-          }
-        },
+        "required": ["image_data_url"],
+        "type": "object",
         "x-fal-order-properties": [
           "enable_safety_checker",
           "image_data_url",
@@ -90,11 +52,53 @@
           "default_caption",
           "training_type"
         ],
-        "type": "object",
-        "required": ["image_data_url"],
-        "title": "Input"
+        "title": "Input",
+        "properties": {
+          "training_type": {
+            "default": "balanced",
+            "type": "string",
+            "description": "Type of training to perform. Use 'content' to focus on the content of the images, 'style' to focus on the style of the images, and 'balanced' to focus on a combination of both.",
+            "title": "Training Type",
+            "enum": ["content", "style", "balanced"]
+          },
+          "learning_rate": {
+            "default": 0.0001,
+            "type": "number",
+            "description": "Learning rate applied to trainable parameters.",
+            "title": "Learning Rate"
+          },
+          "steps": {
+            "default": 1000,
+            "minimum": 100,
+            "type": "integer",
+            "multipleOf": 100,
+            "maximum": 10000,
+            "description": "Total number of training steps.",
+            "title": "Steps"
+          },
+          "enable_safety_checker": {
+            "default": true,
+            "type": "boolean",
+            "description": "Enable safety checks for training media. Disabling requires account permission.",
+            "title": "Enable Safety Checker"
+          },
+          "default_caption": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "Default caption to use when caption files are missing. If None, missing captions will cause an error.",
+            "title": "Default Caption"
+          },
+          "image_data_url": {
+            "type": "string",
+            "description": "\n    URL to zip archive with images of a consistent style. Try to use at least 10 images, although more is better.\n\n    The zip can also contain a text file for each image. The text file should be named:\n    ROOT.txt\n    For example:\n    photo.txt\n\n    This text file can be used to specify the edit instructions for the image pair.\n\n    If no text file is provided, the default_caption will be used.\n\n    If no default_caption is provided, the training will fail.\n    ",
+            "title": "Image Data Url"
+          }
+        }
       },
       "ZImageTrainerOutput": {
+        "required": ["diffusers_lora_file", "config_file"],
+        "type": "object",
+        "x-fal-order-properties": ["diffusers_lora_file", "config_file"],
+        "title": "Output",
         "properties": {
           "config_file": {
             "$ref": "#/components/schemas/File",
@@ -104,42 +108,38 @@
             "$ref": "#/components/schemas/File",
             "description": "URL to the trained diffusers lora weights."
           }
-        },
-        "x-fal-order-properties": ["diffusers_lora_file", "config_file"],
-        "type": "object",
-        "required": ["diffusers_lora_file", "config_file"],
-        "title": "Output"
+        }
       },
       "File": {
+        "required": ["url"],
+        "type": "object",
+        "x-fal-order-properties": ["url", "content_type", "file_name", "file_size"],
+        "title": "File",
         "properties": {
+          "content_type": {
+            "examples": ["image/png"],
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "The mime type of the file.",
+            "title": "Content Type"
+          },
           "file_name": {
             "examples": ["z9RV14K95DvU.png"],
             "anyOf": [{ "type": "string" }, { "type": "null" }],
-            "title": "File Name",
-            "description": "The name of the file. It will be auto-generated if not provided."
+            "description": "The name of the file. It will be auto-generated if not provided.",
+            "title": "File Name"
           },
           "file_size": {
             "examples": [4404019],
             "anyOf": [{ "type": "integer" }, { "type": "null" }],
-            "title": "File Size",
-            "description": "The size of the file in bytes."
+            "description": "The size of the file in bytes.",
+            "title": "File Size"
           },
           "url": {
             "type": "string",
-            "title": "Url",
-            "description": "The URL where the file can be downloaded from."
-          },
-          "content_type": {
-            "examples": ["image/png"],
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
-            "title": "Content Type",
-            "description": "The mime type of the file."
+            "description": "The URL where the file can be downloaded from.",
+            "title": "Url"
           }
-        },
-        "x-fal-order-properties": ["url", "content_type", "file_name", "file_size"],
-        "type": "object",
-        "required": ["url"],
-        "title": "File"
+        }
       }
     }
   },

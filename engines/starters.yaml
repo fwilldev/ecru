@@ -1,6 +1,7 @@
 # Suggested base models in the LoRA wizard: pre-filled entries, no code. The user's own entries
 # (any Hugging Face repo / file, URL or local file, architecture detected) sit next to them.
-# Licenses and gating from the Hugging Face API (2026-12-06); docs/training.md.
+# Licenses and gating from the Hugging Face API (2026-12-06, additions 2026-12-11) and the Civitai
+# version API (2026-12-11); docs/training.md. engines/base-models.yaml names the default per base.
 base_models:
   - id: sdxl-base
     name: SDXL 1.0 base
@@ -71,3 +72,74 @@ base_models:
       }
     arch: wan2.2
     license: apache-2.0
+  - id: pony-v6
+    name: Pony Diffusion V6 XL (Hugging Face mirror)
+    source:
+      {
+        kind: hf_file,
+        repo: LyliaEngine/Pony_Diffusion_V6_XL,
+        file: ponyDiffusionV6XL_v6StartWithThisOne.safetensors,
+      }
+    arch: sdxl
+    license: cdla-permissive-2.0 (as stated on the mirror)
+  - id: illustrious-v0
+    name: Illustrious XL v0.1
+    source: { kind: hf_repo, repo: OnomaAIResearch/Illustrious-xl-early-release-v0 }
+    arch: sdxl
+    license: fair-ai-public-license-1.0-sd
+  # Civitai answers 401 without a token for this file (2026-12-11): it needs the Civitai key.
+  - id: noobai-xl
+    name: NoobAI-XL Epsilon-pred 1.1
+    source:
+      {
+        kind: civitai,
+        model_id: 833294,
+        version_id: 1116447,
+        file: NoobAI-XL-v1.1.safetensors,
+        url: https://civitai.com/api/download/models/1116447,
+      }
+    arch: sdxl
+    license: fair-ai-public-license-1.0-sd (Illustrious-based; see the model page)
+  - id: sd15
+    name: Stable Diffusion 1.5
+    source: { kind: hf_repo, repo: stable-diffusion-v1-5/stable-diffusion-v1-5 }
+    arch: sd1.5
+    license: creativeml-openrail-m
+  - id: sd35-large
+    name: Stable Diffusion 3.5 Large
+    source: { kind: hf_repo, repo: stabilityai/stable-diffusion-3.5-large }
+    arch: sd3.5
+    gated: true
+    license: stabilityai-ai-community
+  - id: hidream-i1
+    name: HiDream I1 Full
+    source: { kind: hf_repo, repo: HiDream-ai/HiDream-I1-Full }
+    arch: hidream
+    license: mit
+  - id: flux2-klein-9b
+    name: FLUX.2 klein base 9B
+    source: { kind: hf_repo, repo: black-forest-labs/FLUX.2-klein-base-9B }
+    arch: flux.2-klein-9b
+    gated: true
+    license: flux-non-commercial-license
+  - id: flux2-dev
+    name: FLUX.2 dev
+    source: { kind: hf_repo, repo: black-forest-labs/FLUX.2-dev }
+    arch: flux.2
+    gated: true
+    license: flux-non-commercial-license
+  - id: wan22-5b
+    name: Wan 2.2 TI2V 5B (diffusers)
+    source: { kind: hf_repo, repo: Wan-AI/Wan2.2-TI2V-5B-Diffusers }
+    arch: wan2.2-5b
+    license: apache-2.0
+  - id: wan21-t2v
+    name: Wan 2.1 14B T2V (diffusers)
+    source: { kind: hf_repo, repo: Wan-AI/Wan2.1-T2V-14B-Diffusers }
+    arch: wan2.1
+    license: apache-2.0
+  - id: ltx2
+    name: LTX-2
+    source: { kind: hf_repo, repo: Lightricks/LTX-2 }
+    arch: ltx-2
+    license: ltx-2-community-license-agreement

@@ -1,0 +1,343 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Queue OpenAPI for fal-ai/flux-lora-portrait-trainer",
+    "version": "1.0.0",
+    "description": "The OpenAPI schema for the fal-ai/flux-lora-portrait-trainer queue.",
+    "x-fal-metadata": {
+      "endpointId": "fal-ai/flux-lora-portrait-trainer",
+      "category": "training",
+      "thumbnailUrl": "https://v3b.fal.media/files/b/0a9f91b1/vXd9M_4clrJurIFT2rpUz_CT0b31Lr.png",
+      "playgroundUrl": "https://fal.ai/models/fal-ai/flux-lora-portrait-trainer",
+      "documentationUrl": "https://fal.ai/models/fal-ai/flux-lora-portrait-trainer/api",
+      "about": "Fine Tune"
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Fal Key"
+      }
+    },
+    "schemas": {
+      "QueueStatus": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["IN_QUEUE", "IN_PROGRESS", "COMPLETED"] },
+          "request_id": { "type": "string", "description": "The request id." },
+          "response_url": { "type": "string", "description": "The response url." },
+          "status_url": { "type": "string", "description": "The status url." },
+          "cancel_url": { "type": "string", "description": "The cancel url." },
+          "logs": { "type": "object", "description": "The logs.", "additionalProperties": true },
+          "metrics": {
+            "type": "object",
+            "description": "The metrics.",
+            "additionalProperties": true
+          },
+          "queue_position": { "type": "integer", "description": "The queue position." }
+        },
+        "required": ["status", "request_id"]
+      },
+      "FluxLoraPortraitTrainerInput": {
+        "type": "object",
+        "x-fal-order-properties": [
+          "enable_safety_checker",
+          "images_data_url",
+          "trigger_phrase",
+          "learning_rate",
+          "steps",
+          "multiresolution_training",
+          "subject_crop",
+          "data_archive_format",
+          "resume_from_checkpoint",
+          "create_masks"
+        ],
+        "title": "PublicInput",
+        "required": ["images_data_url"],
+        "properties": {
+          "resume_from_checkpoint": {
+            "type": "string",
+            "title": "Resume From Checkpoint",
+            "default": "",
+            "description": "URL to a checkpoint to resume training from."
+          },
+          "images_data_url": {
+            "type": "string",
+            "title": "Images Data Url",
+            "description": "\n        URL to zip archive with images of a consistent style. Try to use at least 10 images, although more is better.\n\n        In addition to images the archive can contain text files with captions. Each text file should have the same name as the image file it corresponds to.\n\n        The captions can include a special string `[trigger]`. If a trigger_word is specified, it will replace `[trigger]` in the captions.\n    "
+          },
+          "create_masks": {
+            "type": "boolean",
+            "examples": [false],
+            "title": "Create Masks",
+            "default": false,
+            "description": "If True, masks will be created for the subject."
+          },
+          "steps": {
+            "examples": [1000],
+            "minimum": 1,
+            "default": 2500,
+            "type": "integer",
+            "title": "Steps",
+            "description": "Number of steps to train the LoRA on.",
+            "maximum": 10000
+          },
+          "enable_safety_checker": {
+            "type": "boolean",
+            "title": "Enable Safety Checker",
+            "default": true,
+            "description": "Enable safety checks for training media. Disabling requires account permission."
+          },
+          "learning_rate": {
+            "minimum": 0.000001,
+            "type": "number",
+            "title": "Learning Rate",
+            "default": 0.00009,
+            "examples": [0.0002],
+            "description": "Learning rate to use for training.",
+            "maximum": 0.001
+          },
+          "subject_crop": {
+            "type": "boolean",
+            "examples": [true],
+            "title": "Subject Crop",
+            "default": true,
+            "description": "If True, the subject will be cropped from the image."
+          },
+          "trigger_phrase": {
+            "title": "Trigger Phrase",
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "Trigger phrase to be used in the captions. If None, a trigger word will not be used.\n        If no captions are provide the trigger_work will be used instead of captions. If captions are provided, the trigger word will replace the `[trigger]` string in the captions.\n        "
+          },
+          "data_archive_format": {
+            "title": "Data Archive Format",
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "The format of the archive. If not specified, the format will be inferred from the URL."
+          },
+          "multiresolution_training": {
+            "type": "boolean",
+            "examples": [true],
+            "title": "Multiresolution Training",
+            "default": true,
+            "description": "If True, multiresolution training will be used."
+          }
+        }
+      },
+      "FluxLoraPortraitTrainerOutput": {
+        "type": "object",
+        "x-fal-order-properties": ["diffusers_lora_file", "config_file"],
+        "title": "Output",
+        "required": ["diffusers_lora_file", "config_file"],
+        "properties": {
+          "config_file": {
+            "$ref": "#/components/schemas/File",
+            "description": "URL to the training configuration file."
+          },
+          "diffusers_lora_file": {
+            "$ref": "#/components/schemas/File",
+            "description": "URL to the trained diffusers lora weights."
+          }
+        }
+      },
+      "File": {
+        "type": "object",
+        "x-fal-order-properties": ["url", "content_type", "file_name", "file_size"],
+        "title": "File",
+        "required": ["url"],
+        "properties": {
+          "content_type": {
+            "examples": ["image/png"],
+            "title": "Content Type",
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "The mime type of the file."
+          },
+          "file_name": {
+            "examples": ["z9RV14K95DvU.png"],
+            "title": "File Name",
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "description": "The name of the file. It will be auto-generated if not provided."
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "The URL where the file can be downloaded from."
+          },
+          "file_size": {
+            "examples": [4404019],
+            "title": "File Size",
+            "anyOf": [{ "type": "integer" }, { "type": "null" }],
+            "description": "The size of the file in bytes."
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/fal-ai/flux-lora-portrait-trainer/requests/{request_id}/status": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          },
+          {
+            "name": "logs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "description": "Whether to include logs (`1`) in the response or not (`0`)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/flux-lora-portrait-trainer/requests/{request_id}/cancel": {
+      "put": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request was in the queue. fal removed it from the queue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["OK"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "OK" }
+              }
+            }
+          },
+          "202": {
+            "description": "The request is in progress. fal sent a cancellation signal to the runner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["CANCELLATION_REQUESTED"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "CANCELLATION_REQUESTED" }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is already complete.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["ALREADY_COMPLETED"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "ALREADY_COMPLETED" }
+              }
+            }
+          },
+          "404": {
+            "description": "The request was not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["NOT_FOUND"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "NOT_FOUND" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/flux-lora-portrait-trainer": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FluxLoraPortraitTrainerInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/flux-lora-portrait-trainer/requests/{request_id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result of the request.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FluxLoraPortraitTrainerOutput" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [{ "url": "https://queue.fal.run" }],
+  "security": [{ "apiKeyAuth": [] }]
+}

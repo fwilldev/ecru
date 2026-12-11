@@ -1,0 +1,48 @@
+{
+  "id": 290640,
+  "modelId": 257749,
+  "name": "V6 (start with this one)",
+  "baseModel": "Pony",
+  "baseModelType": "Standard",
+  "air": "urn:air:sdxl:checkpoint:civitai:257749@290640",
+  "downloadUrl": "https://civitai.com/api/download/models/290640",
+  "model": {
+    "name": "Pony Diffusion V6 XL",
+    "type": "Checkpoint",
+    "nsfw": false,
+    "poi": false
+  },
+  "files": [
+    {
+      "id": 228616,
+      "sizeKB": 6775430.712890625,
+      "name": "v6.safetensors",
+      "overrideName": null,
+      "type": "Model",
+      "metadata": {
+        "format": "SafeTensor",
+        "size": "pruned",
+        "fp": "fp16"
+      },
+      "primary": true,
+      "downloadUrl": "https://civitai.com/api/download/models/290640?fileId=228616"
+    },
+    {
+      "id": 233666,
+      "sizeKB": 326798.009765625,
+      "name": "sdxl_vae.safetensors",
+      "overrideName": null,
+      "type": "VAE",
+      "metadata": {
+        "format": "SafeTensor",
+        "size": null,
+        "fp": null
+      },
+      "primary": false,
+      "downloadUrl": "https://civitai.com/api/download/models/290640?type=VAE&format=SafeTensor"
+    }
+  ],
+  "trainedWords": [],
+  "status": "Published",
+  "_source": "GET https://civitai.com/api/v1/model-versions/290640 (2026-12-11), trimmed"
+}

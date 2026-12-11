@@ -3,6 +3,7 @@
 # ai-toolkit image on the GPU you pick, sends the dataset and config to a small agent in the pod
 # (agent.py), reads its progress, downloads the LoRA and always deletes the pod. No media models.
 # HF_TOKEN is optional: FLUX.1 dev is gated on Hugging Face, the pod needs it to download the base.
+# CIVITAI_API_KEY (the Civitai key, also under Civitai) downloads Civitai checkpoints that need a login.
 # Facts and prices: docs/providers/runpod.md.
 id: runpod
 name: RunPod (rented GPU)
@@ -12,7 +13,7 @@ capabilities: [image]
 auth:
   type: key
   env: [RUNPOD_API_KEY]
-  optional_env: [HF_TOKEN]
+  optional_env: [HF_TOKEN, CIVITAI_API_KEY]
 hosts: [api.runpod.io]
 # Free request that only succeeds with a valid key (onboarding's key check).
 key_check: { url: https://api.runpod.io/v2/pods }

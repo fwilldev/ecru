@@ -1,9 +1,13 @@
-# Architecture vocabulary: base family of trained LoRAs and detection signals. Key rules follow
+# Architecture vocabulary: base family of trained LoRAs, detection signals, the training resolution
+# (square edge in px) and the caption style of a character dataset (`natural` sentences, or `tags`
+# like booru tags; base-models.yaml overrides it per base, e.g. Pony on sdxl). Key rules follow
 # ComfyUI's detect_unet_config (@ 738cdaa); names are matched lowercase without separators.
 architectures:
   flux.1:
     name: FLUX.1
     base_family: flux.1
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [FluxPipeline, FluxTransformer2DModel]
       keys:
@@ -16,6 +20,8 @@ architectures:
   chroma:
     name: Chroma
     base_family: chroma
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [ChromaPipeline, ChromaTransformer2DModel]
       keys:
@@ -25,6 +31,8 @@ architectures:
   flux.2:
     name: FLUX.2 dev
     base_family: flux.2
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [Flux2Pipeline]
       # Hidden size of FLUX.2 dev (6144) is an assumption; klein 4B is 3072 (fixture).
@@ -36,6 +44,8 @@ architectures:
   flux.2-klein-4b:
     name: FLUX.2 klein 4B
     base_family: flux.2-klein-4b
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [Flux2KleinPipeline]
       keys:
@@ -45,12 +55,16 @@ architectures:
   flux.2-klein-9b:
     name: FLUX.2 klein 9B
     base_family: flux.2-klein-9b
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [Flux2KleinPipeline]
       names: [klein9b, kleinbase9b]
   krea-2:
     name: Krea 2
     base_family: krea-2
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [Krea2Pipeline]
       keys:
@@ -61,6 +75,8 @@ architectures:
   sdxl:
     name: SDXL (incl. Pony, Illustrious)
     base_family: sdxl
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [StableDiffusionXLPipeline]
       keys:
@@ -70,6 +86,8 @@ architectures:
   sd1.5:
     name: Stable Diffusion 1.5
     base_family: sd1.5
+    caption_style: natural
+    resolution: 768
     detect:
       classes: [StableDiffusionPipeline]
       keys:
@@ -79,6 +97,8 @@ architectures:
   sd3.5:
     name: Stable Diffusion 3.5
     base_family: sd3.5
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [StableDiffusion3Pipeline]
       keys:
@@ -87,6 +107,8 @@ architectures:
   qwen-image:
     name: Qwen-Image
     base_family: qwen-image
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [QwenImagePipeline, QwenImageTransformer2DModel]
       keys:
@@ -95,6 +117,8 @@ architectures:
   z-image:
     name: Z-Image
     base_family: z-image
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [ZImagePipeline, ZImageTransformer2DModel]
       keys:
@@ -105,6 +129,8 @@ architectures:
   lumina2:
     name: Lumina Image 2.0
     base_family: lumina2
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [Lumina2Pipeline]
       keys:
@@ -115,6 +141,8 @@ architectures:
   wan2.2:
     name: Wan 2.2 14B (text to video)
     base_family: wan2.2
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [WanPipeline]
       keys:
@@ -129,6 +157,8 @@ architectures:
   wan2.2-i2v:
     name: Wan 2.2 14B (image to video)
     base_family: wan2.2
+    caption_style: natural
+    resolution: 1024
     detect:
       keys:
         - all: [head.modulation, patch_embedding.weight]
@@ -141,6 +171,8 @@ architectures:
   wan2.2-5b:
     name: Wan 2.2 TI2V 5B
     base_family: wan2.2-5b
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [WanPipeline]
       keys:
@@ -150,6 +182,8 @@ architectures:
   wan2.1:
     name: Wan 2.1 (text to video)
     base_family: wan2.1
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [WanPipeline]
       keys:
@@ -160,6 +194,8 @@ architectures:
   hunyuan-video:
     name: HunyuanVideo
     base_family: hunyuan-video
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [HunyuanVideoPipeline]
       keys:
@@ -169,6 +205,8 @@ architectures:
   hidream:
     name: HiDream I1
     base_family: hidream
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [HiDreamImagePipeline]
       keys:
@@ -177,6 +215,8 @@ architectures:
   ltx-2:
     name: LTX-2
     base_family: ltx-2
+    caption_style: natural
+    resolution: 1024
     detect:
       classes: [LTX2Pipeline]
       keys:

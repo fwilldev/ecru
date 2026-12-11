@@ -42,6 +42,55 @@
         "required": ["status", "request_id"]
       },
       "FluxLoraFastTrainingInput": {
+        "type": "object",
+        "properties": {
+          "images_data_url": {
+            "type": "string",
+            "title": "Images Data Url",
+            "description": "\n        URL to zip archive with images. Try to use at least 4 images in general the more the better.\n\n        In addition to images the archive can contain text files with captions. Each text file should have the same name as the image file it corresponds to.\n    "
+          },
+          "is_input_format_already_preprocessed": {
+            "type": "boolean",
+            "title": "Is Input Format Already Preprocessed",
+            "default": false,
+            "description": "Specifies whether the input data is already in a processed format. When set to False (default), the system expects raw input where image files and their corresponding caption files share the same name (e.g., 'photo.jpg' and 'photo.txt'). Set to True if your data is already in a preprocessed format."
+          },
+          "trigger_word": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "title": "Trigger Word",
+            "description": "Trigger word to be used in the captions. If None, a trigger word will not be used.\n        If no captions are provide the trigger_word will be used instead of captions. If captions are the trigger word will not be used.\n        "
+          },
+          "create_masks": {
+            "type": "boolean",
+            "title": "Create Masks",
+            "default": true,
+            "description": "If True segmentation masks will be used in the weight the training loss. For people a face mask is used if possible."
+          },
+          "is_style": {
+            "type": "boolean",
+            "title": "Is Style",
+            "default": false,
+            "description": "If True, the training will be for a style. This will deactivate segmentation, captioning and will use trigger word instead. Use the trigger word to specify the style."
+          },
+          "data_archive_format": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "title": "Data Archive Format",
+            "description": "The format of the archive. If not specified, the format will be inferred from the URL."
+          },
+          "steps": {
+            "anyOf": [{ "type": "integer", "maximum": 10000, "minimum": 1 }, { "type": "null" }],
+            "title": "Steps",
+            "examples": [1000],
+            "description": "Number of steps to train the LoRA on."
+          },
+          "enable_safety_checker": {
+            "type": "boolean",
+            "title": "Enable Safety Checker",
+            "default": true,
+            "description": "Enable safety checks for training media. Disabling requires account permission."
+          }
+        },
+        "required": ["images_data_url"],
         "title": "PublicInput",
         "x-fal-order-properties": [
           "enable_safety_checker",
@@ -52,111 +101,62 @@
           "is_style",
           "is_input_format_already_preprocessed",
           "data_archive_format"
-        ],
-        "required": ["images_data_url"],
-        "properties": {
-          "is_input_format_already_preprocessed": {
-            "title": "Is Input Format Already Preprocessed",
-            "description": "Specifies whether the input data is already in a processed format. When set to False (default), the system expects raw input where image files and their corresponding caption files share the same name (e.g., 'photo.jpg' and 'photo.txt'). Set to True if your data is already in a preprocessed format.",
-            "default": false,
-            "type": "boolean"
-          },
-          "data_archive_format": {
-            "title": "Data Archive Format",
-            "description": "The format of the archive. If not specified, the format will be inferred from the URL.",
-            "anyOf": [{ "type": "string" }, { "type": "null" }]
-          },
-          "enable_safety_checker": {
-            "title": "Enable Safety Checker",
-            "description": "Enable safety checks for training media. Disabling requires account permission.",
-            "default": true,
-            "type": "boolean"
-          },
-          "images_data_url": {
-            "title": "Images Data Url",
-            "description": "\n        URL to zip archive with images. Try to use at least 4 images in general the more the better.\n\n        In addition to images the archive can contain text files with captions. Each text file should have the same name as the image file it corresponds to.\n    ",
-            "type": "string"
-          },
-          "create_masks": {
-            "title": "Create Masks",
-            "description": "If True segmentation masks will be used in the weight the training loss. For people a face mask is used if possible.",
-            "default": true,
-            "type": "boolean"
-          },
-          "steps": {
-            "title": "Steps",
-            "description": "Number of steps to train the LoRA on.",
-            "anyOf": [{ "minimum": 1, "type": "integer", "maximum": 10000 }, { "type": "null" }],
-            "examples": [1000]
-          },
-          "trigger_word": {
-            "title": "Trigger Word",
-            "description": "Trigger word to be used in the captions. If None, a trigger word will not be used.\n        If no captions are provide the trigger_word will be used instead of captions. If captions are the trigger word will not be used.\n        ",
-            "anyOf": [{ "type": "string" }, { "type": "null" }]
-          },
-          "is_style": {
-            "title": "Is Style",
-            "description": "If True, the training will be for a style. This will deactivate segmentation, captioning and will use trigger word instead. Use the trigger word to specify the style.",
-            "default": false,
-            "type": "boolean"
-          }
-        },
-        "type": "object"
+        ]
       },
       "FluxLoraFastTrainingOutput": {
-        "title": "Output",
-        "x-fal-order-properties": [
-          "diffusers_lora_file",
-          "config_file",
-          "debug_preprocessed_output"
-        ],
-        "required": ["diffusers_lora_file", "config_file"],
+        "type": "object",
         "properties": {
           "config_file": {
             "$ref": "#/components/schemas/File",
             "description": "URL to the training configuration file."
           },
+          "debug_preprocessed_output": {
+            "anyOf": [{ "$ref": "#/components/schemas/File" }, { "type": "null" }],
+            "description": "URL to the preprocessed images."
+          },
           "diffusers_lora_file": {
             "$ref": "#/components/schemas/File",
             "description": "URL to the trained diffusers lora weights."
-          },
-          "debug_preprocessed_output": {
-            "description": "URL to the preprocessed images.",
-            "anyOf": [{ "$ref": "#/components/schemas/File" }, { "type": "null" }]
           }
         },
-        "type": "object"
+        "required": ["diffusers_lora_file", "config_file"],
+        "title": "Output",
+        "x-fal-order-properties": [
+          "diffusers_lora_file",
+          "config_file",
+          "debug_preprocessed_output"
+        ]
       },
       "File": {
-        "title": "File",
-        "x-fal-order-properties": ["url", "content_type", "file_name", "file_size"],
-        "required": ["url"],
+        "type": "object",
         "properties": {
           "file_name": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
             "title": "File Name",
-            "description": "The name of the file. It will be auto-generated if not provided.",
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
-            "examples": ["z9RV14K95DvU.png"]
-          },
-          "content_type": {
-            "title": "Content Type",
-            "description": "The mime type of the file.",
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
-            "examples": ["image/png"]
+            "examples": ["z9RV14K95DvU.png"],
+            "description": "The name of the file. It will be auto-generated if not provided."
           },
           "url": {
+            "type": "string",
             "title": "Url",
-            "description": "The URL where the file can be downloaded from.",
-            "type": "string"
+            "description": "The URL where the file can be downloaded from."
+          },
+          "content_type": {
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "title": "Content Type",
+            "examples": ["image/png"],
+            "description": "The mime type of the file."
           },
           "file_size": {
-            "title": "File Size",
-            "description": "The size of the file in bytes.",
             "anyOf": [{ "type": "integer" }, { "type": "null" }],
-            "examples": [4404019]
+            "title": "File Size",
+            "examples": [4404019],
+            "description": "The size of the file in bytes."
           }
         },
-        "type": "object"
+        "required": ["url"],
+        "title": "File",
+        "x-fal-order-properties": ["url", "content_type", "file_name", "file_size"]
       }
     }
   },

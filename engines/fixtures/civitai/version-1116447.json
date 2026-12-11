@@ -1,0 +1,34 @@
+{
+  "id": 1116447,
+  "modelId": 833294,
+  "name": "Epsilon-pred 1.1-Version",
+  "baseModel": "NoobAI",
+  "baseModelType": "Standard",
+  "air": "urn:air:sdxl:checkpoint:civitai:833294@1116447",
+  "downloadUrl": "https://civitai.com/api/download/models/1116447",
+  "model": {
+    "name": "NoobAI-XL (NAI-XL)",
+    "type": "Checkpoint",
+    "nsfw": false,
+    "poi": false
+  },
+  "files": [
+    {
+      "id": 1021349,
+      "sizeKB": 6938818.318359375,
+      "name": "NoobAI-XL-v1.1.safetensors",
+      "overrideName": null,
+      "type": "Model",
+      "metadata": {
+        "format": "SafeTensor",
+        "size": "full",
+        "fp": "bf16"
+      },
+      "primary": true,
+      "downloadUrl": "https://civitai.com/api/download/models/1116447?fileId=1021349"
+    }
+  ],
+  "trainedWords": [],
+  "status": "Published",
+  "_source": "GET https://civitai.com/api/v1/model-versions/1116447 (2026-12-11), trimmed"
+}

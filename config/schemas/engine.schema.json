@@ -25,6 +25,14 @@
       "description": "The trained file; `{{output_dir}}` and `{{name}}` are filled.",
       "type": "string"
     },
+    "samples": {
+      "type": "string",
+      "description": "Folder the engine writes sample images to during a run ({{output_dir}}, {{name}}); Ecru shows them in the training list."
+    },
+    "checkpoints": {
+      "type": "string",
+      "description": "Folder of the step checkpoints `<name>_<step>.safetensors`; the user may pick one as the final LoRA."
+    },
     "images": {
       "description": "Image formats the trainer reads; others are converted to PNG.",
       "type": "array",

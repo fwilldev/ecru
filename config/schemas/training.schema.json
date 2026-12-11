@@ -267,6 +267,13 @@
           "type": "string",
           "minLength": 1
         },
+        "bases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Base models (engines/starters.yaml ids) this provider-hosted trainer trains on; the wizard offers it only for these."
+        },
         "docs": {
           "$ref": "#/$defs/url"
         },
