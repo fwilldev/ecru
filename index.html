@@ -6,7 +6,8 @@
     <title>Ecru</title>
     <!-- Splash: plain HTML/CSS so it paints before any script runs; src/shell/splash.ts removes it. -->
     <style>
-      html,
+      /* Only body: with a background on html too, body's own background would paint over the
+         z-index -1 app background (Settings › Appearance) instead of going to the canvas. */
       body {
         margin: 0;
         background: #010736;
