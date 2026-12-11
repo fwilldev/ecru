@@ -37,7 +37,8 @@ const probe = (box) =>
     ctx.drawImage(img, 0, 0);
     const d = ctx.getImageData(x * c.width, y * c.height, w * c.width, h * c.height).data;
     let white = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i] > 230 && d[i + 1] > 230 && d[i + 2] > 230) white++;
+    for (let i = 0; i < d.length; i += 4)
+      if (d[i] > 230 && d[i + 1] > 230 && d[i + 2] > 230) white++;
     return { w: c.width, h: c.height, white: white / (d.length / 4) };
   }, box);
 const check = (ok, what) => {
@@ -55,7 +56,10 @@ await run();
 await p.screenshot({ path: `${out}/2-result-text-logo.png` });
 const text = await probe([0.35, 0.8, 0.3, 0.18]);
 const top = await probe([0.35, 0.05, 0.3, 0.2]);
-check(text.white > 0.05 && top.white < 0.01, `white text at the bottom centre (${text.white.toFixed(3)})`);
+check(
+  text.white > 0.05 && top.white < 0.01,
+  `white text at the bottom centre (${text.white.toFixed(3)})`,
+);
 
 await send("Now crop it square");
 await card().getByLabel("Aspect").click();
