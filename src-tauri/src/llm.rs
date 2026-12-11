@@ -14,7 +14,12 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, State, ipc::Channel};
 use tokio::sync::Notify;
 
-use crate::{Core, claude_code, db, jobs, keys, library, oauth, providers::Package};
+use crate::{
+    Core, claude_code, db, jobs, keys, library,
+    llm_tools::{ToolAcc, ToolCall},
+    oauth,
+    providers::Package,
+};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// Until the response headers arrive (a cold local model can take a while to load).
@@ -285,6 +290,15 @@ pub enum Chunk {
     Error(String),
     /// The `usage` object (token counts; OpenRouter adds `cost` in USD), usually in the last chunk.
     Usage(Value),
+    /// A piece of a streamed tool call (chat completions): fields arrive spread over many chunks.
+    ToolDelta {
+        index: usize,
+        id: Option<String>,
+        name: Option<String>,
+        args: String,
+    },
+    /// A complete tool call (Responses API `function_call` item).
+    ToolCall(ToolCall),
 }
 
 /// Splits a byte stream into SSE `data:` payloads. Chunks may end anywhere, even inside a UTF-8
@@ -352,6 +366,26 @@ pub fn chunk_of(data: &str) -> Vec<Chunk> {
     {
         out.push(Chunk::Text(c.into()));
     }
+    for t in v
+        .pointer("/choices/0/delta/tool_calls")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        out.push(Chunk::ToolDelta {
+            index: t["index"].as_u64().unwrap_or(0) as usize,
+            id: t["id"].as_str().map(Into::into),
+            name: t
+                .pointer("/function/name")
+                .and_then(Value::as_str)
+                .map(Into::into),
+            args: t
+                .pointer("/function/arguments")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .into(),
+        });
+    }
     if let Some(f) = v
         .pointer("/choices/0/finish_reason")
         .and_then(Value::as_str)
@@ -379,6 +413,14 @@ pub fn responses_chunk_of(data: &str) -> Vec<Chunk> {
             .filter(|d| !d.is_empty())
             .map(|d| vec![Chunk::Text(d.into())])
             .unwrap_or_default(),
+        "response.output_item.done" if v.pointer("/item/type") == Some(&json!("function_call")) => {
+            let it = &v["item"];
+            vec![Chunk::ToolCall(ToolCall {
+                id: it["call_id"].as_str().unwrap_or_default().into(),
+                name: it["name"].as_str().unwrap_or_default().into(),
+                arguments: it["arguments"].as_str().unwrap_or("{}").into(),
+            })]
+        }
         "response.completed" => vec![Chunk::Finish("stop".into()), Chunk::Done],
         "response.incomplete" => vec![
             Chunk::Finish(
@@ -634,6 +676,29 @@ pub async fn stream_chat(
     cancel: Arc<Notify>,
     emit: &mut (dyn FnMut(LlmEvent) + Send),
 ) -> Result<Option<Value>, String> {
+    stream_full(http, ep, key, body, cancel, emit)
+        .await
+        .map(|s| s.usage)
+}
+
+/// What a stream produced besides its text events.
+#[derive(Debug, Default)]
+pub struct Streamed {
+    pub usage: Option<Value>,
+    /// Tool calls of the answer (empty without `tools` in the body).
+    pub tool_calls: Vec<ToolCall>,
+    pub cancelled: bool,
+}
+
+/// `stream_chat` that also collects tool calls.
+pub async fn stream_full(
+    http: &reqwest::Client,
+    ep: &Endpoint,
+    key: Option<&str>,
+    body: &Value,
+    cancel: Arc<Notify>,
+    emit: &mut (dyn FnMut(LlmEvent) + Send),
+) -> Result<Streamed, String> {
     let responses = ep.api == Api::OpenaiResponses;
     let url = ep.url(&format!(
         "{}/{}",
@@ -664,7 +729,7 @@ pub async fn stream_chat(
         let res = tokio::select! {
             _ = cancel.notified() => {
                 emit(LlmEvent::Done { finish_reason: None, cancelled: true });
-                return Ok(None);
+                return Ok(Streamed { cancelled: true, ..Streamed::default() });
             }
             r = send => r
                 .map_err(|_| format!("{}: no answer within {} s", ep.name, FIRST_BYTE_TIMEOUT.as_secs()))?
@@ -702,6 +767,7 @@ pub async fn stream_chat(
     let mut parser = SseParser::default();
     let mut finish: Option<String> = None;
     let mut usage: Option<Value> = None;
+    let mut tools = ToolAcc::default();
     loop {
         if started.elapsed() > TOTAL_TIMEOUT {
             return Err(format!(
@@ -714,7 +780,7 @@ pub async fn stream_chat(
         let chunk = tokio::select! {
             _ = cancel.notified() => {
                 emit(LlmEvent::Done { finish_reason: None, cancelled: true });
-                return Ok(usage);
+                return Ok(Streamed { usage, tool_calls: Vec::new(), cancelled: true });
             }
             c = next => c
                 .map_err(|_| format!("{}: stream stalled for {} s", ep.name, IDLE_TIMEOUT.as_secs()))?
@@ -736,13 +802,24 @@ pub async fn stream_chat(
                     Chunk::Text(text) => emit(LlmEvent::Delta { text }),
                     Chunk::Finish(f) => finish = Some(f),
                     Chunk::Usage(u) => usage = Some(u),
+                    Chunk::ToolDelta {
+                        index,
+                        id,
+                        name,
+                        args,
+                    } => tools.delta(index, id, name, &args),
+                    Chunk::ToolCall(c) => tools.push(c),
                     Chunk::Error(e) => return Err(format!("{}: {}", ep.name, excerpt(&e))),
                     Chunk::Done => {
                         emit(LlmEvent::Done {
                             finish_reason: finish.take(),
                             cancelled: false,
                         });
-                        return Ok(usage);
+                        return Ok(Streamed {
+                            usage,
+                            tool_calls: tools.finish(),
+                            cancelled: false,
+                        });
                     }
                 }
             }
@@ -759,7 +836,11 @@ pub async fn stream_chat(
                 finish_reason: finish.take(),
                 cancelled: false,
             });
-            return Ok(usage);
+            return Ok(Streamed {
+                usage,
+                tool_calls: tools.finish(),
+                cancelled: false,
+            });
         }
     }
 }
@@ -849,14 +930,14 @@ fn endpoints(core: &Core) -> Result<Vec<Endpoint>, String> {
     Ok(out)
 }
 
-fn endpoint(core: &Core, id: &str) -> Result<Endpoint, String> {
+pub(crate) fn endpoint(core: &Core, id: &str) -> Result<Endpoint, String> {
     endpoints(core)?
         .into_iter()
         .find(|e| e.id == id)
         .ok_or_else(|| format!("unknown prompt AI provider `{id}`"))
 }
 
-fn is_oauth(ep: &Endpoint) -> bool {
+pub(crate) fn is_oauth(ep: &Endpoint) -> bool {
     ep.package
         .as_ref()
         .and_then(|p| p.manifest.as_ref())
@@ -865,7 +946,11 @@ fn is_oauth(ep: &Endpoint) -> bool {
 
 /// The credential of a request: the stored key, or a current sign-in access token (refreshed when
 /// due, or now when `force` after a 401).
-async fn credential(core: &Core, ep: &Endpoint, force: bool) -> Result<Option<String>, String> {
+pub(crate) async fn credential(
+    core: &Core,
+    ep: &Endpoint,
+    force: bool,
+) -> Result<Option<String>, String> {
     match ep.package.as_ref().filter(|_| is_oauth(ep)) {
         Some(pkg) => oauth::access_token(&core.llm.http, &core.llm.oauth, &core.keys, pkg, force)
             .await
@@ -986,7 +1071,10 @@ pub async fn llm_models(
 }
 
 /// Image assets as data URLs: the router's JPEG preview (512 px wide), else the file itself up to 5 MB.
-async fn load_images(core: &Core, ids: &[String]) -> Result<HashMap<String, String>, String> {
+pub(crate) async fn load_images(
+    core: &Core,
+    ids: &[String],
+) -> Result<HashMap<String, String>, String> {
     use base64::Engine;
     let mut out = HashMap::new();
     for id in ids {
@@ -1154,6 +1242,28 @@ fn record_spend(
             source: None,
         },
     );
+}
+
+/// The per-token price of a model from the cached model list (any age), if the list has one.
+pub fn cached_price(core: &Core, provider: &str, model: &str) -> Option<[f64; 2]> {
+    core.llm
+        .models
+        .lock()
+        .unwrap()
+        .get(provider)
+        .and_then(|(_, l)| l.iter().find(|m| m.id == model))
+        .and_then(|m| m.price)
+}
+
+/// The vision flag of a model from the cached model list, if the list says.
+pub fn cached_vision(core: &Core, provider: &str, model: &str) -> Option<bool> {
+    core.llm
+        .models
+        .lock()
+        .unwrap()
+        .get(provider)
+        .and_then(|(_, l)| l.iter().find(|m| m.id == model))
+        .and_then(|m| m.vision)
 }
 
 #[tauri::command]
