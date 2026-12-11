@@ -5,6 +5,7 @@
  */
 import { Channel, invoke } from "@tauri-apps/api/core";
 import type { ChainStepState } from "../../core";
+import type { LocalOp } from "../editor/localEdit";
 
 export type ChatQuality = "quality" | "balanced" | "cheap";
 
@@ -64,7 +65,7 @@ export type MediaOp = "extract_frame" | "reframe" | "trim" | "concat" | "overlay
  * `references`, `params` and `source` may hold `{{step:N}}` or `{{step:N:last_frame}}`.
  */
 export interface PlanStepArgs {
-  action: "generate" | "edit" | "vectorize" | "svg";
+  action: "generate" | "edit" | "local_edit" | "vectorize" | "svg";
   label?: string;
   reason?: string;
   model?: string;
@@ -82,6 +83,8 @@ export interface PlanStepArgs {
   op?: MediaOp;
   params?: Record<string, unknown>;
   source?: string;
+  /** `local_edit` steps: edits applied in one pass to `source` (free, no model). */
+  ops?: LocalOp[];
   preset?: "logo" | "illustration" | "lineart";
   /** `svg` steps: markup the LLM wrote (free, single-step plans only). */
   code?: string;

@@ -12,7 +12,10 @@ import {
   type LlmProvider,
 } from "../../core";
 import { SAMPLE_CATALOG, offerKey } from "../../data/catalog";
-import { getState } from "../../data/store";
+import { actions, getState } from "../../data/store";
+import logo from "../../assets/ecru-logo-cream.svg";
+import { renderLocalEdit, type LocalOp } from "../editor/localEdit";
+import { fullOf } from "../references/common";
 import { inTauri } from "../../shell/window-controls";
 import * as api from "./api";
 import type {
@@ -35,7 +38,22 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const offerFor = (task: string) =>
   SAMPLE_CATALOG.find((m) => m.tasks.includes(task as never) && m.priceHint);
 
+/** The mock's logo asset id: the Ecru wordmark (transparent SVG). */
+const MOCK_LOGO = "sample-logo";
+
 function quote(a: PlanStepArgs): PlanStep {
+  if (a.action === "local_edit")
+    return {
+      args: a,
+      quote: {
+        modelName: null,
+        content: null,
+        count: 1,
+        perJobUsd: 0,
+        lowerBound: false,
+        priceSource: null,
+      },
+    };
   const m =
     SAMPLE_CATALOG.find((x) => offerKey(x) === a.model) ??
     offerFor(a.task?.includes("video") ? "i2v" : "t2i");
@@ -67,7 +85,42 @@ function priced(p: Pick<ChatPlan, "title" | "steps"> & Partial<ChatPlan>): ChatP
   };
 }
 
+/** "add text 'test'", "put the logo on it", "crop it square": a free local edit of the last result. */
+function localPlan(text: string, last: string[]): ChatPlan | null {
+  if (!/text|caption|logo|watermark|crop|square|schrift/i.test(text)) return null;
+  const source =
+    last[0] ?? getState().assets.find((a) => a.status === "done" && a.kind === "image")?.id;
+  if (!source) return null;
+  const quoted = /["'“„‚]([^"'“”‘’]+)["'”“‘’]/.exec(text)?.[1];
+  const ops: LocalOp[] = [];
+  if (/crop|square/i.test(text)) ops.push({ op: "crop", aspect: "1:1" });
+  if (/text|caption|schrift/i.test(text) || quoted)
+    ops.push({
+      op: "text",
+      text: quoted ?? "test",
+      anchor: "bottom",
+      size_pct: 8,
+      color: "white",
+      weight: "bold",
+      shadow: true,
+    });
+  if (/logo|watermark/i.test(text))
+    ops.push({
+      op: "overlay_image",
+      asset: MOCK_LOGO,
+      anchor: "top-right",
+      width_pct: 22,
+      opacity: 0.9,
+    });
+  return priced({
+    title: ops.some((o) => o.op === "text") ? "Text on the image" : "Local edit",
+    steps: [quote({ action: "local_edit", source, ops })],
+  });
+}
+
 function mockPlan(text: string, last: string[]): ChatPlan {
+  const local = localPlan(text, last);
+  if (local) return local;
   const t2i = offerFor("t2i");
   const i2v = offerFor("i2v");
   const still = (prompt: string, count: number, refs?: string[]): PlanStepArgs => ({
@@ -161,7 +214,10 @@ async function mockSend(req: ChatSend, emit: (e: ChatEvent) => void) {
     emit({ type: "tool_result", id: "t1", name: "list_models", ok: true, summary });
     reply.content.toolCalls.push({ name: "list_models", arguments: args, ok: true, summary });
     const plan = mockPlan(req.text, last);
-    const words = `Here is a plan: **${plan.title}** with ${plan.steps.length === 1 ? (plan.steps[0]?.quote.modelName ?? "") : "two steps"}. It picks a model with good prompt adherence for the price; the estimate is on the card. Edit anything you like, then press *Run*.`;
+    const free = plan.steps[0]?.args.action === "local_edit";
+    const words = free
+      ? "A free local edit, no model needed: it runs on this computer. Adjust the text, position or colour on the card, then press *Run*."
+      : `Here is a plan: **${plan.title}** with ${plan.steps.length === 1 ? (plan.steps[0]?.quote.modelName ?? "") : "two steps"}. It picks a model with good prompt adherence for the price; the estimate is on the card. Edit anything you like, then press *Run*.`;
     for (const w of words.split(/(?<= )/)) {
       emit({ type: "text_delta", text: w });
       reply.content.text += w;
@@ -178,10 +234,61 @@ async function mockSend(req: ChatSend, emit: (e: ChatEvent) => void) {
   return null;
 }
 
+/** Runs a local edit for real on a sample image and adds the result to the store as an asset. */
+async function mockLocalEdit(args: PlanStepArgs): Promise<string> {
+  const src = getState().assets.find((a) => a.id === args.source);
+  const url = args.source && fullOf(args.source);
+  if (!src || !url) throw new Error("unknown source");
+  const out = await renderLocalEdit(url, args.ops ?? [], (id) =>
+    id === MOCK_LOGO ? logo : fullOf(id),
+  );
+  const media = URL.createObjectURL(out.blob);
+  const id = `local-${uid()}`;
+  actions.addAssets([
+    {
+      ...src,
+      id,
+      jobId: id,
+      createdAt: Date.now(),
+      modelName: "Local edit",
+      cost: 0,
+      media: { thumb: media, full: media },
+      aspect: out.width / out.height,
+    },
+  ]);
+  return id;
+}
+
 async function mockRun(planId: string, edited: ChatPlan | null, on: (p: PlanProgress) => void) {
   const msg = [...messages.values()].flat().find((m) => m.plan?.id === planId);
   if (!msg) throw new Error("unknown plan");
   if (edited) msg.plan = edited;
+  const step = msg.plan?.steps[0]?.args;
+  if (msg.plan?.steps.length === 1 && step?.action === "local_edit") {
+    const base: PlanProgress = {
+      messageId: msg.id,
+      planId,
+      status: "running",
+      jobIds: [],
+      assetIds: [],
+      runId: null,
+      steps: null,
+      error: null,
+    };
+    void mockLocalEdit(step).then(
+      (id) => {
+        msg.planStatus = "done";
+        msg.assetIds = [id];
+        on({ ...base, status: "done", assetIds: [id] });
+      },
+      (e) => {
+        msg.planStatus = "failed";
+        on({ ...base, status: "failed", error: String(e) });
+      },
+    );
+    msg.planStatus = "running";
+    return base;
+  }
   const count = msg.plan?.steps.reduce((n, s) => n + (s.args.count ?? 1), 0) ?? 1;
   const video = msg.plan?.steps.some((s) => s.args.task?.includes("video"));
   const pool = getState().assets.filter(

@@ -22,6 +22,7 @@ import {
 import { offerKey } from "../../data/catalog";
 import { defaultModel } from "../../data/defaults";
 import {
+  actions,
   catalogOf,
   getState,
   live,
@@ -34,6 +35,11 @@ import {
 import { spendSummary } from "../../data/spend";
 import { characterTag } from "../../data/trash";
 import { askConfirm } from "./confirm";
+import { markFinished } from "../../components/motion";
+import { toAsset } from "../../data/live";
+import { renderLocalEdit, type LocalOp } from "../editor/localEdit";
+import { saveEdit } from "../editor/save";
+import { fullOf } from "../references/common";
 
 export const MCP_TASKS = {
   "text-to-image": "t2i",
@@ -360,9 +366,36 @@ async function answer(op: string, args: Record<string, unknown>): Promise<unknow
       return spendSummary(spendOf(getState()), new Date());
     case "confirm":
       return { approved: await askConfirm(args) };
+    case "local_edit":
+      return localEdit(args as unknown as LocalEditArgs);
     default:
       throw new Error(`unknown bridge op ${op}`);
   }
+}
+
+interface LocalEditArgs {
+  source: string;
+  ops: LocalOp[];
+  project: string | null;
+  name: string;
+}
+
+/** A chat `local_edit` step: rendered here, saved like an editor edit (new asset, `edit` thread). */
+async function localEdit(a: LocalEditArgs) {
+  const url = fullOf(a.source);
+  if (!url) throw new Error(`no asset ${a.source}`);
+  const out = await renderLocalEdit(url, a.ops, fullOf);
+  const item = await saveEdit(out.blob, {
+    sourceId: a.source,
+    recipe: null,
+    local: { ops: a.ops, refs: out.logos },
+    project: a.project,
+    name: a.name,
+  });
+  const made = toAsset(item, catalogOf(getState()), a.project);
+  markFinished([made.id]);
+  actions.addAssets([made]);
+  return { assetId: item.id };
 }
 
 export async function handleBridge(call: McpBridgeCall) {

@@ -2689,7 +2689,8 @@
     "action": {
       "edit": "Media tool: {{op}}",
       "vectorize": "Vectorize to SVG",
-      "svg": "Draw SVG"
+      "svg": "Draw SVG",
+      "local_edit": "Local edit · free"
     },
     "tag": {
       "photoreal": "photoreal",
@@ -2758,6 +2759,37 @@
       "animateText": "Animate {{id}} into a short video",
       "upscaleText": "Upscale {{id}}",
       "editText": "Edit {{id}}: "
+    },
+    "local": {
+      "noModel": "No model; runs on this computer",
+      "free": "free",
+      "position": "Position",
+      "textLabel": "Text",
+      "size": "Size %",
+      "width": "Width %",
+      "color": "Colour",
+      "text": "Text “{{text}}”",
+      "at": "at {{x}} %, {{y}} %",
+      "shadow": "shadow",
+      "outline": "outline {{color}}",
+      "box": "box {{color}}",
+      "logo": "Logo, {{where}}, {{n}} % wide",
+      "cropAspect": "Crop {{aspect}}",
+      "cropRect": "Crop to {{w}} × {{h}} %",
+      "rotate": "Rotate {{n}}°",
+      "resizeMax": "Resize to {{n}} px (longest side)",
+      "resize": "Resize to {{w}} × {{h}} px",
+      "anchor": {
+        "top-left": "top left",
+        "top": "top centre",
+        "top-right": "top right",
+        "left": "centre left",
+        "center": "centre",
+        "right": "centre right",
+        "bottom-left": "bottom left",
+        "bottom": "bottom centre",
+        "bottom-right": "bottom right"
+      }
     }
   },
   "crash": {

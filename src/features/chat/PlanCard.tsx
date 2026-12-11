@@ -9,6 +9,7 @@ import {
   Play,
   Repeat2,
   Scissors,
+  SlidersHorizontal,
   Spline,
   Square,
   Wand2,
@@ -34,6 +35,7 @@ import { modelOptions } from "../composer/options";
 import { chat } from "./backend";
 import type { ChatPlan, PlanStatus, PlanStep, PlanStepArgs } from "./api";
 import { ChatThumb } from "./Gallery";
+import { LocalEditOps } from "./LocalEditStep";
 import {
   catalogTask,
   editStep,
@@ -52,6 +54,7 @@ const TASK_ICON: Record<string, ReactNode> = {
   upscale: <Maximize2 />,
   "remove-background": <Eraser />,
   edit: <Scissors />,
+  local_edit: <SlidersHorizontal />,
   vectorize: <Spline />,
   svg: <PenTool />,
 };
@@ -258,6 +261,8 @@ function StepRow({
   const perStep = q.perJobUsd == null ? null : q.perJobUsd * q.count;
   const provider = a.model?.split(":")[0] ?? "";
   const generate = a.action === "generate";
+  const local = a.action === "local_edit";
+  const logos = (a.ops ?? []).flatMap((o) => (o.op === "overlay_image" ? [o.asset] : []));
 
   return (
     <li className="plan-step" data-state={state} style={{ animationDelay: `${index * 50}ms` }}>
@@ -270,11 +275,17 @@ function StepRow({
             {a.label ??
               (generate
                 ? t(`chat.task.${task}`)
-                : t(`chat.action.${a.action as "edit" | "vectorize" | "svg"}`, { op: a.op }))}
+                : t(`chat.action.${a.action as "edit" | "local_edit" | "vectorize" | "svg"}`, {
+                    op: a.op,
+                  }))}
           </span>
           {state && <StatusDot tone={stateTone(state)} />}
           <span className="plan-step-cost t-mono fg-2">
-            {perStep == null ? t("chat.plan.noPrice") : formatUsd(perStep)}
+            {local
+              ? t("chat.local.free")
+              : perStep == null
+                ? t("chat.plan.noPrice")
+                : formatUsd(perStep)}
           </span>
         </div>
 
@@ -305,6 +316,10 @@ function StepRow({
               </button>
             )}
           </div>
+        )}
+        {local && <p className="plan-reason t-meta fg-3">{t("chat.local.noModel")}</p>}
+        {local && a.ops && (
+          <LocalEditOps ops={a.ops} editable={editable} onChange={(ops) => onEdit({ ops })} />
         )}
         {generate && a.reason && <p className="plan-reason t-meta fg-3">{a.reason}</p>}
         {swapping && (
@@ -389,7 +404,7 @@ function StepRow({
           )}
         </div>
 
-        <Inputs refs={[...(a.references ?? []), ...(a.source ? [a.source] : [])]} />
+        <Inputs refs={[...(a.references ?? []), ...(a.source ? [a.source] : []), ...logos]} />
         {error && <p className="plan-error t-meta">{error}</p>}
       </div>
     </li>
