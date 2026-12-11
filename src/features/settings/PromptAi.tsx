@@ -14,13 +14,22 @@ import {
   Textarea,
   toast,
 } from "../../components";
-import { llmEndpointAdd, llmEndpointDelete, llmVisionSet, type LlmProvider } from "../../core";
+import {
+  llmEndpointAdd,
+  llmEndpointDelete,
+  llmVisionSet,
+  providersList,
+  type LlmProvider,
+  type ProviderInfo,
+} from "../../core";
 import type { TKey } from "../../i18n";
 import { DEFAULT_PROMPTS, PROMPT_IDS, TASKS } from "../../prompt-ai/prompts";
 import { loadAi, loadModels, setOverride, useAi } from "../../prompt-ai/state";
 import { inTauri } from "../../shell/window-controls";
 import { TaskChoice } from "../prompt-ai/TaskChoice";
 import { ChatGptAccount, ClaudeCodeCard } from "./Subscriptions";
+import { isRecommended } from "../onboarding/state";
+import { CreateAccount } from "./PartnerLinks";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err) });
@@ -37,6 +46,16 @@ export function TextProvidersSection() {
   const { t } = useTranslation();
   const providers = useAi((s) => s.providers);
   useLoadAi();
+  // Package info (sign-up link, partner program) for the Recommended badge and Create account.
+  const [infos, setInfos] = useState<ProviderInfo[]>([]);
+  useEffect(() => {
+    if (inTauri) providersList().then(setInfos, () => undefined);
+  }, []);
+  const info = (id: string) => infos.find((x) => x.id === id);
+  const rank = (p: LlmProvider) => {
+    const i = info(p.id);
+    return i && isRecommended(i) ? 0 : 1;
+  };
 
   return (
     <Section label={t("promptAi.providers")}>
@@ -53,8 +72,9 @@ export function TextProvidersSection() {
           <div className="ai-providers" data-setting-id="providers.text">
             {providers
               .filter((p) => p.api === "openai")
+              .sort((a, b) => rank(a) - rank(b))
               .map((p) => (
-                <ProviderRow key={p.id} p={p} />
+                <ProviderRow key={p.id} p={p} info={info(p.id)} />
               ))}
           </div>
           {providers.some((p) => p.auth === "oauth" || p.api === "claude-code") && (
@@ -115,7 +135,7 @@ export function PromptsSection() {
   );
 }
 
-export function ProviderRow({ p }: { p: LlmProvider }) {
+export function ProviderRow({ p, info }: { p: LlmProvider; info?: ProviderInfo }) {
   const { t } = useTranslation();
   const models = useAi((s) => s.models[p.id]);
   const [busy, setBusy] = useState(false);
@@ -151,12 +171,14 @@ export function ProviderRow({ p }: { p: LlmProvider }) {
         <div>
           <p className="t-strong">
             {p.name} {p.custom && <span className="fg-3 t-meta">{t("promptAi.custom")}</span>}
+            {info && isRecommended(info) && <Badge tone="info">{t("providers.recommended")}</Badge>}
           </p>
           <p className="t-mono fg-3 t-meta">{p.baseUrl}</p>
           {error && <p className="t-meta err-text">{error}</p>}
           {!p.keySet && (
             <p className="t-meta fg-3">{t("promptAi.keyHint", { env: p.keyEnv ?? "" })}</p>
           )}
+          {!p.keySet && info && <CreateAccount p={info} />}
         </div>
         <div className="ai-provider-actions">
           {status}

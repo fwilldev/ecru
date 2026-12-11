@@ -263,7 +263,7 @@ describe("Model Elo and ModelSelect", () => {
       .getAllByRole("option")
       .map((o) => o.querySelector(".menu-text")?.textContent);
     expect(names).toEqual(["None", "Seedream 5.5", "FLUX.2", "FLUX.2"]);
-    fireEvent.click(screen.getAllByRole("option")[0]!);
+    fireEvent.click(screen.getByRole("option", { name: "None" }));
     expect(onValueChange).toHaveBeenCalledWith("");
   });
 });

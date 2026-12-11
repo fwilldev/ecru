@@ -49,6 +49,8 @@ describe("partner links appear only in Settings and onboarding", () => {
     expect(users).toEqual([
       "features/onboarding/Onboarding.tsx",
       "features/settings/PartnerLinks.tsx",
+      // Settings › Providers › Text providers.
+      "features/settings/PromptAi.tsx",
       "features/settings/Providers.tsx",
     ]);
   });
