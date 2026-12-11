@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Clapperboard,
+  UserRound,
   Eraser,
   Image as ImageIcon,
   Maximize2,
@@ -34,8 +35,10 @@ import { catalogOf, offersFor, useStudio } from "../../data/store";
 import { modelOptions } from "../composer/options";
 import { chat } from "./backend";
 import type { ChatPlan, PlanStatus, PlanStep, PlanStepArgs } from "./api";
+import type { CharacterStepArgs } from "../../characters/step";
 import { ChatThumb } from "./Gallery";
 import { LocalEditOps } from "./LocalEditStep";
+import { CharacterStepBody, characterTitle } from "./CharacterStep";
 import {
   catalogTask,
   editStep,
@@ -55,6 +58,7 @@ const TASK_ICON: Record<string, ReactNode> = {
   "remove-background": <Eraser />,
   edit: <Scissors />,
   local_edit: <SlidersHorizontal />,
+  character: <UserRound />,
   vectorize: <Spline />,
   svg: <PenTool />,
 };
@@ -166,6 +170,7 @@ export function PlanCard({ chatId, message, onRun, onDiscard, onCancel, onSwap }
             multi={shown.steps.length > 1}
             editable={editable}
             state={progress?.steps?.[i]?.state}
+            done={status === "done" || progress?.steps?.[i]?.state === "done"}
             error={progress?.steps?.[i]?.error ?? null}
             onEdit={(patch) => edit(i, patch)}
             onSwap={(to) => {
@@ -237,6 +242,7 @@ function StepRow({
   multi,
   editable,
   state,
+  done,
   error,
   onEdit,
   onSwap,
@@ -246,6 +252,7 @@ function StepRow({
   multi: boolean;
   editable: boolean;
   state?: string;
+  done: boolean;
   error: string | null;
   onEdit: (patch: Partial<PlanStepArgs>) => void;
   onSwap: (model: string) => void;
@@ -262,6 +269,7 @@ function StepRow({
   const provider = a.model?.split(":")[0] ?? "";
   const generate = a.action === "generate";
   const local = a.action === "local_edit";
+  const character = a.action === "character" ? characterArgs(a) : null;
   const logos = (a.ops ?? []).flatMap((o) => (o.op === "overlay_image" ? [o.asset] : []));
 
   return (
@@ -275,17 +283,21 @@ function StepRow({
             {a.label ??
               (generate
                 ? t(`chat.task.${task}`)
-                : t(`chat.action.${a.action as "edit" | "local_edit" | "vectorize" | "svg"}`, {
-                    op: a.op,
-                  }))}
+                : character
+                  ? characterTitle(character, t)
+                  : t(`chat.action.${a.action as "edit" | "local_edit" | "vectorize" | "svg"}`, {
+                      op: a.op,
+                    }))}
           </span>
           {state && <StatusDot tone={stateTone(state)} />}
           <span className="plan-step-cost t-mono fg-2">
             {local
               ? t("chat.local.free")
-              : perStep == null
-                ? t("chat.plan.noPrice")
-                : formatUsd(perStep)}
+              : character
+                ? t("chat.character.free")
+                : perStep == null
+                  ? t("chat.plan.noPrice")
+                  : formatUsd(perStep)}
           </span>
         </div>
 
@@ -320,6 +332,14 @@ function StepRow({
         {local && <p className="plan-reason t-meta fg-3">{t("chat.local.noModel")}</p>}
         {local && a.ops && (
           <LocalEditOps ops={a.ops} editable={editable} onChange={(ops) => onEdit({ ops })} />
+        )}
+        {character && (
+          <CharacterStepBody
+            args={character}
+            editable={editable}
+            done={done}
+            onEdit={(patch) => onEdit(patch as Partial<PlanStepArgs>)}
+          />
         )}
         {generate && a.reason && <p className="plan-reason t-meta fg-3">{a.reason}</p>}
         {swapping && (
@@ -393,7 +413,7 @@ function StepRow({
             editable={editable && generate}
             onChange={(v) => onEdit({ duration: Number(v) })}
           />
-          {a.character && (
+          {a.character && !character && (
             <Param label={t("chat.plan.character")}>
               <span>
                 {a.outfit
@@ -410,6 +430,9 @@ function StepRow({
     </li>
   );
 }
+
+/** The step's character fields, typed as the character step helpers take them. */
+const characterArgs = (a: PlanStepArgs) => a as unknown as CharacterStepArgs;
 
 const stateTone = (s: string): Tone | undefined =>
   s === "done" ? "ok" : s === "failed" ? "err" : s === "running" ? "warn" : undefined;

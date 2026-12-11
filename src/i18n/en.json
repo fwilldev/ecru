@@ -2790,6 +2790,27 @@
         "bottom": "bottom centre",
         "bottom-right": "bottom right"
       }
+    },
+    "character": {
+      "free": "free",
+      "noModel": "Saved to your characters; no model",
+      "op": {
+        "create": "Create character “{{name}}”",
+        "update": "Update {{name}}",
+        "add_outfit": "Save outfit “{{outfit}}” to {{name}}",
+        "update_outfit": "Update outfit “{{outfit}}” of {{name}}",
+        "rename_outfit": "Rename outfit “{{outfit}}” of {{name}} to “{{to}}”",
+        "remove_outfit": "Remove outfit “{{outfit}}” from {{name}}",
+        "add_images": "Add images to {{name}}"
+      },
+      "removeHint": "Its images stay with {{name}} as extra views.",
+      "outfitPrompt": "Outfit prompt",
+      "name": "Name",
+      "phrase": "Prompt phrase",
+      "empty": "empty",
+      "extra": "Extra",
+      "saved": "Saved to {{name}}.",
+      "open": "Open in Characters"
     }
   },
   "crash": {

@@ -889,6 +889,11 @@ export const actions = {
     set((s) => ({ assets: [...s.assets, ...list] }));
   },
 
+  /** Browser preview only: the chat mock's saved characters (the app loads them from the core). */
+  setCharacters(characters: Character[]) {
+    set({ characters });
+  },
+
   /**
    * Fills the reference slots from a character set (best images per model and task). A text-only task
    * switches to the matching reference task first.

@@ -6,6 +6,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import type { ChainStepState } from "../../core";
 import type { LocalOp } from "../editor/localEdit";
+import type { CharacterStepArgs } from "../../characters/step";
 
 export type ChatQuality = "quality" | "balanced" | "cheap";
 
@@ -65,7 +66,7 @@ export type MediaOp = "extract_frame" | "reframe" | "trim" | "concat" | "overlay
  * `references`, `params` and `source` may hold `{{step:N}}` or `{{step:N:last_frame}}`.
  */
 export interface PlanStepArgs {
-  action: "generate" | "edit" | "local_edit" | "vectorize" | "svg";
+  action: "generate" | "edit" | "local_edit" | "vectorize" | "svg" | "character";
   label?: string;
   reason?: string;
   model?: string;
@@ -88,6 +89,14 @@ export interface PlanStepArgs {
   preset?: "logo" | "illustration" | "lineart";
   /** `svg` steps: markup the LLM wrote (free, single-step plans only). */
   code?: string;
+  /** `character` steps (free): `character` and `outfit` name the target; see `CharacterStepArgs`. */
+  character_op?: CharacterStepArgs["character_op"];
+  rename?: string;
+  fields?: CharacterStepArgs["fields"];
+  phrase?: string;
+  outfit_prompt?: string;
+  images?: Record<string, string>;
+  extras?: string[];
 }
 
 export interface PlanQuote {

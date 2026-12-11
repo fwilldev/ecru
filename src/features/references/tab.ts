@@ -9,6 +9,15 @@ export function openReferences(tab: RefTab) {
   navigate("references");
 }
 
+/** Where the References page remembers its open view (a character, the Studio, …). */
+export const VIEW_KEY = "ecru.references.view";
+
+/** Opens a character's page (e.g. from a chat plan that saved it). */
+export function openCharacter(id: string) {
+  globalThis.localStorage?.setItem(VIEW_KEY, JSON.stringify({ kind: "character", id }));
+  openReferences("characters");
+}
+
 export function takeTab(): RefTab | null {
   const t = pending;
   pending = null;

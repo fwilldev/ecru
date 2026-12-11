@@ -700,6 +700,16 @@ fn check_refs(v: &Value, at: usize) -> Result<(), String> {
     }
 }
 
+/// Steps referred to anywhere in `v`.
+fn used_steps(v: &Value) -> Vec<usize> {
+    match v {
+        Value::String(s) => step_ref(s).map(|(n, _)| n).into_iter().collect(),
+        Value::Array(l) => l.iter().flat_map(used_steps).collect(),
+        Value::Object(m) => m.values().flat_map(used_steps).collect(),
+        _ => Vec::new(),
+    }
+}
+
 fn modality(task: &str) -> &'static str {
     if task.contains("video") {
         "video"
@@ -746,8 +756,10 @@ pub async fn build_plan(
     let mut out = Vec::new();
     let mut est = Estimate::default();
     let mut project: Option<String> = None;
-    // Which steps make a video (local edits only take images).
+    // Which steps make a video (local edits only take images) and which make no media at all.
     let mut videos: Vec<bool> = Vec::new();
+    let mut no_media: Vec<bool> = Vec::new();
+    let characters = db::characters(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
     for (i, args) in steps.into_iter().enumerate() {
         let at = i + 1;
         let action = args
@@ -765,12 +777,19 @@ pub async fn build_plan(
                 .is_some_and(|op| ["concat", "trim", "mux_audio"].contains(&op)),
             _ => false,
         });
+        no_media.push(action == crate::character_step::OP);
         let mut quote = Quote {
             count: 1,
             ..Quote::default()
         };
         let checked: Result<(), String> = async {
             check_refs(&Value::Object(args.clone()), at)?;
+            if let Some(n) = used_steps(&Value::Object(args.clone()))
+                .into_iter()
+                .find(|n| no_media.get(n - 1).copied().unwrap_or(false))
+            {
+                return Err(format!("step {n} makes no image to use"));
+            }
             match action {
                 "generate" => {
                     let model = args.get("model").and_then(Value::as_str).unwrap_or("");
@@ -847,6 +866,18 @@ pub async fn build_plan(
                     if video {
                         return Err(crate::local_edit::VIDEO_ERROR.into());
                     }
+                    quote.per_job_usd = Some(0.0);
+                    Ok(())
+                }
+                "character" => {
+                    let media = |id: &str| match step_ref(id) {
+                        Some((n, last)) if !last && videos.get(n - 1).copied().unwrap_or(false) => {
+                            Err(format!("step {n} makes a video; use {{{{step:{n}:last_frame}}}} or an image step"))
+                        }
+                        Some(_) => Ok(()),
+                        None => crate::character_step::library_image(core, id),
+                    };
+                    crate::character_step::check(&args, &characters, &media)?;
                     quote.per_job_usd = Some(0.0);
                     Ok(())
                 }
@@ -963,6 +994,22 @@ pub async fn chain_steps(s: &Server, plan: &Plan) -> Result<Vec<chains::Step>, S
                     provider: None,
                     model: None,
                     op: Some(crate::local_edit::OP.into()),
+                    input,
+                    estimated_cost_usd: Some(0.0),
+                    roles: Map::new(),
+                }
+            }
+            "character" => {
+                let mut input = a.clone();
+                for k in ["action", "label", "reason"] {
+                    input.remove(k);
+                }
+                chains::Step {
+                    label,
+                    kind: "edit".into(),
+                    provider: None,
+                    model: None,
+                    op: Some(crate::character_step::OP.into()),
                     input,
                     estimated_cost_usd: Some(0.0),
                     roles: Map::new(),
@@ -1708,6 +1755,17 @@ pub async fn run_plan(
         .get("action")
         .and_then(Value::as_str)
         .unwrap_or("generate");
+    if plan.steps.len() == 1 && action == crate::character_step::OP {
+        set_status(&core.db.lock().unwrap(), &msg.id, "running").map_err(|e| e.to_string())?;
+        progress(report("running", Vec::new(), Vec::new(), None, None));
+        let made = crate::character_step::run(&s.host, &s.shared, &plan.steps[0].args).await;
+        let status = if made.is_ok() { "done" } else { "failed" };
+        save_plan(&core.db.lock().unwrap(), &msg.id, &plan, status, &[])
+            .map_err(|e| e.to_string())?;
+        let out = report(status, Vec::new(), Vec::new(), None, made.err());
+        progress(out.clone());
+        return Ok(out);
+    }
     let local = plan.steps.len() == 1 && action == "local_edit";
     if action == "svg" || local {
         let a = &plan.steps[0].args;

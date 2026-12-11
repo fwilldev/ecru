@@ -64,6 +64,9 @@ fn answer(op: &str, args: &Value) -> Result<Value, String> {
         "local_edit" => Ok(
             json!({ "assetId": format!("edited-{}", args["source"].as_str().unwrap_or_default()) }),
         ),
+        "character" => {
+            Ok(json!({ "id": format!("id-{}", args["character"].as_str().unwrap_or_default()) }))
+        }
         "prepare_generate" => {
             let model = args["model"].as_str().unwrap_or_default();
             let Some(m) = model.strip_prefix("mock:").filter(|m| *m != "bad") else {
@@ -613,6 +616,135 @@ async fn local_edit_steps_are_free_validated_chained_and_run_in_the_window() {
     let stored = message(&h.core().db.lock().unwrap(), "m1").unwrap();
     assert_eq!(stored.plan_status.as_deref(), Some("done"));
     assert_eq!(stored.asset_ids, vec!["edited-a1".to_owned()]);
+}
+
+#[tokio::test]
+async fn character_steps_are_free_validated_chained_and_run_in_the_window() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    db::save_character(
+        &mut h.core().db.lock().unwrap(),
+        None,
+        "Ecru",
+        "Ecru",
+        "General: adult woman\nOutfit Casual: jeans",
+        &[],
+    )
+    .unwrap();
+    let session = Session::new("c", "balanced", Map::new(), Arc::new(|_| {}));
+    let s = Server {
+        shared: Arc::new(Shared::default()),
+        host: h.clone(),
+        port: 0,
+        version: "t".into(),
+        chat: None,
+    };
+    let save = |front: &str| json!({ "action": "character", "character_op": "add_outfit", "character": "Ecru", "outfit": "Handwerk", "outfit_prompt": "blue overalls", "images": { "front": front } });
+    let bad = [
+        (
+            json!({ "title": "x", "steps": [{ "action": "character", "character_op": "update_outfit", "character": "Ecru", "outfit": "Gala", "outfit_prompt": "x" }] }),
+            "step 1: Ecru has no outfit Gala; outfits: Casual",
+        ),
+        (
+            json!({ "title": "x", "steps": [{ "action": "character", "character_op": "update", "character": "Mara", "phrase": "x" }] }),
+            "step 1: unknown character Mara",
+        ),
+        (
+            json!({ "title": "x", "steps": [
+                { "action": "generate", "task": "image-to-video", "model": "mock:mock/clip", "references": ["a1"], "prompt": "p" },
+                save("{{step:1}}")
+            ] }),
+            "step 2: `images.front`: step 1 makes a video",
+        ),
+        (
+            json!({ "title": "x", "steps": [save("a1"), { "action": "local_edit", "source": "{{step:1}}", "ops": [{ "op": "flip", "axis": "h" }] }] }),
+            "step 2: step 1 makes no image to use",
+        ),
+        (
+            json!({ "title": "x", "steps": [save("a1"), { "action": "character", "character_op": "add_images", "character": "Ecru", "extras": ["{{step:1}}"] }] }),
+            "step 2: step 1 makes no image to use",
+        ),
+    ];
+    for (args, want) in bad {
+        let e = session
+            .run_tool(&s, None, "propose_plan", args.clone())
+            .await
+            .err()
+            .unwrap_or_default();
+        assert!(e.contains(want), "{args}: {e}");
+    }
+
+    // Generate the outfit's front, then save it: free step, placeholder filled by the chain.
+    let chained = json!({ "title": "Outfit", "steps": [
+        { "action": "generate", "model": "mock:mock/still-fast", "prompt": "Ecru in blue overalls", "character": "Ecru", "reason": "cheap" },
+        save("{{step:1}}")
+    ] });
+    let out = session
+        .run_tool(&s, None, "propose_plan", chained)
+        .await
+        .unwrap();
+    assert_eq!(out.data["estimate"]["totalUsd"], 0.002);
+    let plan = session.turn.lock().unwrap().plan.clone().unwrap();
+    assert_eq!(plan.steps[1].quote.per_job_usd, Some(0.0));
+    let steps = chain_steps(&s, &plan).await.unwrap();
+    assert_eq!(steps[1].kind, "edit");
+    assert_eq!(steps[1].op.as_deref(), Some(crate::character_step::OP));
+    assert!(steps[1].input.get("action").is_none());
+    assert!(chains::check_steps(&steps).is_ok());
+    let states = vec![
+        chains::StepState {
+            state: "done".into(),
+            asset_ids: vec!["img1".into()],
+            ..Default::default()
+        },
+        chains::StepState::default(),
+    ];
+    let filled = chains::fill(&Value::Object(steps[1].input.clone()), &states, true).unwrap();
+    assert_eq!(filled["images"]["front"], "img1");
+    assert_eq!(filled["outfit_prompt"], "blue overalls");
+
+    // A single character step runs right away through the window: done, no assets, no cost.
+    session
+        .run_tool(
+            &s,
+            None,
+            "propose_plan",
+            json!({ "title": "Save", "steps": [save("a1")] }),
+        )
+        .await
+        .unwrap();
+    let plan = session.turn.lock().unwrap().plan.clone().unwrap();
+    assert_eq!(plan.estimate.total_usd, 0.0);
+    let chat = create(&h.core().db.lock().unwrap(), Some("C"), None).unwrap();
+    let msg = ChatMessage {
+        id: "m1".into(),
+        chat_id: chat.id.clone(),
+        role: "assistant".into(),
+        content: Content::default(),
+        plan: Some(plan.clone()),
+        plan_status: Some("proposed".into()),
+        job_ids: Vec::new(),
+        asset_ids: Vec::new(),
+        cost_usd: None,
+        created_at: 1,
+    };
+    insert_message(&h.core().db.lock().unwrap(), &msg).unwrap();
+    let seen: Arc<Mutex<Vec<String>>> = Arc::default();
+    let sink = seen.clone();
+    let out = run_plan(
+        &s,
+        &plan.id,
+        None,
+        None,
+        Arc::new(move |p| sink.lock().unwrap().push(p.status)),
+    )
+    .await
+    .unwrap();
+    assert_eq!(out.status, "done");
+    assert!(out.asset_ids.is_empty());
+    assert_eq!(*seen.lock().unwrap(), vec!["running", "done"]);
+    let stored = message(&h.core().db.lock().unwrap(), "m1").unwrap();
+    assert_eq!(stored.plan_status.as_deref(), Some("done"));
 }
 
 #[tokio::test]

@@ -2,6 +2,7 @@
 // images): text + logo, then a 9:16 crop picked on the plan card. Checks the result's pixels and
 // saves screenshots. Usage: `pnpm dev --port 5199` in one shell, then
 // `node scripts/smoke-local-edit.mjs http://localhost:5199 <screenshot dir>`.
+/* global document */
 import { webkit } from "playwright";
 
 const [base = "http://localhost:5199", out = "."] = process.argv.slice(2);

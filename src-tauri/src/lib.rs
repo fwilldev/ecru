@@ -1,6 +1,7 @@
 mod affiliates;
 mod catalog;
 mod chains;
+mod character_step;
 mod chat;
 mod claude_code;
 mod comfy_ws;

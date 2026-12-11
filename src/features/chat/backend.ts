@@ -17,6 +17,7 @@ import logo from "../../assets/ecru-logo-cream.svg";
 import { renderLocalEdit, type LocalOp } from "../editor/localEdit";
 import { fullOf } from "../references/common";
 import { inTauri } from "../../shell/window-controls";
+import { applyCharacterStep, findCharacter, type CharacterStepArgs } from "../../characters/step";
 import * as api from "./api";
 import type {
   ChatEvent,
@@ -42,7 +43,7 @@ const offerFor = (task: string) =>
 const MOCK_LOGO = "sample-logo";
 
 function quote(a: PlanStepArgs): PlanStep {
-  if (a.action === "local_edit")
+  if (a.action === "local_edit" || a.action === "character")
     return {
       args: a,
       quote: {
@@ -118,7 +119,70 @@ function localPlan(text: string, last: string[]): ChatPlan | null {
   });
 }
 
+/** The preview's character "Ecru" (seeded on first use), with a face and one outfit. */
+function mockEcru() {
+  const have = findCharacter(getState().characters, "Ecru");
+  if (have) return have;
+  const imgs = getState().assets.filter((a) => a.status === "done" && a.kind === "image");
+  const ecru = {
+    id: "mock-ecru",
+    name: "Ecru",
+    refName: "Ecru",
+    description:
+      "General: a woman in her late twenties, Northern European, calm and focused\nHair: shoulder-length ash-blonde hair, loose waves\nOutfit Casual: light denim jacket over a white t-shirt, black jeans, white sneakers",
+    images: [
+      ...(imgs[0] ? [{ view: "face", assetId: imgs[0].id }] : []),
+      ...(imgs[1] ? [{ view: "outfit:Casual:front", assetId: imgs[1].id }] : []),
+    ],
+    updatedAt: "",
+  };
+  actions.setCharacters([...getState().characters, ecru]);
+  return ecru;
+}
+
+/** "save the outfit", "speichere das Outfit", "give Ecru red hair": a free character step. */
+function characterPlan(text: string, last: string[]): ChatPlan | null {
+  const outfit = /outfit/i.test(text) && /save|speicher|keep|merk/i.test(text);
+  const hair = /\b(hair|haare?)\b/i.test(text);
+  if (!outfit && !hair) return null;
+  const ch = mockEcru();
+  const image =
+    last[0] ??
+    getState().assets.find(
+      (a) => a.status === "done" && a.kind === "image" && a.id !== ch.images[0]?.assetId,
+    )?.id;
+  if (outfit)
+    return priced({
+      title: "Save outfit Handwerk",
+      steps: [
+        quote({
+          action: "character",
+          character_op: "add_outfit",
+          character: ch.name,
+          outfit: "Handwerk",
+          outfit_prompt:
+            "faded blue work overalls over a grey henley shirt, tan leather tool belt, brown leather work boots",
+          images: image ? { front: image } : {},
+        }),
+      ],
+    });
+  return priced({
+    title: "Ecru: red hair",
+    steps: [
+      quote({
+        action: "character",
+        character_op: "update",
+        character: ch.name,
+        fields: { hair: "shoulder-length copper-red hair, loose waves" },
+        phrase: "Ecru, copper-red hair",
+      }),
+    ],
+  });
+}
+
 function mockPlan(text: string, last: string[]): ChatPlan {
+  const character = characterPlan(text, last);
+  if (character) return character;
   const local = localPlan(text, last);
   if (local) return local;
   const t2i = offerFor("t2i");
@@ -215,9 +279,12 @@ async function mockSend(req: ChatSend, emit: (e: ChatEvent) => void) {
     reply.content.toolCalls.push({ name: "list_models", arguments: args, ok: true, summary });
     const plan = mockPlan(req.text, last);
     const free = plan.steps[0]?.args.action === "local_edit";
-    const words = free
-      ? "A free local edit, no model needed: it runs on this computer. Adjust the text, position or colour on the card, then press *Run*."
-      : `Here is a plan: **${plan.title}** with ${plan.steps.length === 1 ? (plan.steps[0]?.quote.modelName ?? "") : "two steps"}. It picks a model with good prompt adherence for the price; the estimate is on the card. Edit anything you like, then press *Run*.`;
+    const words =
+      plan.steps[0]?.args.action === "character"
+        ? "Ready to save, free. The card shows what changes; adjust the outfit prompt if you like, then press *Run*. Side and back views are missing; I can generate them next if you want."
+        : free
+          ? "A free local edit, no model needed: it runs on this computer. Adjust the text, position or colour on the card, then press *Run*."
+          : `Here is a plan: **${plan.title}** with ${plan.steps.length === 1 ? (plan.steps[0]?.quote.modelName ?? "") : "two steps"}. It picks a model with good prompt adherence for the price; the estimate is on the card. Edit anything you like, then press *Run*.`;
     for (const w of words.split(/(?<= )/)) {
       emit({ type: "text_delta", text: w });
       reply.content.text += w;
@@ -264,6 +331,34 @@ async function mockRun(planId: string, edited: ChatPlan | null, on: (p: PlanProg
   if (!msg) throw new Error("unknown plan");
   if (edited) msg.plan = edited;
   const step = msg.plan?.steps[0]?.args;
+  if (msg.plan?.steps.length === 1 && step?.action === "character") {
+    const a = step as unknown as CharacterStepArgs;
+    const list = getState().characters;
+    const ch = findCharacter(list, a.character);
+    const next = applyCharacterStep(ch, a);
+    const saved = {
+      ...ch,
+      ...next,
+      id: next.id ?? `mock-${uid()}`,
+      refName: next.name,
+      updatedAt: "",
+    };
+    await wait(500);
+    actions.setCharacters([...list.filter((c) => c.id !== saved.id), saved]);
+    msg.planStatus = "done";
+    const done: PlanProgress = {
+      messageId: msg.id,
+      planId,
+      status: "done",
+      jobIds: [],
+      assetIds: [],
+      runId: null,
+      steps: null,
+      error: null,
+    };
+    on(done);
+    return done;
+  }
   if (msg.plan?.steps.length === 1 && step?.action === "local_edit") {
     const base: PlanProgress = {
       messageId: msg.id,

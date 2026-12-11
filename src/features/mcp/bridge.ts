@@ -10,8 +10,11 @@ import { buildInput, defaultValues, type Values } from "../../catalog/input";
 import { cheapestFirst, estimateCost } from "../../catalog/price";
 import type { CatalogModel, Control, ImageRole, Task } from "../../catalog/types";
 import { characterOutfits, fillFromCharacter, maxRefs } from "../../characters/characters";
+import { parseCharacter } from "../../characters/fields";
 import { withCharacter } from "../../characters/phrase";
+import { applyCharacterStep, findCharacter, type CharacterStepArgs } from "../../characters/step";
 import {
+  characterSave,
   mcpBridgeReply,
   onMcpBridge,
   settingsGet,
@@ -306,19 +309,25 @@ export function planGenerate(a: PlanArgs, ctx: PlanContext): Plan {
   };
 }
 
-/** Characters as list_characters shows them. */
+/** Characters as list_characters shows them; `fields`, `phrase` and outfit `sides` are for editing. */
 export function characterList(characters: Character[]) {
   return {
-    characters: characters.map((c) => ({
-      name: c.name,
-      description: c.description.slice(0, 600),
-      outfits: characterOutfits(c).map((o) => ({
-        name: o.name,
-        prompt: o.prompt,
-        assetIds: o.images.map((i) => i.assetId),
-      })),
-      images: c.images.map((i) => ({ view: i.view, assetId: i.assetId })),
-    })),
+    characters: characters.map((c) => {
+      const spec = parseCharacter(c.description);
+      return {
+        name: c.name,
+        description: c.description.slice(0, 600),
+        fields: spec.fields,
+        phrase: spec.phrase ?? "",
+        outfits: characterOutfits(c).map((o) => ({
+          name: o.name,
+          prompt: o.prompt,
+          assetIds: o.images.map((i) => i.assetId),
+          sides: Object.fromEntries(o.images.map((i) => [i.side, i.assetId])),
+        })),
+        images: c.images.map((i) => ({ view: i.view, assetId: i.assetId })),
+      };
+    }),
   };
 }
 
@@ -368,6 +377,8 @@ async function answer(op: string, args: Record<string, unknown>): Promise<unknow
       return { approved: await askConfirm(args) };
     case "local_edit":
       return localEdit(args as unknown as LocalEditArgs);
+    case "character":
+      return saveCharacterStep(args as unknown as CharacterStepArgs);
     default:
       throw new Error(`unknown bridge op ${op}`);
   }
@@ -396,6 +407,16 @@ async function localEdit(a: LocalEditArgs) {
   markFinished([made.id]);
   actions.addAssets([made]);
   return { assetId: item.id };
+}
+
+/** A chat `character` step: the Studio's serialiser and save path, then the list reloads. */
+async function saveCharacterStep(a: CharacterStepArgs) {
+  const ch = findCharacter(getState().characters, a.character);
+  if (!ch && a.character_op !== "create")
+    throw new Error(`unknown character ${a.character}; see list_characters`);
+  const saved = await characterSave(applyCharacterStep(ch, a));
+  await live.loadReferences();
+  return { id: saved.id, name: saved.name };
 }
 
 export async function handleBridge(call: McpBridgeCall) {

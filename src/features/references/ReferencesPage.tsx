@@ -40,7 +40,7 @@ import { MotionStudio } from "./Motion";
 import { migrateLegacyDraft, newDraftKey } from "../../characters/draft";
 import { LoraWizard } from "./LoraWizard";
 import { AddImages, Thumb } from "./common";
-import { takeTab, type RefTab } from "./tab";
+import { VIEW_KEY, takeTab, type RefTab } from "./tab";
 
 const KINDS: ReferenceKind[] = [
   "character",
@@ -62,7 +62,6 @@ type View =
   | { kind: "motion"; id: string };
 
 // Leaving the page (or the app) and coming back reopens what was open, e.g. a character in progress.
-const VIEW_KEY = "ecru.references.view";
 function lastView(): View {
   try {
     const v = JSON.parse(globalThis.localStorage?.getItem(VIEW_KEY) ?? "") as View;

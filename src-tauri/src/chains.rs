@@ -139,7 +139,9 @@ pub fn check_steps(steps: &[Step]) -> Result<(), String> {
             "generate" if s.provider.is_some() && s.model.is_some() => {}
             "edit"
                 if s.op.as_deref().is_some_and(|op| {
-                    tools::OPS.contains(&op) || op == VECTORIZE || op == crate::local_edit::OP
+                    tools::OPS.contains(&op)
+                        || [VECTORIZE, crate::local_edit::OP, crate::character_step::OP]
+                            .contains(&op)
                 }) => {}
             _ => return Err(format!("step {at} needs a model or a tool")),
         }
@@ -415,6 +417,13 @@ impl Engine for AppEngine {
                 .await?;
                 return Ok((id, None));
             }
+            if op == crate::character_step::OP {
+                let host = crate::mcp::Host::App(self.0.clone());
+                let shared = self.0.state::<crate::mcp::Mcp>().shared.clone();
+                crate::character_step::run(&host, &shared, &params).await?;
+                // A character makes no asset; the step ends without a result.
+                return Ok((String::new(), None));
+            }
             let item = if op == VECTORIZE {
                 let trace = crate::svg::Trace {
                     preset: params
@@ -595,7 +604,11 @@ async fn run_step(engine: &impl Engine, run: &mut Run, i: usize) -> Result<(), S
             .await?;
         let s = &mut run.states[i];
         s.job_id = job;
-        s.asset_ids = vec![asset];
+        s.asset_ids = if asset.is_empty() {
+            Vec::new()
+        } else {
+            vec![asset]
+        };
         s.cost_usd = Some(0.0);
         return Ok(());
     }

@@ -318,7 +318,14 @@ const LOCAL_OPS: &str = "local_edit: edits applied in one pass to one new image.
 {op:'text', text:<exact text>, anchor? or x_pct+y_pct, size_pct? (of image height, default 6), color? (#hex or name, default white), font? archivo|jetbrains-mono|helvetica|georgia|times|impact, weight? normal|bold|100..900, shadow?, outline? colour, background? colour, padding_pct?, radius_pct?, align? left|center|right, max_width_pct? (wraps), margin_pct?}. \
 Anchors: top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right. Geometry and adjustments apply first, then overlays and text in order.";
 
-/// One step of a chat plan: a generation, a local edit, a media tool (`edit`) or a vectorization (SVG).
+const CHARACTER_OPS: &str = "character steps (free; never delete a character): \
+create (character = new name, fields, phrase?, images face/body…, extras?); \
+update (fields and/or phrase and/or rename); \
+add_outfit (outfit, outfit_prompt, images front/side/back); update_outfit (outfit, outfit_prompt and/or images: only the given sides change); \
+rename_outfit (outfit, rename); remove_outfit (outfit; its images stay with the character as extras); \
+add_images (images by view and/or extras).";
+
+/// One step of a chat plan: a generation, a character edit, a local edit, a media tool (`edit`) or a vectorization (SVG).
 fn propose_plan_schema() -> Value {
     let mut step = plan_properties(&CHAT_TASKS);
     step.insert(
@@ -332,7 +339,7 @@ fn propose_plan_schema() -> Value {
     for (k, v) in [
         (
             "action",
-            json!({ "enum": ["generate", "edit", "local_edit", "vectorize", "svg"], "description": "generate: a model creates or changes media (also upscale, remove-background). local_edit: free deterministic image edits without a model (text, logo/watermark, crop, rotate, flip, resize, brightness/contrast/colour) on `source` with `ops`. edit: a free local media tool (ffmpeg, also video). vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step)." }),
+            json!({ "enum": ["generate", "edit", "local_edit", "vectorize", "svg", "character"], "description": "generate: a model creates or changes media (also upscale, remove-background). character: create or edit a saved character or its outfits (free, `character_op`). local_edit: free deterministic image edits without a model (text, logo/watermark, crop, rotate, flip, resize, brightness/contrast/colour) on `source` with `ops`. edit: a free local media tool (ffmpeg, also video). vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step)." }),
         ),
         (
             "label",
@@ -357,6 +364,42 @@ fn propose_plan_schema() -> Value {
         (
             "ops",
             json!({ "type": "array", "minItems": 1, "maxItems": crate::local_edit::MAX_OPS, "items": { "type": "object" }, "description": LOCAL_OPS }),
+        ),
+        (
+            "character",
+            json!({ "type": "string", "maxLength": 100, "description": "generate: name of a character from list_characters (its reference images fill the model's slots, its phrase joins the prompt). character steps: the character to edit, or the new character's name for `create`." }),
+        ),
+        (
+            "outfit",
+            json!({ "type": "string", "maxLength": 100, "description": "generate: outfit of that character (list_characters). character steps: the outfit to add, change, rename or remove." }),
+        ),
+        (
+            "character_op",
+            json!({ "enum": crate::character_step::OPS, "description": CHARACTER_OPS }),
+        ),
+        (
+            "rename",
+            json!({ "type": "string", "maxLength": 100, "description": "character steps: new character name (`update`) or new outfit name (`rename_outfit`)." }),
+        ),
+        (
+            "fields",
+            json!({ "type": "object", "properties": crate::character_step::FIELDS.iter().map(|k| (k.to_string(), json!({ "type": "string", "maxLength": 2000 }))).collect::<serde_json::Map<_, _>>(), "additionalProperties": false, "description": "character create/update: description fields in English (general: age, ethnicity, vibe; face; hair; body; features: distinctive marks). Only the given fields change; an empty string clears one." }),
+        ),
+        (
+            "phrase",
+            json!({ "type": "string", "maxLength": 300, "description": "character create/update: short English phrase added to prompts; empty: derived from the fields." }),
+        ),
+        (
+            "outfit_prompt",
+            json!({ "type": "string", "maxLength": 2000, "description": "add_outfit/update_outfit: the clothing in English, e.g. `blue work overalls over a grey t-shirt, brown leather boots`." }),
+        ),
+        (
+            "images",
+            json!({ "type": "object", "additionalProperties": { "type": "string", "maxLength": 100 }, "description": "character steps: view → image (asset id or `{{step:N}}`). Outfit ops: front, side, back. create/add_images: face, body, three_quarter, side, back, profile. An image that held the view becomes an extra." }),
+        ),
+        (
+            "extras",
+            json!({ "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 100 }, "description": "create/add_images: extra reference images without a view (asset ids or `{{step:N}}`)." }),
         ),
         (
             "preset",
