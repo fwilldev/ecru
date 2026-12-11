@@ -16,7 +16,7 @@ import { formatUsd } from "../../catalog/price";
 import { onChainEvent, type ChainRun } from "../../core";
 import type { ChatPlan, PlanStepArgs } from "../chat/api";
 import { catalogOf, offersFor, useStudio } from "../../data/store";
-import { offerRows } from "../composer/options";
+import { modelChoices } from "../composer/options";
 import { catalogTask, stepTask, taskModality } from "../chat/state";
 import { FORMATS, templatePlan, templateRun, type Template } from "./api";
 import {
@@ -219,7 +219,7 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
             )}
             {generateSteps(plan).map((a) => {
               const task = stepTask(a);
-              const rows = offerRows(
+              const rows = modelChoices(
                 offersFor(catalog, taskModality(task), catalogTask(task)),
                 t,
                 catalogTask(task),
@@ -229,7 +229,7 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
                 <Labeled key={a.template_step} wide label={label}>
                   <ModelSelect
                     aria-label={label}
-                    rows={rows}
+                    models={rows}
                     value={a.model}
                     onValueChange={(m) =>
                       m && setModels((x) => ({ ...x, [a.template_step ?? 0]: m }))
