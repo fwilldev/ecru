@@ -8,7 +8,10 @@ base_url: https://openrouter.ai/api/v1
 key_env: OPENROUTER_API_KEY
 models:
   url: https://openrouter.ai/api/v1/models
+  tools_path: /supported_parameters
 default_model: qwen/qwen3.7-flash
+# The chat needs tool calling; DeepSeek V4.1 Flash has it (`supported_parameters` lists `tools`).
+chat_default_model: deepseek/deepseek-v4.1-flash
 # The default is a reasoning model: with reasoning on, even `effort: low` spent 300 of 300 tokens
 # thinking (2026-12-05). Prompt writing needs none. Models that require reasoning answer 400, and
 # the core then retries without these fields

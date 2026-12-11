@@ -12,6 +12,7 @@ mod e2e;
 mod editor;
 mod engines;
 mod ffmpeg;
+mod intel;
 mod jobs;
 mod keys;
 mod library;
@@ -885,6 +886,8 @@ pub fn run() {
             provider_key_check,
             provider_open,
             settings_get,
+            intel::model_intel,
+            intel::intel_source_open,
             setting_set,
             providers_folder_open,
             about_open,

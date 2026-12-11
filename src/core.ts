@@ -113,6 +113,8 @@ export interface LlmSpec {
   key_env?: string;
   models: { url?: string; items?: string; id?: string; where?: Record<string, string> };
   default_model: string;
+  /** Suggestion for the chat (a model that can call tools); missing = `default_model`. */
+  chat_default_model?: string;
 }
 
 export interface QuoteSpec {
@@ -539,6 +541,7 @@ export interface LlmProvider {
   name: string;
   baseUrl: string;
   defaultModel: string | null;
+  chatDefaultModel?: string | null;
   keyEnv: string | null;
   /** True when no key is needed or one is stored. */
   keySet: boolean;
@@ -555,6 +558,8 @@ export interface LlmModel {
   vision: boolean | null;
   /** USD per prompt and per completion token, when the provider lists prices. */
   price?: [number, number] | null;
+  /** Can call tools (the chat needs it); null = the list does not say. */
+  tools?: boolean | null;
 }
 
 export type LlmPart = { type: "text"; text: string } | { type: "image"; assetId: string };
@@ -583,6 +588,10 @@ export interface LlmTaskChoice {
   providerId: string;
   model: string;
 }
+
+/** Elo rankings, name aliases and capability tags (src-tauri/src/intel.rs); see src/catalog/intel.ts. */
+export const modelIntelGet = () => invoke<unknown>("model_intel");
+export const intelSourceOpen = () => invoke<null>("intel_source_open");
 
 export const llmProviders = () => invoke<LlmProvider[]>("llm_providers");
 export const llmModels = (providerId: string, force = false) =>
