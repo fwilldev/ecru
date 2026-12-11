@@ -41,7 +41,7 @@ import {
   type SlotType,
   type Template,
 } from "./api";
-import { hexOf, move, sampleVars, usePreview } from "./preview";
+import { hexOf, move, previewKind, sampleVars, usePreview } from "./preview";
 import { reloadTemplates, useTemplateStore } from "./store";
 
 /* Shared fields (also used by the Use form and the brand kit editor) */
@@ -763,13 +763,22 @@ export function PreviewBox({
   template,
   vars,
   brand,
+  overrides,
 }: {
   template: Template;
   vars: Parameters<typeof usePreview>[1];
   brand: string | null;
+  overrides?: Record<string, unknown>;
 }) {
   const { t } = useTranslation();
-  const p = usePreview(template, vars, brand);
+  const p = usePreview(template, vars, brand, 640, overrides);
+  const kind = previewKind(template, vars);
+  // The picked input (product image, clip) shown small when no live render is possible.
+  const input = template.slots
+    .filter((s) => s.type === "image" || s.type === "video")
+    .map((s) => vars[s.key])
+    .flat()
+    .find((v): v is string => typeof v === "string" && !!v);
   const blurred = useBlurred(p.source ?? "");
   return (
     <div
@@ -780,8 +789,18 @@ export function PreviewBox({
         maxWidth: `calc(60vh * ${template.width} / ${template.height})`,
       }}
     >
-      {template.kind === "video" ? (
-        <span className="t-meta fg-3">{t("templates.noVideoPreview")}</span>
+      {kind === "video" || kind === "model" ? (
+        <div className="tpl-preview-note">
+          <span className="t-meta fg-3">
+            {t(kind === "video" ? "templates.noVideoPreview" : "templates.modelPreview")}
+          </span>
+          {input && (
+            <span className="tpl-preview-input">
+              <span className="t-label fg-3">{t("templates.input")}</span>
+              <BlurThumb id={input} />
+            </span>
+          )}
+        </div>
       ) : p.url ? (
         <div className={cx("tpl-preview-img", !!p.source && blurred && "is-blurred")}>
           <img src={p.url} alt={t("templates.preview")} />

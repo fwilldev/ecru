@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Copy, Download, LayoutTemplate, Pencil, Play, Plus, Search, Upload } from "lucide-react";
+import {
+  Copy,
+  Download,
+  ImagePlus,
+  LayoutTemplate,
+  Palette,
+  Pencil,
+  Play,
+  Plus,
+  Search,
+  Upload,
+} from "lucide-react";
 import {
   Badge,
   Button,
@@ -17,6 +28,7 @@ import {
 import { useBlurred, useStudio } from "../../data/store";
 import { reloadFonts } from "../editor/fonts";
 import { DeleteButton } from "../references/ReferencesPage";
+import { AssetPicker } from "../references/common";
 import {
   brandImport,
   emptyBrand,
@@ -31,13 +43,16 @@ import {
 } from "./api";
 import { BrandEditor } from "./BrandEditor";
 import { FontManager } from "./FontManager";
-import { sampleVars, usePreview } from "./preview";
+import { sampleVars, setPreview, usePreview } from "./preview";
 import { reloadTemplates, useTemplateStore } from "./store";
 import { BlurThumb, TemplateEditor } from "./TemplateEditor";
 import { UseTemplate } from "./UseTemplate";
 import "./templates.css";
 
 type View = { kind: "use" | "edit"; template: Template } | null;
+
+/** The "create your first brand kit" hint was dismissed (a UI preference, kept in the window). */
+const HINT_KEY = "ecru.templates.brandHintDismissed";
 
 const matches = (q: string, ...texts: string[]) =>
   !q.trim() || texts.some((x) => x.toLowerCase().includes(q.trim().toLowerCase()));
@@ -52,6 +67,9 @@ export function TemplatesPage() {
   const [brandId, setBrandId] = useState<string | null>(null);
   const [draftBrand, setDraftBrand] = useState<Brand | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const [hintDismissed, setHintDismissed] = useState(
+    () => globalThis.localStorage?.getItem(HINT_KEY) === "1",
+  );
   const sample = useStudio(
     (s) =>
       [...s.assets].reverse().find((a) => a.kind === "image" && a.status === "done")?.id ?? null,
@@ -151,6 +169,41 @@ export function TemplatesPage() {
           </>
         }
       />
+      {brands.length === 0 && !draftBrand && !hintDismissed && (
+        <div className="tpl-hint">
+          <EmptyState
+            compact
+            icon={<Palette />}
+            title={t("templates.brandHintTitle")}
+            body={t("templates.brandHintBody")}
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  icon={<Plus />}
+                  onClick={() => {
+                    setSection("brands");
+                    setDraftBrand({ ...emptyBrand(), name: t("templates.newBrandName") });
+                  }}
+                >
+                  {t("templates.brandHintCreate")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    globalThis.localStorage?.setItem(HINT_KEY, "1");
+                    setHintDismissed(true);
+                  }}
+                >
+                  {t("templates.dismiss")}
+                </Button>
+              </>
+            }
+          />
+        </div>
+      )}
       {section === "templates" ? (
         <ScrollArea className="tpl-scroll">
           {shownTemplates.length === 0 ? (
@@ -248,8 +301,23 @@ function TemplateCard({
   onFail: (e: unknown) => void;
 }) {
   const { t } = useTranslation();
+  const [picking, setPicking] = useState(false);
   return (
     <li className="tpl-card">
+      <AssetPicker
+        open={picking}
+        onOpenChange={setPicking}
+        kind={x.kind}
+        onPick={(ids) => {
+          setPicking(false);
+          const id = ids[0];
+          if (id)
+            setPreview(x, id).then(
+              () => toast({ tone: "ok", title: t("templates.previewSet") }),
+              onFail,
+            );
+        }}
+      />
       <button
         type="button"
         className="tpl-card-preview"
@@ -281,6 +349,12 @@ function TemplateCard({
           </Button>
           <span className="tpl-gap" />
           <IconButton size="sm" label={t("templates.edit")} icon={<Pencil />} onClick={onEdit} />
+          <IconButton
+            size="sm"
+            label={t("templates.usePreview")}
+            icon={<ImagePlus />}
+            onClick={() => setPicking(true)}
+          />
           <IconButton
             size="sm"
             label={t("templates.duplicate")}

@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import en from "../../i18n/en.json";
-import { emptyTemplate, type Slot } from "./api";
-import { initialValues, move, previewStep, sampleVars, varsFrom } from "./preview";
+import type { ChainRun } from "../../core";
+import { emptyTemplate, type Slot, type Template } from "./api";
+import {
+  initialValues,
+  logoLayer,
+  move,
+  previewFromRun,
+  previewKind,
+  previewStep,
+  sampleVars,
+  varsFrom,
+} from "./preview";
 
 const slots: Slot[] = [
   { key: "image", label: "Image", type: "image", required: true },
@@ -50,5 +60,63 @@ describe("templates tab", () => {
       expect(en.templates.ops).toHaveProperty(k);
     for (const k of ["image", "video", "text", "choice", "color"])
       expect(en.templates.slotTypes).toHaveProperty(k);
+  });
+});
+
+describe("follow-up 2: logo override, previews", () => {
+  const withLogo = (over: Partial<Template> = {}): Template => ({
+    ...emptyTemplate(),
+    steps: [
+      {
+        action: "local_edit",
+        source: "{{slot:image}}",
+        ops: [
+          { op: "canvas", id: "canvas", width: 1080, height: 1350 },
+          { op: "overlay_image", id: "logo", asset: "{{brand.logo}}" },
+        ],
+      },
+    ],
+    ...over,
+  });
+
+  it("finds the logo layer for the position override", () => {
+    expect(logoLayer(withLogo())).toBe("logo");
+    expect(logoLayer(emptyTemplate())).toBeNull();
+  });
+
+  it("takes the last result of a finished run as preview, only once", () => {
+    const run = (state: ChainRun["state"]): Pick<ChainRun, "state" | "states"> => ({
+      state,
+      states: [
+        {
+          state: "done" as const,
+          jobId: null,
+          assetIds: ["a1"],
+          frameId: null,
+          costUsd: 0,
+          error: null,
+        },
+        {
+          state: "done" as const,
+          jobId: null,
+          assetIds: ["a2"],
+          frameId: null,
+          costUsd: 0,
+          error: null,
+        },
+      ],
+    });
+    expect(previewFromRun(withLogo(), run("done"))).toBe("a2");
+    expect(previewFromRun(withLogo(), run("running"))).toBeNull();
+    expect(previewFromRun(withLogo({ preview_asset_id: "p" }), run("done"))).toBeNull();
+    expect(previewFromRun(withLogo(), null)).toBeNull();
+  });
+
+  it("says what the preview pane can show", () => {
+    expect(previewKind(withLogo(), {})).toBe("pick");
+    expect(previewKind(withLogo(), { image: "i1" })).toBe("live");
+    expect(previewKind(withLogo({ kind: "video" }), { image: "i1" })).toBe("video");
+    const gen = withLogo({ steps: [{ action: "generate", task: "image-to-image" }] });
+    expect(previewKind(gen, { image: "i1" })).toBe("model");
   });
 });

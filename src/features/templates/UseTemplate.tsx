@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Play } from "lucide-react";
+import { ArrowLeft, ImagePlus, Play } from "lucide-react";
 import {
   Badge,
   Button,
@@ -19,14 +19,22 @@ import { catalogOf, offersFor, useStudio } from "../../data/store";
 import { offerRows } from "../composer/options";
 import { catalogTask, stepTask, taskModality } from "../chat/state";
 import { FORMATS, templatePlan, templateRun, type Template } from "./api";
-import { initialValues, varsFrom, type SlotValues } from "./preview";
+import {
+  initialValues,
+  logoLayer,
+  previewFromRun,
+  setPreview,
+  varsFrom,
+  type SlotValues,
+} from "./preview";
+import { ANCHORS } from "../editor/localEdit";
 import { useTemplateStore } from "./store";
-import { AssetField, ColorField, Labeled, PreviewBox } from "./TemplateEditor";
+import { AssetField, BlurThumb, ColorField, Labeled, PreviewBox } from "./TemplateEditor";
 
 /** Runs a template without the LLM: a form from its slots, live preview, estimate, Run. */
 export function UseTemplate({ template, onClose }: { template: Template; onClose: () => void }) {
   const { t } = useTranslation();
-  const { brands } = useTemplateStore();
+  const { brands, templates } = useTemplateStore();
   const [values, setValues] = useState<SlotValues>(() => initialValues(template.slots));
   const [brand, setBrand] = useState<string | null>(template.brand_id);
   const [plan, setPlan] = useState<ChatPlan | null>(null);
@@ -36,6 +44,8 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
   // One-off choices for this run: the format and a model per generate step (`step:N`).
   const [format, setFormat] = useState<string>(`${template.width}x${template.height}`);
   const [models, setModels] = useState<Record<number, string>>({});
+  const logo = logoLayer(template);
+  const [anchor, setAnchor] = useState<string>("");
   const catalog = useStudio(catalogOf);
   const vars = varsFrom(template.slots, values);
   const [fw, fh] = format.split("x").map(Number);
@@ -44,6 +54,7 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
       ? { format: { width: fw, height: fh } }
       : {}),
     ...Object.fromEntries(Object.entries(models).map(([n, model]) => [`step:${n}`, { model }])),
+    ...(logo && anchor ? { [logo]: { anchor } } : {}),
   };
   const key = JSON.stringify([vars, brand, overrides]);
   const set = (k: string, v: string[]) => setValues((x) => ({ ...x, [k]: v }));
@@ -89,7 +100,17 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
       : est.lowerBound || est.unknown
         ? t("templates.atLeast", { usd: formatUsd(est.totalUsd) })
         : formatUsd(est.totalUsd);
+  // The first successful run becomes the template's card preview (only when it has none).
+  const saved = templates.find((x) => x.id === template.id) ?? template;
+  const first = previewFromRun(saved, run);
+  useEffect(() => {
+    if (first) void setPreview(saved, first).catch(() => undefined);
+  }, [first]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const done = run?.states.filter((s) => s.state === "done").length ?? 0;
+  const result = run?.states.flatMap((s) => s.assetIds).at(-1);
+  const fail = (e: unknown) =>
+    toast({ tone: "err", title: t("templates.failed"), description: String(e) });
 
   return (
     <div className="page tpl-page">
@@ -167,6 +188,7 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
                 onValueChange={(b) => setBrand(b === "none" ? null : b)}
               />
             </Labeled>
+            <h3 className="t-label fg-3">{t("templates.adjust")}</h3>
             <Labeled label={t("templates.format")}>
               <Select
                 compact
@@ -181,6 +203,20 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
                 onValueChange={setFormat}
               />
             </Labeled>
+            {logo && (
+              <Labeled label={t("templates.logoPosition")}>
+                <Select
+                  compact
+                  aria-label={t("templates.logoPosition")}
+                  value={anchor || "template"}
+                  options={[
+                    { value: "template", label: t("templates.asTemplate") },
+                    ...ANCHORS.map((a) => ({ value: a, label: t(`chat.local.anchor.${a}`) })),
+                  ]}
+                  onValueChange={(v) => setAnchor(v === "template" ? "" : v)}
+                />
+              </Labeled>
+            )}
             {generateSteps(plan).map((a) => {
               const task = stepTask(a);
               const rows = offerRows(
@@ -232,11 +268,23 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
                 {run.states.find((s) => s.error)?.error}
               </p>
             )}
+            {run?.state === "done" && result && (
+              <div className="tpl-row">
+                <BlurThumb id={result} />
+                <Button
+                  size="sm"
+                  icon={<ImagePlus />}
+                  onClick={() => void setPreview(template, result).catch(fail)}
+                >
+                  {t("templates.usePreview")}
+                </Button>
+              </div>
+            )}
           </div>
         </ScrollArea>
         <ScrollArea className="tpl-side">
           <div className="tpl-form-body">
-            <PreviewBox template={template} vars={vars} brand={brand} />
+            <PreviewBox template={template} vars={vars} brand={brand} overrides={overrides} />
           </div>
         </ScrollArea>
       </div>

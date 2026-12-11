@@ -313,3 +313,18 @@
     border-bottom: 1px solid var(--line);
   }
 }
+.tpl-preview-note {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  text-align: center;
+}
+.tpl-preview-input {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-1);
+}
+.tpl-hint {
+  margin: var(--sp-4) var(--sp-4) 0;
+}

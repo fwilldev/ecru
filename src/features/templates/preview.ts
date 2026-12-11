@@ -4,10 +4,12 @@
  * rendered by the local renderer at preview size. Free; nothing is saved.
  */
 import { useEffect, useState } from "react";
+import type { ChainRun } from "../../core";
 import type { PlanStepArgs } from "../chat/api";
 import { renderLocalEdit } from "../editor/localEdit";
 import { fullOf } from "../references/common";
-import { templateExpand, type Slot, type Template, type Vars } from "./api";
+import { templateExpand, templateSave, type Slot, type Template, type Vars } from "./api";
+import { reloadTemplates } from "./store";
 
 /** Form state of one slot: asset ids for image/video slots (several = a batch), else one value. */
 export type SlotValues = Record<string, string[]>;
@@ -80,9 +82,10 @@ export function usePreview(
   vars: Vars,
   brand: string | null,
   max = 640,
+  overrides?: Record<string, unknown>,
 ): Preview {
   const [p, setP] = useState<Preview>(EMPTY);
-  const key = JSON.stringify([template, vars, brand]);
+  const key = JSON.stringify([template, vars, brand, overrides]);
   const active = !!template && template.kind === "image";
   useEffect(() => {
     if (!template || !active) return;
@@ -90,7 +93,7 @@ export function usePreview(
     let made: string | null = null;
     const timer = setTimeout(() => {
       setP((x) => ({ ...x, busy: true }));
-      templateExpand(template, vars, brand)
+      templateExpand(template, vars, brand, overrides)
         .then(async (steps) => {
           const step = previewStep(steps);
           const src = step?.source && fullOf(step.source);
@@ -115,4 +118,36 @@ export function usePreview(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, max]);
   return active ? p : EMPTY;
+}
+
+/** Id of the template's first logo layer (an `overlay_image` with an id), if it has one. */
+export const logoLayer = (t: Template): string | null =>
+  t.steps.flatMap((s) => s.ops ?? []).find((o) => o.op === "overlay_image" && !!o.id)?.id ?? null;
+
+/** The result that becomes a template's preview after a run: the last asset, only if none is set. */
+export function previewFromRun(
+  t: Template,
+  run: Pick<ChainRun, "state" | "states"> | null,
+): string | null {
+  if (t.preview_asset_id || run?.state !== "done") return null;
+  const ids = run.states.flatMap((s) => s.assetIds);
+  return ids[ids.length - 1] ?? null;
+}
+
+/**
+ * What the preview pane can show: a live render (layout templates with an image), a note that the
+ * result comes from the model (templates starting with a generate step) or that videos have no live
+ * preview, else a request for a sample image.
+ */
+export function previewKind(t: Template, vars: Vars): "live" | "model" | "video" | "pick" {
+  if (t.kind === "video") return "video";
+  if (t.steps[0]?.action === "generate") return "model";
+  const image = t.slots.find((s) => s.type === "image");
+  return !image || vars[image.key] ? "live" : "pick";
+}
+
+/** Stores `assetId` as the template's card preview (the template stays otherwise unchanged). */
+export async function setPreview(t: Template, assetId: string): Promise<void> {
+  await templateSave({ ...t, preview_asset_id: assetId });
+  await reloadTemplates();
 }
