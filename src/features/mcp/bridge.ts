@@ -40,6 +40,8 @@ export const MCP_TASKS = {
   "text-to-video": "t2v",
   "image-to-video": "i2v",
   upscale: "upscale",
+  // Only the chat's tool schema offers it; the public MCP schema keeps the five above.
+  "remove-background": "bg_remove",
 } as const satisfies Record<string, Task>;
 export type McpTask = keyof typeof MCP_TASKS;
 
@@ -47,7 +49,7 @@ const taskName = (t: Task): McpTask | undefined =>
   (Object.keys(MCP_TASKS) as McpTask[]).find((k) => MCP_TASKS[k] === t);
 
 /** Tasks that start from an input image (the Composer's `needsInput` blocker). */
-const NEEDS_INPUT: Task[] = ["edit", "i2v", "upscale"];
+const NEEDS_INPUT: Task[] = ["edit", "i2v", "upscale", "bg_remove"];
 
 const control = <K extends Control["kind"]>(m: CatalogModel, kind: K) =>
   m.controls.find((c): c is Extract<Control, { kind: K }> => c.kind === kind);
