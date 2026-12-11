@@ -22,15 +22,20 @@ export interface Step {
   count: number;
   /** Cheapest price tier for the chosen aspect ratio (quality, resolution …) instead of the model defaults. */
   draft?: boolean;
+  /** Aspect ratio wanted instead of the view's default, when the model offers it. */
+  ratio?: string;
   /** The character's name: its results carry it as a tag (`characterTag`). */
   character?: string;
 }
 
-export function stepValues(s: Pick<Step, "view" | "model" | "draft">): Values {
+export function stepValues(s: Pick<Step, "view" | "model" | "draft" | "ratio">): Values {
   const v = defaultValues(s.model);
   const aspect = s.model.controls.find((c) => c.kind === "aspect_ratio");
   if (aspect && aspect.kind === "aspect_ratio") {
-    const want = RATIOS[s.view === "face" || s.view === "profile" ? "portrait" : "full"];
+    const want = [
+      ...(s.ratio ? [s.ratio] : []),
+      ...RATIOS[s.view === "face" || s.view === "profile" ? "portrait" : "full"],
+    ];
     const pick = want.find((r) => aspect.options.includes(r));
     if (pick) v[aspect.field] = pick;
   }

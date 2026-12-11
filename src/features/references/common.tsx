@@ -141,15 +141,17 @@ export function AssetPicker({
   open,
   onOpenChange,
   onPick,
+  kind = "image",
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onPick: (ids: string[]) => void;
+  kind?: "image" | "video";
 }) {
   const { t } = useTranslation();
   const assets = useStudio((s) => s.assets);
   const images = assets
-    .filter((a) => a.kind === "image" && a.status === "done")
+    .filter((a) => a.kind === kind && a.status === "done")
     .slice(-200)
     .reverse();
   const [sel, setSel] = useState<string[]>([]);
@@ -161,8 +163,8 @@ export function AssetPicker({
         if (!v) setSel([]);
         onOpenChange(v);
       }}
-      title={t("references.pickTitle")}
-      description={t("references.pickBody")}
+      title={t(kind === "video" ? "motion.pickVideoTitle" : "references.pickTitle")}
+      description={t(kind === "video" ? "motion.pickVideoBody" : "references.pickBody")}
       footer={
         <Button
           variant="primary"
@@ -177,7 +179,7 @@ export function AssetPicker({
       }
     >
       {images.length === 0 ? (
-        <p className="fg-3">{t("references.noImages")}</p>
+        <p className="fg-3">{t(kind === "video" ? "motion.noVideos" : "references.noImages")}</p>
       ) : (
         <div className="ref-picker">
           {images.map((a) => {

@@ -36,6 +36,7 @@ import {
 import { inTauri } from "../../shell/window-controls";
 import { CharacterDetail, CharactersTab } from "./Characters";
 import { CharacterStudio } from "./CharacterStudio";
+import { MotionStudio } from "./Motion";
 import { draftKey, useDraft } from "../../characters/draft";
 import { LoraWizard } from "./LoraWizard";
 import { AddImages, Thumb } from "./common";
@@ -57,14 +58,17 @@ type View =
   | { kind: "tabs" }
   | { kind: "studio"; id?: string }
   | { kind: "character"; id: string }
-  | { kind: "lora"; id: string };
+  | { kind: "lora"; id: string }
+  | { kind: "motion"; id: string };
 
 // Leaving the page (or the app) and coming back reopens what was open, e.g. a character in progress.
 const VIEW_KEY = "ecru.references.view";
 function lastView(): View {
   try {
     const v = JSON.parse(globalThis.localStorage?.getItem(VIEW_KEY) ?? "") as View;
-    return ["tabs", "studio", "character", "lora"].includes(v.kind) ? v : { kind: "tabs" };
+    return ["tabs", "studio", "character", "lora", "motion"].includes(v.kind)
+      ? v
+      : { kind: "tabs" };
   } catch {
     return { kind: "tabs" };
   }
@@ -109,6 +113,14 @@ export function ReferencesPage() {
         onBack={() => setView({ kind: "tabs" })}
         onTrain={() => setView({ kind: "lora", id: view.id })}
         onEdit={() => setView({ kind: "studio", id: view.id })}
+        onMotion={() => setView({ kind: "motion", id: view.id })}
+      />
+    );
+  if (view.kind === "motion")
+    return (
+      <MotionStudio
+        characterId={view.id}
+        onBack={() => setView({ kind: "character", id: view.id })}
       />
     );
   const trainee = view.kind === "lora" ? characters.find((c) => c.id === view.id) : undefined;

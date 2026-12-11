@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
+  Clapperboard,
   GraduationCap,
   Pencil,
   RefreshCw,
@@ -31,7 +32,7 @@ import {
   toast,
 } from "../../components";
 import { characterDelete, characterSave, type Character } from "../../core";
-import { formatUsd } from "../../catalog/price";
+import { estimateCost, formatUsd } from "../../catalog/price";
 import type { CatalogModel } from "../../catalog/types";
 import { PROVIDERS, offerKey } from "../../data/catalog";
 import { actions, budgetLeft, catalogOf, getState, live, useStudio } from "../../data/store";
@@ -200,14 +201,33 @@ export function ModelChoice({
 
 /** Estimate line plus a budget check, as in the Composer. */
 export function CostLine({ step }: { step: Step | null }) {
+  return (
+    <EstimateLine
+      model={step?.model ?? null}
+      input={step ? stepInput(step) : null}
+      count={step?.count ?? 1}
+    />
+  );
+}
+
+/** Estimate (the provider's free quote when it has one) for any model and input, times `count`. */
+export function EstimateLine({
+  model,
+  input,
+  count,
+}: {
+  model: CatalogModel | null;
+  input: Record<string, unknown> | null;
+  count: number;
+}) {
   const { t } = useTranslation();
   const left = useStudio(budgetLeft);
-  const quoted = useQuote(step);
-  const catalogEst = step ? stepEstimate(step) : null;
+  const quoted = useQuote(model, input);
+  const catalogEst = model && input ? estimateCost(model, input, count) : null;
   // The provider's quote (references included) is exact; per job, times the count.
   const est =
-    quoted !== null && catalogEst && step
-      ? { ...catalogEst, totalUsd: quoted * step.count, floor: false }
+    quoted !== null && catalogEst
+      ? { ...catalogEst, totalUsd: quoted * count, floor: false }
       : catalogEst;
   const over = est && left !== null && est.totalUsd > left + 1e-9;
   return (
@@ -224,15 +244,17 @@ export function CostLine({ step }: { step: Step | null }) {
   );
 }
 
-/** Free quote for a wizard step, refreshed when its input changes. */
-function useQuote(step: Step | null): number | null {
+/** Free quote for a model and input, refreshed when the input changes. */
+function useQuote(
+  model: CatalogModel | null,
+  input: Record<string, unknown> | null,
+): number | null {
   const [quote, setQuote] = useState<{ key: string; usd: number } | null>(null);
-  const input = step ? stepInput(step) : null;
-  const key = step && input ? `${offerKey(step.model)}|${JSON.stringify(input)}` : "";
+  const key = model && input ? `${offerKey(model)}|${JSON.stringify(input)}` : "";
   useEffect(() => {
-    if (!step || !input) return;
+    if (!model || !input) return;
     let alive = true;
-    void live.quote(step.model, input).then((usd) => {
+    void live.quote(model, input).then((usd) => {
       if (alive && usd !== null) setQuote({ key, usd });
     });
     return () => {
@@ -255,11 +277,13 @@ export function CharacterDetail({
   onBack,
   onTrain,
   onEdit,
+  onMotion,
 }: {
   id: string;
   onBack: () => void;
   onTrain: () => void;
   onEdit: () => void;
+  onMotion: () => void;
 }) {
   const { t } = useTranslation();
   const ch = useStudio((s) => s.characters.find((c) => c.id === id));
@@ -417,6 +441,9 @@ export function CharacterDetail({
             </Button>
             <Button size="sm" icon={<Pencil />} onClick={onEdit}>
               {t("characters.editInStudio")}
+            </Button>
+            <Button size="sm" icon={<Clapperboard />} onClick={onMotion}>
+              {t("motion.open")}
             </Button>
             <Button size="sm" icon={<GraduationCap />} onClick={onTrain}>
               {t("characters.trainLora")}
