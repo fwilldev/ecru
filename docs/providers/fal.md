@@ -31,20 +31,37 @@ The router (v0.1.0) ships a **built-in fal spec** (`providers/fal.toml` in the r
 
 ## Training (`training.yaml`)
 
-All trainers: zip of images (+ same-name `.txt` captions) → CDN upload → queue → `diffusers_lora_file.url` (+ `config_file`).
+fal's trainers are managed: fal's base model, a price per step, no GPU choice (GPU choice exists only
+through fal Serverless or fal Compute, both with extra account permission: not used). Each trainer
+names the starters it trains on (`bases`); the wizard offers it only for exactly those. All: zip of
+images (+ same-name `.txt` captions) → CDN upload → queue → the LoRA URL. Optional inputs (`{{lr}}`,
+`{{resolution}}`) are sent only when the user sets them under Advanced.
 
-| Trainer                          | Input                                                                                                    | Price (model page)                                     | Base    |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------- |
-| `fal-ai/flux-lora-fast-training` | `images_data_url` (zip, ≥ 4 images), `trigger_word`, `steps` 1…10000, `is_style`, `create_masks`         | "$2 per run, scales linearly with steps" → $0.002/step | flux.1  |
-| `fal-ai/z-image-trainer`         | `image_data_url`, `training_type` content/style/balanced, `steps` 100…10000, `default_caption`           | $2.26 per 1000 steps, minimum 100 steps ($0.226)       | z-image |
-| `fal-ai/flux-2-trainer`          | `image_data_url` (zip, ≥ 10 images, `[trigger]` token in captions), `steps` 100…10000, `default_caption` | 0.0064 × steps ($6.40 for 1000)                        | flux.2  |
+| Trainer                               | Input (OpenAPI, 2026-12-11)                                                                                     | Price (model page, 2026-12-11)                | Base (`bases`)                         | Result                |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------- | --------------------- |
+| `fal-ai/flux-lora-fast-training`      | `images_data_url`, `trigger_word`, `steps` 1…10000                                                              | "$2 per run, scales with steps" → $0.002/step | flux.1 (`flux1-dev`)                   | `diffusers_lora_file` |
+| `fal-ai/flux-lora-portrait-trainer`   | `images_data_url`, `trigger_phrase`, `steps` 1…10000 (default 2500), `learning_rate`                            | $2.40 per 1000 steps, minimum $2.40           | flux.1 (`flux1-dev`)                   | `diffusers_lora_file` |
+| `fal-ai/z-image-trainer`              | `image_data_url`, `training_type`, `steps` 100…10000, `default_caption`, `learning_rate`                        | $2.26 per 1000 steps, minimum 100 steps       | z-image (`zimage-turbo`)               | `diffusers_lora_file` |
+| `fal-ai/flux-2-trainer-v2`            | `image_data_url`, `steps` 100…20000, `default_caption`, `learning_rate`                                         | $6.40 per 1000 steps                          | flux.2 (`flux2-dev`)                   | `diffusers_lora_file` |
+| `fal-ai/flux-2-trainer`               | same, `steps` 100…10000                                                                                         | $6.40 per 1000 steps                          | flux.2 (`flux2-dev`)                   | `diffusers_lora_file` |
+| `fal-ai/flux-2-klein-9b-base-trainer` | `image_data_url`, `steps` 100…20000, `default_caption`, `learning_rate`                                         | $4.30 per 1000 steps                          | flux.2-klein-9b (`flux2-klein-9b`)     | `diffusers_lora_file` |
+| `fal-ai/krea-2-trainer`               | `images_data_url`, `trigger_phrase`, `steps` 50…10000 (fal default 100), `learning_rate`, `resolution` 768/1024 | $0.003 per step, minimum 100 steps            | krea-2 (`krea2-raw`, `krea2-raw-file`) | `lora_file`           |
 
-Also listed in `GET /v1/models?q=trainer` but not in the package: `flux-lora-portrait-trainer` ($2.40 per 1000 steps, min $2.40), `flux-2-klein-{4b,9b}-base-trainer`, `z-image-base-trainer`, `flux-krea-trainer`, `ltx23-trainer-v2/*`, Qwen 2512 trainers; Wan trainers are listed active but retiring 2027-01-04 and their pages/OpenAPI return 404. Durations are not published ("minutes, not hours"); the package shows estimates.
+`GET https://api.fal.ai/v1/models?q=trainer` (2026-12-11): `flux-lora-fast-training` is no longer
+listed, but its page and OpenAPI answer, so it stays. Deprecated and removed: `flux-krea-trainer`,
+`qwen-image-trainer`, `-v2`, `qwen-image-2512-trainer-v2`, `z-image-base-trainer`,
+`flux-2-klein-4b-base-trainer`, `wan-22-image-trainer`, `wan-trainer`. Not added: `wan-22-trainer/*`
+(OpenAPI 404, result field unknown), `ltx23-trainer-v2/t2v` (needs clips of ≥ 9 frames, a still dataset
+does not fit), FLUX.3 klein and Krea 3 trainers (no architecture in `engines/architectures.yaml` yet).
+OpenAPI fixtures: `fixtures/raw/openapi/fal-ai__*-trainer*.json`. No fal key: nothing was run.
 
-Sources: https://fal.ai/models/fal-ai/flux-lora-fast-training, https://fal.ai/models/fal-ai/z-image-trainer, https://fal.ai/models/fal-ai/flux-2-trainer, https://fal.ai/models/fal-ai/flux-lora-portrait-trainer.
+Sources: <https://fal.ai/models/fal-ai/flux-lora-fast-training>, <https://fal.ai/models/fal-ai/flux-lora-portrait-trainer>,
+<https://fal.ai/models/fal-ai/z-image-trainer>, <https://fal.ai/models/fal-ai/flux-2-trainer-v2>,
+<https://fal.ai/models/fal-ai/flux-2-klein-9b-base-trainer>, <https://fal.ai/models/fal-ai/krea-2-trainer>,
+`https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=<id>`.
 
 ## Others (short note)
 
 - **Replicate:** `ostris/flux-dev-lora-trainer` on H200 at $0.001525/s, zip of images with `.txt` captions, `trigger_word` (default `TOK`); `black-forest-labs/flux-dev-lora` $0.032/image, `lora_weights` takes Hugging Face, Civitai or any `.safetensors` URL, `lora_scale` −1…3. https://replicate.com/ostris/flux-dev-lora-trainer, https://replicate.com/black-forest-labs/flux-dev-lora
-- **Civitai links:** `https://civitai.com/api/download/models/{versionId}` redirects to a short-lived signed URL; some files need `?token=` (401) or are Early Access (403). Ecru accepts the download link, not the model page.
+- **Civitai links:** `https://civitai.com/api/download/models/{versionId}` redirects to a short-lived signed URL; some files need `?token=` (401) or are Early Access (403). Ecru accepts model pages, AIR URNs and version ids for base models (docs/training.md › Civitai checkpoints); LoRA links stay download links.
 - **Hugging Face links:** `https://huggingface.co/{repo}/resolve/{rev}/{file}`; a HEAD answers 302 with the size in `x-linked-size`. Ecru rewrites `…/blob/…` page links to `…/resolve/…`.

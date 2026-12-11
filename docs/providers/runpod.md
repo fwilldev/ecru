@@ -72,15 +72,28 @@ download, and its lifecycle is three calls (create, get, delete). Billing is per
 List prices (USD per GPU-hour, <https://www.runpod.io/pricing>, read 2026-12-06; treat as indicative,
 the docs' own example shows different numbers — with a key Ecru shows the live price):
 
-| GPU       | VRAM  | Secure | Community | Speed vs 4090 (Ecru's estimate) |
-| --------- | ----- | ------ | --------- | ------------------------------- |
-| RTX A5000 | 24 GB | 0.27   | 0.16      | 0.55                            |
-| RTX 3090  | 24 GB | 0.50   | 0.22      | 0.65                            |
-| RTX 4090  | 24 GB | 0.89   | 0.34      | 1.0                             |
-| RTX 5090  | 32 GB | 1.39   | 0.69      | 1.3                             |
-| RTX A6000 | 48 GB | 0.69   | 0.33      | 0.6                             |
-| A40       | 48 GB | 0.59   | 0.35      | 0.6                             |
-| L40S      | 48 GB | 1.09   | 0.79      | 1.0                             |
+| GPU                                     | VRAM   | Secure | Community | Speed vs 4090 (Ecru's estimate) |
+| --------------------------------------- | ------ | ------ | --------- | ------------------------------- |
+| RTX A5000                               | 24 GB  | 0.27   | 0.16      | 0.55                            |
+| RTX 3090                                | 24 GB  | 0.50   | 0.22      | 0.65                            |
+| RTX 4090                                | 24 GB  | 0.89   | 0.34      | 1.0                             |
+| RTX 5090                                | 32 GB  | 1.39   | 0.69      | 1.3                             |
+| RTX A6000                               | 48 GB  | 0.69   | 0.33      | 0.6                             |
+| A40                                     | 48 GB  | 0.59   | 0.35      | 0.6                             |
+| L40S                                    | 48 GB  | 1.09   | 0.79      | 1.0                             |
+| A100 PCIe                               | 80 GB  | 2.09   | 1.19      | 1.2                             |
+| A100 SXM                                | 80 GB  | 2.19   | 1.39      | 1.3                             |
+| H100 PCIe                               | 80 GB  | 2.89   | 1.99      | 1.7                             |
+| H100 SXM                                | 80 GB  | 4.39   | 2.69      | 2.0                             |
+| RTX PRO 6000 (Blackwell Server Edition) | 96 GB  | 2.69   | 1.69      | 1.6                             |
+| H200 SXM                                | 141 GB | 5.29   | 3.59      | 2.1                             |
+
+The GPUs above 48 GB were added 2026-12-11: prices from <https://www.runpod.io/pricing> that day, equal
+to the live `GET /v2/catalog/gpus` (fixture `fixtures/raw/catalog-gpus-2026-12-11.json`), ids taken
+from it (`NVIDIA A100 80GB PCIe`, `NVIDIA A100-SXM4-80GB`, `NVIDIA H100 PCIe`, `NVIDIA H100 80GB HBM3`,
+`NVIDIA RTX PRO 6000 Blackwell Server Edition`, `NVIDIA H200`). Their speed factors are estimates
+(no own benchmark). `default_gpus` now also names an 80 GB (A100 PCIe) and a 96 GB GPU; no bundled
+architecture needs more than 48 GB yet, the larger cards are a choice in the GPU list.
 
 Seconds per step on an RTX 4090 (community numbers, no official benchmark): SDXL ≈ 0.5–1 s
 (<https://dev.to/thurmon_demich/best-gpu-for-kohyass-lora-training-in-2026-ranked-k2k>), FLUX.1 dev ≈ 2–4 s
@@ -144,6 +157,14 @@ wizard; the start is refused below the estimate). The agent's own deadline is th
   into the pod only when the picked base model is gated (FLUX.1 dev / Krea dev, Krea 2 Raw, SD 3.5, …;
   accept the license on Hugging Face first). Without it such a run does not start. The agent sends it only
   to huggingface.co (`add_unredirected_header`, so not to the file CDN after the redirect).
+- `CIVITAI_API_KEY` (the Civitai key, also listed under RunPod's optional secrets): passed into the pod
+  only when the base model is a Civitai checkpoint; the agent sends it only to civitai.com (not on the
+  redirect to the file host). Ecru checks the download with one Range request before it rents a pod; a
+  401/403 says to add the key (or that the file is Early Access).
+- **Samples and checkpoints** (ai-toolkit): the agent lists `GET /files` (sample images, step
+  checkpoints) and serves one with `GET /file?kind=sample|checkpoint&name=…` (Range). Ecru copies new
+  samples on every poll into `<app data>/training/<id>/samples`, and the checkpoints plus the final file
+  into `…/checkpoints` before the pod is deleted.
 - **Fetching**: the agent downloads the base model file (single-file engines such as musubi, or a URL
   base) and the engine's companion files (VAE, text encoders) into the pod before the trainer runs
   (phase "Downloading the base model" with a byte fraction); ai-toolkit downloads diffusers repos itself.

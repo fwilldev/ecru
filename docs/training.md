@@ -1,32 +1,144 @@
-# LoRA training: engines, architectures, base models
+# LoRA training: character LoRAs, base models, engines
 
-Phase 8b follow-up. Ecru keeps **no per-model trainer list**. Three kinds of data:
+A character LoRA in four steps, base model first (`src/features/references/LoraWizard.tsx`,
+`WizardBase.tsx`, `WizardTrain.tsx`). Ecru keeps **no per-model trainer list**; the data lives in:
 
-1. **Training engines** (`engines/<id>/engine.yaml`): a trainer program and the architectures it can
-   train, each with a config/CLI template, companion files, defaults, VRAM and speed figures, and how
-   it runs in a rented pod (`pod`) or on this computer (`local`). Bundled: ai-toolkit, musubi-tuner.
+1. **Base-model names** (`engines/base-models.yaml`): Civitai's base-model names (`Flux.1 D`, `SDXL 1.0`,
+   `Pony`, `Illustrious`, …) mapped to an Ecru architecture, a display group (image/video), the default
+   checkpoint (a starter) and, where it differs, the caption style. Names nothing here trains stay
+   listed with a note ("not trainable here yet").
 2. **Architectures** (`engines/architectures.yaml`): Ecru's vocabulary (`flux.1`, `krea-2`, `sdxl`, …)
-   with the LoRA **base family** a trained LoRA gets (matched against the catalogs and ComfyUI
-   templates, Phases 7/8) and the **detection signals**.
-3. **Base models**: entries the user adds by Hugging Face repo, Hugging Face file, download URL or
-   local file; Ecru detects the architecture, the user confirms. **Starters** (`engines/starters.yaml`)
-   are pre-filled entries (SDXL base, FLUX.1 dev, FLUX.1 Krea dev, Krea 2 Raw, Z-Image (Turbo),
-   Chroma1 Base, Qwen-Image 2512, FLUX.2 klein 4B, Wan 2.2 T2V), not code.
-
-A training package lists the engines it runs (`training.yaml` `engines: [ai-toolkit, musubi-tuner]`);
-each engine architecture becomes a trainer `<engine>:<arch key>` (RunPod: through its `pod_api`; the
-bundled `local-ai-toolkit` package: on this computer). Provider-hosted trainers (fal) keep their
-fixed `trainers` lists, because there the base model is the provider's.
+   with the LoRA **base family**, the **detection signals**, the training **resolution** (sd1.5 768,
+   the rest 1024) and the **caption style** (`natural` or `tags`).
+3. **Training engines** (`engines/<id>/engine.yaml`): ai-toolkit and musubi-tuner with the architectures
+   they train, templates, defaults, VRAM, speed, pod and local sections; ai-toolkit also names where it
+   writes sample images and step checkpoints (`samples`, `checkpoints`).
+4. **Base models**: starters (`engines/starters.yaml`) and the user's own checkpoints (Civitai link,
+   AIR URN or version id; Hugging Face repo or file; URL; local file), stored in app.db.
+5. **Provider trainers** (fal, `providers/fal/training.yaml`): managed trainers on fal's own base model,
+   each naming the starters it trains (`bases`).
 
 ```
-wizard: Trainer = a provider trainer, or "Any base model · rented GPU (RunPod)" / "· this computer"
-          └─ Base model (user entries + starters; Add base model → Detect → confirm architecture)
-               └─ Engine (when several train that architecture; the base model's variant is preferred)
-                    └─ RunPod: GPU / cloud / hourly price / estimate / cost limit   local: VRAM check
-training_start(baseModel) → base_fits (architecture, source form, pod vs local, gated → HF_TOKEN)
-  pod:   fetch_plan → agent ECRU_FETCH (base file, VAE, encoders) → config from the engine template
-  local: config from the engine template with the repo id or local path
+1 Base model   Civitai names, image then video: architecture · license/gated · "LoRA runs afterwards at …"
+               (catalog endpoints with LoRA support of that family + ComfyUI templates), or an own checkpoint
+2 References   shot list 8 face / 6 upper body / 6 full body (12–40, scaled); character views fill their
+               slots first, missing ones are made with the cheap edit model (price shown, budget kept);
+               drop / make again per slot; captions in the base's style (prompt AI or the slot's own)
+3 Where        fal trainer (exact base, fixed price) · RunPod GPU per engine (GPU list, live prices,
+               Secure/Community, cost limit) · this computer per engine (VRAM check)
+               preset Fast / Standard / Thorough (× 0.6 / 1 / 1.6 of the default steps, in 50s, clamped);
+               Advanced: steps, rank, learning rate, resolution (only what the trainer takes)
+4 Review       summary, cost limit confirmed, Start → training list with progress, samples, checkpoint choice
+training_start(baseModel, advanced, captionStyle) → base_fits → gated? HF_TOKEN · Civitai? one-byte download check
+  fal:   zip → CDN → queue (optional fields only when set)
+  pod:   fetch_plan → agent ECRU_FETCH (base file with HF_TOKEN / CIVITAI_API_KEY to its own host only)
+         → config (resolution, save_every, sample prompts) → samples copied every poll → checkpoints kept
+  local: single files downloaded once into <app data>/cache/base-models → config → samples read in place
 ```
+
+Entry points: "Train LoRA" on a character, "New LoRA" on the LoRAs page (asks for the character first).
+The Composer offers "Use <character> LoRA" when a character is picked and one of its LoRAs fits the
+model's base family (one click, never added on its own).
+
+## Base-model names (Civitai)
+
+Names from `GET https://civitai.com/api/v1/enums` (`BaseModel`, 2026-12-11; fixture
+`engines/fixtures/civitai/enums.json`, a test checks every name in base-models.yaml against it). Order:
+most used first.
+
+| Civitai name                                           | Architecture    | Default checkpoint (starter)                        | Captions |
+| ------------------------------------------------------ | --------------- | --------------------------------------------------- | -------- |
+| Flux.1 D                                               | flux.1          | FLUX.1 dev (gated)                                  | natural  |
+| SDXL 1.0                                               | sdxl            | SDXL 1.0 base                                       | natural  |
+| Pony                                                   | sdxl            | Pony V6 XL, Hugging Face mirror file                | tags     |
+| Illustrious                                            | sdxl            | Illustrious XL v0.1 (OnomaAI repo)                  | tags     |
+| ZImageTurbo / ZImageBase                               | z-image         | Z-Image Turbo / Z-Image                             | natural  |
+| Qwen                                                   | qwen-image      | Qwen-Image 2512                                     | natural  |
+| Krea 2 / Krea 2 Turbo                                  | krea-2          | Krea 2 Raw (Comfy-Org file; LoRAs train on Raw)     | natural  |
+| Flux.2 Klein 4B / 4B-base                              | flux.2-klein-4b | FLUX.2 klein base 4B                                | natural  |
+| Flux.2 Klein 9B / 9B-base                              | flux.2-klein-9b | FLUX.2 klein base 9B (gated)                        | natural  |
+| Chroma                                                 | chroma          | Chroma1 Base                                        | natural  |
+| NoobAI                                                 | sdxl            | NoobAI-XL Epsilon-pred 1.1 (Civitai, needs the key) | tags     |
+| SD 1.5                                                 | sd1.5           | stable-diffusion-v1-5 repo                          | natural  |
+| Flux.1 Krea                                            | flux.1          | FLUX.1 Krea dev (gated)                             | natural  |
+| SD 3.5 / SD 3.5 Large / Medium                         | sd3.5           | SD 3.5 Large (gated); Medium: own checkpoint        | natural  |
+| HiDream                                                | hidream         | HiDream I1 Full                                     | natural  |
+| Flux.2 D                                               | flux.2          | FLUX.2 dev (gated)                                  | natural  |
+| Lumina                                                 | lumina2         | — (no engine: not trainable here yet)               | natural  |
+| Flux.1 S, Flux.1 Kontext, Pony V7, Flux.3 Klein(-base) | —               | not trainable here yet (note in the list)           | —        |
+| Wan Video 2.2 T2V-A14B / TI2V-5B                       | wan2.2 / -5b    | Wan 2.2 T2V (ai-toolkit bf16) / TI2V 5B diffusers   | natural  |
+| Wan Video 2.2 I2V-A14B                                 | wan2.2-i2v      | — (no engine)                                       | natural  |
+| Wan Video 14B t2v                                      | wan2.1          | Wan 2.1 T2V 14B diffusers                           | natural  |
+| LTXV 2.3                                               | ltx-2           | LTX-2                                               | natural  |
+| Hunyuan Video                                          | hunyuan-video   | own checkpoint (musubi takes single files)          | natural  |
+
+Starter repos added 2026-12-11 were checked with the Hugging Face API (gated flag, license): FLUX.2 klein
+base 9B and FLUX.2 dev (gated, flux-non-commercial-license), SD 3.5 Large (gated,
+stabilityai-ai-community), HiDream I1 Full (MIT), Wan 2.2 TI2V 5B and Wan 2.1 T2V 14B diffusers
+(apache-2.0), LTX-2 (ltx-2-community-license-agreement), SD 1.5 (creativeml-openrail-m).
+
+## Shot list (character dataset)
+
+20 images by default, 12–40 scaled per group (`src/characters/dataset.ts` `shotList`):
+
+| Group      | 20 images | Slots                                                                                                |
+| ---------- | --------- | ---------------------------------------------------------------------------------------------------- |
+| Face       | 8         | front neutral, front smiling, three-quarter left/right, profile left/right, two with different light |
+| Upper body | 6         | different outfits, places and light (office, cafe, street, park, living room, evening street)        |
+| Full body  | 6         | front, side, back, three-quarter, sitting, walking                                                   |
+
+The character's own views go first: face → front neutral, profile → profile left, body → full front,
+side/back/three-quarter → their full-body slots, outfit views → the full-body slot of their side (else
+the next free upper or full slot). The body view is used as the user made it; every generated image stays
+fully clothed and adult (`ADULT_PROMPT`). Repeats beyond 20 get another outfit, place, light and
+expression. Each slot can be dropped or made again; the step shows covered / missing per group.
+
+## Caption styles
+
+`caption_style` per architecture (`natural`), overridden per base name (Pony, Illustrious, NoobAI:
+`tags`); the user can switch in step 2. Captions are the trigger word plus only what changes between
+images (framing, angle, pose, expression, outfit, place, light), never face, hair, eyes, skin or body.
+The prompt-AI captioner uses `character.caption.md` (sentences) or `character.caption-tags.md`
+(booru tags); the hand-written fallback comes from the slot's parts in the same style. ai-toolkit's
+sample prompts during training follow the style too.
+
+## Where to train
+
+| Base                                                  | fal trainer (fixed price, no GPU choice)            | RunPod (GPU list, live prices)           | This computer        |
+| ----------------------------------------------------- | --------------------------------------------------- | ---------------------------------------- | -------------------- |
+| FLUX.1 dev                                            | flux-lora-fast-training, flux-lora-portrait-trainer | ai-toolkit `flux`                        | ai-toolkit (≥ 24 GB) |
+| Z-Image Turbo                                         | z-image-trainer                                     | ai-toolkit `zimage_turbo`                | ai-toolkit (≥ 16 GB) |
+| Krea 2 Raw                                            | krea-2-trainer                                      | ai-toolkit `krea2` (repo), musubi (file) | ai-toolkit (repo)    |
+| FLUX.2 dev                                            | flux-2-trainer(-v2)                                 | ai-toolkit `flux2` (48 GB)               | —                    |
+| FLUX.2 klein base 9B                                  | flux-2-klein-9b-base-trainer                        | ai-toolkit `flux2_klein_9b`              | ai-toolkit (≥ 24 GB) |
+| SDXL, Pony, Illustrious, NoobAI, own SDXL checkpoints | —                                                   | ai-toolkit `sdxl` (repo or file)         | ai-toolkit (≥ 12 GB) |
+| everything else an engine trains                      | —                                                   | per engine table below                   | ai-toolkit archs     |
+
+The fal option appears only when fal hosts exactly that base (`bases`), so FLUX.1 Krea dev or a Pony
+checkpoint never shows a fal trainer. A provider GPU choice for fal (fal Serverless / Compute) is not
+built (needs account approval). Local runs now download single-file bases (Hugging Face file, URL,
+Civitai) once into `<app data>/cache/base-models` and pass `HF_TOKEN` into the trainer's environment.
+
+## Civitai checkpoints
+
+Paste a model page (`https://civitai.com/models/<id>?modelVersionId=<v>`), an AIR URN
+(`urn:air:sdxl:checkpoint:civitai:<model>@<version>`), a download link or a version id. Ecru reads
+`GET https://civitai.com/api/v1/model-versions/<v>` (or the model's newest version), maps `baseModel`
+through base-models.yaml (an unknown name gives no guess: pick the architecture or it is not trainable),
+lists the safetensors model files (primary first, size shown) and saves a `civitai` source (version,
+file, download URL). Many files need a login (2026-12-11: Pony V6 downloads without one, Illustrious
+v0.1 and NoobAI answer 401): the token is the Civitai key (`CIVITAI_API_KEY`, Settings › Providers ›
+Civitai, also listed under RunPod). It goes only to civitai.com; before a run Ecru checks the download
+with a one-byte Range request and says what to do on 401/403.
+
+## Samples and checkpoints (ai-toolkit)
+
+The config saves a checkpoint and renders three sample images (trigger word, caption style) every
+`save_every` steps (about a quarter of the run, in 50s; `max_step_saves_to_keep: 4`). Pod runs copy
+new samples on every poll and keep the checkpoints plus the final file in `<app data>/training/<id>/`;
+local runs read them in place. The training list shows "Samples (n)"; after success "LoRA from" picks
+the checkpoint that becomes the library LoRA (default: the last step; switching back is possible).
+musubi-tuner runs have no samples yet.
 
 ## Extending without code
 
@@ -38,7 +150,8 @@ training_start(baseModel) → base_fits (architecture, source form, pod vs local
 - **A new engine**: `<app data>/engines/<id>/engine.yaml` with `pod` (image, workdir, command,
   progress filter) and/or `local`, its templates next to it; then list the id in a package's
   `training.yaml` `engines` (user package). Schema: `config/schemas/engine.schema.json`.
-- **A base model**: Add base model in the wizard. Saved in app.db (`training.baseModels`).
+- **A base model**: Add own checkpoint in the wizard. Saved in app.db (`training.baseModels`).
+- **A base-model name**: `<app data>/engines/base-models.yaml` with `base_models:` adds or replaces entries by name.
 
 ## Engines and architectures (checked 2026-12-06)
 
@@ -189,4 +302,7 @@ env), `trainer_local::tests` (musubi progress line), `training::tests::local_pre
 `e2e::runpod_training_runs_against_the_mock` (ai-toolkit SDXL with the SDXL starter; musubi Krea 2
 with a base model detected from the real Krea 2 header, its three files fetched by the agent, the
 musubi script run with stand-in tools `scripts/mock-musubi/`), `e2e::local_training_runs_against_the_mock_ai_toolkit`
-(FLUX.1 starter), `src/loras/engines.test.ts`.
+(FLUX.1 starter, samples and checkpoints), the pod e2e also runs a Civitai checkpoint (NoobAI fixture) and
+checks samples/checkpoints, `engines::tests` (base-model names vs the Civitai enum, Civitai links and
+versions), `training::tests` (optional fields, run vars, step file names), `src/loras/engines.test.ts`,
+`src/loras/base-models.test.ts`, `src/characters/dataset.test.ts` (shot list, slots, captions).
