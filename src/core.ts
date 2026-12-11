@@ -560,6 +560,8 @@ export interface LlmModel {
   price?: [number, number] | null;
   /** Can call tools (the chat needs it); null = the list does not say. */
   tools?: boolean | null;
+  /** Takes the chat's thinking setting; null = the list does not say. */
+  reasoning?: boolean | null;
 }
 
 export type LlmPart = { type: "text"; text: string } | { type: "image"; assetId: string };
@@ -580,6 +582,7 @@ export interface LlmChat {
 
 export type LlmEvent =
   | { type: "delta"; text: string }
+  | { type: "reasoning"; text: string }
   | { type: "done"; finishReason: string | null; cancelled: boolean }
   | { type: "error"; message: string };
 

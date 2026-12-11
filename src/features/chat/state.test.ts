@@ -8,11 +8,15 @@ import {
   editStep,
   insertMention,
   isEdited,
+  lastLine,
   mentionQuery,
   pendingPair,
   prefLines,
   prefsOf,
   stepRef,
+  thinkingLevels,
+  thinkingOf,
+  thoughtSecs,
 } from "./state";
 
 const plan: ChatPlan = {
@@ -156,5 +160,49 @@ describe("mentions", () => {
       caret: 17,
     });
     expect(insertMention("@x", 0, 2, "Mira").text).toBe("@Mira ");
+  });
+});
+
+describe("thinking", () => {
+  it("streams apart from the text and times each block until the answer starts", () => {
+    let l = pendingPair("c", "hi", [], 0);
+    l = applyEvent(l, { type: "thinking_delta", text: "Weighing" }, 1000);
+    l = applyEvent(l, { type: "thinking_delta", text: " options" }, 2000);
+    l = applyEvent(l, { type: "text_delta", text: "Hello" }, 4000);
+    l = applyEvent(l, { type: "thinking_delta", text: "\n\nAgain" }, 5000);
+    l = applyEvent(l, { type: "thinking_ignored" }, 5000);
+    l = applyEvent(l, { type: "done", messageId: "m", costUsd: null, cancelled: false }, 7000);
+    const m = l[1] as (typeof l)[number];
+    expect(m.content.text).toBe("Hello");
+    expect(m.content.thinking).toBe("Weighing options\n\nAgain");
+    expect(m.content.thinkingMs).toBe(5000);
+    expect(m.thinkingSince).toBeUndefined();
+    expect(m.thinkingIgnored).toBe(true);
+    expect(thoughtSecs(m.content.thinkingMs)).toBe(5);
+    expect(thoughtSecs(200)).toBe(1);
+    expect(lastLine("first\n\n second line \n")).toBe("second line");
+  });
+
+  it("offers max only for Claude Code", () => {
+    expect(thinkingLevels("claude-code")).toContain("max");
+    expect(thinkingLevels("openai")).toEqual(["off", "low", "medium", "high"]);
+  });
+
+  it("picks the chat's level, else the last used, else by model; off and disabled without reasoning", () => {
+    expect(thinkingOf(null, undefined, { reasoning: true }, "openai")).toEqual({
+      value: "low",
+      disabled: false,
+    });
+    expect(thinkingOf(undefined, undefined, { reasoning: null }, "openai").value).toBe("off");
+    expect(thinkingOf(undefined, undefined, undefined, "openai").value).toBe("off");
+    expect(thinkingOf(null, "high", { reasoning: null }, "openai").value).toBe("high");
+    expect(thinkingOf("medium", "high", { reasoning: true }, "openai").value).toBe("medium");
+    expect(thinkingOf("high", undefined, { reasoning: false }, "openai")).toEqual({
+      value: "off",
+      disabled: true,
+    });
+    expect(thinkingOf("max", undefined, { reasoning: true }, "openai").value).toBe("high");
+    expect(thinkingOf("max", undefined, { reasoning: true }, "claude-code").value).toBe("max");
+    expect(thinkingOf(null, "bogus", { reasoning: true }, "openai").value).toBe("low");
   });
 });

@@ -262,6 +262,18 @@ async function mockSend(req: ChatSend, emit: (e: ChatEvent) => void) {
     emit({ type: "title", title: chat.title });
   }
   await wait(400);
+  if (req.thinking && req.thinking !== "off") {
+    const started = Date.now();
+    const thought =
+      "The user wants an image. A plan needs a text-to-image model;\nI should list models first, then pick one with good prompt adherence for the price.";
+    reply.content.thinking = "";
+    for (const w of thought.split(/(?<= )/)) {
+      emit({ type: "thinking_delta", text: w });
+      reply.content.thinking += w;
+      await wait(60);
+    }
+    reply.content.thinkingMs = Date.now() - started;
+  }
   const last = [...list].reverse().find((m) => m.assetIds.length)?.assetIds ?? [];
   if (/\?$/.test(req.text.trim()) && !/darker/.test(req.text)) {
     const ask = {
@@ -478,11 +490,25 @@ const mockProvider = (id: string, name: string, model: string): LlmProvider => (
   auth: "none",
 });
 const MOCK_MODELS: Record<string, LlmModel[]> = {
-  "claude-code": [{ id: "sonnet", name: "Claude Sonnet", vision: true, tools: true }],
+  "claude-code": [
+    { id: "sonnet", name: "Claude Sonnet", vision: true, tools: true, reasoning: true },
+  ],
   openrouter: [
-    { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", vision: false, tools: true },
+    {
+      id: "deepseek/deepseek-v4.1-flash",
+      name: "DeepSeek V4.1 Flash",
+      vision: false,
+      tools: true,
+      reasoning: true,
+    },
     { id: "some/no-tools-model", name: "Tiny Instruct", vision: false, tools: false },
-    { id: "other/maybe", name: "Maybe Tools 7B", vision: false, tools: null },
+    {
+      id: "other/maybe",
+      name: "Maybe Tools 7B",
+      vision: false,
+      tools: null,
+      reasoning: false,
+    },
   ],
 };
 

@@ -255,6 +255,8 @@ const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (message_id, asset_id)
     );
     CREATE INDEX chat_message_assets_asset ON chat_message_assets (asset_id);",
+    // Chat thinking setting (`off` … `max`); NULL until the user picks one.
+    "ALTER TABLE chats ADD COLUMN thinking TEXT;",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";

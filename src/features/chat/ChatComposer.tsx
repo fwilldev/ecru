@@ -21,6 +21,8 @@ import { insertMention, mentionQuery } from "./state";
 export interface ComposerHandle {
   focus: () => void;
   prefill: (text: string) => void;
+  /** Adds library assets to the next message's attachments. */
+  attach: (ids: string[]) => void;
 }
 
 interface Suggestion {
@@ -68,6 +70,7 @@ export function ChatComposer({
         box.current?.setSelectionRange(next.length, next.length);
       });
     },
+    attach: (ids) => setAttachments((l) => [...l, ...ids.filter((id) => !l.includes(id))]),
   }));
 
   // The chip scales out first; WAAPI resolves at once when the duration token is 0 (reduced motion).

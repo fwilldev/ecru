@@ -67,6 +67,8 @@ pub struct Endpoint {
     pub key_env: Option<String>,
     /// `llm.yaml` `extra_body`: merged into every chat request.
     pub extra_body: Option<Value>,
+    /// `llm.yaml` `thinking`: how the chat's thinking setting goes on the wire.
+    pub thinking: ThinkingParam,
     /// The package, when the endpoint comes from one: its hosts and auth header apply.
     pub package: Option<Package>,
 }
@@ -116,6 +118,7 @@ impl Endpoint {
                     vision: m["vision"].as_bool(),
                     price: None,
                     tools: m["tools"].as_bool(),
+                    reasoning: m["reasoning"].as_bool(),
                     id,
                 })
             })
@@ -137,6 +140,12 @@ impl Endpoint {
             chat_default_model: llm["chat_default_model"].as_str().map(Into::into),
             key_env: llm["key_env"].as_str().map(Into::into),
             extra_body: llm.get("extra_body").filter(|v| v.is_object()).cloned(),
+            thinking: match llm["thinking"].as_str() {
+                Some("openrouter") => ThinkingParam::Openrouter,
+                Some("deepseek") => ThinkingParam::Deepseek,
+                Some("none") => ThinkingParam::None,
+                _ => ThinkingParam::ReasoningEffort,
+            },
             package: Some(pkg.clone()),
         })
     }
@@ -157,16 +166,18 @@ impl Endpoint {
             chat_default_model: None,
             key_env: None,
             extra_body: None,
+            thinking: ThinkingParam::ReasoningEffort,
             package: None,
         }
     }
 
-    /// Adds `extra_body`; the fields the client owns stay as they are.
+    /// Adds `extra_body` where the body has no such field: the client's fields (and the chat's
+    /// thinking setting) win over the package's hints.
     pub fn with_extra(&self, mut body: Value) -> Value {
         if let (Some(Value::Object(extra)), Some(b)) = (&self.extra_body, body.as_object_mut()) {
             for (k, v) in extra {
                 if !matches!(k.as_str(), "model" | "messages" | "stream" | "max_tokens") {
-                    b.insert(k.clone(), v.clone());
+                    b.entry(k.clone()).or_insert_with(|| v.clone());
                 }
             }
         }
@@ -209,6 +220,91 @@ impl Endpoint {
     }
 }
 
+/// The chat's thinking setting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Thinking {
+    Off,
+    Low,
+    Medium,
+    High,
+    /// Claude Code only; the other APIs send `high`.
+    Max,
+}
+
+impl Thinking {
+    pub fn parse(s: &str) -> Option<Self> {
+        serde_json::from_value(json!(s)).ok()
+    }
+
+    /// The CLI's `--effort` value; `None` when off.
+    pub fn cli_effort(self) -> Option<&'static str> {
+        match self {
+            Self::Off => None,
+            Self::Low => Some("low"),
+            Self::Medium => Some("medium"),
+            Self::High => Some("high"),
+            Self::Max => Some("max"),
+        }
+    }
+
+    fn effort(self) -> Option<&'static str> {
+        self.cli_effort()
+            .map(|e| if e == "max" { "high" } else { e })
+    }
+}
+
+/// `llm.yaml` `thinking`: the request field of an OpenAI-compatible API.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ThinkingParam {
+    /// `reasoning_effort` (OpenAI, NanoGPT and most others); off sends nothing.
+    #[default]
+    ReasoningEffort,
+    /// `reasoning: { effort }`, off `reasoning: { enabled: false }`.
+    Openrouter,
+    /// `thinking: { type }` plus `reasoning_effort`.
+    Deepseek,
+    /// The API has no such field.
+    None,
+}
+
+/// Fields that may carry the thinking setting; dropped with the other hints when an API answers 400.
+pub const THINKING_KEYS: [&str; 3] = ["reasoning", "reasoning_effort", "thinking"];
+
+/// The top-level fields that carry `t` for this endpoint (empty: nothing to send).
+pub fn thinking_fields(ep: &Endpoint, t: Thinking) -> serde_json::Map<String, Value> {
+    let mut m = serde_json::Map::new();
+    let effort = t.effort();
+    match (ep.api, ep.thinking, effort) {
+        (Api::ClaudeCode, ..) => {}
+        (Api::OpenaiResponses, _, Some(e)) => {
+            m.insert(
+                "reasoning".into(),
+                json!({ "effort": e, "summary": "auto" }),
+            );
+        }
+        (Api::OpenaiResponses, _, None) => {}
+        (Api::Openai, ThinkingParam::Openrouter, Some(e)) => {
+            m.insert("reasoning".into(), json!({ "effort": e }));
+        }
+        (Api::Openai, ThinkingParam::Openrouter, None) => {
+            m.insert("reasoning".into(), json!({ "enabled": false }));
+        }
+        (Api::Openai, ThinkingParam::Deepseek, e) => {
+            let kind = if e.is_some() { "enabled" } else { "disabled" };
+            m.insert("thinking".into(), json!({ "type": kind }));
+            if let Some(e) = e {
+                m.insert("reasoning_effort".into(), json!(e));
+            }
+        }
+        (Api::Openai, ThinkingParam::ReasoningEffort, Some(e)) => {
+            m.insert("reasoning_effort".into(), json!(e));
+        }
+        (Api::Openai, ..) => {}
+    }
+    m
+}
+
 impl ModelsDef {
     fn default_with() -> Self {
         Self {
@@ -230,14 +326,26 @@ pub struct LlmModel {
     pub price: Option<[f64; 2]>,
     /// Can call tools (the chat needs it): from the list, `tools_default`, or `None` = unknown.
     pub tools: Option<bool>,
+    /// Takes a thinking setting: from the list of supported parameters, the static list, or `None` = unknown.
+    pub reasoning: Option<bool>,
+}
+
+/// Whether a list/string of supported parameters names one of `names`; `None` for other shapes.
+fn lists(v: &Value, names: &[&str]) -> Option<bool> {
+    match v {
+        Value::String(s) => Some(s.split(',').any(|x| names.contains(&x.trim()))),
+        Value::Array(a) => Some(
+            a.iter()
+                .any(|x| x.as_str().is_some_and(|x| names.contains(&x))),
+        ),
+        _ => None,
+    }
 }
 
 fn tools_of(v: &Value) -> Option<bool> {
     match v {
         Value::Bool(b) => Some(*b),
-        Value::String(s) => Some(s.split(',').any(|x| x.trim() == "tools")),
-        Value::Array(a) => Some(a.iter().any(|x| x.as_str() == Some("tools"))),
-        _ => None,
+        v => lists(v, &["tools"]),
     }
 }
 
@@ -307,18 +415,16 @@ pub fn parse_models(def: &ModelsDef, body: &Value, default_model: Option<&str>) 
             }
             .or_else(|| (Some(id.as_str()) == default_model).then_some(true));
             let price = price_of(it);
-            let tools = def
-                .tools_path
-                .as_deref()
-                .and_then(|p| it.pointer(p))
-                .and_then(tools_of)
-                .or(def.tools_default);
+            let params = def.tools_path.as_deref().and_then(|p| it.pointer(p));
+            let tools = params.and_then(tools_of).or(def.tools_default);
+            let reasoning = params.and_then(|v| lists(v, &["reasoning", "reasoning_effort"]));
             Some(LlmModel {
                 id,
                 name,
                 vision,
                 price,
                 tools,
+                reasoning,
             })
         })
         .collect();
@@ -331,6 +437,8 @@ pub fn parse_models(def: &ModelsDef, body: &Value, default_model: Option<&str>) 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Chunk {
     Text(String),
+    /// Streamed thinking (summary) text, never part of the answer.
+    Reasoning(String),
     Finish(String),
     Done,
     Error(String),
@@ -405,9 +513,30 @@ pub fn chunk_of(data: &str) -> Vec<Chunk> {
     if let Some(u) = v.get("usage").filter(|u| u.is_object()) {
         out.push(Chunk::Usage(u.clone()));
     }
-    if let Some(c) = v
-        .pointer("/choices/0/delta/content")
-        .and_then(Value::as_str)
+    let delta = v.pointer("/choices/0/delta").unwrap_or(&Value::Null);
+    // OpenRouter sends `reasoning` and the same text again in `reasoning_details`; DeepSeek and
+    // others use `reasoning_content`; MiniMax's `reasoning_split` only `reasoning_details`.
+    let reasoning = ["reasoning", "reasoning_content"]
+        .iter()
+        .find_map(|k| {
+            delta[k]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+        })
+        .or_else(|| {
+            let t: String = delta["reasoning_details"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|d| d["text"].as_str().or(d["summary"].as_str()))
+                .collect();
+            (!t.is_empty()).then_some(t)
+        });
+    if let Some(r) = reasoning {
+        out.push(Chunk::Reasoning(r));
+    }
+    if let Some(c) = delta["content"].as_str()
         && !c.is_empty()
     {
         out.push(Chunk::Text(c.into()));
@@ -458,6 +587,11 @@ pub fn responses_chunk_of(data: &str) -> Vec<Chunk> {
             .as_str()
             .filter(|d| !d.is_empty())
             .map(|d| vec![Chunk::Text(d.into())])
+            .unwrap_or_default(),
+        "response.reasoning_summary_text.delta" | "response.reasoning_text.delta" => v["delta"]
+            .as_str()
+            .filter(|d| !d.is_empty())
+            .map(|d| vec![Chunk::Reasoning(d.into())])
             .unwrap_or_default(),
         "response.output_item.done" if v.pointer("/item/type") == Some(&json!("function_call")) => {
             let it = &v["item"];
@@ -528,6 +662,10 @@ pub fn plan_error(code: Option<&str>, message: Option<&str>) -> String {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum LlmEvent {
     Delta {
+        text: String,
+    },
+    /// Thinking text (the chat shows it apart from the answer; the prompt AI ignores it).
+    Reasoning {
         text: String,
     },
     #[serde(rename_all = "camelCase")]
@@ -734,6 +872,8 @@ pub struct Streamed {
     /// Tool calls of the answer (empty without `tools` in the body).
     pub tool_calls: Vec<ToolCall>,
     pub cancelled: bool,
+    /// The API answered 400 and the thinking field was dropped from the request.
+    pub thinking_dropped: bool,
 }
 
 /// `stream_chat` that also collects tool calls.
@@ -756,7 +896,8 @@ pub async fn stream_full(
         }
     ))?;
     let started = Instant::now();
-    let mut extra = ep.extra_body.is_some() || body.get("stream_options").is_some();
+    let has_thinking = THINKING_KEYS.iter().any(|k| body.get(k).is_some());
+    let mut extra = ep.extra_body.is_some() || body.get("stream_options").is_some() || has_thinking;
     let (mut res, status) = loop {
         let sent = if extra {
             ep.with_extra(body.clone())
@@ -764,6 +905,9 @@ pub async fn stream_full(
             let mut b = body.clone();
             if let Some(o) = b.as_object_mut() {
                 o.remove("stream_options");
+                for k in THINKING_KEYS {
+                    o.remove(k);
+                }
             }
             b
         };
@@ -782,8 +926,8 @@ pub async fn stream_full(
                 .map_err(|e| send_error(ep, e))?,
         };
         let status = res.status();
-        // `extra_body` holds hints (e.g. "no reasoning") and `stream_options` asks for usage; a model that
-        // rejects them gets the plain request.
+        // `extra_body` holds hints (e.g. "no reasoning"), `stream_options` asks for usage and the
+        // thinking fields carry the chat's setting; a model that rejects them gets the plain request.
         if extra && status == reqwest::StatusCode::BAD_REQUEST {
             log::info!(
                 "{}: request with extra_body rejected; retrying without",
@@ -810,6 +954,7 @@ pub async fn stream_full(
         };
         return Err(format!("{}: HTTP {}: {}", ep.name, status.as_u16(), detail));
     }
+    let thinking_dropped = has_thinking && !extra;
     let mut parser = SseParser::default();
     let mut finish: Option<String> = None;
     let mut usage: Option<Value> = None;
@@ -826,7 +971,7 @@ pub async fn stream_full(
         let chunk = tokio::select! {
             _ = cancel.notified() => {
                 emit(LlmEvent::Done { finish_reason: None, cancelled: true });
-                return Ok(Streamed { usage, tool_calls: Vec::new(), cancelled: true });
+                return Ok(Streamed { usage, tool_calls: Vec::new(), cancelled: true, thinking_dropped });
             }
             c = next => c
                 .map_err(|_| format!("{}: stream stalled for {} s", ep.name, IDLE_TIMEOUT.as_secs()))?
@@ -846,6 +991,7 @@ pub async fn stream_full(
             for c in chunks {
                 match c {
                     Chunk::Text(text) => emit(LlmEvent::Delta { text }),
+                    Chunk::Reasoning(text) => emit(LlmEvent::Reasoning { text }),
                     Chunk::Finish(f) => finish = Some(f),
                     Chunk::Usage(u) => usage = Some(u),
                     Chunk::ToolDelta {
@@ -865,6 +1011,7 @@ pub async fn stream_full(
                             usage,
                             tool_calls: tools.finish(),
                             cancelled: false,
+                            thinking_dropped,
                         });
                     }
                 }
@@ -886,6 +1033,7 @@ pub async fn stream_full(
                 usage,
                 tool_calls: tools.finish(),
                 cancelled: false,
+                thinking_dropped,
             });
         }
     }
@@ -1480,21 +1628,24 @@ mod tests {
                     name: "n/nano".into(),
                     vision: Some(true),
                     price: None,
-                    tools: None
+                    tools: None,
+                    reasoning: None
                 },
                 LlmModel {
                     id: "q/flash".into(),
                     name: "Qwen Flash".into(),
                     vision: Some(true),
                     price: Some([0.0000001, 0.0000004]),
-                    tools: None
+                    tools: None,
+                    reasoning: None
                 },
                 LlmModel {
                     id: "t/text".into(),
                     name: "Text Only".into(),
                     vision: Some(false),
                     price: None,
-                    tools: None
+                    tools: None,
+                    reasoning: None
                 },
             ]
         );
@@ -1525,6 +1676,117 @@ mod tests {
     }
 
     #[test]
+    fn reasoning_flag_comes_from_the_supported_parameters() {
+        let d = def(json!({ "url": "https://x/models", "tools_path": "/supported_parameters" }));
+        let body = json!({ "data": [
+            { "id": "a", "supported_parameters": ["tools", "reasoning", "include_reasoning"] },
+            { "id": "b", "supported_parameters": "tools,reasoning_effort" },
+            { "id": "c", "supported_parameters": ["tools"] },
+            { "id": "d" }
+        ]});
+        let got: Vec<_> = parse_models(&d, &body, None)
+            .into_iter()
+            .map(|m| m.reasoning)
+            .collect();
+        assert_eq!(got, [Some(true), Some(true), Some(false), None]);
+        // A boolean tool flag says nothing about reasoning.
+        let d = def(json!({ "url": "https://x/models", "tools_path": "/tools" }));
+        let body = json!({ "data": [{ "id": "a", "tools": true }] });
+        assert_eq!(parse_models(&d, &body, None)[0].reasoning, None);
+    }
+
+    fn ep_with(api: Api, thinking: ThinkingParam) -> Endpoint {
+        Endpoint {
+            api,
+            thinking,
+            ..Endpoint::custom(&db::LlmEndpoint {
+                id: "x".into(),
+                name: "X".into(),
+                base_url: "https://x/v1".into(),
+            })
+        }
+    }
+
+    #[test]
+    fn thinking_fields_per_api_and_setting() {
+        use Thinking::*;
+        let f = |api, p, t| Value::Object(thinking_fields(&ep_with(api, p), t));
+        let or = ThinkingParam::Openrouter;
+        assert_eq!(
+            f(Api::Openai, or, Off),
+            json!({ "reasoning": { "enabled": false } })
+        );
+        assert_eq!(
+            f(Api::Openai, or, Low),
+            json!({ "reasoning": { "effort": "low" } })
+        );
+        assert_eq!(
+            f(Api::Openai, or, Max),
+            json!({ "reasoning": { "effort": "high" } })
+        );
+        let re = ThinkingParam::ReasoningEffort;
+        assert_eq!(f(Api::Openai, re, Off), json!({}));
+        assert_eq!(
+            f(Api::Openai, re, Medium),
+            json!({ "reasoning_effort": "medium" })
+        );
+        let ds = ThinkingParam::Deepseek;
+        assert_eq!(
+            f(Api::Openai, ds, Off),
+            json!({ "thinking": { "type": "disabled" } })
+        );
+        assert_eq!(
+            f(Api::Openai, ds, High),
+            json!({ "thinking": { "type": "enabled" }, "reasoning_effort": "high" })
+        );
+        assert_eq!(f(Api::Openai, ThinkingParam::None, High), json!({}));
+        assert_eq!(f(Api::OpenaiResponses, re, Off), json!({}));
+        assert_eq!(
+            f(Api::OpenaiResponses, re, Low),
+            json!({ "reasoning": { "effort": "low", "summary": "auto" } })
+        );
+        assert_eq!(f(Api::ClaudeCode, re, Max), json!({}));
+        assert_eq!(Max.cli_effort(), Some("max"));
+        assert_eq!(Off.cli_effort(), None);
+        assert_eq!(Thinking::parse("medium"), Some(Medium));
+        assert_eq!(Thinking::parse("xhigh"), None);
+    }
+
+    #[test]
+    fn the_chat_thinking_field_wins_over_extra_body() {
+        let mut ep = ep_with(Api::Openai, ThinkingParam::Openrouter);
+        ep.extra_body =
+            Some(json!({ "reasoning": { "enabled": false }, "model": "evil", "top_k": 1 }));
+        let sent = ep.with_extra(json!({ "model": "m", "reasoning": { "effort": "low" } }));
+        assert_eq!(
+            sent,
+            json!({ "model": "m", "reasoning": { "effort": "low" }, "top_k": 1 })
+        );
+        let prompt_ai = ep.with_extra(json!({ "model": "m" }));
+        assert_eq!(prompt_ai["reasoning"], json!({ "enabled": false }));
+    }
+
+    #[test]
+    fn reasoning_deltas_of_both_stream_formats() {
+        // OpenRouter: `reasoning` plus the same text in `reasoning_details`, counted once.
+        let or = r#"{"choices":[{"delta":{"content":"","reasoning":"Let me think","reasoning_details":[{"type":"reasoning.text","text":"Let me think"}]}}]}"#;
+        assert_eq!(chunk_of(or), vec![Chunk::Reasoning("Let me think".into())]);
+        let ds = r#"{"choices":[{"delta":{"reasoning_content":"Hm.","content":null}}]}"#;
+        assert_eq!(chunk_of(ds), vec![Chunk::Reasoning("Hm.".into())]);
+        let mm = r#"{"choices":[{"delta":{"reasoning_details":[{"type":"reasoning.summary","summary":"Plan"}]}}]}"#;
+        assert_eq!(chunk_of(mm), vec![Chunk::Reasoning("Plan".into())]);
+        let both = r#"{"choices":[{"delta":{"reasoning":"","content":"Hi"}}]}"#;
+        assert_eq!(chunk_of(both), vec![Chunk::Text("Hi".into())]);
+        let r = r#"{"type":"response.reasoning_summary_text.delta","item_id":"rs_1","delta":"**Planning**"}"#;
+        assert_eq!(
+            responses_chunk_of(r),
+            vec![Chunk::Reasoning("**Planning**".into())]
+        );
+        let r = r#"{"type":"response.reasoning_summary_text.done","text":"**Planning**"}"#;
+        assert!(responses_chunk_of(r).is_empty());
+    }
+
+    #[test]
     fn chat_default_falls_back_to_the_package_defaults() {
         let m = |id: &str, tools| LlmModel {
             id: id.into(),
@@ -1532,6 +1794,7 @@ mod tests {
             vision: None,
             price: None,
             tools,
+            reasoning: None,
         };
         let models = [
             m("pick", Some(true)),

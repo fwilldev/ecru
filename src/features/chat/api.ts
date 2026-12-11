@@ -10,6 +10,9 @@ import type { CharacterStepArgs } from "../../characters/step";
 
 export type ChatQuality = "quality" | "balanced" | "cheap";
 
+/** How much the chat LLM thinks before it answers; `max` only for Claude Code. */
+export type ChatThinking = "off" | "low" | "medium" | "high" | "max";
+
 /** The chat LLM the user picked: a prompt-AI provider id and a model id (Claude Code: alias like `sonnet`). */
 export interface ChatLlm {
   providerId: string;
@@ -26,6 +29,8 @@ export interface ChatInfo {
   /** Unix milliseconds. */
   createdAt: number;
   updatedAt: number;
+  /** Null until the user picks one (the UI then uses its default). */
+  thinking?: ChatThinking | null;
 }
 
 export interface ChatToolLog {
@@ -48,6 +53,9 @@ export interface ChatContent {
   /** The LLM's or provider's error (refusals included), as it came. */
   error: string | null;
   cancelled: boolean;
+  /** The model's thinking, apart from the answer. */
+  thinking?: string;
+  thinkingMs?: number;
 }
 
 export type PlanTask =
@@ -161,6 +169,9 @@ export type ChatEvent =
   | { type: "started"; userMessageId: string; messageId: string }
   | { type: "title"; title: string }
   | { type: "text_delta"; text: string }
+  | { type: "thinking_delta"; text: string }
+  /** The API rejected the thinking field; the answer came without it. */
+  | { type: "thinking_ignored" }
   | { type: "tool_call"; id: string; name: string; arguments: unknown }
   | { type: "tool_result"; id: string; name: string; ok: boolean; summary: string }
   | { type: "plan"; plan: ChatPlan }
@@ -176,6 +187,7 @@ export interface ChatSend {
   /** Saved on the chat when given. */
   llm?: ChatLlm;
   quality?: ChatQuality;
+  thinking?: ChatThinking;
   /** Assets selected in Ecru right now. */
   selected?: string[];
   /** Soft model preferences ("user preferred X over Y for text-to-image"). */
@@ -204,12 +216,18 @@ export const chatDelete = (id: string) => invoke<null>("chat_delete", { id });
 /** Only the given fields change. */
 export const chatSetLlm = (
   id: string,
-  patch: { llm?: ChatLlm; quality?: ChatQuality; pinned?: Record<string, string> },
+  patch: {
+    llm?: ChatLlm;
+    quality?: ChatQuality;
+    thinking?: ChatThinking;
+    pinned?: Record<string, string>;
+  },
 ) =>
   invoke<ChatInfo>("chat_set_llm", {
     id,
     llm: patch.llm ?? null,
     quality: patch.quality ?? null,
+    thinking: patch.thinking ?? null,
     pinned: patch.pinned ?? null,
   });
 
@@ -224,6 +242,7 @@ export function chatSend(req: ChatSend, onEvent: (e: ChatEvent) => void) {
       attachments: req.attachments ?? [],
       llm: req.llm ?? null,
       quality: req.quality ?? null,
+      thinking: req.thinking ?? null,
       selected: req.selected ?? [],
       preferences: req.preferences ?? [],
     },

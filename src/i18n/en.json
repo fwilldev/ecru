@@ -2825,7 +2825,19 @@
       "toggle": "Details",
       "close": "Collapse details",
       "empty": "Select a result to see its details",
-      "position": "{{n}} / {{total}}"
+      "position": "{{n}} / {{total}}",
+      "attach": "Attach to message"
+    },
+    "thinking": {
+      "label": "Thinking",
+      "off": "Thinking off",
+      "low": "Thinking low",
+      "medium": "Thinking medium",
+      "high": "Thinking high",
+      "max": "Thinking max",
+      "unsupported": "This model has no thinking setting",
+      "ignored": "This model ignores the thinking setting",
+      "thought": "Thought for {{s}} s"
     }
   },
   "crash": {

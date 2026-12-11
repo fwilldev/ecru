@@ -53,7 +53,7 @@
           "pattern": "^(/.*)?$"
         },
         "tools_path": {
-          "description": "JSON Pointer to the \"can call tools\" flag: a boolean, or a list/string of supported parameters containing `tools` (OpenRouter: `/supported_parameters`). The chat needs tools.",
+          "description": "JSON Pointer to the \"can call tools\" flag: a boolean, or a list/string of supported parameters containing `tools` (OpenRouter: `/supported_parameters`). The chat needs tools. A list also gives the thinking flag (`reasoning` or `reasoning_effort` in it).",
           "type": "string",
           "pattern": "^(/.*)?$"
         },
@@ -73,7 +73,11 @@
               "id": { "type": "string", "minLength": 1 },
               "name": { "type": "string" },
               "vision": { "type": "boolean" },
-              "tools": { "type": "boolean" }
+              "tools": { "type": "boolean" },
+              "reasoning": {
+                "description": "Takes the chat's thinking setting.",
+                "type": "boolean"
+              }
             }
           }
         },
@@ -97,8 +101,12 @@
       "minLength": 1
     },
     "extra_body": {
-      "description": "Extra top-level fields for every chat request, e.g. OpenRouter's `reasoning: { enabled: false }` so reasoning models answer right away. Treated as hints: when the API answers 400, the request is sent once more without them. `model`, `messages`, `stream` and `max_tokens` cannot be overridden.",
+      "description": "Extra top-level fields for every chat request, e.g. OpenRouter's `reasoning: { enabled: false }` so reasoning models answer right away. Treated as hints: when the API answers 400, the request is sent once more without them. `model`, `messages`, `stream` and `max_tokens` cannot be overridden, and the chat's thinking field replaces a hint of the same name.",
       "type": "object"
+    },
+    "thinking": {
+      "description": "How the chat's thinking setting (off/low/medium/high) goes on the wire for `api: openai`. `reasoning_effort` (default): `reasoning_effort: <level>`, nothing when off. `openrouter`: `reasoning: { effort }`, off `reasoning: { enabled: false }`. `deepseek`: `thinking: { type: enabled|disabled }` plus `reasoning_effort`. `none`: nothing. A 400 answer drops the field and the chat says the model ignores the setting. `openai-responses` always sends `reasoning: { effort, summary: auto }`; `claude-code` passes `--effort`.",
+      "enum": ["reasoning_effort", "openrouter", "deepseek", "none"]
     }
   },
   "if": { "properties": { "api": { "enum": ["openai", "openai-responses"] } } },

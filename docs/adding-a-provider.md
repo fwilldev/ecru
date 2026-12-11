@@ -614,7 +614,10 @@ models:
 default_model: acme/vision-mini # cheap and able to read images; counts as vision-capable when the list has no flag
 extra_body: # optional hints merged into every request; sent once more without them on HTTP 400
   reasoning: { enabled: false }
+thinking: openrouter # optional: how the chat's Thinking setting is sent (reasoning_effort | openrouter | deepseek | none)
 ```
+
+The chat's **Thinking** setting (Off/Low/Medium/High) is sent per request as `thinking` says; the default `reasoning_effort` fits OpenAI and most compatible APIs. It replaces an `extra_body` hint of the same name, and a 400 answer drops it (the chat then says the model ignores the setting). With `models.tools_path` pointing at a list of supported parameters (OpenRouter `/supported_parameters`), `reasoning` or `reasoning_effort` in it marks a model as able to think; a list without them disables the setting for that model. Streamed thinking is read from `delta.reasoning`, `delta.reasoning_content` or `delta.reasoning_details`.
 
 Both URL hosts must be listed in `provider.yaml` `hosts`, and must be `https` (plain `http` only for `localhost`/`127.0.0.1`), the same rule as catalog requests. Images go to the model as `image_url` parts with `data:` URLs (the router's 512 px JPEG preview), which also works for Ollama (it does not fetch image URLs).
 

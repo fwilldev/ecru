@@ -218,6 +218,7 @@ async fn run(h: &Host, chat: &ChatInfo, text: &str, cancel: Arc<Cancel>) -> Vec<
         attachments: Vec::new(),
         llm: None,
         quality: None,
+        thinking: None,
         selected: Vec::new(),
         preferences: Vec::new(),
     };
@@ -319,6 +320,8 @@ async fn a_tool_round_trip_ends_in_a_proposed_plan() {
             ChatEvent::Started { .. } => "started",
             ChatEvent::Title { .. } => "title",
             ChatEvent::TextDelta { .. } => "text",
+            ChatEvent::ThinkingDelta { .. } => "thinking",
+            ChatEvent::ThinkingIgnored => "ignored",
             ChatEvent::ToolCall { .. } => "call",
             ChatEvent::ToolResult { ok: true, .. } => "ok",
             ChatEvent::ToolResult { ok: false, .. } => "failed",
@@ -1067,5 +1070,64 @@ async fn real_claude_code_calls_an_ecru_tool() {
         })
         .collect();
     assert!(text.contains("mock:mock/still-fast"), "{text}");
+    assert!(matches!(events.last(), Some(ChatEvent::Done { .. })));
+}
+
+fn reasoned(thought: &str, t: &str) -> Reply {
+    Reply::Sse(format!(
+        "data: {}\n\ndata: {}\n\ndata: [DONE]\n\n",
+        json!({ "choices": [{ "delta": { "reasoning_content": thought } }] }),
+        json!({ "choices": [{ "delta": { "content": t }, "finish_reason": "stop" }] })
+    ))
+}
+
+#[tokio::test]
+async fn thinking_goes_on_the_wire_streams_apart_and_is_stored() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let (base, bodies) = mock_llm(vec![reasoned("Weighing options.", "Hello.")]).await;
+    let chat = chat_at(h.core(), &base);
+    set_thinking(&h.core().db.lock().unwrap(), &chat.id, "medium").unwrap();
+    let events = run(&h, &chat, "hi", Arc::new(Cancel::default())).await;
+    assert_eq!(bodies.lock().unwrap()[0]["reasoning_effort"], "medium");
+    assert!(events.contains(&ChatEvent::ThinkingDelta {
+        text: "Weighing options.".into()
+    }));
+    assert!(!events.contains(&ChatEvent::ThinkingIgnored));
+    let msgs = messages(&h.core().db.lock().unwrap(), &chat.id).unwrap();
+    let c = &msgs[1].content;
+    assert_eq!(
+        (c.text.as_str(), c.thinking.as_str()),
+        ("Hello.", "Weighing options.")
+    );
+    assert!(c.thinking_ms.is_some());
+    // The thinking never goes back to the model as part of the history.
+    assert!(!history_text(&msgs[1]).contains("Weighing"));
+    assert!(set_thinking(&h.core().db.lock().unwrap(), &chat.id, "xhigh").is_err());
+}
+
+#[tokio::test]
+async fn a_rejected_thinking_field_is_dropped_and_reported_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let (base, bodies) = mock_llm(vec![
+        Reply::Status(
+            400,
+            r#"{"error":{"message":"unknown field reasoning_effort"}}"#.into(),
+        ),
+        text("Plain answer."),
+    ])
+    .await;
+    let chat = chat_at(h.core(), &base);
+    set_thinking(&h.core().db.lock().unwrap(), &chat.id, "high").unwrap();
+    let events = run(&h, &chat, "hi", Arc::new(Cancel::default())).await;
+    let b = bodies.lock().unwrap().clone();
+    assert_eq!(b[0]["reasoning_effort"], "high");
+    assert!(b[1].get("reasoning_effort").is_none());
+    let ignored = events
+        .iter()
+        .filter(|e| **e == ChatEvent::ThinkingIgnored)
+        .count();
+    assert_eq!(ignored, 1, "{events:?}");
     assert!(matches!(events.last(), Some(ChatEvent::Done { .. })));
 }

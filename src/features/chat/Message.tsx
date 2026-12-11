@@ -18,7 +18,7 @@ import { actions } from "../../data/store";
 import { ChatThumb, Gallery } from "./Gallery";
 import { Markdown } from "./Markdown";
 import type { PlanTask } from "./api";
-import type { UiMessage, UiToolLog } from "./state";
+import { lastLine, thoughtSecs, type UiMessage, type UiToolLog } from "./state";
 
 interface MessageProps {
   message: UiMessage;
@@ -53,8 +53,11 @@ export function Message({ message: m, focused, plan, onSuggest, onPrompt }: Mess
     );
   }
   const finished = m.planStatus === "done" && m.assetIds.length > 0;
+  const thinkingNow = m.thinkingSince != null;
   return (
     <article className={cx("msg msg-assistant", focused && "is-focused")} data-msg={m.id}>
+      {c.thinking && !thinkingNow && <Thought text={c.thinking} ms={c.thinkingMs} />}
+      {m.thinkingIgnored && <p className="t-meta fg-3">{t("chat.thinking.ignored")}</p>}
       {c.toolCalls.length > 0 && <ToolRows calls={c.toolCalls} />}
       {c.text && (
         <div className={cx("msg-text", m.streaming && "is-streaming")}>
@@ -64,6 +67,7 @@ export function Message({ message: m, focused, plan, onSuggest, onPrompt }: Mess
       {shown && (
         <Working
           activity={activityOf(c.toolCalls)}
+          preview={thinkingNow ? lastLine(c.thinking) : ""}
           since={m.createdAt}
           leaving={!busy}
           onGone={setShown}
@@ -133,11 +137,14 @@ function useElapsed(since: number) {
  */
 function Working({
   activity,
+  preview,
   since,
   leaving,
   onGone,
 }: {
   activity: ReturnType<typeof activityOf>;
+  /** The last line of the thinking while it streams. */
+  preview: string;
   since: number;
   leaving: boolean;
   /** Stable (a state setter), so the exit animation is not restarted by re-renders. */
@@ -181,7 +188,32 @@ function Working({
           {t("chat.working.elapsed", { s: elapsed })}
         </span>
       )}
+      {preview && (
+        <span className="msg-working-preview fg-3" aria-hidden>
+          {preview}
+        </span>
+      )}
     </p>
+  );
+}
+
+/** "Thought for 6 s": the model's thinking, collapsed until opened; muted and selectable. */
+function Thought({ text, ms }: { text: string; ms: number | undefined }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={cx("msg-thought", open && "is-open")}>
+      <button
+        type="button"
+        className="msg-thought-head t-meta"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span>{t("chat.thinking.thought", { s: thoughtSecs(ms) })}</span>
+        <ChevronRight className="msg-thought-chevron" aria-hidden />
+      </button>
+      {open && <div className="msg-thought-text t-meta">{text}</div>}
+    </div>
   );
 }
 

@@ -144,7 +144,7 @@ export function runAi(action: AiAction, ctx: AiContext, h: RunHandlers): () => v
         action === "shots" || action === "characterSuggest" || action === "suggest" ? 3000 : 2000,
     },
     (e) => {
-      if (finished) return;
+      if (finished || e.type === "reasoning") return;
       if (e.type === "delta") {
         full += e.text;
         h.onText(full);

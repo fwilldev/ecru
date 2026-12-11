@@ -30,16 +30,17 @@ import {
   Popover,
   ScrollArea,
   Select,
+  Tooltip,
   cx,
   toast,
   tokenMs,
 } from "../../components";
 import logo from "../../assets/ecru-logo-cream.svg";
 import type { LlmModel, LlmProvider } from "../../core";
-import { actions, findAsset, getState, live, useStudio } from "../../data/store";
+import { actions, findAsset, live, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 import { openSettings } from "../../shell/routes";
-import type { ChatInfo, ChatLlm, ChatPlan, ChatQuality } from "./api";
+import type { ChatInfo, ChatLlm, ChatPlan, ChatQuality, ChatThinking } from "./api";
 import { chat, llm } from "./backend";
 import {
   AssetPanel,
@@ -55,6 +56,7 @@ import { Message } from "./Message";
 import { PlanCard } from "./PlanCard";
 import {
   LAST_LLM,
+  LAST_THINKING,
   PREF_PREFIX,
   applyEvent,
   applyProgress,
@@ -64,6 +66,8 @@ import {
   prefLines,
   prefsOf,
   providerModel,
+  thinkingLevels,
+  thinkingOf,
   type UiMessage,
 } from "./state";
 
@@ -114,11 +118,9 @@ export function ChatPage() {
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [providers, setProviders] = useState<LlmProvider[] | null>(null);
   const [draftLlm, setDraftLlm] = useState<ChatLlm | null>(null);
-  // Quality and pins chosen before the first message; applied when the chat is created.
-  const [draft, setDraft] = useState<{ quality: ChatQuality; pinned: Record<string, string> }>({
-    quality: "balanced",
-    pinned: {},
-  });
+  // Quality, thinking and pins chosen before the first message; applied when the chat is created.
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [models, setModels] = useState<Record<string, LlmModel[]>>({});
   const [focusMsg, setFocusMsg] = useState<string | null>(null);
   const composer = useRef<ComposerHandle>(null);
   const main = useRef<HTMLElement>(null);
@@ -224,6 +226,22 @@ export function ChatPage() {
 
   const fallbackLlm = providers ? defaultLlm(settings, providers) : null;
   const llmChoice = currentLlm ?? fallbackLlm;
+  const pid = llmChoice?.providerId;
+  useEffect(() => {
+    if (!pid || models[pid]) return;
+    llm.models(pid).then(
+      (l) => setModels((m) => ({ ...m, [pid]: l })),
+      () => setModels((m) => ({ ...m, [pid]: [] })),
+    );
+  }, [pid, models]);
+  const api = providers?.find((p) => p.id === pid)?.api;
+  const chosenModel = pid ? models[pid]?.find((m) => m.id === llmChoice?.model) : undefined;
+  const thinking = thinkingOf(
+    active ? active.thinking : draft.thinking,
+    settings[LAST_THINKING],
+    chosenModel,
+    api,
+  );
 
   const setSetting = (key: string, value: string) => {
     setSettings((s) => ({ ...s, [key]: value }));
@@ -232,7 +250,11 @@ export function ChatPage() {
 
   const patchChat = (patch: Parameters<typeof chat.chatSetLlm>[1]) => {
     if (!active) {
-      setDraft((d) => ({ quality: patch.quality ?? d.quality, pinned: patch.pinned ?? d.pinned }));
+      setDraft((d) => ({
+        quality: patch.quality ?? d.quality,
+        thinking: patch.thinking ?? d.thinking,
+        pinned: patch.pinned ?? d.pinned,
+      }));
       return;
     }
     setChats((l) => l.map((c) => (c.id === active.id ? { ...c, ...patch } : c)));
@@ -245,11 +267,16 @@ export function ChatPage() {
     else setDraftLlm(next);
   };
 
+  const pickThinking = (v: ChatThinking) => {
+    setSetting(LAST_THINKING, v);
+    patchChat({ thinking: v });
+  };
+
   const newChat = async () => {
     let c = await chat.chatCreate(undefined, llmChoice ?? undefined);
-    if (draft.quality !== c.quality || Object.keys(draft.pinned).length) {
-      c = await chat.chatSetLlm(c.id, draft);
-      setDraft({ quality: "balanced", pinned: {} });
+    if (draft.quality !== c.quality || draft.thinking || Object.keys(draft.pinned).length) {
+      c = await chat.chatSetLlm(c.id, { ...draft, thinking: draft.thinking ?? undefined });
+      setDraft(EMPTY_DRAFT);
     }
     setChats((l) => byActivity([c, ...l]));
     setThread([]);
@@ -274,7 +301,6 @@ export function ChatPage() {
     if (hero) depart();
     setThread((l) => [...l, ...pendingPair(chatId, text, attachments, Date.now())]);
     setRunning(true);
-    const selected = getState().selected;
     await chat
       .chatSend(
         {
@@ -283,7 +309,7 @@ export function ChatPage() {
           attachments,
           llm: c.llm ? undefined : llmChoice,
           quality: c.quality,
-          selected: selected ? [selected] : [],
+          thinking: thinking.value,
           preferences: prefLines(prefs),
         },
         (e) => {
@@ -404,8 +430,15 @@ export function ChatPage() {
                 <LlmPicker
                   providers={providers ?? []}
                   settings={settings}
+                  models={models}
                   value={llmChoice}
                   onChange={pickLlm}
+                />
+                <ThinkingSelect
+                  value={thinking.value}
+                  disabled={thinking.disabled}
+                  levels={thinkingLevels(api)}
+                  onChange={pickThinking}
                 />
                 <Select
                   compact
@@ -456,9 +489,52 @@ export function ChatPage() {
           onWidth={setPanelWidth}
           onSave={(w) => localStorage.setItem(PANEL_W_KEY, String(w))}
           onClose={() => togglePanel(false)}
+          onAttach={(id) => composer.current?.attach([id])}
         />
       </AssetPanelContext.Provider>
     </div>
+  );
+}
+
+interface Draft {
+  quality: ChatQuality;
+  thinking: ChatThinking | null;
+  pinned: Record<string, string>;
+}
+const EMPTY_DRAFT: Draft = { quality: "balanced", thinking: null, pinned: {} };
+
+/** Off/Low/Medium/High (Max for Claude Code); disabled with a reason when the model cannot think. */
+function ThinkingSelect({
+  value,
+  disabled,
+  levels,
+  onChange,
+}: {
+  value: ChatThinking;
+  disabled: boolean;
+  levels: ChatThinking[];
+  onChange: (v: ChatThinking) => void;
+}) {
+  const { t } = useTranslation();
+  const select = (
+    <Select
+      compact
+      aria-label={t("chat.thinking.label")}
+      value={value}
+      disabled={disabled}
+      onValueChange={(v) => onChange(v as ChatThinking)}
+      options={levels.map((l) => ({ value: l, label: t(`chat.thinking.${l}`) }))}
+    />
+  );
+  // A disabled trigger gets no pointer events; the wrapper carries the tooltip.
+  return disabled ? (
+    <Tooltip content={t("chat.thinking.unsupported")}>
+      <span className="chat-thinking-off" tabIndex={0}>
+        {select}
+      </span>
+    </Tooltip>
+  ) : (
+    select
   );
 }
 
@@ -622,25 +698,20 @@ function ChatList({
 function LlmPicker({
   providers,
   settings,
+  models,
   value,
   onChange,
 }: {
   providers: LlmProvider[];
   settings: Record<string, string>;
+  /** Loaded per provider by the page (it also needs the chosen model's flags). */
+  models: Record<string, LlmModel[]>;
   value: ChatLlm | null;
   onChange: (l: ChatLlm) => void;
 }) {
   const { t } = useTranslation();
-  const [models, setModels] = useState<Record<string, LlmModel[]>>({});
   const ready = providers.filter((p) => p.keySet);
   const pid = value?.providerId;
-  useEffect(() => {
-    if (!pid || models[pid]) return;
-    llm.models(pid).then(
-      (l) => setModels((m) => ({ ...m, [pid]: l })),
-      () => setModels((m) => ({ ...m, [pid]: [] })),
-    );
-  }, [pid, models]);
   const list = (pid && models[pid]) || [];
   const loading = !!pid && !models[pid];
   const hint = (m: LlmModel) =>

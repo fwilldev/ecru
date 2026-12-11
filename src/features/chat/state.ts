@@ -1,9 +1,10 @@
 /** Pure state of the CHAT tab: event reducer, plan edits, model preferences, @ mentions. */
 import type { Task } from "../../catalog/types";
-import type { LlmProvider } from "../../core";
+import type { LlmModel, LlmProvider } from "../../core";
 import type {
   ChatEvent,
   ChatLlm,
+  ChatThinking,
   ChatMessage,
   ChatPlan,
   ChatToolLog,
@@ -21,6 +22,10 @@ export interface UiMessage extends ChatMessage {
   progress?: PlanProgress;
   /** Text still streaming. */
   streaming?: boolean;
+  /** When the current thinking block started (unix ms); cleared when the answer text starts. */
+  thinkingSince?: number;
+  /** The API rejected the thinking setting for this answer. */
+  thinkingIgnored?: boolean;
 }
 
 export const PENDING = "pending";
@@ -66,8 +71,19 @@ const withContent = (m: UiMessage, c: Partial<UiMessage["content"]>): UiMessage 
   content: { ...m.content, ...c },
 });
 
+/** Ends a running thinking block: its time is added to `thinkingMs`. */
+const stopThinking = (m: UiMessage, now: number): UiMessage =>
+  m.thinkingSince == null
+    ? m
+    : {
+        ...withContent(m, {
+          thinkingMs: (m.content.thinkingMs ?? 0) + Math.max(0, now - m.thinkingSince),
+        }),
+        thinkingSince: undefined,
+      };
+
 /** Applies one `chat_send` event to the thread (`title` is the chat's, not the thread's). */
-export function applyEvent(list: UiMessage[], e: ChatEvent): UiMessage[] {
+export function applyEvent(list: UiMessage[], e: ChatEvent, now = Date.now()): UiMessage[] {
   switch (e.type) {
     case "started":
       return list.map((m) =>
@@ -80,10 +96,19 @@ export function applyEvent(list: UiMessage[], e: ChatEvent): UiMessage[] {
     case "title":
       return list;
     case "text_delta":
-      return patchLast(list, (m) => withContent(m, { text: m.content.text + e.text }));
+      return patchLast(list, (m) =>
+        withContent(stopThinking(m, now), { text: m.content.text + e.text }),
+      );
+    case "thinking_delta":
+      return patchLast(list, (m) => ({
+        ...withContent(m, { thinking: (m.content.thinking ?? "") + e.text }),
+        thinkingSince: m.thinkingSince ?? now,
+      }));
+    case "thinking_ignored":
+      return patchLast(list, (m) => ({ ...m, thinkingIgnored: true }));
     case "tool_call":
       return patchLast(list, (m) =>
-        withContent(m, {
+        withContent(stopThinking(m, now), {
           toolCalls: [
             ...m.content.toolCalls,
             {
@@ -113,13 +138,13 @@ export function applyEvent(list: UiMessage[], e: ChatEvent): UiMessage[] {
       );
     case "done":
       return patchLast(list, (m) => ({
-        ...withContent(m, { cancelled: e.cancelled }),
+        ...withContent(stopThinking(m, now), { cancelled: e.cancelled }),
         costUsd: e.costUsd,
         streaming: false,
       }));
     case "error":
       return patchLast(list, (m) => ({
-        ...withContent(m, { error: e.message }),
+        ...withContent(stopThinking(m, now), { error: e.message }),
         streaming: false,
       }));
   }
@@ -233,6 +258,43 @@ export const providerModel = (
   settings: Record<string, string>,
   p: Pick<LlmProvider, "id" | "chatDefaultModel" | "defaultModel">,
 ) => settings[chatModelKey(p.id)] || p.chatDefaultModel || p.defaultModel || "";
+
+/* Thinking */
+
+export const LAST_THINKING = "chat.thinking.last";
+const LEVELS: ChatThinking[] = ["off", "low", "medium", "high", "max"];
+
+/** The levels the toolbar offers: `max` only for Claude Code. */
+export const thinkingLevels = (api: LlmProvider["api"] | undefined) =>
+  api === "claude-code" ? LEVELS : LEVELS.filter((l) => l !== "max");
+
+/**
+ * The chat's thinking level and whether the control is off: the chat's own choice, else the last one
+ * used, else low for reasoning models and off for the rest. A model that clearly has no reasoning
+ * gets off (disabled); `max` falls back to high outside Claude Code.
+ */
+export function thinkingOf(
+  chosen: ChatThinking | null | undefined,
+  last: string | undefined,
+  model: Pick<LlmModel, "reasoning"> | undefined,
+  api: LlmProvider["api"] | undefined,
+): { value: ChatThinking; disabled: boolean } {
+  if (model?.reasoning === false) return { value: "off", disabled: true };
+  const remembered = LEVELS.find((l) => l === last);
+  const v = chosen ?? remembered ?? (model?.reasoning ? "low" : "off");
+  return { value: v === "max" && api !== "claude-code" ? "high" : v, disabled: false };
+}
+
+/** "Thought for N s": whole seconds, at least 1. */
+export const thoughtSecs = (ms: number | undefined) => Math.max(1, Math.round((ms ?? 0) / 1000));
+
+/** The last non-empty line of the thinking so far, for the working row's live preview. */
+export const lastLine = (text: string | undefined) =>
+  (text ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .pop() ?? "";
 
 /* @ mentions */
 

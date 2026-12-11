@@ -70,6 +70,8 @@ pub struct ChatInfo {
     pub pinned: Map<String, Value>,
     pub created_at: i64,
     pub updated_at: i64,
+    /// `off`, `low`, `medium`, `high` or `max`; `None` until the user picks one.
+    pub thinking: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -102,6 +104,11 @@ pub struct Content {
     pub error: Option<String>,
     #[serde(default)]
     pub cancelled: bool,
+    /// The model's thinking, apart from the answer text.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub thinking: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thinking_ms: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -189,6 +196,11 @@ pub enum ChatEvent {
     TextDelta {
         text: String,
     },
+    ThinkingDelta {
+        text: String,
+    },
+    /// The API rejected the thinking field and answered without it (sent once per answer).
+    ThinkingIgnored,
     ToolCall {
         id: String,
         name: String,
@@ -272,10 +284,12 @@ fn info_row(r: &rusqlite::Row) -> rusqlite::Result<ChatInfo> {
         pinned: serde_json::from_str(&r.get::<_, String>(5)?).unwrap_or_default(),
         created_at: r.get(6)?,
         updated_at: r.get(7)?,
+        thinking: r.get(8)?,
     })
 }
 
-const CHAT_COLS: &str = "id, title, provider_id, model, quality, pinned, created_at, updated_at";
+const CHAT_COLS: &str =
+    "id, title, provider_id, model, quality, pinned, created_at, updated_at, thinking";
 
 pub fn list(conn: &Connection) -> rusqlite::Result<Vec<ChatInfo>> {
     conn.prepare(&format!(
@@ -1121,6 +1135,9 @@ pub struct SendRequest {
     /// `quality`, `balanced` or `cheap`; saved on the chat when given.
     #[serde(default)]
     pub quality: Option<String>,
+    /// `off` … `max`; saved on the chat when given, else the chat's (unset: off).
+    #[serde(default)]
+    pub thinking: Option<String>,
     /// Assets selected in Ecru right now (context for "this one").
     #[serde(default)]
     pub selected: Vec<String>,
@@ -1253,6 +1270,10 @@ pub async fn send(
             set_quality(&conn, &chat.id, q)?;
             chat.quality = q.clone();
         }
+        if let Some(t) = &req.thinking {
+            set_thinking(&conn, &chat.id, t)?;
+            chat.thinking = Some(t.clone());
+        }
         let history = messages(&conn, &chat.id).map_err(|e| e.to_string())?;
         (chat, history)
     };
@@ -1297,6 +1318,12 @@ pub async fn send(
         emit.clone(),
     ));
     let mut answer = String::new();
+    let mut thought = Thought::default();
+    let thinking = chat
+        .thinking
+        .as_deref()
+        .and_then(llm::Thinking::parse)
+        .unwrap_or(llm::Thinking::Off);
     let mut cost: Option<f64> = None;
     let last: Vec<String> = history
         .iter()
@@ -1317,10 +1344,13 @@ pub async fn send(
         recent,
         &user,
         &cancel,
+        thinking,
         &mut answer,
+        &mut thought,
         &mut cost,
     )
     .await;
+    thought.pause();
 
     let turn = std::mem::take(&mut *session.turn.lock().unwrap());
     let (error, cancelled) = match &result {
@@ -1339,6 +1369,8 @@ pub async fn send(
             ask: turn.ask,
             error: error.clone(),
             cancelled,
+            thinking_ms: (!thought.text.is_empty()).then_some(thought.ms),
+            thinking: thought.text,
         },
         plan_status: turn.plan.as_ref().map(|_| "proposed".into()),
         plan: turn.plan,
@@ -1373,7 +1405,9 @@ async fn run_answer(
     history: &[ChatMessage],
     user: &ChatMessage,
     cancel: &Arc<Cancel>,
+    thinking: llm::Thinking,
     answer: &mut String,
+    thought: &mut Thought,
     cost: &mut Option<f64>,
 ) -> Result<Finish, String> {
     let core = host.core();
@@ -1409,7 +1443,8 @@ async fn run_answer(
     };
     if ep.api == Api::ClaudeCode {
         return claude_answer(
-            &server, session, &model, system, history, user, &images, cancel, answer,
+            &server, session, &model, system, history, user, &images, cancel, thinking, answer,
+            thought,
         )
         .await;
     }
@@ -1447,17 +1482,25 @@ async fn run_answer(
         if ep.api == Api::Openai && ep.package.is_some() && !ep.is_local() {
             body["stream_options"] = json!({ "include_usage": true });
         }
+        if let Some(b) = body.as_object_mut() {
+            b.extend(llm::thinking_fields(&ep, thinking));
+        }
         let mut text = String::new();
-        let streamed = stream_round(core, &ep, &body, cancel, &mut |t| {
-            if text.is_empty() && !answer.is_empty() {
-                (session.emit)(ChatEvent::TextDelta {
-                    text: "\n\n".into(),
-                });
-                answer.push_str("\n\n");
+        let streamed = stream_round(core, &ep, &body, cancel, &mut |e| match e {
+            LlmEvent::Delta { text: t } => {
+                thought.pause();
+                if text.is_empty() && !answer.is_empty() {
+                    (session.emit)(ChatEvent::TextDelta {
+                        text: "\n\n".into(),
+                    });
+                    answer.push_str("\n\n");
+                }
+                text.push_str(&t);
+                answer.push_str(&t);
+                (session.emit)(ChatEvent::TextDelta { text: t });
             }
-            text.push_str(&t);
-            answer.push_str(&t);
-            (session.emit)(ChatEvent::TextDelta { text: t });
+            LlmEvent::Reasoning { text: t } => thought.add(t, &session.emit),
+            _ => {}
         })
         .await
         .map_err(|e| {
@@ -1485,6 +1528,11 @@ async fn run_answer(
                 out_len,
             );
             *cost = Some(cost.unwrap_or(0.0) + usd);
+        }
+        thought.pause();
+        if streamed.thinking_dropped && thinking != llm::Thinking::Off && !thought.ignored {
+            thought.ignored = true;
+            (session.emit)(ChatEvent::ThinkingIgnored);
         }
         if streamed.cancelled {
             return Ok(Finish::Cancelled);
@@ -1525,6 +1573,36 @@ async fn run_answer(
     Ok(Finish::Done)
 }
 
+/// The thinking of one answer: its text (blocks of several rounds apart by a blank line) and the
+/// time spent thinking, counted from a block's first delta to the answer text or the round's end.
+#[derive(Default)]
+pub struct Thought {
+    pub text: String,
+    pub ms: u64,
+    since: Option<std::time::Instant>,
+    /// `ThinkingIgnored` was sent.
+    ignored: bool,
+}
+
+impl Thought {
+    fn add(&mut self, t: String, emit: &Emit) {
+        let t = if self.since.is_none() && !self.text.is_empty() {
+            format!("\n\n{t}")
+        } else {
+            t
+        };
+        self.since.get_or_insert_with(std::time::Instant::now);
+        self.text.push_str(&t);
+        emit(ChatEvent::ThinkingDelta { text: t });
+    }
+
+    fn pause(&mut self) {
+        if let Some(s) = self.since.take() {
+            self.ms += s.elapsed().as_millis() as u64;
+        }
+    }
+}
+
 /// A tool result as the LLM reads it (images are only for MCP clients).
 fn tool_text(r: Result<Output, String>) -> String {
     match r {
@@ -1546,7 +1624,7 @@ async fn stream_round(
     ep: &Endpoint,
     body: &Value,
     cancel: &Arc<Cancel>,
-    on_text: &mut (dyn FnMut(String) + Send),
+    on_event: &mut (dyn FnMut(LlmEvent) + Send),
 ) -> Result<llm::Streamed, String> {
     let mut force = false;
     loop {
@@ -1560,9 +1638,7 @@ async fn stream_round(
             cancel.notify.clone(),
             &mut |e| {
                 sent = true;
-                if let LlmEvent::Delta { text } = e {
-                    on_text(text);
-                }
+                on_event(e);
             },
         )
         .await;
@@ -1622,7 +1698,9 @@ async fn claude_answer(
     user: &ChatMessage,
     images: &[String],
     cancel: &Arc<Cancel>,
+    thinking: llm::Thinking,
     answer: &mut String,
+    thought: &mut Thought,
 ) -> Result<Finish, String> {
     let core = server.host.core();
     let mut transcript = String::new();
@@ -1664,12 +1742,15 @@ async fn claude_answer(
         &frame,
         (port, &token),
         MAX_ROUNDS as u32 + 1,
+        thinking.cli_effort(),
         cancel.notify.clone(),
         &mut |e| match e {
             LlmEvent::Delta { text } => {
+                thought.pause();
                 answer.push_str(&text);
                 (session.emit)(ChatEvent::TextDelta { text });
             }
+            LlmEvent::Reasoning { text } => thought.add(text, &session.emit),
             LlmEvent::Done { cancelled: c, .. } => cancelled = c,
             LlmEvent::Error { .. } => {}
         },
@@ -1929,6 +2010,18 @@ fn set_quality(conn: &Connection, id: &str, q: &str) -> Result<(), String> {
     .map_err(|e| e.to_string())
 }
 
+fn set_thinking(conn: &Connection, id: &str, t: &str) -> Result<(), String> {
+    if llm::Thinking::parse(t).is_none() {
+        return Err("thinking is one of off, low, medium, high, max".into());
+    }
+    conn.execute(
+        "UPDATE chats SET thinking = ?2 WHERE id = ?1",
+        params![id, t],
+    )
+    .map(|_| ())
+    .map_err(|e| e.to_string())
+}
+
 fn rename(conn: &Connection, id: &str, title: &str) -> Result<(), String> {
     let t = title.trim();
     if t.is_empty() || t.chars().count() > 120 {
@@ -1994,13 +2087,14 @@ pub fn chat_delete(app: AppHandle, id: String) -> Result<(), String> {
     delete(&mut app.state::<Core>().db.lock().unwrap(), &id).map_err(|e| e.to_string())
 }
 
-/// Model, quality preference and pinned models of a chat; only the given ones change.
+/// Model, quality preference, thinking and pinned models of a chat; only the given ones change.
 #[tauri::command]
 pub fn chat_set_llm(
     app: AppHandle,
     id: String,
     llm: Option<LlmChoice>,
     quality: Option<String>,
+    thinking: Option<String>,
     pinned: Option<Map<String, Value>>,
 ) -> Result<ChatInfo, String> {
     let core = app.state::<Core>();
@@ -2011,6 +2105,9 @@ pub fn chat_set_llm(
     }
     if let Some(q) = &quality {
         set_quality(&conn, &id, q)?;
+    }
+    if let Some(t) = &thinking {
+        set_thinking(&conn, &id, t)?;
     }
     if let Some(p) = &pinned {
         if p.values().any(|v| !v.is_string()) {

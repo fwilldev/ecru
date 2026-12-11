@@ -289,8 +289,15 @@ pub const CHAT_MODEL: &str = "sonnet";
 pub const CHAT_SERVER: &str = "ecru";
 
 /// Arguments of one chat answer: no built-in tools, no settings, only the MCP config in `mcp_config`
-/// (strict), every `mcp__ecru__*` tool allowed without asking, `max_turns` agent turns.
-pub fn chat_args(model: &str, system: &str, mcp_config: &Path, max_turns: u32) -> Vec<String> {
+/// (strict), every `mcp__ecru__*` tool allowed without asking, `max_turns` agent turns, and the
+/// chat's thinking as `--effort` (none: the CLI's default).
+pub fn chat_args(
+    model: &str,
+    system: &str,
+    mcp_config: &Path,
+    max_turns: u32,
+    effort: Option<&str>,
+) -> Vec<String> {
     let mut a: Vec<String> = [
         "-p",
         "--model",
@@ -324,6 +331,9 @@ pub fn chat_args(model: &str, system: &str, mcp_config: &Path, max_turns: u32) -
         ]
         .map(|s| s.to_owned()),
     );
+    if let Some(e) = effort {
+        a.extend(["--effort".to_owned(), e.to_owned()]);
+    }
     if !system.trim().is_empty() {
         a.extend(["--system-prompt".to_owned(), system.to_owned()]);
     }
@@ -363,6 +373,7 @@ pub async fn run_chat(
     frame: &Value,
     mcp: (u16, &str),
     max_turns: u32,
+    effort: Option<&str>,
     cancel: Arc<Notify>,
     emit: &mut (dyn FnMut(LlmEvent) + Send),
 ) -> Result<(), String> {
@@ -379,7 +390,7 @@ pub async fn run_chat(
         write_private(&config, &chat_mcp_config(mcp.0, mcp.1).to_string())?;
         stream(
             &program,
-            &chat_args(model, system, &config, max_turns),
+            &chat_args(model, system, &config, max_turns, effort),
             frame,
             &core.keys.names(),
             &dir,
@@ -460,6 +471,8 @@ pub fn frame(
 #[derive(Debug, PartialEq)]
 pub enum Line {
     Text(String),
+    /// A `thinking_delta` of an extended-thinking block.
+    Thinking(String),
     /// A new model turn begins (after tool calls): its text starts a new paragraph.
     TurnStart,
     /// The final `result` event: its text (used only when no delta came) or the error.
@@ -477,6 +490,14 @@ pub fn parse_line(line: &str) -> Line {
         "stream_event" if v.pointer("/event/delta/type") == Some(&json!("text_delta")) => {
             Line::Text(
                 v.pointer("/event/delta/text")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+            )
+        }
+        "stream_event" if v.pointer("/event/delta/type") == Some(&json!("thinking_delta")) => {
+            Line::Thinking(
+                v.pointer("/event/delta/thinking")
                     .and_then(Value::as_str)
                     .unwrap_or_default()
                     .to_owned(),
@@ -660,6 +681,7 @@ pub async fn stream(
                 got_text = true;
                 emit(LlmEvent::Delta { text: t });
             }
+            Line::Thinking(t) if !t.is_empty() => emit(LlmEvent::Reasoning { text: t }),
             Line::TurnStart => new_turn = got_text,
             Line::Failed(c, t) => failed = Some((c, t)),
             Line::Result(Ok(text)) if failed.is_none() => {
@@ -932,8 +954,16 @@ echo '{"type":"result","subtype":"success","is_error":true,"result":"There may b
     }
 
     #[test]
+    fn thinking_deltas_are_their_own_line() {
+        let l = r#"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Hmm."}}}"#;
+        assert!(matches!(parse_line(l), Line::Thinking(t) if t == "Hmm."));
+        let l = r#"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"x"}}}"#;
+        assert!(matches!(parse_line(l), Line::Ignore));
+    }
+
+    #[test]
     fn chat_args_give_exactly_the_ecru_tools() {
-        let a = chat_args("sonnet", "Plan.", Path::new("/tmp/x/mcp.json"), 9);
+        let a = chat_args("sonnet", "Plan.", Path::new("/tmp/x/mcp.json"), 9, None);
         let at = |flag: &str| a.iter().position(|x| x == flag).expect(flag);
         assert_eq!(a[at("--tools") + 1], "");
         assert_eq!(a[at("--mcp-config") + 1], "/tmp/x/mcp.json");
@@ -951,6 +981,12 @@ echo '{"type":"result","subtype":"success","is_error":true,"result":"There may b
         }
         // The token never reaches the command line.
         assert!(!a.iter().any(|x| x.contains("Bearer")));
+        assert!(!a.iter().any(|x| x == "--effort"));
+        let e = chat_args("opus", "", Path::new("/m.json"), 1, Some("max"));
+        assert_eq!(
+            e[e.iter().position(|x| x == "--effort").unwrap() + 1],
+            "max"
+        );
         let c = chat_mcp_config(51234, "tok");
         assert_eq!(c["mcpServers"]["ecru"]["url"], "http://127.0.0.1:51234/mcp");
         assert_eq!(

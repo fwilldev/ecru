@@ -62,6 +62,7 @@ textarea,
 .md,
 .msg-user-text,
 .msg-error,
+.msg-thought-text,
 .plan-prompt-text,
 .plan-reason {
   user-select: text;

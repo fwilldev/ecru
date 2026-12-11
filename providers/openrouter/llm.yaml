@@ -18,3 +18,6 @@ chat_default_model: deepseek/deepseek-v4.1-flash
 # (https://openrouter.ai/docs/guides/best-practices/reasoning-tokens).
 extra_body:
   reasoning: { enabled: false }
+# The chat's thinking setting goes out as `reasoning: { effort }` (off: `{ enabled: false }`) and
+# overrides the hint above.
+thinking: openrouter

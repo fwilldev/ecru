@@ -480,6 +480,15 @@
 .msg-working-time {
   animation: ecru-fade-in var(--dur-base) var(--ease-out) both;
 }
+/* The thinking's last line while it streams: one line, fading out to the right. */
+.msg-working-preview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  mask-image: linear-gradient(to right, black 70%, transparent);
+  animation: ecru-fade-in var(--dur-base) var(--ease-out) both;
+}
 .msg-text.is-streaming .md > :last-child::after {
   content: "";
   display: inline-block;
@@ -616,6 +625,43 @@
 }
 .tool-row.is-open .tool-row-chevron {
   transform: rotate(90deg);
+}
+/* "Thought for 6 s": collapsed by default, the text muted and selectable. */
+.msg-thought-head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--fg-3);
+  cursor: pointer;
+}
+.msg-thought-head:hover {
+  color: var(--fg-2);
+}
+.msg-thought-chevron {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.msg-thought.is-open .msg-thought-chevron {
+  transform: rotate(90deg);
+}
+.msg-thought-text {
+  margin: var(--sp-1) 0 var(--sp-2);
+  padding-left: var(--sp-3);
+  border-left: 2px solid var(--line);
+  color: var(--fg-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  animation: ecru-fade-in var(--dur-fast) var(--ease-out);
+}
+.chat-thinking-off {
+  display: inline-flex;
+}
+.chat-panel-attach {
+  margin: 0 var(--sp-4) var(--sp-3);
 }
 .tool-row-summary {
   margin: 2px 0 var(--sp-1) 18px;

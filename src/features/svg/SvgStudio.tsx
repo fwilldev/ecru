@@ -104,7 +104,7 @@ function runChat(
   llmChat(
     { id, providerId: choice.providerId, model: choice.model, task: "svg", messages, maxTokens },
     (e) => {
-      if (finished) return;
+      if (finished || e.type === "reasoning") return;
       if (e.type === "delta") {
         full += e.text;
         h.onText(full.length);

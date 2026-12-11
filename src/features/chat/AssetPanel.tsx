@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, PanelRightClose, PanelRight } from "lucide-react";
-import { IconButton } from "../../components";
+import { ChevronLeft, ChevronRight, PanelRightClose, PanelRight, Paperclip } from "lucide-react";
+import { Button, IconButton } from "../../components";
 import { actions, useStudio } from "../../data/store";
 import { DataPanel } from "../inspector/Inspector";
 import { Lightbox } from "../references/common";
@@ -33,6 +33,7 @@ export function AssetPanel({
   onWidth,
   onSave,
   onClose,
+  onAttach,
 }: {
   /** The current chat's results, in thread order, for the prev/next arrows. */
   ids: string[];
@@ -40,6 +41,8 @@ export function AssetPanel({
   onWidth: (w: number) => void;
   onSave: (w: number) => void;
   onClose: () => void;
+  /** Puts the shown asset into the composer's attachments (inspecting alone never sends it). */
+  onAttach: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const selected = useStudio((s) => s.selected);
@@ -127,6 +130,14 @@ export function AssetPanel({
                   onOpen={a.kind === "video" ? undefined : () => setZoom(true)}
                 />
               </div>
+              <Button
+                size="sm"
+                icon={<Paperclip />}
+                className="chat-panel-attach"
+                onClick={() => onAttach(a.id)}
+              >
+                {t("chat.panel.attach")}
+              </Button>
               <DataPanel asset={a} assets={assets} />
               <Lightbox
                 open={zoom}

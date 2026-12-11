@@ -11,3 +11,5 @@ models:
 default_model: deepseek-flash
 extra_body:
   thinking: { type: disabled }
+# The chat's thinking setting: `thinking: { type: enabled }` plus `reasoning_effort`, off `disabled`.
+thinking: deepseek
