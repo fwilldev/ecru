@@ -1,8 +1,60 @@
 {
   "success": true,
-  "total": 87,
-  "note": "GET https://api.cometapi.com/api/models (no key) on 2026-12-06, image and video items only, fields trimmed",
+  "total": 91,
+  "note": "GET https://api.cometapi.com/api/models (no key) on 2026-12-11, image and video items only, fields trimmed",
   "data": [
+    {
+      "id": "flux-3.1-image",
+      "name": "FLUX 3.1 Image",
+      "provider": "Flux",
+      "model_type": "image",
+      "features": [],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "gemini-nano-banana-3",
+      "name": "Nano Banana 3",
+      "provider": "Google",
+      "model_type": "image",
+      "features": ["image-editing", "text-to-image"],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "vidu-s3",
+      "name": "Vidu S3",
+      "provider": "Vidu",
+      "model_type": "video",
+      "features": null,
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": null,
+        "ratio": 0.8
+      }
+    },
+    {
+      "id": "happywan",
+      "name": "Happy Wan",
+      "provider": "Aliyun",
+      "model_type": "video",
+      "features": [],
+      "pricing": {
+        "currency": "USD / M Tokens",
+        "per_request": null,
+        "per_second": 0.05,
+        "ratio": 1
+      }
+    },
     {
       "id": "gemini-omni-1.2-flash",
       "name": "Gemini Omni 1.2 Flash",

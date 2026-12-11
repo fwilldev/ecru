@@ -1,0 +1,365 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Vidu Video Create API",
+    "version": "1.0.0",
+    "description": "Create an asynchronous Vidu video task through CometAPI: text-to-video or image-to-video with Vidu Q3, or image-to-video or reference-to-video with viduq4-preview. Save the returned id, poll GET /v1/videos/{task_id}, and download the completed MP4 file."
+  },
+  "servers": [
+    {
+      "url": "https://api.cometapi.com"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/videos": {
+      "post": {
+        "summary": "Create a Vidu video task",
+        "operationId": "vidu_create_video",
+        "description": "Create a Vidu Q3 text-to-video or image-to-video task, or a viduq4-preview image-to-video or reference-to-video task. Send fields as multipart/form-data. Send reference images through input_reference and reference audio URLs through reference_audios.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ViduCreateRequest"
+              },
+              "encoding": {
+                "input_reference": {
+                  "contentType": "text/plain, image/png, image/jpeg, image/webp",
+                  "style": "form",
+                  "explode": true
+                },
+                "reference_audios": {
+                  "contentType": "text/plain",
+                  "style": "form",
+                  "explode": true
+                }
+              },
+              "examples": {
+                "text_to_video": {
+                  "summary": "Text-to-video",
+                  "value": {
+                    "model": "viduq3-turbo",
+                    "prompt": "An astronaut walks through soft blue fog with a slow cinematic camera move.",
+                    "seconds": "1"
+                  }
+                },
+                "image_to_video": {
+                  "summary": "Image-to-video with an uploaded reference image",
+                  "value": {
+                    "model": "viduq3-turbo",
+                    "prompt": "Animate the uploaded image.",
+                    "seconds": "5",
+                    "size": "1280x720",
+                    "input_reference": "@reference.png"
+                  }
+                },
+                "viduq4_preview_image_to_video": {
+                  "summary": "viduq4-preview image-to-video with an uploaded image",
+                  "value": {
+                    "model": "viduq4-preview",
+                    "prompt": "Animate the uploaded image with a slow camera push-in.",
+                    "seconds": "5",
+                    "size": "1280x720",
+                    "input_reference": "@reference.png"
+                  }
+                },
+                "viduq4_preview_reference_to_video": {
+                  "summary": "viduq4-preview reference-to-video with two image URLs",
+                  "value": {
+                    "model": "viduq4-preview",
+                    "prompt": "The pink car from @1 drives across the snowy hill from @2 while the airplane flies overhead.",
+                    "seconds": "5",
+                    "size": "720x1280",
+                    "input_reference": [
+                      "https://apidoc.cometapi.com/images/image/gemini/6100640_569420.png",
+                      "https://apidoc.cometapi.com/images/image/gemini/6100640_569429.png"
+                    ]
+                  }
+                },
+                "viduq4_preview_reference_audio": {
+                  "summary": "viduq4-preview reference-to-video with reference audio",
+                  "value": {
+                    "model": "viduq4-preview",
+                    "prompt": "The pink car from @1 drives slowly down the road while a narrator speaks in the voice from the reference audio.",
+                    "seconds": "5",
+                    "size": "1280x720",
+                    "input_reference": [
+                      "https://apidoc.cometapi.com/images/image/gemini/6100640_569420.png"
+                    ],
+                    "reference_audios": ["https://your-media-host/voice-reference.mp3"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Task created. Store the returned id and poll GET /v1/videos/{task_id}.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViduVideoTask"
+                },
+                "example": {
+                  "id": "task_example",
+                  "task_id": "task_example",
+                  "object": "video",
+                  "model": "viduq3-turbo",
+                  "status": "queued",
+                  "progress": 0,
+                  "created_at": 1779938152
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is missing a required field or contains a value that the selected model cannot use."
+          },
+          "401": {
+            "description": "The API key is missing or invalid."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-codeSamples": [
+          {
+            "lang": "Shell",
+            "label": "Text-to-video",
+            "source": "curl https://api.cometapi.com/v1/videos \\\n  -H \"Authorization: Bearer $COMETAPI_KEY\" \\\n  -F model=viduq3-turbo \\\n  -F 'prompt=An astronaut walks through soft blue fog with a slow cinematic camera move.' \\\n  -F seconds=1"
+          },
+          {
+            "lang": "Python",
+            "label": "Text-to-video",
+            "source": "import os\nimport requests\n\nfields = [\n    (\"model\", (None, \"viduq3-turbo\")),\n    (\"prompt\", (None, \"An astronaut walks through soft blue fog with a slow cinematic camera move.\")),\n    (\"seconds\", (None, \"1\")),\n]\n\nresponse = requests.post(\n    \"https://api.cometapi.com/v1/videos\",\n    headers={\"Authorization\": \"Bearer \" + os.environ[\"COMETAPI_KEY\"]},\n    files=fields,\n    timeout=120,\n)\n\nresponse.raise_for_status()\nprint(response.json())\n"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Text-to-video",
+            "source": "const form = new FormData();\nform.append(\"model\", \"viduq3-turbo\");\nform.append(\"prompt\", \"An astronaut walks through soft blue fog with a slow cinematic camera move.\");\nform.append(\"seconds\", \"1\");\n\nconst response = await fetch(\"https://api.cometapi.com/v1/videos\", {\n  method: \"POST\",\n  headers: { Authorization: `Bearer ${process.env.COMETAPI_KEY}` },\n  body: form,\n});\n\nconst result = await response.json();\nconsole.log(result);\n"
+          },
+          {
+            "lang": "Shell",
+            "label": "Image-to-video",
+            "source": "curl https://api.cometapi.com/v1/videos \\\n  -H \"Authorization: Bearer $COMETAPI_KEY\" \\\n  -F 'model=viduq3-turbo' \\\n  -F 'prompt=Animate the uploaded image.' \\\n  -F 'seconds=5' \\\n  -F 'size=1280x720' \\\n  -F 'input_reference=@reference.png;type=image/png'"
+          },
+          {
+            "lang": "Python",
+            "label": "Image-to-video",
+            "source": "import os\n\nimport requests\n\nwith open(\"reference.png\", \"rb\") as reference:\n    response = requests.post(\n        \"https://api.cometapi.com/v1/videos\",\n        headers={\n            \"Authorization\": \"Bearer \"\n            + os.environ[\"COMETAPI_KEY\"]\n        },\n        data={\n            \"model\": \"viduq3-turbo\",\n            \"prompt\": \"Animate the uploaded image.\",\n            \"seconds\": \"5\",\n            \"size\": \"1280x720\",\n        },\n        files={\n            \"input_reference\": (\n                \"reference.png\",\n                reference,\n                \"image/png\",\n            )\n        },\n        timeout=120,\n    )\n\nresponse.raise_for_status()\nprint(response.json())\n"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Image-to-video",
+            "source": "import { readFile } from \"node:fs/promises\";\n\nconst reference = await readFile(\"reference.png\");\nconst form = new FormData();\nform.append(\"model\", \"viduq3-turbo\");\nform.append(\"prompt\", \"Animate the uploaded image.\");\nform.append(\"seconds\", \"5\");\nform.append(\"size\", \"1280x720\");\nform.append(\n  \"input_reference\",\n  new Blob([reference], { type: \"image/png\" }),\n  \"reference.png\",\n);\n\nconst response = await fetch(\"https://api.cometapi.com/v1/videos\", {\n  method: \"POST\",\n  headers: { Authorization: `Bearer ${process.env.COMETAPI_KEY}` },\n  body: form,\n});\n\nconst result = await response.json();\nconsole.log(result);\n"
+          },
+          {
+            "lang": "Shell",
+            "label": "viduq4-preview image-to-video",
+            "source": "curl \\\n  https://api.cometapi.com/v1/videos \\\n  -H \"Authorization: Bearer $COMETAPI_KEY\" \\\n  --form-string model=viduq4-preview \\\n  --form-string 'prompt=Animate the uploaded image with a slow camera push-in.' \\\n  --form-string seconds=5 \\\n  --form-string size=1280x720 \\\n  -F 'input_reference=@reference.png;type=image/png'"
+          },
+          {
+            "lang": "Python",
+            "label": "viduq4-preview image-to-video",
+            "source": "import os\n\nimport requests\n\nwith open(\"reference.png\", \"rb\") as reference:\n    fields = [\n        (\"model\", (None, \"viduq4-preview\")),\n        (\"prompt\", (None, \"Animate the uploaded image with a slow camera push-in.\")),\n        (\"seconds\", (None, \"5\")),\n        (\"size\", (None, \"1280x720\")),\n        (\"input_reference\", (\"reference.png\", reference, \"image/png\")),\n    ]\n\n    response = requests.post(\n        \"https://api.cometapi.com/v1/videos\",\n        headers={\"Authorization\": \"Bearer \" + os.environ[\"COMETAPI_KEY\"]},\n        files=fields,\n        timeout=120,\n    )\n\nresponse.raise_for_status()\nprint(response.json())\n"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "viduq4-preview image-to-video",
+            "source": "import { readFile } from \"node:fs/promises\";\n\nconst reference = await readFile(\"reference.png\");\nconst form = new FormData();\nform.append(\"model\", \"viduq4-preview\");\nform.append(\"prompt\", \"Animate the uploaded image with a slow camera push-in.\");\nform.append(\"seconds\", \"5\");\nform.append(\"size\", \"1280x720\");\nform.append(\n  \"input_reference\",\n  new Blob([reference], { type: \"image/png\" }),\n  \"reference.png\",\n);\n\nconst response = await fetch(\"https://api.cometapi.com/v1/videos\", {\n  method: \"POST\",\n  headers: { Authorization: `Bearer ${process.env.COMETAPI_KEY}` },\n  body: form,\n});\n\nif (!response.ok) {\n  throw new Error(await response.text());\n}\n\nconsole.log(await response.json());\n"
+          },
+          {
+            "lang": "Shell",
+            "label": "viduq4-preview reference-to-video",
+            "source": "curl \\\n  https://api.cometapi.com/v1/videos \\\n  -H \"Authorization: Bearer $COMETAPI_KEY\" \\\n  --form-string model=viduq4-preview \\\n  --form-string 'prompt=The pink car from @1 drives across the snowy hill from @2 while the airplane flies overhead.' \\\n  --form-string seconds=5 \\\n  --form-string size=720x1280 \\\n  --form-string input_reference=https://apidoc.cometapi.com/images/image/gemini/6100640_569420.png \\\n  --form-string input_reference=https://apidoc.cometapi.com/images/image/gemini/6100640_569429.png"
+          },
+          {
+            "lang": "Python",
+            "label": "viduq4-preview reference-to-video",
+            "source": "import os\n\nimport requests\n\nfields = [\n    (\"model\", (None, \"viduq4-preview\")),\n    (\"prompt\", (None, \"The pink car from @1 drives across the snowy hill from @2 while the airplane flies overhead.\")),\n    (\"seconds\", (None, \"5\")),\n    (\"size\", (None, \"720x1280\")),\n    (\"input_reference\", (None, \"https://apidoc.cometapi.com/images/image/gemini/6100640_569420.png\")),\n    (\"input_reference\", (None, \"https://apidoc.cometapi.com/images/image/gemini/6100640_569429.png\")),\n]\n\nresponse = requests.post(\n    \"https://api.cometapi.com/v1/videos\",\n    headers={\"Authorization\": \"Bearer \" + os.environ[\"COMETAPI_KEY\"]},\n    files=fields,\n    timeout=120,\n)\n\nresponse.raise_for_status()\nprint(response.json())\n"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "viduq4-preview reference-to-video",
+            "source": "const form = new FormData();\nform.append(\"model\", \"viduq4-preview\");\nform.append(\"prompt\", \"The pink car from @1 drives across the snowy hill from @2 while the airplane flies overhead.\");\nform.append(\"seconds\", \"5\");\nform.append(\"size\", \"720x1280\");\nform.append(\"input_reference\", \"https://apidoc.cometapi.com/images/image/gemini/6100640_569420.png\");\nform.append(\"input_reference\", \"https://apidoc.cometapi.com/images/image/gemini/6100640_569429.png\");\n\nconst response = await fetch(\"https://api.cometapi.com/v1/videos\", {\n  method: \"POST\",\n  headers: { Authorization: `Bearer ${process.env.COMETAPI_KEY}` },\n  body: form,\n});\n\nif (!response.ok) {\n  throw new Error(await response.text());\n}\n\nconsole.log(await response.json());\n"
+          },
+          {
+            "lang": "Shell",
+            "label": "viduq4-preview reference audio",
+            "source": "curl \\\n  https://api.cometapi.com/v1/videos \\\n  -H \"Authorization: Bearer $COMETAPI_KEY\" \\\n  --form-string model=viduq4-preview \\\n  --form-string 'prompt=The pink car from @1 drives slowly down the road while a narrator speaks in the voice from the reference audio.' \\\n  --form-string seconds=5 \\\n  --form-string size=1280x720 \\\n  --form-string input_reference=https://apidoc.cometapi.com/images/image/gemini/6100640_569420.png \\\n  --form-string reference_audios=https://your-media-host/voice-reference.mp3"
+          },
+          {
+            "lang": "Python",
+            "label": "viduq4-preview reference audio",
+            "source": "import os\n\nimport requests\n\nfields = [\n    (\"model\", (None, \"viduq4-preview\")),\n    (\"prompt\", (None, \"The pink car from @1 drives slowly down the road while a narrator speaks in the voice from the reference audio.\")),\n    (\"seconds\", (None, \"5\")),\n    (\"size\", (None, \"1280x720\")),\n    (\"input_reference\", (None, \"https://apidoc.cometapi.com/images/image/gemini/6100640_569420.png\")),\n    (\"reference_audios\", (None, \"https://your-media-host/voice-reference.mp3\")),\n]\n\nresponse = requests.post(\n    \"https://api.cometapi.com/v1/videos\",\n    headers={\"Authorization\": \"Bearer \" + os.environ[\"COMETAPI_KEY\"]},\n    files=fields,\n    timeout=120,\n)\n\nresponse.raise_for_status()\nprint(response.json())\n"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "viduq4-preview reference audio",
+            "source": "const form = new FormData();\nform.append(\"model\", \"viduq4-preview\");\nform.append(\"prompt\", \"The pink car from @1 drives slowly down the road while a narrator speaks in the voice from the reference audio.\");\nform.append(\"seconds\", \"5\");\nform.append(\"size\", \"1280x720\");\nform.append(\"input_reference\", \"https://apidoc.cometapi.com/images/image/gemini/6100640_569420.png\");\nform.append(\"reference_audios\", \"https://your-media-host/voice-reference.mp3\");\n\nconst response = await fetch(\"https://api.cometapi.com/v1/videos\", {\n  method: \"POST\",\n  headers: { Authorization: `Bearer ${process.env.COMETAPI_KEY}` },\n  body: form,\n});\n\nif (!response.ok) {\n  throw new Error(await response.text());\n}\n\nconsole.log(await response.json());\n"
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Bearer authentication. Use your CometAPI API key."
+      }
+    },
+    "schemas": {
+      "ViduCreateRequest": {
+        "type": "object",
+        "required": ["model", "prompt"],
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "Vidu model ID for this route: viduq3 or viduq3-turbo for text-to-video and image-to-video, or viduq4-preview for image-to-video and reference-to-video. Choose an available model from the Models page.",
+            "example": "viduq3-turbo"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Text prompt that describes the video to generate. For image-to-video, describe the motion and camera behavior that should animate the reference image. For viduq4-preview reference-to-video, refer to reference images as @1, @2, and so on, in the order of the input_reference fields. Up to 5000 characters for viduq4-preview.",
+            "example": "An astronaut walks through soft blue fog with a slow cinematic camera move."
+          },
+          "seconds": {
+            "type": "string",
+            "description": "Requested clip duration in seconds, sent as an integer string. Use 1 through 16 for viduq3 and viduq3-turbo, or 3 through 16 for viduq4-preview. Default is 5.",
+            "example": "1"
+          },
+          "size": {
+            "type": "string",
+            "description": "Output size as WxH. Supported WxH size values for viduq3 and viduq3-turbo: 960x528, 1280x720, 1920x1080. Supported WxH size values for viduq4-preview: 1280x720, 720x1280, 960x960, 1104x816, 816x1104. Default is 1280x720. For viduq4-preview reference-to-video, size sets the frame shape. For viduq4-preview image-to-video, the output keeps the aspect ratio of the input image."
+          },
+          "input_reference": {
+            "description": "Reference images. For Q3 image-to-video, upload one image file up to 20 MB. For viduq4-preview image-to-video, send one image file or one publicly accessible HTTPS image URL. For viduq4-preview reference-to-video, send 2-12 publicly accessible HTTPS image URLs by repeating input_reference once per image. Use PNG, JPEG, or WEBP images. Omit this field for text-to-video.",
+            "anyOf": [
+              {
+                "title": "Image file",
+                "type": "string",
+                "format": "binary",
+                "description": "One uploaded reference image file."
+              },
+              {
+                "title": "Image URL",
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://",
+                "description": "One publicly accessible HTTPS image URL."
+              },
+              {
+                "title": "Image URLs",
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 12,
+                "items": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://",
+                  "description": "One publicly accessible HTTPS image URL."
+                }
+              }
+            ]
+          },
+          "reference_audios": {
+            "description": "Voice references for viduq4-preview reference-to-video. Send up to 3 publicly accessible HTTPS URLs of MP3 clips, each 3-12 seconds long, by repeating reference_audios once per clip. Send at least one input_reference image in the same request.",
+            "anyOf": [
+              {
+                "title": "Audio URL",
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://",
+                "description": "One publicly accessible HTTPS MP3 URL."
+              },
+              {
+                "title": "Audio URLs",
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://",
+                  "description": "One publicly accessible HTTPS MP3 URL."
+                }
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ViduVideoTask": {
+        "type": "object",
+        "required": ["id", "object", "model", "status", "progress", "created_at"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Task ID. Use this value with retrieve and content endpoints.",
+            "example": "task_example"
+          },
+          "task_id": {
+            "type": "string",
+            "description": "Compatibility alias for id when present.",
+            "example": "task_example"
+          },
+          "object": {
+            "type": "string",
+            "description": "Object type. Video tasks return video.",
+            "example": "video"
+          },
+          "model": {
+            "type": "string",
+            "description": "Model ID used for the task, such as viduq3-turbo or viduq4-preview.",
+            "example": "viduq3-turbo"
+          },
+          "status": {
+            "type": "string",
+            "description": "Task lifecycle status. Poll until the value is completed, failed, or error.",
+            "enum": ["queued", "in_progress", "completed", "failed", "error"],
+            "example": "queued"
+          },
+          "progress": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Task progress as a coarse percentage.",
+            "example": 0
+          },
+          "created_at": {
+            "type": "integer",
+            "description": "Task creation time as a Unix timestamp in seconds.",
+            "example": 1779938152
+          },
+          "completed_at": {
+            "type": "integer",
+            "description": "Task completion time as a Unix timestamp in seconds. This field appears on completed tasks.",
+            "example": 1779938219
+          },
+          "video_url": {
+            "type": "string",
+            "description": "Temporary video delivery URL. This field appears on completed tasks.",
+            "example": "<temporary-video-url>"
+          },
+          "error": {
+            "type": "object",
+            "description": "Failure details. This field appears when the task fails.",
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

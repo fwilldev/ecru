@@ -26,6 +26,518 @@
               "b64_json"
             ],
             "type": "string"
+          },
+          "watermark": {
+            "default": false,
+            "description": "Add a visible watermark to the image.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "seedream",
+      "id": "image:seedream-5-0-pro-260628",
+      "modality": "image",
+      "name": "Seedream 5.0 Pro",
+      "pricing": [
+        {
+          "price": 0.036,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text description of the image you want to generate.",
+            "type": "string"
+          },
+          "response_format": {
+            "default": "url",
+            "description": "Return the image as a URL or as base64.",
+            "enum": [
+              "url",
+              "b64_json"
+            ],
+            "type": "string"
+          },
+          "watermark": {
+            "default": false,
+            "description": "Add a visible watermark to the image.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "seedream",
+      "id": "image:seedream-5-5",
+      "modality": "image",
+      "name": "Seedream 5.5",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text description of the image you want to generate.",
+            "type": "string"
+          },
+          "response_format": {
+            "default": "url",
+            "description": "Return the image as a URL or as base64.",
+            "enum": [
+              "url",
+              "b64_json"
+            ],
+            "type": "string"
+          },
+          "watermark": {
+            "default": false,
+            "description": "Add a visible watermark to the image.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "seedream",
+      "id": "doubao-seedream-4-5-251128",
+      "modality": "image",
+      "name": "Seedream 4.5",
+      "pricing": [
+        {
+          "price": 0.032,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text description of the image you want to generate.",
+            "type": "string"
+          },
+          "response_format": {
+            "default": "url",
+            "description": "Return the image as a URL or as base64.",
+            "enum": [
+              "url",
+              "b64_json"
+            ],
+            "type": "string"
+          },
+          "watermark": {
+            "default": false,
+            "description": "Add a visible watermark to the image.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "seedream",
+      "id": "doubao-seedream-4-0-250828",
+      "modality": "image",
+      "name": "Seedream 4.0",
+      "pricing": [
+        {
+          "price": 0.032,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text description of the image you want to generate.",
+            "type": "string"
+          },
+          "response_format": {
+            "default": "url",
+            "description": "Return the image as a URL or as base64.",
+            "enum": [
+              "url",
+              "b64_json"
+            ],
+            "type": "string"
+          },
+          "watermark": {
+            "default": false,
+            "description": "Add a visible watermark to the image.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image-2.6",
+      "id": "gpt-image-2.6-flare",
+      "modality": "image",
+      "name": "GPT Image 2.6 Flare",
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "description": "Transparent, opaque or let the model decide.",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "moderation": {
+            "default": "auto",
+            "description": "Content moderation level; low is less restrictive.",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text description of the image you want to generate.",
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Rendering quality.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "auto",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image-2.6",
+      "id": "gpt-image-2.6-sunburst",
+      "modality": "image",
+      "name": "GPT Image 2.6 Sunburst",
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "description": "Transparent, opaque or let the model decide.",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "moderation": {
+            "default": "auto",
+            "description": "Content moderation level; low is less restrictive.",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text description of the image you want to generate.",
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Rendering quality.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "auto",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image-2.5",
+      "id": "gpt-image-2.5-flare",
+      "modality": "image",
+      "name": "GPT Image 2.5 Flare",
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "description": "Transparent, opaque or let the model decide.",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "moderation": {
+            "default": "auto",
+            "description": "Content moderation level; low is less restrictive.",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text description of the image you want to generate.",
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Rendering quality.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "auto",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image-2.5",
+      "id": "gpt-image-2.5-sunburst",
+      "modality": "image",
+      "name": "GPT Image 2.5 Sunburst",
+      "schema": {
+        "properties": {
+          "background": {
+            "default": "auto",
+            "description": "Transparent, opaque or let the model decide.",
+            "enum": [
+              "auto",
+              "transparent",
+              "opaque"
+            ],
+            "type": "string"
+          },
+          "moderation": {
+            "default": "auto",
+            "description": "Content moderation level; low is less restrictive.",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text description of the image you want to generate.",
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Rendering quality.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "auto",
+              "xhigh",
+              "max"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "gpt-image",
+      "id": "gpt-image-2",
+      "modality": "image",
+      "name": "GPT Image 2",
+      "schema": {
+        "properties": {
+          "moderation": {
+            "default": "auto",
+            "description": "Content moderation level; low is less restrictive.",
+            "enum": [
+              "auto",
+              "low"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text description of the image you want to generate.",
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Rendering quality.",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "auto"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "default": "1024x1024",
+            "description": "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "text-to-image"
+      ]
+    },
+    {
+      "family": "grok",
+      "id": "image:grok-imagine-image-2.0",
+      "modality": "image",
+      "name": "Grok Imagine Image 2.0",
+      "pricing": [
+        {
+          "price": 0.032,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "default": "auto",
+            "description": "The output shape; auto lets the model choose.",
+            "enum": [
+              "auto",
+              "1:1",
+              "3:4",
+              "4:3",
+              "9:16",
+              "16:9",
+              "2:3",
+              "3:2",
+              "1:2",
+              "2:1"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "A text description of the image to generate.",
+            "type": "string"
+          },
+          "quality": {
+            "default": "medium",
+            "description": "Image quality.",
+            "enum": [
+              "low",
+              "medium"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "1k",
+            "description": "Output resolution.",
+            "enum": [
+              "1k",
+              "2k"
+            ],
+            "type": "string"
+          },
+          "response_format": {
+            "default": "url",
+            "description": "Return the image as a URL or as base64.",
+            "enum": [
+              "url",
+              "b64_json"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -39,49 +551,486 @@
     },
     {
       "family": "seedance",
+      "id": "seedance-2-5",
+      "modality": "video",
+      "name": "Seedance 2.5",
+      "pricing": [
+        {
+          "price": 0.0927,
+          "unit": "per_second",
+          "variant": "size=854x480"
+        },
+        {
+          "price": 0.0927,
+          "unit": "per_second",
+          "variant": "size=752x560"
+        },
+        {
+          "price": 0.0927,
+          "unit": "per_second",
+          "variant": "size=640x640"
+        },
+        {
+          "price": 0.0927,
+          "unit": "per_second",
+          "variant": "size=560x752"
+        },
+        {
+          "price": 0.0927,
+          "unit": "per_second",
+          "variant": "size=480x854"
+        },
+        {
+          "price": 0.0927,
+          "unit": "per_second",
+          "variant": "size=992x432"
+        },
+        {
+          "price": 0.2079,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.2079,
+          "unit": "per_second",
+          "variant": "size=1112x834"
+        },
+        {
+          "price": 0.2079,
+          "unit": "per_second",
+          "variant": "size=960x960"
+        },
+        {
+          "price": 0.2079,
+          "unit": "per_second",
+          "variant": "size=834x1112"
+        },
+        {
+          "price": 0.2079,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        },
+        {
+          "price": 0.2079,
+          "unit": "per_second",
+          "variant": "size=1470x630"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video, its action, camera motion and style.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Video duration in seconds (Seedance 2.5 accepts 4 to 30).",
+            "maximum": 30,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "size": {
+            "default": "854x480",
+            "description": "Output size as an exact WxH value (480p or 720p).",
+            "enum": [
+              "854x480",
+              "752x560",
+              "640x640",
+              "560x752",
+              "480x854",
+              "992x432",
+              "1280x720",
+              "1112x834",
+              "960x960",
+              "834x1112",
+              "720x1280",
+              "1470x630"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "seedance",
+      "id": "doubao-seedance-2-0",
+      "modality": "video",
+      "name": "Seedance 2.0",
+      "pricing": [
+        {
+          "price": 0.063,
+          "unit": "per_second",
+          "variant": "size=864x496"
+        },
+        {
+          "price": 0.063,
+          "unit": "per_second",
+          "variant": "size=752x560"
+        },
+        {
+          "price": 0.063,
+          "unit": "per_second",
+          "variant": "size=640x640"
+        },
+        {
+          "price": 0.063,
+          "unit": "per_second",
+          "variant": "size=560x752"
+        },
+        {
+          "price": 0.063,
+          "unit": "per_second",
+          "variant": "size=496x864"
+        },
+        {
+          "price": 0.063,
+          "unit": "per_second",
+          "variant": "size=992x432"
+        },
+        {
+          "price": 0.1368,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.1368,
+          "unit": "per_second",
+          "variant": "size=1112x834"
+        },
+        {
+          "price": 0.1368,
+          "unit": "per_second",
+          "variant": "size=960x960"
+        },
+        {
+          "price": 0.1368,
+          "unit": "per_second",
+          "variant": "size=834x1112"
+        },
+        {
+          "price": 0.1368,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        },
+        {
+          "price": 0.1368,
+          "unit": "per_second",
+          "variant": "size=1470x630"
+        },
+        {
+          "price": 0.3366,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        },
+        {
+          "price": 0.3366,
+          "unit": "per_second",
+          "variant": "size=1664x1248"
+        },
+        {
+          "price": 0.3366,
+          "unit": "per_second",
+          "variant": "size=1440x1440"
+        },
+        {
+          "price": 0.3366,
+          "unit": "per_second",
+          "variant": "size=1248x1664"
+        },
+        {
+          "price": 0.3366,
+          "unit": "per_second",
+          "variant": "size=1080x1920"
+        },
+        {
+          "price": 0.3366,
+          "unit": "per_second",
+          "variant": "size=2206x946"
+        },
+        {
+          "price": 0.702,
+          "unit": "per_second",
+          "variant": "size=3840x2160"
+        },
+        {
+          "price": 0.702,
+          "unit": "per_second",
+          "variant": "size=3326x2494"
+        },
+        {
+          "price": 0.702,
+          "unit": "per_second",
+          "variant": "size=2880x2880"
+        },
+        {
+          "price": 0.702,
+          "unit": "per_second",
+          "variant": "size=2494x3326"
+        },
+        {
+          "price": 0.702,
+          "unit": "per_second",
+          "variant": "size=2160x3840"
+        },
+        {
+          "price": 0.702,
+          "unit": "per_second",
+          "variant": "size=4398x1886"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video, its action, camera motion and style.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Video duration in seconds (Seedance 2.0 accepts 4 to 15).",
+            "maximum": 15,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "size": {
+            "default": "864x496",
+            "description": "Output size as an exact WxH value (480p, 720p, 1080p or 4K).",
+            "enum": [
+              "864x496",
+              "752x560",
+              "640x640",
+              "560x752",
+              "496x864",
+              "992x432",
+              "1280x720",
+              "1112x834",
+              "960x960",
+              "834x1112",
+              "720x1280",
+              "1470x630",
+              "1920x1080",
+              "1664x1248",
+              "1440x1440",
+              "1248x1664",
+              "1080x1920",
+              "2206x946",
+              "3840x2160",
+              "3326x2494",
+              "2880x2880",
+              "2494x3326",
+              "2160x3840",
+              "4398x1886"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "seedance",
+      "id": "doubao-seedance-2-0-fast",
+      "modality": "video",
+      "name": "Seedance 2.0 Fast",
+      "pricing": [
+        {
+          "price": 0.0504,
+          "unit": "per_second",
+          "variant": "size=864x496"
+        },
+        {
+          "price": 0.0504,
+          "unit": "per_second",
+          "variant": "size=752x560"
+        },
+        {
+          "price": 0.0504,
+          "unit": "per_second",
+          "variant": "size=640x640"
+        },
+        {
+          "price": 0.0504,
+          "unit": "per_second",
+          "variant": "size=560x752"
+        },
+        {
+          "price": 0.0504,
+          "unit": "per_second",
+          "variant": "size=496x864"
+        },
+        {
+          "price": 0.0504,
+          "unit": "per_second",
+          "variant": "size=992x432"
+        },
+        {
+          "price": 0.108,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.108,
+          "unit": "per_second",
+          "variant": "size=1112x834"
+        },
+        {
+          "price": 0.108,
+          "unit": "per_second",
+          "variant": "size=960x960"
+        },
+        {
+          "price": 0.108,
+          "unit": "per_second",
+          "variant": "size=834x1112"
+        },
+        {
+          "price": 0.108,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        },
+        {
+          "price": 0.108,
+          "unit": "per_second",
+          "variant": "size=1470x630"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video, its action, camera motion and style.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Video duration in seconds (Seedance 2.0 Fast accepts 4 to 15).",
+            "maximum": 15,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "size": {
+            "default": "864x496",
+            "description": "Output size as an exact WxH value (480p or 720p).",
+            "enum": [
+              "864x496",
+              "752x560",
+              "640x640",
+              "560x752",
+              "496x864",
+              "992x432",
+              "1280x720",
+              "1112x834",
+              "960x960",
+              "834x1112",
+              "720x1280",
+              "1470x630"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "seedance",
       "id": "doubao-seedance-2-0-mini",
       "modality": "video",
       "name": "Seedance 2.0 Mini",
       "pricing": [
         {
-          "price": 0.032,
+          "price": 0.036,
           "unit": "per_second",
           "variant": "size=864x496"
         },
         {
-          "price": 0.032,
+          "price": 0.036,
           "unit": "per_second",
           "variant": "size=752x560"
         },
         {
-          "price": 0.032,
+          "price": 0.036,
           "unit": "per_second",
           "variant": "size=640x640"
         },
         {
-          "price": 0.032,
+          "price": 0.036,
           "unit": "per_second",
           "variant": "size=560x752"
         },
         {
-          "price": 0.032,
+          "price": 0.036,
           "unit": "per_second",
           "variant": "size=496x864"
         },
         {
-          "price": 0.064,
+          "price": 0.036,
+          "unit": "per_second",
+          "variant": "size=992x432"
+        },
+        {
+          "price": 0.072,
           "unit": "per_second",
           "variant": "size=1280x720"
         },
         {
-          "price": 0.064,
+          "price": 0.072,
+          "unit": "per_second",
+          "variant": "size=1112x834"
+        },
+        {
+          "price": 0.072,
           "unit": "per_second",
           "variant": "size=960x960"
         },
         {
-          "price": 0.064,
+          "price": 0.072,
+          "unit": "per_second",
+          "variant": "size=834x1112"
+        },
+        {
+          "price": 0.072,
           "unit": "per_second",
           "variant": "size=720x1280"
+        },
+        {
+          "price": 0.072,
+          "unit": "per_second",
+          "variant": "size=1470x630"
         }
       ],
       "quantityField": "seconds",
@@ -107,9 +1056,234 @@
               "640x640",
               "560x752",
               "496x864",
+              "992x432",
               "1280x720",
+              "1112x834",
               "960x960",
-              "720x1280"
+              "834x1112",
+              "720x1280",
+              "1470x630"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "seedance",
+      "id": "doubao-seedance-1-5-pro",
+      "modality": "video",
+      "name": "Seedance 1.5 Pro",
+      "pricing": [
+        {
+          "price": 0.0216,
+          "unit": "per_second",
+          "variant": "size=864x496"
+        },
+        {
+          "price": 0.0216,
+          "unit": "per_second",
+          "variant": "size=752x560"
+        },
+        {
+          "price": 0.0216,
+          "unit": "per_second",
+          "variant": "size=640x640"
+        },
+        {
+          "price": 0.0216,
+          "unit": "per_second",
+          "variant": "size=560x752"
+        },
+        {
+          "price": 0.0216,
+          "unit": "per_second",
+          "variant": "size=496x864"
+        },
+        {
+          "price": 0.0216,
+          "unit": "per_second",
+          "variant": "size=992x432"
+        },
+        {
+          "price": 0.0468,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.0468,
+          "unit": "per_second",
+          "variant": "size=1112x834"
+        },
+        {
+          "price": 0.0468,
+          "unit": "per_second",
+          "variant": "size=960x960"
+        },
+        {
+          "price": 0.0468,
+          "unit": "per_second",
+          "variant": "size=834x1112"
+        },
+        {
+          "price": 0.0468,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        },
+        {
+          "price": 0.0468,
+          "unit": "per_second",
+          "variant": "size=1470x630"
+        },
+        {
+          "price": 0.1044,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        },
+        {
+          "price": 0.1044,
+          "unit": "per_second",
+          "variant": "size=1664x1248"
+        },
+        {
+          "price": 0.1044,
+          "unit": "per_second",
+          "variant": "size=1440x1440"
+        },
+        {
+          "price": 0.1044,
+          "unit": "per_second",
+          "variant": "size=1248x1664"
+        },
+        {
+          "price": 0.1044,
+          "unit": "per_second",
+          "variant": "size=1080x1920"
+        },
+        {
+          "price": 0.1044,
+          "unit": "per_second",
+          "variant": "size=2206x946"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video, its action, camera motion and style.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Video duration in seconds (Seedance 1.5 Pro accepts 4 to 12).",
+            "maximum": 12,
+            "minimum": 4,
+            "type": "integer"
+          },
+          "size": {
+            "default": "864x496",
+            "description": "Output size as an exact WxH value (480p, 720p or 1080p).",
+            "enum": [
+              "864x496",
+              "752x560",
+              "640x640",
+              "560x752",
+              "496x864",
+              "992x432",
+              "1280x720",
+              "1112x834",
+              "960x960",
+              "834x1112",
+              "720x1280",
+              "1470x630",
+              "1920x1080",
+              "1664x1248",
+              "1440x1440",
+              "1248x1664",
+              "1080x1920",
+              "2206x946"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "veo",
+      "id": "veo3.1",
+      "modality": "video",
+      "name": "Veo 3.1",
+      "pricing": [
+        {
+          "price": 0.32,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.32,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        },
+        {
+          "price": 0.32,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        },
+        {
+          "price": 0.48,
+          "unit": "per_second",
+          "variant": "size=3840x2160"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt for the video job.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 4,
+            "description": "Requested clip duration in whole seconds.",
+            "enum": [
+              4,
+              6,
+              8
+            ],
+            "type": "integer"
+          },
+          "size": {
+            "default": "1280x720",
+            "description": "Output size.",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "1920x1080",
+              "3840x2160"
             ],
             "type": "string"
           }
@@ -180,6 +1354,921 @@
               "720x1280",
               "1920x1080",
               "3840x2160"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "happyhorse",
+      "id": "happyhorse-1.1",
+      "modality": "video",
+      "name": "HappyHorse 1.1",
+      "pricing": [
+        {
+          "price": 0.112,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.112,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        },
+        {
+          "price": 0.112,
+          "unit": "per_second",
+          "variant": "size=720x960"
+        },
+        {
+          "price": 0.112,
+          "unit": "per_second",
+          "variant": "size=900x720"
+        },
+        {
+          "price": 0.112,
+          "unit": "per_second",
+          "variant": "size=720x900"
+        },
+        {
+          "price": 0.144,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        },
+        {
+          "price": 0.144,
+          "unit": "per_second",
+          "variant": "size=1080x1920"
+        },
+        {
+          "price": 0.144,
+          "unit": "per_second",
+          "variant": "size=1440x1440"
+        },
+        {
+          "price": 0.144,
+          "unit": "per_second",
+          "variant": "size=1440x1080"
+        },
+        {
+          "price": 0.144,
+          "unit": "per_second",
+          "variant": "size=1080x1440"
+        },
+        {
+          "price": 0.144,
+          "unit": "per_second",
+          "variant": "size=2520x1080"
+        },
+        {
+          "price": 0.144,
+          "unit": "per_second",
+          "variant": "size=1080x2520"
+        },
+        {
+          "price": 0.144,
+          "unit": "per_second",
+          "variant": "size=1350x1080"
+        },
+        {
+          "price": 0.144,
+          "unit": "per_second",
+          "variant": "size=1080x1350"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video to generate.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Requested clip duration in whole seconds (3 to 15).",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "size": {
+            "default": "1280x720",
+            "description": "Output size as an exact WxH value (720p or 1080p).",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "720x960",
+              "900x720",
+              "720x900",
+              "1920x1080",
+              "1080x1920",
+              "1440x1440",
+              "1440x1080",
+              "1080x1440",
+              "2520x1080",
+              "1080x2520",
+              "1350x1080",
+              "1080x1350"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "happyhorse",
+      "id": "happyhorse-1.0",
+      "modality": "video",
+      "name": "HappyHorse 1.0",
+      "pricing": [
+        {
+          "price": 0.112,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.112,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        },
+        {
+          "price": 0.192,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        },
+        {
+          "price": 0.192,
+          "unit": "per_second",
+          "variant": "size=1080x1920"
+        },
+        {
+          "price": 0.192,
+          "unit": "per_second",
+          "variant": "size=1440x1440"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video to generate.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Requested clip duration in whole seconds (3 to 15).",
+            "maximum": 15,
+            "minimum": 3,
+            "type": "integer"
+          },
+          "size": {
+            "default": "1280x720",
+            "description": "Output size as an exact WxH value (720p or 1080p).",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "1920x1080",
+              "1080x1920",
+              "1440x1440"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "minimax-h3",
+      "id": "minimax-h3",
+      "modality": "video",
+      "name": "MiniMax H3",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=1344x768"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=1536x672"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=1024x768"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=768x768"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=768x1024"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=768x1344"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "size=2544x1456"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "size=2912x1280"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "size=1920x1440"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "size=1440x1440"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "size=1440x1920"
+        },
+        {
+          "price": 0.13,
+          "unit": "per_second",
+          "variant": "size=1440x2560"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text that describes the scene, motion, camera behavior, and visual details of the video.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Requested clip duration in whole seconds (5 to 15).",
+            "maximum": 15,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "size": {
+            "default": "1344x768",
+            "description": "Output size in WxH form (768P or 2K).",
+            "enum": [
+              "1344x768",
+              "1536x672",
+              "1024x768",
+              "768x768",
+              "768x1024",
+              "768x1344",
+              "2544x1456",
+              "2912x1280",
+              "1920x1440",
+              "1440x1440",
+              "1440x1920",
+              "1440x2560"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "minimax-h3",
+      "id": "minimax-h3-max",
+      "modality": "video",
+      "name": "MiniMax H3 Max",
+      "pricing": [
+        {
+          "price": 0.064,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text that describes the scene, motion, camera behavior, and visual details of the video.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Requested clip duration in whole seconds (5 to 15).",
+            "maximum": 15,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "size": {
+            "default": "864x480",
+            "description": "Output size in WxH form (480P or 768P).",
+            "enum": [
+              "864x480",
+              "1120x480",
+              "640x480",
+              "480x480",
+              "480x640",
+              "480x864",
+              "1360x768",
+              "1792x768",
+              "1024x768",
+              "768x768",
+              "768x1024",
+              "768x1360"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "wan",
+      "id": "wan3.0",
+      "modality": "video",
+      "name": "Wan 3.0",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "size=832x480"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "size=480x832"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "size=624x624"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "size=704x528"
+        },
+        {
+          "price": 0.05,
+          "unit": "per_second",
+          "variant": "size=528x704"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "size=960x960"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "size=1088x832"
+        },
+        {
+          "price": 0.1,
+          "unit": "per_second",
+          "variant": "size=832x1088"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "size=1080x1920"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "size=1440x1440"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "size=1632x1248"
+        },
+        {
+          "price": 0.2,
+          "unit": "per_second",
+          "variant": "size=1248x1632"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video to generate.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Requested output duration in whole seconds (2 to 30).",
+            "maximum": 30,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "size": {
+            "default": "832x480",
+            "description": "Output size as an exact WxH value (480p, 720p or 1080p).",
+            "enum": [
+              "832x480",
+              "480x832",
+              "624x624",
+              "704x528",
+              "528x704",
+              "1280x720",
+              "720x1280",
+              "960x960",
+              "1088x832",
+              "832x1088",
+              "1920x1080",
+              "1080x1920",
+              "1440x1440",
+              "1632x1248",
+              "1248x1632"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "wan",
+      "id": "wan3.0-prime",
+      "modality": "video",
+      "name": "Wan 3.0 Prime",
+      "pricing": [
+        {
+          "price": 0.0544,
+          "unit": "per_second"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video to generate.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Requested output duration in whole seconds (2 to 30).",
+            "maximum": 30,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "size": {
+            "default": "832x480",
+            "description": "Output size as an exact WxH value (480p, 720p or 1080p).",
+            "enum": [
+              "832x480",
+              "480x832",
+              "624x624",
+              "704x528",
+              "528x704",
+              "1280x720",
+              "720x1280",
+              "960x960",
+              "1088x832",
+              "832x1088",
+              "1920x1080",
+              "1080x1920",
+              "1440x1440",
+              "1632x1248",
+              "1248x1632"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "floor": true
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "wan",
+      "id": "wan2.7",
+      "modality": "video",
+      "name": "Wan 2.7",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "size=1080x1920"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "size=1440x1440"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video to generate.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Requested output duration in whole seconds (2 to 15).",
+            "maximum": 15,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "size": {
+            "default": "1280x720",
+            "description": "Output size as an exact WxH value (720p or 1080p).",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "1920x1080",
+              "1080x1920",
+              "1440x1440"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "wan",
+      "id": "wan2.6",
+      "modality": "video",
+      "name": "Wan 2.6",
+      "pricing": [
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=720x1280"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=1088x832"
+        },
+        {
+          "price": 0.08,
+          "unit": "per_second",
+          "variant": "size=832x1088"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "size=1080x1920"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "size=1440x1440"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "size=1632x1248"
+        },
+        {
+          "price": 0.12,
+          "unit": "per_second",
+          "variant": "size=1248x1632"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video to generate.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Requested output duration in whole seconds.",
+            "enum": [
+              5,
+              10,
+              15
+            ],
+            "type": "integer"
+          },
+          "size": {
+            "default": "1280x720",
+            "description": "Output size as an exact WxH value (720p or 1080p).",
+            "enum": [
+              "1280x720",
+              "720x1280",
+              "1088x832",
+              "832x1088",
+              "1920x1080",
+              "1080x1920",
+              "1440x1440",
+              "1632x1248",
+              "1248x1632"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "flux-3",
+      "id": "flux-3",
+      "modality": "video",
+      "name": "FLUX 3",
+      "pricing": [
+        {
+          "price": 0.136,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.232,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text that describes the scene, motion, camera behavior, and visual details of the video.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Requested clip duration in whole seconds (5 to 20).",
+            "maximum": 20,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "size": {
+            "default": "1280x720",
+            "description": "Resolution preset (720p or 1080p).",
+            "enum": [
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "vidu",
+      "id": "viduq3-turbo",
+      "modality": "video",
+      "name": "Vidu Q3 Turbo",
+      "pricing": [
+        {
+          "price": 0.028,
+          "unit": "per_second",
+          "variant": "size=960x528"
+        },
+        {
+          "price": 0.0616,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.0616,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video to generate.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Requested clip duration in whole seconds (1 to 16).",
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "size": {
+            "default": "960x528",
+            "description": "Output size as WxH (540p, 720p or 1080p).",
+            "enum": [
+              "960x528",
+              "1280x720",
+              "1920x1080"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "x-pricing": {
+          "variantFields": [
+            "size"
+          ]
+        }
+      },
+      "tasks": [
+        "text-to-video"
+      ]
+    },
+    {
+      "family": "vidu",
+      "id": "viduq3",
+      "modality": "video",
+      "name": "Vidu Q3",
+      "pricing": [
+        {
+          "price": 0.056,
+          "unit": "per_second",
+          "variant": "size=960x528"
+        },
+        {
+          "price": 0.1232,
+          "unit": "per_second",
+          "variant": "size=1280x720"
+        },
+        {
+          "price": 0.1232,
+          "unit": "per_second",
+          "variant": "size=1920x1080"
+        }
+      ],
+      "quantityField": "seconds",
+      "schema": {
+        "properties": {
+          "prompt": {
+            "description": "Text prompt that describes the video to generate.",
+            "type": "string"
+          },
+          "seconds": {
+            "default": 5,
+            "description": "Requested clip duration in whole seconds (1 to 16).",
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "size": {
+            "default": "960x528",
+            "description": "Output size as WxH (540p, 720p or 1080p).",
+            "enum": [
+              "960x528",
+              "1280x720",
+              "1920x1080"
             ],
             "type": "string"
           }

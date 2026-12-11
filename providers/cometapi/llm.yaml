@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../config/schemas/llm.schema.json
+# Prompt AI and chat: CometAPI's OpenAI-compatible chat (POST /v1/chat/completions) with the same key.
+# The public model list (https://api.cometapi.com/api/models, no key; fixtures/raw/llm-models.json)
+# mixes every model type, so only `model_type: text` is kept (130 on 2026-12-11). Its `features`
+# (e.g. ["image-to-text", "text-to-text"]) has no plain "image" entry the vision flag can read, and
+# the list has no tool flag, so models are not flagged; the default model counts as vision-capable.
+# Default: a cheap model that reads images (Qwen3.8 Flash Next, USD 0.12 / 0.38 per million tokens
+# after CometAPI's discount). Chat: DeepSeek V4.1 Flash, the prompt AI's recommended tool caller.
+api: openai
+base_url: https://api.cometapi.com/v1
+key_env: COMETAPI_API_KEY
+models:
+  url: https://api.cometapi.com/api/models
+  where: { /model_type: text }
+default_model: qwen3.8-flash-next
+chat_default_model: deepseek-v4.1-flash

@@ -18,6 +18,11 @@
           "url",
           "b64_json"
         ]
+      },
+      "watermark": {
+        "type": "boolean",
+        "description": "Add a visible watermark to the image.",
+        "default": false
       }
     },
     "media": {},
@@ -45,6 +50,1071 @@
   },
   {
     "provider": "cometapi",
+    "model": "image:seedream-5-0-pro-260628",
+    "name": "Seedream 5.0 Pro",
+    "family": "seedream",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "response_format": {
+        "type": "string",
+        "description": "Return the image as a URL or as base64.",
+        "default": "url",
+        "enum": [
+          "url",
+          "b64_json"
+        ]
+      },
+      "watermark": {
+        "type": "boolean",
+        "description": "Add a visible watermark to the image.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.036
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.036
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "image:seedream-5-5",
+    "name": "Seedream 5.5",
+    "family": "seedream",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "response_format": {
+        "type": "string",
+        "description": "Return the image as a URL or as base64.",
+        "default": "url",
+        "enum": [
+          "url",
+          "b64_json"
+        ]
+      },
+      "watermark": {
+        "type": "boolean",
+        "description": "Add a visible watermark to the image.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "doubao-seedream-4-5-251128",
+    "name": "Seedream 4.5",
+    "family": "seedream",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "response_format": {
+        "type": "string",
+        "description": "Return the image as a URL or as base64.",
+        "default": "url",
+        "enum": [
+          "url",
+          "b64_json"
+        ]
+      },
+      "watermark": {
+        "type": "boolean",
+        "description": "Add a visible watermark to the image.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.032
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.032
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "doubao-seedream-4-0-250828",
+    "name": "Seedream 4.0",
+    "family": "seedream",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "response_format": {
+        "type": "string",
+        "description": "Return the image as a URL or as base64.",
+        "default": "url",
+        "enum": [
+          "url",
+          "b64_json"
+        ]
+      },
+      "watermark": {
+        "type": "boolean",
+        "description": "Add a visible watermark to the image.",
+        "default": false
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.032
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.032
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "gpt-image-2.6-flare",
+    "name": "GPT Image 2.6 Flare",
+    "family": "gpt-image-2.6",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "description": "Transparent, opaque or let the model decide.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "description": "Content moderation level; low is less restrictive.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "quality": {
+        "type": "string",
+        "description": "Rendering quality.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "auto",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "gpt-image-2.6-sunburst",
+    "name": "GPT Image 2.6 Sunburst",
+    "family": "gpt-image-2.6",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "description": "Transparent, opaque or let the model decide.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "description": "Content moderation level; low is less restrictive.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "quality": {
+        "type": "string",
+        "description": "Rendering quality.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "auto",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "gpt-image-2.5-flare",
+    "name": "GPT Image 2.5 Flare",
+    "family": "gpt-image-2.5",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "description": "Transparent, opaque or let the model decide.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "description": "Content moderation level; low is less restrictive.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "quality": {
+        "type": "string",
+        "description": "Rendering quality.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "auto",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "gpt-image-2.5-sunburst",
+    "name": "GPT Image 2.5 Sunburst",
+    "family": "gpt-image-2.5",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "background": {
+        "type": "string",
+        "description": "Transparent, opaque or let the model decide.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "transparent",
+          "opaque"
+        ]
+      },
+      "moderation": {
+        "type": "string",
+        "description": "Content moderation level; low is less restrictive.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "quality": {
+        "type": "string",
+        "description": "Rendering quality.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "auto",
+          "xhigh",
+          "max"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "gpt-image-2",
+    "name": "GPT Image 2",
+    "family": "gpt-image",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [],
+    "extra": {
+      "moderation": {
+        "type": "string",
+        "description": "Content moderation level; low is less restrictive.",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "low"
+        ]
+      },
+      "quality": {
+        "type": "string",
+        "description": "Rendering quality.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "auto"
+        ]
+      },
+      "size": {
+        "type": "string",
+        "description": "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes).",
+        "default": "1024x1024"
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "image:grok-imagine-image-2.0",
+    "name": "Grok Imagine Image 2.0",
+    "family": "grok",
+    "modality": "image",
+    "tasks": [
+      "t2i"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "auto",
+          "1:1",
+          "3:4",
+          "4:3",
+          "9:16",
+          "16:9",
+          "2:3",
+          "3:2",
+          "1:2",
+          "2:1"
+        ],
+        "default": "auto"
+      },
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "1k",
+          "2k"
+        ],
+        "default": "1k"
+      }
+    ],
+    "extra": {
+      "quality": {
+        "type": "string",
+        "description": "Image quality.",
+        "default": "medium",
+        "enum": [
+          "low",
+          "medium"
+        ]
+      },
+      "response_format": {
+        "type": "string",
+        "description": "Return the image as a URL or as base64.",
+        "default": "url",
+        "enum": [
+          "url",
+          "b64_json"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.032
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.032
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "seedance-2-5",
+    "name": "Seedance 2.5",
+    "family": "seedance",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "854x480",
+          "752x560",
+          "640x640",
+          "560x752",
+          "480x854",
+          "992x432",
+          "1280x720",
+          "1112x834",
+          "960x960",
+          "834x1112",
+          "720x1280",
+          "1470x630"
+        ],
+        "default": "854x480"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Video duration in seconds (Seedance 2.5 accepts 4 to 30).",
+        "default": 5,
+        "minimum": 4,
+        "maximum": 30
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0927
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "854x480"
+          },
+          "unit": "second",
+          "usd": 0.0927
+        },
+        {
+          "variant": {
+            "size": "752x560"
+          },
+          "unit": "second",
+          "usd": 0.0927
+        },
+        {
+          "variant": {
+            "size": "640x640"
+          },
+          "unit": "second",
+          "usd": 0.0927
+        },
+        {
+          "variant": {
+            "size": "560x752"
+          },
+          "unit": "second",
+          "usd": 0.0927
+        },
+        {
+          "variant": {
+            "size": "480x854"
+          },
+          "unit": "second",
+          "usd": 0.0927
+        },
+        {
+          "variant": {
+            "size": "992x432"
+          },
+          "unit": "second",
+          "usd": 0.0927
+        },
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.2079
+        },
+        {
+          "variant": {
+            "size": "1112x834"
+          },
+          "unit": "second",
+          "usd": 0.2079
+        },
+        {
+          "variant": {
+            "size": "960x960"
+          },
+          "unit": "second",
+          "usd": 0.2079
+        },
+        {
+          "variant": {
+            "size": "834x1112"
+          },
+          "unit": "second",
+          "usd": 0.2079
+        },
+        {
+          "variant": {
+            "size": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.2079
+        },
+        {
+          "variant": {
+            "size": "1470x630"
+          },
+          "unit": "second",
+          "usd": 0.2079
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "854x480"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "doubao-seedance-2-0",
+    "name": "Seedance 2.0",
+    "family": "seedance",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "864x496",
+          "752x560",
+          "640x640",
+          "560x752",
+          "496x864",
+          "992x432",
+          "1280x720",
+          "1112x834",
+          "960x960",
+          "834x1112",
+          "720x1280",
+          "1470x630",
+          "1920x1080",
+          "1664x1248",
+          "1440x1440",
+          "1248x1664",
+          "1080x1920",
+          "2206x946",
+          "3840x2160",
+          "3326x2494",
+          "2880x2880",
+          "2494x3326",
+          "2160x3840",
+          "4398x1886"
+        ],
+        "default": "864x496"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Video duration in seconds (Seedance 2.0 accepts 4 to 15).",
+        "default": 5,
+        "minimum": 4,
+        "maximum": 15
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.063
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "864x496"
+          },
+          "unit": "second",
+          "usd": 0.063
+        },
+        {
+          "variant": {
+            "size": "752x560"
+          },
+          "unit": "second",
+          "usd": 0.063
+        },
+        {
+          "variant": {
+            "size": "640x640"
+          },
+          "unit": "second",
+          "usd": 0.063
+        },
+        {
+          "variant": {
+            "size": "560x752"
+          },
+          "unit": "second",
+          "usd": 0.063
+        },
+        {
+          "variant": {
+            "size": "496x864"
+          },
+          "unit": "second",
+          "usd": 0.063
+        },
+        {
+          "variant": {
+            "size": "992x432"
+          },
+          "unit": "second",
+          "usd": 0.063
+        },
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.1368
+        },
+        {
+          "variant": {
+            "size": "1112x834"
+          },
+          "unit": "second",
+          "usd": 0.1368
+        },
+        {
+          "variant": {
+            "size": "960x960"
+          },
+          "unit": "second",
+          "usd": 0.1368
+        },
+        {
+          "variant": {
+            "size": "834x1112"
+          },
+          "unit": "second",
+          "usd": 0.1368
+        },
+        {
+          "variant": {
+            "size": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.1368
+        },
+        {
+          "variant": {
+            "size": "1470x630"
+          },
+          "unit": "second",
+          "usd": 0.1368
+        },
+        {
+          "variant": {
+            "size": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.3366
+        },
+        {
+          "variant": {
+            "size": "1664x1248"
+          },
+          "unit": "second",
+          "usd": 0.3366
+        },
+        {
+          "variant": {
+            "size": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.3366
+        },
+        {
+          "variant": {
+            "size": "1248x1664"
+          },
+          "unit": "second",
+          "usd": 0.3366
+        },
+        {
+          "variant": {
+            "size": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.3366
+        },
+        {
+          "variant": {
+            "size": "2206x946"
+          },
+          "unit": "second",
+          "usd": 0.3366
+        },
+        {
+          "variant": {
+            "size": "3840x2160"
+          },
+          "unit": "second",
+          "usd": 0.702
+        },
+        {
+          "variant": {
+            "size": "3326x2494"
+          },
+          "unit": "second",
+          "usd": 0.702
+        },
+        {
+          "variant": {
+            "size": "2880x2880"
+          },
+          "unit": "second",
+          "usd": 0.702
+        },
+        {
+          "variant": {
+            "size": "2494x3326"
+          },
+          "unit": "second",
+          "usd": 0.702
+        },
+        {
+          "variant": {
+            "size": "2160x3840"
+          },
+          "unit": "second",
+          "usd": 0.702
+        },
+        {
+          "variant": {
+            "size": "4398x1886"
+          },
+          "unit": "second",
+          "usd": 0.702
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "864x496"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "doubao-seedance-2-0-fast",
+    "name": "Seedance 2.0 Fast",
+    "family": "seedance",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "864x496",
+          "752x560",
+          "640x640",
+          "560x752",
+          "496x864",
+          "992x432",
+          "1280x720",
+          "1112x834",
+          "960x960",
+          "834x1112",
+          "720x1280",
+          "1470x630"
+        ],
+        "default": "864x496"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Video duration in seconds (Seedance 2.0 Fast accepts 4 to 15).",
+        "default": 5,
+        "minimum": 4,
+        "maximum": 15
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0504
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "864x496"
+          },
+          "unit": "second",
+          "usd": 0.0504
+        },
+        {
+          "variant": {
+            "size": "752x560"
+          },
+          "unit": "second",
+          "usd": 0.0504
+        },
+        {
+          "variant": {
+            "size": "640x640"
+          },
+          "unit": "second",
+          "usd": 0.0504
+        },
+        {
+          "variant": {
+            "size": "560x752"
+          },
+          "unit": "second",
+          "usd": 0.0504
+        },
+        {
+          "variant": {
+            "size": "496x864"
+          },
+          "unit": "second",
+          "usd": 0.0504
+        },
+        {
+          "variant": {
+            "size": "992x432"
+          },
+          "unit": "second",
+          "usd": 0.0504
+        },
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.108
+        },
+        {
+          "variant": {
+            "size": "1112x834"
+          },
+          "unit": "second",
+          "usd": 0.108
+        },
+        {
+          "variant": {
+            "size": "960x960"
+          },
+          "unit": "second",
+          "usd": 0.108
+        },
+        {
+          "variant": {
+            "size": "834x1112"
+          },
+          "unit": "second",
+          "usd": 0.108
+        },
+        {
+          "variant": {
+            "size": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.108
+        },
+        {
+          "variant": {
+            "size": "1470x630"
+          },
+          "unit": "second",
+          "usd": 0.108
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "864x496"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
     "model": "doubao-seedance-2-0-mini",
     "name": "Seedance 2.0 Mini",
     "family": "seedance",
@@ -62,9 +1132,13 @@
           "640x640",
           "560x752",
           "496x864",
+          "992x432",
           "1280x720",
+          "1112x834",
           "960x960",
-          "720x1280"
+          "834x1112",
+          "720x1280",
+          "1470x630"
         ],
         "default": "864x496"
       }
@@ -82,7 +1156,7 @@
     "content": "filtered",
     "priceHint": {
       "unit": "second",
-      "usd": 0.032
+      "usd": 0.036
     },
     "pricing": {
       "tiers": [
@@ -91,56 +1165,84 @@
             "size": "864x496"
           },
           "unit": "second",
-          "usd": 0.032
+          "usd": 0.036
         },
         {
           "variant": {
             "size": "752x560"
           },
           "unit": "second",
-          "usd": 0.032
+          "usd": 0.036
         },
         {
           "variant": {
             "size": "640x640"
           },
           "unit": "second",
-          "usd": 0.032
+          "usd": 0.036
         },
         {
           "variant": {
             "size": "560x752"
           },
           "unit": "second",
-          "usd": 0.032
+          "usd": 0.036
         },
         {
           "variant": {
             "size": "496x864"
           },
           "unit": "second",
-          "usd": 0.032
+          "usd": 0.036
+        },
+        {
+          "variant": {
+            "size": "992x432"
+          },
+          "unit": "second",
+          "usd": 0.036
         },
         {
           "variant": {
             "size": "1280x720"
           },
           "unit": "second",
-          "usd": 0.064
+          "usd": 0.072
+        },
+        {
+          "variant": {
+            "size": "1112x834"
+          },
+          "unit": "second",
+          "usd": 0.072
         },
         {
           "variant": {
             "size": "960x960"
           },
           "unit": "second",
-          "usd": 0.064
+          "usd": 0.072
+        },
+        {
+          "variant": {
+            "size": "834x1112"
+          },
+          "unit": "second",
+          "usd": 0.072
         },
         {
           "variant": {
             "size": "720x1280"
           },
           "unit": "second",
-          "usd": 0.064
+          "usd": 0.072
+        },
+        {
+          "variant": {
+            "size": "1470x630"
+          },
+          "unit": "second",
+          "usd": 0.072
         }
       ],
       "variantFields": [
@@ -150,6 +1252,287 @@
       "defaults": {
         "seconds": 5,
         "size": "864x496"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "doubao-seedance-1-5-pro",
+    "name": "Seedance 1.5 Pro",
+    "family": "seedance",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "864x496",
+          "752x560",
+          "640x640",
+          "560x752",
+          "496x864",
+          "992x432",
+          "1280x720",
+          "1112x834",
+          "960x960",
+          "834x1112",
+          "720x1280",
+          "1470x630",
+          "1920x1080",
+          "1664x1248",
+          "1440x1440",
+          "1248x1664",
+          "1080x1920",
+          "2206x946"
+        ],
+        "default": "864x496"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Video duration in seconds (Seedance 1.5 Pro accepts 4 to 12).",
+        "default": 5,
+        "minimum": 4,
+        "maximum": 12
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0216
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "864x496"
+          },
+          "unit": "second",
+          "usd": 0.0216
+        },
+        {
+          "variant": {
+            "size": "752x560"
+          },
+          "unit": "second",
+          "usd": 0.0216
+        },
+        {
+          "variant": {
+            "size": "640x640"
+          },
+          "unit": "second",
+          "usd": 0.0216
+        },
+        {
+          "variant": {
+            "size": "560x752"
+          },
+          "unit": "second",
+          "usd": 0.0216
+        },
+        {
+          "variant": {
+            "size": "496x864"
+          },
+          "unit": "second",
+          "usd": 0.0216
+        },
+        {
+          "variant": {
+            "size": "992x432"
+          },
+          "unit": "second",
+          "usd": 0.0216
+        },
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.0468
+        },
+        {
+          "variant": {
+            "size": "1112x834"
+          },
+          "unit": "second",
+          "usd": 0.0468
+        },
+        {
+          "variant": {
+            "size": "960x960"
+          },
+          "unit": "second",
+          "usd": 0.0468
+        },
+        {
+          "variant": {
+            "size": "834x1112"
+          },
+          "unit": "second",
+          "usd": 0.0468
+        },
+        {
+          "variant": {
+            "size": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.0468
+        },
+        {
+          "variant": {
+            "size": "1470x630"
+          },
+          "unit": "second",
+          "usd": 0.0468
+        },
+        {
+          "variant": {
+            "size": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.1044
+        },
+        {
+          "variant": {
+            "size": "1664x1248"
+          },
+          "unit": "second",
+          "usd": 0.1044
+        },
+        {
+          "variant": {
+            "size": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.1044
+        },
+        {
+          "variant": {
+            "size": "1248x1664"
+          },
+          "unit": "second",
+          "usd": 0.1044
+        },
+        {
+          "variant": {
+            "size": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.1044
+        },
+        {
+          "variant": {
+            "size": "2206x946"
+          },
+          "unit": "second",
+          "usd": 0.1044
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "864x496"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "veo3.1",
+    "name": "Veo 3.1",
+    "family": "veo",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "1920x1080",
+          "3840x2160"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested clip duration in whole seconds.",
+        "default": 4,
+        "enum": [
+          "4",
+          "6",
+          "8"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.32
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.32
+        },
+        {
+          "variant": {
+            "size": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.32
+        },
+        {
+          "variant": {
+            "size": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.32
+        },
+        {
+          "variant": {
+            "size": "3840x2160"
+          },
+          "unit": "second",
+          "usd": 0.48
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 4,
+        "size": "1280x720"
       },
       "floor": false
     },
@@ -236,6 +1619,1145 @@
       "defaults": {
         "seconds": 4,
         "size": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "happyhorse-1.1",
+    "name": "HappyHorse 1.1",
+    "family": "happyhorse",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "720x960",
+          "900x720",
+          "720x900",
+          "1920x1080",
+          "1080x1920",
+          "1440x1440",
+          "1440x1080",
+          "1080x1440",
+          "2520x1080",
+          "1080x2520",
+          "1350x1080",
+          "1080x1350"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested clip duration in whole seconds (3 to 15).",
+        "default": 5,
+        "minimum": 3,
+        "maximum": 15
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.112
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.112
+        },
+        {
+          "variant": {
+            "size": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.112
+        },
+        {
+          "variant": {
+            "size": "720x960"
+          },
+          "unit": "second",
+          "usd": 0.112
+        },
+        {
+          "variant": {
+            "size": "900x720"
+          },
+          "unit": "second",
+          "usd": 0.112
+        },
+        {
+          "variant": {
+            "size": "720x900"
+          },
+          "unit": "second",
+          "usd": 0.112
+        },
+        {
+          "variant": {
+            "size": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.144
+        },
+        {
+          "variant": {
+            "size": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.144
+        },
+        {
+          "variant": {
+            "size": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.144
+        },
+        {
+          "variant": {
+            "size": "1440x1080"
+          },
+          "unit": "second",
+          "usd": 0.144
+        },
+        {
+          "variant": {
+            "size": "1080x1440"
+          },
+          "unit": "second",
+          "usd": 0.144
+        },
+        {
+          "variant": {
+            "size": "2520x1080"
+          },
+          "unit": "second",
+          "usd": 0.144
+        },
+        {
+          "variant": {
+            "size": "1080x2520"
+          },
+          "unit": "second",
+          "usd": 0.144
+        },
+        {
+          "variant": {
+            "size": "1350x1080"
+          },
+          "unit": "second",
+          "usd": 0.144
+        },
+        {
+          "variant": {
+            "size": "1080x1350"
+          },
+          "unit": "second",
+          "usd": 0.144
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "happyhorse-1.0",
+    "name": "HappyHorse 1.0",
+    "family": "happyhorse",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "1920x1080",
+          "1080x1920",
+          "1440x1440"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested clip duration in whole seconds (3 to 15).",
+        "default": 5,
+        "minimum": 3,
+        "maximum": 15
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.112
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.112
+        },
+        {
+          "variant": {
+            "size": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.112
+        },
+        {
+          "variant": {
+            "size": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.192
+        },
+        {
+          "variant": {
+            "size": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.192
+        },
+        {
+          "variant": {
+            "size": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.192
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "minimax-h3",
+    "name": "MiniMax H3",
+    "family": "minimax-h3",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1344x768",
+          "1536x672",
+          "1024x768",
+          "768x768",
+          "768x1024",
+          "768x1344",
+          "2544x1456",
+          "2912x1280",
+          "1920x1440",
+          "1440x1440",
+          "1440x1920",
+          "1440x2560"
+        ],
+        "default": "1344x768"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested clip duration in whole seconds (5 to 15).",
+        "default": 5,
+        "minimum": 5,
+        "maximum": 15
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1344x768"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "1536x672"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "1024x768"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "768x768"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "768x1024"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "768x1344"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "2544x1456"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "size": "2912x1280"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "size": "1920x1440"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "size": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "size": "1440x1920"
+          },
+          "unit": "second",
+          "usd": 0.13
+        },
+        {
+          "variant": {
+            "size": "1440x2560"
+          },
+          "unit": "second",
+          "usd": 0.13
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "1344x768"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "minimax-h3-max",
+    "name": "MiniMax H3 Max",
+    "family": "minimax-h3",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "864x480",
+          "1120x480",
+          "640x480",
+          "480x480",
+          "480x640",
+          "480x864",
+          "1360x768",
+          "1792x768",
+          "1024x768",
+          "768x768",
+          "768x1024",
+          "768x1360"
+        ],
+        "default": "864x480"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested clip duration in whole seconds (5 to 15).",
+        "default": 5,
+        "minimum": 5,
+        "maximum": 15
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.064
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.064
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5
+      },
+      "floor": true
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "wan3.0",
+    "name": "Wan 3.0",
+    "family": "wan",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "832x480",
+          "480x832",
+          "624x624",
+          "704x528",
+          "528x704",
+          "1280x720",
+          "720x1280",
+          "960x960",
+          "1088x832",
+          "832x1088",
+          "1920x1080",
+          "1080x1920",
+          "1440x1440",
+          "1632x1248",
+          "1248x1632"
+        ],
+        "default": "832x480"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested output duration in whole seconds (2 to 30).",
+        "default": 5,
+        "minimum": 2,
+        "maximum": 30
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "832x480"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "size": "480x832"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "size": "624x624"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "size": "704x528"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "size": "528x704"
+          },
+          "unit": "second",
+          "usd": 0.05
+        },
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "size": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "size": "960x960"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "size": "1088x832"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "size": "832x1088"
+          },
+          "unit": "second",
+          "usd": 0.1
+        },
+        {
+          "variant": {
+            "size": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.2
+        },
+        {
+          "variant": {
+            "size": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.2
+        },
+        {
+          "variant": {
+            "size": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.2
+        },
+        {
+          "variant": {
+            "size": "1632x1248"
+          },
+          "unit": "second",
+          "usd": 0.2
+        },
+        {
+          "variant": {
+            "size": "1248x1632"
+          },
+          "unit": "second",
+          "usd": 0.2
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "832x480"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "wan3.0-prime",
+    "name": "Wan 3.0 Prime",
+    "family": "wan",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "832x480",
+          "480x832",
+          "624x624",
+          "704x528",
+          "528x704",
+          "1280x720",
+          "720x1280",
+          "960x960",
+          "1088x832",
+          "832x1088",
+          "1920x1080",
+          "1080x1920",
+          "1440x1440",
+          "1632x1248",
+          "1248x1632"
+        ],
+        "default": "832x480"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested output duration in whole seconds (2 to 30).",
+        "default": 5,
+        "minimum": 2,
+        "maximum": 30
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.0544
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "second",
+          "usd": 0.0544
+        }
+      ],
+      "variantFields": [],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5
+      },
+      "floor": true
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "wan2.7",
+    "name": "Wan 2.7",
+    "family": "wan",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "1920x1080",
+          "1080x1920",
+          "1440x1440"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested output duration in whole seconds (2 to 15).",
+        "default": 5,
+        "minimum": 2,
+        "maximum": 15
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "size": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "size": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "wan2.6",
+    "name": "Wan 2.6",
+    "family": "wan",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1280x720",
+          "720x1280",
+          "1088x832",
+          "832x1088",
+          "1920x1080",
+          "1080x1920",
+          "1440x1440",
+          "1632x1248",
+          "1248x1632"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested output duration in whole seconds.",
+        "default": 5,
+        "enum": [
+          "5",
+          "10",
+          "15"
+        ]
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "720x1280"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "1088x832"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "832x1088"
+          },
+          "unit": "second",
+          "usd": 0.08
+        },
+        {
+          "variant": {
+            "size": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "size": "1080x1920"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "size": "1440x1440"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "size": "1632x1248"
+          },
+          "unit": "second",
+          "usd": 0.12
+        },
+        {
+          "variant": {
+            "size": "1248x1632"
+          },
+          "unit": "second",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "flux-3",
+    "name": "FLUX 3",
+    "family": "flux-3",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "1280x720"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested clip duration in whole seconds (5 to 20).",
+        "default": 5,
+        "minimum": 5,
+        "maximum": 20
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.136
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.136
+        },
+        {
+          "variant": {
+            "size": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.232
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "1280x720"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "viduq3-turbo",
+    "name": "Vidu Q3 Turbo",
+    "family": "vidu",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "960x528",
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "960x528"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested clip duration in whole seconds (1 to 16).",
+        "default": 5,
+        "minimum": 1,
+        "maximum": 16
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.028
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "960x528"
+          },
+          "unit": "second",
+          "usd": 0.028
+        },
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.0616
+        },
+        {
+          "variant": {
+            "size": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.0616
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "960x528"
+      },
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "cometapi",
+    "model": "viduq3",
+    "name": "Vidu Q3",
+    "family": "vidu",
+    "modality": "video",
+    "tasks": [
+      "t2v"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "size",
+        "options": [
+          "960x528",
+          "1280x720",
+          "1920x1080"
+        ],
+        "default": "960x528"
+      }
+    ],
+    "extra": {
+      "seconds": {
+        "type": "integer",
+        "description": "Requested clip duration in whole seconds (1 to 16).",
+        "default": 5,
+        "minimum": 1,
+        "maximum": 16
+      }
+    },
+    "media": {},
+    "content": "filtered",
+    "priceHint": {
+      "unit": "second",
+      "usd": 0.056
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {
+            "size": "960x528"
+          },
+          "unit": "second",
+          "usd": 0.056
+        },
+        {
+          "variant": {
+            "size": "1280x720"
+          },
+          "unit": "second",
+          "usd": 0.1232
+        },
+        {
+          "variant": {
+            "size": "1920x1080"
+          },
+          "unit": "second",
+          "usd": 0.1232
+        }
+      ],
+      "variantFields": [
+        "size"
+      ],
+      "quantityField": "seconds",
+      "defaults": {
+        "seconds": 5,
+        "size": "960x528"
       },
       "floor": false
     },

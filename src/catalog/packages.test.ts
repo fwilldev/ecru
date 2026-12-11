@@ -612,7 +612,7 @@ describe("affiliate-priority packages built from public docs (untested with a re
     import: "default",
   });
 
-  it("CometAPI: ids from the public model list or OpenAPI model enums, fields from the OpenAPI", () => {
+  it("CometAPI: ids from the public model list or OpenAPI model ids, fields from the OpenAPI", () => {
     const listed = (
       raw["../../providers/cometapi/fixtures/raw/models-public.json"] as { data: { id: string }[] }
     ).data.map((m) => m.id);
@@ -632,12 +632,18 @@ describe("affiliate-priority packages built from public docs (untested with a re
         Object.values(p.post.requestBody.content).map((c) => c.schema),
       ),
       ...Object.values(doc.components?.schemas ?? {}),
-    ]) as { properties?: { model?: { enum?: string[] } } }[];
-    listed.push(...schemas.flatMap((s) => s.properties?.model?.enum ?? []));
+    ]) as { properties?: { model?: { enum?: string[]; default?: string } } }[];
+    listed.push(
+      ...schemas.flatMap((s) => [
+        ...(s.properties?.model?.enum ?? []),
+        ...(s.properties?.model?.default ? [s.properties.model.default] : []),
+      ]),
+    );
     const entries = entriesOf("cometapi");
-    expect(entries.length).toBe(3);
+    expect(entries.length).toBe(29);
     for (const e of entries) {
-      expect(listed, e.id).toContain(e.id);
+      // The router's built-in spec strips `image:` and sends the rest to /v1/images/generations.
+      expect(listed, e.id).toContain(e.id.replace(/^image:/, ""));
       for (const k of Object.keys(e.schema?.properties ?? {}))
         expect(fields, `${e.id}.${k}`).toContain(k);
     }

@@ -1,10 +1,20 @@
 # yaml-language-server: $schema=../../config/schemas/catalog.schema.json
-# Curated CometAPI models whose request shape the router's built-in spec wires and replays in its own
-# fixtures (image, image-seedream-url, videos-multipart). Ids from the public model list
-# (https://api.cometapi.com/api/models, fixtures/raw/models-public.json); fields from the public
-# OpenAPI files (fixtures/raw/openapi/); prices are the router v0.1.0 price catalog's offers, which cite
-# cometapi.com model pages (list price × CometAPI's discount ratio). No reference images: /v1/videos
-# takes only public HTTPS URLs and the spec has no upload, so Ecru's inline data URIs would be refused.
+# Curated CometAPI models that the router's built-in spec (v0.1.0) can serve as they are: images on
+# POST /v1/images/generations (ids `gpt-image-*` and `doubao-seedream-*`, other image ids with the
+# `image:` prefix, which the spec strips), every other id on the multipart POST /v1/videos. Checked
+# 2026-12-11 against `ai-media-router spec show cometapi`. Ids from the public model list
+# (https://api.cometapi.com/api/models, fixtures/raw/models-public.json) or the model enums of the
+# public OpenAPI files (fixtures/raw/openapi/); fields are a subset of those files. Prices are
+# CometAPI's own (list price × its discount ratio): the cometapi.com model pages on 2026-12-11, else
+# the router v0.1.0 price catalog (which cites those pages). `floor: true` marks a published
+# "starting price" whose per-resolution tiers are not public. GPT Image models are billed by tokens
+# at CometAPI with no per-image price published, so they carry no price. Seedream `size` is left to
+# the provider default (its accepted values are not public per model). No reference images:
+# /v1/videos takes only public HTTPS URLs and the spec has no upload, so Ecru's inline data URIs
+# would be refused. Left out: models on routes the spec does not wire (Gemini, FLUX image, Kling,
+# Midjourney, Runway, Grok video), OpenAI's retired gpt-image-1 / -1.5 / -1-mini, Veo 3 (the Veo
+# OpenAPI documents only Veo 3.1), Sora 2 (no public request schema), Omni (beta, no size control),
+# Vidu Q4 (image input only), Seedance 1.0 Pro and Qwen Image (no public price or fields).
 models:
   - id: doubao-seedream-5-0-260128
     name: Seedream 5.0 Lite
@@ -20,13 +30,570 @@ models:
       properties:
         prompt:
           type: string
-          description: Text description of the image you want to generate.
-        # `size` is left to the provider's default: its accepted values are not public per model.
+          description: "Text description of the image you want to generate."
         response_format:
           type: string
-          description: Return the image as a URL or as base64.
-          default: url
-          enum: [url, b64_json]
+          description: "Return the image as a URL or as base64."
+          default: "url"
+          enum: ["url", "b64_json"]
+        watermark:
+          type: boolean
+          description: "Add a visible watermark to the image."
+          default: false
+  - id: image:seedream-5-0-pro-260628
+    name: Seedream 5.0 Pro
+    family: seedream
+    modality: image
+    tasks: [text-to-image]
+    pricing:
+      - unit: per_image
+        price: 0.036
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text description of the image you want to generate."
+        response_format:
+          type: string
+          description: "Return the image as a URL or as base64."
+          default: "url"
+          enum: ["url", "b64_json"]
+        watermark:
+          type: boolean
+          description: "Add a visible watermark to the image."
+          default: false
+  - id: image:seedream-5-5
+    name: Seedream 5.5
+    family: seedream
+    modality: image
+    tasks: [text-to-image]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text description of the image you want to generate."
+        response_format:
+          type: string
+          description: "Return the image as a URL or as base64."
+          default: "url"
+          enum: ["url", "b64_json"]
+        watermark:
+          type: boolean
+          description: "Add a visible watermark to the image."
+          default: false
+  - id: doubao-seedream-4-5-251128
+    name: Seedream 4.5
+    family: seedream
+    modality: image
+    tasks: [text-to-image]
+    pricing:
+      - unit: per_image
+        price: 0.032
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text description of the image you want to generate."
+        response_format:
+          type: string
+          description: "Return the image as a URL or as base64."
+          default: "url"
+          enum: ["url", "b64_json"]
+        watermark:
+          type: boolean
+          description: "Add a visible watermark to the image."
+          default: false
+  - id: doubao-seedream-4-0-250828
+    name: Seedream 4.0
+    family: seedream
+    modality: image
+    tasks: [text-to-image]
+    pricing:
+      - unit: per_image
+        price: 0.032
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text description of the image you want to generate."
+        response_format:
+          type: string
+          description: "Return the image as a URL or as base64."
+          default: "url"
+          enum: ["url", "b64_json"]
+        watermark:
+          type: boolean
+          description: "Add a visible watermark to the image."
+          default: false
+  - id: gpt-image-2.6-flare
+    name: GPT Image 2.6 Flare
+    family: gpt-image-2.6
+    modality: image
+    tasks: [text-to-image]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text description of the image you want to generate."
+        size:
+          type: string
+          description: "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes)."
+          default: "1024x1024"
+        quality:
+          type: string
+          description: "Rendering quality."
+          default: "medium"
+          enum: ["low", "medium", "high", "auto", "xhigh", "max"]
+        background:
+          type: string
+          description: "Transparent, opaque or let the model decide."
+          default: "auto"
+          enum: ["auto", "transparent", "opaque"]
+        moderation:
+          type: string
+          description: "Content moderation level; low is less restrictive."
+          default: "auto"
+          enum: ["auto", "low"]
+  - id: gpt-image-2.6-sunburst
+    name: GPT Image 2.6 Sunburst
+    family: gpt-image-2.6
+    modality: image
+    tasks: [text-to-image]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text description of the image you want to generate."
+        size:
+          type: string
+          description: "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes)."
+          default: "1024x1024"
+        quality:
+          type: string
+          description: "Rendering quality."
+          default: "medium"
+          enum: ["low", "medium", "high", "auto", "xhigh", "max"]
+        background:
+          type: string
+          description: "Transparent, opaque or let the model decide."
+          default: "auto"
+          enum: ["auto", "transparent", "opaque"]
+        moderation:
+          type: string
+          description: "Content moderation level; low is less restrictive."
+          default: "auto"
+          enum: ["auto", "low"]
+  - id: gpt-image-2.5-flare
+    name: GPT Image 2.5 Flare
+    family: gpt-image-2.5
+    modality: image
+    tasks: [text-to-image]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text description of the image you want to generate."
+        size:
+          type: string
+          description: "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes)."
+          default: "1024x1024"
+        quality:
+          type: string
+          description: "Rendering quality."
+          default: "medium"
+          enum: ["low", "medium", "high", "auto", "xhigh", "max"]
+        background:
+          type: string
+          description: "Transparent, opaque or let the model decide."
+          default: "auto"
+          enum: ["auto", "transparent", "opaque"]
+        moderation:
+          type: string
+          description: "Content moderation level; low is less restrictive."
+          default: "auto"
+          enum: ["auto", "low"]
+  - id: gpt-image-2.5-sunburst
+    name: GPT Image 2.5 Sunburst
+    family: gpt-image-2.5
+    modality: image
+    tasks: [text-to-image]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text description of the image you want to generate."
+        size:
+          type: string
+          description: "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes)."
+          default: "1024x1024"
+        quality:
+          type: string
+          description: "Rendering quality."
+          default: "medium"
+          enum: ["low", "medium", "high", "auto", "xhigh", "max"]
+        background:
+          type: string
+          description: "Transparent, opaque or let the model decide."
+          default: "auto"
+          enum: ["auto", "transparent", "opaque"]
+        moderation:
+          type: string
+          description: "Content moderation level; low is less restrictive."
+          default: "auto"
+          enum: ["auto", "low"]
+  - id: gpt-image-2
+    name: GPT Image 2
+    family: gpt-image
+    modality: image
+    tasks: [text-to-image]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "Text description of the image you want to generate."
+        size:
+          type: string
+          description: "auto, 1024x1024, 1536x1024 or 1024x1536 (see OpenAI's image guide for custom sizes)."
+          default: "1024x1024"
+        quality:
+          type: string
+          description: "Rendering quality."
+          default: "medium"
+          enum: ["low", "medium", "high", "auto"]
+        moderation:
+          type: string
+          description: "Content moderation level; low is less restrictive."
+          default: "auto"
+          enum: ["auto", "low"]
+  - id: image:grok-imagine-image-2.0
+    name: Grok Imagine Image 2.0
+    family: grok
+    modality: image
+    tasks: [text-to-image]
+    pricing:
+      - unit: per_image
+        price: 0.032
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: "A text description of the image to generate."
+        aspect_ratio:
+          type: string
+          description: "The output shape; auto lets the model choose."
+          default: "auto"
+          enum: ["auto", "1:1", "3:4", "4:3", "9:16", "16:9", "2:3", "3:2", "1:2", "2:1"]
+        resolution:
+          type: string
+          description: "Output resolution."
+          default: "1k"
+          enum: ["1k", "2k"]
+        quality:
+          type: string
+          description: "Image quality."
+          default: "medium"
+          enum: ["low", "medium"]
+        response_format:
+          type: string
+          description: "Return the image as a URL or as base64."
+          default: "url"
+          enum: ["url", "b64_json"]
+  - id: seedance-2-5
+    name: Seedance 2.5
+    family: seedance
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=854x480"
+        unit: per_second
+        price: 0.0927
+      - variant: "size=752x560"
+        unit: per_second
+        price: 0.0927
+      - variant: "size=640x640"
+        unit: per_second
+        price: 0.0927
+      - variant: "size=560x752"
+        unit: per_second
+        price: 0.0927
+      - variant: "size=480x854"
+        unit: per_second
+        price: 0.0927
+      - variant: "size=992x432"
+        unit: per_second
+        price: 0.0927
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.2079
+      - variant: "size=1112x834"
+        unit: per_second
+        price: 0.2079
+      - variant: "size=960x960"
+        unit: per_second
+        price: 0.2079
+      - variant: "size=834x1112"
+        unit: per_second
+        price: 0.2079
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.2079
+      - variant: "size=1470x630"
+        unit: per_second
+        price: 0.2079
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video, its action, camera motion and style."
+        seconds:
+          type: integer
+          description: "Video duration in seconds (Seedance 2.5 accepts 4 to 30)."
+          minimum: 4
+          maximum: 30
+          default: 5
+        size:
+          type: string
+          description: "Output size as an exact WxH value (480p or 720p)."
+          default: "854x480"
+          enum:
+            [
+              "854x480",
+              "752x560",
+              "640x640",
+              "560x752",
+              "480x854",
+              "992x432",
+              "1280x720",
+              "1112x834",
+              "960x960",
+              "834x1112",
+              "720x1280",
+              "1470x630",
+            ]
+  - id: doubao-seedance-2-0
+    name: Seedance 2.0
+    family: seedance
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=864x496"
+        unit: per_second
+        price: 0.063
+      - variant: "size=752x560"
+        unit: per_second
+        price: 0.063
+      - variant: "size=640x640"
+        unit: per_second
+        price: 0.063
+      - variant: "size=560x752"
+        unit: per_second
+        price: 0.063
+      - variant: "size=496x864"
+        unit: per_second
+        price: 0.063
+      - variant: "size=992x432"
+        unit: per_second
+        price: 0.063
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.1368
+      - variant: "size=1112x834"
+        unit: per_second
+        price: 0.1368
+      - variant: "size=960x960"
+        unit: per_second
+        price: 0.1368
+      - variant: "size=834x1112"
+        unit: per_second
+        price: 0.1368
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.1368
+      - variant: "size=1470x630"
+        unit: per_second
+        price: 0.1368
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.3366
+      - variant: "size=1664x1248"
+        unit: per_second
+        price: 0.3366
+      - variant: "size=1440x1440"
+        unit: per_second
+        price: 0.3366
+      - variant: "size=1248x1664"
+        unit: per_second
+        price: 0.3366
+      - variant: "size=1080x1920"
+        unit: per_second
+        price: 0.3366
+      - variant: "size=2206x946"
+        unit: per_second
+        price: 0.3366
+      - variant: "size=3840x2160"
+        unit: per_second
+        price: 0.702
+      - variant: "size=3326x2494"
+        unit: per_second
+        price: 0.702
+      - variant: "size=2880x2880"
+        unit: per_second
+        price: 0.702
+      - variant: "size=2494x3326"
+        unit: per_second
+        price: 0.702
+      - variant: "size=2160x3840"
+        unit: per_second
+        price: 0.702
+      - variant: "size=4398x1886"
+        unit: per_second
+        price: 0.702
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video, its action, camera motion and style."
+        seconds:
+          type: integer
+          description: "Video duration in seconds (Seedance 2.0 accepts 4 to 15)."
+          minimum: 4
+          maximum: 15
+          default: 5
+        size:
+          type: string
+          description: "Output size as an exact WxH value (480p, 720p, 1080p or 4K)."
+          default: "864x496"
+          enum:
+            [
+              "864x496",
+              "752x560",
+              "640x640",
+              "560x752",
+              "496x864",
+              "992x432",
+              "1280x720",
+              "1112x834",
+              "960x960",
+              "834x1112",
+              "720x1280",
+              "1470x630",
+              "1920x1080",
+              "1664x1248",
+              "1440x1440",
+              "1248x1664",
+              "1080x1920",
+              "2206x946",
+              "3840x2160",
+              "3326x2494",
+              "2880x2880",
+              "2494x3326",
+              "2160x3840",
+              "4398x1886",
+            ]
+  - id: doubao-seedance-2-0-fast
+    name: Seedance 2.0 Fast
+    family: seedance
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=864x496"
+        unit: per_second
+        price: 0.0504
+      - variant: "size=752x560"
+        unit: per_second
+        price: 0.0504
+      - variant: "size=640x640"
+        unit: per_second
+        price: 0.0504
+      - variant: "size=560x752"
+        unit: per_second
+        price: 0.0504
+      - variant: "size=496x864"
+        unit: per_second
+        price: 0.0504
+      - variant: "size=992x432"
+        unit: per_second
+        price: 0.0504
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.108
+      - variant: "size=1112x834"
+        unit: per_second
+        price: 0.108
+      - variant: "size=960x960"
+        unit: per_second
+        price: 0.108
+      - variant: "size=834x1112"
+        unit: per_second
+        price: 0.108
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.108
+      - variant: "size=1470x630"
+        unit: per_second
+        price: 0.108
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video, its action, camera motion and style."
+        seconds:
+          type: integer
+          description: "Video duration in seconds (Seedance 2.0 Fast accepts 4 to 15)."
+          minimum: 4
+          maximum: 15
+          default: 5
+        size:
+          type: string
+          description: "Output size as an exact WxH value (480p or 720p)."
+          default: "864x496"
+          enum:
+            [
+              "864x496",
+              "752x560",
+              "640x640",
+              "560x752",
+              "496x864",
+              "992x432",
+              "1280x720",
+              "1112x834",
+              "960x960",
+              "834x1112",
+              "720x1280",
+              "1470x630",
+            ]
   - id: doubao-seedance-2-0-mini
     name: Seedance 2.0 Mini
     family: seedance
@@ -36,28 +603,40 @@ models:
     pricing:
       - variant: "size=864x496"
         unit: per_second
-        price: 0.032
+        price: 0.036
       - variant: "size=752x560"
         unit: per_second
-        price: 0.032
+        price: 0.036
       - variant: "size=640x640"
         unit: per_second
-        price: 0.032
+        price: 0.036
       - variant: "size=560x752"
         unit: per_second
-        price: 0.032
+        price: 0.036
       - variant: "size=496x864"
         unit: per_second
-        price: 0.032
+        price: 0.036
+      - variant: "size=992x432"
+        unit: per_second
+        price: 0.036
       - variant: "size=1280x720"
         unit: per_second
-        price: 0.064
+        price: 0.072
+      - variant: "size=1112x834"
+        unit: per_second
+        price: 0.072
       - variant: "size=960x960"
         unit: per_second
-        price: 0.064
+        price: 0.072
+      - variant: "size=834x1112"
+        unit: per_second
+        price: 0.072
       - variant: "size=720x1280"
         unit: per_second
-        price: 0.064
+        price: 0.072
+      - variant: "size=1470x630"
+        unit: per_second
+        price: 0.072
     schema:
       type: object
       required: [prompt]
@@ -65,16 +644,16 @@ models:
       properties:
         prompt:
           type: string
-          description: Text prompt that describes the video, its action, camera motion and style.
+          description: "Text prompt that describes the video, its action, camera motion and style."
         seconds:
           type: integer
-          description: Video duration in seconds (Seedance 2.0 Mini accepts 4 to 15).
+          description: "Video duration in seconds (Seedance 2.0 Mini accepts 4 to 15)."
           minimum: 4
           maximum: 15
           default: 5
         size:
           type: string
-          description: Output size as an exact WxH value (480p or 720p).
+          description: "Output size as an exact WxH value (480p or 720p)."
           default: "864x496"
           enum:
             [
@@ -83,10 +662,151 @@ models:
               "640x640",
               "560x752",
               "496x864",
+              "992x432",
               "1280x720",
+              "1112x834",
               "960x960",
+              "834x1112",
               "720x1280",
+              "1470x630",
             ]
+  - id: doubao-seedance-1-5-pro
+    name: Seedance 1.5 Pro
+    family: seedance
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=864x496"
+        unit: per_second
+        price: 0.0216
+      - variant: "size=752x560"
+        unit: per_second
+        price: 0.0216
+      - variant: "size=640x640"
+        unit: per_second
+        price: 0.0216
+      - variant: "size=560x752"
+        unit: per_second
+        price: 0.0216
+      - variant: "size=496x864"
+        unit: per_second
+        price: 0.0216
+      - variant: "size=992x432"
+        unit: per_second
+        price: 0.0216
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.0468
+      - variant: "size=1112x834"
+        unit: per_second
+        price: 0.0468
+      - variant: "size=960x960"
+        unit: per_second
+        price: 0.0468
+      - variant: "size=834x1112"
+        unit: per_second
+        price: 0.0468
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.0468
+      - variant: "size=1470x630"
+        unit: per_second
+        price: 0.0468
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.1044
+      - variant: "size=1664x1248"
+        unit: per_second
+        price: 0.1044
+      - variant: "size=1440x1440"
+        unit: per_second
+        price: 0.1044
+      - variant: "size=1248x1664"
+        unit: per_second
+        price: 0.1044
+      - variant: "size=1080x1920"
+        unit: per_second
+        price: 0.1044
+      - variant: "size=2206x946"
+        unit: per_second
+        price: 0.1044
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video, its action, camera motion and style."
+        seconds:
+          type: integer
+          description: "Video duration in seconds (Seedance 1.5 Pro accepts 4 to 12)."
+          minimum: 4
+          maximum: 12
+          default: 5
+        size:
+          type: string
+          description: "Output size as an exact WxH value (480p, 720p or 1080p)."
+          default: "864x496"
+          enum:
+            [
+              "864x496",
+              "752x560",
+              "640x640",
+              "560x752",
+              "496x864",
+              "992x432",
+              "1280x720",
+              "1112x834",
+              "960x960",
+              "834x1112",
+              "720x1280",
+              "1470x630",
+              "1920x1080",
+              "1664x1248",
+              "1440x1440",
+              "1248x1664",
+              "1080x1920",
+              "2206x946",
+            ]
+  - id: veo3.1
+    name: Veo 3.1
+    family: veo
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.32
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.32
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.32
+      - variant: "size=3840x2160"
+        unit: per_second
+        price: 0.48
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt for the video job."
+        seconds:
+          type: integer
+          description: "Requested clip duration in whole seconds."
+          enum: [4, 6, 8]
+          default: 4
+        size:
+          type: string
+          description: "Output size."
+          default: "1280x720"
+          enum: ["1280x720", "720x1280", "1920x1080", "3840x2160"]
   - id: veo3.1-fast
     name: Veo 3.1 Fast
     family: veo
@@ -113,14 +833,596 @@ models:
       properties:
         prompt:
           type: string
-          description: Text prompt for the video job.
+          description: "Text prompt for the video job."
         seconds:
           type: integer
-          description: Requested clip duration in whole seconds.
+          description: "Requested clip duration in whole seconds."
           enum: [4, 6, 8]
           default: 4
         size:
           type: string
-          description: Output size.
+          description: "Output size."
           default: "1280x720"
           enum: ["1280x720", "720x1280", "1920x1080", "3840x2160"]
+  - id: happyhorse-1.1
+    name: HappyHorse 1.1
+    family: happyhorse
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.112
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.112
+      - variant: "size=720x960"
+        unit: per_second
+        price: 0.112
+      - variant: "size=900x720"
+        unit: per_second
+        price: 0.112
+      - variant: "size=720x900"
+        unit: per_second
+        price: 0.112
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.144
+      - variant: "size=1080x1920"
+        unit: per_second
+        price: 0.144
+      - variant: "size=1440x1440"
+        unit: per_second
+        price: 0.144
+      - variant: "size=1440x1080"
+        unit: per_second
+        price: 0.144
+      - variant: "size=1080x1440"
+        unit: per_second
+        price: 0.144
+      - variant: "size=2520x1080"
+        unit: per_second
+        price: 0.144
+      - variant: "size=1080x2520"
+        unit: per_second
+        price: 0.144
+      - variant: "size=1350x1080"
+        unit: per_second
+        price: 0.144
+      - variant: "size=1080x1350"
+        unit: per_second
+        price: 0.144
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video to generate."
+        seconds:
+          type: integer
+          description: "Requested clip duration in whole seconds (3 to 15)."
+          minimum: 3
+          maximum: 15
+          default: 5
+        size:
+          type: string
+          description: "Output size as an exact WxH value (720p or 1080p)."
+          default: "1280x720"
+          enum:
+            [
+              "1280x720",
+              "720x1280",
+              "720x960",
+              "900x720",
+              "720x900",
+              "1920x1080",
+              "1080x1920",
+              "1440x1440",
+              "1440x1080",
+              "1080x1440",
+              "2520x1080",
+              "1080x2520",
+              "1350x1080",
+              "1080x1350",
+            ]
+  - id: happyhorse-1.0
+    name: HappyHorse 1.0
+    family: happyhorse
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.112
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.112
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.192
+      - variant: "size=1080x1920"
+        unit: per_second
+        price: 0.192
+      - variant: "size=1440x1440"
+        unit: per_second
+        price: 0.192
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video to generate."
+        seconds:
+          type: integer
+          description: "Requested clip duration in whole seconds (3 to 15)."
+          minimum: 3
+          maximum: 15
+          default: 5
+        size:
+          type: string
+          description: "Output size as an exact WxH value (720p or 1080p)."
+          default: "1280x720"
+          enum: ["1280x720", "720x1280", "1920x1080", "1080x1920", "1440x1440"]
+  - id: minimax-h3
+    name: MiniMax H3
+    family: minimax-h3
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=1344x768"
+        unit: per_second
+        price: 0.08
+      - variant: "size=1536x672"
+        unit: per_second
+        price: 0.08
+      - variant: "size=1024x768"
+        unit: per_second
+        price: 0.08
+      - variant: "size=768x768"
+        unit: per_second
+        price: 0.08
+      - variant: "size=768x1024"
+        unit: per_second
+        price: 0.08
+      - variant: "size=768x1344"
+        unit: per_second
+        price: 0.08
+      - variant: "size=2544x1456"
+        unit: per_second
+        price: 0.13
+      - variant: "size=2912x1280"
+        unit: per_second
+        price: 0.13
+      - variant: "size=1920x1440"
+        unit: per_second
+        price: 0.13
+      - variant: "size=1440x1440"
+        unit: per_second
+        price: 0.13
+      - variant: "size=1440x1920"
+        unit: per_second
+        price: 0.13
+      - variant: "size=1440x2560"
+        unit: per_second
+        price: 0.13
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text that describes the scene, motion, camera behavior, and visual details of the video."
+        seconds:
+          type: integer
+          description: "Requested clip duration in whole seconds (5 to 15)."
+          minimum: 5
+          maximum: 15
+          default: 5
+        size:
+          type: string
+          description: "Output size in WxH form (768P or 2K)."
+          default: "1344x768"
+          enum:
+            [
+              "1344x768",
+              "1536x672",
+              "1024x768",
+              "768x768",
+              "768x1024",
+              "768x1344",
+              "2544x1456",
+              "2912x1280",
+              "1920x1440",
+              "1440x1440",
+              "1440x1920",
+              "1440x2560",
+            ]
+  - id: minimax-h3-max
+    name: MiniMax H3 Max
+    family: minimax-h3
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - unit: per_second
+        price: 0.064
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { floor: true }
+      properties:
+        prompt:
+          type: string
+          description: "Text that describes the scene, motion, camera behavior, and visual details of the video."
+        seconds:
+          type: integer
+          description: "Requested clip duration in whole seconds (5 to 15)."
+          minimum: 5
+          maximum: 15
+          default: 5
+        size:
+          type: string
+          description: "Output size in WxH form (480P or 768P)."
+          default: "864x480"
+          enum:
+            [
+              "864x480",
+              "1120x480",
+              "640x480",
+              "480x480",
+              "480x640",
+              "480x864",
+              "1360x768",
+              "1792x768",
+              "1024x768",
+              "768x768",
+              "768x1024",
+              "768x1360",
+            ]
+  - id: wan3.0
+    name: Wan 3.0
+    family: wan
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=832x480"
+        unit: per_second
+        price: 0.05
+      - variant: "size=480x832"
+        unit: per_second
+        price: 0.05
+      - variant: "size=624x624"
+        unit: per_second
+        price: 0.05
+      - variant: "size=704x528"
+        unit: per_second
+        price: 0.05
+      - variant: "size=528x704"
+        unit: per_second
+        price: 0.05
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.1
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.1
+      - variant: "size=960x960"
+        unit: per_second
+        price: 0.1
+      - variant: "size=1088x832"
+        unit: per_second
+        price: 0.1
+      - variant: "size=832x1088"
+        unit: per_second
+        price: 0.1
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.2
+      - variant: "size=1080x1920"
+        unit: per_second
+        price: 0.2
+      - variant: "size=1440x1440"
+        unit: per_second
+        price: 0.2
+      - variant: "size=1632x1248"
+        unit: per_second
+        price: 0.2
+      - variant: "size=1248x1632"
+        unit: per_second
+        price: 0.2
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video to generate."
+        seconds:
+          type: integer
+          description: "Requested output duration in whole seconds (2 to 30)."
+          minimum: 2
+          maximum: 30
+          default: 5
+        size:
+          type: string
+          description: "Output size as an exact WxH value (480p, 720p or 1080p)."
+          default: "832x480"
+          enum:
+            [
+              "832x480",
+              "480x832",
+              "624x624",
+              "704x528",
+              "528x704",
+              "1280x720",
+              "720x1280",
+              "960x960",
+              "1088x832",
+              "832x1088",
+              "1920x1080",
+              "1080x1920",
+              "1440x1440",
+              "1632x1248",
+              "1248x1632",
+            ]
+  - id: wan3.0-prime
+    name: Wan 3.0 Prime
+    family: wan
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - unit: per_second
+        price: 0.0544
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { floor: true }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video to generate."
+        seconds:
+          type: integer
+          description: "Requested output duration in whole seconds (2 to 30)."
+          minimum: 2
+          maximum: 30
+          default: 5
+        size:
+          type: string
+          description: "Output size as an exact WxH value (480p, 720p or 1080p)."
+          default: "832x480"
+          enum:
+            [
+              "832x480",
+              "480x832",
+              "624x624",
+              "704x528",
+              "528x704",
+              "1280x720",
+              "720x1280",
+              "960x960",
+              "1088x832",
+              "832x1088",
+              "1920x1080",
+              "1080x1920",
+              "1440x1440",
+              "1632x1248",
+              "1248x1632",
+            ]
+  - id: wan2.7
+    name: Wan 2.7
+    family: wan
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.08
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.08
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.12
+      - variant: "size=1080x1920"
+        unit: per_second
+        price: 0.12
+      - variant: "size=1440x1440"
+        unit: per_second
+        price: 0.12
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video to generate."
+        seconds:
+          type: integer
+          description: "Requested output duration in whole seconds (2 to 15)."
+          minimum: 2
+          maximum: 15
+          default: 5
+        size:
+          type: string
+          description: "Output size as an exact WxH value (720p or 1080p)."
+          default: "1280x720"
+          enum: ["1280x720", "720x1280", "1920x1080", "1080x1920", "1440x1440"]
+  - id: wan2.6
+    name: Wan 2.6
+    family: wan
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.08
+      - variant: "size=720x1280"
+        unit: per_second
+        price: 0.08
+      - variant: "size=1088x832"
+        unit: per_second
+        price: 0.08
+      - variant: "size=832x1088"
+        unit: per_second
+        price: 0.08
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.12
+      - variant: "size=1080x1920"
+        unit: per_second
+        price: 0.12
+      - variant: "size=1440x1440"
+        unit: per_second
+        price: 0.12
+      - variant: "size=1632x1248"
+        unit: per_second
+        price: 0.12
+      - variant: "size=1248x1632"
+        unit: per_second
+        price: 0.12
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video to generate."
+        seconds:
+          type: integer
+          description: "Requested output duration in whole seconds."
+          enum: [5, 10, 15]
+          default: 5
+        size:
+          type: string
+          description: "Output size as an exact WxH value (720p or 1080p)."
+          default: "1280x720"
+          enum:
+            [
+              "1280x720",
+              "720x1280",
+              "1088x832",
+              "832x1088",
+              "1920x1080",
+              "1080x1920",
+              "1440x1440",
+              "1632x1248",
+              "1248x1632",
+            ]
+  - id: flux-3
+    name: FLUX 3
+    family: flux-3
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.136
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.232
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text that describes the scene, motion, camera behavior, and visual details of the video."
+        seconds:
+          type: integer
+          description: "Requested clip duration in whole seconds (5 to 20)."
+          minimum: 5
+          maximum: 20
+          default: 5
+        size:
+          type: string
+          description: "Resolution preset (720p or 1080p)."
+          default: "1280x720"
+          enum: ["1280x720", "1920x1080"]
+  - id: viduq3-turbo
+    name: Vidu Q3 Turbo
+    family: vidu
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=960x528"
+        unit: per_second
+        price: 0.028
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.0616
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.0616
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video to generate."
+        seconds:
+          type: integer
+          description: "Requested clip duration in whole seconds (1 to 16)."
+          minimum: 1
+          maximum: 16
+          default: 5
+        size:
+          type: string
+          description: "Output size as WxH (540p, 720p or 1080p)."
+          default: "960x528"
+          enum: ["960x528", "1280x720", "1920x1080"]
+  - id: viduq3
+    name: Vidu Q3
+    family: vidu
+    modality: video
+    tasks: [text-to-video]
+    quantity_field: seconds
+    pricing:
+      - variant: "size=960x528"
+        unit: per_second
+        price: 0.056
+      - variant: "size=1280x720"
+        unit: per_second
+        price: 0.1232
+      - variant: "size=1920x1080"
+        unit: per_second
+        price: 0.1232
+    schema:
+      type: object
+      required: [prompt]
+      x-pricing: { variantFields: [size] }
+      properties:
+        prompt:
+          type: string
+          description: "Text prompt that describes the video to generate."
+        seconds:
+          type: integer
+          description: "Requested clip duration in whole seconds (1 to 16)."
+          minimum: 1
+          maximum: 16
+          default: 5
+        size:
+          type: string
+          description: "Output size as WxH (540p, 720p or 1080p)."
+          default: "960x528"
+          enum: ["960x528", "1280x720", "1920x1080"]

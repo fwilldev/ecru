@@ -1,14 +1,16 @@
 # yaml-language-server: $schema=../../config/schemas/provider.schema.json
 # Router spec: built into ai-media-router v0.1.0 (providers/cometapi.toml there: unified /v1/videos as
 # multipart, images on the OpenAI-compatible /v1/images/generations, no upload). Catalog: a curated
-# static list from CometAPI's public model list and OpenAPI files (fixtures/raw/, 2026-12-06).
-# Built without a key: untested with a real key (docs/providers/cometapi.md).
+# static list from CometAPI's public model list and OpenAPI files (fixtures/raw/, 2026-12-11). Text:
+# llm.yaml (OpenAI-compatible chat, same key). Built without a key: untested with a real key
+# (docs/providers/cometapi.md).
 id: cometapi
 name: CometAPI
 docs: https://apidoc.cometapi.com
 terms: https://apidoc.cometapi.com/support/terms-of-service
-capabilities: [image, video]
-# Requests pass through to the upstream model vendors (ByteDance, Google), whose filters apply.
+capabilities: [image, video, text]
+# Requests pass through to the upstream model vendors (ByteDance, Google, OpenAI, Alibaba, MiniMax…),
+# whose filters apply.
 content: filtered
 auth:
   type: key

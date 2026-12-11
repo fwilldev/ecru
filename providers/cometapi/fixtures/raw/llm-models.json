@@ -1,0 +1,983 @@
+{
+  "success": true,
+  "total": 130,
+  "note": "GET https://api.cometapi.com/api/models (no key) on 2026-12-11, model_type text only (what llm.yaml keeps), fields trimmed",
+  "data": [
+    {
+      "id": "auto",
+      "name": "AUTO",
+      "provider": "CometAPI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "name": "GPT 6.3 Astra",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": []
+    },
+    {
+      "id": "qwen4-35b-a3b",
+      "name": "Qwen4-35B-A3B",
+      "provider": "Aliyun",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text", "video-to-text"]
+    },
+    {
+      "id": "gemini-4-krypton",
+      "name": "Gemini 4 Krypton ",
+      "provider": "Google",
+      "model_type": "text",
+      "features": []
+    },
+    {
+      "id": "claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text"]
+    },
+    {
+      "id": "glm-5.4",
+      "name": "GLM-5.4",
+      "provider": "Z.AI",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text", "video-to-text"]
+    },
+    {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "deepseek-v4.1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "provider": "DeepSeek",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text"]
+    },
+    {
+      "id": "deepseek-v4-flash-vision-exp",
+      "name": "DeepSeek-V4-Flash-Vision",
+      "provider": "DeepSeek",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text"]
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "provider": "DeepSeek",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "deepseek-r2",
+      "name": "DeepSeek R2",
+      "provider": "DeepSeek",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gemini-4-helium",
+      "name": "Gemini 4 Helium",
+      "provider": "Google",
+      "model_type": "text",
+      "features": []
+    },
+    {
+      "id": "claude-opus-5-6",
+      "name": "Claude Opus 5.6",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": []
+    },
+    {
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "provider": "Google",
+      "model_type": "text",
+      "features": [
+        "image-to-text",
+        "pdf-to-text",
+        "speech-to-text",
+        "text-to-text",
+        "video-to-text"
+      ]
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "name": "GPT 6.2 Sol",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "gemini-3.8-flash-lite-tts",
+      "name": "Gemini 3.8-flash lite tts",
+      "provider": "Google",
+      "model_type": "text",
+      "features": []
+    },
+    {
+      "id": "hy4-flash",
+      "name": "Hy4 flash",
+      "provider": "Hunyuan",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text"]
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "provider": "Google",
+      "model_type": "text",
+      "features": [
+        "image-to-text",
+        "pdf-to-text",
+        "speech-to-text",
+        "text-to-text",
+        "video-to-text"
+      ]
+    },
+    {
+      "id": "muse-ember",
+      "name": "Muse Ember",
+      "provider": "Meta",
+      "model_type": "text",
+      "features": []
+    },
+    {
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "provider": "Google",
+      "model_type": "text",
+      "features": [
+        "image-to-text",
+        "pdf-to-text",
+        "speech-to-text",
+        "text-to-text",
+        "video-to-text"
+      ]
+    },
+    {
+      "id": "hy4",
+      "name": "Hy 4",
+      "provider": "Hunyuan",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text"]
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "name": "GPT 6.1 Terra",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "provider": "Moonshot AI",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text", "video-to-text"]
+    },
+    {
+      "id": "DeepSeek V4.1 Pro",
+      "name": "DeepSeek V4.1 Pro",
+      "provider": "DeepSeek",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "muse-wonder-full-1.0",
+      "name": "Muse Wonder Full",
+      "provider": "Meta",
+      "model_type": "text",
+      "features": []
+    },
+    {
+      "id": "muse-wonder",
+      "name": "Muse Wonder",
+      "provider": "Meta",
+      "model_type": "text",
+      "features": [
+        "image-to-text",
+        "pdf-to-text",
+        "speech-to-text",
+        "text-to-text",
+        "video-to-text"
+      ]
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "provider": "Google",
+      "model_type": "text",
+      "features": [
+        "image-to-text",
+        "pdf-to-text",
+        "speech-to-text",
+        "text-to-text",
+        "video-to-text"
+      ]
+    },
+    {
+      "id": "deepseek-flash",
+      "name": "DeepSeek Flash",
+      "provider": "DeepSeek",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "qwen4-max",
+      "name": "Qwen4-max",
+      "provider": "Aliyun",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text", "video-to-text"]
+    },
+    {
+      "id": "deepseek-v4-flash",
+      "name": "DeepSeek V4 Flash",
+      "provider": "DeepSeek",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "Claude Fable 5.5",
+      "name": "Claude Fable 5.5",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "qwen3.8-flash-next",
+      "name": "Qwen3.8-Flash-Next",
+      "provider": "Aliyun",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text", "video-to-text"]
+    },
+    {
+      "id": "qwen3.8-omni-flash",
+      "name": "Qwen3.8-Omni-Flash",
+      "provider": "Aliyun",
+      "model_type": "text",
+      "features": ["image-to-text", "speech-to-text", "text-to-text", "video-to-text"]
+    },
+    {
+      "id": "qwen3.8-max",
+      "name": "Qwen3.8-Max",
+      "provider": "Aliyun",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text", "pdf-to-text", "video-to-text"]
+    },
+    {
+      "id": "qwen3.8-flash",
+      "name": "Qwen3.8-Flash",
+      "provider": "Aliyun",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "qwen3.6-plus",
+      "name": "Qwen3.6-Plus",
+      "provider": "Aliyun",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "minimax-m3.1-flash",
+      "name": "MiniMax-M3.1 Flash",
+      "provider": "MiniMax",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text", "video-to-text"]
+    },
+    {
+      "id": "qwen3.7-plus",
+      "name": "Qwen3.7 Plus",
+      "provider": "Aliyun",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "mimo-v2.6-pro-ultraspeed",
+      "name": "mimo-v2.6-pro-ultraspeed",
+      "provider": "Xiaomi",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text", "speech-to-text", "video-to-text"]
+    },
+    {
+      "id": "qwen3.7-max",
+      "name": "Qwen3.7-Max",
+      "provider": "Aliyun",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "kimi-k2.7-code",
+      "name": "Kimi K2.7 Code",
+      "provider": "Moonshot AI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text", "video-to-text"]
+    },
+    {
+      "id": "kimi-k3",
+      "name": "Kimi K3",
+      "provider": "Moonshot AI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-image-2-all",
+      "name": "GPT Image 2 ALL",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-image"]
+    },
+    {
+      "id": "glm-5-turbo",
+      "name": "GLM 5 Turbo",
+      "provider": "Z.AI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "kimi-k2.5",
+      "name": "Kimi K2.5",
+      "provider": "Moonshot AI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "claude-haiku-4-5-20251001",
+      "name": "Claude Haiku 4.5",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["text-to-text", "pdf-to-text", "image-to-text"]
+    },
+    {
+      "id": "gpt-5.2-pro",
+      "name": "GPT-5.2 Pro",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "glm-5.3-flash",
+      "name": "GLM 5.3 Flash",
+      "provider": "Z.AI",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text", "video-to-text"]
+    },
+    {
+      "id": "grok-4.6",
+      "name": "Grok 4.6",
+      "provider": "xAI",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text"]
+    },
+    {
+      "id": "grok-imagine-image-quality",
+      "name": "Grok-Imagine-Image",
+      "provider": "xAI",
+      "model_type": "text",
+      "features": ["text-to-image", "image-editing"]
+    },
+    {
+      "id": "grok-build-0.1",
+      "name": "Grok Build 0.1",
+      "provider": "xAI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "mimo-v2.6-flash",
+      "name": "MiMo V2.6 Flash",
+      "provider": "Xiaomi",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "claude-opus-4-7",
+      "name": "Claude Opus 4.7",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-oss-20b-free",
+      "name": "gpt-oss-20b(free)",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "grok-4.5",
+      "name": "Grok 4.5",
+      "provider": "xAI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "claude-opus-4-8",
+      "name": "Claude Opus 4.8",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "gpt-5.7-magnesium",
+      "name": "GPT-5.7 Magnesium",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "claude-sonnet-5",
+      "name": "Claude Sonnet 5",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "gpt-5.1",
+      "name": "GPT-5.1",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "claude-opus-5",
+      "name": "Claude Opus 5",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text", "pdf-to-text"]
+    },
+    {
+      "id": "qwen3.6-max-preview",
+      "name": "Qwen3.6-Max-Preview",
+      "provider": "Aliyun",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash",
+      "provider": "Google",
+      "model_type": "text",
+      "features": [
+        "image-to-text",
+        "pdf-to-text",
+        "speech-to-text",
+        "text-to-text",
+        "video-to-text"
+      ]
+    },
+    {
+      "id": "gemini-3.1-flash-lite-preview",
+      "name": "Gemini 3.1 Flash-Lite",
+      "provider": "Google",
+      "model_type": "text",
+      "features": [
+        "text-to-text",
+        "image-to-text",
+        "speech-to-text",
+        "video-to-text",
+        "pdf-to-text"
+      ]
+    },
+    {
+      "id": "grok-5",
+      "name": "Grok 5",
+      "provider": "xAI",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text"]
+    },
+    {
+      "id": "gpt-5.4-mini",
+      "name": "GPT-5.4 mini",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "gpt-5.3-chat-latest",
+      "name": "GPT-5.3 Chat",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "gpt-5.7-zinc",
+      "name": "GPT-5.7 Zinc",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "grok-4.7",
+      "name": "Grok 4.7",
+      "provider": "xAI",
+      "model_type": "text",
+      "features": ["image-to-text", "text-to-text"]
+    },
+    {
+      "id": "gemini-3.5-flash",
+      "name": "Gemini 3.5 Flash",
+      "provider": "Google",
+      "model_type": "text",
+      "features": [
+        "image-to-text",
+        "pdf-to-text",
+        "speech-to-text",
+        "text-to-text",
+        "video-to-text"
+      ]
+    },
+    {
+      "id": "grok-4.3",
+      "name": "Grok 4.3",
+      "provider": "xAI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "claude-opus-4-6",
+      "name": "Claude Opus 4.6",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-5-nano",
+      "name": "GPT-5 nano",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "glm-5.3",
+      "name": "GLM 5.3",
+      "provider": "Z.AI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "doubao-seed-2-0-mini-260215",
+      "name": "Doubao-Seed-2.0",
+      "provider": "Bytedance",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "grok-4.20-0309-reasoning",
+      "name": "Grok 4.20",
+      "provider": "xAI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "glm-5.2",
+      "name": "GLM 5.2",
+      "provider": "Z.AI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "glm-5",
+      "name": "GLM 5",
+      "provider": "Z.AI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "gpt-5.6-cyber",
+      "name": "GPT-5.6 Cyber",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gemini-3.6-flash",
+      "name": "Gemini 3.6 Flash",
+      "provider": "Google",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-5-mini",
+      "name": "GPT-5 mini",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "claude-fable-5",
+      "name": "Claude Fable 5",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "glm-5.1",
+      "name": "GLM 5.1",
+      "provider": "Z.AI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "kimi-k2.6",
+      "name": "Kimi K2.6",
+      "provider": "Moonshot AI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "claude-sonnet-4-6",
+      "name": "Claude Sonnet 4.6",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "claude-mythos-5",
+      "name": "Claude Mythos 5",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["text-to-text", "pdf-to-text", "image-to-text"]
+    },
+    {
+      "id": "doubao-seed-1-8-251228",
+      "name": "Doubao-Seed-1.8",
+      "provider": "Bytedance",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-5.4-nano",
+      "name": "GPT-5.4 nano",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gemini-3-flash",
+      "name": "Gemini 3 Flash",
+      "provider": "Google",
+      "model_type": "text",
+      "features": [
+        "text-to-text",
+        "image-to-text",
+        "speech-to-text",
+        "video-to-text",
+        "pdf-to-text"
+      ]
+    },
+    {
+      "id": "Jev",
+      "name": "Jev",
+      "provider": "TypeSafe AI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "claude-fable-5-1",
+      "name": "Claude Fable 5.1",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "minimax-m3",
+      "name": "MiniMax-M3",
+      "provider": "MiniMax",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text", "video-to-text"]
+    },
+    {
+      "id": "gpt-5.4",
+      "name": "GPT-5.4",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "Claude Mythos  Preview",
+      "name": "Claude Mythos  Preview",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "glm-5.3-flashx",
+      "name": "GLM-5.3 FlashX",
+      "provider": "Z.AI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text", "video-to-text"]
+    },
+    {
+      "id": "gpt-5.4-pro",
+      "name": "GPT-5.4 pro",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "gpt-5",
+      "name": "GPT-5",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "gpt-5.2",
+      "name": "GPT-5.2",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "mimo-v2.6-pro",
+      "name": "MiMo V2.6 Pro",
+      "provider": "Xiaomi",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "gpt-5.5-pro",
+      "name": "GPT 5.5 Pro",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gemini-3.7-flash",
+      "name": "Gemini 3.7 Flash",
+      "provider": "Google",
+      "model_type": "text",
+      "features": [
+        "image-to-text",
+        "pdf-to-text",
+        "speech-to-text",
+        "text-to-text",
+        "video-to-text"
+      ]
+    },
+    {
+      "id": "gemini-3.1-pro-preview",
+      "name": "Gemini 3.1 Pro",
+      "provider": "Google",
+      "model_type": "text",
+      "features": [
+        "text-to-text",
+        "image-to-text",
+        "video-to-text",
+        "speech-to-text",
+        "pdf-to-text"
+      ]
+    },
+    {
+      "id": "claude-opus-5-2",
+      "name": "Claude Opus 5.2",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "mimo-v2.5",
+      "name": "MiMo-V2.5",
+      "provider": "Xiaomi",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "minimax-m2.7",
+      "name": "MiniMax-M2.7",
+      "provider": "MiniMax",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-5.5",
+      "name": "GPT 5.5",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "minimax-m2.5",
+      "name": "MiniMax M2.5",
+      "provider": "MiniMax",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "mimo-v2.5-pro",
+      "name": "MiMo-V2.5-Pro",
+      "provider": "Xiaomi",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-5.3-codex",
+      "name": "GPT 5.3 Codex",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gpt-5.6",
+      "name": "GPT 5.6",
+      "provider": "OpenAI",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text"]
+    },
+    {
+      "id": "doubao-seed-2-2-pro",
+      "name": "Doubao-Seed-2.2-Pro",
+      "provider": "Bytedance",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text", "video-to-text"]
+    },
+    {
+      "id": "MiniMax M3.1",
+      "name": "MiniMax M3.1",
+      "provider": "MiniMax",
+      "model_type": "text",
+      "features": ["text-to-text", "image-to-text", "video-to-text"]
+    },
+    {
+      "id": "Qwen 3.9",
+      "name": "Qwen3.9",
+      "provider": "Aliyun",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "gemini-3.1-flash",
+      "name": "gemini-3.1-flash",
+      "provider": "Google",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "claude-opus-4-5-20251101",
+      "name": "Claude Opus 4.5",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["text-to-text", "pdf-to-text", "image-to-text"]
+    },
+    {
+      "id": "claude-sonnet-4-5",
+      "name": "Claude Sonnet 4.5",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["text-to-text", "pdf-to-text", "image-to-text"]
+    },
+    {
+      "id": "deepseek-chat",
+      "name": "DeepSeek-Chat",
+      "provider": "DeepSeek",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "claude-opus-5.1",
+      "name": "Claude Opus 5.1",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "doubao-seed-evolving",
+      "name": "Doubao-Seed-Evolving",
+      "provider": "Bytedance",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "doubao-seed-2-1-turbo-260628",
+      "name": "Doubao-Seed-2.1-turbo",
+      "provider": "Bytedance",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "doubao-seed-2-1-pro-260628",
+      "name": "Doubao-Seed-2.1-pro",
+      "provider": "Bytedance",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "claude-mythos-5.1",
+      "name": "Claude Mythos 5.1",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    },
+    {
+      "id": "glm-5.5",
+      "name": "GLM-5.5",
+      "provider": "Z.AI",
+      "model_type": "text",
+      "features": ["text-to-text"]
+    },
+    {
+      "id": "claude-opus-6",
+      "name": "Claude Opus 6",
+      "provider": "Anthropic",
+      "model_type": "text",
+      "features": ["image-to-text", "pdf-to-text", "text-to-text"]
+    }
+  ]
+}
