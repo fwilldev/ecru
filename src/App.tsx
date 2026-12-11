@@ -22,8 +22,10 @@ import { EditorHost } from "./features/editor/Editor";
 import { AddToCharacterHost } from "./features/references/AddToCharacter";
 import { EditPromptHost } from "./features/prompt-ai/EditPrompt";
 import { startMcpBridge } from "./features/mcp/bridge";
+import { reloadFonts } from "./features/editor/fonts";
 import { McpConfirmHost } from "./features/mcp/confirm";
 import { ChatPage } from "./features/chat/ChatPage";
+import { TemplatesPage } from "./features/templates/TemplatesPage";
 
 // Dev-only route; the import is dropped from production bundles.
 const DevComponents = import.meta.env.DEV
@@ -33,6 +35,7 @@ const DevComponents = import.meta.env.DEV
 const PAGES: Record<Route, ComponentType> = {
   studio: StudioPage,
   chat: ChatPage,
+  templates: TemplatesPage,
   library: LibraryPage,
   tools: ToolsPage,
   references: ReferencesPage,
@@ -59,6 +62,7 @@ export default function App() {
   useEffect(() => {
     if (!inTauri) return;
     const off = startMcpBridge();
+    void reloadFonts().catch(() => undefined);
     return () => void off.then((u) => u());
   }, []);
   const selected = useStudio((s) => s.selected);
@@ -78,6 +82,7 @@ export default function App() {
   useShortcut("nav.references", () => navigate("references"));
   useShortcut("nav.loras", () => navigate("loras"));
   useShortcut("nav.chat", () => navigate("chat"));
+  useShortcut("nav.templates", () => navigate("templates"));
 
   const Page = PAGES[route];
   return (

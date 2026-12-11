@@ -5,7 +5,9 @@ import {
   UserRound,
   Eraser,
   Image as ImageIcon,
+  LayoutTemplate,
   Maximize2,
+  Palette,
   PenTool,
   Play,
   Repeat2,
@@ -39,6 +41,9 @@ import type { CharacterStepArgs } from "../../characters/step";
 import { ChatThumb } from "./Gallery";
 import { LocalEditOps } from "./LocalEditStep";
 import { CharacterStepBody, characterTitle } from "./CharacterStep";
+import { DataStepBody, SaveTemplateDialog, TemplateHeader, dataStepTitle } from "./TemplatePlan";
+import { canSaveAsTemplate } from "./saveTemplate";
+import type { TemplateUse } from "../templates/api";
 import {
   catalogTask,
   editStep,
@@ -61,6 +66,8 @@ const TASK_ICON: Record<string, ReactNode> = {
   character: <UserRound />,
   vectorize: <Spline />,
   svg: <PenTool />,
+  template: <LayoutTemplate />,
+  brand: <Palette />,
 };
 
 const STATUS_TONE: Record<PlanStatus, Tone | undefined> = {
@@ -93,6 +100,9 @@ export function PlanCard({ chatId, message, onRun, onDiscard, onCancel, onSwap }
   const [estimating, setEstimating] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
+  // A slot or the brand kit changed: the core expands the template again (steps sent empty).
+  const [reexpand, setReexpand] = useState(false);
   const editable = status === "proposed" || status === "failed";
   const seq = useRef(0);
 
@@ -103,20 +113,26 @@ export function PlanCard({ chatId, message, onRun, onDiscard, onCancel, onSwap }
     setDraft(plan);
   }
 
-  const edited = !!plan && !!draft && isEdited(plan, draft);
-  const argsKey = JSON.stringify(draft?.steps.map((s) => s.args));
+  const templateKey = (p: ChatPlan | null | undefined) => JSON.stringify(p?.template ?? null);
+  const edited =
+    !!plan && !!draft && (isEdited(plan, draft) || templateKey(plan) !== templateKey(draft));
+  const argsKey = JSON.stringify(draft?.steps.map((s) => s.args)) + templateKey(draft);
   useEffect(() => {
     if (!draft || !edited) return;
     const n = ++seq.current;
     const timer = setTimeout(() => {
       setEstimating(true);
       chat
-        .chatPlanEstimate(chatId, draft)
+        .chatPlanEstimate(chatId, reexpand ? { ...draft, steps: [] } : draft)
         .then(
           (p) => {
             if (n !== seq.current) return;
             setProblem(null);
-            setDraft((d) => d && { ...d, estimate: p.estimate, steps: mergeQuotes(d.steps, p) });
+            if (reexpand) {
+              setReexpand(false);
+              setDraft((d) => d && { ...p, id: d.id, title: d.title, summary: d.summary });
+            } else
+              setDraft((d) => d && { ...d, estimate: p.estimate, steps: mergeQuotes(d.steps, p) });
           },
           (e) => n === seq.current && setProblem(String(e)),
         )
@@ -161,6 +177,17 @@ export function PlanCard({ chatId, message, onRun, onDiscard, onCancel, onSwap }
         )}
       </header>
 
+      {shown.template && (
+        <TemplateHeader
+          use={shown.template}
+          editable={editable}
+          onChange={(next: TemplateUse) => {
+            setReexpand(true);
+            setDraft((d) => d && { ...d, template: next });
+          }}
+        />
+      )}
+
       <ol className="plan-steps">
         {shown.steps.map((s, i) => (
           <StepRow
@@ -201,6 +228,13 @@ export function PlanCard({ chatId, message, onRun, onDiscard, onCancel, onSwap }
           </p>
         )}
         <div className="plan-actions">
+          {status === "done" &&
+            !plan.template &&
+            canSaveAsTemplate(plan.steps.map((s) => s.args)) && (
+              <Button variant="ghost" icon={<LayoutTemplate />} onClick={() => setSaveOpen(true)}>
+                {t("chat.template.saveAs")}
+              </Button>
+            )}
           {status === "proposed" && (
             <Button variant="ghost" onClick={onDiscard}>
               {t("chat.plan.discard")}
@@ -227,6 +261,15 @@ export function PlanCard({ chatId, message, onRun, onDiscard, onCancel, onSwap }
           )}
         </div>
       </footer>
+      {saveOpen && (
+        <SaveTemplateDialog
+          open
+          onOpenChange={setSaveOpen}
+          steps={plan.steps.map((s) => s.args)}
+          resultId={message.assetIds[message.assetIds.length - 1]}
+          title={plan.title}
+        />
+      )}
     </section>
   );
 }
@@ -270,6 +313,7 @@ function StepRow({
   const generate = a.action === "generate";
   const local = a.action === "local_edit";
   const character = a.action === "character" ? characterArgs(a) : null;
+  const data = a.action === "template" || a.action === "brand";
   const logos = (a.ops ?? []).flatMap((o) => (o.op === "overlay_image" ? [o.asset] : []));
 
   return (
@@ -285,13 +329,15 @@ function StepRow({
                 ? t(`chat.task.${task}`)
                 : character
                   ? characterTitle(character, t)
-                  : t(`chat.action.${a.action as "edit" | "local_edit" | "vectorize" | "svg"}`, {
-                      op: a.op,
-                    }))}
+                  : data
+                    ? dataStepTitle(a, t)
+                    : t(`chat.action.${a.action as "edit" | "local_edit" | "vectorize" | "svg"}`, {
+                        op: a.op,
+                      }))}
           </span>
           {state && <StatusDot tone={stateTone(state)} />}
           <span className="plan-step-cost t-mono fg-2">
-            {local
+            {local || data
               ? t("chat.local.free")
               : character
                 ? t("chat.character.free")
@@ -333,6 +379,7 @@ function StepRow({
         {local && a.ops && (
           <LocalEditOps ops={a.ops} editable={editable} onChange={(ops) => onEdit({ ops })} />
         )}
+        {data && <DataStepBody args={a} />}
         {character && (
           <CharacterStepBody
             args={character}

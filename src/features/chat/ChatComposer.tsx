@@ -9,7 +9,7 @@ import {
   type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowUp, Paperclip, Square, User, X } from "lucide-react";
+import { ArrowUp, LayoutTemplate, Palette, Paperclip, Square, User, X } from "lucide-react";
 import { IconButton, cx, tokenMs } from "../../components";
 import { ASSETS_MIME, ASSET_MIME, mediaOf } from "../../data/assets";
 import { characterOutfits } from "../../characters/characters";
@@ -17,6 +17,7 @@ import { actions, useStudio } from "../../data/store";
 import { AssetPicker } from "../references/common";
 import { ChatThumb } from "./Gallery";
 import { insertMention, mentionQuery } from "./state";
+import { useTemplateStore } from "../templates/store";
 
 export interface ComposerHandle {
   focus: () => void;
@@ -31,6 +32,7 @@ interface Suggestion {
   sub?: string;
   thumb?: string;
   assetId?: string;
+  icon?: "template" | "brand";
 }
 
 /** Multiline input: Enter sends, Shift+Enter breaks; attachments by picker, drag, drop and paste; @ mentions. */
@@ -57,6 +59,7 @@ export function ChatComposer({
   const [active, setActive] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
   const characters = useStudio((s) => s.characters);
+  const { templates, brands } = useTemplateStore();
   const recent = useStudio((s) => s.assets);
   const blurAll = useStudio((s) => s.blurAll);
   const revealed = useStudio((s) => s.revealed);
@@ -98,6 +101,18 @@ export function ChatComposer({
             sub: t("chat.mention.outfit"),
           })),
         ]),
+        ...templates.map((tpl) => ({
+          key: `template:${tpl.id}`,
+          label: tpl.name,
+          sub: t("chat.mention.template"),
+          icon: "template" as const,
+        })),
+        ...brands.map((b) => ({
+          key: `brand:${b.id}`,
+          label: b.name,
+          sub: t("chat.mention.brand"),
+          icon: "brand" as const,
+        })),
         ...recent
           .filter((a) => a.status === "done")
           .slice(-8)
@@ -225,6 +240,10 @@ export function ChatComposer({
                 >
                   <img src={s.thumb} alt="" />
                 </span>
+              ) : s.icon === "template" ? (
+                <LayoutTemplate className="mention-icon" aria-hidden />
+              ) : s.icon === "brand" ? (
+                <Palette className="mention-icon" aria-hidden />
               ) : (
                 <User className="mention-icon" aria-hidden />
               )}

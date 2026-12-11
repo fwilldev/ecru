@@ -803,6 +803,25 @@
 .plan-picker {
   animation: ecru-rise-in var(--dur-fast) var(--ease-out);
 }
+.plan-template {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.plan-template-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.plan-template-head .plan-param {
+  margin-left: auto;
+}
+.save-template {
+  display: grid;
+  gap: var(--sp-3);
+}
 .plan-params {
   display: flex;
   flex-wrap: wrap;

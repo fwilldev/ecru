@@ -7,6 +7,9 @@ import {
   fontOf,
   layout,
   parseAspect,
+  scalePlan,
+  videoSpec,
+  VIDEO_OPS,
   wrapText,
   type LocalOp,
   type TextDraw,
@@ -153,11 +156,83 @@ describe("local edit layout", () => {
   });
 
   it("builds the font from family and weight", () => {
-    expect(fontOf({ font: "georgia", weight: "bold" }, 20)).toBe("700 20px Georgia, serif");
+    expect(fontOf({ font: "georgia", weight: "bold" }, 20)).toBe('700 20px "Georgia", serif');
     expect(fontOf({}, 10)).toMatch(/^600 10px "Archivo Variable"/);
   });
 
   it("has a readable label for every anchor", () => {
     for (const a of ANCHORS) expect(en.chat.local.anchor[a]).toBeTruthy();
+  });
+});
+
+describe("canvas, shapes and text extras", () => {
+  it("covers a fixed canvas by cropping at the anchor", () => {
+    const p = plan([{ op: "canvas", width: 1080, height: 1350, fit: "cover", anchor: "left" }]);
+    expect([p.width, p.height]).toEqual([1080, 1350]);
+    expect(p.frame).toBeUndefined();
+    expect(p.recipe.geometry.crop.x).toBe(0);
+    expect(p.recipe.geometry.crop.w).toBeCloseTo((500 * 0.8) / 1000);
+  });
+
+  it("contains the whole image on a blurred or coloured background", () => {
+    const p = plan([{ op: "canvas", width: 1080, height: 1920, fit: "contain" }]);
+    expect([p.width, p.height]).toEqual([1080, 1920]);
+    expect(p.frame).toEqual({ x: 0, y: 690, w: 1080, h: 540, background: "blur" });
+    const c = plan([
+      { op: "canvas", width: 1000, height: 1000, fit: "contain", background: "navy" },
+    ]);
+    expect(c.frame?.background).toBe("navy");
+  });
+
+  it("places shapes by anchor or position, with a clamped radius", () => {
+    const p = plan([
+      { op: "canvas", width: 1000, height: 1000 },
+      {
+        op: "shape",
+        anchor: "bottom",
+        w_pct: 100,
+        h_pct: 30,
+        gradient: { from: "transparent", to: "black" },
+      },
+      { op: "shape", x_pct: 10, y_pct: 20, w_pct: 10, h_pct: 4, fill: "red", radius_pct: 90 },
+    ]);
+    expect(p.draws[0]).toMatchObject({ kind: "shape", x: 0, y: 700, w: 1000, h: 300 });
+    expect(p.draws[0]).toMatchObject({ gradient: { direction: "bottom" } });
+    expect(p.draws[1]).toMatchObject({ x: 100, y: 200, w: 100, h: 40, r: 20 });
+  });
+
+  it("shrinks text to fit, upper-cases it and spaces letters", () => {
+    const long = "A long headline that needs several lines";
+    const big = plan([{ op: "text", text: long, size_pct: 20, max_width_pct: 50 }], 1000, 1000);
+    const fit = plan(
+      [{ op: "text", text: long, size_pct: 20, max_width_pct: 50, fit: true, max_height_pct: 20 }],
+      1000,
+      1000,
+    );
+    const a = big.draws[0] as TextDraw;
+    const b = fit.draws[0] as TextDraw;
+    expect(b.size).toBeLessThan(a.size);
+    expect(b.lines.length * b.size * 1.2).toBeLessThanOrEqual(200.5);
+    const up = plan([{ op: "text", text: "hi", uppercase: true, letter_spacing: 0.1 }], 1000, 1000)
+      .draws[0] as TextDraw;
+    expect(up.lines[0]?.text).toBe("HI");
+    expect(up.spacing).toBeCloseTo(6);
+  });
+
+  it("gives the core an even video size and the crop in source pixels", () => {
+    const cover = plan([{ op: "canvas", width: 1080, height: 1920 }], 1920, 1080);
+    expect(videoSpec(cover, 1920, 1080)).toMatchObject({ width: 1080, height: 1920 });
+    expect(videoSpec(cover, 1920, 1080).crop?.w).toBeCloseTo(607.5);
+    const contain = plan([{ op: "canvas", width: 1081, height: 1921, fit: "contain" }], 1920, 1080);
+    const s = videoSpec(contain, 1920, 1080);
+    expect([s.width, s.height, s.crop, s.background]).toEqual([1080, 1920, undefined, "blur"]);
+    expect(VIDEO_OPS).toEqual(["canvas", "shape", "overlay_image", "text"]);
+  });
+
+  it("scales a plan for previews", () => {
+    const p = plan([{ op: "text", text: "x", size_pct: 10 }], 1000, 1000);
+    const half = scalePlan(p, 0.5);
+    expect([half.width, (half.draws[0] as TextDraw).size]).toEqual([500, 50]);
+    expect((half.draws[0] as TextDraw).font).toContain("50px");
   });
 });

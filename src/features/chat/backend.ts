@@ -43,7 +43,7 @@ const offerFor = (task: string) =>
 const MOCK_LOGO = "sample-logo";
 
 function quote(a: PlanStepArgs): PlanStep {
-  if (a.action === "local_edit" || a.action === "character")
+  if (["local_edit", "character", "template", "brand"].includes(a.action))
     return {
       args: a,
       quote: {
@@ -180,6 +180,27 @@ function characterPlan(text: string, last: string[]): ChatPlan | null {
   });
 }
 
+/** "Instagram post for Ecru Studio with this image, text …": the post template with the brand kit. */
+async function templatePlan(
+  text: string,
+  last: string[],
+  attached: string[],
+): Promise<ChatPlan | null> {
+  if (!/instagram|post|story|template|vorlage/i.test(text)) return null;
+  const image =
+    attached[0] ??
+    last[0] ??
+    getState().assets.find((a) => a.status === "done" && a.kind === "image")?.id;
+  if (!image) return null;
+  const headline = /["'“„‚]([^"'“”‘’]+)["'”“‘’]/.exec(text)?.[1] ?? "Summer in the studio";
+  const { mockPlan: plan } = await import("../templates/mock");
+  return plan({
+    template: /story/i.test(text) ? "starter-story" : "starter-ig-post",
+    brand: "mock-brand",
+    vars: { image, headline },
+  });
+}
+
 function mockPlan(text: string, last: string[]): ChatPlan {
   const character = characterPlan(text, last);
   if (character) return character;
@@ -289,10 +310,12 @@ async function mockSend(req: ChatSend, emit: (e: ChatEvent) => void) {
     const summary = "8 models for text-to-image";
     emit({ type: "tool_result", id: "t1", name: "list_models", ok: true, summary });
     reply.content.toolCalls.push({ name: "list_models", arguments: args, ok: true, summary });
-    const plan = mockPlan(req.text, last);
+    const plan =
+      (await templatePlan(req.text, last, req.attachments ?? [])) ?? mockPlan(req.text, last);
     const free = plan.steps[0]?.args.action === "local_edit";
-    const words =
-      plan.steps[0]?.args.action === "character"
+    const words = plan.template
+      ? `A free layout with the template **${plan.template.name}** and the brand kit ${plan.template.brandName ?? "–"}: logo bottom right, headline in the kit's font. Change the text or the kit on the card, then press *Run*.\n\nCaption:\n\nGolden hour in the studio, shot on film and finished by hand. Which frame is your favourite?\n\n#ecrustudio #filmlook #goldenhour #studiolife #behindthescenes #photography`
+      : plan.steps[0]?.args.action === "character"
         ? "Ready to save, free. The card shows what changes; adjust the outfit prompt if you like, then press *Run*. Side and back views are missing; I can generate them next if you want."
         : free
           ? "A free local edit, no model needed: it runs on this computer. Adjust the text, position or colour on the card, then press *Run*."
@@ -466,8 +489,17 @@ const mock: { [K in keyof typeof api as K extends `chat${string}` ? K : never]: 
     },
     chatSend: mockSend,
     chatCancel: async () => null,
-    chatPlanEstimate: async (_chatId: string, plan: Parameters<typeof api.chatPlanEstimate>[1]) =>
-      priced(plan),
+    chatPlanEstimate: async (_chatId: string, plan: Parameters<typeof api.chatPlanEstimate>[1]) => {
+      const use = plan.template;
+      if (use && !plan.steps.length) {
+        const { mockPlan: expand } = await import("../templates/mock");
+        return {
+          ...expand({ template: use.id, brand: use.brand, vars: use.vars as never }),
+          id: plan.id ?? uid(),
+        };
+      }
+      return { ...priced(plan), template: use ?? null };
+    },
     chatPlanRun: mockRun,
     chatPlanCancel: async () => null,
     chatAssetOrigin: async () => null,

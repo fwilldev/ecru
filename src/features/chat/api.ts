@@ -7,6 +7,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import type { ChainStepState } from "../../core";
 import type { LocalOp } from "../editor/localEdit";
 import type { CharacterStepArgs } from "../../characters/step";
+import type { TemplateUse } from "../templates/api";
 
 export type ChatQuality = "quality" | "balanced" | "cheap";
 
@@ -74,7 +75,8 @@ export type MediaOp = "extract_frame" | "reframe" | "trim" | "concat" | "overlay
  * `references`, `params` and `source` may hold `{{step:N}}` or `{{step:N:last_frame}}`.
  */
 export interface PlanStepArgs {
-  action: "generate" | "edit" | "local_edit" | "vectorize" | "svg" | "character";
+  action:
+    "generate" | "edit" | "local_edit" | "vectorize" | "svg" | "character" | "template" | "brand";
   label?: string;
   reason?: string;
   model?: string;
@@ -105,6 +107,21 @@ export interface PlanStepArgs {
   outfit_prompt?: string;
   images?: Record<string, string>;
   extras?: string[];
+  /** `template` steps (free): create, update, rename or duplicate a template. */
+  template_op?: "create" | "update" | "rename" | "duplicate";
+  template?: string;
+  definition?: Record<string, unknown>;
+  /** `brand` steps (free): create or change a brand kit. */
+  brand_op?: "create" | "update" | "add_logo" | "set_fonts" | "set_colors" | "set_text_style";
+  brand?: string;
+  handle?: string;
+  logos?: Record<string, string>;
+  colors?: Record<string, string>;
+  fonts?: string[];
+  text_style?: Record<string, unknown>;
+  style_phrase?: string;
+  style_refs?: string[];
+  logo_placement?: Record<string, unknown>;
 }
 
 export interface PlanQuote {
@@ -139,6 +156,8 @@ export interface ChatPlan {
   estimate: PlanEstimate;
   project: string | null;
   runId: string | null;
+  /** The template (slot values, brand kit, overrides) the steps were expanded from. */
+  template?: TemplateUse | null;
 }
 
 export type PlanStatus = "proposed" | "running" | "done" | "failed" | "cancelled";
@@ -254,7 +273,11 @@ export const chatCancel = (chatId: string) => invoke<null>("chat_cancel", { chat
 /** Validates and prices an edited plan; nothing is stored or started. */
 export const chatPlanEstimate = (
   chatId: string,
-  plan: Pick<ChatPlan, "title" | "steps"> & { id?: string; summary?: string | null },
+  plan: Pick<ChatPlan, "title" | "steps"> & {
+    id?: string;
+    summary?: string | null;
+    template?: TemplateUse | null;
+  },
 ) => invoke<ChatPlan>("chat_plan_estimate", { chatId, plan });
 
 /** Starts a confirmed plan (optionally as edited); progress arrives until it finishes. */

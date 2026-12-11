@@ -1,20 +1,128 @@
 [
-  { "id": "archivo", "label": "Archivo", "family": "Archivo Variable", "fallback": "\"Archivo\", system-ui, sans-serif", "kind": "app" },
-  { "id": "jetbrains-mono", "label": "JetBrains Mono", "family": "JetBrains Mono Variable", "fallback": "\"JetBrains Mono\", ui-monospace, monospace", "kind": "app" },
-  { "id": "helvetica", "label": "Helvetica", "family": "Helvetica", "fallback": "Arial, sans-serif", "kind": "system" },
-  { "id": "georgia", "label": "Georgia", "family": "Georgia", "fallback": "serif", "kind": "system" },
-  { "id": "times", "label": "Times New Roman", "family": "Times New Roman", "fallback": "Times, serif", "kind": "system" },
-  { "id": "impact", "label": "Impact", "family": "Impact", "fallback": "\"Arial Black\", sans-serif", "kind": "system" },
-  { "id": "fraunces", "label": "Fraunces", "family": "Fraunces Variable", "fallback": "Georgia, serif", "kind": "bundled" },
-  { "id": "inter", "label": "Inter", "family": "Inter Variable", "fallback": "system-ui, sans-serif", "kind": "bundled" },
-  { "id": "playfair-display", "label": "Playfair Display", "family": "Playfair Display Variable", "fallback": "Georgia, serif", "kind": "bundled" },
-  { "id": "bebas-neue", "label": "Bebas Neue", "family": "Bebas Neue", "fallback": "Impact, sans-serif", "kind": "bundled" },
-  { "id": "montserrat", "label": "Montserrat", "family": "Montserrat Variable", "fallback": "system-ui, sans-serif", "kind": "bundled" },
-  { "id": "poppins", "label": "Poppins", "family": "Poppins", "fallback": "system-ui, sans-serif", "kind": "bundled" },
-  { "id": "oswald", "label": "Oswald", "family": "Oswald Variable", "fallback": "Impact, sans-serif", "kind": "bundled" },
-  { "id": "dm-serif-display", "label": "DM Serif Display", "family": "DM Serif Display", "fallback": "Georgia, serif", "kind": "bundled" },
-  { "id": "space-grotesk", "label": "Space Grotesk", "family": "Space Grotesk Variable", "fallback": "system-ui, sans-serif", "kind": "bundled" },
-  { "id": "caveat", "label": "Caveat", "family": "Caveat Variable", "fallback": "cursive", "kind": "bundled" },
-  { "id": "anton", "label": "Anton", "family": "Anton", "fallback": "Impact, sans-serif", "kind": "bundled" },
-  { "id": "lora", "label": "Lora", "family": "Lora Variable", "fallback": "Georgia, serif", "kind": "bundled" }
+  {
+    "id": "archivo",
+    "label": "Archivo",
+    "family": "Archivo Variable",
+    "fallback": "\"Archivo\", system-ui, sans-serif",
+    "kind": "app"
+  },
+  {
+    "id": "jetbrains-mono",
+    "label": "JetBrains Mono",
+    "family": "JetBrains Mono Variable",
+    "fallback": "\"JetBrains Mono\", ui-monospace, monospace",
+    "kind": "app"
+  },
+  {
+    "id": "helvetica",
+    "label": "Helvetica",
+    "family": "Helvetica",
+    "fallback": "Arial, sans-serif",
+    "kind": "system"
+  },
+  {
+    "id": "georgia",
+    "label": "Georgia",
+    "family": "Georgia",
+    "fallback": "serif",
+    "kind": "system"
+  },
+  {
+    "id": "times",
+    "label": "Times New Roman",
+    "family": "Times New Roman",
+    "fallback": "Times, serif",
+    "kind": "system"
+  },
+  {
+    "id": "impact",
+    "label": "Impact",
+    "family": "Impact",
+    "fallback": "\"Arial Black\", sans-serif",
+    "kind": "system"
+  },
+  {
+    "id": "fraunces",
+    "label": "Fraunces",
+    "family": "Fraunces Variable",
+    "fallback": "Georgia, serif",
+    "kind": "bundled"
+  },
+  {
+    "id": "inter",
+    "label": "Inter",
+    "family": "Inter Variable",
+    "fallback": "system-ui, sans-serif",
+    "kind": "bundled"
+  },
+  {
+    "id": "playfair-display",
+    "label": "Playfair Display",
+    "family": "Playfair Display Variable",
+    "fallback": "Georgia, serif",
+    "kind": "bundled"
+  },
+  {
+    "id": "bebas-neue",
+    "label": "Bebas Neue",
+    "family": "Bebas Neue",
+    "fallback": "Impact, sans-serif",
+    "kind": "bundled"
+  },
+  {
+    "id": "montserrat",
+    "label": "Montserrat",
+    "family": "Montserrat Variable",
+    "fallback": "system-ui, sans-serif",
+    "kind": "bundled"
+  },
+  {
+    "id": "poppins",
+    "label": "Poppins",
+    "family": "Poppins",
+    "fallback": "system-ui, sans-serif",
+    "kind": "bundled"
+  },
+  {
+    "id": "oswald",
+    "label": "Oswald",
+    "family": "Oswald Variable",
+    "fallback": "Impact, sans-serif",
+    "kind": "bundled"
+  },
+  {
+    "id": "dm-serif-display",
+    "label": "DM Serif Display",
+    "family": "DM Serif Display",
+    "fallback": "Georgia, serif",
+    "kind": "bundled"
+  },
+  {
+    "id": "space-grotesk",
+    "label": "Space Grotesk",
+    "family": "Space Grotesk Variable",
+    "fallback": "system-ui, sans-serif",
+    "kind": "bundled"
+  },
+  {
+    "id": "caveat",
+    "label": "Caveat",
+    "family": "Caveat Variable",
+    "fallback": "cursive",
+    "kind": "bundled"
+  },
+  {
+    "id": "anton",
+    "label": "Anton",
+    "family": "Anton",
+    "fallback": "Impact, sans-serif",
+    "kind": "bundled"
+  },
+  {
+    "id": "lora",
+    "label": "Lora",
+    "family": "Lora Variable",
+    "fallback": "Georgia, serif",
+    "kind": "bundled"
+  }
 ]

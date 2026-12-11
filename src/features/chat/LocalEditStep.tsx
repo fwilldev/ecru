@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Input, Select, cx } from "../../components";
 import { ANCHORS, type Anchor, type LocalOp } from "../editor/localEdit";
+import { fontInfo, useFonts } from "../editor/fonts";
 import { ADJUST_DEF, ADJUST_KEYS, clampAdjust, type AdjustKey } from "../editor/recipe";
 
 const ASPECTS = ["1:1", "4:5", "3:4", "3:2", "16:9", "9:16"];
@@ -33,11 +34,37 @@ export function opSummary(o: LocalOp, t: TFunction): string {
       return o.max
         ? t("chat.local.resizeMax", { n: o.max })
         : t("chat.local.resize", { w: o.width ?? "auto", h: o.height ?? "auto" });
+    case "canvas":
+      return [
+        t("chat.local.canvas", {
+          w: o.width,
+          h: o.height,
+          fit: t(o.fit === "contain" ? "chat.local.fitContain" : "chat.local.fitCover"),
+        }),
+        o.fit === "contain" && (o.background ?? "blur") === "blur" && t("chat.local.blurred"),
+      ]
+        .filter(Boolean)
+        .join(", ");
+    case "shape":
+      return [
+        t("chat.local.shape", {
+          where:
+            o.x_pct != null && o.y_pct != null
+              ? t("chat.local.at", { x: o.x_pct, y: o.y_pct })
+              : where(o.anchor, "center"),
+          w: o.w_pct,
+          h: o.h_pct,
+        }),
+        o.gradient
+          ? t("chat.local.fade", { from: o.gradient.from, to: o.gradient.to })
+          : t("chat.local.fill", { color: o.fill }),
+      ].join(", ");
     case "overlay_image":
       return t("chat.local.logo", { where: where(o.anchor, "bottom-right"), n: o.width_pct ?? 20 });
     case "text":
       return [
         t("chat.local.text", { text: o.text }),
+        o.font && (fontInfo(o.font)?.label ?? o.font),
         o.x_pct != null && o.y_pct != null
           ? t("chat.local.at", { x: o.x_pct, y: o.y_pct })
           : where(o.anchor, "bottom"),
@@ -45,6 +72,8 @@ export function opSummary(o: LocalOp, t: TFunction): string {
         o.shadow && t("chat.local.shadow"),
         o.outline && t("chat.local.outline", { color: o.outline }),
         o.background && t("chat.local.box", { color: o.background }),
+        o.uppercase && t("chat.local.uppercase"),
+        o.fit && t("chat.local.shrinks"),
       ]
         .filter(Boolean)
         .join(", ");
@@ -70,6 +99,7 @@ export function LocalEditOps({
   onChange: (ops: LocalOp[]) => void;
 }) {
   const { t } = useTranslation();
+  const fonts = useFonts();
   const set = (i: number, patch: Partial<LocalOp>) =>
     onChange(ops.map((o, j) => (j === i ? ({ ...o, ...patch } as LocalOp) : o)));
   const anchorSelect = (i: number, value: Anchor | undefined, fallback: Anchor) => (
@@ -111,6 +141,73 @@ export function LocalEditOps({
       {ops.map((o, i) => (
         <li key={i} className="plan-local-op">
           <span className="t-meta">{opSummary(o, t)}</span>
+          {o.op === "text" && o.font && (!fontInfo(o.font) || fontInfo(o.font)?.missing) && (
+            <span className="plan-error t-meta" role="alert">
+              {t("chat.local.fontMissing", { font: o.font })}
+            </span>
+          )}
+          {editable && o.op === "canvas" && (
+            <div className="plan-params">
+              {number(t("chat.local.widthPx"), o.width, 16, 8192, (n) => set(i, { width: n }))}
+              {number(t("chat.local.heightPx"), o.height, 16, 8192, (n) => set(i, { height: n }))}
+              <Field label={t("chat.local.fit")}>
+                <Select
+                  compact
+                  aria-label={t("chat.local.fit")}
+                  value={o.fit ?? "cover"}
+                  options={[
+                    { value: "cover", label: t("chat.local.fitCover") },
+                    { value: "contain", label: t("chat.local.fitContain") },
+                  ]}
+                  onValueChange={(v) => set(i, { fit: v as "cover" | "contain" })}
+                />
+              </Field>
+              {o.fit === "contain" && (
+                <Field label={t("chat.local.background")}>
+                  <Select
+                    compact
+                    aria-label={t("chat.local.background")}
+                    value={(o.background ?? "blur") === "blur" ? "blur" : "solid"}
+                    options={[
+                      { value: "blur", label: t("chat.local.blur") },
+                      { value: "solid", label: t("chat.local.solid") },
+                    ]}
+                    onValueChange={(v) => set(i, { background: v === "blur" ? "blur" : "black" })}
+                  />
+                </Field>
+              )}
+              {o.fit === "contain" && o.background && o.background !== "blur" && (
+                <Field label={t("chat.local.color")}>
+                  <input
+                    type="color"
+                    className="plan-color"
+                    aria-label={t("chat.local.color")}
+                    value={hex(o.background)}
+                    onChange={(e) => set(i, { background: e.target.value })}
+                  />
+                </Field>
+              )}
+            </div>
+          )}
+          {editable && o.op === "shape" && (
+            <div className="plan-params">
+              {anchorSelect(i, o.anchor, "center")}
+              {number(t("chat.local.width"), o.w_pct, 0.1, 100, (n) => set(i, { w_pct: n }))}
+              {number(t("chat.local.size"), o.h_pct, 0.1, 100, (n) => set(i, { h_pct: n }))}
+              {!o.gradient && (
+                <Field label={t("chat.local.color")}>
+                  <input
+                    type="color"
+                    className="plan-color"
+                    aria-label={t("chat.local.color")}
+                    value={hex(o.fill)}
+                    onChange={(e) => set(i, { fill: e.target.value })}
+                  />
+                </Field>
+              )}
+              {number(t("chat.local.opacity"), o.opacity ?? 1, 0, 1, (n) => set(i, { opacity: n }))}
+            </div>
+          )}
           {editable && o.op === "text" && (
             <div className="plan-params">
               <Field wide label={t("chat.local.textLabel")}>
@@ -122,7 +219,18 @@ export function LocalEditOps({
                 />
               </Field>
               {anchorSelect(i, o.anchor, "bottom")}
-              {number(t("chat.local.size"), o.size_pct ?? 6, 1, 50, (n) => set(i, { size_pct: n }))}
+              {number(t("chat.local.size"), o.size_pct ?? 6, 0.5, 50, (n) =>
+                set(i, { size_pct: n }),
+              )}
+              <Field label={t("chat.local.font")}>
+                <Select
+                  compact
+                  aria-label={t("chat.local.font")}
+                  value={o.font ?? "archivo"}
+                  options={fonts.map((f) => ({ value: f.id, label: f.label }))}
+                  onValueChange={(v) => set(i, { font: v })}
+                />
+              </Field>
               <Field label={t("chat.local.color")}>
                 <input
                   type="color"

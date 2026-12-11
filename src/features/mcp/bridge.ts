@@ -20,6 +20,7 @@ import {
   settingsGet,
   type Character,
   type JobRequest,
+  type LibraryItem,
   type McpBridgeCall,
 } from "../../core";
 import { offerKey } from "../../data/catalog";
@@ -40,7 +41,8 @@ import { characterTag } from "../../data/trash";
 import { askConfirm } from "./confirm";
 import { markFinished } from "../../components/motion";
 import { toAsset } from "../../data/live";
-import { renderLocalEdit, type LocalOp } from "../editor/localEdit";
+import { invoke } from "@tauri-apps/api/core";
+import { renderLocalEdit, renderVideoLayers, type LocalOp } from "../editor/localEdit";
 import { saveEdit } from "../editor/save";
 import { fullOf } from "../references/common";
 
@@ -391,10 +393,35 @@ interface LocalEditArgs {
   name: string;
 }
 
-/** A chat `local_edit` step: rendered here, saved like an editor edit (new asset, `edit` thread). */
+/**
+ * A chat `local_edit` step: rendered here, saved like an editor edit (new asset, `edit` thread). On a
+ * video only the layers are drawn here; the core composites them over the clip with ffmpeg.
+ */
 async function localEdit(a: LocalEditArgs) {
   const url = fullOf(a.source);
   if (!url) throw new Error(`no asset ${a.source}`);
+  const known = getState().assets.find((x) => x.id === a.source);
+  const video = known ? known.kind === "video" : await isVideo(url);
+  if (video) {
+    const layers = await renderVideoLayers(url, a.ops, fullOf);
+    const spec = {
+      ...layers.spec,
+      source: a.source,
+      refs: layers.logos,
+      ops: a.ops,
+      project: a.project,
+      name: a.name,
+    };
+    const item = await invoke<LibraryItem>(
+      "video_layers_save",
+      new Uint8Array(await layers.blob.arrayBuffer()),
+      { headers: { "x-spec": encodeURIComponent(JSON.stringify(spec)) } },
+    );
+    const made = toAsset(item, catalogOf(getState()), a.project);
+    markFinished([made.id]);
+    actions.addAssets([made]);
+    return { assetId: item.id, missingFonts: layers.missingFonts };
+  }
   const out = await renderLocalEdit(url, a.ops, fullOf);
   const item = await saveEdit(out.blob, {
     sourceId: a.source,
@@ -406,7 +433,18 @@ async function localEdit(a: LocalEditArgs) {
   const made = toAsset(item, catalogOf(getState()), a.project);
   markFinished([made.id]);
   actions.addAssets([made]);
-  return { assetId: item.id };
+  return { assetId: item.id, missingFonts: out.missingFonts };
+}
+
+/** Content type of a library file not in the timeline (headers only; the body is not read). */
+async function isVideo(url: string) {
+  const ctl = new AbortController();
+  const type = await fetch(url, { signal: ctl.signal }).then(
+    (r) => r.headers.get("content-type") ?? "",
+    () => "",
+  );
+  ctl.abort();
+  return type.startsWith("video/");
 }
 
 /** A chat `character` step: the Studio's serialiser and save path, then the list reloads. */

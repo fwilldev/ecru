@@ -24,6 +24,7 @@ import {
   Wrench,
   UserSquare,
   MessagesSquare,
+  LayoutTemplate,
 } from "lucide-react";
 import { Command } from "cmdk";
 import { Kbd, toast } from "../components";
@@ -51,6 +52,7 @@ import { inTauri } from "./window-controls";
 const TAB_ICON: Record<Tab, ReactNode> = {
   studio: <LayoutPanelLeft />,
   chat: <MessagesSquare />,
+  templates: <LayoutTemplate />,
   library: <Images />,
   tools: <Wrench />,
   references: <UserSquare />,
