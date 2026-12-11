@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { MessagesSquare, Pencil, Plus, PlugZap, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Command } from "cmdk";
+import {
+  Check,
+  ChevronDown,
+  Pencil,
+  Plus,
+  PlugZap,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import {
   Button,
   Dialog,
@@ -13,6 +23,7 @@ import {
   cx,
   toast,
 } from "../../components";
+import logo from "../../assets/ecru-logo-cream.svg";
 import type { LlmModel, LlmProvider } from "../../core";
 import { findAsset, getState, live, useStudio } from "../../data/store";
 import { openSettings } from "../../shell/routes";
@@ -58,10 +69,17 @@ export function ChatPage() {
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [providers, setProviders] = useState<LlmProvider[] | null>(null);
   const [draftLlm, setDraftLlm] = useState<ChatLlm | null>(null);
+  // Quality and pins chosen before the first message; applied when the chat is created.
+  const [draft, setDraft] = useState<{ quality: ChatQuality; pinned: Record<string, string> }>({
+    quality: "balanced",
+    pinned: {},
+  });
   const [focusMsg, setFocusMsg] = useState<string | null>(null);
   const composer = useRef<ComposerHandle>(null);
   const active = chats.find((c) => c.id === activeId) ?? null;
   const currentLlm = active?.llm ?? draftLlm;
+  const quality = active?.quality ?? draft.quality;
+  const pinned = active?.pinned ?? draft.pinned;
   const prefs = useMemo(() => prefsOf(settings), [settings]);
 
   const loadList = useCallback(
@@ -129,7 +147,10 @@ export function ChatPage() {
   };
 
   const patchChat = (patch: Parameters<typeof chat.chatSetLlm>[1]) => {
-    if (!active) return;
+    if (!active) {
+      setDraft((d) => ({ quality: patch.quality ?? d.quality, pinned: patch.pinned ?? d.pinned }));
+      return;
+    }
     setChats((l) => l.map((c) => (c.id === active.id ? { ...c, ...patch } : c)));
     chat.chatSetLlm(active.id, patch).catch(fail(t("chat.settingFailed")));
   };
@@ -141,7 +162,11 @@ export function ChatPage() {
   };
 
   const newChat = async () => {
-    const c = await chat.chatCreate(undefined, llmChoice ?? undefined);
+    let c = await chat.chatCreate(undefined, llmChoice ?? undefined);
+    if (draft.quality !== c.quality || Object.keys(draft.pinned).length) {
+      c = await chat.chatSetLlm(c.id, draft);
+      setDraft({ quality: "balanced", pinned: {} });
+    }
     setChats((l) => byActivity([c, ...l]));
     setThread([]);
     setActiveId(c.id);
@@ -250,27 +275,6 @@ export function ChatPage() {
       <section className="chat-main">
         <header className="chat-head">
           <h2 className="t-panel chat-title">{active?.title ?? t("chat.newTitle")}</h2>
-          <LlmPicker
-            providers={providers ?? []}
-            settings={settings}
-            value={llmChoice}
-            onChange={pickLlm}
-          />
-          <Popover
-            align="end"
-            className="chat-settings"
-            trigger={<IconButton label={t("chat.settings.title")} icon={<SlidersHorizontal />} />}
-          >
-            <ChatSettings
-              quality={active?.quality ?? "balanced"}
-              pinned={active?.pinned ?? {}}
-              prefs={prefs}
-              disabled={!active}
-              onQuality={(q: ChatQuality) => patchChat({ quality: q })}
-              onPinned={(pinned) => patchChat({ pinned })}
-              onResetPref={(task) => setSetting(`${PREF_PREFIX}${task}`, "")}
-            />
-          </Popover>
         </header>
         <Thread
           messages={thread}
@@ -297,6 +301,46 @@ export function ChatPage() {
         <ChatComposer
           ref={composer}
           running={running}
+          toolbar={
+            <>
+              <LlmPicker
+                providers={providers ?? []}
+                settings={settings}
+                value={llmChoice}
+                onChange={pickLlm}
+              />
+              <Select
+                compact
+                aria-label={t("chat.settings.quality")}
+                value={quality}
+                onValueChange={(q) => patchChat({ quality: q as ChatQuality })}
+                options={(["quality", "balanced", "cheap"] as const).map((q) => ({
+                  value: q,
+                  label: t(`chat.quality.${q}`),
+                }))}
+              />
+              <span className="chat-models">
+                <Popover
+                  className="chat-settings"
+                  trigger={
+                    <Button size="sm" variant="ghost" icon={<SlidersHorizontal />}>
+                      {t("chat.settings.button")}
+                    </Button>
+                  }
+                >
+                  <ChatSettings
+                    pinned={pinned}
+                    prefs={prefs}
+                    onPinned={(p) => patchChat({ pinned: p })}
+                    onResetPref={(task) => setSetting(`${PREF_PREFIX}${task}`, "")}
+                  />
+                </Popover>
+                {Object.keys(pinned).length > 0 && (
+                  <span className="chat-models-dot" title={t("chat.settings.pinnedBadge")} />
+                )}
+              </span>
+            </>
+          }
           onSend={send}
           onStop={() => activeId && chat.chatCancel(activeId).catch(fail(t("chat.stopFailed")))}
         />
@@ -447,8 +491,23 @@ function LlmPicker({
         ? ` ${t("intel.toolsUnknown")}`
         : "";
   const chosen = list.find((m) => m.id === value?.model);
+  // The saved model stays selectable while the live list loads or lacks it.
+  const rows: LlmModel[] =
+    value?.model && !chosen ? [{ id: value.model, name: value.model } as LlmModel, ...list] : list;
+  const provider = ready.find((p) => p.id === pid);
+  const label = value?.model
+    ? `${provider?.name ?? pid} · ${chosen?.name ?? value.model}`
+    : t("chat.llm.pickModel");
   return (
-    <div className="chat-llm">
+    <Popover
+      className="chat-llm"
+      trigger={
+        <Button size="sm" variant="ghost" aria-label={t("chat.llm.model")} className="chat-llm-btn">
+          <span className="chat-llm-label">{label}</span>
+          <ChevronDown aria-hidden />
+        </Button>
+      }
+    >
       <Select
         compact
         aria-label={t("chat.llm.provider")}
@@ -460,26 +519,34 @@ function LlmPicker({
         }}
         options={ready.map((p) => ({ value: p.id, label: p.name }))}
       />
-      <Select
-        compact
-        aria-label={t("chat.llm.model")}
-        value={value?.model || undefined}
-        placeholder={t("chat.llm.pickModel")}
-        onValueChange={(model) => pid && onChange({ providerId: pid, model })}
-        options={[
-          // The saved model stays selectable while the live list loads or lacks it.
-          ...(value?.model && !chosen ? [{ value: value.model, label: value.model }] : []),
-          ...list.map((m) => ({
-            value: m.id,
-            label: `${m.name}${hint(m)}`,
-            disabled: m.tools === false,
-          })),
-        ]}
-      />
+      <Command className="cmd" loop>
+        <div className="cmd-input">
+          <Search aria-hidden />
+          <Command.Input aria-label={t("chat.llm.search")} placeholder={t("chat.llm.search")} />
+        </div>
+        <Command.List className="cmd-list">
+          <Command.Empty className="cmd-empty">{t("chat.llm.none")}</Command.Empty>
+          {rows.map((m: LlmModel) => (
+            <Command.Item
+              key={m.id}
+              value={`${m.name} ${m.id}`}
+              disabled={m.tools === false}
+              className="menu-item"
+              onSelect={() => pid && onChange({ providerId: pid, model: m.id })}
+            >
+              <span className="menu-text">
+                {m.name}
+                {hint(m)}
+              </span>
+              {m.id === value?.model && <Check aria-hidden />}
+            </Command.Item>
+          ))}
+        </Command.List>
+      </Command>
       {chosen?.tools == null && chosen && (
         <span className="t-meta warn-text chat-llm-hint">{t("chat.llm.toolsUnknown")}</span>
       )}
-    </div>
+    </Popover>
   );
 }
 
@@ -519,7 +586,7 @@ function Thread({
     const ideas = ["chat.ideas.portrait", "chat.ideas.video", "chat.ideas.logo"] as const;
     return (
       <div className="chat-thread chat-empty">
-        <MessagesSquare aria-hidden className="chat-empty-icon" />
+        <img src={logo} alt="" className="chat-empty-logo" />
         <h3 className="t-page">{t("chat.emptyTitle")}</h3>
         <p className="fg-2">{t("chat.emptyBody")}</p>
         <div className="chat-ideas">

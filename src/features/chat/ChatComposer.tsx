@@ -5,6 +5,7 @@ import {
   type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent,
+  type ReactNode,
   type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,11 +35,14 @@ interface Suggestion {
 export function ChatComposer({
   ref,
   running,
+  toolbar,
   onSend,
   onStop,
 }: {
   ref: Ref<ComposerHandle>;
   running: boolean;
+  /** Model, quality and settings controls; rendered in the box next to the attach button. */
+  toolbar: ReactNode;
   onSend: (text: string, attachments: string[]) => Promise<boolean>;
   onStop: () => void;
 }) {
@@ -232,11 +236,6 @@ export function ChatComposer({
         </div>
       )}
       <div className="chat-input">
-        <IconButton
-          label={t("chat.attach")}
-          icon={<Paperclip />}
-          onClick={() => setPicking(true)}
-        />
         <textarea
           ref={box}
           rows={1}
@@ -252,22 +251,30 @@ export function ChatComposer({
           onPaste={paste}
           onBlur={() => setMention(null)}
         />
-        {running ? (
+        <div className="chat-bar">
           <IconButton
-            className="chat-send is-stop"
-            label={t("chat.stop")}
-            icon={<Square />}
-            onClick={onStop}
+            label={t("chat.attach")}
+            icon={<Paperclip />}
+            onClick={() => setPicking(true)}
           />
-        ) : (
-          <IconButton
-            className="chat-send"
-            label={t("chat.send")}
-            icon={<ArrowUp />}
-            disabled={!text.trim()}
-            onClick={() => void submit()}
-          />
-        )}
+          {toolbar}
+          {running ? (
+            <IconButton
+              className="chat-send is-stop"
+              label={t("chat.stop")}
+              icon={<Square />}
+              onClick={onStop}
+            />
+          ) : (
+            <IconButton
+              className="chat-send"
+              label={t("chat.send")}
+              icon={<ArrowUp />}
+              disabled={!text.trim()}
+              onClick={() => void submit()}
+            />
+          )}
+        </div>
       </div>
       <p className="chat-input-hint t-meta fg-3">{t("chat.hint")}</p>
       <AssetPicker

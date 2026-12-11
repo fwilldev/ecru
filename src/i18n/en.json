@@ -2620,11 +2620,11 @@
     "deleteFailed": "Chat could not be deleted",
     "settingFailed": "Setting could not be saved",
     "stopFailed": "The answer could not be stopped",
-    "needsLlm": "Pick a text model in the chat header first",
+    "needsLlm": "Pick a text model in the message box first",
     "noLlmTitle": "No text model set up",
     "noLlmBody": "The chat needs a text model that can call tools: sign in to Claude Code or ChatGPT, or add an OpenRouter or NanoGPT key under Settings › Providers.",
-    "emptyTitle": "What do you want to make?",
-    "emptyBody": "Describe it in your own words. The director looks up models, characters and your library, then proposes a plan with a price. Nothing runs until you press Run.",
+    "emptyTitle": "What do you want to create?",
+    "emptyBody": "Describe it in your own words. Choose the text model, quality and image or video models below in the message box. The director then proposes a plan with a price, and nothing runs until you press Run.",
     "ideas": {
       "portrait": "Four neon portraits of a woman in the rain",
       "video": "Turn a lantern festival still into a 5 second video",
@@ -2649,6 +2649,8 @@
       "model": "Text model",
       "pickProvider": "Provider",
       "pickModel": "Model",
+      "search": "Search models",
+      "none": "No model found",
       "toolsUnknown": "Tool support unknown: the chat may fail with this model."
     },
     "mention": {
@@ -2659,7 +2661,8 @@
     },
     "settings": {
       "title": "Chat settings",
-      "startFirst": "Send a first message to save settings on this chat.",
+      "button": "Models",
+      "pinnedBadge": "Models are pinned",
       "quality": "Preference",
       "models": "Image and video models",
       "auto": "Auto",
