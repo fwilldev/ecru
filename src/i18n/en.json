@@ -632,7 +632,7 @@
       "openMenu": "Open menu",
       "asset": "Asset",
       "useAsRef": "Use as reference",
-      "remix": "Remix",
+      "remix": "Recreate",
       "download": "Download",
       "lineage": "Lineage of selection only",
       "delete": "Delete",
@@ -844,6 +844,17 @@
       "notFound": "Not found"
     }
   },
+  "editPrompt": {
+    "title": "Edit prompt",
+    "original": "Original prompt",
+    "change": "What should change?",
+    "placeholder": "Living room instead of the kitchen in the background",
+    "model": "Rewrite with",
+    "rewrite": "Rewrite",
+    "result": "New prompt",
+    "recreate": "Recreate with this prompt",
+    "unchanged": "The model changed nothing. Describe the change differently."
+  },
   "promptAi": {
     "model": "Model",
     "modelHint": "Prompt AI provider and model per task.",
@@ -889,7 +900,8 @@
       "describe": "Describe image",
       "shots": "Shot list",
       "character": "Characters",
-      "tags": "Auto-tag"
+      "tags": "Auto-tag",
+      "edit-prompt": "Edit prompt"
     },
     "taskHint": {
       "enhance": "Improves the Composer prompt",
@@ -897,7 +909,8 @@
       "describe": "Writes a prompt from a reference image; needs a model that reads images",
       "shots": "Turns an idea into a list of shot prompts",
       "character": "Character Studio: expands fields, suggests characters, outfits and field values",
-      "tags": "Composer: 3 short tags for each result, preferring tags already in the library"
+      "tags": "Composer: 3 short tags for each result, preferring tags already in the library",
+      "edit-prompt": "Recreate › Edit prompt: rewrites an asset's prompt with the change you describe"
     },
     "intro": "The prompt AI writes and improves prompts with any OpenAI-compatible text model. Keys come from the providers above; local servers need none.",
     "perTask": "Model per task",
@@ -945,7 +958,8 @@
       "svg_edit": "SVG: edit whole file",
       "svg_ops": "SVG: edit operations (large files)",
       "character_field": "Character: suggestions for one field",
-      "tags": "Auto-tag"
+      "tags": "Auto-tag",
+      "edit-prompt": "Edit prompt"
     },
     "recommended": "Recommended",
     "suggest": "Suggest",
@@ -1072,8 +1086,11 @@
     "finishedBody": "{{model}} · added to the timeline",
     "noSlot": "This model takes no references",
     "slotReplaced": "All slots were full; replaced the last one",
-    "noRemix": "Only generated assets can be remixed",
-    "remixed": "Settings loaded into the Composer",
+    "noRecreate": "Only generated assets can be recreated",
+    "recreated": "Settings loaded into the Composer",
+    "recreatedOther": "The original model is not available; loaded the same model from another provider",
+    "recreatedNoModel": "The original model is not available; everything else is loaded, pick a model",
+    "seedFixed": "seed {{seed}} is fixed, clear it for a new result",
     "extractModel": "Extract frame",
     "deleted_one": "Asset deleted",
     "deleted_other": "{{count}} assets deleted",
@@ -1099,7 +1116,8 @@
   },
   "actions": {
     "useAsRef": "Use as reference",
-    "remix": "Remix",
+    "recreate": "Recreate",
+    "editPrompt": "Edit prompt…",
     "extractLastFrame": "Extract last frame",
     "upscale": "Upscale",
     "showInFolder": "Show in folder",

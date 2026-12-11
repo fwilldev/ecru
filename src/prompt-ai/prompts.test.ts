@@ -22,6 +22,7 @@ describe("system prompts", () => {
       "character.suggest",
       "describe.image",
       "describe.video",
+      "edit-prompt",
       "enhance.image",
       "enhance.video",
       "shots",

@@ -76,6 +76,9 @@ import { PhraseChip } from "./PhraseChip";
 
 const MAX_PROMPT = 2000;
 
+/** The Recreate request the prompt was last focused for; a remount must not focus again. */
+let focusedAt = 0;
+
 export function Composer({ onCollapse }: { onCollapse: () => void }) {
   const { t } = useTranslation();
   const scenario = useStudio((s) => s.scenario);
@@ -89,6 +92,15 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
   const left = useStudio(budgetLeft);
   const preflight = useStudio((s) => s.preflight);
   const submitting = useStudio((s) => s.submitting);
+  const promptFocus = useStudio((s) => s.promptFocus);
+  const promptRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (promptFocus === focusedAt) return;
+    focusedAt = promptFocus;
+    // After the closing dialog or lightbox has handed focus back to its trigger.
+    const timer = setTimeout(() => promptRef.current?.focus(), 80);
+    return () => clearTimeout(timer);
+  }, [promptFocus]);
   const model = catalog.find((m) => offerKey(m) === c.offer);
   // Re-render once the rankings are loaded.
   const [, setIntelReady] = useState(false);
@@ -250,6 +262,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
 
         <Section label={t("composer.prompt")} aux={<AiSwitcher task="enhance" />}>
           <Textarea
+            ref={promptRef}
             className="prompt-box"
             aria-label={t("composer.prompt")}
             placeholder={t("composer.promptPlaceholder")}

@@ -20,6 +20,7 @@ import { DeleteDialog } from "./features/library/Trash";
 import { TagsHost } from "./features/library/Library";
 import { EditorHost } from "./features/editor/Editor";
 import { AddToCharacterHost } from "./features/references/AddToCharacter";
+import { EditPromptHost } from "./features/prompt-ai/EditPrompt";
 import { startMcpBridge } from "./features/mcp/bridge";
 import { McpConfirmHost } from "./features/mcp/confirm";
 import { ChatPage } from "./features/chat/ChatPage";
@@ -100,6 +101,7 @@ export default function App() {
         <McpConfirmHost />
         <DeleteDialog />
         <TagsHost />
+        <EditPromptHost />
       </Toaster>
     </TooltipProvider>
   );

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Check, ChevronLeft, ChevronRight, ImagePlus, Upload, X } from "lucide-react";
 import { Dialog as D } from "radix-ui";
 import { Button, Dialog, IconButton, cx, toast } from "../../components";
+import { RecreateActions } from "../prompt-ai/EditPrompt";
 import { assetImport, mediaUrl } from "../../core";
 import { ASSETS_MIME, ASSET_MIME, mediaOf } from "../../data/assets";
 import { findAsset, getState, useStudio } from "../../data/store";
@@ -280,6 +281,7 @@ export function Lightbox({
               onClick={() => move(1)}
             />
             <span className="cs-lightbox-gap" />
+            <RecreateActions id={id} onDone={onClose} />
             {onPick && (
               <Button
                 variant="primary"

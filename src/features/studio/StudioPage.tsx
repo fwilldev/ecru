@@ -1,5 +1,6 @@
 import { useEffect, useState, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 import { Composer } from "../composer/Composer";
 import { Timeline } from "../timeline/Timeline";
@@ -21,6 +22,13 @@ export function StudioPage() {
     localStorage.setItem("ecru.composer.open", o ? "1" : "0");
   };
   const toggle = () => setOpenPersist(!open);
+  const promptFocus = useStudio((s) => s.promptFocus);
+  // Recreate asks for the Composer (the store already saved the choice).
+  const [seenFocus, setSeenFocus] = useState(promptFocus);
+  if (seenFocus !== promptFocus) {
+    setSeenFocus(promptFocus);
+    setOpen(true);
+  }
   useShortcut("composer.toggle", toggle);
   useEffect(() => {
     studioView.toggleComposer = toggle;

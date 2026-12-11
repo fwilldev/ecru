@@ -91,6 +91,7 @@ import {
   type Preset,
 } from "../presets/presets";
 import { ANY_CLOTHING, characterOutfits, fillFromCharacter } from "../characters/characters";
+import { findModel, isRecreatable, recreateValues, splitSent } from "./recreate";
 import { phraseOf, withCharacter } from "../characters/phrase";
 import i18n, { type TKey } from "../i18n";
 import { navigate } from "../shell/routes";
@@ -319,6 +320,10 @@ interface State {
   focus: { id: string; n: number } | null;
   /** Assets whose tags the tag dialog edits (context menus). */
   tagging: string[] | null;
+  /** The asset whose prompt the "Edit prompt" dialog rewrites. */
+  editingPrompt: string | null;
+  /** Counts Recreate requests: the Studio opens the Composer and focuses the prompt. */
+  promptFocus: number;
 }
 
 // Declared before `state`, whose initial Composer already reads them.
@@ -501,6 +506,8 @@ let state: State = {
   deleting: null,
   focus: null,
   tagging: null,
+  editingPrompt: null,
+  promptFocus: 0,
 };
 const listeners = new Set<() => void>();
 
@@ -708,6 +715,26 @@ function trackSampleJobs() {
 trackSampleJobs();
 
 /* Actions */
+
+/** What the Composer prompt, character, outfit and phrase were when this asset was sent. */
+export function recreateParts(a: Asset): {
+  text: string;
+  character?: string;
+  outfit?: string;
+  phrase?: ComposerState["phrase"];
+} {
+  const ch = state.characters.find((x) => a.tags.includes(characterTag(x.name)));
+  if (!ch) return { text: a.prompt };
+  const outfits = characterOutfits(ch);
+  const split = splitSent(a.prompt, phraseFor(ch, undefined).text, outfits);
+  const phrase = phraseFor(ch, split.outfit);
+  return {
+    text: split.prompt,
+    character: ch.id,
+    outfit: split.outfit,
+    phrase: { ...phrase, on: split.phraseOn, wearOn: !!split.outfit },
+  };
+}
 
 export const actions = {
   setScenario(scenario: Scenario) {
@@ -1123,23 +1150,25 @@ export const actions = {
     set({ composer: { ...c, slots: values } });
   },
 
-  remix(id: string) {
+  /**
+   * Fills the Composer with everything an asset was made with (character, outfit, phrase, model,
+   * values incl. seed, references) and opens it. `prompt` replaces the original text (Edit prompt).
+   */
+  recreate(id: string, prompt?: string) {
     const a = findAsset(id);
-    const model = catalog().find((m) => m.provider === a?.provider && m.model === a?.model);
-    if (!a || !model || a.task === "import" || a.task === "extract") {
-      toast({ tone: "warn", title: t("jobs.noRemix") });
+    if (!a || !isRecreatable(a)) {
+      toast({ tone: "warn", title: t("jobs.noRecreate") });
       return;
     }
-    const values: Values = {};
-    for (const [k, v] of Object.entries(a.input)) {
-      if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") values[k] = v;
-    }
+    const modality = a.kind === "video" ? "video" : "image";
+    const { model, exact } = findModel(catalog(), offersFor(catalog(), modality, a.task), a);
+    const { text, character, outfit, phrase } = recreateParts(a);
     const base: ComposerState = {
       ...state.composer,
-      modality: model.modality === "video" ? "video" : "image",
+      modality,
       task: a.task,
-      modelKey: modelKey(model, a.task),
-      prompt: a.prompt,
+      modelKey: model ? modelKey(model, a.task) : "",
+      prompt: prompt ?? text,
       camera: a.presets.find((p) => categoryOf(p) === "camera"),
       shot: a.presets.find((p) => categoryOf(p) === "shot"),
       filter: a.presets.find((p) => categoryOf(p) === "filter"),
@@ -1147,22 +1176,53 @@ export const actions = {
       slots: [],
       loras: a.loras.flatMap((l) => (l.id ? [{ id: l.id, name: l.name, scale: l.scale }] : [])),
       count: 1,
+      character,
+      outfit,
+      phrase,
     };
-    const c = withOffer(base, model);
-    const slots = slotsOf(model, a.task);
-    const used = new Set<number>();
-    for (const r of a.refs) {
-      const i = slots.findIndex(
-        (s, k) =>
-          !used.has(k) && (s.role === r.role || (s.role === "video" && r.field === s.field)),
-      );
-      if (i >= 0) {
-        used.add(i);
-        c.slots[i] = r.assetId;
+    let c = model ? withOffer(base, model) : { ...base, offer: "" };
+    let seed: string | undefined;
+    if (model) {
+      const slots = slotsOf(model, a.task);
+      const used = new Set<number>();
+      for (const r of a.refs) {
+        const i = slots.findIndex(
+          (s, k) =>
+            !used.has(k) && (s.role === r.role || (s.role === "video" && r.field === s.field)),
+        );
+        if (i >= 0) {
+          used.add(i);
+          c.slots[i] = r.assetId;
+        }
       }
+      const values = recreateValues(model, a.input, a.seed);
+      c = { ...c, values: { ...c.values, ...values } };
+      const seedField = model.controls.find((x) => x.kind === "seed")?.field;
+      seed = seedField && values[seedField] !== undefined ? String(values[seedField]) : undefined;
     }
-    set({ composer: { ...c, values: { ...c.values, ...values } } });
-    toast({ tone: "info", title: t("jobs.remixed"), description: a.modelName });
+    localStorage.setItem("ecru.composer.open", "1");
+    navigate("studio");
+    set({ composer: c, promptFocus: state.promptFocus + 1 });
+    toast({
+      tone: model ? "info" : "warn",
+      title: t(exact ? "jobs.recreated" : model ? "jobs.recreatedOther" : "jobs.recreatedNoModel"),
+      description: [exact ? a.modelName : model?.name, seed && t("jobs.seedFixed", { seed })]
+        .filter(Boolean)
+        .join(" · "),
+    });
+  },
+
+  openEditPrompt(id: string) {
+    const a = findAsset(id);
+    if (!a || !isRecreatable(a)) {
+      toast({ tone: "warn", title: t("jobs.noRecreate") });
+      return;
+    }
+    set({ editingPrompt: id });
+  },
+
+  closeEditPrompt() {
+    set({ editingPrompt: null });
   },
 
   cancel(id: string) {

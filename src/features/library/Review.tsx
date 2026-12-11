@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronLeft, ChevronRight, Columns2, Star, X } from "lucide-react";
 import { Button, IconButton, Kbd, cx } from "../../components";
+import { RecreateActions } from "../prompt-ai/EditPrompt";
 import { mediaOf, type Asset } from "../../data/assets";
 import { actions, useBlurred, useStudio } from "../../data/store";
 import { Reveal } from "./Reveal";
@@ -123,6 +124,7 @@ export function Review({ ids, onClose }: { ids: string[]; onClose: () => void })
           {t("review.reject")}
           <Kbd keys="x" />
         </Button>
+        <RecreateActions id={a.id} size="sm" onDone={onClose} />
         <span className="t-meta fg-3">{t("review.keys")}</span>
         <IconButton
           label={t("review.next")}

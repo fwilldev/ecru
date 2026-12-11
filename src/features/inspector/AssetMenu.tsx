@@ -11,6 +11,7 @@ import {
   ImagePlus,
   LocateFixed,
   Maximize2,
+  Pencil,
   RotateCw,
   Shuffle,
   SlidersHorizontal,
@@ -30,6 +31,7 @@ import {
 } from "../../components";
 import { assetReveal, mediaUrl } from "../../core";
 import { mediaOf, type Asset } from "../../data/assets";
+import { isRecreatable } from "../../data/recreate";
 import { actions, findAsset, getState, useStudio } from "../../data/store";
 import i18n from "../../i18n";
 import { openAddToCharacter } from "../references/AddToCharacter";
@@ -138,9 +140,16 @@ export function AssetMenuItems({
           {t("timeline.useAsStart")}
         </Item>
       )}
-      <Item icon={<Shuffle />} onSelect={() => actions.remix(a.id)}>
-        {t("actions.remix")}
-      </Item>
+      {isRecreatable(a) && (
+        <>
+          <Item icon={<Shuffle />} onSelect={() => actions.recreate(a.id)}>
+            {t("actions.recreate")}
+          </Item>
+          <Item icon={<Pencil />} onSelect={() => actions.openEditPrompt(a.id)}>
+            {t("actions.editPrompt")}
+          </Item>
+        </>
+      )}
       {a.prompt && (
         <Item icon={<Copy />} onSelect={() => copyPrompt(a.prompt)}>
           {t("timeline.copyPrompt")}

@@ -17,7 +17,6 @@ import {
   PenTool,
   Play,
   Repeat,
-  Shuffle,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -30,6 +29,7 @@ import {
   X,
   UserRoundPlus,
 } from "lucide-react";
+import { RecreateActions } from "../prompt-ai/EditPrompt";
 import { openAddToCharacter } from "../references/AddToCharacter";
 import { formatUsd } from "../../catalog/price";
 import {
@@ -112,9 +112,7 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
           >
             {t("actions.openInStudio")}
           </Button>
-          <Button icon={<Shuffle />} onClick={() => actions.remix(a.id)}>
-            {t("actions.remix")}
-          </Button>
+          <RecreateActions id={a.id} />
           <Button
             icon={<ImagePlus />}
             shortcut="asset.useAsRef"

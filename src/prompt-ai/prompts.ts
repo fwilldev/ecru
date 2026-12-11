@@ -15,7 +15,15 @@ export const DEFAULT_PROMPTS: Record<string, string> = Object.fromEntries(
 export const PROMPT_IDS = Object.keys(DEFAULT_PROMPTS).sort();
 
 /** Tasks with their own provider/model choice in Settings › Prompt AI. */
-export const TASKS = ["enhance", "suggest", "describe", "shots", "character", "tags"] as const;
+export const TASKS = [
+  "enhance",
+  "suggest",
+  "describe",
+  "shots",
+  "character",
+  "tags",
+  "edit-prompt",
+] as const;
 /** `svg`: the SVG studio's own choice, set there rather than in Settings. */
 export type PromptTask = (typeof TASKS)[number] | "svg";
 
@@ -50,6 +58,8 @@ export interface AiContext {
   phrase?: string;
   /** Composer Suggest: the character's chosen outfit (`appended`: "wearing …" goes on the prompt), or any clothing. */
   outfit?: { prompt: string; appended: boolean } | "any";
+  /** Edit prompt: what the user wants changed in `prompt`. */
+  change?: string;
   /** Auto-tag: the library's most used tags, to prefer over new ones. */
   vocabulary?: string[];
 }
@@ -64,7 +74,8 @@ export type AiAction =
   | "characterField"
   | "characterPhrase"
   | "characterCaption"
-  | "tags";
+  | "tags"
+  | "edit-prompt";
 
 /** Which task's provider/model an action uses and which system prompt file. */
 export function promptIdOf(action: AiAction, modality: "image" | "video"): string {
@@ -89,6 +100,8 @@ export function promptIdOf(action: AiAction, modality: "image" | "video"): strin
       return "character.caption";
     case "tags":
       return "tags";
+    case "edit-prompt":
+      return "edit-prompt";
   }
 }
 
@@ -164,6 +177,9 @@ export function buildMessages(
       ]
         .filter(Boolean)
         .join("\n");
+      break;
+    case "edit-prompt":
+      user = `Prompt: ${ctx.prompt.trim()}\nChange: ${ctx.change?.trim() ?? ""}`;
       break;
     case "suggest": {
       const text = suggestContext(ctx);

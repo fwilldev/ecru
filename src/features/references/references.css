@@ -34,6 +34,20 @@
   color: var(--err);
   word-break: break-word;
 }
+.edit-prompt {
+  display: grid;
+  gap: var(--sp-3);
+}
+.edit-prompt summary {
+  cursor: pointer;
+}
+.edit-prompt-diff ins {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  text-decoration: none;
+}
+.edit-prompt-diff del {
+  color: var(--fg-3);
+}
 .ai-caret {
   display: inline-block;
   width: 6px;
