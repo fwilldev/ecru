@@ -44,6 +44,10 @@ import {
 } from "../../components";
 import { AssetContextMenu, copyImage, revealAsset } from "./AssetMenu";
 import { Reveal } from "../library/Reveal";
+import { FromChat } from "../chat/FromChat";
+
+/** The MCP client name the core records for jobs of chat plans. */
+const CHAT_CLIENT = "Ecru chat";
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
 import { actions, presetsOf, useBlurred, useProgress, useStudio } from "../../data/store";
@@ -603,10 +607,12 @@ function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
             [t("inspector.jobId"), a.jobId, true],
             ...(a.via
               ? [
-                  [t("inspector.via"), t("inspector.viaMcp", { client: a.via })] as [
-                    string,
-                    ReactNode,
-                  ],
+                  [
+                    t("inspector.via"),
+                    a.via === CHAT_CLIENT
+                      ? t("chat.viaChat")
+                      : t("inspector.viaMcp", { client: a.via }),
+                  ] as [string, ReactNode],
                 ]
               : []),
             [t("inspector.provider"), PROVIDERS[a.provider] ?? a.provider],
@@ -644,6 +650,7 @@ function DataPanel({ asset: a, assets }: { asset: Asset; assets: Asset[] }) {
             [t("inspector.seed"), a.seed ?? t("inspector.none"), true],
           ]}
         />
+        <FromChat assetId={a.id} />
       </Section>
       <Section label={t("inspector.file")}>
         <Kv

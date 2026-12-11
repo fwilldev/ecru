@@ -36,6 +36,7 @@ export const SHORTCUTS = {
   "nav.tools": { keys: "mod+3", group: "navigation" },
   "nav.references": { keys: "mod+4", group: "navigation" },
   "nav.loras": { keys: "mod+5", group: "navigation" },
+  "nav.chat": { keys: "mod+6", group: "navigation" },
   generate: { keys: "mod+enter", group: "studio" },
   "composer.toggle": { keys: "[", group: "studio" },
   "asset.inspect": { keys: "i", group: "studio" },

@@ -17,6 +17,7 @@
   "nav": {
     "label": "Main",
     "studio": "Studio",
+    "chat": "Chat",
     "library": "Library",
     "tools": "Tools",
     "references": "References",
@@ -103,7 +104,8 @@
         "library": "Go to Library",
         "tools": "Go to Tools",
         "references": "Go to References",
-        "loras": "Go to LoRAs"
+        "loras": "Go to LoRAs",
+        "chat": "Go to Chat"
       },
       "generate": "Generate",
       "composer": {
@@ -2581,5 +2583,156 @@
     "chatModelSuggested": "Suggested ({{model}})",
     "noTools": "(no tools)",
     "toolsUnknown": "(tools unknown)"
+  },
+  "chat": {
+    "new": "New chat",
+    "newTitle": "New chat",
+    "noChats": "No chats yet. Start one below.",
+    "rename": "Rename chat",
+    "delete": "Delete chat",
+    "deleteTitle": "Delete this chat?",
+    "deleteBody": "“{{title}}” and its messages are removed. Its results stay in the Library.",
+    "loadFailed": "Chat could not be loaded",
+    "createFailed": "Chat could not be created",
+    "renameFailed": "Chat could not be renamed",
+    "deleteFailed": "Chat could not be deleted",
+    "settingFailed": "Setting could not be saved",
+    "stopFailed": "The answer could not be stopped",
+    "needsLlm": "Pick a text model in the chat header first",
+    "noLlmTitle": "No text model set up",
+    "noLlmBody": "The chat needs a text model that can call tools: sign in to Claude Code or ChatGPT, or add an OpenRouter or NanoGPT key under Settings › Providers.",
+    "emptyTitle": "What do you want to make?",
+    "emptyBody": "Describe it in your own words. The director looks up models, characters and your library, then proposes a plan with a price. Nothing runs until you press Run.",
+    "ideas": {
+      "portrait": "Four neon portraits of a woman in the rain",
+      "video": "Turn a lantern festival still into a 5 second video",
+      "logo": "A minimal fox logo as SVG"
+    },
+    "input": "Message",
+    "placeholder": "Describe what you want, @ for characters and assets",
+    "hint": "Enter sends, Shift+Enter adds a line. Drop images or Library tiles to attach them.",
+    "attach": "Attach from Library",
+    "removeAttachment": "Remove attachment",
+    "send": "Send",
+    "stop": "Stop the answer",
+    "stopped": "Stopped.",
+    "thinking": "Thinking…",
+    "llmCost": "Text model: {{usd}}",
+    "openResult": "Open full size",
+    "missing": "Not in the library",
+    "fromChat": "From chat: {{title}}",
+    "viaChat": "Ecru chat",
+    "llm": {
+      "provider": "Text model provider",
+      "model": "Text model",
+      "pickProvider": "Provider",
+      "pickModel": "Model",
+      "toolsUnknown": "Tool support unknown: the chat may fail with this model."
+    },
+    "mention": {
+      "label": "Mentions",
+      "character": "Character",
+      "outfit": "Outfit",
+      "outfitLabel": "{{name}} ({{outfit}})"
+    },
+    "settings": {
+      "title": "Chat settings",
+      "startFirst": "Send a first message to save settings on this chat.",
+      "quality": "Preference",
+      "models": "Image and video models",
+      "auto": "Auto",
+      "fixed": "Fixed",
+      "pinFor": "Model for {{task}}",
+      "prefs": "Remembered swaps",
+      "noPrefs": "None yet. When you swap a proposed model, the chat remembers it here.",
+      "pref": "{{task}}: {{model}} over {{over}}",
+      "resetPref": "Forget this preference"
+    },
+    "quality": {
+      "quality": "Quality",
+      "balanced": "Balanced",
+      "cheap": "Cheap"
+    },
+    "task": {
+      "text-to-image": "Text to image",
+      "image-to-image": "Edit image",
+      "text-to-video": "Text to video",
+      "image-to-video": "Image to video",
+      "upscale": "Upscale",
+      "remove-background": "Remove background"
+    },
+    "action": {
+      "edit": "Media tool: {{op}}",
+      "vectorize": "Vectorize to SVG",
+      "svg": "Draw SVG"
+    },
+    "tag": {
+      "photoreal": "photoreal",
+      "text-rendering": "text",
+      "illustration": "illustration",
+      "edit-precision": "precise edits",
+      "references": "references",
+      "motion": "motion",
+      "fast": "fast",
+      "budget": "budget"
+    },
+    "tool": {
+      "listModels": "Listed models for {{task}}",
+      "searchLibrary": "Searched the library",
+      "getAsset": "Looked at {{id}}",
+      "listCharacters": "Listed characters",
+      "listProjects": "Listed projects",
+      "estimateCost": "Estimated the cost",
+      "getJob": "Checked a job",
+      "proposePlan": "Proposed a plan",
+      "askUser": "Asked a question",
+      "other": "Used {{name}}"
+    },
+    "plan": {
+      "label": "Plan: {{title}}",
+      "kicker": "Plan",
+      "total": "Estimate",
+      "atLeast": "at least {{usd}}",
+      "unknown": "A step has no known price.",
+      "noPrice": "no price",
+      "discard": "Discard",
+      "run": "Run",
+      "retry": "Run again",
+      "cancel": "Stop",
+      "runFailed": "The plan could not start",
+      "cancelFailed": "The plan could not be stopped",
+      "swap": "Swap model",
+      "prompt": "Prompt",
+      "count": "Count",
+      "aspect": "Aspect",
+      "resolution": "Resolution",
+      "duration": "Duration",
+      "seconds": "{{n}} s",
+      "character": "Character",
+      "characterOutfit": "{{name}} in {{outfit}}",
+      "elo": "Elo {{value}}",
+      "stepResult": "Result of step {{n}}",
+      "stepFrame": "Last frame of step {{n}}",
+      "svgSize": "SVG markup, {{n}} characters",
+      "job": "Job {{n}}",
+      "status": {
+        "proposed": "Proposed",
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed",
+        "cancelled": "Discarded"
+      }
+    },
+    "suggest": {
+      "variation": "Variation",
+      "animate": "Animate",
+      "upscale": "Upscale",
+      "edit": "Edit…",
+      "studio": "Use in Studio",
+      "variationText": "Make a variation of {{ids}}",
+      "animateText": "Animate {{id}} into a short video",
+      "upscaleText": "Upscale {{id}}",
+      "editText": "Edit {{id}}: "
+    }
   }
 }

@@ -22,6 +22,7 @@ import { EditorHost } from "./features/editor/Editor";
 import { AddToCharacterHost } from "./features/references/AddToCharacter";
 import { startMcpBridge } from "./features/mcp/bridge";
 import { McpConfirmHost } from "./features/mcp/confirm";
+import { ChatPage } from "./features/chat/ChatPage";
 
 // Dev-only route; the import is dropped from production bundles.
 const DevComponents = import.meta.env.DEV
@@ -30,6 +31,7 @@ const DevComponents = import.meta.env.DEV
 
 const PAGES: Record<Route, ComponentType> = {
   studio: StudioPage,
+  chat: ChatPage,
   library: LibraryPage,
   tools: ToolsPage,
   references: ReferencesPage,
@@ -74,6 +76,7 @@ export default function App() {
   useShortcut("nav.tools", () => navigate("tools"));
   useShortcut("nav.references", () => navigate("references"));
   useShortcut("nav.loras", () => navigate("loras"));
+  useShortcut("nav.chat", () => navigate("chat"));
 
   const Page = PAGES[route];
   return (

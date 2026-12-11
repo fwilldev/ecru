@@ -233,7 +233,7 @@ button.tb-stat {
   outline-offset: -2px;
 }
 
-@media (max-width: 1360px) {
+@media (max-width: 1480px) {
   .cmdk-trigger {
     width: auto;
   }

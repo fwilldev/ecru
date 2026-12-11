@@ -1,0 +1,160 @@
+import { describe, expect, it } from "vitest";
+import type { ChatPlan } from "./api";
+import {
+  PENDING,
+  applyEvent,
+  applyProgress,
+  defaultLlm,
+  editStep,
+  insertMention,
+  isEdited,
+  mentionQuery,
+  pendingPair,
+  prefLines,
+  prefsOf,
+  stepRef,
+} from "./state";
+
+const plan: ChatPlan = {
+  id: "p1",
+  title: "Lanterns",
+  summary: null,
+  steps: [
+    {
+      args: { action: "generate", model: "mock:a", prompt: "a lantern", count: 2 },
+      quote: {
+        modelName: "A",
+        content: null,
+        count: 2,
+        perJobUsd: 0.01,
+        lowerBound: false,
+        priceSource: null,
+      },
+    },
+  ],
+  estimate: { totalUsd: 0.02, unknown: false, lowerBound: false, allowed: true, problem: null },
+  project: null,
+  runId: null,
+};
+
+describe("applyEvent", () => {
+  it("streams one answer into the pending pair", () => {
+    let l = pendingPair("c", "hi", ["ast_1"], 1);
+    for (const e of [
+      { type: "started", userMessageId: "u1", messageId: "m1" },
+      { type: "text_delta", text: "Here " },
+      { type: "tool_call", id: "t1", name: "list_models", arguments: { task: "text-to-image" } },
+      { type: "tool_result", id: "t1", name: "list_models", ok: true, summary: "8 models" },
+      { type: "text_delta", text: "is a plan." },
+      { type: "plan", plan },
+      { type: "done", messageId: "m1", costUsd: 0.001, cancelled: false },
+    ] as const)
+      l = applyEvent(l, e);
+    expect(l.map((m) => m.id)).toEqual(["u1", "m1"]);
+    expect(l[0]?.content.attachments).toEqual(["ast_1"]);
+    const a = l[1];
+    expect(a?.content.text).toBe("Here is a plan.");
+    expect(a?.content.toolCalls).toEqual([
+      expect.objectContaining({
+        name: "list_models",
+        ok: true,
+        summary: "8 models",
+        running: false,
+      }),
+    ]);
+    expect(a?.planStatus).toBe("proposed");
+    expect(a?.streaming).toBe(false);
+    expect(a?.costUsd).toBe(0.001);
+  });
+
+  it("keeps errors and questions as they came", () => {
+    let l = pendingPair("c", "?", [], 1);
+    l = applyEvent(l, {
+      type: "ask_user",
+      question: "Image or video?",
+      choices: ["Image", "Video"],
+    });
+    l = applyEvent(l, { type: "error", messageId: PENDING, message: "refused: policy" });
+    expect(l[1]?.content.ask?.choices).toEqual(["Image", "Video"]);
+    expect(l[1]?.content.error).toBe("refused: policy");
+    expect(l[1]?.streaming).toBe(false);
+  });
+});
+
+describe("applyProgress", () => {
+  it("sets status and results on the plan's message only", () => {
+    const l = applyEvent(pendingPair("c", "x", [], 1), { type: "plan", plan });
+    const done = applyProgress(l, {
+      messageId: PENDING,
+      planId: "p1",
+      status: "done",
+      jobIds: ["j1"],
+      assetIds: ["ast_9"],
+      runId: null,
+      steps: null,
+      error: null,
+    });
+    expect(done[1]?.planStatus).toBe("done");
+    expect(done[1]?.assetIds).toEqual(["ast_9"]);
+    expect(done[0]?.planStatus).toBeNull();
+  });
+});
+
+describe("plan edits", () => {
+  it("edits one step and notices the change", () => {
+    const next = editStep(plan, 0, { prompt: "two lanterns", count: undefined });
+    expect(next.steps[0]?.args).toEqual({
+      action: "generate",
+      model: "mock:a",
+      prompt: "two lanterns",
+    });
+    expect(isEdited(plan, next)).toBe(true);
+    expect(isEdited(plan, editStep(plan, 0, {}))).toBe(false);
+    expect(plan.steps[0]?.args.count).toBe(2);
+  });
+
+  it("reads step references", () => {
+    expect(stepRef("{{step:2}}")).toEqual([2, false]);
+    expect(stepRef("{{step:1:last_frame}}")).toEqual([1, true]);
+    expect(stepRef("ast_1")).toBeNull();
+  });
+});
+
+describe("preferences", () => {
+  it("reads swaps from settings and words them for the core", () => {
+    const prefs = prefsOf({
+      "chat.pref.text-to-image": JSON.stringify({ model: "x:b", over: "x:a" }),
+      "chat.pref.image-to-video": "",
+      "chat.pref.broken": "{",
+      other: "1",
+    });
+    expect(prefLines(prefs)).toEqual(["user preferred x:b over x:a for text-to-image"]);
+  });
+
+  it("starts with the last LLM, else the first ready provider's default text model", () => {
+    const providers = [
+      { id: "off", keySet: false, chatDefaultModel: "m0", defaultModel: null },
+      { id: "or", keySet: true, chatDefaultModel: "deepseek", defaultModel: "x" },
+    ];
+    expect(defaultLlm({}, providers)).toEqual({ providerId: "or", model: "deepseek" });
+    expect(defaultLlm({ "chat.model.or": "mine" }, providers)?.model).toBe("mine");
+    const last = JSON.stringify({ providerId: "or", model: "picked" });
+    expect(defaultLlm({ "chat.llm.last": last }, providers)?.model).toBe("picked");
+    const gone = JSON.stringify({ providerId: "off", model: "m0" });
+    expect(defaultLlm({ "chat.llm.last": gone }, providers)?.providerId).toBe("or");
+    expect(defaultLlm({}, [])).toBeNull();
+  });
+});
+
+describe("mentions", () => {
+  it("finds the @ being typed and replaces it", () => {
+    expect(mentionQuery("use @Mi", 7)).toEqual({ start: 4, query: "Mi" });
+    expect(mentionQuery("mail@x", 6)).toBeNull();
+    expect(mentionQuery("@a\nb", 4)).toBeNull();
+    expect(insertMention("use @Mi now", 4, 7, "Mira (Coat)")).toEqual({
+      text: "use @Mira (Coat) now",
+      caret: 17,
+    });
+    expect(insertMention("@x", 0, 2, "Mira").text).toBe("@Mira ");
+  });
+});
