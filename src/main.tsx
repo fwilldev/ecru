@@ -12,12 +12,14 @@ import "./features/references/references.css";
 import "./features/loras/loras.css";
 import "./features/chat/chat.css";
 import App from "./App";
+import { ErrorBoundary, installErrorLogging } from "./shell/error-boundary";
 import { checkForUpdate } from "./features/about/update";
 import { inTauri } from "./shell/window-controls";
 import { installNativeGuards } from "./shell/native-guards";
 import { hideSplashWhenReady } from "./shell/splash";
 
 installNativeGuards(import.meta.env.DEV);
+installErrorLogging();
 
 // Fire and forget: the result only surfaces as a top bar notice, never blocks startup.
 if (inTauri) void checkForUpdate({ silent: true });
@@ -31,7 +33,9 @@ if (inTauri) void import("./features/onboarding/dev-smoke").then((m) => m.runOnb
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );
 hideSplashWhenReady();

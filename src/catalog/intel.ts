@@ -27,13 +27,33 @@ const BOARD_OF: Partial<Record<Task, Board>> = { t2i: "t2i", edit: "edit", t2v: 
 let data: IntelData | null = null;
 
 export const setIntel = (d: IntelData | null) => {
-  data = d;
+  data = d && sane(d);
 };
+
+/** The core's JSON with every part defaulted: a comment-only YAML file arrives as null. */
+function sane(d: Partial<IntelData> | null | undefined): IntelData {
+  const boards = (d?.rankings?.boards ?? {}) as Partial<Record<Board, RankEntry[]>>;
+  return {
+    rankings: {
+      boards: {
+        t2i: Array.isArray(boards.t2i) ? boards.t2i : [],
+        edit: Array.isArray(boards.edit) ? boards.edit : [],
+        t2v: Array.isArray(boards.t2v) ? boards.t2v : [],
+        i2v: Array.isArray(boards.i2v) ? boards.i2v : [],
+      },
+    },
+    aliases: d?.aliases && typeof d.aliases === "object" ? d.aliases : {},
+    capabilities: {
+      families: Array.isArray(d?.capabilities?.families) ? d.capabilities.families : [],
+    },
+  };
+}
 
 /** Loads the data from the core once; outside the desktop app there is none and the lookups stay empty. */
 export async function loadIntel(): Promise<boolean> {
   if (data || !inTauri) return !!data;
-  data = (await modelIntelGet().catch(() => null)) as IntelData | null;
+  const raw = (await modelIntelGet().catch(() => null)) as Partial<IntelData> | null;
+  data = raw ? sane(raw) : null;
   return !!data;
 }
 
@@ -46,10 +66,10 @@ const FAST = /\b(fast|turbo|flash|lightning|schnell|klein|instant|lite)\b/i;
 function derivedTags(m: CatalogModel): string[] {
   const tags: string[] = [];
   if (m.modality === "video") tags.push("motion");
-  if (m.media.mask) tags.push("edit-precision");
+  if (m.media?.mask) tags.push("edit-precision");
   if (
     m.tasks.includes("r2v") ||
-    m.media.images?.some((s) => s.max > (s.roles?.length ?? 0) && s.max > 1)
+    m.media?.images?.some((s) => s.max > (s.roles?.length ?? 0) && s.max > 1)
   )
     tags.push("references");
   if (FAST.test(m.name)) tags.push("fast");
@@ -64,9 +84,9 @@ export function modelIntel(m: CatalogModel, task?: Task): { elo?: Elo; tags: str
   const first = task ?? m.tasks[0] ?? "t2i";
   if (!data) return { tags: [...tags] };
   const key = normName(displayName(m, first));
-  for (const f of data.capabilities.families ?? []) {
-    if (f.match.some((p) => glob(p).test(key))) {
-      f.tags.forEach((t) => tags.add(t));
+  for (const f of data.capabilities.families) {
+    if ((f.match ?? []).some((p) => typeof p === "string" && glob(p).test(key))) {
+      (f.tags ?? []).forEach((t) => tags.add(t));
       break;
     }
   }

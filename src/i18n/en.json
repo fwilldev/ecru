@@ -2756,5 +2756,13 @@
       "upscaleText": "Upscale {{id}}",
       "editText": "Edit {{id}}: "
     }
+  },
+  "crash": {
+    "title": "Ecru hit an error",
+    "hint": "Copy the details and paste them into a GitHub issue, so we can fix it. They are also in the app log.",
+    "copy": "Copy details",
+    "copied": "Copied",
+    "report": "Report issue",
+    "reload": "Reload"
   }
 }

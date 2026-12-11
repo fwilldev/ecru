@@ -76,3 +76,17 @@ describe("modelIntel", () => {
     expect(modelIntel(model("Unknown")).elo).toBeUndefined();
   });
 });
+
+describe("intel data from the core", () => {
+  afterEach(() => setIntel(null));
+
+  it("survives null parts (a comment-only aliases.yaml arrives as null)", () => {
+    setIntel({
+      ...DATA,
+      aliases: null,
+      capabilities: null,
+    } as unknown as IntelData);
+    expect(() => modelIntel(model("Unranked Model"))).not.toThrow();
+    expect(modelIntel(model("GPT Image 2.6 Sunburst")).elo?.value).toBe(1266);
+  });
+});

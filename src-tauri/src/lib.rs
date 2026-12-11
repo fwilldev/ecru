@@ -157,6 +157,14 @@ fn discover(paths: &Paths) -> providers::Registry {
     reg
 }
 
+/// Frontend errors (render crashes, uncaught exceptions) go to app.log, so a bug report can include them.
+#[tauri::command]
+fn frontend_error(kind: String, message: String, stack: Option<String>) {
+    let stack: String = stack.unwrap_or_default().chars().take(8000).collect();
+    let message: String = message.chars().take(2000).collect();
+    log::error!("frontend {kind}: {message}\n{stack}");
+}
+
 #[tauri::command]
 fn providers_list(core: State<Core>) -> Result<Vec<providers::ProviderInfo>, String> {
     let stored: Vec<String> = core.keys.env()?.into_iter().map(|(k, _)| k).collect();
@@ -867,6 +875,7 @@ pub fn run() {
             });
         })
         .invoke_handler(tauri::generate_handler![
+            frontend_error,
             router_status,
             keys_status,
             key_set,

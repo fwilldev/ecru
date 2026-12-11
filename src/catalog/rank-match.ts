@@ -48,7 +48,7 @@ export interface RankEntry {
 export function matchEntry(
   name: string,
   board: RankEntry[],
-  aliases: Aliases = {},
+  aliases: Aliases | null = {},
 ): RankEntry | undefined {
   const key = normName(name);
   const hit = (p: string) => {
@@ -57,6 +57,6 @@ export function matchEntry(
   };
   return (
     board.find((e) => normName(e.name) === key) ??
-    board.find((e) => (aliases[e.slug] ?? []).some(hit))
+    board.find((e) => (aliases?.[e.slug] ?? []).some(hit))
   );
 }

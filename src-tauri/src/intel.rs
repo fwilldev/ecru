@@ -24,11 +24,16 @@ fn valid(v: &Value) -> bool {
         .all(|b| v["boards"][b].is_array())
 }
 
+/// A YAML mapping; a file with only comments parses as null, which counts as empty too.
 fn yaml(text: &str, what: &str) -> Value {
-    serde_yaml_ng::from_str(text).unwrap_or_else(|e| {
-        log::warn!("{what}: {e}");
-        json!({})
-    })
+    match serde_yaml_ng::from_str::<Value>(text) {
+        Ok(v) if v.is_object() => v,
+        Ok(_) => json!({}),
+        Err(e) => {
+            log::warn!("{what}: {e}");
+            json!({})
+        }
+    }
 }
 
 fn fetched_at(v: &Value) -> &str {
@@ -114,6 +119,12 @@ pub fn intel_source_open(app: AppHandle) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn comment_only_yaml_is_an_empty_mapping() {
+        assert_eq!(yaml("# only a comment\n", "test"), json!({}));
+        assert!(yaml(ALIASES, "aliases").is_object());
+    }
 
     #[test]
     fn bundled_files_are_usable() {

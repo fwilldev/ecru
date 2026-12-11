@@ -770,3 +770,43 @@ button.tb-stat {
   display: flex;
   margin-bottom: var(--sp-2);
 }
+
+.crash-screen {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  padding: 48px;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.crash-screen h1 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+.crash-hint {
+  color: var(--fg-2);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+.crash-actions {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+}
+.crash-actions button {
+  padding: 6px 12px;
+  border: 1px solid var(--fg-a16);
+  border-radius: 6px;
+  background: var(--fg-a04);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  cursor: pointer;
+}
+.crash-actions button:hover {
+  background: var(--fg-a08);
+}
+.crash-screen pre {
+  white-space: pre-wrap;
+  opacity: 0.8;
+}
