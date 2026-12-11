@@ -3,7 +3,7 @@ import { groupOffers } from "../../catalog/merge";
 import { cheapestFirst, formatUsd, fromPrice } from "../../catalog/price";
 import { modelIntel } from "../../catalog/intel";
 import type { CatalogModel, Task } from "../../catalog/types";
-import type { ModelOption, ModelRow } from "../../components";
+import type { ModelOption } from "../../components";
 import { PROVIDERS, offerKey } from "../../data/catalog";
 
 /** The model picker's rows for `offers` of one task: grouped by model, cheapest offer first. */
@@ -64,55 +64,32 @@ const taskOf = (m: CatalogModel, task?: Task | ((m: CatalogModel) => Task | unde
 };
 
 /**
- * One `ModelSelect` row per offer (provider × model), same names, families, Elo and prices as the
- * Composer's picker. `task` names the job the list is for (or per offer); offers without it use their first task.
- * Offers of one model stay together, cheapest first.
+ * `ModelSelect` models for a mixed list: the Composer's grouping per task (`task` for the list or
+ * per offer; offers without it use their first task), in catalog order. `badge` marks a model when
+ * it marks any of its offers.
  */
-export function offerRows(
+export function modelChoices(
   offers: CatalogModel[],
   t: TFunction,
   task?: Task | ((m: CatalogModel) => Task | undefined),
-  badge?: (m: CatalogModel) => ModelRow["badge"],
-): ModelRow[] {
+  badge?: (m: CatalogModel) => ModelOption["badge"],
+): ModelOption[] {
   const byTask = new Map<Task, CatalogModel[]>();
   for (const m of offers) {
     const k = taskOf(m, task);
     byTask.set(k, [...(byTask.get(k) ?? []), m]);
   }
-  const rows = new Map<CatalogModel, ModelRow>();
-  for (const [k, list] of byTask) {
-    for (const o of modelOptions(list, k, t)) {
-      const group = list.filter((m) => o.providers.some((p) => p.id === offerKey(m)));
-      for (const p of o.providers) {
-        const m = group.find((x) => offerKey(x) === p.id);
-        if (!m) continue;
-        rows.set(m, {
-          value: p.id,
-          name: o.name,
-          family: o.family,
-          elo: o.elo,
-          price: p.price || undefined,
-          // The filter lists providers; two endpoints of one provider differ only in the column.
-          providers: [p.provider ?? p.name],
-          offer: p.name !== (p.provider ?? p.name) ? p.name : undefined,
-          badge: badge?.(m),
-        });
-      }
-    }
-  }
-  // Catalog order of each model's first offer; its offers follow, cheapest first.
-  const order = new Map<string, number>();
-  const out: ModelRow[] = [];
-  offers.forEach((m) => {
-    const r = rows.get(m);
-    if (!r) return;
-    const key = `${r.family}\u0000${r.name}`;
-    if (!order.has(key)) order.set(key, order.size);
-  });
-  for (const m of cheapestFirst(offers)) {
-    const r = rows.get(m);
-    if (r) out.push(r);
-  }
-  const keyOf = (r: ModelRow) => order.get(`${r.family}\u0000${r.name}`) ?? 0;
-  return out.sort((a, b) => keyOf(a) - keyOf(b));
+  const first = (o: ModelOption) =>
+    Math.min(...o.providers.map((p) => offers.findIndex((m) => offerKey(m) === p.id)));
+  return [...byTask]
+    .flatMap(([k, list]) =>
+      modelOptions(list, k, t).map((o) => {
+        const marked = list.find(
+          (m) => o.providers.some((p) => p.id === offerKey(m)) && badge?.(m),
+        );
+        // Unique across tasks: the same name may group differently under another task.
+        return { ...o, id: `${k}|${o.id}`, badge: marked && badge?.(marked) };
+      }),
+    )
+    .sort((a, b) => first(a) - first(b));
 }

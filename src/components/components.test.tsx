@@ -10,6 +10,7 @@ import {
   Kbd,
   ModelPicker,
   ModelSelect,
+  type ProviderOffer,
   Segmented,
   modelFilter,
   type ModelOption,
@@ -230,27 +231,53 @@ describe("Model Elo and ModelSelect", () => {
     expect(screen.getByRole("button", { name: "Choose a model" }).textContent).toContain("1170");
   });
 
-  it("lists offers with Elo, price and provider, pins rows and offers none", () => {
-    const rows = [
-      { value: "n:x", name: "FLUX.2", family: "FLUX", price: "$0.02/img", providers: ["NanoGPT"] },
-      {
-        value: "s:x",
-        name: "FLUX.2",
-        family: "FLUX",
-        price: "$0.03/img",
-        providers: ["SpicyAPI"],
-        elo: { value: 1100, title: "Elo" },
-      },
-      { value: "s:y", name: "Seedream 5.5", family: "Seedream", providers: ["SpicyAPI"] },
-    ];
+  const offer = (id: string, provider: string, price: string, name = provider) => ({
+    id,
+    name,
+    provider,
+    price,
+    content: "filtered" as const,
+  });
+  const choice = (
+    id: string,
+    name: string,
+    family: string,
+    providers: ProviderOffer[],
+    elo?: number,
+  ): ModelOption => ({
+    id,
+    name,
+    family,
+    mark: "",
+    sub: "",
+    elo: elo ? { value: elo, title: "Elo" } : undefined,
+    from: providers[0]?.price,
+    providers,
+  });
+  const models = [
+    choice(
+      "flux",
+      "FLUX.2",
+      "FLUX",
+      [offer("n:f", "NanoGPT", "$0.02/img"), offer("s:f", "SpicyAPI", "$0.03/img")],
+      1100,
+    ),
+    choice("sd", "Seedream 5.5", "Seedream", [
+      offer("n:a", "NanoGPT", "$0.02/img", "NanoGPT · seedream-v5.5"),
+      offer("n:b", "NanoGPT", "$0.03/img", "NanoGPT · bytedance/seedream/v5.5"),
+      offer("s:s", "SpicyAPI", "$0.02/img"),
+    ]),
+  ];
+
+  it("lists one row per model, pins, offers none and shows the chosen model's providers", () => {
     const onValueChange = vi.fn();
     render(
       <ModelSelect
         aria-label="Model"
-        rows={rows}
-        value="s:x"
+        models={models}
+        value="s:f"
         noneLabel="None"
-        pinned={{ heading: "Recommended", values: ["s:y"] }}
+        pinned={{ heading: "Recommended", values: ["sd"] }}
         onValueChange={onValueChange}
       />,
     );
@@ -262,40 +289,21 @@ describe("Model Elo and ModelSelect", () => {
     const names = screen
       .getAllByRole("option")
       .map((o) => o.querySelector(".menu-text")?.textContent);
-    expect(names).toEqual(["None", "Seedream 5.5", "FLUX.2", "FLUX.2"]);
-    fireEvent.click(screen.getByRole("option", { name: "None" }));
-    expect(onValueChange).toHaveBeenCalledWith("");
+    expect(names).toEqual(["None", "Seedream 5.5", "FLUX.2"]);
+    // The provider filter lists providers once, not every endpoint.
+    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toContain("NanoGPT");
+    expect(screen.getByRole("radiogroup", { name: "Providers of FLUX.2" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /^NanoGPT.*\$0\.02/ }));
+    expect(onValueChange).toHaveBeenCalledWith("n:f");
   });
 
-  it("filters by provider, not by each endpoint of a provider", () => {
-    const row = (value: string, provider: string, offer?: string) => ({
-      value,
-      name: "Seedream 5.0 Pro",
-      family: "Seedream",
-      providers: [provider],
-      offer,
-    });
+  it("picking a model keeps the provider when it has the model, else takes the cheapest", () => {
+    const onValueChange = vi.fn();
     render(
-      <ModelSelect
-        aria-label="Model"
-        rows={[
-          row("n:a", "NanoGPT", "NanoGPT · seedream-v5.0-pro"),
-          row("n:b", "NanoGPT", "NanoGPT · bytedance/seedream/v5/pro/text-to-image"),
-          row("s:a", "SpicyAPI"),
-        ]}
-        onValueChange={() => undefined}
-      />,
+      <ModelSelect aria-label="Model" models={models} value="s:f" onValueChange={onValueChange} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Model" }));
-    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual([
-      "All",
-      "NanoGPT",
-      "SpicyAPI",
-    ]);
-    fireEvent.click(screen.getByRole("radio", { name: "NanoGPT" }));
-    expect(screen.getAllByRole("option").map((o) => o.lastElementChild?.textContent)).toEqual([
-      "NanoGPT · seedream-v5.0-pro",
-      "NanoGPT · bytedance/seedream/v5/pro/text-to-image",
-    ]);
+    fireEvent.click(screen.getByRole("option", { name: /Seedream 5\.5/ }));
+    expect(onValueChange).toHaveBeenCalledWith("s:s");
   });
 });

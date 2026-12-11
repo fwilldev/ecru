@@ -44,7 +44,7 @@ import {
   stepTask,
   type BuilderStep,
 } from "./chain";
-import { offerRows } from "../composer/options";
+import { modelChoices } from "../composer/options";
 
 const TONE: Record<string, "ok" | "warn" | "err" | undefined> = {
   done: "ok",
@@ -340,7 +340,7 @@ function StepCard({
                 <ModelSelect
                   id={fid}
                   aria-label={t("tools.model")}
-                  rows={offerRows(models, t, (m) => stepTask(m, s.from > 0))}
+                  models={modelChoices(models, t, (m) => stepTask(m, s.from > 0))}
                   value={s.offer || undefined}
                   placeholder={t("chains.pickModel")}
                   onValueChange={(v) => onPatch({ offer: v, values: {} })}

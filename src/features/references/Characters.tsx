@@ -30,7 +30,7 @@ import {
 import { characterDelete, characterSave, intelSourceOpen, type Character } from "../../core";
 import { estimateCost, formatUsd } from "../../catalog/price";
 import type { CatalogModel, Task } from "../../catalog/types";
-import { offerRows } from "../composer/options";
+import { modelChoices } from "../composer/options";
 import { offerKey } from "../../data/catalog";
 import { actions, budgetLeft, catalogOf, getState, live, useStudio } from "../../data/store";
 import type { Asset } from "../../data/assets";
@@ -171,19 +171,22 @@ export function ModelChoice({
   // Reference steps rank on the edit board, portraits on text to image, motion on image to video.
   const task = (m: CatalogModel): Task =>
     m.modality === "video" ? "i2v" : suitable ? "edit" : "t2i";
-  const rows = offerRows(models, t, task, (m) =>
+  const choices = modelChoices(models, t, task, (m) =>
     suitable?.(m) ? <Badge tone="ok">{t("characters.suitable")}</Badge> : undefined,
   );
+  const recommended = new Set(models.filter((m) => recommendedRank(m) >= 0).map(offerKey));
   return (
     <ModelSelect
       className="char-model"
       aria-label={label}
-      rows={rows}
+      models={choices}
       value={value && offerKey(value)}
       placeholder={t("characters.noModel")}
       pinned={{
         heading: t("characters.recommended"),
-        values: models.filter((m) => recommendedRank(m) >= 0).map(offerKey),
+        values: choices
+          .filter((o) => o.providers.some((p) => recommended.has(p.id)))
+          .map((o) => o.id),
       }}
       onValueChange={(v) => {
         const m = models.find((x) => offerKey(x) === v);

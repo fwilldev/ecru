@@ -39,6 +39,7 @@ import {
   MenuSeparator,
   MenuTrigger,
   ModelPicker,
+  ModelSelect,
   PanelHeader,
   Popover,
   RadioGroup,
@@ -94,6 +95,82 @@ const MODELS: ModelOption[] = [
   },
 ];
 
+// ModelSelect sample: Elo, from-prices, one provider with two endpoints of a model.
+const elo = (value: number) => ({ value, title: `Elo ${value}` });
+const SELECT_MODELS: ModelOption[] = [
+  {
+    family: "Seedream",
+    mark: "SD",
+    sub: "text to image · edit",
+    id: "seedream-5.5",
+    name: "Seedream 5.5",
+    elo: elo(1157),
+    from: "from $0.020/img",
+    providers: [
+      {
+        id: "n1",
+        name: "NanoGPT · bytedance/seedream-v5.5",
+        provider: "NanoGPT",
+        price: "$0.020/img",
+        content: "filtered",
+        cheapest: true,
+      },
+      {
+        id: "s1",
+        name: "SpicyAPI",
+        provider: "SpicyAPI",
+        price: "$0.020/img",
+        content: "filtered",
+      },
+      {
+        id: "n2",
+        name: "NanoGPT · bytedance/seedream/v5.5/edit",
+        provider: "NanoGPT",
+        price: "$0.028/img",
+        content: "filtered",
+      },
+      {
+        id: "o1",
+        name: "OpenRouter",
+        provider: "OpenRouter",
+        price: "$0.030/img",
+        content: "filtered",
+      },
+    ],
+  },
+  {
+    family: "Seedream",
+    mark: "SD",
+    sub: "text to image · edit",
+    id: "seedream-5.0-pro",
+    name: "Seedream 5.0 Pro Layer Decomposition Extended",
+    elo: elo(1136),
+    from: "from $0.036/img",
+    providers: [
+      {
+        id: "s2",
+        name: "SpicyAPI",
+        provider: "SpicyAPI",
+        price: "$0.036/img",
+        content: "filtered",
+      },
+      { id: "n3", name: "NanoGPT", provider: "NanoGPT", price: "$0.045/img", content: "filtered" },
+    ],
+  },
+  {
+    mark: "FLX",
+    sub: "text to image",
+    id: "flux-2",
+    name: "FLUX.2 Pro",
+    family: "FLUX",
+    elo: elo(1102),
+    from: "from $0.030/img",
+    providers: [
+      { id: "n4", name: "NanoGPT", provider: "NanoGPT", price: "$0.030/img", content: "filtered" },
+    ],
+  },
+];
+
 const ROWS = Array.from({ length: 16 }, (_, i) => `asset_${String(i + 1).padStart(4, "0")}`);
 
 function State({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
@@ -124,6 +201,7 @@ export default function ComponentsPage() {
   const [radio, setRadio] = useState("16:9");
   const [model, setModel] = useState("wan-2.5-i2v");
   const [prov, setProv] = useState("spicy");
+  const [offer, setOffer] = useState("n1");
   const [dialog, setDialog] = useState(false);
   const lightboxIds = useStudio((s) => s.assets)
     .filter((a) => a.kind === "image" && a.status === "done")
@@ -376,6 +454,17 @@ export default function ComponentsPage() {
                   onValueChange={setModel}
                   provider={prov}
                   onProviderChange={setProv}
+                />
+              </div>
+            </State>
+            <State label={t("dev.sample.modelSelect")} wide>
+              <div className="dc-picker">
+                <ModelSelect
+                  aria-label={t("dev.sample.modelSelect")}
+                  models={SELECT_MODELS}
+                  value={offer}
+                  onValueChange={setOffer}
+                  pinned={{ heading: t("characters.recommended"), values: ["seedream-5.5"] }}
                 />
               </div>
             </State>

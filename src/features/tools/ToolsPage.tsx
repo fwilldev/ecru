@@ -60,7 +60,7 @@ import { Reveal } from "../library/Reveal";
 import { inTauri } from "../../shell/window-controls";
 import { inspect } from "./inspect";
 import { Advanced, Controls } from "../composer/controls";
-import { offerRows } from "../composer/options";
+import { modelChoices } from "../composer/options";
 import { Chains } from "./Chains";
 import { SvgStudio } from "../svg/SvgStudio";
 import { vectorModels } from "../svg/svg";
@@ -644,7 +644,7 @@ function ProviderTool({
               <ModelSelect
                 id={fid}
                 aria-label={t("tools.model")}
-                rows={offerRows(shown, t, task)}
+                models={modelChoices(shown, t, task)}
                 value={offerKey(m)}
                 onValueChange={(v) => {
                   setOffer(v);

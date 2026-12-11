@@ -147,6 +147,7 @@
     "search": "Search models",
     "noMatch": "No models match",
     "provider": "Provider",
+    "providerOf": "Providers of {{model}}",
     "cheapest": "Cheapest",
     "from": "from {{price}}",
     "providerCount_one": "{{count}} provider: {{names}}",
@@ -585,6 +586,7 @@
       "open": "open"
     },
     "sample": {
+      "modelSelect": "Model select",
       "headline": "Nothing generated yet",
       "model": "Wan 2.5 I2V",
       "body": "Slow push-in on the model under a flickering neon sign.",

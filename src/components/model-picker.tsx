@@ -30,6 +30,8 @@ export interface ModelOption {
   from?: string;
   /** Artificial Analysis Elo for the current task; `title` is its tooltip (value, interval, rank). */
   elo?: { value: number; title: string };
+  /** Short note after the name in the list, e.g. "multi-ref". */
+  badge?: ReactNode;
   providers: ProviderOffer[];
 }
 
@@ -61,10 +63,8 @@ export interface ModelRow {
   elo?: { value: number; title: string };
   /** Formatted price: "from $0.004/img" for a model, "$0.004/img" for an offer. */
   price?: string;
-  /** Provider names: the filter's values and, without `offer`, the row's provider column. */
+  /** Provider names: the filter's values and the row's provider column. */
   providers: string[];
-  /** Provider column of an offer row when it says more than the name ("NanoGPT · seedream-v5.0-pro"). */
-  offer?: string;
   /** Short note after the name, e.g. "multi-ref". */
   badge?: ReactNode;
 }
@@ -108,11 +108,13 @@ export function ModelMenu({ rows, selected, onSelect, pinned, none, onEloSource 
       key={r.value}
       value={r.value}
       keywords={[r.name]}
-      className="menu-item"
+      className="menu-item model-row"
       onSelect={() => onSelect(r.value)}
     >
       {marks && <span className="menu-check">{r.value === selected && <Check aria-hidden />}</span>}
-      <span className="menu-text">{r.name}</span>
+      <span className="menu-text" title={r.name}>
+        {r.name}
+      </span>
       {r.badge}
       {r.elo && (
         <span className="menu-aux t-mono" title={r.elo.title}>
@@ -120,13 +122,7 @@ export function ModelMenu({ rows, selected, onSelect, pinned, none, onEloSource 
         </span>
       )}
       {r.price && <span className="menu-aux t-mono">{r.price}</span>}
-      {r.offer ? (
-        <span className="menu-aux t-mono menu-offer" title={r.offer}>
-          {r.offer}
-        </span>
-      ) : (
-        <ProviderNames names={r.providers} />
-      )}
+      <ProviderNames names={r.providers} />
     </Command.Item>
   );
 
@@ -353,15 +349,16 @@ export function ModelPicker({
 }
 
 interface ModelSelectProps {
-  /** One row per offer (provider × model); `value` is the offer's id. */
-  rows: ModelRow[];
+  /** Models as in the Composer (one row each); `value` is the id of one of their offers. */
+  models: ModelOption[];
   value?: string;
-  onValueChange: (value: string) => void;
+  onValueChange: (offer: string) => void;
   "aria-label": string;
   id?: string;
   placeholder?: string;
   /** Adds a "none" row first; selecting it calls `onValueChange("")`. */
   noneLabel?: string;
+  /** Model ids shown first under `heading`. */
   pinned?: { heading: string; values: string[] };
   onEloSource?: () => void;
   disabled?: boolean;
@@ -370,9 +367,18 @@ interface ModelSelectProps {
 
 const NONE = "__none";
 
-/** Select-sized model choice with the same list as the Composer's picker, for one offer. */
+/** The offer a newly picked model runs on: the current provider when it has the model, else the cheapest. */
+const offerFor = (m: ModelOption, current?: ProviderOffer) =>
+  m.providers.find(
+    (p) => current && (p.provider ?? p.name) === (current.provider ?? current.name),
+  ) ?? m.providers[0];
+
+/**
+ * Select-sized model choice with the Composer's list: one row per model (Elo, from-price,
+ * providers); the chosen model's providers are radio rows under the list, as on the Composer card.
+ */
 export function ModelSelect({
-  rows,
+  models,
   value,
   onValueChange,
   "aria-label": label,
@@ -386,7 +392,8 @@ export function ModelSelect({
 }: ModelSelectProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const current = rows.find((r) => r.value === value);
+  const model = models.find((m) => m.providers.some((p) => p.id === value));
+  const offer = model?.providers.find((p) => p.id === value);
   return (
     <P.Root open={open} onOpenChange={setOpen}>
       <P.Trigger
@@ -394,17 +401,15 @@ export function ModelSelect({
         className={cx("select-trigger model-select", className)}
         aria-label={label}
         disabled={disabled}
-        data-placeholder={current ? undefined : ""}
+        data-placeholder={model ? undefined : ""}
       >
         <span className="model-select-value">
-          {current ? (
+          {model && offer ? (
             <>
-              <span className="model-select-name">{current.name}</span>
-              <EloTag elo={current.elo} />
-              <span className="fg-3 t-mono">
-                {[current.price, current.offer ?? current.providers.join(" · ")]
-                  .filter(Boolean)
-                  .join(" · ")}
+              <span className="model-select-name">{model.name}</span>
+              <EloTag elo={model.elo} />
+              <span className="model-select-meta fg-3 t-mono">
+                {[offer.price, offer.provider ?? offer.name].filter(Boolean).join(" · ")}
               </span>
             </>
           ) : (
@@ -422,16 +427,49 @@ export function ModelSelect({
           style={{ padding: 0 }}
         >
           <ModelMenu
-            rows={rows}
-            selected={current?.value}
+            rows={models.map((m) => ({
+              value: m.id,
+              name: m.name,
+              family: m.family,
+              elo: m.elo,
+              price: m.from,
+              providers: providersOf(m),
+              badge: m.badge,
+            }))}
+            selected={model?.id}
             pinned={pinned}
             none={noneLabel ? { value: NONE, label: noneLabel } : undefined}
             onSelect={(v) => {
-              onValueChange(v === NONE ? "" : v);
+              const m = models.find((x) => x.id === v);
+              const next = m && offerFor(m, offer);
+              onValueChange(next ? next.id : "");
               setOpen(false);
             }}
             onEloSource={onEloSource}
           />
+          {model && model.providers.length > 1 && (
+            <RadioGroup.Root
+              className="prov-list model-select-provs"
+              value={value}
+              onValueChange={onValueChange}
+              aria-label={t("picker.providerOf", { model: model.name })}
+            >
+              <span className="t-label fg-3 model-select-provs-head">
+                {t("picker.providerOf", { model: model.name })}
+              </span>
+              {model.providers.map((p) => (
+                <RadioGroup.Item key={p.id} value={p.id} className="prov">
+                  <span className="prov-radio" aria-hidden />
+                  <span className="prov-name">
+                    {p.name}
+                    {p.cheapest && <Tag>{t("picker.cheapest")}</Tag>}
+                  </span>
+                  <ContentLabel level={p.content} />
+                  <span className="t-mono">{p.price}</span>
+                </RadioGroup.Item>
+              ))}
+            </RadioGroup.Root>
+          )}
         </P.Content>
       </P.Portal>
     </P.Root>

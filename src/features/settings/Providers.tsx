@@ -46,7 +46,7 @@ import { formatUsd } from "../../catalog/price";
 import type { CatalogModel, Modality } from "../../catalog/types";
 import { defaultModelKey } from "../../data/defaults";
 import { offerKey } from "../../data/catalog";
-import { offerRows } from "../composer/options";
+import { modelChoices } from "../composer/options";
 import { SETTING_BLUR_ALL, actions, blurAllOf, live } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
 import {
@@ -483,7 +483,7 @@ function DefaultModels({
               <ModelSelect
                 id={id}
                 aria-label={t(`providers.defaultModel.${mod}`)}
-                rows={offerRows(list, t, mod === "image" ? "t2i" : "t2v")}
+                models={modelChoices(list, t, mod === "image" ? "t2i" : "t2v")}
                 value={chosen ? offerKey(chosen) : undefined}
                 noneLabel={t("providers.noDefault")}
                 onValueChange={(v) =>
