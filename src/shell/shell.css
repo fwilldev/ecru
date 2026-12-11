@@ -236,9 +236,20 @@ button.tb-stat {
 @media (max-width: 1480px) {
   .cmdk-trigger {
     width: auto;
+    flex-shrink: 0;
+  }
+  .tab {
+    padding: 0 10px;
+    font-stretch: var(--stretch-semi);
   }
   .cmdk-text,
   .tb-hide-narrow {
+    display: none;
+  }
+}
+/* Six tabs: the wordmark text gives way before the controls on the right are clipped. */
+@media (max-width: 1340px) {
+  .wordmark-text {
     display: none;
   }
 }
