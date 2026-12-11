@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronsUpDown, CircleAlert, PlugZap, Search } from "lucide-react";
+import { Check, ChevronDown, ChevronsUpDown, CircleAlert, PlugZap, Search } from "lucide-react";
 import { Command } from "cmdk";
 import { Popover as P, RadioGroup } from "radix-ui";
-import { Button } from "./button";
+import { Button, cx } from "./button";
 import { ContentLabel, Skeleton, Tag, type ContentLevel } from "./display";
+
 import { Segmented } from "./fields";
 
 export interface ProviderOffer {
@@ -52,8 +53,149 @@ export const modelFilter = (value: string, search: string, keywords?: string[]) 
   return !q || [value, ...(keywords ?? [])].some((s) => s.toLowerCase().includes(q)) ? 1 : 0;
 };
 
+/** One row of the model list: a model (Composer) or one provider's offer of it (ModelSelect). */
+export interface ModelRow {
+  value: string;
+  name: string;
+  family: string;
+  elo?: { value: number; title: string };
+  /** Formatted price: "from $0.004/img" for a model, "$0.004/img" for an offer. */
+  price?: string;
+  providers: string[];
+  /** Short note after the name, e.g. "multi-ref". */
+  badge?: ReactNode;
+}
+
+interface ModelMenuProps {
+  rows: ModelRow[];
+  selected?: string;
+  onSelect: (value: string) => void;
+  /** Rows shown first under their own heading (e.g. recommended models), in this order. */
+  pinned?: { heading: string; values: string[] };
+  /** Extra first row, e.g. "None"; selecting it calls `onSelect(none.value)`. */
+  none?: { value: string; label: string };
+  onEloSource?: () => void;
+}
+
 const providersOf = (m: ModelOption) => [...new Set(m.providers.map((p) => p.provider ?? p.name))];
 const ALL = "";
+
+/** The model list every model choice shares: search, provider filter, Elo sort, family groups with Elo, price and providers. */
+export function ModelMenu({ rows, selected, onSelect, pinned, none, onEloSource }: ModelMenuProps) {
+  const { t } = useTranslation();
+  const [only, setOnly] = useState(ALL);
+  const [byElo, setByElo] = useState(false);
+  const allProviders = [...new Set(rows.flatMap((r) => r.providers))];
+  const filter = allProviders.includes(only) ? only : ALL;
+  const hasElo = rows.some((r) => r.elo);
+  const elo = (r: ModelRow) => (byElo && r.elo?.value) || -1;
+  const filtered = filter ? rows.filter((r) => r.providers.includes(filter)) : rows;
+  const shown = byElo ? [...filtered].sort((a, b) => elo(b) - elo(a)) : filtered;
+  // Pinned rows lead only in the default order; the Elo order ranks everything together.
+  const pins =
+    pinned && !byElo
+      ? pinned.values.flatMap((v) => shown.filter((r) => r.value === v))
+      : ([] as ModelRow[]);
+  const rest = shown.filter((r) => !pins.includes(r));
+  // Elo order: the family with the best model first.
+  const families = [...new Set(rest.map((r) => r.family))];
+  const marks = rows.some((r) => r.value === selected) || !!none;
+  const item = (r: ModelRow) => (
+    <Command.Item
+      key={r.value}
+      value={r.value}
+      keywords={[r.name]}
+      className="menu-item"
+      onSelect={() => onSelect(r.value)}
+    >
+      {marks && <span className="menu-check">{r.value === selected && <Check aria-hidden />}</span>}
+      <span className="menu-text">{r.name}</span>
+      {r.badge}
+      {r.elo && (
+        <span className="menu-aux t-mono" title={r.elo.title}>
+          {r.elo.value}
+        </span>
+      )}
+      {r.price && <span className="menu-aux t-mono">{r.price}</span>}
+      <ProviderNames names={r.providers} />
+    </Command.Item>
+  );
+
+  return (
+    <Command className="cmd" loop filter={modelFilter}>
+      <div className="cmd-input">
+        <Search aria-hidden />
+        <Command.Input placeholder={t("picker.search")} />
+      </div>
+      {allProviders.length > 1 && (
+        <div className="cmd-filter">
+          <Segmented
+            mono
+            aria-label={t("picker.filter")}
+            value={filter}
+            onValueChange={setOnly}
+            options={[
+              { value: ALL, label: t("picker.allProviders") },
+              ...allProviders.map((p) => ({ value: p, label: p })),
+            ]}
+          />
+        </div>
+      )}
+      {hasElo && (
+        <div className="cmd-filter">
+          <Segmented
+            mono
+            aria-label={t("intel.sort")}
+            value={byElo ? "elo" : "default"}
+            onValueChange={(v) => setByElo(v === "elo")}
+            options={[
+              { value: "default", label: t("intel.sortDefault") },
+              { value: "elo", label: t("intel.sortElo") },
+            ]}
+          />
+        </div>
+      )}
+      <Command.List className="cmd-list">
+        <Command.Empty className="cmd-empty">{t("picker.noMatch")}</Command.Empty>
+        {none && (
+          <Command.Item
+            value={none.value}
+            keywords={[none.label]}
+            className="menu-item"
+            onSelect={() => onSelect(none.value)}
+          >
+            <span className="menu-check">{!selected && <Check aria-hidden />}</span>
+            <span className="menu-text">{none.label}</span>
+          </Command.Item>
+        )}
+        {pinned && pins.length > 0 && (
+          <Command.Group heading={pinned.heading}>{pins.map(item)}</Command.Group>
+        )}
+        {families.map((f) => (
+          <Command.Group key={f} heading={f}>
+            {rest.filter((r) => r.family === f).map(item)}
+          </Command.Group>
+        ))}
+      </Command.List>
+      {hasElo && onEloSource && (
+        <button type="button" className="cmd-empty" onClick={onEloSource}>
+          {t("intel.attribution")}
+        </button>
+      )}
+    </Command>
+  );
+}
+
+/** Elo next to a model name outside the list (picker card, select trigger). */
+export function EloTag({ elo }: { elo?: { value: number; title: string } }) {
+  const { t } = useTranslation();
+  if (!elo) return null;
+  return (
+    <span className="model-elo t-mono" title={elo.title}>
+      {t("intel.eloShort", { value: elo.value })}
+    </span>
+  );
+}
 
 /**
  * Model card with family-grouped search, a provider filter and a per-provider price list that
@@ -73,18 +215,8 @@ export function ModelPicker({
 }: ModelPickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen ?? false);
-  const [only, setOnly] = useState(ALL);
-  const [byElo, setByElo] = useState(false);
   const model = models.find((m) => m.id === value);
   const running = model?.providers.find((p) => p.id === provider);
-  const allProviders = [...new Set(models.flatMap(providersOf))];
-  const filter = allProviders.includes(only) ? only : ALL;
-  const hasElo = models.some((m) => m.elo);
-  const elo = (m: ModelOption) => (byElo && m.elo?.value) || -1;
-  const filtered = filter ? models.filter((m) => providersOf(m).includes(filter)) : models;
-  const shown = byElo ? [...filtered].sort((a, b) => elo(b) - elo(a)) : filtered;
-  // Elo order: the family with the best model first.
-  const families = [...new Set(shown.map((m) => m.family))];
 
   if (state === "loading") {
     return (
@@ -144,7 +276,10 @@ export function ModelPicker({
         <P.Trigger className="model-main" aria-label={t("picker.choose")}>
           <span className="model-mark">{model?.mark}</span>
           <div>
-            <span className="name t-strong">{model?.name ?? t("picker.choose")}</span>
+            <span className="name-row">
+              <span className="name t-strong">{model?.name ?? t("picker.choose")}</span>
+              <EloTag elo={model?.elo} />
+            </span>
             {model && (
               <span className="sub">
                 {running
@@ -166,75 +301,21 @@ export function ModelPicker({
             collisionPadding={8}
             style={{ width: "var(--radix-popover-trigger-width)", padding: 0 }}
           >
-            <Command className="cmd" loop filter={modelFilter}>
-              <div className="cmd-input">
-                <Search aria-hidden />
-                <Command.Input placeholder={t("picker.search")} />
-              </div>
-              {allProviders.length > 1 && (
-                <div className="cmd-filter">
-                  <Segmented
-                    mono
-                    aria-label={t("picker.filter")}
-                    value={filter}
-                    onValueChange={setOnly}
-                    options={[
-                      { value: ALL, label: t("picker.allProviders") },
-                      ...allProviders.map((p) => ({ value: p, label: p })),
-                    ]}
-                  />
-                </div>
-              )}
-              {hasElo && (
-                <div className="cmd-filter">
-                  <Segmented
-                    mono
-                    aria-label={t("intel.sort")}
-                    value={byElo ? "elo" : "default"}
-                    onValueChange={(v) => setByElo(v === "elo")}
-                    options={[
-                      { value: "default", label: t("intel.sortDefault") },
-                      { value: "elo", label: t("intel.sortElo") },
-                    ]}
-                  />
-                </div>
-              )}
-              <Command.List className="cmd-list">
-                <Command.Empty className="cmd-empty">{t("picker.noMatch")}</Command.Empty>
-                {families.map((f) => (
-                  <Command.Group key={f} heading={f}>
-                    {shown
-                      .filter((m) => m.family === f)
-                      .map((m) => (
-                        <Command.Item
-                          key={m.id}
-                          value={m.id}
-                          keywords={[m.name]}
-                          className="menu-item"
-                          onSelect={() => {
-                            onValueChange?.(m.id);
-                            setOpen(false);
-                          }}
-                        >
-                          <span className="menu-text">{m.name}</span>
-                          {m.elo && (
-                            <span className="menu-aux t-mono" title={m.elo.title}>
-                              {m.elo.value}
-                            </span>
-                          )}
-                          {m.from && <span className="menu-aux t-mono">{m.from}</span>}
-                          <ProviderNames names={providersOf(m)} />
-                        </Command.Item>
-                      ))}
-                  </Command.Group>
-                ))}
-              </Command.List>
-              {hasElo && onEloSource && (
-                <button type="button" className="cmd-empty" onClick={onEloSource}>
-                  {t("intel.attribution")}
-                </button>
-              )}
-            </Command>
+            <ModelMenu
+              rows={models.map((m) => ({
+                value: m.id,
+                name: m.name,
+                family: m.family,
+                elo: m.elo,
+                price: m.from,
+                providers: providersOf(m),
+              }))}
+              onSelect={(id) => {
+                onValueChange?.(id);
+                setOpen(false);
+              }}
+              onEloSource={onEloSource}
+            />
           </P.Content>
         </P.Portal>
       </P.Root>
@@ -259,6 +340,90 @@ export function ModelPicker({
         </RadioGroup.Root>
       )}
     </div>
+  );
+}
+
+interface ModelSelectProps {
+  /** One row per offer (provider × model); `value` is the offer's id. */
+  rows: ModelRow[];
+  value?: string;
+  onValueChange: (value: string) => void;
+  "aria-label": string;
+  id?: string;
+  placeholder?: string;
+  /** Adds a "none" row first; selecting it calls `onValueChange("")`. */
+  noneLabel?: string;
+  pinned?: { heading: string; values: string[] };
+  onEloSource?: () => void;
+  disabled?: boolean;
+  className?: string;
+}
+
+const NONE = "__none";
+
+/** Select-sized model choice with the same list as the Composer's picker, for one offer. */
+export function ModelSelect({
+  rows,
+  value,
+  onValueChange,
+  "aria-label": label,
+  id,
+  placeholder,
+  noneLabel,
+  pinned,
+  onEloSource,
+  disabled,
+  className,
+}: ModelSelectProps) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const current = rows.find((r) => r.value === value);
+  return (
+    <P.Root open={open} onOpenChange={setOpen}>
+      <P.Trigger
+        id={id}
+        className={cx("select-trigger model-select", className)}
+        aria-label={label}
+        disabled={disabled}
+        data-placeholder={current ? undefined : ""}
+      >
+        <span className="model-select-value">
+          {current ? (
+            <>
+              <span className="model-select-name">{current.name}</span>
+              <EloTag elo={current.elo} />
+              <span className="fg-3 t-mono">
+                {[current.price, current.providers.join(" · ")].filter(Boolean).join(" · ")}
+              </span>
+            </>
+          ) : (
+            (noneLabel ?? placeholder ?? t("picker.choose"))
+          )}
+        </span>
+        <ChevronDown aria-hidden />
+      </P.Trigger>
+      <P.Portal>
+        <P.Content
+          className="popover cmd-popover model-select-pop"
+          sideOffset={4}
+          align="start"
+          collisionPadding={8}
+          style={{ padding: 0 }}
+        >
+          <ModelMenu
+            rows={rows}
+            selected={current?.value}
+            pinned={pinned}
+            none={noneLabel ? { value: NONE, label: noneLabel } : undefined}
+            onSelect={(v) => {
+              onValueChange(v === NONE ? "" : v);
+              setOpen(false);
+            }}
+            onEloSource={onEloSource}
+          />
+        </P.Content>
+      </P.Portal>
+    </P.Root>
   );
 }
 

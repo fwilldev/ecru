@@ -11,6 +11,7 @@ import {
   IconButton,
   Input,
   ScrollArea,
+  ModelSelect,
   Section,
   Select,
   Textarea,
@@ -25,11 +26,12 @@ import {
   chainSave,
   chainStart,
   chainsList,
+  intelSourceOpen,
   onChainEvent,
   type Chain,
   type ChainRun,
 } from "../../core";
-import { PROVIDERS, offerKey } from "../../data/catalog";
+import { offerKey } from "../../data/catalog";
 import { catalogOf, toolError, useStudio } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
 import { inspect } from "./inspect";
@@ -39,8 +41,10 @@ import {
   fromSteps,
   starterChain,
   stepModels,
+  stepTask,
   type BuilderStep,
 } from "./chain";
+import { offerRows } from "../composer/options";
 
 const TONE: Record<string, "ok" | "warn" | "err" | undefined> = {
   done: "ok",
@@ -333,15 +337,14 @@ function StepCard({
             </Field>
             <Field label={t("tools.model")}>
               {(fid) => (
-                <Select
+                <ModelSelect
                   id={fid}
+                  aria-label={t("tools.model")}
+                  rows={offerRows(models, t, (m) => stepTask(m, s.from > 0))}
                   value={s.offer || undefined}
                   placeholder={t("chains.pickModel")}
                   onValueChange={(v) => onPatch({ offer: v, values: {} })}
-                  options={models.map((m) => ({
-                    value: offerKey(m),
-                    label: `${m.name} · ${PROVIDERS[m.provider] ?? m.provider}${m.priceHint ? ` · ${formatUsd(m.priceHint.usd)}` : ""}`,
-                  }))}
+                  onEloSource={() => void intelSourceOpen().catch(() => undefined)}
                 />
               )}
             </Field>

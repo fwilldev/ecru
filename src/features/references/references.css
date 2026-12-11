@@ -421,16 +421,10 @@ button.prompt-llm:hover {
 .char-card:hover {
   border-color: var(--line-strong);
 }
-.char-model-opt {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-}
-.char-model-value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Character bars: as wide as the chosen name, Elo, price and provider need. */
+.model-select.char-model {
+  width: auto;
+  max-width: 440px;
 }
 /* Wider than the trigger: model names plus provider and price need the room. */
 .char-model-pop {

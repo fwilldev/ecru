@@ -1296,6 +1296,46 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.model-main .name-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.model-main .name-row .name {
+  min-width: 0;
+}
+/* Elo next to a chosen model (picker card, model select). */
+.model-elo {
+  flex: none;
+  color: var(--fg-3);
+  font-size: var(--text-meta);
+}
+.model-select {
+  width: 100%;
+}
+.model-select-value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.model-select-value > * {
+  flex: none;
+}
+.model-select-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Wider than the trigger: names plus Elo, price and provider need the room. */
+.model-select-pop {
+  width: max(var(--radix-popover-trigger-width), 460px);
+  max-width: calc(100vw - 16px);
+}
 .model-main .sub {
   display: block;
   color: var(--fg-3);

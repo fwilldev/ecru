@@ -9,6 +9,7 @@ import {
   Input,
   Kbd,
   ModelPicker,
+  ModelSelect,
   Segmented,
   modelFilter,
   type ModelOption,
@@ -202,5 +203,67 @@ describe("ModelPicker providers", () => {
     expect(
       screen.getAllByRole("radio", { name: /SpicyAPI|NanoGPT|OpenRouter/ }).length,
     ).toBeGreaterThan(3);
+  });
+});
+
+describe("Model Elo and ModelSelect", () => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.scrollIntoView ??= () => undefined;
+
+  it("shows the chosen model's Elo on the picker card", () => {
+    const models: ModelOption[] = [
+      {
+        id: "a",
+        name: "Seedream 5.5",
+        family: "Seedream",
+        mark: "SEE",
+        sub: "Seedream",
+        elo: { value: 1170, title: "Elo" },
+        providers: [],
+      },
+    ];
+    render(<ModelPicker models={models} value="a" />);
+    expect(screen.getByRole("button", { name: "Choose a model" }).textContent).toContain("1170");
+  });
+
+  it("lists offers with Elo, price and provider, pins rows and offers none", () => {
+    const rows = [
+      { value: "n:x", name: "FLUX.2", family: "FLUX", price: "$0.02/img", providers: ["NanoGPT"] },
+      {
+        value: "s:x",
+        name: "FLUX.2",
+        family: "FLUX",
+        price: "$0.03/img",
+        providers: ["SpicyAPI"],
+        elo: { value: 1100, title: "Elo" },
+      },
+      { value: "s:y", name: "Seedream 5.5", family: "Seedream", providers: ["SpicyAPI"] },
+    ];
+    const onValueChange = vi.fn();
+    render(
+      <ModelSelect
+        aria-label="Model"
+        rows={rows}
+        value="s:x"
+        noneLabel="None"
+        pinned={{ heading: "Recommended", values: ["s:y"] }}
+        onValueChange={onValueChange}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Model" });
+    expect(trigger.textContent).toContain("FLUX.2");
+    expect(trigger.textContent).toContain("1100");
+    expect(trigger.textContent).toContain("SpicyAPI");
+    fireEvent.click(trigger);
+    const names = screen
+      .getAllByRole("option")
+      .map((o) => o.querySelector(".menu-text")?.textContent);
+    expect(names).toEqual(["None", "Seedream 5.5", "FLUX.2", "FLUX.2"]);
+    fireEvent.click(screen.getAllByRole("option")[0]!);
+    expect(onValueChange).toHaveBeenCalledWith("");
   });
 });

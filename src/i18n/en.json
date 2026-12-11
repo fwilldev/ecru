@@ -2598,6 +2598,7 @@
     "sort": "Sort models",
     "sortDefault": "Default",
     "sortElo": "Elo",
+    "eloShort": "Elo {{value}}",
     "eloTitle": "Elo by Artificial Analysis: {{value}} ±{{ci95}}, rank {{rank}} of {{total}} for {{task}}",
     "attribution": "Elo by Artificial Analysis (artificialanalysis.ai)",
     "chatModel": "Default text model",

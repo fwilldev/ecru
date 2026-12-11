@@ -18,6 +18,7 @@ import {
   Field,
   Input,
   Kbd,
+  ModelSelect,
   Section,
   Select,
   Skeleton,
@@ -26,6 +27,7 @@ import {
   toast,
 } from "../../components";
 import {
+  intelSourceOpen,
   keyDelete,
   keySet,
   llmModels,
@@ -43,6 +45,8 @@ import { loadCatalog, type Catalog } from "../../catalog/load";
 import { formatUsd } from "../../catalog/price";
 import type { CatalogModel, Modality } from "../../catalog/types";
 import { defaultModelKey } from "../../data/defaults";
+import { offerKey } from "../../data/catalog";
+import { offerRows } from "../composer/options";
 import { SETTING_BLUR_ALL, actions, blurAllOf, live } from "../../data/store";
 import { inTauri } from "../../shell/window-controls";
 import {
@@ -471,20 +475,24 @@ function DefaultModels({
           label={t(`providers.defaultModel.${mod}`)}
           hint={t("providers.defaultHint")}
         >
-          {(id) => (
-            <Select
-              id={id}
-              aria-label={t(`providers.defaultModel.${mod}`)}
-              value={settings[defaultModelKey(p.id, mod)] || NO_DEFAULT}
-              onValueChange={(v) => onDefault(mod, v === NO_DEFAULT ? "" : v)}
-              options={[
-                { value: NO_DEFAULT, label: t("providers.noDefault") },
-                ...models
-                  .filter((m) => m.modality === mod)
-                  .map((m) => ({ value: m.model, label: m.name })),
-              ]}
-            />
-          )}
+          {(id) => {
+            const list = models.filter((m) => m.modality === mod);
+            const saved = settings[defaultModelKey(p.id, mod)];
+            const chosen = list.find((m) => m.model === saved);
+            return (
+              <ModelSelect
+                id={id}
+                aria-label={t(`providers.defaultModel.${mod}`)}
+                rows={offerRows(list, t, mod === "image" ? "t2i" : "t2v")}
+                value={chosen ? offerKey(chosen) : undefined}
+                noneLabel={t("providers.noDefault")}
+                onValueChange={(v) =>
+                  onDefault(mod, list.find((m) => offerKey(m) === v)?.model ?? "")
+                }
+                onEloSource={() => void intelSourceOpen().catch(() => undefined)}
+              />
+            );
+          }}
         </Field>
       ))}
     </div>

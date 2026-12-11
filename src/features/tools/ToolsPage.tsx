@@ -28,18 +28,24 @@ import {
   Field,
   IconButton,
   Input,
+  ModelSelect,
   ScrollArea,
   Section,
   Segmented,
-  Select,
   Slider,
   Textarea,
   cx,
   toast,
 } from "../../components";
-import { ffmpegStatus, type FfmpegStatus, type JobRequest, type MediaOp } from "../../core";
+import {
+  ffmpegStatus,
+  intelSourceOpen,
+  type FfmpegStatus,
+  type JobRequest,
+  type MediaOp,
+} from "../../core";
 import { ASSET_MIME, mediaOf, type Asset } from "../../data/assets";
-import { PROVIDERS, offerKey } from "../../data/catalog";
+import { offerKey } from "../../data/catalog";
 import {
   PreflightError,
   actions,
@@ -54,6 +60,7 @@ import { Reveal } from "../library/Reveal";
 import { inTauri } from "../../shell/window-controls";
 import { inspect } from "./inspect";
 import { Advanced, Controls } from "../composer/controls";
+import { offerRows } from "../composer/options";
 import { Chains } from "./Chains";
 import { SvgStudio } from "../svg/SvgStudio";
 import { vectorModels } from "../svg/svg";
@@ -634,17 +641,16 @@ function ProviderTool({
           )}
           <Field label={t("tools.model")}>
             {(fid) => (
-              <Select
+              <ModelSelect
                 id={fid}
+                aria-label={t("tools.model")}
+                rows={offerRows(shown, t, task)}
                 value={offerKey(m)}
                 onValueChange={(v) => {
                   setOffer(v);
                   setValues({});
                 }}
-                options={shown.map((x) => ({
-                  value: offerKey(x),
-                  label: `${x.name} · ${PROVIDERS[x.provider] ?? x.provider}${x.priceHint ? ` · ${formatUsd(x.priceHint.usd)}` : ""}`,
-                }))}
+                onEloSource={() => void intelSourceOpen().catch(() => undefined)}
               />
             )}
           </Field>
