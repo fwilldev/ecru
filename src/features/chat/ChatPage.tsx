@@ -13,6 +13,7 @@ import { Command } from "cmdk";
 import {
   Check,
   ChevronDown,
+  LoaderCircle,
   Pencil,
   Plus,
   PlugZap,
@@ -593,6 +594,7 @@ function LlmPicker({
     );
   }, [pid, models]);
   const list = (pid && models[pid]) || [];
+  const loading = !!pid && !models[pid];
   const hint = (m: LlmModel) =>
     m.tools === false
       ? ` ${t("intel.noTools")}`
@@ -634,7 +636,16 @@ function LlmPicker({
           <Command.Input aria-label={t("chat.llm.search")} placeholder={t("chat.llm.search")} />
         </div>
         <Command.List className="cmd-list">
-          <Command.Empty className="cmd-empty">{t("chat.llm.none")}</Command.Empty>
+          {loading ? (
+            <Command.Loading>
+              <div className="cmd-empty chat-llm-loading" role="status">
+                <LoaderCircle className="spin" aria-hidden />
+                {t("chat.llm.loading")}
+              </div>
+            </Command.Loading>
+          ) : (
+            <Command.Empty className="cmd-empty">{t("chat.llm.none")}</Command.Empty>
+          )}
           {rows.map((m: LlmModel) => (
             <Command.Item
               key={m.id}
@@ -645,7 +656,8 @@ function LlmPicker({
             >
               <span className="menu-text">
                 {m.name}
-                {hint(m)}
+                {/* The saved model's placeholder row knows nothing about tools until the list is there. */}
+                {!(loading && m.id === value?.model) && hint(m)}
               </span>
               {m.id === value?.model && <Check aria-hidden />}
             </Command.Item>

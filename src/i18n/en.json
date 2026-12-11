@@ -2657,6 +2657,7 @@
       "pickProvider": "Provider",
       "pickModel": "Model",
       "search": "Search models",
+      "loading": "Loading models…",
       "none": "No model found",
       "toolsUnknown": "Tool support unknown: the chat may fail with this model."
     },

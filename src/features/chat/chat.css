@@ -113,11 +113,37 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The menu grows with the longest model name (within limits); everything inside fills its width. */
 .chat-llm {
-  width: 320px;
+  width: max-content;
+  min-width: 320px;
+  max-width: min(560px, calc(100vw - 48px));
   padding: var(--sp-2);
   display: grid;
   gap: var(--sp-2);
+}
+.chat-llm > *,
+.chat-llm .select-trigger,
+.chat-llm .cmd {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+.chat-llm .menu-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-llm-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+}
+.chat-llm-loading svg {
+  width: 14px;
+  height: 14px;
 }
 .chat-llm-btn {
   min-width: 0;
