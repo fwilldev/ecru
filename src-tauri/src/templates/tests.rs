@@ -38,7 +38,7 @@ fn layer<'a>(ops: &'a [Value], id: &str) -> Option<&'a Value> {
 #[test]
 fn every_starter_is_valid_with_and_without_a_brand_kit() {
     let all = starters();
-    assert_eq!(all.len(), 5);
+    assert_eq!(all.len(), 9);
     for t in &all {
         check_template(t, None).unwrap_or_else(|e| panic!("{}: {e}", t.name));
         check_template(t, Some(&kit())).unwrap_or_else(|e| panic!("{} + kit: {e}", t.name));
@@ -136,7 +136,7 @@ fn inline_placeholders_brand_refs_and_logo_placement() {
     assert_eq!(o[2]["color"], "#ff3300");
     assert_eq!(steps[1]["source"], "{{step:1}}");
     let none = expand(&t, None, &obj(json!({ "subject": "x" })), &Map::new()).unwrap();
-    assert_eq!(none[0]["prompt"], "x, ");
+    assert_eq!(none[0]["prompt"], "x");
     assert_eq!(none[0]["references"], json!([]));
 }
 
@@ -283,13 +283,31 @@ fn template_validation_names_the_problem() {
 #[test]
 fn seeding_adds_only_new_starters() {
     let all = starters();
-    assert_eq!(to_seed(all.clone(), &[]).len(), 5);
+    assert_eq!(to_seed(all.clone(), &[]).len(), 9);
+    // An install that had the first five gets only the product starters.
+    let first: Vec<String> = all.iter().take(5).map(|t| t.id.clone()).collect();
+    let ids: Vec<String> = to_seed(all.clone(), &first)
+        .into_iter()
+        .map(|t| t.id)
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            "starter-product-shot",
+            "starter-product-ad",
+            "starter-product-ad-story",
+            "starter-product-video"
+        ]
+    );
     let seeded = vec!["starter-ig-post".to_owned(), "starter-story".to_owned()];
     let ids: Vec<String> = to_seed(all.clone(), &seeded)
         .into_iter()
         .map(|t| t.id)
         .collect();
-    assert_eq!(ids, ["starter-ig-square", "starter-quote", "starter-reel"]);
+    assert_eq!(
+        &ids[..3],
+        ["starter-ig-square", "starter-quote", "starter-reel"]
+    );
     let every: Vec<String> = all.iter().map(|t| t.id.clone()).collect();
     assert!(to_seed(all, &every).is_empty());
 }
@@ -299,11 +317,11 @@ fn seeding_keeps_deleted_starters_deleted() {
     let dir = tempfile::tempdir().unwrap();
     let conn = crate::db::open(&dir.path().join("app.db")).unwrap();
     seed(&conn).unwrap();
-    assert_eq!(templates(&conn).unwrap().len(), 5);
+    assert_eq!(templates(&conn).unwrap().len(), 9);
     conn.execute("DELETE FROM templates WHERE id = 'starter-quote'", [])
         .unwrap();
     seed(&conn).unwrap();
-    assert_eq!(templates(&conn).unwrap().len(), 4);
+    assert_eq!(templates(&conn).unwrap().len(), 8);
 }
 
 #[test]
@@ -424,5 +442,149 @@ fn apply_step_saves_in_order() {
         resolve(&conn, "nord post", Some("Other"))
             .unwrap_err()
             .contains("brand kits: Nord")
+    );
+}
+
+fn starter_of(id: &str) -> Template {
+    starters().into_iter().find(|t| t.id == id).unwrap()
+}
+
+#[test]
+fn product_starters_leave_the_model_open_and_hardcode_no_provider() {
+    for t in starters()
+        .iter()
+        .filter(|t| t.id.starts_with("starter-product"))
+    {
+        for st in &t.steps {
+            assert!(
+                st.get("model").is_none(),
+                "{}: no model in starters",
+                t.name
+            );
+            assert!(!json!(st).to_string().contains("spicyapi"), "{}", t.name);
+        }
+        // In-image text only through text layers: prompts ask for none.
+        for st in t.steps.iter().filter(|s| s.contains_key("prompt")) {
+            assert!(st["prompt"].as_str().unwrap().contains("No "), "{}", t.name);
+        }
+    }
+}
+
+#[test]
+fn choice_fragments_and_the_optional_cut_out_step() {
+    let t = starter_of("starter-product-shot");
+    let vars = obj(json!({ "product": "p1", "scene": "Marble" }));
+    let steps = expand(&t, None, &vars, &Map::new()).unwrap();
+    assert_eq!(steps.len(), 2, "no cut-out: the step is left out");
+    let shot = &steps[0];
+    assert_eq!(
+        shot["references"],
+        json!(["p1"]),
+        "the skipped step passes the product through"
+    );
+    assert_eq!(shot["template_step"], 2);
+    assert_eq!(shot["aspect_hint"], "4:5");
+    let prompt = shot["prompt"].as_str().unwrap();
+    assert!(prompt.contains("polished white marble surface"), "{prompt}");
+    assert!(
+        !prompt.contains("()") && !prompt.contains("{{") && !prompt.contains(". ."),
+        "{prompt}"
+    );
+    assert!(shot.get("model").is_none());
+    assert_eq!(steps[1]["source"], "{{step:1}}");
+
+    let cut =
+        obj(json!({ "product": "p1", "scene": "Wood table", "cutout": "Yes", "name": "Ecru Mug" }));
+    let steps = expand(&t, Some(&kit()), &cut, &Map::new()).unwrap();
+    assert_eq!(steps.len(), 3);
+    assert_eq!(steps[0]["task"], "remove-background");
+    assert!(steps[0].get("if").is_none());
+    assert_eq!(
+        steps[1]["references"],
+        json!(["{{step:1}}", "ref1", "ref2"])
+    );
+    assert!(steps[1]["prompt"].as_str().unwrap().contains("(Ecru Mug)"));
+    assert!(
+        steps[1]["prompt"]
+            .as_str()
+            .unwrap()
+            .contains("warm film look")
+    );
+    assert_eq!(steps[2]["source"], "{{step:2}}");
+
+    let batch = obj(json!({ "product": ["a", "b"], "cutout": "Yes" }));
+    let steps = expand(&t, None, &batch, &Map::new()).unwrap();
+    assert_eq!(steps.len(), 6);
+    assert_eq!(steps[3]["references"], json!(["b"]));
+    assert_eq!(steps[4]["references"], json!(["{{step:4}}"]));
+    assert_eq!(steps[5]["source"], "{{step:5}}");
+    let e = expand(
+        &t,
+        None,
+        &obj(json!({ "product": "p", "scene": "Moon" })),
+        &Map::new(),
+    )
+    .unwrap_err();
+    assert!(e.contains("one of Studio white"), "{e}");
+}
+
+#[test]
+fn step_overrides_pick_a_model_and_the_format_sets_the_ratio() {
+    let t = starter_of("starter-product-video");
+    let ov = obj(
+        json!({ "step:1": { "model": "p:video" }, "format": { "width": 1080, "height": 1350 } }),
+    );
+    let steps = expand(
+        &t,
+        None,
+        &obj(json!({ "product": "p1", "motion": "Orbit" })),
+        &ov,
+    )
+    .unwrap();
+    assert_eq!(steps[0]["model"], "p:video");
+    assert_eq!(steps[0]["aspect_hint"], "4:5");
+    assert!(
+        steps[0]["prompt"]
+            .as_str()
+            .unwrap()
+            .contains("orbits around the product")
+    );
+    assert_eq!(steps[1]["ops"][0]["height"], 1350);
+    let bad = obj(json!({ "step:7": { "model": "x" } }));
+    assert!(
+        expand(&t, None, &obj(json!({ "product": "p" })), &bad)
+            .unwrap_err()
+            .contains("step number 1 to 2")
+    );
+    assert_eq!(aspect_of((1080, 1920)), "9:16");
+    assert_eq!(aspect_of((1920, 1080)), "16:9");
+    assert_eq!(
+        tidy("Photo of x (). Here , there ,, . end. . "),
+        "Photo of x. Here, there. end."
+    );
+}
+
+#[test]
+fn open_models_resolve_like_a_chat_plan() {
+    use crate::chat::{best_by_elo, pinned_model, step_task};
+    let pins = obj(json!({ "image-to-video": "p:clip", "image": "p:still" }));
+    assert_eq!(pinned_model(&pins, "image-to-video"), Some("p:clip"));
+    assert_eq!(
+        pinned_model(&pins, "image-to-image"),
+        Some("p:still"),
+        "modality pin"
+    );
+    assert_eq!(pinned_model(&pins, "text-to-video"), None);
+    let list = json!({ "models": [{ "id": "a", "elo": 1100 }, { "id": "b" }, { "id": "c", "elo": 1250.5 }] });
+    assert_eq!(best_by_elo(&list).as_deref(), Some("c"));
+    assert_eq!(best_by_elo(&json!({ "models": [{ "id": "a" }] })), None);
+    assert_eq!(
+        step_task(&obj(json!({ "references": ["x"] }))),
+        "image-to-image"
+    );
+    assert_eq!(step_task(&obj(json!({}))), "text-to-image");
+    assert_eq!(
+        step_task(&obj(json!({ "task": "image-to-video" }))),
+        "image-to-video"
     );
 }

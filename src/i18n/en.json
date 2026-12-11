@@ -2981,6 +2981,8 @@
     },
     "default": "Default",
     "choices": "Choices (comma separated)",
+    "choicePrompt": "Prompt fragment for “{{choice}}”",
+    "stepModel": "Model · {{step}}",
     "required": "Required",
     "removeSlot": "Remove slot",
     "addSlot": "Add slot",

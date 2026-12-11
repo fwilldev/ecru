@@ -6,6 +6,7 @@
 import { actions, getState } from "../../data/store";
 import logo from "../../assets/ecru-logo-cream.svg";
 import type { ChatPlan, PlanStepArgs } from "../chat/api";
+import { SAMPLE_CATALOG, offerKey } from "../../data/catalog";
 import type { LocalOp } from "../editor/localEdit";
 import type { Brand, Template, TemplateRunRequest, Vars } from "./api";
 
@@ -135,6 +136,79 @@ let templates: Template[] = [
     ],
     steps: post("cover").map((s) => ({ ...s, source: "{{slot:video}}" })),
   },
+  {
+    ...base,
+    id: "starter-product-shot",
+    starter: "starter-product-shot",
+    name: "Product shot",
+    description:
+      "The product placed in a chosen scene by an image edit model, unchanged, with the logo.",
+    kind: "image",
+    width: 1080,
+    height: 1350,
+    brand_id: "mock-brand",
+    slots: [
+      { key: "product", label: "Product image", type: "image", required: true },
+      { key: "name", label: "Product name", type: "text", required: false },
+      {
+        key: "scene",
+        label: "Scene",
+        type: "choice",
+        required: true,
+        default: "Marble",
+        choices: ["Studio white", "Marble", "Wood table", "Outdoor lifestyle", "Gradient backdrop"],
+        prompts: {
+          "Studio white": "on a seamless pure white studio background",
+          Marble: "on a polished white marble surface, soft window light",
+          "Wood table": "on a warm natural wooden table, soft daylight",
+          "Outdoor lifestyle": "outdoors in a natural lifestyle setting, golden-hour sunlight",
+          "Gradient backdrop": "in front of a smooth colour gradient studio backdrop",
+        },
+      },
+      {
+        key: "cutout",
+        label: "Cut out the product first",
+        type: "choice",
+        required: true,
+        default: "No",
+        choices: ["No", "Yes"],
+      },
+    ],
+    steps: [
+      {
+        action: "generate",
+        label: "Cut out",
+        task: "remove-background",
+        if: "{{slot:cutout}}",
+        references: ["{{slot:product}}"],
+      } as PlanStepArgs,
+      {
+        action: "generate",
+        label: "Product in the scene",
+        task: "image-to-image",
+        references: ["{{step:1}}"],
+        aspect_hint: "{{format.aspect}}",
+        prompt:
+          "Professional commercial product photograph of the exact product from the first reference image ({{slot:name}}). Keep the product completely unchanged. Place it {{slot:scene.prompt}}. {{brand.style}}. No added text.",
+      },
+      {
+        action: "local_edit",
+        label: "Layout",
+        source: "{{step:2}}",
+        ops: [
+          { id: "canvas", op: "canvas", fit: "cover" } as unknown as LocalOp,
+          {
+            id: "logo",
+            op: "overlay_image",
+            asset: "{{brand.logo}}",
+            anchor: "bottom-right",
+            width_pct: 14,
+            margin_pct: 4,
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 let brands: Brand[] = [
@@ -189,17 +263,26 @@ export function mockExpand(
   overrides: Record<string, unknown> = {},
 ): PlanStepArgs[] {
   const b = brands.find((x) => x.id === (brandKey ?? t.brand_id) || x.name === brandKey);
+  const fmt = overrides.format as { width: number; height: number } | undefined;
+  const [W, H] = [fmt?.width ?? t.width, fmt?.height ?? t.height];
   const batchKey = Object.keys(vars).find((k) => Array.isArray(vars[k]));
   const items = batchKey ? (vars[batchKey] as string[]) : [""];
-  return items.flatMap((item, i) => {
+  const out: PlanStepArgs[] = [];
+  for (const item of items) {
     const values: Record<string, string> = {};
     for (const s of t.slots) {
       const v = s.key === batchKey ? item : vars[s.key];
       values[s.key] = typeof v === "string" ? v : (s.default ?? "");
     }
     const resolve = (p: string): string => {
-      if (p.startsWith("step:")) return `{{step:${Number(p.slice(5)) + i * t.steps.length}}}`;
+      if (p.startsWith("step:")) return `{{${p}}}`;
+      if (p.startsWith("slot:") && p.endsWith(".prompt")) {
+        const k = p.slice(5, -7);
+        return t.slots.find((s) => s.key === k)?.prompts?.[values[k] ?? ""] ?? "";
+      }
       if (p.startsWith("slot:")) return values[p.slice(5)] ?? "";
+      if (p === "format.aspect")
+        return W > H ? "16:9" : W === H ? "1:1" : H / W > 1.5 ? "9:16" : "4:5";
       if (p.startsWith("brand.logo"))
         return (p.endsWith("dark") ? b?.logos.dark : undefined) ?? b?.logos.default ?? "";
       if (p.startsWith("brand.color.")) return b?.colors[p.slice(12)] ?? "white";
@@ -211,16 +294,26 @@ export function mockExpand(
       typeof v === "string"
         ? v.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, p: string) => resolve(p))
         : Array.isArray(v)
-          ? v.map(fill)
+          ? v.map(fill).filter((x) => x !== "")
           : v && typeof v === "object"
             ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)]))
             : v;
-    return t.steps.map((st) => {
+    const base = out.length;
+    const map: (number | string)[] = [];
+    const kept: PlanStepArgs[] = [];
+    t.steps.forEach((orig, j) => {
+      const patch = overrides[`step:${j + 1}`];
+      const st = {
+        ...orig,
+        ...(patch && typeof patch === "object" ? patch : {}),
+      } as PlanStepArgs & {
+        if?: string;
+      };
       const ops = (st.ops ?? []).map((o) => {
         let op = { ...o } as Record<string, unknown>;
-        if (op.op === "canvas") Object.assign(op, { width: t.width, height: t.height });
-        const patch = typeof op.id === "string" ? overrides[op.id] : undefined;
-        if (patch && typeof patch === "object") op = { ...op, ...patch };
+        if (op.op === "canvas") Object.assign(op, { width: W, height: H });
+        const lp = typeof op.id === "string" ? overrides[op.id] : undefined;
+        if (lp && typeof lp === "object") op = { ...op, ...lp };
         if (op.op === "text" && typeof op.style === "string") {
           const style = b?.text_styles[op.style] ?? DEFAULT_STYLE;
           delete op.style;
@@ -228,36 +321,85 @@ export function mockExpand(
         }
         return fill(op) as LocalOp;
       });
-      const kept = ops.filter((o) =>
-        o.op === "overlay_image" ? !!o.asset : o.op === "text" ? !!o.text.trim() : true,
-      );
-      return fill({ ...st, ops: st.ops ? kept : undefined }) as PlanStepArgs;
+      const filled = fill({ ...st, ops: undefined }) as PlanStepArgs & { if?: string };
+      if ("if" in filled && /^(|no|false|off|none|0)$/i.test(String(filled.if ?? ""))) {
+        map.push(filled.references?.[0] ?? filled.source ?? "");
+        return;
+      }
+      delete filled.if;
+      if (st.ops)
+        filled.ops = ops.filter((o) =>
+          o.op === "overlay_image" ? !!o.asset : o.op === "text" ? !!o.text.trim() : true,
+        );
+      if (filled.action === "generate") {
+        filled.template_step = j + 1;
+        filled.prompt = filled.prompt
+          ?.replace(/\(\s*\)/g, "")
+          .replace(/\s+([.,])/g, "$1")
+          .replace(/\.\s*\./g, ".");
+        filled.model ??= mockModel(filled.task ?? "image-to-image");
+      }
+      kept.push(filled);
+      map.push(base + kept.length);
     });
-  });
+    const remap = (v: unknown): unknown =>
+      typeof v === "string"
+        ? v.replace(/^\{\{step:(\d+)\}\}$/, (m, n: string) => {
+            const to = map[Number(n) - 1];
+            return typeof to === "number" ? `{{step:${to}}}` : (to ?? m);
+          })
+        : Array.isArray(v)
+          ? v.map(remap)
+          : v && typeof v === "object"
+            ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, remap(x)]))
+            : v;
+    out.push(...kept.map((k) => remap(k) as PlanStepArgs));
+  }
+  return out;
 }
 
-const free = (args: PlanStepArgs) => ({
-  args,
-  quote: {
-    modelName: null,
-    content: null,
-    count: 1,
-    perJobUsd: 0,
-    lowerBound: false,
-    priceSource: null,
-  },
-});
+const TASK_OF: Record<string, string> = {
+  "text-to-image": "t2i",
+  "image-to-image": "edit",
+  "image-to-video": "i2v",
+  "text-to-video": "t2v",
+  "remove-background": "bg_remove",
+};
+
+function mockModel(task: string): string | undefined {
+  const m = SAMPLE_CATALOG.find((x) => x.tasks.includes(TASK_OF[task] as never) && x.priceHint);
+  return m && offerKey(m);
+}
+
+function quoteOf(args: PlanStepArgs) {
+  const m =
+    args.action === "generate" ? SAMPLE_CATALOG.find((x) => offerKey(x) === args.model) : undefined;
+  const usd = m?.priceHint ? m.priceHint.usd * (m.priceHint.unit === "second" ? 5 : 1) : 0;
+  return {
+    args,
+    quote: {
+      modelName: m?.name ?? null,
+      content: m?.content ?? null,
+      count: 1,
+      perJobUsd: usd,
+      lowerBound: false,
+      priceSource: m ? "catalog" : null,
+    },
+  };
+}
 
 export function mockPlan(r: TemplateRunRequest): ChatPlan {
   const t = templates.find((x) => x.id === r.template || x.name === r.template);
   if (!t) throw new Error(`no template ${r.template}`);
   const b = brands.find((x) => x.id === (r.brand ?? t.brand_id));
+  const steps = mockExpand(t, r.vars, r.brand, r.overrides).map(quoteOf);
+  const total = steps.reduce((n, s) => n + (s.quote.perJobUsd ?? 0), 0);
   return {
     id: Math.random().toString(36).slice(2, 10),
     title: t.name,
     summary: null,
-    steps: mockExpand(t, r.vars, r.brand, r.overrides).map(free),
-    estimate: { totalUsd: 0, unknown: false, lowerBound: false, allowed: true, problem: null },
+    steps,
+    estimate: { totalUsd: total, unknown: false, lowerBound: false, allowed: true, problem: null },
     project: null,
     runId: null,
     template: {

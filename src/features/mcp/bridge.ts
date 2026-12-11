@@ -128,6 +128,8 @@ export interface PlanArgs {
   model?: string;
   task?: McpTask;
   aspect_ratio?: string;
+  /** Templates: the format's ratio; the model's nearest ratio is used, none when it has no setting. */
+  aspect_hint?: string;
   resolution?: string;
   duration?: number;
   negative_prompt?: string;
@@ -168,6 +170,26 @@ export function autoModel(task: Task, ctx: PlanContext): CatalogModel | undefine
   const modality = task === "t2v" || task === "i2v" ? "video" : "image";
   const providers = [...new Set(fits.map((m) => m.provider))];
   return defaultModel(fits, ctx.settings, providers, modality) ?? cheapestFirst(fits)[0];
+}
+
+const ratio = (s: string) => {
+  const m = /^\s*(\d+(?:\.\d+)?)\s*[:x]\s*(\d+(?:\.\d+)?)\s*$/i.exec(s);
+  return m ? Number(m[1]) / Number(m[2]) : NaN;
+};
+
+/** The option closest to the ratio `want` (`4:5`); undefined when no option is a ratio. */
+export function nearestAspect(options: string[], want: string): string | undefined {
+  const w = ratio(want);
+  if (!Number.isFinite(w) || w <= 0) return undefined;
+  let best: string | undefined;
+  let gap = Infinity;
+  for (const o of options) {
+    const r = ratio(o);
+    if (!Number.isFinite(r) || r <= 0) continue;
+    const d = Math.abs(Math.log(r / w));
+    if (d < gap) [best, gap] = [o, d];
+  }
+  return best;
 }
 
 const norm = (v: string) => v.replace(/\s+/g, "").replace(/x/gi, ":").toLowerCase();
@@ -262,6 +284,11 @@ export function planGenerate(a: PlanArgs, ctx: PlanContext): Plan {
     } else values[c.field] = v;
   };
   set("aspect_ratio", "aspect ratio", a.aspect_ratio);
+  const aspect = model.controls.find((x) => x.kind === "aspect_ratio");
+  if (!a.aspect_ratio && a.aspect_hint && aspect?.kind === "aspect_ratio" && aspect.field) {
+    const near = nearestAspect(aspect.options, a.aspect_hint);
+    if (near) values[aspect.field] = near;
+  }
   set("resolution", "resolution", a.resolution);
   set("duration", "duration", a.duration);
   set("seed", "seed", a.seed);

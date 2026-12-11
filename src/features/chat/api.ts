@@ -83,6 +83,10 @@ export interface PlanStepArgs {
   task?: PlanTask;
   prompt?: string;
   aspect_ratio?: string;
+  /** Template steps: the format's ratio, matched to the model's nearest ratio. */
+  aspect_hint?: string;
+  /** Template steps: the template step they came from (model choice per step). */
+  template_step?: number;
   resolution?: string;
   duration?: number;
   negative_prompt?: string;

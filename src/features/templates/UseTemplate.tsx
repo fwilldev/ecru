@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Input,
+  ModelSelect,
   PanelHeader,
   ScrollArea,
   Select,
@@ -13,8 +14,11 @@ import {
 } from "../../components";
 import { formatUsd } from "../../catalog/price";
 import { onChainEvent, type ChainRun } from "../../core";
-import type { ChatPlan } from "../chat/api";
-import { templatePlan, templateRun, type Template } from "./api";
+import type { ChatPlan, PlanStepArgs } from "../chat/api";
+import { catalogOf, offersFor, useStudio } from "../../data/store";
+import { offerRows } from "../composer/options";
+import { catalogTask, stepTask, taskModality } from "../chat/state";
+import { FORMATS, templatePlan, templateRun, type Template } from "./api";
 import { initialValues, varsFrom, type SlotValues } from "./preview";
 import { useTemplateStore } from "./store";
 import { AssetField, ColorField, Labeled, PreviewBox } from "./TemplateEditor";
@@ -29,13 +33,24 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
   const [problem, setProblem] = useState<string | null>(null);
   const [run, setRun] = useState<ChainRun | null>(null);
   const [starting, setStarting] = useState(false);
+  // One-off choices for this run: the format and a model per generate step (`step:N`).
+  const [format, setFormat] = useState<string>(`${template.width}x${template.height}`);
+  const [models, setModels] = useState<Record<number, string>>({});
+  const catalog = useStudio(catalogOf);
   const vars = varsFrom(template.slots, values);
-  const key = JSON.stringify([vars, brand]);
+  const [fw, fh] = format.split("x").map(Number);
+  const overrides: Record<string, unknown> = {
+    ...(fw !== template.width || fh !== template.height
+      ? { format: { width: fw, height: fh } }
+      : {}),
+    ...Object.fromEntries(Object.entries(models).map(([n, model]) => [`step:${n}`, { model }])),
+  };
+  const key = JSON.stringify([vars, brand, overrides]);
   const set = (k: string, v: string[]) => setValues((x) => ({ ...x, [k]: v }));
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      templatePlan({ template: template.id, brand, vars }).then(
+      templatePlan({ template: template.id, brand, vars, overrides }).then(
         (p) => {
           setPlan(p);
           setProblem(p.estimate.problem);
@@ -59,7 +74,7 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
 
   const start = () => {
     setStarting(true);
-    templateRun({ template: template.id, brand, vars })
+    templateRun({ template: template.id, brand, vars, overrides })
       .then(setRun, (e: unknown) =>
         toast({ tone: "err", title: t("templates.runFailed"), description: String(e) }),
       )
@@ -152,6 +167,41 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
                 onValueChange={(b) => setBrand(b === "none" ? null : b)}
               />
             </Labeled>
+            <Labeled label={t("templates.format")}>
+              <Select
+                compact
+                aria-label={t("templates.format")}
+                value={format}
+                options={[
+                  ...new Set([
+                    `${template.width}x${template.height}`,
+                    ...FORMATS.map(([w, h]) => `${w}x${h}`),
+                  ]),
+                ].map((f) => ({ value: f, label: f.replace("x", "×") }))}
+                onValueChange={setFormat}
+              />
+            </Labeled>
+            {generateSteps(plan).map((a) => {
+              const task = stepTask(a);
+              const rows = offerRows(
+                offersFor(catalog, taskModality(task), catalogTask(task)),
+                t,
+                catalogTask(task),
+              );
+              const label = t("templates.stepModel", { step: a.label ?? t(`chat.task.${task}`) });
+              return (
+                <Labeled key={a.template_step} wide label={label}>
+                  <ModelSelect
+                    aria-label={label}
+                    rows={rows}
+                    value={a.model}
+                    onValueChange={(m) =>
+                      m && setModels((x) => ({ ...x, [a.template_step ?? 0]: m }))
+                    }
+                  />
+                </Labeled>
+              );
+            })}
             <div className="tpl-run">
               <span className="t-label fg-3">{t("templates.estimate")}</span>
               <span className="t-mono">{total ?? "–"}</span>
@@ -192,4 +242,17 @@ export function UseTemplate({ template, onClose }: { template: Template; onClose
       </div>
     </div>
   );
+}
+
+/** The generate steps of a plan, one per template step (a batch repeats them). */
+function generateSteps(plan: ChatPlan | null): PlanStepArgs[] {
+  const seen = new Set<number>();
+  return (plan?.steps ?? [])
+    .map((s) => s.args)
+    .filter((a) => {
+      if (a.action !== "generate" || a.template_step == null || seen.has(a.template_step))
+        return false;
+      seen.add(a.template_step);
+      return true;
+    });
 }

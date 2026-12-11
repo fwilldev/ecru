@@ -110,6 +110,8 @@ pub struct Slot {
     pub default: Option<Value>,
     /// `choice` slots.
     pub choices: Vec<String>,
+    /// `choice` slots: choice → prompt fragment, used as `{{slot:<key>.prompt}}`.
+    pub prompts: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -497,6 +499,12 @@ pub fn check_template(t: &Template, brand: Option<&Brand>) -> Result<(), String>
         if s.kind == "choice" && s.choices.is_empty() {
             return Err(format!("slot `{}`: a choice needs `choices`", s.key));
         }
+        if let Some(c) = s.prompts.keys().find(|c| !s.choices.contains(c)) {
+            return Err(format!(
+                "slot `{}`: prompt for `{c}`, which is not a choice",
+                s.key
+            ));
+        }
         if let Some(d) = s
             .default
             .as_ref()
@@ -528,7 +536,9 @@ pub fn check_template(t: &Template, brand: Option<&Brand>) -> Result<(), String>
         let mut all = Vec::new();
         strings(&whole, &mut all);
         for p in all.iter().flat_map(|s| placeholders(s)) {
-            if let Some(k) = p.strip_prefix("slot:")
+            if let Some(k) = p
+                .strip_prefix("slot:")
+                .map(|k| k.strip_suffix(".prompt").unwrap_or(k))
                 && !keys.contains(k)
             {
                 return Err(format!("step {}: no slot `{k}`", i + 1));
@@ -551,12 +561,9 @@ pub fn check_template(t: &Template, brand: Option<&Brand>) -> Result<(), String>
                 }
             }
             "generate" => {
-                if st
-                    .get("model")
-                    .and_then(Value::as_str)
-                    .is_none_or(str::is_empty)
-                {
-                    return Err(err("needs a model id".into()));
+                // No model (or `auto`): resolved when the plan is made (pin, quality, auto).
+                if !st.get("model").is_none_or(Value::is_string) {
+                    return Err(err("`model` is a model id or auto".into()));
                 }
                 if !st.get("prompt").is_none_or(Value::is_string) {
                     return Err(err("`prompt` is text".into()));
@@ -610,6 +617,18 @@ pub fn default_style(name: &str) -> Option<Map<String, Value>> {
 struct Ctx<'a> {
     brand: Option<&'a Brand>,
     values: &'a BTreeMap<String, String>,
+    slots: &'a [Slot],
+    format: (u32, u32),
+}
+
+fn gcd(a: u32, b: u32) -> u32 {
+    if b == 0 { a.max(1) } else { gcd(b, a % b) }
+}
+
+/// `1080×1350` → `4:5`.
+pub fn aspect_of((w, h): (u32, u32)) -> String {
+    let g = gcd(w, h);
+    format!("{}:{}", w / g, h / g)
 }
 
 impl Ctx<'_> {
@@ -618,6 +637,24 @@ impl Ctx<'_> {
         let b = self.brand;
         if p.starts_with("step:") {
             return Ok(None);
+        }
+        if let Some(k) = p
+            .strip_prefix("slot:")
+            .and_then(|k| k.strip_suffix(".prompt"))
+        {
+            let s = self
+                .slots
+                .iter()
+                .find(|s| s.key == k)
+                .ok_or_else(|| format!("no slot `{k}`"))?;
+            let v = self.values.get(k).map(String::as_str).unwrap_or("");
+            return Ok(Some(s.prompts.get(v).cloned().unwrap_or_default()));
+        }
+        match p {
+            "format.aspect" => return Ok(Some(aspect_of(self.format))),
+            "format.width" => return Ok(Some(self.format.0.to_string())),
+            "format.height" => return Ok(Some(self.format.1.to_string())),
+            _ => {}
         }
         if let Some(k) = p.strip_prefix("slot:") {
             return self
@@ -810,28 +847,93 @@ fn patch(o: &mut Map<String, Value>, p: &Map<String, Value>) {
     }
 }
 
-fn renumber(v: &mut Value, offset: usize) {
-    match v {
-        Value::String(s) if s.contains("{{step:") => {
-            let mut out = String::new();
-            let mut rest = s.as_str();
-            while let Some(i) = rest.find("{{step:") {
-                out.push_str(&rest[..i]);
-                let tail = &rest[i + 7..];
-                let digits: String = tail.chars().take_while(char::is_ascii_digit).collect();
-                match digits.parse::<usize>() {
-                    Ok(n) => out.push_str(&format!("{{{{step:{}", n + offset)),
-                    Err(_) => out.push_str("{{step:"),
-                }
-                rest = &tail[digits.len()..];
-            }
-            out.push_str(rest);
-            *s = out;
+/// Where a template step ended up in the plan: its number, or (skipped) the value passed through.
+enum Placed {
+    At(usize),
+    Skipped(String),
+}
+
+/// `{{step:N}}` of a template → the plan's step number; a whole reference to a skipped step becomes
+/// what that step would have used (its first reference or its source).
+fn remap_str(s: &str, map: &[Placed]) -> String {
+    let t = s.trim();
+    if let Some(inner) = t.strip_prefix("{{step:").and_then(|r| r.strip_suffix("}}")) {
+        let n: usize = inner.split(':').next().unwrap_or("").parse().unwrap_or(0);
+        if let Some(Placed::Skipped(pass)) = n.checked_sub(1).and_then(|i| map.get(i)) {
+            return remap_str(pass, map);
         }
-        Value::Array(l) => l.iter_mut().for_each(|x| renumber(x, offset)),
-        Value::Object(m) => m.values_mut().for_each(|x| renumber(x, offset)),
+    }
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(i) = rest.find("{{step:") {
+        out.push_str(&rest[..i]);
+        let tail = &rest[i + 7..];
+        let digits: String = tail.chars().take_while(char::is_ascii_digit).collect();
+        let to = digits
+            .parse::<usize>()
+            .ok()
+            .and_then(|n| match map.get(n.checked_sub(1)?) {
+                Some(Placed::At(k)) => Some(*k),
+                _ => None,
+            });
+        match to {
+            Some(k) => out.push_str(&format!("{{{{step:{k}")),
+            None => out.push_str(&format!("{{{{step:{digits}")),
+        }
+        rest = &tail[digits.len()..];
+    }
+    out.push_str(rest);
+    out
+}
+
+fn remap(v: &mut Value, map: &[Placed]) {
+    match v {
+        Value::String(s) if s.contains("{{step:") => *s = remap_str(s, map),
+        Value::Array(l) => l.iter_mut().for_each(|x| remap(x, map)),
+        Value::Object(m) => m.values_mut().for_each(|x| remap(x, map)),
         _ => {}
     }
+}
+
+/// An optional step (`if`) is left out when its condition is empty or no/false/off/none/0.
+fn skipped(cond: &Value) -> bool {
+    match cond {
+        Value::Bool(b) => !b,
+        Value::String(s) => {
+            ["", "no", "false", "off", "none", "0"].contains(&s.trim().to_lowercase().as_str())
+        }
+        Value::Null => true,
+        _ => false,
+    }
+}
+
+/// A prompt with empty placeholders tidied: no `()`, doubled commas, stray spaces or periods.
+pub fn tidy(p: &str) -> String {
+    let mut s = p.to_owned();
+    loop {
+        let before = s.clone();
+        for (a, b) in [
+            ("( )", ""),
+            ("()", ""),
+            ("  ", " "),
+            (" ,", ","),
+            (",,", ","),
+            (" .", "."),
+            (",.", "."),
+            ("..", "."),
+            (". .", "."),
+        ] {
+            s = s.replace(a, b);
+        }
+        if s == before {
+            break;
+        }
+    }
+    s.trim()
+        .trim_matches(',')
+        .trim_start_matches('.')
+        .trim()
+        .to_owned()
 }
 
 /// A template run → plan steps: slot values (a list for one slot = a batch, one group of steps per
@@ -862,6 +964,17 @@ pub fn expand(
                 (Some(w), Some(h)) => format = (w as u32, h as u32),
                 _ => return Err("override `format` is {width, height} in px".into()),
             }
+        } else if let Some(n) = k.strip_prefix("step:") {
+            if !n
+                .parse::<usize>()
+                .is_ok_and(|n| (1..=t.steps.len()).contains(&n))
+                || !v.is_object()
+            {
+                return Err(format!(
+                    "override `{k}`: a step number 1 to {} with an object of fields",
+                    t.steps.len()
+                ));
+            }
         } else if !ids.contains(k) {
             return Err(format!(
                 "no layer `{k}` to override; layers: {}",
@@ -876,10 +989,24 @@ pub fn expand(
         }
     }
     let mut out = Vec::new();
-    for (i, values) in items.iter().enumerate() {
-        let ctx = Ctx { brand, values };
-        for st in &t.steps {
+    for values in &items {
+        let ctx = Ctx {
+            brand,
+            values,
+            slots: &t.slots,
+            format,
+        };
+        let base = out.len();
+        let mut kept: Vec<Map<String, Value>> = Vec::new();
+        let mut map: Vec<Placed> = Vec::new();
+        for (j, st) in t.steps.iter().enumerate() {
             let mut st = st.clone();
+            if let Some(p) = overrides
+                .get(&format!("step:{}", j + 1))
+                .and_then(Value::as_object)
+            {
+                patch(&mut st, p);
+            }
             for o in ops_mut(&mut st) {
                 let kind = o.get("op").and_then(Value::as_str).unwrap_or("").to_owned();
                 if kind == "canvas" {
@@ -920,8 +1047,33 @@ pub fn expand(
             }
             let mut v = Value::Object(st);
             ctx.fill(&mut v)?;
-            renumber(&mut v, i * t.steps.len());
             let Value::Object(mut st) = v else { continue };
+            if let Some(cond) = st.remove("if")
+                && skipped(&cond)
+            {
+                let pass = st
+                    .get("references")
+                    .and_then(Value::as_array)
+                    .and_then(|r| r.first())
+                    .or_else(|| st.get("source"))
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned();
+                map.push(Placed::Skipped(pass));
+                continue;
+            }
+            if st
+                .get("action")
+                .and_then(Value::as_str)
+                .unwrap_or("generate")
+                == "generate"
+            {
+                if let Some(Value::String(p)) = st.get_mut("prompt") {
+                    *p = tidy(p);
+                }
+                // Which template step it came from: the Use form picks its model per step.
+                st.insert("template_step".into(), (j + 1).into());
+            }
             // Layers whose content is empty (no logo in the kit, an optional text left out) go.
             if let Some(Value::Array(ops)) = st.get_mut("ops") {
                 ops.retain(|o| match o.get("op").and_then(Value::as_str) {
@@ -935,7 +1087,15 @@ pub fn expand(
             if let Some(Value::Array(refs)) = st.get_mut("references") {
                 refs.retain(|r| r.as_str().is_some_and(|r| !r.trim().is_empty()));
             }
-            out.push(st);
+            kept.push(st);
+            map.push(Placed::At(base + kept.len()));
+        }
+        for st in kept {
+            let mut v = Value::Object(st);
+            remap(&mut v, &map);
+            if let Value::Object(st) = v {
+                out.push(st);
+            }
         }
     }
     Ok(out)
@@ -1010,6 +1170,89 @@ fn post_steps(fit: &str) -> Value {
             { "id": "logo", "op": "overlay_image", "asset": "{{brand.logo.dark}}", "anchor": "bottom-right", "width_pct": 14, "margin_pct": 5 }
         ]
     }])
+}
+
+/// Scenes of the product templates: choice → prompt fragment.
+fn scenes() -> Value {
+    json!({
+        "Studio white": "on a seamless pure white studio background, soft even studio light, gentle contact shadow",
+        "Marble": "on a polished white marble surface, soft window light from the side, subtle reflections",
+        "Wood table": "on a warm natural wooden table, soft daylight, shallow depth of field",
+        "Outdoor lifestyle": "outdoors in a natural lifestyle setting, warm golden-hour sunlight, softly blurred background",
+        "Gradient backdrop": "in front of a smooth colour gradient studio backdrop, clean modern lighting"
+    })
+}
+
+fn product_slots(extra: Value) -> Value {
+    let scenes = scenes();
+    let choices = [
+        "Studio white",
+        "Marble",
+        "Wood table",
+        "Outdoor lifestyle",
+        "Gradient backdrop",
+    ];
+    let mut slots = json!([
+        { "key": "product", "label": "Product image", "type": "image", "required": true },
+        { "key": "name", "label": "Product name", "type": "text", "required": false },
+        { "key": "scene", "label": "Scene", "type": "choice", "required": true, "default": "Studio white", "choices": choices, "prompts": scenes },
+        { "key": "cutout", "label": "Cut out the product first", "type": "choice", "required": true, "default": "No", "choices": ["No", "Yes"] }
+    ]);
+    if let (Some(l), Some(e)) = (slots.as_array_mut(), extra.as_array()) {
+        l.extend(e.iter().cloned());
+    }
+    slots
+}
+
+/// Product photo steps: optional background removal, the product placed in the scene by an image
+/// edit model (model left to the user's pins and defaults), then the layout `ops` on the format.
+fn product_steps(ops: Value) -> Value {
+    json!([
+        {
+            "action": "generate",
+            "label": "Cut out",
+            "task": "remove-background",
+            "if": "{{slot:cutout}}",
+            "references": ["{{slot:product}}"]
+        },
+        {
+            "action": "generate",
+            "label": "Product in the scene",
+            "task": "image-to-image",
+            "references": ["{{step:1}}", "{{brand.refs}}"],
+            "aspect_hint": "{{format.aspect}}",
+            "prompt": "Professional commercial product photograph of the exact product from the first reference image ({{slot:name}}). Keep the product completely unchanged: same shape, proportions, materials, colours, label, printed text and logo; do not redraw, restyle or add anything to it. Place it {{slot:scene.prompt}}. Realistic lighting and shadows that match the scene, sharp focus on the product, high-end advertising look. {{brand.style}}. No added text, no captions, no watermark."
+        },
+        { "action": "local_edit", "label": "Layout", "source": "{{step:2}}", "ops": ops }
+    ])
+}
+
+fn product_ad_ops() -> Value {
+    json!([
+        { "id": "canvas", "op": "canvas", "fit": "cover" },
+        { "id": "scrim", "op": "shape", "anchor": "bottom", "w_pct": 100, "h_pct": 42, "gradient": { "from": "#00000000", "to": "#000000b3", "direction": "bottom" } },
+        { "id": "headline", "op": "text", "text": "{{slot:headline}}", "style": "headline", "anchor": "bottom-left", "max_width_pct": 72, "margin_pct": 6, "fit": true, "max_height_pct": 20 },
+        { "id": "subline", "op": "text", "text": "{{slot:subline}}", "style": "body", "x_pct": 6, "y_pct": 92, "align": "left" },
+        { "id": "badge", "op": "text", "text": "{{slot:price}}", "style": "caption", "anchor": "top-right", "margin_pct": 5, "size_pct": 3.2, "color": "{{brand.color.background}}", "background": "{{brand.color.primary}}", "padding_pct": 1.2, "radius_pct": 1.2, "shadow": false },
+        { "id": "logo", "op": "overlay_image", "asset": "{{brand.logo.dark}}", "anchor": "top-left", "width_pct": 16, "margin_pct": 5 }
+    ])
+}
+
+fn product_ad(id: &str, name: &str, format: (u32, u32)) -> Template {
+    starter(
+        id,
+        name,
+        "The product in a chosen scene, with headline, subline, a price or badge and the logo. The product stays unchanged; texts are layers, never generated.",
+        "image",
+        format,
+        product_slots(json!([
+            { "key": "headline", "label": "Headline", "type": "text", "required": true },
+            { "key": "subline", "label": "Subline", "type": "text", "required": false },
+            { "key": "price", "label": "Price or badge", "type": "text", "required": false }
+        ])),
+        product_steps(product_ad_ops()),
+        IG_CAPTION,
+    )
 }
 
 /// Starter templates; seeded once per id (`seed`), so new starters arrive and deleted ones stay gone.
@@ -1108,6 +1351,61 @@ pub fn starters() -> Vec<Template> {
                     { "id": "logo", "op": "overlay_image", "asset": "{{brand.logo.dark}}", "anchor": "top-right", "width_pct": 16, "margin_pct": 5 }
                 ]
             }]),
+            IG_CAPTION,
+        ),
+        starter(
+            "starter-product-shot",
+            "Product shot",
+            "The product placed in a chosen scene (studio, marble, wood, outdoor, gradient) by an image edit model, unchanged, on the template's format, with the logo.",
+            "image",
+            (1080, 1350),
+            product_slots(json!([])),
+            product_steps(json!([
+                { "id": "canvas", "op": "canvas", "fit": "cover" },
+                { "id": "logo", "op": "overlay_image", "asset": "{{brand.logo}}", "anchor": "bottom-right", "width_pct": 14, "margin_pct": 4 }
+            ])),
+            "",
+        ),
+        product_ad("starter-product-ad", "Product ad 4:5", (1080, 1350)),
+        product_ad("starter-product-ad-story", "Product ad 9:16", (1080, 1920)),
+        starter(
+            "starter-product-video",
+            "Product video",
+            "A short clip animated from the product image (push-in, orbit, turntable, handheld), with headline and logo over the whole clip. 9:16; other formats via the format override.",
+            "video",
+            (1080, 1920),
+            json!([
+                { "key": "product", "label": "Product image", "type": "image", "required": true },
+                { "key": "name", "label": "Product name", "type": "text", "required": false },
+                { "key": "motion", "label": "Motion", "type": "choice", "required": true, "default": "Slow push-in", "choices": ["Slow push-in", "Orbit", "Turntable", "Handheld lifestyle"], "prompts": {
+                    "Slow push-in": "a slow, smooth camera push-in towards the product",
+                    "Orbit": "the camera slowly orbits around the product in a smooth arc",
+                    "Turntable": "the product turns slowly on a turntable while the camera stays still",
+                    "Handheld lifestyle": "subtle handheld camera movement in a natural lifestyle setting"
+                } },
+                { "key": "headline", "label": "Headline", "type": "text", "required": false }
+            ]),
+            json!([
+                {
+                    "action": "generate",
+                    "label": "Product clip",
+                    "task": "image-to-video",
+                    "references": ["{{slot:product}}"],
+                    "aspect_hint": "{{format.aspect}}",
+                    "prompt": "Commercial product video of the exact product from the start image ({{slot:name}}). The product itself stays completely unchanged: same shape, proportions, colours, label, printed text and logo, no morphing. Motion: {{slot:motion.prompt}}. Clean, premium advertising look, realistic light. {{brand.style}}. No text, no captions, no watermark."
+                },
+                {
+                    "action": "local_edit",
+                    "label": "Video layers",
+                    "source": "{{step:1}}",
+                    "ops": [
+                        { "id": "canvas", "op": "canvas", "fit": "cover" },
+                        { "id": "scrim", "op": "shape", "anchor": "bottom", "w_pct": 100, "h_pct": 28, "gradient": { "from": "#00000000", "to": "#000000a6", "direction": "bottom" } },
+                        { "id": "headline", "op": "text", "text": "{{slot:headline}}", "style": "headline", "anchor": "bottom", "align": "center", "size_pct": 4.5, "max_width_pct": 84, "margin_pct": 14, "fit": true, "max_height_pct": 16 },
+                        { "id": "logo", "op": "overlay_image", "asset": "{{brand.logo.dark}}", "anchor": "top-right", "width_pct": 16, "margin_pct": 5 }
+                    ]
+                }
+            ]),
             IG_CAPTION,
         ),
     ]

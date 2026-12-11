@@ -42,12 +42,27 @@ Layers (ops) may have an `id` (`canvas`, `scrim`, `headline`, `logo`, …). A ca
 `width`/`height` takes the template's format. Text layers whose text is empty and logo layers without
 a logo are dropped, so templates work without a brand kit.
 
+## Generate steps, optional steps
+
+- A generate step may leave `model` out (or `auto`) and fix only `task`. When the plan is made the
+  model is resolved like a chat plan: the user's pin for the task (or its modality), with the chat's
+  quality preference "quality" the best rated model of `list_models`, else Ecru's `auto` (the
+  Composer's last model for the task, the provider default, the cheapest). Starters never name a
+  provider or model.
+- `aspect_hint` (e.g. `{{format.aspect}}`) picks the model's nearest aspect ratio, and nothing when
+  the model has no such setting; the `canvas` layer then crops to the exact format.
+- `if` on a step makes it optional: an empty value or no/false/off/none/0 leaves it out, and a
+  reference to it (`{{step:N}}`) passes its own input through (first reference or source).
+- `choice` slots can carry `prompts` (option → fragment), e.g. scenes or camera motions.
+
 ## Runs: vars, batches, overrides
 
 - `vars`: slot key → value. Required slots must be filled; defaults fill the rest.
 - **Batch**: a list for one image, video or text slot makes one result per value (up to 20, and at
   most 20 plan steps in total), as one chain; the estimate is the sum.
-- `overrides` change this run only: `format: {width, height}` and patches per layer id, e.g.
+- `overrides` change this run only: `format: {width, height}`, `step:N` patches of a template step
+  (e.g. `{"step:2": {"model": "<id>"}}`, which the Use form sets from its model selects) and patches
+  per layer id, e.g.
   `{"logo": {"anchor": "bottom-left"}, "headline": {"color": "#ffcc00", "uppercase": null}}` (`null`
   removes a field).
 
@@ -96,4 +111,11 @@ fonts and brand kit instead of failing. Exports go to the Downloads folder.
 
 Seeded once per id (setting `templates.starters`), so new starters arrive with updates and deleted
 ones stay deleted: Instagram post 4:5, Instagram square, Story 9:16, Quote card, Reel / video
-overlay 9:16. They work without a brand kit and pick one up when set.
+overlay 9:16, Product shot, Product ad 4:5, Product ad 9:16, Product video. They work without a brand
+kit and pick one up when set.
+
+Product templates: the product image is the reference of an image edit (or the start frame of an
+image-to-video) step whose English prompt keeps the product unchanged (shape, label, colours) and
+places it in the chosen scene or motion, plus `{{brand.style}}`; headline, subline, price and logo are
+layers, never generated text. "Cut out the product first" adds the catalog's background-removal task
+(a model, with its normal price; Ecru has no free local cut-out tool).

@@ -19,6 +19,8 @@ export interface Slot {
   required: boolean;
   default?: string | null;
   choices?: string[];
+  /** `choice` slots: choice → prompt fragment (`{{slot:<key>.prompt}}`). */
+  prompts?: Record<string, string>;
 }
 
 export interface Template {

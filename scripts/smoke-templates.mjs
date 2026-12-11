@@ -78,6 +78,21 @@ await p.locator(".plan-card.is-done").last().waitFor({ timeout: 30000 });
 await p.waitForTimeout(1500);
 await p.screenshot({ path: `${out}/6-chat-result.png` });
 
+await p.goto(`${base}/#/studio`);
+await p.goto(`${base}/#/templates`);
+await p.waitForTimeout(1500);
+await p.getByRole("button", { name: "Use Product shot" }).click();
+await p.waitForTimeout(800);
+await p.getByRole("button", { name: "From library" }).first().click();
+await p.locator(".ref-picker button").nth(2).click();
+await p.locator(".dialog-foot button").click();
+await p.waitForTimeout(2500);
+const modelSelect = p.locator(".model-select").first();
+check(await modelSelect.isVisible(), "product shot form shows the model select");
+const estimate = await p.locator(".tpl-run .t-mono").first().innerText();
+check(estimate.startsWith("$"), `product shot shows a paid estimate (${estimate})`);
+await p.screenshot({ path: `${out}/8-product-shot-form.png` });
+
 await p.setViewportSize({ width: 960, height: 600 });
 await p.goto(`${base}/#/templates`);
 await p.waitForTimeout(2500);

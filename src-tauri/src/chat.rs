@@ -647,6 +647,7 @@ impl Session {
                     args["brand"].as_str(),
                     args["vars"].as_object().cloned().unwrap_or_default(),
                     args["overrides"].as_object().cloned().unwrap_or_default(),
+                    Some(&self.quality),
                 )
                 .await?
             }
@@ -1053,13 +1054,15 @@ pub async fn template_plan(
     brand: Option<&str>,
     vars: Map<String, Value>,
     overrides: Map<String, Value>,
+    quality: Option<&str>,
 ) -> Result<Plan, String> {
-    let (t, b, steps) = {
+    let (t, b, mut steps) = {
         let conn = s.host.core().db.lock().unwrap();
         let (t, b) = crate::templates::resolve(&conn, template, brand)?;
         let steps = crate::templates::expand(&t, b.as_ref(), &vars, &overrides)?;
         (t, b, steps)
     };
+    resolve_models(s, pinned, quality, &mut steps).await?;
     let use_ = crate::templates::TemplateUse {
         id: t.id.clone(),
         name: t.name.clone(),
@@ -1073,6 +1076,116 @@ pub async fn template_plan(
         .filter(|t| !t.is_empty())
         .unwrap_or(&t.name);
     build_plan(s, pinned, id, title, summary, steps, Some(use_)).await
+}
+
+/// The model the user pinned for a task, else for its modality (image, video).
+pub fn pinned_model<'a>(pinned: &'a Map<String, Value>, task: &str) -> Option<&'a str> {
+    pinned
+        .get(task)
+        .or_else(|| pinned.get(modality(task)))
+        .and_then(Value::as_str)
+}
+
+/// The id of the model with the highest Elo in a `list_models` answer (none rated: none).
+pub fn best_by_elo(list: &Value) -> Option<String> {
+    list["models"]
+        .as_array()?
+        .iter()
+        .filter(|m| m["elo"].is_number())
+        .max_by(|a, b| {
+            a["elo"]
+                .as_f64()
+                .unwrap_or(0.0)
+                .total_cmp(&b["elo"].as_f64().unwrap_or(0.0))
+        })
+        .and_then(|m| m["id"].as_str().map(str::to_owned))
+}
+
+/// Task of a generate step: given, else image-to-image with references, else text-to-image.
+pub fn step_task(a: &Map<String, Value>) -> String {
+    a.get("task")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            let refs = a
+                .get("references")
+                .and_then(Value::as_array)
+                .is_some_and(|r| !r.is_empty());
+            if refs {
+                "image-to-image"
+            } else {
+                "text-to-image"
+            }
+            .into()
+        })
+}
+
+/// Templates may leave a generate step's model open (`auto` or none): like a chat plan it becomes
+/// the user's pin for the task, else (quality preference) the best rated model, else Ecru's `auto`
+/// (the Composer's last model for the task, the provider default, the cheapest).
+async fn resolve_models(
+    s: &Server,
+    pinned: &Map<String, Value>,
+    quality: Option<&str>,
+    steps: &mut [Map<String, Value>],
+) -> Result<(), String> {
+    let mut chosen: HashMap<String, String> = HashMap::new();
+    for st in steps.iter_mut() {
+        if st
+            .get("action")
+            .and_then(Value::as_str)
+            .unwrap_or("generate")
+            != "generate"
+        {
+            continue;
+        }
+        if st
+            .get("model")
+            .and_then(Value::as_str)
+            .is_some_and(|m| !m.is_empty() && m != "auto")
+        {
+            continue;
+        }
+        let task = step_task(st);
+        let model = match chosen.get(&task) {
+            Some(m) => m.clone(),
+            None => {
+                let pick = match pinned_model(pinned, &task) {
+                    Some(p) => Some(p.to_owned()),
+                    None if quality == Some("quality") => s
+                        .host
+                        .bridge(
+                            &s.shared,
+                            "list_models",
+                            json!({ "task": task, "limit": 30 }),
+                            Duration::from_secs(45),
+                        )
+                        .await
+                        .ok()
+                        .and_then(|l| best_by_elo(&l)),
+                    None => None,
+                };
+                let m = match pick {
+                    Some(m) => m,
+                    None => {
+                        let mut a = st.clone();
+                        a.insert("model".into(), json!("auto"));
+                        a.insert("task".into(), json!(task));
+                        mcp_tools::plan(s, &bridge_args(&a))
+                            .await
+                            .map_err(|e| format!("no model for {task}: {e}"))?
+                            .model
+                            .id
+                    }
+                };
+                chosen.insert(task.clone(), m.clone());
+                m
+            }
+        };
+        st.insert("task".into(), json!(task));
+        st.insert("model".into(), json!(model));
+    }
+    Ok(())
 }
 
 fn current_project(core: &Core) -> Option<String> {
@@ -2407,6 +2520,7 @@ pub async fn chat_plan_estimate(
                 t.brand.as_deref(),
                 t.vars,
                 t.overrides,
+                Some(&chat.quality),
             )
             .await
         }
@@ -2451,6 +2565,7 @@ pub async fn template_plan_cmd(app: AppHandle, req: TemplateRun) -> Result<Plan,
         req.brand.as_deref(),
         req.vars,
         req.overrides,
+        None,
     )
     .await
 }

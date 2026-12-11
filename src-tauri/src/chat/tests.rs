@@ -68,7 +68,14 @@ fn answer(op: &str, args: &Value) -> Result<Value, String> {
             Ok(json!({ "id": format!("id-{}", args["character"].as_str().unwrap_or_default()) }))
         }
         "prepare_generate" => {
-            let model = args["model"].as_str().unwrap_or_default();
+            // `auto` as the window resolves it: the mock model for the task.
+            let model = match args["model"].as_str().unwrap_or_default() {
+                "auto" if args["task"].as_str().is_some_and(|t| t.contains("video")) => {
+                    "mock:mock/clip"
+                }
+                "auto" => "mock:mock/still-fast",
+                m => m,
+            };
             let Some(m) = model.strip_prefix("mock:").filter(|m| *m != "bad") else {
                 return Err(format!(
                     "model {model} is not available (no key, hidden, or unknown); see list_models"
@@ -1135,4 +1142,76 @@ async fn a_rejected_thinking_field_is_dropped_and_reported_once() {
         .count();
     assert_eq!(ignored, 1, "{events:?}");
     assert!(matches!(events.last(), Some(ChatEvent::Done { .. })));
+}
+
+/// Product templates: open models resolve (pin, else `auto`), a batch of product images makes one
+/// step group each and the estimate sums up; nothing is submitted.
+#[tokio::test]
+async fn product_template_batches_resolve_models_and_sum_the_estimate() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    crate::templates::seed(&h.core().db.lock().unwrap()).unwrap();
+    let s = Server {
+        shared: Arc::new(Shared::default()),
+        host: h.clone(),
+        port: 0,
+        version: "t".into(),
+        chat: None,
+    };
+    let vars = |v: Value| v.as_object().cloned().unwrap();
+    let plan = template_plan(
+        &s,
+        &Map::new(),
+        None,
+        None,
+        None,
+        "Product shot",
+        None,
+        vars(json!({ "product": ["p1", "p2", "p3"], "scene": "Marble" })),
+        Map::new(),
+        Some("balanced"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(plan.steps.len(), 6);
+    let shots: Vec<&PlanStep> = plan
+        .steps
+        .iter()
+        .filter(|st| st.args["action"] == "generate")
+        .collect();
+    assert_eq!(shots.len(), 3);
+    assert!(
+        shots
+            .iter()
+            .all(|st| st.args["model"] == "mock:mock/still-fast")
+    );
+    assert!(
+        (plan.estimate.total_usd - 0.006).abs() < 1e-9,
+        "{:?}",
+        plan.estimate
+    );
+    assert_eq!(plan.template.as_ref().unwrap().name, "Product shot");
+
+    let pins = vars(json!({ "image-to-video": "mock:mock/clip" }));
+    let video = template_plan(
+        &s,
+        &pins,
+        None,
+        None,
+        None,
+        "Product video",
+        None,
+        vars(json!({ "product": "p1", "motion": "Turntable", "headline": "New" })),
+        Map::new(),
+        None,
+    )
+    .await;
+    match video {
+        Ok(p) => {
+            assert_eq!(p.steps[0].args["model"], "mock:mock/clip");
+            assert!((p.estimate.total_usd - 0.01).abs() < 1e-9);
+        }
+        // Without ffmpeg the video layer step says so.
+        Err(e) => assert!(e.contains("ffmpeg"), "{e}"),
+    }
 }

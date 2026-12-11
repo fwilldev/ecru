@@ -719,6 +719,16 @@ function Slots({ slots, onChange }: { slots: Slot[]; onChange: (s: Slot[]) => vo
               />
             </Labeled>
           )}
+          {s.type === "choice" &&
+            (s.choices ?? []).map((c) => (
+              <Labeled wide key={c} label={t("templates.choicePrompt", { choice: c })}>
+                <Input
+                  aria-label={t("templates.choicePrompt", { choice: c })}
+                  value={s.prompts?.[c] ?? ""}
+                  onChange={(e) => set(i, { prompts: { ...s.prompts, [c]: e.target.value } })}
+                />
+              </Labeled>
+            ))}
           <Checkbox
             checked={s.required}
             label={t("templates.required")}
