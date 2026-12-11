@@ -182,44 +182,117 @@
   margin: 0 auto;
   padding: var(--sp-6) var(--sp-6) var(--sp-8);
 }
-.chat-empty {
+/*
+ * New chat: intro, composer and idea chips sit centred as one group (auto margins above and below);
+ * the first message docks the composer at the bottom (FLIP in ChatPage) while copies of the intro
+ * and chips animate out on top. Entry is staggered: logo, title, body, box, chips.
+ */
+.chat-main {
+  position: relative;
+}
+.chat-hero-intro {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: var(--sp-3);
-  padding: var(--sp-8);
+  margin-top: auto;
+  padding: var(--sp-8) var(--sp-6) var(--sp-6);
   text-align: center;
-  animation: ecru-rise-in var(--dur-slow) var(--ease-emphasized);
 }
-.chat-empty p {
-  max-width: 460px;
+.chat-hero-intro h3,
+.chat-hero-intro p {
   margin: 0;
+}
+.chat-hero-intro p {
+  max-width: 520px;
 }
 .chat-empty-logo {
   height: 56px;
   width: auto;
   margin-bottom: var(--sp-2);
-  animation: ecru-fade-in var(--dur-slow) var(--ease-out) both;
+}
+.chat-hero-intro > *,
+.chat-main.is-hero .chat-composer,
+.chat-ideas .chip {
+  --rise: var(--rise-page);
+  animation: ecru-rise-in var(--dur-slow) var(--ease-emphasized) both;
+}
+.chat-hero-intro > :nth-child(2) {
+  animation-delay: var(--stagger);
+}
+.chat-hero-intro > :nth-child(3) {
+  animation-delay: calc(var(--stagger) * 2);
+}
+.chat-main.is-hero .chat-composer {
+  animation-delay: calc(var(--stagger) * 3);
+}
+.chat-ideas .chip:nth-child(1) {
+  animation-delay: calc(var(--stagger) * 4);
+}
+.chat-ideas .chip:nth-child(2) {
+  animation-delay: calc(var(--stagger) * 5);
+}
+.chat-ideas .chip:nth-child(3) {
+  animation-delay: calc(var(--stagger) * 6);
 }
 .chat-ideas {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--sp-2);
-  margin-top: var(--sp-2);
+  margin-bottom: auto;
+  /* Optical centre: the group sits a little above the middle. */
+  padding: var(--sp-4) var(--sp-6) 12vh;
 }
 .chat-ideas .chip {
   height: auto;
   padding: var(--sp-2) var(--sp-3);
   white-space: normal;
 }
+.chat-hero-intro.is-leaving,
+.chat-ideas.is-leaving {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  pointer-events: none;
+}
+.chat-hero-intro.is-leaving {
+  animation: chat-hero-out var(--dur-base) var(--ease-out) forwards;
+}
+.chat-ideas.is-leaving {
+  animation: ecru-fade-out var(--dur-exit) var(--ease-out) forwards;
+}
+.chat-hero-intro.is-leaving > *,
+.chat-ideas.is-leaving .chip {
+  animation: none;
+}
+@keyframes chat-hero-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--rise-page) * -1)) scale(0.97);
+  }
+}
 
 .msg {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  animation: chat-enter var(--dur-base) var(--ease-out) both;
+  animation: chat-enter var(--dur-base) var(--ease-emphasized) both;
+}
+/* The user's bubble grows out of the composer corner; the answer follows one stagger step later. */
+.msg-user {
+  transform-origin: bottom right;
+  animation-name: chat-enter-user;
+}
+.msg-assistant {
+  animation-delay: var(--stagger);
+}
+@keyframes chat-enter-user {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise-page)) scale(0.96);
+  }
 }
 @keyframes chat-enter {
   from {
@@ -458,6 +531,15 @@
   border-bottom: 1px solid var(--line);
   animation: chat-enter var(--dur-base) var(--ease-out) both;
   transition: background var(--dur-base) var(--ease-out);
+}
+.plan-step:nth-child(2) {
+  animation-delay: var(--stagger);
+}
+.plan-step:nth-child(3) {
+  animation-delay: calc(var(--stagger) * 2);
+}
+.plan-step:nth-child(n + 4) {
+  animation-delay: calc(var(--stagger) * 3);
 }
 .plan-step[data-state="running"] {
   background: var(--fg-a04);
@@ -737,6 +819,18 @@
   padding: 0 var(--sp-6) var(--sp-4);
   flex: none;
 }
+.chat-main.is-hero .chat-composer {
+  padding-bottom: 0;
+}
+.chat-main.is-hero .chat-input {
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
+}
+.chat-main.is-hero .chat-input textarea {
+  min-height: 96px;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--text-strong);
+  line-height: var(--lh-strong);
+}
 .chat-composer.is-over .chat-input {
   border-color: var(--fg);
   background: var(--fg-a08);
@@ -754,6 +848,27 @@
 }
 .chat-input:focus-within {
   border-color: var(--fg-2);
+}
+/* Focus ring: a pseudo element fades and settles in, so only opacity and transform animate. */
+.chat-input {
+  position: relative;
+}
+.chat-input::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid var(--fg-a16);
+  border-radius: calc(var(--r-ctl) + 4px);
+  opacity: 0;
+  transform: scale(0.99);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-emphasized);
+}
+.chat-input:focus-within::after {
+  opacity: 1;
+  transform: none;
 }
 .chat-input textarea {
   flex: 1;
@@ -780,6 +895,14 @@
 .chat-send {
   background: var(--fg);
   color: var(--on-fg);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+/* Send and Stop swap icons: the new one pops in. */
+.chat-send svg {
+  animation: ecru-scale-in var(--dur-fast) var(--ease-emphasized);
 }
 .chat-send:hover {
   background: var(--fg-a88);

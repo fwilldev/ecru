@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUp, Paperclip, Square, User, X } from "lucide-react";
-import { IconButton, cx } from "../../components";
+import { IconButton, cx, tokenMs } from "../../components";
 import { ASSETS_MIME, ASSET_MIME, mediaOf } from "../../data/assets";
 import { characterOutfits } from "../../characters/characters";
 import { actions, useStudio } from "../../data/store";
@@ -69,6 +69,18 @@ export function ChatComposer({
       });
     },
   }));
+
+  // The chip scales out first; WAAPI resolves at once when the duration token is 0 (reduced motion).
+  const detach = (id: string, el: HTMLElement | null) => {
+    const drop = () => setAttachments((l) => l.filter((x) => x !== id));
+    if (!el) return drop();
+    const pop = getComputedStyle(el).getPropertyValue("--scale-pop").trim();
+    el.animate([{}, { opacity: 0, transform: `scale(${pop})` }], {
+      duration: tokenMs(el, "--dur-exit"),
+      easing: getComputedStyle(el).getPropertyValue("--ease-out").trim(),
+      fill: "forwards",
+    }).finished.then(drop, drop);
+  };
 
   const attach = (ids: string[]) =>
     setAttachments((l) => [...l, ...ids.filter((id) => !l.includes(id))]);
@@ -229,7 +241,7 @@ export function ChatComposer({
                 className="chat-attachment-rm"
                 label={t("chat.removeAttachment")}
                 icon={<X />}
-                onClick={() => setAttachments((l) => l.filter((x) => x !== id))}
+                onClick={(e) => detach(id, e.currentTarget.closest(".chat-attachment"))}
               />
             </span>
           ))}

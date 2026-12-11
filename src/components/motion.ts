@@ -90,3 +90,7 @@ export function useIndicator<T extends HTMLElement>(active: string, line = false
   }, [el, active, line]);
   return setEl;
 }
+
+/** A duration token such as `--dur-slow` in ms, as resolved on `el`; 0 under reduced motion. */
+export const tokenMs = (el: Element, token: string) =>
+  parseFloat(getComputedStyle(el).getPropertyValue(token)) || 0;

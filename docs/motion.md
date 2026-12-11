@@ -60,6 +60,10 @@ Menus, popovers, tooltips, dialogs (scrim and panel) and toasts animate out. Rad
 - **New items:** `useFresh(createdAt)` is true once per mount when the item was created less than 4 s ago (`FRESH_MS`; router timestamps are whole seconds plus the submit round trip). Timeline cards and library tiles then rise in.
 - **Finished jobs:** `useSettled(id, status)` reports a `running → done/failed` change seen while mounted, or an id marked with `markFinished`. The card settles (`ecru-settle`), done cards get the cream ring and the thumbnail fades in after load; failed cards cross-fade and turn red, no shake.
 
+## Chat start
+
+A new chat centres logo, title, body, the enlarged composer and idea chips as one group; they rise in staggered (`--rise-page`, `--dur-slow`, `--stagger` steps). The first message docks the composer at the bottom with a FLIP (`translateY` from the centred position, `--dur-slow`, `--ease-emphasized`, WAAPI on `.chat-composer`); copies of the intro and chips animate out on top (`chat-hero-out`, `ecru-fade-out`). Opening an existing chat shows the docked layout without it. Under reduced motion the duration tokens are 0, so the FLIP and the copies are skipped.
+
 ## Canvas rule
 
 No transitions or animations on anything that updates per pan or zoom frame: the React Flow viewport, node positions, thread geometry, the minimap canvas, the cluster canvas, the axis track. Card animations run once on mount, on a status change or on hover. The app background is a separate static layer and never animates.

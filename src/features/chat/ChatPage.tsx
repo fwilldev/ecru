@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Command } from "cmdk";
 import {
@@ -22,6 +30,7 @@ import {
   Select,
   cx,
   toast,
+  tokenMs,
 } from "../../components";
 import logo from "../../assets/ecru-logo-cream.svg";
 import type { LlmModel, LlmProvider } from "../../core";
@@ -76,6 +85,12 @@ export function ChatPage() {
   });
   const [focusMsg, setFocusMsg] = useState<string | null>(null);
   const composer = useRef<ComposerHandle>(null);
+  const main = useRef<HTMLElement>(null);
+  // Composer rect before the first message docks it; the layout effect flies it from there.
+  const flyFrom = useRef<DOMRect | null>(null);
+  // Offsets of the hero text and idea chips while they animate out above the docked layout.
+  const [leaving, setLeaving] = useState<{ intro: number; ideas: number } | null>(null);
+  const hero = thread.length === 0;
   const active = chats.find((c) => c.id === activeId) ?? null;
   const currentLlm = active?.llm ?? draftLlm;
   const quality = active?.quality ?? draft.quality;
@@ -138,6 +153,29 @@ export function ChatPage() {
     return () => clearInterval(id);
   }, [running, activeId, thread]);
 
+  useLayoutEffect(() => {
+    const from = flyFrom.current;
+    flyFrom.current = null;
+    const box = main.current?.querySelector<HTMLElement>(".chat-composer");
+    if (hero || !from || !box) return;
+    const to = box.getBoundingClientRect();
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    box.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], {
+      duration: tokenMs(box, "--dur-slow"),
+      easing: getComputedStyle(box).getPropertyValue("--ease-emphasized").trim(),
+    });
+  }, [hero]);
+
+  /** Captures the centred layout right before the first message docks the composer. */
+  const depart = () => {
+    const root = main.current;
+    const box = root?.querySelector<HTMLElement>(".chat-composer");
+    if (!root || !box || !tokenMs(root, "--dur-slow")) return;
+    flyFrom.current = box.getBoundingClientRect();
+    const top = (sel: string) => root.querySelector<HTMLElement>(sel)?.offsetTop ?? 0;
+    setLeaving({ intro: top(".chat-hero-intro"), ideas: top(".chat-ideas") });
+  };
+
   const fallbackLlm = providers ? defaultLlm(settings, providers) : null;
   const llmChoice = currentLlm ?? fallbackLlm;
 
@@ -187,6 +225,7 @@ export function ChatPage() {
       return false;
     }
     const chatId = c.id;
+    if (hero) depart();
     setThread((l) => [...l, ...pendingPair(chatId, text, attachments, Date.now())]);
     setRunning(true);
     const selected = getState().selected;
@@ -272,32 +311,36 @@ export function ChatPage() {
           chat.chatDelete(id).catch(fail(t("chat.deleteFailed")));
         }}
       />
-      <section className="chat-main">
+      <section ref={main} className={cx("chat-main", hero && "is-hero")}>
         <header className="chat-head">
           <h2 className="t-panel chat-title">{active?.title ?? t("chat.newTitle")}</h2>
         </header>
-        <Thread
-          messages={thread}
-          focus={focusMsg}
-          onSuggest={(text) => composer.current?.prefill(text)}
-          onPrompt={(text) => void send(text, [])}
-          renderPlan={(m) =>
-            active && m.plan ? (
-              <PlanCard
-                chatId={active.id}
-                message={m}
-                onRun={(edited) => runPlan(m.id, m.plan as ChatPlan, edited)}
-                onDiscard={() => discard((m.plan as ChatPlan).id, m.id)}
-                onCancel={() =>
-                  chat
-                    .chatPlanCancel((m.plan as ChatPlan).id)
-                    .catch(fail(t("chat.plan.cancelFailed")))
-                }
-                onSwap={rememberSwap}
-              />
-            ) : null
-          }
-        />
+        {hero ? (
+          <HeroIntro />
+        ) : (
+          <Thread
+            messages={thread}
+            focus={focusMsg}
+            onSuggest={(text) => composer.current?.prefill(text)}
+            onPrompt={(text) => void send(text, [])}
+            renderPlan={(m) =>
+              active && m.plan ? (
+                <PlanCard
+                  chatId={active.id}
+                  message={m}
+                  onRun={(edited) => runPlan(m.id, m.plan as ChatPlan, edited)}
+                  onDiscard={() => discard((m.plan as ChatPlan).id, m.id)}
+                  onCancel={() =>
+                    chat
+                      .chatPlanCancel((m.plan as ChatPlan).id)
+                      .catch(fail(t("chat.plan.cancelFailed")))
+                  }
+                  onSwap={rememberSwap}
+                />
+              ) : null
+            }
+          />
+        )}
         <ChatComposer
           ref={composer}
           running={running}
@@ -344,6 +387,13 @@ export function ChatPage() {
           onSend={send}
           onStop={() => activeId && chat.chatCancel(activeId).catch(fail(t("chat.stopFailed")))}
         />
+        {hero && <Ideas onPrompt={(text) => void send(text, [])} />}
+        {leaving && (
+          <>
+            <HeroIntro top={leaving.intro} onDone={() => setLeaving(null)} />
+            <Ideas top={leaving.ideas} />
+          </>
+        )}
       </section>
     </div>
   );
@@ -563,7 +613,6 @@ function Thread({
   onPrompt: (text: string) => void;
   renderPlan: (m: UiMessage) => ReactNode;
 }) {
-  const { t } = useTranslation();
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
@@ -582,23 +631,6 @@ function Thread({
   }, [focus, messages.length]);
   useStudio((s) => s.assets.length);
 
-  if (!messages.length) {
-    const ideas = ["chat.ideas.portrait", "chat.ideas.video", "chat.ideas.logo"] as const;
-    return (
-      <div className="chat-thread chat-empty">
-        <img src={logo} alt="" className="chat-empty-logo" />
-        <h3 className="t-page">{t("chat.emptyTitle")}</h3>
-        <p className="fg-2">{t("chat.emptyBody")}</p>
-        <div className="chat-ideas">
-          {ideas.map((k) => (
-            <button key={k} type="button" className="chip" onClick={() => onPrompt(t(k))}>
-              {t(k)}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
   return (
     <div
       className="chat-thread"
@@ -621,6 +653,45 @@ function Thread({
         ))}
         <div ref={end} />
       </div>
+    </div>
+  );
+}
+
+/** Logo, title and body of a new chat; with `top` it is the copy that animates out once the chat starts. */
+function HeroIntro({ top, onDone }: { top?: number; onDone?: () => void }) {
+  const { t } = useTranslation();
+  const ghost = top !== undefined;
+  return (
+    <div
+      className={cx("chat-hero-intro", ghost && "is-leaving")}
+      style={ghost ? { top } : undefined}
+      aria-hidden={ghost || undefined}
+      onAnimationEnd={(e) => e.target === e.currentTarget && onDone?.()}
+    >
+      <img src={logo} alt="" className="chat-empty-logo" />
+      <h3 className="t-page">{t("chat.emptyTitle")}</h3>
+      <p className="fg-2">{t("chat.emptyBody")}</p>
+    </div>
+  );
+}
+
+const IDEAS = ["chat.ideas.portrait", "chat.ideas.video", "chat.ideas.logo"] as const;
+
+/** Starter prompts under the centred composer. */
+function Ideas({ top, onPrompt }: { top?: number; onPrompt?: (text: string) => void }) {
+  const { t } = useTranslation();
+  const ghost = top !== undefined;
+  return (
+    <div
+      className={cx("chat-ideas", ghost && "is-leaving")}
+      style={ghost ? { top } : undefined}
+      inert={ghost}
+    >
+      {IDEAS.map((k) => (
+        <button key={k} type="button" className="chip" onClick={() => onPrompt?.(t(k))}>
+          {t(k)}
+        </button>
+      ))}
     </div>
   );
 }
