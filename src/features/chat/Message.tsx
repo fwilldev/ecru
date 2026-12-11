@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Check,
@@ -13,7 +13,7 @@ import {
   SquareArrowOutUpRight,
 } from "lucide-react";
 import { formatUsd } from "../../catalog/price";
-import { cx } from "../../components";
+import { cx, tokenMs } from "../../components";
 import { actions } from "../../data/store";
 import { ChatThumb, Gallery } from "./Gallery";
 import { Markdown } from "./Markdown";
@@ -32,6 +32,12 @@ interface MessageProps {
 
 export function Message({ message: m, focused, plan, onSuggest, onPrompt }: MessageProps) {
   const { t } = useTranslation();
+  const c = m.content;
+  const last = c.toolCalls[c.toolCalls.length - 1];
+  // Working until the answer shows: no text or plan yet, or a tool still runs after some text.
+  const busy = m.role !== "user" && !!m.streaming && !m.plan && (!c.text || !!last?.running);
+  const [shown, setShown] = useState(busy);
+  if (busy && !shown) setShown(true);
   if (m.role === "user") {
     return (
       <article className={cx("msg msg-user", focused && "is-focused")} data-msg={m.id}>
@@ -46,22 +52,22 @@ export function Message({ message: m, focused, plan, onSuggest, onPrompt }: Mess
       </article>
     );
   }
-  const c = m.content;
-  const thinking = m.streaming && !c.text && !c.toolCalls.length;
   const finished = m.planStatus === "done" && m.assetIds.length > 0;
   return (
     <article className={cx("msg msg-assistant", focused && "is-focused")} data-msg={m.id}>
       {c.toolCalls.length > 0 && <ToolRows calls={c.toolCalls} />}
-      {thinking && (
-        <p className="msg-thinking t-meta fg-3">
-          <LoaderCircle className="spin" aria-hidden />
-          {t("chat.thinking")}
-        </p>
-      )}
       {c.text && (
         <div className={cx("msg-text", m.streaming && "is-streaming")}>
           <Markdown text={c.text} />
         </div>
+      )}
+      {shown && (
+        <Working
+          activity={activityOf(c.toolCalls)}
+          since={m.createdAt}
+          leaving={!busy}
+          onGone={setShown}
+        />
       )}
       {c.ask && (
         <div className="msg-ask">
@@ -91,6 +97,91 @@ export function Message({ message: m, focused, plan, onSuggest, onPrompt }: Mess
         </p>
       )}
     </article>
+  );
+}
+
+const ACTIVITY: Record<string, "models" | "library" | "plan"> = {
+  list_models: "models",
+  search_library: "library",
+  get_asset: "library",
+  list_characters: "library",
+  list_projects: "library",
+  estimate_cost: "plan",
+  propose_plan: "plan",
+};
+
+/** What the director does right now: the running tool call, otherwise it thinks. */
+export function activityOf(calls: UiToolLog[]) {
+  const last = calls[calls.length - 1];
+  return (last?.running && ACTIVITY[last.name]) || "thinking";
+}
+
+/** Seconds since `since` once at least 3 s passed, else null; ticks every second. */
+function useElapsed(since: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const s = Math.floor((now - since) / 1000);
+  return s >= 3 ? s : null;
+}
+
+/**
+ * The assistant row while the director works: pulsing dots, the current activity and the elapsed
+ * time. When the answer arrives it drops out of the flow and fades over the incoming text.
+ */
+function Working({
+  activity,
+  since,
+  leaving,
+  onGone,
+}: {
+  activity: ReturnType<typeof activityOf>;
+  since: number;
+  leaving: boolean;
+  /** Stable (a state setter), so the exit animation is not restarted by re-renders. */
+  onGone: (shown: false) => void;
+}) {
+  const { t } = useTranslation();
+  const el = useRef<HTMLParagraphElement>(null);
+  const elapsed = useElapsed(since);
+  useLayoutEffect(() => {
+    const node = el.current;
+    if (!leaving || !node) return;
+    // WAAPI resolves at once when the token is 0 (reduced motion), so the row never sticks.
+    const a = node.animate([{}, { opacity: 0, transform: "translateY(-4px)" }], {
+      duration: tokenMs(node, "--dur-base"),
+      easing: getComputedStyle(node).getPropertyValue("--ease-out").trim(),
+      fill: "forwards",
+    });
+    a.finished.then(
+      () => onGone(false),
+      () => undefined,
+    );
+    return () => a.cancel();
+  }, [leaving, onGone]);
+  return (
+    <p
+      ref={el}
+      className={cx("msg-working t-meta", leaving && "is-leaving")}
+      role="status"
+      aria-label={t("chat.working.label")}
+    >
+      <span className="msg-working-dots" aria-hidden>
+        <span />
+        <span />
+        <span />
+      </span>
+      <span key={activity} className="msg-working-label">
+        {t(`chat.working.${activity}`)}
+      </span>
+      {elapsed != null && (
+        <span className="msg-working-time t-mono fg-3">
+          {t("chat.working.elapsed", { s: elapsed })}
+        </span>
+      )}
+    </p>
   );
 }
 

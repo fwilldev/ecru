@@ -2638,7 +2638,14 @@
     "send": "Send",
     "stop": "Stop the answer",
     "stopped": "Stopped.",
-    "thinking": "Thinking…",
+    "working": {
+      "label": "Ecru is working",
+      "thinking": "Thinking…",
+      "models": "Looking up models…",
+      "library": "Checking your library…",
+      "plan": "Preparing a plan…",
+      "elapsed": "· {{s}} s"
+    },
     "llmCost": "Text model: {{usd}}",
     "openResult": "Open full size",
     "missing": "Not in the library",

@@ -326,15 +326,59 @@
   justify-content: flex-end;
   gap: var(--sp-1);
 }
-.msg-thinking {
+/* Director at work: pulsing dots, the current activity (re-keyed, so a change rises in) and the time. */
+.msg-working {
   display: flex;
   align-items: center;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
   margin: 0;
+  color: var(--fg-2);
+  animation: ecru-rise-in var(--dur-base) var(--ease-emphasized) both;
 }
-.msg-thinking svg {
-  width: 12px;
-  height: 12px;
+/* Leaving: out of the flow at its spot, so the incoming text takes the place while it fades. */
+.msg-assistant {
+  position: relative;
+}
+.msg-working.is-leaving {
+  position: absolute;
+  pointer-events: none;
+}
+.msg-working-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.msg-working-dots > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fg);
+  opacity: 0.6;
+  animation: chat-dot calc(var(--dur-loop) * 6) var(--ease-out) infinite;
+}
+.msg-working-dots > span:nth-child(2) {
+  animation-delay: var(--dur-loop);
+}
+.msg-working-dots > span:nth-child(3) {
+  animation-delay: calc(var(--dur-loop) * 2);
+}
+@keyframes chat-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.msg-working-label {
+  --rise: var(--rise-pop);
+  animation: ecru-rise-in var(--dur-fast) var(--ease-emphasized) both;
+}
+.msg-working-time {
+  animation: ecru-fade-in var(--dur-base) var(--ease-out) both;
 }
 .msg-text.is-streaming .md > :last-child::after {
   content: "";
@@ -344,11 +388,12 @@
   margin-left: 2px;
   vertical-align: -1px;
   background: var(--fg-2);
-  animation: chat-caret 1s steps(1) infinite;
+  animation: chat-caret calc(var(--dur-loop) * 5) var(--ease-out) infinite;
 }
+/* Soft blink; ends visible, so a zero duration (reduced motion) leaves a steady caret. */
 @keyframes chat-caret {
   50% {
-    opacity: 0;
+    opacity: 0.15;
   }
 }
 .msg-error {
@@ -915,6 +960,61 @@
   background: var(--bg-2);
   color: var(--fg);
   border: 1px solid var(--line-strong);
+}
+/*
+ * Busy composer: two thin highlights travel along the top and bottom edge in opposite
+ * directions (transform only, clipped by the box), and the Stop button wears a turning arc.
+ */
+/* The border steps back while busy so the travelling highlight reads clearly. */
+.chat-composer.is-running .chat-input {
+  border-color: var(--line-strong);
+}
+.chat-busy {
+  position: absolute;
+  inset: -1px;
+  overflow: hidden;
+  border-radius: var(--r-ctl);
+  pointer-events: none;
+  animation: ecru-fade-in var(--dur-slow) var(--ease-out) both;
+}
+.chat-busy::before,
+.chat-busy::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 40%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--fg), transparent);
+  animation: chat-edge calc(var(--dur-loop) * 12) ease-in-out infinite;
+}
+.chat-busy::before {
+  top: 0;
+}
+.chat-busy::after {
+  bottom: 0;
+  animation-direction: reverse;
+}
+@keyframes chat-edge {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.chat-send.is-stop {
+  position: relative;
+  overflow: visible;
+}
+.chat-send.is-stop::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--fg-a12);
+  border-top-color: var(--fg);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: ecru-spin calc(var(--dur-loop) * 5) linear infinite;
 }
 .chat-input-hint {
   margin: var(--sp-1) 0 0;

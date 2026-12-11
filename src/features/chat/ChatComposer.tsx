@@ -190,7 +190,7 @@ export function ChatComposer({
 
   return (
     <div
-      className={cx("chat-composer", over && "is-over")}
+      className={cx("chat-composer", over && "is-over", running && "is-running")}
       onDragOver={(e) => {
         if (!accepts(e)) return;
         e.preventDefault();
@@ -248,6 +248,7 @@ export function ChatComposer({
         </div>
       )}
       <div className="chat-input">
+        {running && <span className="chat-busy" aria-hidden />}
         <textarea
           ref={box}
           rows={1}
