@@ -61,7 +61,10 @@ export interface ModelRow {
   elo?: { value: number; title: string };
   /** Formatted price: "from $0.004/img" for a model, "$0.004/img" for an offer. */
   price?: string;
+  /** Provider names: the filter's values and, without `offer`, the row's provider column. */
   providers: string[];
+  /** Provider column of an offer row when it says more than the name ("NanoGPT · seedream-v5.0-pro"). */
+  offer?: string;
   /** Short note after the name, e.g. "multi-ref". */
   badge?: ReactNode;
 }
@@ -117,7 +120,13 @@ export function ModelMenu({ rows, selected, onSelect, pinned, none, onEloSource 
         </span>
       )}
       {r.price && <span className="menu-aux t-mono">{r.price}</span>}
-      <ProviderNames names={r.providers} />
+      {r.offer ? (
+        <span className="menu-aux t-mono menu-offer" title={r.offer}>
+          {r.offer}
+        </span>
+      ) : (
+        <ProviderNames names={r.providers} />
+      )}
     </Command.Item>
   );
 
@@ -393,7 +402,9 @@ export function ModelSelect({
               <span className="model-select-name">{current.name}</span>
               <EloTag elo={current.elo} />
               <span className="fg-3 t-mono">
-                {[current.price, current.providers.join(" · ")].filter(Boolean).join(" · ")}
+                {[current.price, current.offer ?? current.providers.join(" · ")]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
             </>
           ) : (

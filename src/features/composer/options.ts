@@ -92,7 +92,9 @@ export function offerRows(
           family: o.family,
           elo: o.elo,
           price: p.price || undefined,
-          providers: [p.name],
+          // The filter lists providers; two endpoints of one provider differ only in the column.
+          providers: [p.provider ?? p.name],
+          offer: p.name !== (p.provider ?? p.name) ? p.name : undefined,
           badge: badge?.(m),
         });
       }

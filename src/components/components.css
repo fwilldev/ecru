@@ -1314,6 +1314,13 @@
 .model-select {
   width: 100%;
 }
+/* One provider's endpoint of a model ("NanoGPT · bytedance/seedream/v5/pro/text-to-image"). */
+.menu-item .menu-offer {
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .model-select-value {
   display: flex;
   align-items: baseline;

@@ -266,4 +266,36 @@ describe("Model Elo and ModelSelect", () => {
     fireEvent.click(screen.getByRole("option", { name: "None" }));
     expect(onValueChange).toHaveBeenCalledWith("");
   });
+
+  it("filters by provider, not by each endpoint of a provider", () => {
+    const row = (value: string, provider: string, offer?: string) => ({
+      value,
+      name: "Seedream 5.0 Pro",
+      family: "Seedream",
+      providers: [provider],
+      offer,
+    });
+    render(
+      <ModelSelect
+        aria-label="Model"
+        rows={[
+          row("n:a", "NanoGPT", "NanoGPT · seedream-v5.0-pro"),
+          row("n:b", "NanoGPT", "NanoGPT · bytedance/seedream/v5/pro/text-to-image"),
+          row("s:a", "SpicyAPI"),
+        ]}
+        onValueChange={() => undefined}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Model" }));
+    expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual([
+      "All",
+      "NanoGPT",
+      "SpicyAPI",
+    ]);
+    fireEvent.click(screen.getByRole("radio", { name: "NanoGPT" }));
+    expect(screen.getAllByRole("option").map((o) => o.lastElementChild?.textContent)).toEqual([
+      "NanoGPT · seedream-v5.0-pro",
+      "NanoGPT · bytedance/seedream/v5/pro/text-to-image",
+    ]);
+  });
 });
