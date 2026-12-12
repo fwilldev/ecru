@@ -2,7 +2,7 @@
 // Builds, verifies and publishes a dev test build (handover section J). See docs/release-dev.md.
 //
 //   scripts/release-dev [--note "text" | --note-file path] [--mac-only] [--skip-checks] [--any-branch] [--dry-run]
-//   --skip-checks: no lint/format/typecheck/tests/clippy/cargo test (gates already ran before the merge).
+//   --skip-checks: no lint/format/typecheck/tests/clippy/cargo test (gates already ran before the merge); also skips the tests on terra-pc).
 //
 // Secrets come only from ~/.ecru-secrets/*.env (never the repo). Nothing is published unless
 // every step succeeded; the previous build stays live otherwise.
@@ -234,6 +234,8 @@ function buildOnTerra(target, sshOpts, overlayJson, buildEnv, out) {
 }
 
 function windowsScript(win, overlayJson, buildEnv) {
+  // --skip-checks covers the Windows machine too (terra-pc path; the Actions fallback always tests).
+  const skip = opts["skip-checks"];
   return `$ErrorActionPreference = 'Stop'
 function Run([string]$exe) { & $exe @args; if ($LASTEXITCODE -ne 0) { throw "$exe $args failed ($LASTEXITCODE)" } }
 $root = '${win}'
@@ -250,10 +252,8 @@ ${overlayJson}
 $env:ECRU_CHANNEL = '${buildEnv.ECRU_CHANNEL}'
 $env:ECRU_COMMIT = '${buildEnv.ECRU_COMMIT}'
 Run pnpm install --frozen-lockfile
-Run pnpm -s test
-Run node scripts/fetch-router x86_64-pc-windows-msvc
-Push-Location src-tauri; Run cargo test; Pop-Location
-Remove-Item -Recurse -Force -ErrorAction SilentlyContinue src-tauri\\target\\release\\bundle\\nsis, "$root\\out"
+${skip ? "" : "Run pnpm -s test\n"}Run node scripts/fetch-router x86_64-pc-windows-msvc
+${skip ? "" : "Push-Location src-tauri; Run cargo test; Pop-Location\n"}Remove-Item -Recurse -Force -ErrorAction SilentlyContinue src-tauri\\target\\release\\bundle\\nsis, "$root\\out"
 Run pnpm tauri build --bundles nsis --config "$root\\overlay.json"
 New-Item -ItemType Directory -Force -Path "$root\\out" | Out-Null
 Copy-Item "src-tauri\\target\\release\\bundle\\nsis\\Ecru_${version}_x64-setup.exe" "$root\\out\\"
