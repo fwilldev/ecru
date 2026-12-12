@@ -280,6 +280,10 @@ const MIGRATIONS: &[&str] = &[
         file TEXT NOT NULL,
         added_at INTEGER NOT NULL
     );",
+    // Fonts installed from the online catalog: several files (subsets, weights) per font, and where
+    // they came from (`fontsource:<id>`).
+    "ALTER TABLE fonts ADD COLUMN faces TEXT NOT NULL DEFAULT '';
+    ALTER TABLE fonts ADD COLUMN source TEXT NOT NULL DEFAULT '';",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";

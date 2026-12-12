@@ -19,7 +19,7 @@ All costs charged by providers are your responsibility. Price estimates and budg
 ## Your content
 
 - You are responsible for your prompts, the files you upload and the content you generate, and you must comply with the law that applies to you.
-- Ecru does not host or review your content. Everything stays on your computer, except what you send to the providers you chose.
+- Ecru does not host or review your content. Everything stays on your computer, except what you send to the providers you chose. When you search or use a font from the online catalog, Ecru downloads the catalog list and font files from Fontsource (api.fontsource.org, cdn.jsdelivr.net); your search words and content are not sent.
 - Content labels (such as "filtered", "permissive" or "explicit") are estimates and can be wrong.
 
 ## No guarantees for providers

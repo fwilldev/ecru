@@ -171,6 +171,10 @@ pub struct TemplateUse {
     pub vars: Map<String, Value>,
     #[serde(default)]
     pub overrides: Map<String, Value>,
+    /// The steps were changed freely from the expansion: they are the plan, the template only names
+    /// where it started (no re-expansion).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub free: bool,
 }
 
 pub trait Named {
@@ -1796,6 +1800,16 @@ pub fn tool(core: &Core, name: &str, args: &Value) -> Result<Value, String> {
             v["width"] = json!(t.width);
             v["height"] = json!(t.height);
             v["steps"] = json!(t.steps);
+            if let Some(vars) = args["vars"].as_object() {
+                let (t, b) = resolve(&conn, key, args["brand"].as_str())?;
+                let mut steps = expand(&t, b.as_ref(), vars, &Map::new())?;
+                for st in &mut steps {
+                    if let Some(Value::Array(ops)) = st.get_mut("ops") {
+                        crate::local_edit::assign_ids(ops);
+                    }
+                }
+                v["expanded"] = json!(steps);
+            }
             Ok(v)
         }
         "list_brands" => {

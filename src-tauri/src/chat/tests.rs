@@ -61,6 +61,13 @@ fn answer(op: &str, args: &Value) -> Result<Value, String> {
             { "id": "mock:mock/clip", "name": "Mock Clip", "tasks": ["image-to-video"], "price": { "usd": 0.01, "unit": "video" } },
         ] })),
         "list_characters" => Ok(json!({ "characters": [] })),
+        "preview_design" => Ok(json!({
+            "image": "data:image/jpeg;base64,/9j/AA==",
+            "layout": { "width": 1080, "height": 1350, "layers": [
+                { "id": "headline", "op": "text", "lines": ["Hallo"], "problems": ["weak contrast against the area behind it"] }
+            ] },
+            "ops": args["ops"],
+        })),
         "local_edit" => Ok(
             json!({ "assetId": format!("edited-{}", args["source"].as_str().unwrap_or_default()) }),
         ),
@@ -269,6 +276,9 @@ fn chat_tools_are_the_read_tools_plus_plan_and_ask() {
             "list_brands",
             "get_brand",
             "list_fonts",
+            "search_fonts",
+            "get_design",
+            "preview_design",
             "list_projects",
             "propose_plan",
             "ask_user"
@@ -280,7 +290,7 @@ fn chat_tools_are_the_read_tools_plus_plan_and_ask() {
     }
     // The public server gets the read-only template tools, no chat-only ones.
     assert!(!mcp_tools::in_scope(Scope::Mcp, "propose_plan"));
-    assert_eq!(mcp_tools::definitions().len(), 15);
+    assert_eq!(mcp_tools::definitions().len(), 17);
     assert!(mcp_tools::validate_in(Scope::Chat, "propose_plan", &valid_plan()).is_ok());
     assert!(
         mcp_tools::validate_in(
@@ -772,7 +782,7 @@ async fn soft_preferences_reach_the_system_prompt() {
         "preferences": ["user preferred mock:a over mock:b for text-to-image"]
     }))
     .unwrap();
-    let p = system_prompt(&chat, &req, &[], None);
+    let p = system_prompt(&chat, &req, &[], None, None);
     assert!(p.contains(
         "Model preferences (soft, from earlier swaps): user preferred mock:a over mock:b"
     ));
@@ -1017,6 +1027,7 @@ fn events_serialize_as_the_ts_api_expects() {
         name: "list_models".into(),
         ok: true,
         summary: "x".into(),
+        image: None,
     })
     .unwrap();
     assert_eq!(
@@ -1214,4 +1225,201 @@ async fn product_template_batches_resolve_models_and_sum_the_estimate() {
         // Without ffmpeg the video layer step says so.
         Err(e) => assert!(e.contains("ffmpeg"), "{e}"),
     }
+}
+
+#[tokio::test]
+async fn the_designer_previews_revises_from_the_original_and_bends_templates() {
+    let dir = tempfile::tempdir().unwrap();
+    let h = host(dir.path());
+    let ops = json!([
+        { "op": "canvas", "width": 1080, "height": 1350, "id": "canvas" },
+        { "op": "text", "text": "Hallo", "anchor": "bottom-left", "size_pct": 7, "id": "headline" },
+        { "op": "overlay_image", "asset": "logo1", "anchor": "bottom-right", "id": "logo" },
+    ]);
+    let (base, bodies) = mock_llm(vec![
+        tool("c1", "get_design", json!({ "asset_id": "d1" })),
+        tool(
+            "c2",
+            "preview_design",
+            json!({ "source": "photo", "ops": [{ "op": "canvas", "width": 1080, "height": 1350 }, { "op": "text", "text": "Hallo", "size_pct": 8.4 }] }),
+        ),
+        tool(
+            "c3",
+            "propose_plan",
+            json!({ "title": "Bigger headline", "steps": [{ "action": "local_edit", "source": "photo", "revision_of": "d1",
+                "ops": [{ "op": "canvas", "width": 1080, "height": 1350 }, { "op": "text", "text": "Hallo", "size_pct": 8.4 }, { "op": "overlay_image", "asset": "logo1" }] }] }),
+        ),
+        text("Headline 20 % bigger, rendered again from the original."),
+    ])
+    .await;
+    let chat = chat_at(h.core(), &base);
+    {
+        let conn = h.core().db.lock().unwrap();
+        db::set_setting(
+            &conn,
+            "editor.local.d1",
+            &json!({ "v": 1, "kind": "local_edit", "ops": ops }).to_string(),
+        )
+        .unwrap();
+        db::add_thread_roles(
+            &conn,
+            "d1",
+            &[db::Thread {
+                source_asset_id: "photo".into(),
+                role: "edit".into(),
+                slot_field: Some("edit".into()),
+            }],
+        )
+        .unwrap();
+        let ep = chat.llm.as_ref().unwrap().provider_id.clone();
+        db::set_llm_vision(&conn, &ep, "mock-chat", true).unwrap();
+        let earlier = ChatMessage {
+            id: "m0".into(),
+            chat_id: chat.id.clone(),
+            role: "assistant".into(),
+            content: Content::default(),
+            plan: None,
+            plan_status: None,
+            job_ids: Vec::new(),
+            asset_ids: Vec::new(),
+            cost_usd: None,
+            created_at: 1,
+        };
+        insert_message(&conn, &earlier).unwrap();
+        link_assets(&conn, "m0", &["d1".into()]).unwrap();
+    }
+    let events = run(&h, &chat, "Headline größer", Arc::default()).await;
+    let results: Vec<(String, bool, bool)> = events
+        .iter()
+        .filter_map(|e| match e {
+            ChatEvent::ToolResult {
+                name, ok, image, ..
+            } => Some((name.clone(), *ok, image.is_some())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        results,
+        [
+            ("get_design".into(), true, false),
+            ("preview_design".into(), true, true),
+            ("propose_plan".into(), true, false),
+        ]
+    );
+    let bodies = bodies.lock().unwrap().clone();
+    // The context names the current design with its layers.
+    let system = bodies[0]["messages"][0]["content"].as_str().unwrap();
+    assert!(
+        system.contains("Current design of this chat: d1 (source photo; layers: canvas: canvas"),
+        "{system}"
+    );
+    // get_design gives the original source and the ops.
+    let tool_out = |i: usize, call: &str| {
+        bodies[i]["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["tool_call_id"] == call)
+            .map(|m| m["content"].as_str().unwrap_or_default().to_owned())
+            .unwrap_or_default()
+    };
+    let design: Value = serde_json::from_str(&tool_out(1, "c1")).unwrap();
+    assert_eq!(design["source"], "photo");
+    assert_eq!(design["ops"][1]["id"], "headline");
+    // The preview's layout goes back as text, its picture as a user turn right after (vision).
+    let layout = tool_out(2, "c2");
+    assert!(
+        layout.contains("weak contrast") && !layout.contains("base64"),
+        "{layout}"
+    );
+    let last = bodies[2]["messages"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()
+        .clone();
+    assert_eq!(last["role"], "user");
+    assert_eq!(
+        last["content"][1]["image_url"]["url"],
+        "data:image/jpeg;base64,/9j/AA=="
+    );
+    // The plan revises d1 from the original source; layers got ids.
+    let stored = messages(&h.core().db.lock().unwrap(), &chat.id).unwrap();
+    let plan = stored.last().unwrap().plan.clone().unwrap();
+    let step = &plan.steps[0].args;
+    assert_eq!(
+        (step["source"].as_str(), step["revision_of"].as_str()),
+        (Some("photo"), Some("d1"))
+    );
+    let ids: Vec<&str> = step["ops"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| o["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["canvas", "headline", "logo"]);
+    let s = Server {
+        shared: Arc::new(Shared::default()),
+        host: h.clone(),
+        port: 0,
+        version: "t".into(),
+        chat: None,
+    };
+    let chain = chain_steps(&s, &plan).await;
+    // One step runs directly; as a chain the revision link would travel along too.
+    assert!(chain.is_ok());
+
+    // Without vision the picture stays out; at most 3 previews per answer.
+    let session = Session::new("c", "balanced", Map::new(), Arc::new(|_| {}));
+    for i in 0..4 {
+        let r = session
+            .run_tool(&s, None, "preview_design", json!({ "source": "photo" }))
+            .await;
+        assert_eq!(r.is_ok(), i < 3, "{i}: {:?}", r.err());
+    }
+
+    // A template bent freely: expanded steps changed and sent as steps, the template only named.
+    crate::templates::seed(&h.core().db.lock().unwrap()).unwrap();
+    let t = crate::templates::tool(
+        h.core(),
+        "get_template",
+        &json!({ "template": "Instagram post 4:5", "vars": { "image": "photo", "headline": "Sommerfest" } }),
+    )
+    .unwrap();
+    let mut steps = t["expanded"].as_array().unwrap().clone();
+    let layers = steps[0]["ops"].as_array_mut().unwrap();
+    layers.retain(|o| o["id"] != "scrim");
+    layers.push(json!({ "op": "text", "text": "12. Juli", "anchor": "top" }));
+    let session = Session::new("c", "balanced", Map::new(), Arc::new(|_| {}));
+    session
+        .run_tool(
+            &s,
+            None,
+            "propose_plan",
+            json!({ "title": "Post", "steps": steps, "based_on_template": "Instagram post 4:5", "vars": { "headline": "Sommerfest" } }),
+        )
+        .await
+        .unwrap();
+    let plan = session.turn.lock().unwrap().plan.clone().unwrap();
+    let use_ = plan.template.clone().unwrap();
+    assert!(use_.free);
+    assert_eq!(use_.name, "Instagram post 4:5");
+    let ids: Vec<&str> = plan.steps[0].args["ops"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| o["id"].as_str().unwrap())
+        .collect();
+    // No brand kit: the template's logo layer is left out by the expansion.
+    assert_eq!(ids, ["canvas", "headline", "text-2"]);
+    // Re-estimating keeps the free steps (no re-expansion from the template).
+    let again = reestimate(&s, &chat, &plan).await.unwrap();
+    assert_eq!(again.steps.len(), 1);
+    assert!(
+        !again.steps[0].args["ops"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|o| o["id"] == "scrim")
+    );
 }

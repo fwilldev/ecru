@@ -9,7 +9,7 @@ use crate::{Core, db, jobs, library, organize};
 
 pub const RECIPE_PREFIX: &str = "editor.recipe.";
 const MAX_BYTES: usize = 512 * 1024 * 1024;
-const MAX_RECIPE: usize = 16 * 1024;
+const MAX_RECIPE: usize = 64 * 1024;
 
 /// Checks what the frontend sends; returns the file extension.
 pub fn check(name: &str, source: &str, recipe: &str) -> Result<String, String> {
@@ -66,8 +66,10 @@ pub async fn asset_edit_save(
         .filter(|r| !r.is_empty())
         .map(str::to_owned)
         .collect();
+    let revision = header("x-revision-of").filter(|r| !r.is_empty());
     if refs
         .iter()
+        .chain(&revision)
         .any(|r| !crate::local_edit::asset_ref(r) || r.starts_with('{'))
     {
         return Err("invalid reference asset id".into());
@@ -82,11 +84,15 @@ pub async fn asset_edit_save(
     } else {
         RECIPE_PREFIX
     };
-    save_file(&core, &path, &name, source, refs, project, prefix, &recipe).await
+    save_file(
+        &core, &path, &name, source, refs, revision, project, prefix, &recipe,
+    )
+    .await
 }
 
 /// Imports an edited file (removed afterwards) as a new asset with an `edit` thread to `source` and
 /// reference threads to `refs` (logos), stores its recipe under `prefix` and files it into `project`.
+/// A new version of a design also gets an `edit` thread (slot `revision`) from the version it revises.
 #[allow(clippy::too_many_arguments)]
 pub async fn save_file(
     core: &Core,
@@ -94,6 +100,7 @@ pub async fn save_file(
     name: &str,
     source: String,
     refs: Vec<String>,
+    revision_of: Option<String>,
     project: Option<String>,
     prefix: &str,
     recipe: &str,
@@ -127,6 +134,11 @@ pub async fn save_file(
         source_asset_id: r,
         role: "reference".into(),
         slot_field: Some("overlay".into()),
+    }));
+    threads.extend(revision_of.map(|r| db::Thread {
+        source_asset_id: r,
+        role: "edit".into(),
+        slot_field: Some(crate::design::REVISION.into()),
     }));
     {
         let conn = core.db.lock().unwrap();

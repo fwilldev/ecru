@@ -66,12 +66,32 @@ a logo are dropped, so templates work without a brand kit.
   `{"logo": {"anchor": "bottom-left"}, "headline": {"color": "#ffcc00", "uppercase": null}}` (`null`
   removes a field).
 
+**Free changes**: a template is a starting point. `get_template` with `vars` (and `brand`) returns the
+`expanded` plan steps; the chat changes them freely (add, remove, reorder layers, any field, another
+format) and sends them as ordinary `steps` with `based_on_template`. The plan card names the
+template but does not expand it again; batches and the Use form keep working through `template`.
+
+## Designs and revisions
+
+A local edit's result keeps its ops (`editor.local.<id>`) and an `edit` thread to the image it was
+drawn on. `get_design` returns that original source and the ops (older results stacked on an earlier
+design are folded back while the later edits only add layers). A revision is a `local_edit` on the
+original source with changed ops and `revision_of` = the previous version: the new asset gets an
+`edit` thread with the slot `revision` from it, so the timeline shows the versions; the previous
+version stays. The chat context names the chat's current design with its layers; "Edit design" on a
+result does the same without the LLM.
+
 ## Local edit ops (also outside templates)
 
-`canvas` (fixed size, `fit` cover | contain, `anchor`, `background` colour or `blur`), `shape` (box or
-bar by anchor or position, `fill` with alpha, linear `gradient`, `radius_pct`, `opacity`), text extras
-(`line_height`, `letter_spacing`, `uppercase`, `fit` with `max_height_pct` and `min_size_pct`, numeric
-`weight`), plus the existing adjust, crop, rotate, flip, resize, overlay_image and text. Up to 24 ops.
+`canvas` (fixed size, `fit` cover | contain, `anchor`, `background` colour or `blur`), `shape` (`kind`
+rect | ellipse | line, box by anchor or position, `fill` with alpha, linear `gradient`, `stroke` +
+`stroke_pct`, `radius_pct`, `opacity`), `overlay_image` (logos and photos: `x_pct`/`y_pct` centre or
+anchor, `width_pct`, with `height_pct` a box with `fit` cover | contain, `radius_pct`, `mask: circle`,
+`border` + `border_pct`, `shadow`), text extras (`line_height`, `letter_spacing`, `uppercase`,
+`italic`, `opacity`, `max_lines`, explicit `\n` line breaks, `fit` with `max_height_pct` and
+`min_size_pct`, numeric `weight`), plus adjust, crop, rotate, flip and resize. Layers (shape, image,
+text) also take `offset_x_pct` / `offset_y_pct` and a free `rotation` in degrees. Layer order is op
+order; every op gets an `id` (`headline`, `logo`, `text-2`, … when missing). Up to 40 ops.
 
 **Fonts** (`src/data/fonts.json`, shared by core and renderer): the six earlier ids, 12 bundled OFL
 fonts (Fraunces, Inter, Playfair Display, Bebas Neue, Montserrat, Poppins, Oswald, DM Serif Display,
@@ -79,6 +99,15 @@ Space Grotesk, Caveat, Anton, Lora; latin subset, loaded only when used; licence
 `public/licenses/`) and user fonts (TTF, OTF, WOFF, WOFF2 in `fonts/` of the app data dir). Loose
 names are resolved in the core (`fonts::lookup`). A missing font is drawn with Archivo and the step
 says so.
+
+**Online catalog** (`fontsource.rs`): `search_fonts` and Templates → Fonts → Find fonts search the
+installed fonts and the free Fontsource catalog by name (typos forgiven) or description
+(handwritten, elegant serif, bold condensed, rounded, monospace). The list comes from
+`api.fontsource.org` (cached in the app data dir, refreshed at most weekly); only open licences (OFL,
+Apache, UFL, CC0, MIT, Unlicense) are offered. A catalog font gets the id `user-fs<name>` and is
+downloaded on use (the plan card says so; a draft preview installs it at once): latin and latin-ext
+from `cdn.jsdelivr.net`, the variable file if there is one, else the needed weights, registered like
+an imported font. All requests go through the core; the window gets the bytes via `font_bytes`.
 
 ## Video
 

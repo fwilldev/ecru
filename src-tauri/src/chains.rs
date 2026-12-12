@@ -419,6 +419,7 @@ impl Engine for AppEngine {
                     params.get("ops").unwrap_or(&Value::Null),
                     project.as_deref(),
                     "Local edit",
+                    params.get("revision_of").and_then(Value::as_str),
                 )
                 .await?;
                 return Ok((id, None));

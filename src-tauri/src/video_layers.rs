@@ -46,6 +46,9 @@ pub struct Spec {
     pub name: Option<String>,
     #[serde(default)]
     pub refs: Vec<String>,
+    /// The design version this one revises.
+    #[serde(default, rename = "revisionOf")]
+    pub revision_of: Option<String>,
     #[serde(default)]
     pub ops: Value,
 }
@@ -232,6 +235,9 @@ pub async fn video_layers_save(
         spec.name.as_deref().unwrap_or("Video layers"),
         spec.source.clone(),
         spec.refs.clone(),
+        spec.revision_of
+            .clone()
+            .filter(|r| crate::local_edit::asset_ref(r) && !r.starts_with('{')),
         spec.project.clone().filter(|p| !p.trim().is_empty()),
         crate::local_edit::OPS_PREFIX,
         &recipe,

@@ -14,7 +14,7 @@ use crate::mcp::{Host, Shared};
 
 /// Chain `edit` op and bridge op.
 pub const OP: &str = "local_edit";
-pub const MAX_OPS: usize = 24;
+pub const MAX_OPS: usize = 40;
 /// Setting prefix of the ops of a local edit (the editor's own recipes use `editor.recipe.`).
 pub const OPS_PREFIX: &str = "editor.local.";
 const WAIT: Duration = Duration::from_secs(120);
@@ -64,11 +64,17 @@ pub const KINDS: [&str; 9] = [
 /// Ops that work on a video: layers over the whole clip, plus reframing to a canvas.
 pub const VIDEO_OPS: [&str; 4] = ["canvas", "shape", "overlay_image", "text"];
 /// Fields of a `text` op; a brand text style (templates) sets the same ones except `text` and placement.
-pub const TEXT_FIELDS: [&str; 24] = [
+pub const TEXT_FIELDS: [&str; 30] = [
     "text",
     "anchor",
     "x_pct",
     "y_pct",
+    "offset_x_pct",
+    "offset_y_pct",
+    "rotation",
+    "italic",
+    "opacity",
+    "max_lines",
     "size_pct",
     "color",
     "font",
@@ -150,6 +156,24 @@ fn boolean(o: &Map<String, Value>, k: &str) -> Result<(), String> {
     if o.get(k).is_some_and(|v| !v.is_boolean()) {
         return Err(format!("`{k}` is true or false"));
     }
+    Ok(())
+}
+
+/// Placement of a layer: an `anchor` or `x_pct`+`y_pct` (from `lo` to `hi`), plus optional
+/// offsets and a free rotation in degrees.
+fn place(o: &Map<String, Value>, lo: f64, hi: f64) -> Result<(), String> {
+    one_of(o, "anchor", &ANCHORS)?;
+    let x = num(o, "x_pct", lo, hi)?;
+    let y = num(o, "y_pct", lo, hi)?;
+    if x.is_some() != y.is_some() {
+        return Err("give both `x_pct` and `y_pct`, or an `anchor`".into());
+    }
+    if x.is_some() && o.contains_key("anchor") {
+        return Err("give either `anchor` or `x_pct`/`y_pct`".into());
+    }
+    num(o, "offset_x_pct", -100.0, 100.0)?;
+    num(o, "offset_y_pct", -100.0, 100.0)?;
+    num(o, "rotation", -360.0, 360.0)?;
     Ok(())
 }
 
@@ -276,19 +300,44 @@ fn check_op(o: &Map<String, Value>) -> Result<(), String> {
         "overlay_image" => {
             only(
                 o,
-                &["asset", "anchor", "width_pct", "margin_pct", "opacity"],
+                &[
+                    "asset",
+                    "anchor",
+                    "x_pct",
+                    "y_pct",
+                    "offset_x_pct",
+                    "offset_y_pct",
+                    "width_pct",
+                    "height_pct",
+                    "fit",
+                    "margin_pct",
+                    "opacity",
+                    "radius_pct",
+                    "mask",
+                    "border",
+                    "border_pct",
+                    "shadow",
+                    "rotation",
+                ],
             )?;
             if !o
                 .get("asset")
                 .and_then(Value::as_str)
                 .is_some_and(asset_ref)
             {
-                return Err("needs `asset`: the logo's asset id or {{step:N}}".into());
+                return Err("needs `asset`: an image or logo asset id or {{step:N}}".into());
             }
-            one_of(o, "anchor", &ANCHORS)?;
+            place(o, -50.0, 150.0)?;
             num(o, "width_pct", 1.0, 100.0)?;
+            num(o, "height_pct", 1.0, 100.0)?;
+            one_of(o, "fit", &["cover", "contain"])?;
+            one_of(o, "mask", &["circle"])?;
             num(o, "margin_pct", 0.0, 40.0)?;
             num(o, "opacity", 0.0, 1.0)?;
+            num(o, "radius_pct", 0.0, 50.0)?;
+            num(o, "border_pct", 0.0, 10.0)?;
+            color(o, "border")?;
+            boolean(o, "shadow")?;
         }
         "canvas" => {
             only(o, &["width", "height", "fit", "anchor", "background"])?;
@@ -305,8 +354,11 @@ fn check_op(o: &Map<String, Value>) -> Result<(), String> {
             only(
                 o,
                 &[
+                    "kind",
                     "x_pct",
                     "y_pct",
+                    "offset_x_pct",
+                    "offset_y_pct",
                     "w_pct",
                     "h_pct",
                     "anchor",
@@ -315,29 +367,30 @@ fn check_op(o: &Map<String, Value>) -> Result<(), String> {
                     "gradient",
                     "radius_pct",
                     "opacity",
+                    "stroke",
+                    "stroke_pct",
+                    "rotation",
                 ],
             )?;
+            one_of(o, "kind", &["rect", "ellipse", "line"])?;
+            let line = o.get("kind").and_then(Value::as_str) == Some("line");
+            let min = if line { 0.0 } else { 0.1 };
             for k in ["w_pct", "h_pct"] {
-                num(o, k, 0.1, 100.0)?
+                num(o, k, min, 100.0)?
                     .ok_or("needs `w_pct` and `h_pct` (size in % of the image)")?;
             }
-            let x = num(o, "x_pct", -100.0, 100.0)?;
-            let y = num(o, "y_pct", -100.0, 100.0)?;
-            if x.is_some() != y.is_some() {
-                return Err("give both `x_pct` and `y_pct`, or an `anchor`".into());
-            }
-            if x.is_some() && o.contains_key("anchor") {
-                return Err("give either `anchor` or `x_pct`/`y_pct`".into());
-            }
-            one_of(o, "anchor", &ANCHORS)?;
+            // Shapes are placed by their top-left corner (bars may start outside the image).
+            place(o, -100.0, 100.0)?;
             num(o, "margin_pct", 0.0, 40.0)?;
             num(o, "radius_pct", 0.0, 50.0)?;
             num(o, "opacity", 0.0, 1.0)?;
+            num(o, "stroke_pct", 0.0, 10.0)?;
             color(o, "fill")?;
+            color(o, "stroke")?;
             match o.get("gradient") {
                 None => {
-                    if !o.contains_key("fill") {
-                        return Err("needs `fill` or `gradient`".into());
+                    if !line && !o.contains_key("fill") && !o.contains_key("stroke") {
+                        return Err("needs `fill`, `gradient` or `stroke`".into());
                     }
                 }
                 Some(Value::Object(g)) => {
@@ -369,14 +422,13 @@ fn check_op(o: &Map<String, Value>) -> Result<(), String> {
             if text.trim().is_empty() || text.chars().count() > 500 {
                 return Err("needs `text` (1 to 500 characters)".into());
             }
-            one_of(o, "anchor", &ANCHORS)?;
-            let x = num(o, "x_pct", 0.0, 100.0)?;
-            let y = num(o, "y_pct", 0.0, 100.0)?;
-            if x.is_some() != y.is_some() {
-                return Err("give both `x_pct` and `y_pct`, or an `anchor`".into());
-            }
-            if x.is_some() && o.contains_key("anchor") {
-                return Err("give either `anchor` or `x_pct`/`y_pct`".into());
+            place(o, 0.0, 100.0)?;
+            num(o, "opacity", 0.0, 1.0)?;
+            boolean(o, "italic")?;
+            if o.get("max_lines")
+                .is_some_and(|v| !v.as_u64().is_some_and(|n| (1..=50).contains(&n)))
+            {
+                return Err("`max_lines` is a whole number from 1 to 50".into());
             }
             check_text_look(o)?;
         }
@@ -413,7 +465,105 @@ pub fn check(args: &Map<String, Value>) -> Result<(), String> {
             )
         })?;
     }
+    let mut seen = std::collections::HashSet::new();
+    if let Some(id) = ops
+        .iter()
+        .filter_map(|o| o.get("id").and_then(Value::as_str))
+        .find(|id| !seen.insert(*id))
+    {
+        return Err(format!("two layers have the id `{id}`; ids are unique"));
+    }
+    if let Some(r) = args.get("revision_of")
+        && !r
+            .as_str()
+            .is_some_and(|r| asset_ref(r) && !r.starts_with('{'))
+    {
+        return Err("`revision_of` is the asset id of the design this one revises".into());
+    }
     Ok(())
+}
+
+/// Ops drawn on top of the final pixels (the rest is geometry and colour).
+pub const LAYER_OPS: [&str; 3] = ["shape", "overlay_image", "text"];
+
+/// Gives every op without an `id` a stable one, so the LLM and the user can name layers: the first
+/// text is `headline`, the first image `logo`, then `text-2`, `image-2`, `shape`, `shape-2`, ….
+pub fn assign_ids(ops: &mut [Value]) {
+    let mut taken: std::collections::HashSet<String> = ops
+        .iter()
+        .filter_map(|o| o.get("id").and_then(Value::as_str).map(str::to_owned))
+        .collect();
+    let mut counts: std::collections::HashMap<&'static str, usize> = Default::default();
+    for o in ops.iter_mut().filter_map(Value::as_object_mut) {
+        let kind = o.get("op").and_then(Value::as_str).unwrap_or("op");
+        let (first, base): (&'static str, &'static str) = match kind {
+            "text" => ("headline", "text"),
+            "overlay_image" => ("logo", "image"),
+            "shape" => ("shape", "shape"),
+            "canvas" => ("canvas", "canvas"),
+            "adjust" => ("adjust", "adjust"),
+            "crop" => ("crop", "crop"),
+            "rotate" => ("rotate", "rotate"),
+            "flip" => ("flip", "flip"),
+            "resize" => ("resize", "resize"),
+            _ => ("layer", "layer"),
+        };
+        let n = counts.entry(base).or_insert(0);
+        *n += 1;
+        if o.get("id").and_then(Value::as_str).is_some() {
+            continue;
+        }
+        let mut k = *n;
+        let id = loop {
+            let id = if k == 1 {
+                first.to_owned()
+            } else {
+                format!("{base}-{k}")
+            };
+            if !taken.contains(&id) {
+                break id;
+            }
+            k += 1;
+        };
+        taken.insert(id.clone());
+        o.insert("id".into(), id.into());
+    }
+}
+
+/// One layer as a compact line for the chat context: `headline: text "Sommerfest" top 9% fraunces`.
+pub fn layer_line(o: &Value) -> String {
+    let s = |k: &str| o.get(k).and_then(Value::as_str);
+    let n = |k: &str| o.get(k).and_then(Value::as_f64);
+    let kind = s("op").unwrap_or("?");
+    let mut parts = vec![format!("{}: {kind}", s("id").unwrap_or("?"))];
+    if let Some(t) = s("text") {
+        let short: String = t.chars().take(40).collect();
+        parts.push(format!("{short:?}"));
+    }
+    if let (Some(x), Some(y)) = (n("x_pct"), n("y_pct")) {
+        parts.push(format!("at {x}/{y}%"));
+    } else if let Some(a) = s("anchor") {
+        parts.push(a.to_owned());
+    }
+    for (k, unit) in [
+        ("size_pct", "% size"),
+        ("width_pct", "% wide"),
+        ("w_pct", "% w"),
+        ("h_pct", "% h"),
+    ] {
+        if let Some(v) = n(k) {
+            parts.push(format!("{v}{unit}"));
+        }
+    }
+    for k in ["font", "kind", "fit"] {
+        if let Some(v) = s(k) {
+            parts.push(v.to_owned());
+        }
+    }
+    if let (Some(w), Some(h)) = (n("width"), n("height")) {
+        parts.push(format!("{w}x{h}"));
+    }
+    parts.join(" ")
 }
 
 pub fn is_video(core: &crate::Core, id: &str) -> bool {
@@ -454,6 +604,7 @@ pub async fn run(
     ops: &Value,
     project: Option<&str>,
     name: &str,
+    revision_of: Option<&str>,
 ) -> Result<String, String> {
     if is_video(host.core(), source) && host.core().ffmpeg.ffmpeg.is_none() {
         return Err(NO_FFMPEG.into());
@@ -462,7 +613,7 @@ pub async fn run(
         .bridge(
             shared,
             OP,
-            json!({ "source": source, "ops": ops, "project": project, "name": name }),
+            json!({ "source": source, "ops": ops, "project": project, "name": name, "revisionOf": revision_of }),
             WAIT,
         )
         .await?;
@@ -527,7 +678,7 @@ mod tests {
             ),
             (
                 json!([{ "op": "shape", "w_pct": 10, "h_pct": 10 }]),
-                "needs `fill` or `gradient`",
+                "needs `fill`, `gradient` or `stroke`",
             ),
             (
                 json!([{ "op": "shape", "w_pct": 10, "h_pct": 10, "gradient": { "from": "#000" } }]),
@@ -558,6 +709,84 @@ mod tests {
             let e = check(&step(ops.clone())).unwrap_err();
             assert!(e.contains(want), "{ops}: {e}");
         }
+    }
+
+    #[test]
+    fn free_design_layers_validate() {
+        check(&step(json!([
+            { "op": "text", "text": "Zeile 1\nZeile 2", "x_pct": 50, "y_pct": 20, "rotation": -8, "italic": true, "opacity": 0.8, "max_lines": 2, "offset_y_pct": -3 },
+            { "op": "overlay_image", "asset": "photo2", "x_pct": 70, "y_pct": 60, "width_pct": 40, "height_pct": 30, "fit": "cover", "radius_pct": 8, "border": "#fff", "border_pct": 1, "shadow": true, "rotation": 4 },
+            { "op": "overlay_image", "asset": "face", "anchor": "top-left", "width_pct": 20, "height_pct": 20, "mask": "circle", "offset_x_pct": 2 },
+            { "op": "shape", "kind": "ellipse", "anchor": "center", "w_pct": 30, "h_pct": 30, "stroke": "#ffffff", "stroke_pct": 0.6 },
+            { "op": "shape", "kind": "line", "anchor": "bottom", "w_pct": 60, "h_pct": 0, "stroke": "white", "margin_pct": 12 },
+            { "op": "shape", "anchor": "top", "w_pct": 100, "h_pct": 12, "fill": "#000", "rotation": 2 },
+        ])))
+        .unwrap();
+        let bad = [
+            (
+                json!([{ "op": "text", "text": "a", "max_lines": 0 }]),
+                "`max_lines`",
+            ),
+            (
+                json!([{ "op": "text", "text": "a", "rotation": 400 }]),
+                "`rotation`",
+            ),
+            (
+                json!([{ "op": "overlay_image", "asset": "a", "fit": "fill" }]),
+                "`fit`",
+            ),
+            (
+                json!([{ "op": "overlay_image", "asset": "a", "mask": "star" }]),
+                "`mask`",
+            ),
+            (
+                json!([{ "op": "shape", "kind": "star", "w_pct": 1, "h_pct": 1, "fill": "#000" }]),
+                "`kind`",
+            ),
+            (
+                json!([{ "op": "shape", "w_pct": 10, "h_pct": 0, "fill": "#000" }]),
+                "`h_pct`",
+            ),
+            (
+                json!([{ "op": "text", "text": "a", "id": "x" }, { "op": "text", "text": "b", "id": "x" }]),
+                "two layers have the id `x`",
+            ),
+        ];
+        for (ops, want) in bad {
+            let e = check(&step(ops.clone())).unwrap_err();
+            assert!(e.contains(want), "{ops}: {e}");
+        }
+        let mut s = step(json!([{ "op": "flip", "axis": "h" }]));
+        s.insert("revision_of".into(), json!("{{step:1}}"));
+        assert!(check(&s).unwrap_err().contains("revision_of"));
+    }
+
+    #[test]
+    fn layers_get_stable_ids() {
+        let mut ops = vec![
+            json!({ "op": "canvas", "width": 1080, "height": 1350 }),
+            json!({ "op": "shape", "w_pct": 100, "h_pct": 30, "fill": "#000" }),
+            json!({ "op": "text", "text": "A" }),
+            json!({ "op": "text", "text": "B", "id": "text-2" }),
+            json!({ "op": "text", "text": "C" }),
+            json!({ "op": "overlay_image", "asset": "logo1" }),
+            json!({ "op": "overlay_image", "asset": "p" }),
+        ];
+        assign_ids(&mut ops);
+        let ids: Vec<&str> = ops.iter().map(|o| o["id"].as_str().unwrap()).collect();
+        assert_eq!(
+            ids,
+            [
+                "canvas", "shape", "headline", "text-2", "text-3", "logo", "image-2"
+            ]
+        );
+        assert_eq!(layer_line(&ops[2]), "headline: text \"A\"");
+        assert_eq!(
+            layer_line(
+                &json!({ "id": "logo", "op": "overlay_image", "anchor": "bottom-right", "width_pct": 18 })
+            ),
+            "logo: overlay_image bottom-right 18% wide"
+        );
     }
 
     #[test]

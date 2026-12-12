@@ -255,9 +255,13 @@ fn defs(scope: Scope) -> Vec<Value> {
             tool(
                 "get_template",
                 "Get template",
-                "One template by id or name with its slots and its steps (placeholders `{{slot:key}}`, `{{brand.…}}`).",
+                "One template by id or name with its slots and its steps (placeholders `{{slot:key}}`, `{{brand.…}}`). With `vars` (and `brand`) also `expanded`: the plan steps with the values filled in, to change freely and send as `steps` with `based_on_template`.",
                 object(
-                    json!({ "template": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Id or name." } }),
+                    json!({
+                        "template": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Id or name." },
+                        "vars": { "type": "object", "description": "Slot values to expand the template with." },
+                        "brand": { "type": "string", "maxLength": 100, "description": "Brand kit (id or name) for the expansion; default the template's own." },
+                    }),
                     &["template"],
                 ),
                 true,
@@ -295,6 +299,51 @@ fn defs(scope: Scope) -> Vec<Value> {
                 object(
                     json!({ "query": { "type": "string", "maxLength": 100 } }),
                     &[],
+                ),
+                true,
+            ),
+        ),
+        (
+            &[Mcp, Chat],
+            tool(
+                "search_fonts",
+                "Search fonts",
+                "Fonts by name (typos forgiven) or by description (\"handwritten\", \"elegant serif\", \"bold condensed\", \"rounded\", \"monospace\"): installed fonts first, then the free online catalog (open licences). Returns the `font` id to use in text ops and whether it is installed; a catalog font is downloaded when it is used.",
+                object(
+                    json!({
+                        "query": { "type": "string", "maxLength": 100, "description": "A font name or a description." },
+                        "category": { "enum": ["sans-serif", "serif", "display", "handwriting", "monospace"] },
+                    }),
+                    &[],
+                ),
+                true,
+            ),
+        ),
+        (
+            &[Mcp, Chat],
+            tool(
+                "get_design",
+                "Get design",
+                "The design behind a layout result (a local edit): the original `source` it was drawn on, the `ops` (layers with ids) as they ran, and the template and brand kit if one was used. To change the design, re-render from that source with changed ops instead of editing the finished image.",
+                object(
+                    json!({ "asset_id": { "type": "string", "minLength": 1, "maxLength": 100 } }),
+                    &["asset_id"],
+                ),
+                true,
+            ),
+        ),
+        (
+            &[Chat],
+            tool(
+                "preview_design",
+                "Preview design",
+                "Renders a draft locally (free, nothing saved) and returns the layout of every layer (box in px and %, text lines, overflow, overlaps, contrast and how busy the area behind text is), plus the picture when you can see images. Without `ops` it shows the source itself (a video: its first frame). At most 3 per answer.",
+                object(
+                    json!({
+                        "source": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Asset id of the image or video." },
+                        "ops": { "type": "array", "maxItems": crate::local_edit::MAX_OPS, "items": { "type": "object" }, "description": "The local_edit ops to try (as in propose_plan)." },
+                    }),
+                    &["source"],
                 ),
                 true,
             ),
@@ -369,15 +418,16 @@ fn defs(scope: Scope) -> Vec<Value> {
         .collect()
 }
 
-const LOCAL_OPS: &str = "local_edit: edits applied in one pass to one new image. Each item has `op`: \
+const LOCAL_OPS: &str = "local_edit: edits applied in one pass to one new image. Each item has `op`; layer order is op order (later ops draw on top): \
 {op:'adjust', <keys>} with exposure (-3..3 EV) or brightness, contrast, highlights, shadows, whites, blacks, temperature, tint, saturation, vibrance, vignette (-100..100), sharpness, grain (0..100); \
 {op:'crop', aspect:'1:1'|'16:9'|…, anchor?} or {op:'crop', rect:{x,y,w,h} 0..1}; {op:'rotate', degrees:90|180|270}; {op:'flip', axis:'h'|'v'}; \
 {op:'resize', max:px} or {op:'resize', width?, height?} (both: cropped to that ratio, no stretching); \
 {op:'canvas', width, height (px), fit? cover|contain (default cover), anchor? (what cover keeps), background? colour or 'blur' (around a contained image)}: a fixed output format, first op for posts and stories; \
-{op:'shape', w_pct, h_pct, anchor? or x_pct+y_pct (top-left, % of the image), margin_pct?, fill? colour (#rrggbbaa for alpha), gradient? {from, to, direction: top|bottom|left|right (where `to` ends)}, radius_pct?, opacity?}: bars, boxes, dark fades behind text; \
-{op:'overlay_image', asset:<logo asset id or {{step:N}}>, anchor?, width_pct? (of image width, default 20), margin_pct? (default 3), opacity? 0..1}; \
-{op:'text', text:<exact text>, anchor? or x_pct+y_pct, size_pct? (of image height, default 6), color? (#hex or name, default white), font? (a font id from list_fonts, loose names are resolved), weight? normal|bold|100..900, line_height? (default 1.2), letter_spacing? (em, -0.2..1), uppercase?, fit? (shrink until it fits max_width_pct × max_height_pct, down to min_size_pct), shadow?, outline? colour, background? colour, padding_pct?, radius_pct?, align? left|center|right, max_width_pct? (wraps), margin_pct?}. \
-Every op may have an `id` (layer name). Anchors: top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right. Geometry and adjustments apply first, then shapes, logos and text in order. \
+{op:'shape', kind? rect|ellipse|line, w_pct, h_pct, anchor? or x_pct+y_pct (top-left corner, % of the image), fill? colour (#rrggbbaa for alpha), gradient? {from, to, direction: top|bottom|left|right (where `to` ends)}, stroke? colour, stroke_pct? (% of the short side), radius_pct?, opacity?}: bars, boxes, frames, dark fades behind text; a line runs from the box's top-left to its bottom-right (h_pct 0: horizontal); \
+{op:'overlay_image', asset:<image or logo asset id or {{step:N}}>, anchor? or x_pct+y_pct (centre), width_pct? (of image width, default 20), height_pct? (with it the image fits a box: fit cover|contain, default contain), margin_pct? (default 3), opacity?, radius_pct?, mask? 'circle', border? colour, border_pct?, shadow?}: logos, photos in a collage, product cut-outs, round avatars; \
+{op:'text', text:<exact text; \\n breaks lines>, anchor? or x_pct+y_pct (block centre), size_pct? (of image height, default 6), color? (#hex or name, default white), font? (a font id from search_fonts or list_fonts; loose names are resolved), weight? normal|bold|100..900, italic?, line_height? (default 1.2), letter_spacing? (em, -0.2..1), uppercase?, align? left|center|right, max_width_pct? (wraps), max_lines? (cut with …), fit? (shrink until it fits max_width_pct × max_height_pct, down to min_size_pct), shadow?, outline? colour, background? colour, padding_pct?, radius_pct?, opacity?, margin_pct?}. \
+Layers (shape, overlay_image, text) also take offset_x_pct / offset_y_pct (shift after placing; negative y = up) and rotation (degrees, clockwise). \
+Every op has an `id` (layer name; given automatically when missing: headline, logo, text-2, shape, …). Anchors: top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right. Geometry and adjustments apply first, then the layers in order. \
 On a video `source` only canvas, shape, overlay_image and text work (free, ffmpeg): the layers stay for the whole clip.";
 
 const TEMPLATE_OPS: &str = "template steps (free; no delete): create (template = new name, definition {description?, kind image|video, width, height, brand? (brand kit name), slots [{key, label, type image|video|text|choice|color, required, default?, choices?}], steps [plan steps with {{slot:key}}, {{brand.logo}}, {{brand.logo.dark}}, {{brand.color.<name>}}, {{brand.font.<style>}}, {{brand.style}}, {{brand.handle}}; text ops may use style: headline|body|caption; give layers an id], caption_hint?}); \
@@ -427,7 +477,11 @@ fn propose_plan_schema() -> Value {
         ),
         (
             "source",
-            json!({ "type": "string", "maxLength": 100, "description": "vectorize and local_edit: the input image, an asset id or `{{step:N}}`." }),
+            json!({ "type": "string", "maxLength": 100, "description": "vectorize and local_edit: the input image, an asset id or `{{step:N}}`. A revision uses the design's ORIGINAL source (get_design), never the finished result." }),
+        ),
+        (
+            "revision_of",
+            json!({ "type": "string", "maxLength": 100, "description": "local_edit: the design result (asset id) this step changes; the new image becomes its next version." }),
         ),
         (
             "ops",
@@ -527,8 +581,9 @@ fn propose_plan_schema() -> Value {
         json!({
             "title": { "type": "string", "minLength": 1, "maxLength": 120 },
             "summary": { "type": "string", "maxLength": 1000, "description": "What the plan makes, in one or two sentences." },
-            "steps": { "type": "array", "minItems": 1, "maxItems": 6, "items": object(Value::Object(step), &["action"]), "description": "The steps; leave out when running a `template`." },
-            "template": { "type": "string", "maxLength": 100, "description": "Run a saved template (id or name from list_templates) instead of `steps`: Ecru expands it with `vars`, the brand kit and `overrides`." },
+            "steps": { "type": "array", "minItems": 1, "maxItems": crate::chains::MAX_STEPS, "items": object(Value::Object(step), &["action"]), "description": "The steps; leave out when running a `template` as it is." },
+            "template": { "type": "string", "maxLength": 100, "description": "Run a saved template (id or name from list_templates) as it is instead of `steps`: Ecru expands it with `vars`, the brand kit and `overrides`." },
+            "based_on_template": { "type": "string", "maxLength": 100, "description": "With `steps`: the template (id or name) these freely changed steps started from (get_template `expanded`); shown on the plan card. Give `vars` and `brand` as used." },
             "vars": { "type": "object", "description": "Template slot values by key: asset ids for image/video slots, text exactly as the user wrote it, a choice, a colour. A list of values for ONE image, video or text slot makes a batch (one result per value, up to 20)." },
             "overrides": { "type": "object", "description": "One-off changes for this run only: `format: {width, height}` and patches per layer id, e.g. `{\"logo\": {\"anchor\": \"bottom-left\"}, \"headline\": {\"color\": \"#ffcc00\"}}` (null removes a field)." },
             "brand": { "type": "string", "maxLength": 100, "description": "Run the template with this brand kit (id or name) instead of its own." },
@@ -592,6 +647,8 @@ pub async fn call(s: &Server, client: &str, name: &str, args: Value) -> Result<O
         "list_templates" | "get_template" | "list_brands" | "get_brand" | "list_fonts" => {
             crate::templates::tool(core, name, &args).map(Output::json)
         }
+        "search_fonts" => crate::fontsource::tool(core, &args).await.map(Output::json),
+        "get_design" => crate::design::tool(core, &args).map(Output::json),
         "get_asset" => asset(core, &args).await,
         "list_projects" => {
             let current = db::settings(&core.db.lock().unwrap())
@@ -1180,6 +1237,8 @@ mod tests {
                 "list_brands",
                 "get_brand",
                 "list_fonts",
+                "search_fonts",
+                "get_design",
                 "list_projects",
                 "tag_asset",
                 "spend_status"

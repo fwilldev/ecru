@@ -29,6 +29,25 @@ pub struct FontInfo {
     /// A user font whose file is gone: drawn with Archivo, and the step says so.
     #[serde(default)]
     pub missing: bool,
+    /// Files of a font from the online catalog (one per subset and weight); empty: one file.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub faces: Vec<Face>,
+    /// `fontsource:<id>` for a font installed from the online catalog.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub source: String,
+}
+
+/// One file of a user font as `new FontFace` takes it.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Face {
+    #[serde(default, skip_serializing)]
+    pub file: String,
+    /// `400` or a range `100 900`.
+    pub weight: String,
+    pub style: String,
+    /// CSS `unicode-range`; empty: all.
+    #[serde(default)]
+    pub range: String,
 }
 
 static BUILTIN: LazyLock<Vec<FontInfo>> = LazyLock::new(|| {
@@ -42,24 +61,36 @@ pub fn builtin() -> &'static [FontInfo] {
 /// Built-in fonts plus the user's, in that order.
 pub fn all(conn: &Connection, data: &std::path::Path) -> rusqlite::Result<Vec<FontInfo>> {
     let mut out = builtin().to_vec();
-    let mut st =
-        conn.prepare("SELECT id, family, file FROM fonts ORDER BY family COLLATE NOCASE")?;
+    let mut st = conn.prepare(
+        "SELECT id, family, file, faces, source FROM fonts ORDER BY family COLLATE NOCASE",
+    )?;
     let rows = st.query_map([], |r| {
         Ok((
             r.get::<_, String>(0)?,
             r.get::<_, String>(1)?,
             r.get::<_, String>(2)?,
+            r.get::<_, String>(3)?,
+            r.get::<_, String>(4)?,
         ))
     })?;
     for row in rows {
-        let (id, label, file) = row?;
+        let (id, label, file, faces, source) = row?;
+        let faces: Vec<Face> = serde_json::from_str(&faces).unwrap_or_default();
+        let dir = data.join("fonts");
+        let missing = if faces.is_empty() {
+            !dir.join(&file).is_file()
+        } else {
+            faces.iter().any(|f| !dir.join(&f.file).is_file())
+        };
         out.push(FontInfo {
             family: format!("ecru-{id}"),
             fallback: "\"Archivo Variable\", sans-serif".into(),
             kind: "user".into(),
-            missing: !data.join("fonts").join(&file).is_file(),
+            missing,
             id,
             label,
+            faces,
+            source,
         });
     }
     Ok(out)
@@ -92,14 +123,14 @@ const WEIGHTS: [(&str, u32); 14] = [
 ];
 const NOISE: [&str; 3] = ["italic", "variable", "font"];
 
-fn norm(s: &str) -> String {
+pub(crate) fn norm(s: &str) -> String {
     s.chars()
         .filter(char::is_ascii_alphanumeric)
         .map(|c| c.to_ascii_lowercase())
         .collect()
 }
 
-fn distance(a: &str, b: &str) -> usize {
+pub(crate) fn distance(a: &str, b: &str) -> usize {
     let b: Vec<char> = b.chars().collect();
     let mut row: Vec<usize> = (0..=b.len()).collect();
     for (i, ca) in a.chars().enumerate() {
@@ -266,26 +297,45 @@ pub fn font_import(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<F
 pub fn font_remove(app: AppHandle, id: String) -> Result<(), String> {
     let core = app.state::<Core>();
     let conn = core.db.lock().unwrap();
-    let file: Option<String> = conn
-        .query_row("SELECT file FROM fonts WHERE id = ?1", [&id], |r| r.get(0))
+    let row: Option<(String, String)> = conn
+        .query_row("SELECT file, faces FROM fonts WHERE id = ?1", [&id], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
         .ok();
-    let file = file.ok_or_else(|| format!("no font `{id}`"))?;
+    let (file, faces) = row.ok_or_else(|| format!("no font `{id}`"))?;
     conn.execute("DELETE FROM fonts WHERE id = ?1", [&id])
         .map_err(|e| e.to_string())?;
-    let _ = std::fs::remove_file(core.data.join("fonts").join(file));
+    let faces: Vec<Face> = serde_json::from_str(&faces).unwrap_or_default();
+    for f in std::iter::once(file).chain(faces.into_iter().map(|f| f.file)) {
+        let _ = std::fs::remove_file(core.data.join("fonts").join(f));
+    }
     Ok(())
 }
 
-/// The bytes of a user font for `new FontFace(family, bytes)`.
+/// The bytes of a user font (or of one of its faces) for `new FontFace(family, bytes)`.
 #[tauri::command]
-pub fn font_bytes(app: AppHandle, id: String) -> Result<tauri::ipc::Response, String> {
+pub fn font_bytes(
+    app: AppHandle,
+    id: String,
+    face: Option<usize>,
+) -> Result<tauri::ipc::Response, String> {
     let core = app.state::<Core>();
-    let file: String = core
+    let (file, faces): (String, String) = core
         .db
         .lock()
         .unwrap()
-        .query_row("SELECT file FROM fonts WHERE id = ?1", [&id], |r| r.get(0))
+        .query_row("SELECT file, faces FROM fonts WHERE id = ?1", [&id], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
         .map_err(|_| format!("no font `{id}`"))?;
+    let file = match face {
+        Some(i) => serde_json::from_str::<Vec<Face>>(&faces)
+            .unwrap_or_default()
+            .get(i)
+            .map(|f| f.file.clone())
+            .ok_or_else(|| format!("font `{id}` has no face {i}"))?,
+        None => file,
+    };
     let bytes = std::fs::read(core.data.join("fonts").join(file))
         .map_err(|_| format!("the file of font `{id}` is missing"))?;
     Ok(tauri::ipc::Response::new(bytes))
@@ -303,6 +353,8 @@ mod tests {
             fallback: String::new(),
             kind: "user".into(),
             missing: false,
+            faces: Vec::new(),
+            source: String::new(),
         }
     }
 

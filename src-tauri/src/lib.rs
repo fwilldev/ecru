@@ -7,6 +7,7 @@ mod claude_code;
 mod comfy_ws;
 mod comfyui;
 mod db;
+mod design;
 mod diagnostics;
 #[cfg(test)]
 mod e2e;
@@ -14,6 +15,7 @@ mod editor;
 mod engines;
 mod ffmpeg;
 mod fonts;
+mod fontsource;
 mod intel;
 mod jobs;
 mod keys;
@@ -937,6 +939,10 @@ pub fn run() {
             fonts::font_import,
             fonts::font_remove,
             fonts::font_bytes,
+            fontsource::font_search,
+            fontsource::font_install,
+            fontsource::font_sample,
+            design::design_get,
             templates::templates_list,
             templates::template_save,
             templates::template_delete,
@@ -1059,7 +1065,8 @@ pub fn run() {
             chat::chat_plan_estimate,
             chat::chat_plan_run,
             chat::chat_plan_cancel,
-            chat::chat_asset_origin
+            chat::chat_asset_origin,
+            chat::chat_link_assets
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

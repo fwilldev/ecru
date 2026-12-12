@@ -41,10 +41,13 @@ const HISTORY: usize = 30;
 const RESULT_MAX: usize = 12_000;
 const SHORT: usize = 200;
 const DEFAULT_TITLE: &str = "New chat";
-const MAX_PLAN_STEPS: usize = 6;
 const QUALITIES: [&str; 3] = ["quality", "balanced", "cheap"];
 /// Placeholder asset ids for `{{step:N}}` while a step goes through the Composer's input building.
 const STEP_ID: &str = "chatstep-";
+/// Free draft previews (`preview_design`) per answer.
+const MAX_PREVIEWS: usize = 3;
+/// Long side of a draft preview sent to the LLM.
+const PREVIEW_PX: u32 = 768;
 
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
@@ -181,6 +184,16 @@ pub struct Plan {
     /// The template (with slot values, brand kit and overrides) the steps were expanded from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template: Option<crate::templates::TemplateUse>,
+    /// Fonts from the online catalog the plan uses; downloaded (free) when it runs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub installs: Vec<FontInstall>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct FontInstall {
+    /// The id text ops use (`user-fs…`).
+    pub font: String,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -215,6 +228,9 @@ pub enum ChatEvent {
         name: String,
         ok: bool,
         summary: String,
+        /// A draft preview (`preview_design`) as a small data URL, shown while the answer works.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        image: Option<String>,
     },
     Plan {
         plan: Box<Plan>,
@@ -511,6 +527,8 @@ pub struct Session {
     pub quality: String,
     pub pinned: Map<String, Value>,
     pub emit: Emit,
+    /// The chat model can look at images (previews go to it as pictures).
+    pub vision: AtomicBool,
     turn: Mutex<TurnState>,
 }
 
@@ -519,6 +537,7 @@ struct TurnState {
     plan: Option<Plan>,
     ask: Option<Ask>,
     tools: Vec<ToolLog>,
+    previews: usize,
 }
 
 fn short(s: &str, n: usize) -> String {
@@ -537,6 +556,7 @@ impl Session {
             quality: quality.to_owned(),
             pinned,
             emit,
+            vision: AtomicBool::new(false),
             turn: Mutex::default(),
         }
     }
@@ -567,12 +587,20 @@ impl Session {
             Ok(()) => match name {
                 "propose_plan" => self.propose(s, &args).await,
                 "ask_user" => Ok(self.ask(&args)),
+                "preview_design" => self.preview(s, &args).await,
                 _ => self.read_tool(s, name, args.clone()).await,
             },
         };
         let (ok, summary) = match &res {
             Ok(o) => (true, short(&o.data.to_string(), SHORT)),
             Err(e) => (false, short(&keys::redact(e), SHORT)),
+        };
+        let image = match &res {
+            Ok(Output {
+                image: Some((mime, b64)),
+                ..
+            }) if name == "preview_design" => Some(format!("data:{mime};base64,{b64}")),
+            _ => None,
         };
         self.turn.lock().unwrap().tools.push(ToolLog {
             name: name.to_owned(),
@@ -585,8 +613,60 @@ impl Session {
             name: name.to_owned(),
             ok,
             summary,
+            image,
         });
         res
+    }
+
+    /// `preview_design`: the window renders the draft (free, nothing saved) and measures its layout.
+    async fn preview(&self, s: &Server, args: &Value) -> Result<Output, String> {
+        {
+            let mut t = self.turn.lock().unwrap();
+            if t.previews >= MAX_PREVIEWS {
+                return Err(format!(
+                    "at most {MAX_PREVIEWS} previews per answer; propose the plan now"
+                ));
+            }
+            t.previews += 1;
+        }
+        let core = s.host.core();
+        let source = args["source"].as_str().unwrap_or_default().to_owned();
+        let mut ops: Vec<Value> = args["ops"].as_array().cloned().unwrap_or_default();
+        if !ops.is_empty() {
+            let mut step = Map::new();
+            step.insert("source".into(), json!(source));
+            step.insert("ops".into(), json!(ops));
+            crate::local_edit::check(&step)?;
+            if crate::local_edit::is_video(core, &source) {
+                crate::local_edit::check_video(&step)?;
+            }
+            let installs = resolve_fonts(core, &mut ops)?;
+            crate::local_edit::assign_ids(&mut ops);
+            crate::fontsource::install_all(
+                core,
+                &installs.iter().map(|f| f.font.clone()).collect::<Vec<_>>(),
+            )
+            .await?;
+        }
+        let out = s
+            .host
+            .bridge(
+                &s.shared,
+                "preview_design",
+                json!({ "source": source, "ops": ops, "max": PREVIEW_PX }),
+                Duration::from_secs(60),
+            )
+            .await?;
+        let image = out["image"]
+            .as_str()
+            .and_then(|u| u.strip_prefix("data:image/jpeg;base64,"))
+            .map(|b| ("image/jpeg".to_owned(), b.to_owned()));
+        let mut data = out["layout"].clone();
+        if data.is_null() {
+            data = json!({});
+        }
+        data["ops"] = json!(ops);
+        Ok(Output { data, image })
     }
 
     async fn read_tool(&self, s: &Server, name: &str, mut args: Value) -> Result<Output, String> {
@@ -652,6 +732,30 @@ impl Session {
                 .await?
             }
             None => {
+                let mut steps = steps;
+                let based = match args["based_on_template"]
+                    .as_str()
+                    .filter(|t| !t.trim().is_empty())
+                {
+                    Some(t) => {
+                        let (t, b) = crate::templates::resolve(
+                            &s.host.core().db.lock().unwrap(),
+                            t,
+                            args["brand"].as_str(),
+                        )?;
+                        resolve_models(s, &self.pinned, Some(&self.quality), &mut steps).await?;
+                        Some(crate::templates::TemplateUse {
+                            id: t.id,
+                            name: t.name,
+                            brand: b.as_ref().map(|b| b.id.clone()),
+                            brand_name: b.map(|b| b.name),
+                            vars: args["vars"].as_object().cloned().unwrap_or_default(),
+                            overrides: Map::new(),
+                            free: true,
+                        })
+                    }
+                    None => None,
+                };
                 build_plan(
                     s,
                     &self.pinned,
@@ -659,7 +763,7 @@ impl Session {
                     args["title"].as_str().unwrap_or_default(),
                     args["summary"].as_str().map(str::to_owned),
                     steps,
-                    None,
+                    based,
                 )
                 .await?
             }
@@ -792,12 +896,7 @@ pub async fn build_plan(
     if title.trim().is_empty() {
         return Err("the plan needs a title".into());
     }
-    // Template batches expand to one step group per value; their size is checked by the expansion.
-    let limit = if template.is_some() {
-        chains::MAX_STEPS
-    } else {
-        MAX_PLAN_STEPS
-    };
+    let limit = chains::MAX_STEPS;
     if steps.is_empty() || steps.len() > limit {
         return Err(format!("a plan has 1 to {limit} steps"));
     }
@@ -820,6 +919,7 @@ pub async fn build_plan(
     };
     // Brand kits that earlier steps of this plan create (a template step may already name them).
     let mut planned_brands: Vec<String> = Vec::new();
+    let mut installs: Vec<FontInstall> = Vec::new();
     for (i, mut args) in steps.into_iter().enumerate() {
         let at = i + 1;
         let action = args
@@ -847,18 +947,20 @@ pub async fn build_plan(
             ]
             .contains(&action),
         );
-        if action == "local_edit" {
-            for o in args
-                .get_mut("ops")
-                .and_then(Value::as_array_mut)
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_object_mut)
-            {
-                if let Err(e) = crate::fonts::canonicalize(o, &fonts) {
-                    errors.push(format!("step {at}: {e}"));
+        if action == "local_edit"
+            && let Some(ops) = args.get_mut("ops").and_then(Value::as_array_mut)
+        {
+            match resolve_fonts_in(core, ops, &fonts) {
+                Ok(found) => {
+                    for f in found {
+                        if !installs.contains(&f) {
+                            installs.push(f);
+                        }
+                    }
                 }
+                Err(e) => errors.push(format!("step {at}: {e}")),
             }
+            crate::local_edit::assign_ids(ops);
         }
         // A template definition holds its own `{{step:N}}`s, which are not this plan's steps.
         let mut refs = args.clone();
@@ -1038,7 +1140,55 @@ pub async fn build_plan(
         project,
         run_id: None,
         template,
+        installs,
     })
+}
+
+/// Text fonts of `ops` resolved to ids: installed fonts by loose name, else the online catalog (the
+/// font is installed when the plan runs). Returns the catalog fonts the ops need.
+fn resolve_fonts_in(
+    core: &Core,
+    ops: &mut [Value],
+    fonts: &[crate::fonts::FontInfo],
+) -> Result<Vec<FontInstall>, String> {
+    let mut errors = Vec::new();
+    for o in ops.iter_mut().filter_map(Value::as_object_mut) {
+        if let Err(e) = crate::fonts::canonicalize(o, fonts) {
+            let name = o
+                .get("font")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            match crate::fontsource::resolve_name(core, &name) {
+                Some(id) => {
+                    o.insert("font".into(), json!(id));
+                }
+                None => errors.push(format!("{e} or search_fonts")),
+            }
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
+    let cat = crate::fontsource::cached(core);
+    Ok(crate::fontsource::missing_in(core, ops, fonts)
+        .into_iter()
+        .map(|font| FontInstall {
+            name: cat
+                .as_ref()
+                .and_then(|c| crate::fontsource::by_font_id(c, &font).map(|f| f.family.clone()))
+                .unwrap_or_else(|| font.clone()),
+            font,
+        })
+        .collect())
+}
+
+fn resolve_fonts(core: &Core, ops: &mut [Value]) -> Result<Vec<FontInstall>, String> {
+    let fonts = {
+        let conn = core.db.lock().unwrap();
+        crate::fonts::all(&conn, &core.data).map_err(|e| e.to_string())?
+    };
+    resolve_fonts_in(core, ops, &fonts)
 }
 
 /// A plan from a template: expanded in the core (slot values, brand kit, overrides), then validated
@@ -1070,6 +1220,7 @@ pub async fn template_plan(
         brand_name: b.map(|b| b.name),
         vars,
         overrides,
+        free: false,
     };
     let title = title
         .map(str::trim)
@@ -1246,6 +1397,9 @@ pub async fn chain_steps(s: &Server, plan: &Plan) -> Result<Vec<chains::Step>, S
                 let mut input = Map::new();
                 for k in ["source", "ops"] {
                     input.insert(k.into(), a.get(k).cloned().unwrap_or_default());
+                }
+                if let Some(r) = a.get("revision_of") {
+                    input.insert("revision_of".into(), r.clone());
                 }
                 chains::Step {
                     label,
@@ -1433,6 +1587,7 @@ fn system_prompt(
     chat: &ChatInfo,
     req: &SendRequest,
     last: &[String],
+    design: Option<&str>,
     project: Option<&str>,
 ) -> String {
     let ids = |l: &[String]| {
@@ -1452,11 +1607,12 @@ fn system_prompt(
             .join("; ")
     };
     format!(
-        "{SYSTEM}\n## Context\n\n- Quality preference: {}\n- Pinned models: {pins}\n- Attached to this message: {}\n- Selected in Ecru: {}\n- Last results of this chat: {}\n- Current project: {}\n- Model preferences (soft, from earlier swaps): {}\n",
+        "{SYSTEM}\n## Context\n\n- Quality preference: {}\n- Pinned models: {pins}\n- Attached to this message: {}\n- Selected in Ecru: {}\n- Last results of this chat: {}\n- Current design of this chat: {}\n- Current project: {}\n- Model preferences (soft, from earlier swaps): {}\n",
         chat.quality,
         ids(&req.attachments),
         ids(&req.selected),
         ids(last),
+        design.unwrap_or("none"),
         project.unwrap_or("none"),
         if req.preferences.is_empty() {
             "none".to_owned()
@@ -1621,7 +1777,12 @@ pub async fn send(
         .map(|m| m.asset_ids.iter().take(8).cloned().collect())
         .unwrap_or_default();
     let project = current_project(core);
-    let system = system_prompt(&chat, &req, &last, project.as_deref());
+    let results: Vec<String> = history
+        .iter()
+        .flat_map(|m| m.asset_ids.iter().cloned())
+        .collect();
+    let design = crate::design::current(&core.db.lock().unwrap(), &results);
+    let system = system_prompt(&chat, &req, &last, design.as_deref(), project.as_deref());
     let recent = &history[history.len().saturating_sub(HISTORY)..];
     let result = run_answer(
         host,
@@ -1706,7 +1867,9 @@ async fn run_answer(
         "" => return Err("pick a chat model first".into()),
         m => m.to_owned(),
     };
-    let images = if !user.content.attachments.is_empty() && vision(core, &ep, &model) {
+    let sees = vision(core, &ep, &model);
+    session.vision.store(sees, Ordering::SeqCst);
+    let images = if !user.content.attachments.is_empty() && sees {
         let loaded = llm::load_images(core, &user.content.attachments).await?;
         user.content
             .attachments
@@ -1838,21 +2001,42 @@ async fn run_answer(
             text,
             tool_calls: streamed.tool_calls.clone(),
         });
+        let mut seen = Vec::new();
         for c in streamed.tool_calls {
             if cancel.is_set() {
                 return Ok(Finish::Cancelled);
             }
             let output = match serde_json::from_str::<Value>(&c.arguments) {
-                Ok(args) => tool_text(
-                    session
+                Ok(args) => {
+                    let r = session
                         .run_tool(&server, Some(c.id.clone()), &c.name, args)
-                        .await,
-                ),
+                        .await;
+                    if let Ok(Output {
+                        image: Some((mime, b64)),
+                        ..
+                    }) = &r
+                        && sees
+                    {
+                        seen.push((c.name.clone(), format!("data:{mime};base64,{b64}")));
+                    }
+                    tool_text(r)
+                }
                 Err(e) => format!("error: the arguments are not valid JSON ({e})"),
             };
             turns.push(Turn::Tool {
                 call_id: c.id,
                 output,
+            });
+        }
+        // Tool results carry text only in both wire formats; pictures follow as a user turn.
+        if !seen.is_empty() {
+            let names: Vec<&str> = seen.iter().map(|(n, _)| n.as_str()).collect();
+            turns.push(Turn::User {
+                text: format!(
+                    "[Images from your tool calls ({}), in order. Look at them, then continue.]",
+                    names.join(", ")
+                ),
+                images: seen.into_iter().map(|(_, u)| u).collect(),
             });
         }
         if session.asked() {
@@ -2107,6 +2291,11 @@ pub async fn run_plan(
             .clone()
             .unwrap_or_else(|| "over budget".into()));
     }
+    let fonts: Vec<String> = plan.installs.iter().map(|f| f.font.clone()).collect();
+    crate::fontsource::install_all(core, &fonts).await?;
+    if !fonts.is_empty() {
+        s.host.emit("fonts-changed", ());
+    }
     let report = |status: &str,
                   job_ids: Vec<String>,
                   assets: Vec<String>,
@@ -2168,6 +2357,7 @@ pub async fn run_plan(
                 a.get("ops").unwrap_or(&Value::Null),
                 plan.project.as_deref(),
                 prompt,
+                a.get("revision_of").and_then(Value::as_str),
             )
             .await
         } else {
@@ -2614,6 +2804,19 @@ pub async fn chat_plan_cancel(app: AppHandle, plan_id: String) -> Result<(), Str
         let _ = jobs::job_cancel(app.clone(), id.clone()).await;
     }
     set_status(&core.db.lock().unwrap(), &msg.id, "cancelled").map_err(|e| e.to_string())
+}
+
+/// Links results made outside a plan run (the "Edit design" dialog) to a chat message.
+#[tauri::command]
+pub fn chat_link_assets(
+    app: AppHandle,
+    message_id: String,
+    asset_ids: Vec<String>,
+) -> Result<(), String> {
+    let core = app.state::<Core>();
+    let conn = core.db.lock().unwrap();
+    message(&conn, &message_id)?;
+    link_assets(&conn, &message_id, &asset_ids).map_err(|e| e.to_string())
 }
 
 /// Where an asset came from in the chat (`[chatId, messageId]`), if it did.
