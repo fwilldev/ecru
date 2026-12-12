@@ -11,7 +11,11 @@ import {
   videoSpec,
   VIDEO_OPS,
   wrapText,
+  contrast,
+  designReport,
+  type ImageDraw,
   type LocalOp,
+  type ShapeDraw,
   type TextDraw,
 } from "./localEdit";
 import { outputSize } from "./geometry";
@@ -107,7 +111,7 @@ describe("local edit layout", () => {
       { logo: { w: 200, h: 100 } },
     );
     // 500×250 output, logo 100×50, margin 4 % of 250 = 10.
-    expect(p.draws[0]).toEqual({
+    expect(p.draws[0]).toMatchObject({
       kind: "image",
       asset: "logo",
       x: 390,
@@ -234,5 +238,98 @@ describe("canvas, shapes and text extras", () => {
     const half = scalePlan(p, 0.5);
     expect([half.width, (half.draws[0] as TextDraw).size]).toEqual([500, 50]);
     expect((half.draws[0] as TextDraw).font).toContain("50px");
+  });
+
+  it("places free design layers: offsets, rotation, boxes, masks, lines, italic, max lines", () => {
+    const p = plan(
+      [
+        {
+          op: "text",
+          id: "headline",
+          text: "Hi",
+          x_pct: 50,
+          y_pct: 50,
+          offset_y_pct: -10,
+          rotation: -5,
+          italic: true,
+          opacity: 0.5,
+        },
+        {
+          op: "overlay_image",
+          id: "photo",
+          asset: "p",
+          x_pct: 50,
+          y_pct: 50,
+          width_pct: 40,
+          height_pct: 40,
+          fit: "cover",
+          mask: "circle",
+          border: "white",
+          rotation: 3,
+        },
+        {
+          op: "shape",
+          id: "rule",
+          kind: "line",
+          anchor: "bottom",
+          w_pct: 50,
+          h_pct: 0,
+          stroke: "white",
+        },
+        { op: "text", id: "body", text: "aa bb cc dd", max_lines: 2, max_width_pct: 1.2 },
+      ],
+      1000,
+      1000,
+      { p: { w: 200, h: 100 } },
+    );
+    const t = p.draws[0] as TextDraw;
+    // 60 px text: block 60 wide, 72 high, centred at 500/500, then 100 px up.
+    expect(t.block).toEqual({ x: 470, y: 364, w: 60, h: 72 });
+    expect([t.rotation, t.opacity, t.id]).toEqual([-5, 0.5, "headline"]);
+    expect(t.font).toMatch(/^italic 600 60px/);
+    const img = p.draws[1] as ImageDraw;
+    expect([img.x, img.y, img.w, img.h]).toEqual([300, 300, 400, 400]);
+    // Cover: the 2:1 image fills the 400 box at 800×400, centred and clipped.
+    expect(img.img).toEqual({ x: 100, y: 300, w: 800, h: 400 });
+    expect([img.circle, img.border?.color, img.rotation]).toEqual([true, "white", 3]);
+    const line = p.draws[2] as ShapeDraw;
+    expect([line.shape, line.h, line.stroke?.color]).toEqual(["line", 0, "white"]);
+    const body = p.draws[3] as TextDraw;
+    expect(body.lines.length).toBe(2);
+    expect(body.lines[1]?.text.endsWith("…")).toBe(true);
+    expect(body.cut).toBe(true);
+  });
+
+  it("reports overlaps, text outside the image, cut text and weak contrast", () => {
+    const p = plan(
+      [
+        { op: "shape", id: "scrim", anchor: "bottom", w_pct: 100, h_pct: 40, fill: "black" },
+        { op: "text", id: "headline", text: "Hello", anchor: "bottom" },
+        { op: "overlay_image", id: "logo", asset: "l", anchor: "bottom", width_pct: 20 },
+        { op: "text", id: "side", text: "x", x_pct: 100, y_pct: 50 },
+      ],
+      1000,
+      1000,
+      { l: { w: 100, h: 100 } },
+    );
+    const r = designReport(p, {
+      headline: { fg: [255, 255, 255], bg: [250, 250, 250], spread: 0.3 },
+    });
+    expect([r.width, r.height]).toEqual([1000, 1000]);
+    const by = Object.fromEntries(r.layers.map((l) => [l.id, l]));
+    expect(by.headline?.overlaps).toEqual(["logo"]);
+    expect(by.logo?.overlaps).toEqual(["headline"]);
+    // Shapes are backgrounds: never reported as overlapping.
+    expect(by.scrim?.overlaps).toBeUndefined();
+    expect(by.headline?.contrast).toBe(1);
+    expect(by.headline?.busy).toBe(true);
+    expect(by.headline?.problems).toEqual([
+      "weak contrast against the area behind it",
+      "busy area behind the text",
+    ]);
+    expect(by.headline?.lines).toEqual(["Hello"]);
+    expect(by.side?.problems).toContain("partly outside the image");
+    expect(by.headline?.box_pct.w).toBe(15);
+    expect(contrast([255, 255, 255], [0, 0, 0])).toBe(21);
   });
 });

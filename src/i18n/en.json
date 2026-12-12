@@ -2759,7 +2759,9 @@
       "models": "Looking up models…",
       "library": "Checking your library…",
       "plan": "Preparing a plan…",
-      "elapsed": "· {{s}} s"
+      "elapsed": "· {{s}} s",
+      "design": "Looking at the draft…",
+      "fonts": "Searching fonts…"
     },
     "llmCost": "Text model: {{usd}}",
     "openResult": "Open full size",
@@ -2839,7 +2841,10 @@
       "getJob": "Checked a job",
       "proposePlan": "Proposed a plan",
       "askUser": "Asked a question",
-      "other": "Used {{name}}"
+      "other": "Used {{name}}",
+      "getDesign": "Read the design of {{id}}",
+      "previewDesign": "Looked at the draft",
+      "searchFonts": "Searched fonts for “{{query}}”"
     },
     "plan": {
       "label": "Plan: {{title}}",
@@ -2885,7 +2890,8 @@
       "variationText": "Make a variation of {{ids}}",
       "animateText": "Animate {{id}} into a short video",
       "upscaleText": "Upscale {{id}}",
-      "editText": "Edit {{id}}: "
+      "editText": "Edit {{id}}: ",
+      "editDesign": "Edit design"
     },
     "template": {
       "kicker": "Template",
@@ -2978,7 +2984,14 @@
         "bottom-left": "bottom left",
         "bottom": "bottom centre",
         "bottom-right": "bottom right"
-      }
+      },
+      "rotation": "Rotation",
+      "italic": "italic",
+      "image": "Image, {{where}}, {{n}} % wide",
+      "circle": "circle",
+      "ellipse": "Ellipse {{where}}, {{w}} × {{h}} %",
+      "line": "Line {{where}}, {{w}} % long",
+      "stroke": "outline {{color}}"
     },
     "character": {
       "free": "free",
@@ -3019,6 +3032,23 @@
       "unsupported": "This model has no thinking setting",
       "ignored": "This model ignores the thinking setting",
       "thought": "Thought for {{s}} s"
+    },
+    "design": {
+      "preview": "Draft preview",
+      "rendering": "Rendering the draft…",
+      "versionName": "Design version",
+      "saved": "Saved as a new version",
+      "saveFailed": "Could not save the new version",
+      "editTitle": "Edit design",
+      "editBody": "Change the layers here. Saving renders them again from the original image as a new version; the previous version stays.",
+      "saveVersion": "Save new version",
+      "notADesign": "This result has no stored layers, so it cannot be edited as a design.",
+      "loading": "Loading the design…",
+      "revisionOf": "Revision of",
+      "revisionNote": "Rendered again from the original image; the previous version stays.",
+      "installs": "Installs {{names}} from the free font catalog when it runs",
+      "fromTemplate": "Started from this template and changed freely",
+      "layer": "Layer {{id}}"
     }
   },
   "crash": {
@@ -3251,6 +3281,27 @@
       "system": "System",
       "bundled": "Bundled",
       "user": "Yours"
+    },
+    "findFonts": "Find fonts",
+    "fontQuery": "Font name or description, e.g. handwritten, elegant serif",
+    "fontSearch": "Search",
+    "fontNone": "No fonts found",
+    "fontInstall": "Install",
+    "fontInstalled": "Installed",
+    "fontInstalledToast": "Font installed",
+    "fontInstallFailed": "Could not install the font",
+    "fontSample": "Show sample",
+    "fontSampleText": "Sommerfest im Studio",
+    "fontCatalogError": "The online font catalog is not reachable: {{error}}",
+    "fontCatalogNote": "Free fonts with open licences from the Fontsource catalog; downloaded into Ecru when you install or use one.",
+    "fontCategory": {
+      "all": "All kinds",
+      "sans-serif": "Sans serif",
+      "serif": "Serif",
+      "display": "Display",
+      "handwriting": "Handwriting",
+      "monospace": "Monospace",
+      "imported": "Imported"
     }
   }
 }

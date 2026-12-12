@@ -42,7 +42,13 @@ import { askConfirm } from "./confirm";
 import { markFinished } from "../../components/motion";
 import { toAsset } from "../../data/live";
 import { invoke } from "@tauri-apps/api/core";
-import { renderLocalEdit, renderVideoLayers, type LocalOp } from "../editor/localEdit";
+import {
+  previewDesign,
+  renderLocalEdit,
+  renderVideoLayers,
+  type LocalOp,
+} from "../editor/localEdit";
+import { fontInfo, reloadFonts } from "../editor/fonts";
 import { saveEdit } from "../editor/save";
 import { fullOf } from "../references/common";
 
@@ -406,6 +412,8 @@ async function answer(op: string, args: Record<string, unknown>): Promise<unknow
       return { approved: await askConfirm(args) };
     case "local_edit":
       return localEdit(args as unknown as LocalEditArgs);
+    case "preview_design":
+      return preview(args as unknown as PreviewArgs);
     case "character":
       return saveCharacterStep(args as unknown as CharacterStepArgs);
     default:
@@ -413,20 +421,42 @@ async function answer(op: string, args: Record<string, unknown>): Promise<unknow
   }
 }
 
-interface LocalEditArgs {
+export interface LocalEditArgs {
   source: string;
   ops: LocalOp[];
   project: string | null;
   name: string;
+  /** The design version this one revises (an `edit` thread, slot `revision`). */
+  revisionOf?: string | null;
+}
+
+interface PreviewArgs {
+  source: string;
+  ops: LocalOp[];
+  max: number;
+}
+
+/** Fonts the core just installed from the catalog are not in the window's list yet. */
+async function knowFonts(ops: LocalOp[]) {
+  if (ops.some((o) => o.op === "text" && o.font && !fontInfo(o.font))) await reloadFonts();
+}
+
+/** `preview_design`: the draft for the chat LLM as a small JPEG and its layout report. */
+async function preview(a: PreviewArgs) {
+  const url = fullOf(a.source);
+  if (!url) throw new Error(`no asset ${a.source}`);
+  await knowFonts(a.ops);
+  return previewDesign(url, a.ops, fullOf, a.max);
 }
 
 /**
  * A chat `local_edit` step: rendered here, saved like an editor edit (new asset, `edit` thread). On a
  * video only the layers are drawn here; the core composites them over the clip with ffmpeg.
  */
-async function localEdit(a: LocalEditArgs) {
+export async function localEdit(a: LocalEditArgs) {
   const url = fullOf(a.source);
   if (!url) throw new Error(`no asset ${a.source}`);
+  await knowFonts(a.ops);
   const known = getState().assets.find((x) => x.id === a.source);
   const video = known ? known.kind === "video" : await isVideo(url);
   if (video) {
@@ -438,6 +468,7 @@ async function localEdit(a: LocalEditArgs) {
       ops: a.ops,
       project: a.project,
       name: a.name,
+      revisionOf: a.revisionOf ?? null,
     };
     const item = await invoke<LibraryItem>(
       "video_layers_save",
@@ -453,7 +484,7 @@ async function localEdit(a: LocalEditArgs) {
   const item = await saveEdit(out.blob, {
     sourceId: a.source,
     recipe: null,
-    local: { ops: a.ops, refs: out.logos },
+    local: { ops: a.ops, refs: out.logos, revisionOf: a.revisionOf ?? undefined },
     project: a.project,
     name: a.name,
   });

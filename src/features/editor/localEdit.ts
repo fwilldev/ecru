@@ -56,13 +56,24 @@ export interface TextLook {
   fit?: boolean;
 }
 
-export interface TextOp extends TextLook {
-  op: "text";
-  id?: string;
-  text: string;
+/** Where a layer sits: an anchor or x/y in %, shifted by offsets (% of the image), rotated in degrees. */
+export interface Placement {
   anchor?: Anchor;
   x_pct?: number;
   y_pct?: number;
+  offset_x_pct?: number;
+  offset_y_pct?: number;
+  rotation?: number;
+}
+
+export interface TextOp extends TextLook, Placement {
+  op: "text";
+  id?: string;
+  text: string;
+  italic?: boolean;
+  opacity?: number;
+  /** Lines beyond this are cut, the last one ends with an ellipsis. */
+  max_lines?: number;
   size_pct?: number;
   color?: string;
   font?: FontId;
@@ -79,14 +90,21 @@ export interface TextOp extends TextLook {
   min_size_pct?: number;
 }
 
-export interface OverlayOp {
+export interface OverlayOp extends Placement {
   op: "overlay_image";
   id?: string;
   asset: string;
-  anchor?: Anchor;
   width_pct?: number;
+  /** With a height the image fits a box (`fit`, default contain); else its own aspect. */
+  height_pct?: number;
+  fit?: "cover" | "contain";
   margin_pct?: number;
   opacity?: number;
+  radius_pct?: number;
+  mask?: "circle";
+  border?: string;
+  border_pct?: number;
+  shadow?: boolean;
 }
 
 export interface CanvasOp {
@@ -104,14 +122,15 @@ export interface CanvasOp {
 
 export type GradientDirection = "top" | "bottom" | "left" | "right";
 
-export interface ShapeOp {
+export interface ShapeOp extends Placement {
   op: "shape";
   id?: string;
+  kind?: "rect" | "ellipse" | "line";
   w_pct: number;
   h_pct: number;
-  anchor?: Anchor;
-  x_pct?: number;
-  y_pct?: number;
+  stroke?: string;
+  /** % of the short side. */
+  stroke_pct?: number;
   margin_pct?: number;
   fill?: string;
   /** `to` ends at `direction`. */
@@ -136,18 +155,38 @@ export const VIDEO_OPS = ["canvas", "shape", "overlay_image", "text"] as const;
 
 export const DEFAULTS = { textSize: 6, logoWidth: 20, margin: 3, maxWidth: 90, lineHeight: 1.2 };
 
+type Box = { x: number; y: number; w: number; h: number };
+
 export interface ImageDraw {
   kind: "image";
+  id?: string;
   asset: string;
+  /** The layer's box (the image itself unless `img` says otherwise). */
   x: number;
   y: number;
   w: number;
   h: number;
   opacity: number;
+  /** Where the image is drawn inside a fixed box (cover overflows and is clipped, contain fits). */
+  img?: Box;
+  r?: number;
+  circle?: boolean;
+  border?: { color: string; width: number };
+  shadow?: boolean;
+  rotation?: number;
 }
 
 export interface TextDraw {
   kind: "text";
+  id?: string;
+  /** The text block (lines and padding). */
+  block?: Box;
+  opacity?: number;
+  rotation?: number;
+  /** Lines were cut at `max_lines`. */
+  cut?: boolean;
+  /** `fit` could not make it fit, even at the smallest size. */
+  unfit?: boolean;
   font: string;
   size: number;
   color: string;
@@ -162,6 +201,10 @@ export interface TextDraw {
 
 export interface ShapeDraw {
   kind: "shape";
+  id?: string;
+  shape?: "rect" | "ellipse" | "line";
+  stroke?: { color: string; width: number };
+  rotation?: number;
   x: number;
   y: number;
   w: number;
@@ -245,8 +288,14 @@ export function wrapText(text: string, max: number, measure: (s: string) => numb
   return out;
 }
 
-export const fontOf = (o: Pick<TextOp, "font" | "weight">, px: number) =>
-  `${o.weight === "bold" ? 700 : o.weight === "normal" ? 400 : (o.weight ?? 600)} ${px}px ${fontStack(o.font)}`;
+export const fontOf = (o: Pick<TextOp, "font" | "weight" | "italic">, px: number) =>
+  `${o.italic ? "italic " : ""}${o.weight === "bold" ? 700 : o.weight === "normal" ? 400 : (o.weight ?? 600)} ${px}px ${fontStack(o.font)}`;
+
+/** A layer's offsets in px. */
+const offsetOf = (o: Placement, W: number, H: number): [number, number] => [
+  (W * (o.offset_x_pct ?? 0)) / 100,
+  (H * (o.offset_y_pct ?? 0)) / 100,
+];
 
 /** Width of `s` with `spacing` px between characters. */
 const spaced = (measure: (s: string) => number, s: string, spacing: number) =>
@@ -328,18 +377,12 @@ export function layout(
   }
 
   const draws: RenderPlan["draws"] = [];
-  const short = Math.min(W, H);
   for (const o of ops) {
     if (o.op === "shape") {
       draws.push(shapeDraw(o, W, H));
     } else if (o.op === "overlay_image") {
       const logo = logos[o.asset];
-      if (!logo) continue;
-      const w = (W * (o.width_pct ?? DEFAULTS.logoWidth)) / 100;
-      const h = (w * logo.h) / logo.w;
-      const margin = (short * (o.margin_pct ?? DEFAULTS.margin)) / 100;
-      const [x, y] = anchorBox(o.anchor ?? "bottom-right", W, H, w, h, margin);
-      draws.push({ kind: "image", asset: o.asset, x, y, w, h, opacity: o.opacity ?? 1 });
+      if (logo) draws.push(imageDraw(o, W, H, logo));
     } else if (o.op === "text") {
       draws.push(textDraw(o, W, H, measure));
     }
@@ -347,18 +390,55 @@ export function layout(
   return { recipe, width: W, height: H, frame, draws };
 }
 
+export function imageDraw(
+  o: OverlayOp,
+  W: number,
+  H: number,
+  logo: { w: number; h: number },
+): ImageDraw {
+  const short = Math.min(W, H);
+  const w = (W * (o.width_pct ?? DEFAULTS.logoWidth)) / 100;
+  const boxed = o.height_pct != null;
+  const h = boxed ? (H * (o.height_pct ?? 0)) / 100 : (w * logo.h) / logo.w;
+  const margin = (short * (o.margin_pct ?? DEFAULTS.margin)) / 100;
+  const [dx, dy] = offsetOf(o, W, H);
+  const [ax, ay] =
+    o.x_pct != null && o.y_pct != null
+      ? [(W * o.x_pct) / 100 - w / 2, (H * o.y_pct) / 100 - h / 2]
+      : anchorBox(o.anchor ?? "bottom-right", W, H, w, h, margin);
+  const [x, y] = [ax + dx, ay + dy];
+  const d: ImageDraw = { kind: "image", asset: o.asset, x, y, w, h, opacity: o.opacity ?? 1 };
+  if (o.id) d.id = o.id;
+  if (boxed) {
+    const k =
+      (o.fit ?? "contain") === "cover"
+        ? Math.max(w / logo.w, h / logo.h)
+        : Math.min(w / logo.w, h / logo.h);
+    const [iw, ih] = [logo.w * k, logo.h * k];
+    d.img = { x: x + (w - iw) / 2, y: y + (h - ih) / 2, w: iw, h: ih };
+  }
+  if (o.radius_pct) d.r = (Math.min(w, h) * o.radius_pct) / 100;
+  if (o.mask === "circle") d.circle = true;
+  if (o.border) d.border = { color: o.border, width: (short * (o.border_pct ?? 0.6)) / 100 };
+  if (o.shadow) d.shadow = true;
+  if (o.rotation) d.rotation = o.rotation;
+  return d;
+}
+
 export function shapeDraw(o: ShapeOp, W: number, H: number): ShapeDraw {
   const w = (W * o.w_pct) / 100;
   const h = (H * o.h_pct) / 100;
-  const margin = (Math.min(W, H) * (o.margin_pct ?? 0)) / 100;
+  const short = Math.min(W, H);
+  const margin = (short * (o.margin_pct ?? 0)) / 100;
+  const [dx, dy] = offsetOf(o, W, H);
   const [x, y] =
     o.x_pct != null && o.y_pct != null
       ? [(W * o.x_pct) / 100, (H * o.y_pct) / 100]
       : anchorBox(o.anchor ?? "center", W, H, w, h, margin);
-  return {
+  const d: ShapeDraw = {
     kind: "shape",
-    x,
-    y,
+    x: x + dx,
+    y: y + dy,
     w,
     h,
     r: Math.min((Math.min(w, h) * (o.radius_pct ?? 0)) / 100, Math.min(w, h) / 2),
@@ -366,6 +446,15 @@ export function shapeDraw(o: ShapeOp, W: number, H: number): ShapeDraw {
     fill: o.fill,
     gradient: o.gradient && { ...o.gradient, direction: o.gradient.direction ?? "bottom" },
   };
+  if (o.id) d.id = o.id;
+  if (o.kind && o.kind !== "rect") d.shape = o.kind;
+  if (o.stroke || o.kind === "line")
+    d.stroke = {
+      color: o.stroke ?? o.fill ?? "white",
+      width: Math.max(1, (short * (o.stroke_pct ?? 0.4)) / 100),
+    };
+  if (o.rotation) d.rotation = o.rotation;
+  return d;
 }
 
 export function textDraw(
@@ -394,6 +483,7 @@ export function textDraw(
     };
   };
   let t = lineOf(size);
+  let unfit = false;
   if (o.fit) {
     const words = text.split(/\s+/).filter(Boolean);
     const fits = () =>
@@ -402,20 +492,31 @@ export function textDraw(
       size *= 0.95;
       t = lineOf(size);
     }
+    unfit = !fits();
   }
-  const { font, spacing, lines, lh } = t;
+  const { font, spacing, lh } = t;
+  let lines = t.lines;
+  const cut = !!o.max_lines && lines.length > o.max_lines;
+  if (cut) {
+    lines = lines.slice(0, o.max_lines);
+    let last = lines[lines.length - 1] ?? "";
+    while (last.length > 1 && t.m(`${last}…`) > maxW) last = last.slice(0, -1);
+    lines[lines.length - 1] = `${last.trimEnd()}…`;
+  }
   const bw = Math.max(...lines.map((l) => t.m(l))) + 2 * pad;
   const bh = lines.length * lh + 2 * pad;
   const anchor = o.anchor ?? "bottom";
   const at: [number, number] | null =
     o.x_pct != null && o.y_pct != null ? [o.x_pct, o.y_pct] : null;
-  const [bx, by] = at
+  const [dx, dy] = offsetOf(o, W, H);
+  const [ax, ay] = at
     ? [(W * at[0]) / 100 - bw / 2, (H * at[1]) / 100 - bh / 2]
     : anchorBox(anchor, W, H, bw, bh, margin);
+  const [bx, by] = [ax + dx, ay + dy];
   const ALIGN = ["left", "center", "right"] as const;
   const align = o.align ?? (at ? "center" : (ALIGN[col(anchor)] ?? "center"));
   const lx = align === "left" ? bx + pad : align === "right" ? bx + bw - pad : bx + bw / 2;
-  return {
+  const d: TextDraw = {
     kind: "text",
     font,
     size,
@@ -428,7 +529,14 @@ export function textDraw(
     box: o.background
       ? { x: bx, y: by, w: bw, h: bh, r: (H * (o.radius_pct ?? 0.8)) / 100, color: o.background }
       : undefined,
+    block: { x: bx, y: by, w: bw, h: bh },
   };
+  if (o.id) d.id = o.id;
+  if (o.opacity != null && o.opacity < 1) d.opacity = o.opacity;
+  if (o.rotation) d.rotation = o.rotation;
+  if (cut) d.cut = true;
+  if (unfit) d.unfit = true;
+  return d;
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -502,13 +610,41 @@ export async function renderLocalEdit(
   const file = await res.blob();
   if (file.type.startsWith("video/")) throw new Error("local edits work on images only");
   const { bitmap } = await loadSource(file, WORK_MAX);
-  const logos = await loadLogos(ops, urlOf);
-  const missingFonts = await loadFonts(ops);
+  const out = await renderOn(bitmap, ops, urlOf, {
+    previewMax,
+    type: previewMax ? "image/png" : exportType(file.type),
+  });
+  return out;
+}
 
+/** Text colour and what lies behind a text layer, read from the canvas right before it is drawn. */
+export interface TextSample {
+  fg: [number, number, number];
+  bg: [number, number, number];
+  /** Spread of the luminance behind the text (0…1): high means a busy area. */
+  spread: number;
+}
+
+/** Renders `ops` on a decoded image (closed afterwards). */
+async function renderOn(
+  bitmap: ImageBitmap,
+  ops: LocalOp[],
+  urlOf: (id: string) => string | undefined,
+  opts: { previewMax?: number; type: string; sample?: Record<string, TextSample> },
+): Promise<Rendered & { plan: RenderPlan }> {
+  let logos: Record<string, HTMLImageElement>;
+  let missingFonts: string[];
+  try {
+    logos = await loadLogos(ops, urlOf);
+    missingFonts = await loadFonts(ops);
+  } catch (e) {
+    bitmap.close();
+    throw e;
+  }
   const out = document.createElement("canvas");
   const ctx = context2d(out);
   const full = layout(ops, bitmap.width, bitmap.height, sizesOf(logos), measurer(ctx));
-  const k = previewMax ? Math.min(1, previewMax / Math.max(full.width, full.height)) : 1;
+  const k = opts.previewMax ? Math.min(1, opts.previewMax / Math.max(full.width, full.height)) : 1;
   const plan = k < 1 ? scalePlan(full, k) : full;
 
   const gl = document.createElement("canvas");
@@ -534,10 +670,13 @@ export async function renderLocalEdit(
     gl.width = gl.height = 0;
     bitmap.close();
   }
-  drawLayers(ctx, plan, logos);
-  const type = previewMax ? "image/png" : exportType(file.type);
+  drawLayers(ctx, plan, logos, opts.sample);
   const blob = await new Promise<Blob>((ok, fail) =>
-    out.toBlob((b) => (b ? ok(b) : fail(new Error("encode"))), type, 0.95),
+    out.toBlob(
+      (b) => (b ? ok(b) : fail(new Error("encode"))),
+      opts.type,
+      opts.type === "image/jpeg" && opts.previewMax ? 0.85 : 0.95,
+    ),
   );
   out.width = out.height = 0;
   return {
@@ -546,7 +685,177 @@ export async function renderLocalEdit(
     height: plan.height,
     logos: Object.keys(logos),
     missingFonts,
+    plan: full,
   };
+}
+
+/** The first frame of a video as a bitmap (previews of layers on a clip). */
+async function firstFrame(url: string): Promise<ImageBitmap> {
+  const v = document.createElement("video");
+  v.crossOrigin = "anonymous";
+  v.muted = true;
+  v.preload = "auto";
+  v.playsInline = true;
+  await new Promise<void>((ok, fail) => {
+    v.onloadeddata = () => ok();
+    v.onerror = () => fail(new Error("the video could not be read"));
+    v.src = url;
+  });
+  await new Promise<void>((ok) => {
+    v.onseeked = () => ok();
+    v.currentTime = Math.min(0.1, (v.duration || 1) / 2);
+  });
+  const c = document.createElement("canvas");
+  c.width = v.videoWidth;
+  c.height = v.videoHeight;
+  context2d(c).drawImage(v, 0, 0);
+  const b = await createImageBitmap(c);
+  v.removeAttribute("src");
+  v.load();
+  c.width = c.height = 0;
+  return b;
+}
+
+export interface DesignPreview {
+  /** JPEG data URL. */
+  image: string;
+  layout: DesignReport;
+  missingFonts: string[];
+}
+
+/**
+ * A draft rendered for the chat LLM (`preview_design`): the source (a video's first frame) with the
+ * ops, as a small JPEG, plus the layout report. Free; nothing is saved.
+ */
+export async function previewDesign(
+  sourceUrl: string,
+  ops: LocalOp[],
+  urlOf: (id: string) => string | undefined,
+  max: number,
+): Promise<DesignPreview> {
+  const res = await fetch(sourceUrl);
+  if (!res.ok) throw new Error(`source: HTTP ${res.status}`);
+  const file = await res.blob();
+  const bitmap = file.type.startsWith("video/")
+    ? await firstFrame(sourceUrl)
+    : (await loadSource(file, WORK_MAX)).bitmap;
+  const sample: Record<string, TextSample> = {};
+  const out = await renderOn(bitmap, ops, urlOf, { previewMax: max, type: "image/jpeg", sample });
+  const image = await new Promise<string>((ok, fail) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => fail(r.error ?? new Error("read"));
+    r.readAsDataURL(out.blob);
+  });
+  return { image, layout: designReport(out.plan, sample), missingFonts: out.missingFonts };
+}
+
+const pct = (n: number, of: number) => Math.round((n / of) * 1000) / 10;
+
+/** sRGB colour → relative luminance (WCAG). */
+export function luminance([r, g, b]: [number, number, number]): number {
+  const lin = (c: number) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** WCAG contrast ratio of two colours (1 … 21). */
+export function contrast(a: [number, number, number], b: [number, number, number]): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p) as [number, number];
+  return (x + 0.05) / (y + 0.05);
+}
+
+export interface LayerReport {
+  id: string;
+  op: "text" | "overlay_image" | "shape";
+  /** Box in output pixels and in % of the output. */
+  box: Box;
+  box_pct: Box;
+  lines?: string[];
+  size_pct?: number;
+  contrast?: number;
+  busy?: boolean;
+  overlaps?: string[];
+  problems?: string[];
+}
+
+export interface DesignReport {
+  width: number;
+  height: number;
+  layers: LayerReport[];
+}
+
+const boxOf = (d: RenderPlan["draws"][number]): Box =>
+  d.kind === "text" ? (d.block ?? { x: 0, y: 0, w: 0, h: 0 }) : { x: d.x, y: d.y, w: d.w, h: d.h };
+
+const area = (b: Box) => Math.max(0, b.w) * Math.max(0, b.h);
+function overlap(a: Box, b: Box): number {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+/**
+ * What the LLM needs to judge a layout without seeing it: every layer's box, text lines and size,
+ * text that is cut or does not fit, layers partly outside the image, overlapping text and images,
+ * and the contrast and busyness behind text (from `sample`, read while rendering).
+ */
+export function designReport(
+  plan: RenderPlan,
+  sample: Record<string, TextSample> = {},
+): DesignReport {
+  const { width: W, height: H } = plan;
+  const layers: LayerReport[] = plan.draws.map((d, i) => {
+    const box = boxOf(d);
+    const id = d.id ?? `${d.kind}-${i + 1}`;
+    const r: LayerReport = {
+      id,
+      op: d.kind === "image" ? "overlay_image" : d.kind,
+      box: {
+        x: Math.round(box.x),
+        y: Math.round(box.y),
+        w: Math.round(box.w),
+        h: Math.round(box.h),
+      },
+      box_pct: { x: pct(box.x, W), y: pct(box.y, H), w: pct(box.w, W), h: pct(box.h, H) },
+    };
+    const problems: string[] = [];
+    const slack = 0.01 * Math.min(W, H);
+    if (box.x < -slack || box.y < -slack || box.x + box.w > W + slack || box.y + box.h > H + slack)
+      problems.push("partly outside the image");
+    if (d.kind === "text") {
+      r.lines = d.lines.map((l) => l.text);
+      r.size_pct = pct(d.size, H);
+      if (d.unfit) problems.push("does not fit its box even at the smallest size");
+      if (d.cut) problems.push("text cut at max_lines");
+      if (d.size < 0.015 * H) problems.push("very small text");
+      const s = sample[id];
+      if (s) {
+        r.contrast = Math.round(contrast(s.fg, s.bg) * 10) / 10;
+        r.busy = s.spread > 0.18;
+        const backed = !!d.box || !!d.outline;
+        if (!backed && r.contrast < 3 && !d.shadow)
+          problems.push("weak contrast against the area behind it");
+        else if (!backed && r.contrast < 2) problems.push("weak contrast even with the shadow");
+        if (!backed && r.busy) problems.push("busy area behind the text");
+      }
+    }
+    if (problems.length) r.problems = problems;
+    return r;
+  });
+  const solid = plan.draws.map((d) => d.kind !== "shape");
+  layers.forEach((a, i) => {
+    if (!solid[i]) return;
+    const hits = layers.filter((b, j) => {
+      if (j === i || !solid[j]) return false;
+      const o = overlap(a.box, b.box);
+      return o > 0.05 * Math.min(area(a.box), area(b.box));
+    });
+    if (hits.length) a.overlaps = hits.map((b) => b.id);
+  });
+  return { width: W, height: H, layers };
 }
 
 /** The plan at `k` times the size (previews): every pixel measure scales, the recipe stays. */
@@ -579,6 +888,17 @@ export function scalePlan(p: RenderPlan, k: number): RenderPlan {
             h: s(d.box.h),
             r: s(d.box.r),
           },
+          block: d.block && { x: s(d.block.x), y: s(d.block.y), w: s(d.block.w), h: s(d.block.h) },
+        };
+      if (d.kind === "shape")
+        return {
+          ...d,
+          x: s(d.x),
+          y: s(d.y),
+          w: s(d.w),
+          h: s(d.h),
+          r: s(d.r),
+          stroke: d.stroke && { ...d.stroke, width: Math.max(1, s(d.stroke.width)) },
         };
       return {
         ...d,
@@ -586,7 +906,9 @@ export function scalePlan(p: RenderPlan, k: number): RenderPlan {
         y: s(d.y),
         w: s(d.w),
         h: s(d.h),
-        ...(d.kind === "shape" ? { r: s(d.r) } : {}),
+        img: d.img && { x: s(d.img.x), y: s(d.img.y), w: s(d.img.w), h: s(d.img.h) },
+        r: d.r && s(d.r),
+        border: d.border && { ...d.border, width: Math.max(1, s(d.border.width)) },
       };
     }),
   };
@@ -673,17 +995,100 @@ function drawLayers(
   ctx: CanvasRenderingContext2D,
   plan: RenderPlan,
   logos: Record<string, HTMLImageElement>,
+  sample?: Record<string, TextSample>,
 ) {
-  for (const d of plan.draws) {
+  plan.draws.forEach((d, i) => {
+    if (sample && d.kind === "text" && d.block)
+      sample[d.id ?? `text-${i + 1}`] = sampleText(ctx, d, plan.width, plan.height);
     ctx.save();
+    if (d.rotation) {
+      const b = boxOf(d);
+      const [cx, cy] = [b.x + b.w / 2, b.y + b.h / 2];
+      ctx.translate(cx, cy);
+      ctx.rotate((d.rotation * Math.PI) / 180);
+      ctx.translate(-cx, -cy);
+    }
     const logo = d.kind === "image" ? logos[d.asset] : undefined;
     if (d.kind === "text") drawText(ctx, d);
     else if (d.kind === "shape") drawShape(ctx, d);
-    else if (logo) {
-      ctx.globalAlpha = d.opacity;
-      ctx.drawImage(logo, d.x, d.y, d.w, d.h);
-    }
+    else if (logo) drawImageLayer(ctx, d, logo);
     ctx.restore();
+  });
+}
+
+/** Mean colour and luminance spread of the canvas behind a text block, and the text colour. */
+function sampleText(ctx: CanvasRenderingContext2D, d: TextDraw, W: number, H: number): TextSample {
+  const b = d.block ?? { x: 0, y: 0, w: W, h: H };
+  const x = Math.max(0, Math.floor(b.x));
+  const y = Math.max(0, Math.floor(b.y));
+  const w = Math.max(1, Math.min(W - x, Math.ceil(b.w)));
+  const h = Math.max(1, Math.min(H - y, Math.ceil(b.h)));
+  const px = ctx.getImageData(x, y, w, h).data;
+  let [r, g, bl, n] = [0, 0, 0, 0];
+  const lums: number[] = [];
+  const step = Math.max(1, Math.floor((w * h) / 4000)) * 4;
+  for (let i = 0; i < px.length; i += step) {
+    const c: [number, number, number] = [px[i] ?? 0, px[i + 1] ?? 0, px[i + 2] ?? 0];
+    r += c[0];
+    g += c[1];
+    bl += c[2];
+    n++;
+    lums.push(luminance(c));
+  }
+  const mean = lums.reduce((a, v) => a + v, 0) / Math.max(1, lums.length);
+  const spread = Math.sqrt(
+    lums.reduce((a, v) => a + (v - mean) ** 2, 0) / Math.max(1, lums.length),
+  );
+  ctx.save();
+  ctx.fillStyle = d.color;
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(String(ctx.fillStyle));
+  ctx.restore();
+  const fg: [number, number, number] = m
+    ? [parseInt(m[1] ?? "ff", 16), parseInt(m[2] ?? "ff", 16), parseInt(m[3] ?? "ff", 16)]
+    : [255, 255, 255];
+  const k = Math.max(1, n);
+  return { fg, bg: [r / k, g / k, bl / k], spread };
+}
+
+function layerPath(ctx: CanvasRenderingContext2D, d: ImageDraw) {
+  ctx.beginPath();
+  if (d.circle) ctx.ellipse(d.x + d.w / 2, d.y + d.h / 2, d.w / 2, d.h / 2, 0, 0, Math.PI * 2);
+  else if (d.r && ctx.roundRect) ctx.roundRect(d.x, d.y, d.w, d.h, d.r);
+  else ctx.rect(d.x, d.y, d.w, d.h);
+}
+
+/** A logo or photo: plain (alpha kept, shadow follows it), or clipped to its box, circle or radius. */
+function drawImageLayer(ctx: CanvasRenderingContext2D, d: ImageDraw, img: HTMLImageElement) {
+  ctx.globalAlpha = d.opacity;
+  const at = d.img ?? d;
+  const clipped = !!d.circle || !!d.r || (!!d.img && (d.img.w > d.w + 0.5 || d.img.h > d.h + 0.5));
+  if (d.shadow) {
+    ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+    ctx.shadowBlur = Math.min(d.w, d.h) * 0.08;
+    ctx.shadowOffsetY = Math.min(d.w, d.h) * 0.03;
+  }
+  if (!clipped) {
+    ctx.drawImage(img, at.x, at.y, at.w, at.h);
+  } else {
+    if (d.shadow) {
+      // The shadow of the clip shape, drawn once; the clipped image then sits on it.
+      ctx.fillStyle = "black";
+      layerPath(ctx, d);
+      ctx.fill();
+      ctx.shadowColor = "transparent";
+    }
+    ctx.save();
+    layerPath(ctx, d);
+    ctx.clip();
+    ctx.drawImage(img, at.x, at.y, at.w, at.h);
+    ctx.restore();
+  }
+  if (d.border) {
+    ctx.shadowColor = "transparent";
+    ctx.strokeStyle = d.border.color;
+    ctx.lineWidth = d.border.width;
+    layerPath(ctx, d);
+    ctx.stroke();
   }
 }
 
@@ -735,8 +1140,21 @@ function drawShape(ctx: CanvasRenderingContext2D, d: ShapeDraw) {
     g.addColorStop(1, d.gradient.to);
     ctx.fillStyle = g;
   } else ctx.fillStyle = d.fill ?? "black";
-  roundRect(ctx, d.x, d.y, d.w, d.h, d.r);
-  ctx.fill();
+  if (d.shape === "line") {
+    ctx.beginPath();
+    ctx.moveTo(d.x, d.y);
+    ctx.lineTo(d.x + d.w, d.y + d.h);
+    ctx.lineCap = "round";
+  } else if (d.shape === "ellipse") {
+    ctx.beginPath();
+    ctx.ellipse(d.x + d.w / 2, d.y + d.h / 2, d.w / 2, d.h / 2, 0, 0, Math.PI * 2);
+  } else roundRect(ctx, d.x, d.y, d.w, d.h, d.r);
+  if (d.shape !== "line" && (d.fill || d.gradient)) ctx.fill();
+  if (d.stroke) {
+    ctx.strokeStyle = d.stroke.color;
+    ctx.lineWidth = d.stroke.width;
+    ctx.stroke();
+  }
 }
 
 /** One line, character by character when letters are spaced (canvas `letterSpacing` is not everywhere). */
@@ -766,6 +1184,7 @@ function drawLine(
 }
 
 function drawText(ctx: CanvasRenderingContext2D, d: TextDraw) {
+  if (d.opacity != null) ctx.globalAlpha = d.opacity;
   if (d.box) {
     ctx.fillStyle = d.box.color;
     roundRect(ctx, d.box.x, d.box.y, d.box.w, d.box.h, d.box.r);

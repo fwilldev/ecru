@@ -14,7 +14,8 @@ import {
 import { SAMPLE_CATALOG, offerKey } from "../../data/catalog";
 import { actions, getState } from "../../data/store";
 import logo from "../../assets/ecru-logo-cream.svg";
-import { renderLocalEdit, type LocalOp } from "../editor/localEdit";
+import { previewDesign, renderLocalEdit, type LocalOp } from "../editor/localEdit";
+import { localEdit } from "../mcp/bridge";
 import { dataUrl } from "../templates/preview";
 import { fullOf } from "../references/common";
 import { inTauri } from "../../shell/window-controls";
@@ -71,6 +72,114 @@ function quote(a: PlanStepArgs): PlanStep {
       priceSource: "catalog",
     },
   };
+}
+
+/** Mock designs: result id → original source and ops (the core keeps them in app.db). */
+const designs = new Map<string, api.Design>();
+
+/** Full-size URL of an asset for the local renderer (the mock's logo is the Ecru wordmark). */
+export const assetUrl = (id: string) => (id === MOCK_LOGO ? logo : fullOf(id));
+
+/** The design behind a layout result, or null. */
+export const designOf = inTauri
+  ? api.designGet
+  : async (id: string): Promise<api.Design | null> => designs.get(id) ?? null;
+
+/** Renders a design again from its source and saves it as a new version; returns the asset id. */
+export async function saveDesign(a: {
+  source: string;
+  ops: LocalOp[];
+  revisionOf: string;
+  name: string;
+}): Promise<string> {
+  if (!inTauri)
+    return mockLocalEdit({
+      action: "local_edit",
+      source: a.source,
+      ops: a.ops,
+      revision_of: a.revisionOf,
+    });
+  const out = await localEdit({ ...a, project: null });
+  return out.assetId;
+}
+
+/**
+ * "Instagram post …": a free design (canvas, fade, headline, logo) on the attachment or the newest
+ * image; "headline bigger / further up" on a mock design: a revision from the original source.
+ */
+function designPlan(text: string, last: string[], attachments: string[]): ChatPlan | null {
+  const prev = last.map((id) => designs.get(id)).find(Boolean);
+  if (prev && /bigger|größer|further up|weiter oben|smaller|kleiner|font|schrift/i.test(text)) {
+    const ops = prev.ops.map((o) =>
+      o.op === "text" && o.id === "headline"
+        ? {
+            ...o,
+            size_pct: Math.round((o.size_pct ?? 6) * 1.2 * 10) / 10,
+            offset_y_pct: (o.offset_y_pct ?? 0) - 6,
+          }
+        : o,
+    );
+    return priced({
+      title: "Headline bigger and higher",
+      steps: [
+        quote({
+          action: "local_edit",
+          label: "Revised design",
+          source: prev.source,
+          revision_of: prev.asset,
+          ops,
+        }),
+      ],
+    });
+  }
+  if (!/post|story|design|instagram/i.test(text)) return null;
+  const source =
+    attachments[0] ?? getState().assets.find((a) => a.status === "done" && a.kind === "image")?.id;
+  if (!source) return null;
+  const quoted = /["'“„‚]([^"'“”‘’]+)["'”“‘’]/.exec(text)?.[1] ?? "Sommerfest im Studio";
+  return priced({
+    title: "Instagram post",
+    steps: [
+      quote({
+        action: "local_edit",
+        label: "Post 4:5",
+        source,
+        ops: [
+          { op: "canvas", id: "canvas", width: 1080, height: 1350 },
+          {
+            op: "shape",
+            id: "scrim",
+            anchor: "bottom",
+            w_pct: 100,
+            h_pct: 45,
+            opacity: 0.75,
+            gradient: { from: "transparent", to: "black", direction: "bottom" },
+          },
+          {
+            op: "text",
+            id: "headline",
+            text: quoted,
+            anchor: "bottom-left",
+            font: "fraunces",
+            weight: 700,
+            size_pct: 7,
+            max_width_pct: 70,
+            margin_pct: 7,
+            offset_y_pct: -6,
+            line_height: 1.05,
+          },
+          {
+            op: "overlay_image",
+            id: "logo",
+            asset: MOCK_LOGO,
+            anchor: "bottom-right",
+            width_pct: 18,
+            opacity: 0.95,
+          },
+        ],
+      }),
+    ],
+  });
 }
 
 function priced(p: Pick<ChatPlan, "title" | "steps"> & Partial<ChatPlan>): ChatPlan {
@@ -311,16 +420,52 @@ async function mockSend(req: ChatSend, emit: (e: ChatEvent) => void) {
     const summary = "8 models for text-to-image";
     emit({ type: "tool_result", id: "t1", name: "list_models", ok: true, summary });
     reply.content.toolCalls.push({ name: "list_models", arguments: args, ok: true, summary });
+    const design = /template|vorlage|wie immer|as always/i.test(req.text)
+      ? null
+      : designPlan(req.text, last, req.attachments ?? []);
+    if (design) {
+      const step = design.steps[0]?.args;
+      const src = step?.source && assetUrl(step.source);
+      const pargs = { source: step?.source, ops: step?.ops };
+      emit({ type: "tool_call", id: "t2", name: "preview_design", arguments: pargs });
+      const shot = src
+        ? await previewDesign(src, step?.ops ?? [], assetUrl, 360).catch(() => null)
+        : null;
+      const sum = shot ? JSON.stringify(shot.layout).slice(0, 200) : "no preview";
+      emit({
+        type: "tool_result",
+        id: "t2",
+        name: "preview_design",
+        ok: !!shot,
+        summary: sum,
+        image: shot?.image,
+      });
+      reply.content.toolCalls.push({
+        name: "preview_design",
+        arguments: pargs,
+        ok: !!shot,
+        summary: sum,
+      });
+      // The working row shows the draft for a moment, as while a real model looks at it.
+      await wait(1500);
+    }
     const plan =
-      (await templatePlan(req.text, last, req.attachments ?? [])) ?? mockPlan(req.text, last);
+      design ??
+      (await templatePlan(req.text, last, req.attachments ?? [])) ??
+      mockPlan(req.text, last);
     const free = plan.steps[0]?.args.action === "local_edit";
-    const words = plan.template
-      ? `A free layout with the template **${plan.template.name}** and the brand kit ${plan.template.brandName ?? "–"}: logo bottom right, headline in the kit's font. Change the text or the kit on the card, then press *Run*.\n\nCaption:\n\nGolden hour in the studio, shot on film and finished by hand. Which frame is your favourite?\n\n#ecrustudio #filmlook #goldenhour #studiolife #behindthescenes #photography`
-      : plan.steps[0]?.args.action === "character"
-        ? "Ready to save, free. The card shows what changes; adjust the outfit prompt if you like, then press *Run*. Side and back views are missing; I can generate them next if you want."
-        : free
-          ? "A free local edit, no model needed: it runs on this computer. Adjust the text, position or colour on the card, then press *Run*."
-          : `Here is a plan: **${plan.title}** with ${plan.steps.length === 1 ? (plan.steps[0]?.quote.modelName ?? "") : "two steps"}. It picks a model with good prompt adherence for the price; the estimate is on the card. Edit anything you like, then press *Run*.`;
+    const revision = !!plan.steps[0]?.args.revision_of;
+    const words = revision
+      ? "Same design, rendered again from the original photo: the headline is about 20 % bigger and a bit higher; everything else stays as it was. Free."
+      : design
+        ? "A free design on your photo: a Fraunces headline over a soft dark fade, the logo bottom right. I checked the draft: nothing overlaps and the headline has strong contrast. Change anything on the card, then press *Run*."
+        : plan.template
+          ? `A free layout with the template **${plan.template.name}** and the brand kit ${plan.template.brandName ?? "–"}: logo bottom right, headline in the kit's font. Change the text or the kit on the card, then press *Run*.\n\nCaption:\n\nGolden hour in the studio, shot on film and finished by hand. Which frame is your favourite?\n\n#ecrustudio #filmlook #goldenhour #studiolife #behindthescenes #photography`
+          : plan.steps[0]?.args.action === "character"
+            ? "Ready to save, free. The card shows what changes; adjust the outfit prompt if you like, then press *Run*. Side and back views are missing; I can generate them next if you want."
+            : free
+              ? "A free local edit, no model needed: it runs on this computer. Adjust the text, position or colour on the card, then press *Run*."
+              : `Here is a plan: **${plan.title}** with ${plan.steps.length === 1 ? (plan.steps[0]?.quote.modelName ?? "") : "two steps"}. It picks a model with good prompt adherence for the price; the estimate is on the card. Edit anything you like, then press *Run*.`;
     for (const w of words.split(/(?<= )/)) {
       emit({ type: "text_delta", text: w });
       reply.content.text += w;
@@ -342,9 +487,7 @@ async function mockLocalEdit(args: PlanStepArgs): Promise<string> {
   const src = getState().assets.find((a) => a.id === args.source);
   const url = args.source && fullOf(args.source);
   if (!src || !url) throw new Error("unknown source");
-  const out = await renderLocalEdit(url, args.ops ?? [], (id) =>
-    id === MOCK_LOGO ? logo : fullOf(id),
-  );
+  const out = await renderLocalEdit(url, args.ops ?? [], assetUrl);
   // A data URL like the template previews: the app's CSP has no `blob:`.
   const media = await dataUrl(out.blob);
   const id = `local-${uid()}`;
@@ -360,6 +503,12 @@ async function mockLocalEdit(args: PlanStepArgs): Promise<string> {
       aspect: out.width / out.height,
     },
   ]);
+  designs.set(id, {
+    asset: id,
+    source: args.source ?? "",
+    ops: args.ops ?? [],
+    revision_of: args.revision_of,
+  });
   return id;
 }
 
@@ -505,6 +654,11 @@ const mock: { [K in keyof typeof api as K extends `chat${string}` ? K : never]: 
     chatPlanRun: mockRun,
     chatPlanCancel: async () => null,
     chatAssetOrigin: async () => null,
+    chatLinkAssets: async (messageId: string, ids: string[]) => {
+      const m = [...messages.values()].flat().find((x) => x.id === messageId);
+      if (m) m.assetIds = [...m.assetIds, ...ids];
+      return null;
+    },
   };
 
 export const chat: typeof mock = inTauri ? api : mock;

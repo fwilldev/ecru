@@ -34,6 +34,10 @@ export interface FontInfo {
   kind: "app" | "system" | "bundled" | "user";
   /** A user font whose file is gone. */
   missing?: boolean;
+  /** Files of a font installed from the online catalog (subsets, weights). */
+  faces?: { weight: string; style: string; range: string }[];
+  /** `fontsource:<id>` for a font from the online catalog. */
+  source?: string;
 }
 
 export const BUILTIN = registry as FontInfo[];
@@ -108,11 +112,31 @@ async function load(f: FontInfo): Promise<boolean> {
   if (f.missing) return false;
   try {
     const faces =
-      f.kind === "user"
-        ? [new FontFace(f.family, await invoke<ArrayBuffer>("font_bytes", { id: f.id }))]
-        : (FILES[f.id] ?? []).map(
+      f.kind !== "user"
+        ? (FILES[f.id] ?? []).map(
             ([url, weight]) => new FontFace(f.family, `url(${url})`, { weight }),
-          );
+          )
+        : f.faces?.length
+          ? await Promise.all(
+              f.faces.map(
+                async (x, face) =>
+                  new FontFace(
+                    f.family,
+                    await invoke<ArrayBuffer>("font_bytes", { id: f.id, face }),
+                    {
+                      weight: x.weight,
+                      style: x.style,
+                      ...(x.range ? { unicodeRange: x.range } : {}),
+                    },
+                  ),
+              ),
+            )
+          : [
+              new FontFace(
+                f.family,
+                await invoke<ArrayBuffer>("font_bytes", { id: f.id, face: null }),
+              ),
+            ];
     for (const face of faces) document.fonts.add(await face.load());
     return faces.length > 0;
   } catch {
@@ -148,6 +172,60 @@ export async function importFont(file: File): Promise<FontInfo> {
   });
   await reloadFonts();
   return f;
+}
+
+/** A font from the online catalog (search result of the core's `font_search`). */
+export interface CatalogHit {
+  name: string;
+  /** The id text ops use. */
+  font: string;
+  installed: boolean;
+  category: string;
+  licence?: string;
+  variable?: boolean;
+  weights?: number[];
+  catalog_id?: string;
+}
+
+/** Installed fonts first, then the online catalog (Fontsource), by name or description. */
+export const searchFonts = (
+  query: string,
+  category?: string,
+): Promise<{ fonts: CatalogHit[]; catalog_error?: string }> =>
+  "__TAURI_INTERNALS__" in window
+    ? invoke<{ fonts: CatalogHit[]; catalog_error?: string }>("font_search", {
+        query,
+        category: category ?? null,
+      })
+    : Promise.resolve({ fonts: MOCK_HITS.filter((h) => !category || h.category === category) });
+
+/** The browser preview has no core: a fixed answer for "handwritten". */
+const MOCK_HITS: CatalogHit[] = [
+  { name: "Caveat", font: "caveat", installed: true, category: "handwriting", licence: "OFL-1.1" },
+  ...["Dancing Script", "Pacifico", "Great Vibes", "Satisfy"].map((name) => ({
+    name,
+    font: `user-fs${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`,
+    installed: false,
+    category: "handwriting",
+    licence: "OFL-1.1",
+    catalog_id: name.toLowerCase().replace(/ /g, "-"),
+  })),
+];
+
+/** Downloads a catalog font (free, open licence) into Ecru's fonts. */
+export async function installFont(catalogId: string): Promise<FontInfo> {
+  const f = await invoke<FontInfo>("font_install", { catalogId });
+  await reloadFonts();
+  return f;
+}
+
+/** A sample of a catalog font before it is installed: loaded as a temporary family. */
+export async function sampleFont(catalogId: string): Promise<string> {
+  const family = `ecru-sample-${catalogId}`;
+  if ([...document.fonts].some((f) => f.family === family)) return family;
+  const bytes = await invoke<ArrayBuffer>("font_sample", { catalogId });
+  document.fonts.add(await new FontFace(family, bytes).load());
+  return family;
 }
 
 export async function removeFont(id: string): Promise<void> {

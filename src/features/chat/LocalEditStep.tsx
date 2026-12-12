@@ -45,22 +45,39 @@ export function opSummary(o: LocalOp, t: TFunction): string {
       ]
         .filter(Boolean)
         .join(", ");
-    case "shape":
+    case "shape": {
+      const at =
+        o.x_pct != null && o.y_pct != null
+          ? t("chat.local.at", { x: o.x_pct, y: o.y_pct })
+          : where(o.anchor, "center");
       return [
-        t("chat.local.shape", {
-          where:
-            o.x_pct != null && o.y_pct != null
-              ? t("chat.local.at", { x: o.x_pct, y: o.y_pct })
-              : where(o.anchor, "center"),
-          w: o.w_pct,
-          h: o.h_pct,
-        }),
+        o.kind === "line"
+          ? t("chat.local.line", { where: at, w: o.w_pct })
+          : o.kind === "ellipse"
+            ? t("chat.local.ellipse", { where: at, w: o.w_pct, h: o.h_pct })
+            : t("chat.local.shape", { where: at, w: o.w_pct, h: o.h_pct }),
         o.gradient
           ? t("chat.local.fade", { from: o.gradient.from, to: o.gradient.to })
-          : t("chat.local.fill", { color: o.fill }),
-      ].join(", ");
-    case "overlay_image":
-      return t("chat.local.logo", { where: where(o.anchor, "bottom-right"), n: o.width_pct ?? 20 });
+          : o.fill && t("chat.local.fill", { color: o.fill }),
+        o.stroke && t("chat.local.stroke", { color: o.stroke }),
+      ]
+        .filter(Boolean)
+        .join(", ");
+    }
+    case "overlay_image": {
+      const at =
+        o.x_pct != null && o.y_pct != null
+          ? t("chat.local.at", { x: o.x_pct, y: o.y_pct })
+          : where(o.anchor, "bottom-right");
+      return [
+        o.height_pct != null || (o.id && !o.id.startsWith("logo"))
+          ? t("chat.local.image", { where: at, n: o.width_pct ?? 20 })
+          : t("chat.local.logo", { where: at, n: o.width_pct ?? 20 }),
+        o.mask === "circle" && t("chat.local.circle"),
+      ]
+        .filter(Boolean)
+        .join(", ");
+    }
     case "text":
       return [
         t("chat.local.text", { text: o.text }),
@@ -69,6 +86,7 @@ export function opSummary(o: LocalOp, t: TFunction): string {
           ? t("chat.local.at", { x: o.x_pct, y: o.y_pct })
           : where(o.anchor, "bottom"),
         o.color ?? "white",
+        o.italic && t("chat.local.italic"),
         o.shadow && t("chat.local.shadow"),
         o.outline && t("chat.local.outline", { color: o.outline }),
         o.background && t("chat.local.box", { color: o.background }),
@@ -140,7 +158,14 @@ export function LocalEditOps({
     <ul className="plan-local">
       {ops.map((o, i) => (
         <li key={i} className="plan-local-op">
-          <span className="t-meta">{opSummary(o, t)}</span>
+          <span className="t-meta">
+            {o.id && (
+              <span className="plan-layer-id t-mono" title={t("chat.design.layer", { id: o.id })}>
+                {o.id}
+              </span>
+            )}
+            {opSummary(o, t)}
+          </span>
           {o.op === "text" && o.font && (!fontInfo(o.font) || fontInfo(o.font)?.missing) && (
             <span className="plan-error t-meta" role="alert">
               {t("chat.local.fontMissing", { font: o.font })}

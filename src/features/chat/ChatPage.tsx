@@ -407,6 +407,11 @@ export function ChatPage() {
               focus={focusMsg}
               onSuggest={(text) => composer.current?.prefill(text)}
               onPrompt={(text) => void send(text, [])}
+              onDesignSaved={(messageId, id) =>
+                setThread((l) =>
+                  l.map((m) => (m.id === messageId ? { ...m, assetIds: [...m.assetIds, id] } : m)),
+                )
+              }
               renderPlan={(m) =>
                 active && m.plan ? (
                   <PlanCard
@@ -799,12 +804,14 @@ function Thread({
   focus,
   onSuggest,
   onPrompt,
+  onDesignSaved,
   renderPlan,
 }: {
   messages: UiMessage[];
   focus: string | null;
   onSuggest: (text: string) => void;
   onPrompt: (text: string) => void;
+  onDesignSaved: (messageId: string, assetId: string) => void;
   renderPlan: (m: UiMessage) => ReactNode;
 }) {
   const end = useRef<HTMLDivElement>(null);
@@ -843,6 +850,7 @@ function Thread({
             plan={renderPlan(m)}
             onSuggest={onSuggest}
             onPrompt={onPrompt}
+            onDesignSaved={(id) => onDesignSaved(m.id, id)}
           />
         ))}
         <div ref={end} />

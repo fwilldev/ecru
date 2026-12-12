@@ -1283,3 +1283,89 @@
   margin: 0;
   color: var(--ok);
 }
+
+/* Designs: a live draft next to the layers, the revision line, font installs, layer ids. */
+.plan-design {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: start;
+}
+.plan-design:has(> .plan-local:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.design-preview {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--bg-2);
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.design-preview.is-busy {
+  opacity: 0.7;
+}
+.design-preview.is-blurred img {
+  filter: blur(18px);
+}
+.design-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  object-fit: contain;
+}
+.design-preview-empty {
+  padding: var(--sp-3);
+  text-align: center;
+}
+.plan-revision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.plan-installs {
+  margin: 0;
+}
+.plan-layer-id {
+  margin-right: var(--sp-1);
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  color: var(--fg-3);
+}
+.msg-working-draft {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-ctl);
+  object-fit: cover;
+  animation: ecru-fade-in var(--dur-base) var(--ease-out) both;
+}
+.design-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: start;
+}
+.design-edit-layers {
+  max-height: 60vh;
+  overflow: auto;
+}
+@media (max-width: 1100px) {
+  .plan-design {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-design .design-preview {
+    max-width: 240px;
+  }
+  .design-edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .design-edit .design-preview img {
+    max-height: 36vh;
+  }
+}

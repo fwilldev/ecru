@@ -328,3 +328,37 @@
 .tpl-hint {
   margin: var(--sp-4) var(--sp-4) 0;
 }
+
+/* Find fonts: search the installed fonts and the online catalog. */
+.tpl-font-find {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  margin-bottom: var(--sp-3);
+}
+.tpl-font-find h4 {
+  margin: 0;
+}
+.tpl-font-find p {
+  margin: 0;
+}
+.tpl-font-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.tpl-font-search .input {
+  flex: 1 1 260px;
+}
+/* The Fonts section sits in the narrow brand-kit column: sample on its own line, details below. */
+.tpl-font-find .tpl-font-list li {
+  flex-wrap: wrap;
+  padding: var(--sp-1) 0;
+}
+.tpl-font-find .tpl-font-sample {
+  flex-basis: 100%;
+}
+.tpl-font-search .input {
+  flex-basis: 100%;
+}

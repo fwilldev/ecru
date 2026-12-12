@@ -22,7 +22,7 @@ export async function saveEdit(
   meta: {
     sourceId: string;
     recipe: Recipe | null;
-    local?: { ops: unknown[]; refs: string[] };
+    local?: { ops: unknown[]; refs: string[]; revisionOf?: string };
     project: string | null;
     name: string;
   },
@@ -40,6 +40,7 @@ export async function saveEdit(
   if (meta.local) {
     headers["x-kind"] = "local";
     headers["x-refs"] = encodeURIComponent(meta.local.refs.join(","));
+    if (meta.local.revisionOf) headers["x-revision-of"] = encodeURIComponent(meta.local.revisionOf);
   }
   if (meta.project) headers["x-project"] = encodeURIComponent(meta.project);
   return invoke<LibraryItem>("asset_edit_save", new Uint8Array(await blob.arrayBuffer()), {

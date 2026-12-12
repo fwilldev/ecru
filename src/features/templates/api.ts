@@ -71,6 +71,8 @@ export interface TemplateUse {
   brandName?: string | null;
   vars: Record<string, unknown>;
   overrides: Record<string, unknown>;
+  /** The steps were changed freely; the template only names the starting point. */
+  free?: boolean;
 }
 
 export interface ImportReport<T> {

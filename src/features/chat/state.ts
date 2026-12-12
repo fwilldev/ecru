@@ -14,7 +14,7 @@ import type {
 } from "./api";
 
 /** A tool row while it runs: `id` pairs `tool_call` with its `tool_result`. */
-export type UiToolLog = ChatToolLog & { id?: string; running?: boolean };
+export type UiToolLog = ChatToolLog & { id?: string; running?: boolean; image?: string };
 
 export interface UiMessage extends ChatMessage {
   content: Omit<ChatMessage["content"], "toolCalls"> & { toolCalls: UiToolLog[] };
@@ -126,7 +126,9 @@ export function applyEvent(list: UiMessage[], e: ChatEvent, now = Date.now()): U
       return patchLast(list, (m) =>
         withContent(m, {
           toolCalls: m.content.toolCalls.map((c) =>
-            c.id === e.id ? { ...c, ok: e.ok, summary: e.summary, running: false } : c,
+            c.id === e.id
+              ? { ...c, ok: e.ok, summary: e.summary, running: false, image: e.image }
+              : c,
           ),
         }),
       );

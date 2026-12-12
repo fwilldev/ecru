@@ -9,6 +9,7 @@ import {
   LoaderCircle,
   Maximize2,
   Pencil,
+  PenLine,
   Shuffle,
   SquareArrowOutUpRight,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import { formatUsd } from "../../catalog/price";
 import { cx, tokenMs } from "../../components";
 import { actions } from "../../data/store";
 import { ChatThumb, Gallery } from "./Gallery";
+import { EditDesign } from "./EditDesign";
 import { Markdown } from "./Markdown";
 import type { PlanTask } from "./api";
 import { lastLine, thoughtSecs, type UiMessage, type UiToolLog } from "./state";
@@ -28,10 +30,20 @@ interface MessageProps {
   onSuggest: (text: string) => void;
   /** Sends text as the next user message. */
   onPrompt: (text: string) => void;
+  /** A new version from "Edit design" was saved for this message. */
+  onDesignSaved?: (assetId: string) => void;
 }
 
-export function Message({ message: m, focused, plan, onSuggest, onPrompt }: MessageProps) {
+export function Message({
+  message: m,
+  focused,
+  plan,
+  onSuggest,
+  onPrompt,
+  onDesignSaved,
+}: MessageProps) {
   const { t } = useTranslation();
+  const [editing, setEditing] = useState<string | null>(null);
   const c = m.content;
   const last = c.toolCalls[c.toolCalls.length - 1];
   // Working until the answer shows: no text or plan yet, or a tool still runs after some text.
@@ -67,6 +79,7 @@ export function Message({ message: m, focused, plan, onSuggest, onPrompt }: Mess
       {shown && (
         <Working
           activity={activityOf(c.toolCalls)}
+          draft={busy ? draftOf(c.toolCalls) : undefined}
           preview={thinkingNow ? lastLine(c.thinking) : ""}
           since={m.createdAt}
           leaving={!busy}
@@ -87,7 +100,26 @@ export function Message({ message: m, focused, plan, onSuggest, onPrompt }: Mess
       )}
       {plan}
       {m.assetIds.length > 0 && <Gallery ids={m.assetIds} />}
-      {finished && <Suggestions ids={m.assetIds} onSuggest={onSuggest} onPrompt={onPrompt} />}
+      {finished && (
+        <Suggestions
+          ids={m.assetIds}
+          onSuggest={onSuggest}
+          onPrompt={onPrompt}
+          onEditDesign={
+            m.plan?.steps.some((s) => s.args.action === "local_edit")
+              ? () => setEditing(m.assetIds[m.assetIds.length - 1] ?? null)
+              : undefined
+          }
+        />
+      )}
+      {editing && (
+        <EditDesign
+          assetId={editing}
+          messageId={m.id}
+          onOpenChange={(open) => !open && setEditing(null)}
+          onSaved={(id) => onDesignSaved?.(id)}
+        />
+      )}
       {c.error && (
         <p className="msg-error t-meta" role="alert">
           <CircleAlert aria-hidden />
@@ -104,10 +136,13 @@ export function Message({ message: m, focused, plan, onSuggest, onPrompt }: Mess
   );
 }
 
-const ACTIVITY: Record<string, "models" | "library" | "plan"> = {
+const ACTIVITY: Record<string, "models" | "library" | "plan" | "design" | "fonts"> = {
   list_models: "models",
   search_library: "library",
   get_asset: "library",
+  get_design: "design",
+  preview_design: "design",
+  search_fonts: "fonts",
   list_characters: "library",
   list_projects: "library",
   estimate_cost: "plan",
@@ -119,6 +154,10 @@ export function activityOf(calls: UiToolLog[]) {
   const last = calls[calls.length - 1];
   return (last?.running && ACTIVITY[last.name]) || "thinking";
 }
+
+/** The newest draft the director looked at (`preview_design`), while it still works. */
+export const draftOf = (calls: UiToolLog[]) =>
+  [...calls].reverse().find((c) => c.name === "preview_design" && c.image)?.image;
 
 /** Seconds since `since` once at least 3 s passed, else null; ticks every second. */
 function useElapsed(since: number) {
@@ -137,12 +176,15 @@ function useElapsed(since: number) {
  */
 function Working({
   activity,
+  draft,
   preview,
   since,
   leaving,
   onGone,
 }: {
   activity: ReturnType<typeof activityOf>;
+  /** The draft the director just looked at (small data URL). */
+  draft?: string;
   /** The last line of the thinking while it streams. */
   preview: string;
   since: number;
@@ -180,8 +222,9 @@ function Working({
         <span />
         <span />
       </span>
-      <span key={activity} className="msg-working-label">
-        {t(`chat.working.${activity}`)}
+      {draft && <img className="msg-working-draft" src={draft} alt={t("chat.design.preview")} />}
+      <span key={draft ? "design" : activity} className="msg-working-label">
+        {t(`chat.working.${draft && activity === "thinking" ? "design" : activity}`)}
       </span>
       {elapsed != null && (
         <span className="msg-working-time t-mono fg-3">
@@ -227,6 +270,9 @@ const TOOL_LABEL = {
   get_job: "chat.tool.getJob",
   propose_plan: "chat.tool.proposePlan",
   ask_user: "chat.tool.askUser",
+  get_design: "chat.tool.getDesign",
+  preview_design: "chat.tool.previewDesign",
+  search_fonts: "chat.tool.searchFonts",
 } as const;
 
 /** One line per tool call ("Listed models for text-to-image"); the summary unfolds on click. */
@@ -242,7 +288,12 @@ function ToolRows({ calls }: { calls: UiToolLog[] }) {
           name: call.name,
           task: task ? t(`chat.task.${task}`, { defaultValue: task }) : "",
           query: typeof args.query === "string" ? args.query : "",
-          id: typeof args.id === "string" ? args.id : "",
+          id:
+            typeof args.id === "string"
+              ? args.id
+              : typeof args.asset_id === "string"
+                ? args.asset_id
+                : "",
         });
         return <ToolRow key={call.id ?? i} call={call} label={label} />;
       })}
@@ -281,16 +332,25 @@ function Suggestions({
   ids,
   onSuggest,
   onPrompt,
+  onEditDesign,
 }: {
   ids: string[];
   onSuggest: (text: string) => void;
   onPrompt: (text: string) => void;
+  /** The results are a design: its layers can be changed without the LLM. */
+  onEditDesign?: () => void;
 }) {
   const { t } = useTranslation();
   const list = ids.join(", ");
   const first = ids[0] ?? "";
   return (
     <div className="msg-suggest">
+      {onEditDesign && (
+        <button type="button" className="chip" onClick={onEditDesign}>
+          <PenLine aria-hidden />
+          {t("chat.suggest.editDesign")}
+        </button>
+      )}
       <button
         type="button"
         className="chip"

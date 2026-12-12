@@ -100,6 +100,8 @@ export interface PlanStepArgs {
   source?: string;
   /** `local_edit` steps: edits applied in one pass to `source` (free, no model). */
   ops?: LocalOp[];
+  /** `local_edit` steps: the design (asset id) this one is a new version of. */
+  revision_of?: string;
   preset?: "logo" | "illustration" | "lineart";
   /** `svg` steps: markup the LLM wrote (free, single-step plans only). */
   code?: string;
@@ -162,6 +164,8 @@ export interface ChatPlan {
   runId: string | null;
   /** The template (slot values, brand kit, overrides) the steps were expanded from. */
   template?: TemplateUse | null;
+  /** Fonts from the online catalog the plan uses; downloaded when it runs (free). */
+  installs?: { font: string; name: string }[];
 }
 
 export type PlanStatus = "proposed" | "running" | "done" | "failed" | "cancelled";
@@ -196,7 +200,15 @@ export type ChatEvent =
   /** The API rejected the thinking field; the answer came without it. */
   | { type: "thinking_ignored" }
   | { type: "tool_call"; id: string; name: string; arguments: unknown }
-  | { type: "tool_result"; id: string; name: string; ok: boolean; summary: string }
+  | {
+      type: "tool_result";
+      id: string;
+      name: string;
+      ok: boolean;
+      summary: string;
+      /** `preview_design`: the draft as a small data URL. */
+      image?: string;
+    }
   | { type: "plan"; plan: ChatPlan }
   | { type: "ask_user"; question: string; choices: string[] }
   | { type: "done"; messageId: string; costUsd: number | null; cancelled: boolean }
@@ -295,6 +307,18 @@ export function chatPlanRun(
   return invoke<PlanProgress>("chat_plan_run", { planId, editedPlan, onEvent: channel });
 }
 export const chatPlanCancel = (planId: string) => invoke<null>("chat_plan_cancel", { planId });
+/** The design behind a layout result: original source and the ops as they ran (null: none). */
+export interface Design {
+  asset: string;
+  source: string;
+  ops: LocalOp[];
+  folded?: string[];
+  revision_of?: string;
+}
+export const designGet = (assetId: string) => invoke<Design | null>("design_get", { assetId });
+/** Links results made outside a plan run (Edit design) to a chat message. */
+export const chatLinkAssets = (messageId: string, assetIds: string[]) =>
+  invoke<null>("chat_link_assets", { messageId, assetIds });
 /** `[chatId, messageId]` of the chat message an asset came from. */
 export const chatAssetOrigin = (assetId: string) =>
   invoke<[string, string] | null>("chat_asset_origin", { assetId });

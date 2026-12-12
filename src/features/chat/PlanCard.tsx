@@ -40,6 +40,7 @@ import type { ChatPlan, PlanStatus, PlanStep, PlanStepArgs } from "./api";
 import type { CharacterStepArgs } from "../../characters/step";
 import { ChatThumb } from "./Gallery";
 import { LocalEditOps } from "./LocalEditStep";
+import { DesignPreview } from "./DesignPreview";
 import { CharacterStepBody, characterTitle } from "./CharacterStep";
 import { DataStepBody, SaveTemplateDialog, TemplateHeader, dataStepTitle } from "./TemplatePlan";
 import { canSaveAsTemplate } from "./saveTemplate";
@@ -180,13 +181,14 @@ export function PlanCard({ chatId, message, onRun, onDiscard, onCancel, onSwap }
       {shown.template && (
         <TemplateHeader
           use={shown.template}
-          editable={editable}
+          editable={editable && !shown.template.free}
           onChange={(next: TemplateUse) => {
             setReexpand(true);
             setDraft((d) => d && { ...d, template: next });
           }}
         />
       )}
+      {shown.template?.free && <p className="t-meta fg-3">{t("chat.design.fromTemplate")}</p>}
 
       <ol className="plan-steps">
         {shown.steps.map((s, i) => (
@@ -209,6 +211,11 @@ export function PlanCard({ chatId, message, onRun, onDiscard, onCancel, onSwap }
         ))}
       </ol>
 
+      {!!shown.installs?.length && editable && (
+        <p className="plan-installs t-meta fg-2">
+          {t("chat.design.installs", { names: shown.installs.map((f) => f.name).join(", ") })}
+        </p>
+      )}
       {status === "running" && <RunningJobs jobIds={message.jobIds} />}
       {progress?.error && <p className="plan-error t-meta">{progress.error}</p>}
 
@@ -376,8 +383,20 @@ function StepRow({
           </div>
         )}
         {local && <p className="plan-reason t-meta fg-3">{t("chat.local.noModel")}</p>}
+        {local && a.revision_of && (
+          <div className="plan-revision">
+            <span className="t-label fg-3">{t("chat.design.revisionOf")}</span>
+            <ChatThumb id={a.revision_of} small />
+            <span className="t-meta fg-3">{t("chat.design.revisionNote")}</span>
+          </div>
+        )}
         {local && a.ops && (
-          <LocalEditOps ops={a.ops} editable={editable} onChange={(ops) => onEdit({ ops })} />
+          <div className="plan-design">
+            {editable && a.source && !stepRef(a.source) && (
+              <DesignPreview source={a.source} ops={a.ops} />
+            )}
+            <LocalEditOps ops={a.ops} editable={editable} onChange={(ops) => onEdit({ ops })} />
+          </div>
         )}
         {data && <DataStepBody args={a} />}
         {character && (

@@ -4,6 +4,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { reloadFonts } from "../editor/fonts";
 import { brandsList, templatesList, type Brand, type Template } from "./api";
 
 interface State {
@@ -27,8 +28,11 @@ function start() {
   if (started || typeof window === "undefined") return;
   started = true;
   void reloadTemplates().catch(() => undefined);
-  if ("__TAURI_INTERNALS__" in window)
+  if ("__TAURI_INTERNALS__" in window) {
     void listen("templates-changed", () => void reloadTemplates().catch(() => undefined));
+    // A plan installed a font from the online catalog.
+    void listen("fonts-changed", () => void reloadFonts().catch(() => undefined));
+  }
 }
 
 export function useTemplateStore(): State {
