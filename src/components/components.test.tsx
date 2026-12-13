@@ -196,7 +196,7 @@ describe("ModelPicker providers", () => {
     expect(rows()).toEqual([
       ["Seedream 5.5", "SpicyAPI +2"],
       ["Seedream 5.0 Lite", "NanoGPT"],
-      ["Seedream 4.5", "SpicyAPI · OpenRouter"],
+      ["Seedream 4.5", "SpicyAPI +1"],
     ]);
     fireEvent.click(screen.getByRole("radio", { name: "OpenRouter" }));
     expect(rows().map((r) => r[0])).toEqual(["Seedream 5.5", "Seedream 4.5"]);

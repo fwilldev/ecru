@@ -576,9 +576,8 @@ function ProviderNames({ names }: { names: string[] }) {
       className="mt-prov t-mono"
       title={t("picker.providerCount", { count: names.length, names: names.join(", ") })}
     >
-      {names.length <= 2
-        ? names.join(" · ")
-        : t("picker.providerMore", { first, count: rest.length })}
+      {/* Two full names overflow the column ("SpicyAPI · NanoG…"); the tooltip lists them all. */}
+      {rest.length === 0 ? first : t("picker.providerMore", { first, count: rest.length })}
     </span>
   );
 }
