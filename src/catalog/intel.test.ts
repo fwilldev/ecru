@@ -49,14 +49,18 @@ describe("normName", () => {
     expect(normName("Google Veo 4")).toBe("veo 4");
     expect(normName("Kling V3 · Text to Video")).toBe("kling 3");
     expect(normName("Seedream 4-5")).toBe("seedream 4 5");
+    expect(normName("Qwen-Image-3.0-Pro")).toBe("qwen image 3 pro");
+    expect(normName("Tencent: Hy Image 3.5 Preview")).toBe("hunyuan image 3 5 preview");
+    expect(normName("HunyuanImage 3.5 (Preview)")).toBe("hunyuan image 3 5 preview");
+    expect(normName("Kling 3.0 1080p (Pro)")).toBe("kling 3");
   });
 });
 
 describe("matchEntry", () => {
   const board = DATA.rankings.boards.t2i;
   it("matches by normalised name, then by alias prefix", () => {
-    expect(matchEntry("OpenAI: GPT Image 2.6 Sunburst", board)?.elo).toBe(1266);
-    expect(matchEntry("Mystery Model Turbo", board, DATA.aliases)?.slug).toBe("x");
+    expect(matchEntry("OpenAI: GPT Image 2.6 Sunburst", board)?.entry.elo).toBe(1266);
+    expect(matchEntry("Mystery Model Turbo", board, DATA.aliases)?.entry.slug).toBe("x");
     expect(matchEntry("Mystery Model Turbo", board)).toBeUndefined();
   });
 });
@@ -72,6 +76,10 @@ describe("modelIntel", () => {
     setIntel(DATA);
     const got = modelIntel(model("FLUX.2 [pro]"), "t2i");
     expect(got.elo).toEqual({ board: "t2i", value: 1002, ci95: 10, rank: 2, total: 3 });
+    // AA ranked only the "(max)" variant: shown as "up to", naming it.
+    expect(modelIntel(model("GPT Image 2.6 Sunburst"), "t2i").elo?.upTo).toBe(
+      "GPT Image 2.6 Sunburst (max)",
+    );
     expect(got.tags).toContain("photoreal");
     expect(modelIntel(model("Unknown")).elo).toBeUndefined();
   });
@@ -79,6 +87,22 @@ describe("modelIntel", () => {
 
 describe("intel data from the core", () => {
   afterEach(() => setIntel(null));
+
+  it("reads snapshots with and without AA ids and drops broken entries", () => {
+    setIntel({
+      ...DATA,
+      rankings: {
+        boards: {
+          ...DATA.rankings.boards,
+          t2i: [
+            { ...entry("flux-2-pro", "FLUX.2 [pro]", 1002), id: "aa-1", creatorId: "bfl" },
+            { slug: "broken" } as unknown as ReturnType<typeof entry>,
+          ],
+        },
+      },
+    });
+    expect(modelIntel(model("FLUX.2 [pro]"), "t2i").elo).toMatchObject({ value: 1002, total: 1 });
+  });
 
   it("survives null parts (a comment-only aliases.yaml arrives as null)", () => {
     setIntel({

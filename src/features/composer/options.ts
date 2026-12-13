@@ -15,7 +15,9 @@ export function modelOptions(offers: CatalogModel[], task: Task, t: TFunction): 
     const family = g.offers[0]?.workflow ? t("composer.localGroup") : g.family;
     const twice = (m: CatalogModel) => sorted.filter((x) => x.provider === m.provider).length > 1;
     // Any offer's spelling may be the one the rankings know.
-    const elo = g.offers.map((m) => modelIntel(m, task).elo).find(Boolean);
+    const elos = g.offers.map((m) => modelIntel(m, task).elo).filter((e) => !!e);
+    // An offer that names its variant beats an "up to" one.
+    const elo = elos.find((e) => !e.upTo) ?? elos[0];
     return {
       id: g.key,
       name: g.name,
@@ -32,7 +34,11 @@ export function modelOptions(offers: CatalogModel[], task: Task, t: TFunction): 
       }),
       elo: elo && {
         value: elo.value,
-        title: t("intel.eloTitle", { ...elo, task: t(`tasks.${task}`) }),
+        title: t(elo.upTo ? "intel.eloTitleUpTo" : "intel.eloTitle", {
+          ...elo,
+          task: t(`tasks.${task}`),
+        }),
+        upTo: !!elo.upTo,
       },
       from: from ? t(`price.${from.unit}`, { price: formatUsd(from.usd) }) : undefined,
       fromUsd: from?.usd,

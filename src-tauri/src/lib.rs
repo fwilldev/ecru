@@ -27,6 +27,7 @@ mod loras;
 mod mcp;
 mod mcp_tools;
 mod media;
+mod models_dev;
 mod oauth;
 mod organize;
 mod providers;

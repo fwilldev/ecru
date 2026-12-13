@@ -361,9 +361,14 @@ function StepRow({
             {intel?.elo && (
               <span
                 className="plan-elo t-mono"
-                title={t("intel.eloTitle", { ...intel.elo, task: t(`tasks.${catalogTask(task)}`) })}
+                title={t(intel.elo.upTo ? "intel.eloTitleUpTo" : "intel.eloTitle", {
+                  ...intel.elo,
+                  task: t(`tasks.${catalogTask(task)}`),
+                })}
               >
-                {t("chat.plan.elo", { value: intel.elo.value })}
+                {t(intel.elo.upTo ? "intel.eloShortUpTo" : "chat.plan.elo", {
+                  value: intel.elo.value,
+                })}
               </span>
             )}
             {intel?.tags.slice(0, 3).map((tag) => (

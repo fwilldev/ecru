@@ -119,6 +119,8 @@ impl Endpoint {
                     price: None,
                     tools: m["tools"].as_bool(),
                     reasoning: m["reasoning"].as_bool(),
+                    context: m["context"].as_u64(),
+                    filled: Vec::new(),
                     id,
                 })
             })
@@ -315,7 +317,7 @@ impl ModelsDef {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LlmModel {
     pub id: String,
@@ -328,6 +330,11 @@ pub struct LlmModel {
     pub tools: Option<bool>,
     /// Takes a thinking setting: from the list of supported parameters, the static list, or `None` = unknown.
     pub reasoning: Option<bool>,
+    /// Context window in tokens, when the list or models.dev says.
+    pub context: Option<u64>,
+    /// Fields filled from models.dev because the provider's list left them open ("vision", "tools", …).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub filled: Vec<String>,
 }
 
 /// Whether a list/string of supported parameters names one of `names`; `None` for other shapes.
@@ -418,6 +425,9 @@ pub fn parse_models(def: &ModelsDef, body: &Value, default_model: Option<&str>) 
             let params = def.tools_path.as_deref().and_then(|p| it.pointer(p));
             let tools = params.and_then(tools_of).or(def.tools_default);
             let reasoning = params.and_then(|v| lists(v, &["reasoning", "reasoning_effort"]));
+            let context = ["/context_length", "/context_window"]
+                .iter()
+                .find_map(|p| it.pointer(p).and_then(Value::as_u64));
             Some(LlmModel {
                 id,
                 name,
@@ -425,6 +435,8 @@ pub fn parse_models(def: &ModelsDef, body: &Value, default_model: Option<&str>) 
                 price,
                 tools,
                 reasoning,
+                context,
+                filled: Vec::new(),
             })
         })
         .collect();
@@ -1224,7 +1236,7 @@ pub fn llm_providers(core: State<Core>) -> Result<Vec<LlmProviderInfo>, String> 
         .collect())
 }
 
-/// Model list of one provider (cached 1 h unless `force`), with manual vision flags applied.
+/// Model list of one provider (cached 1 h unless `force`): open flags filled from models.dev, manual vision flags applied.
 #[tauri::command]
 pub async fn llm_models(
     app: AppHandle,
@@ -1245,9 +1257,11 @@ pub async fn llm_models(
         Some(m) => m,
         None => {
             let key = credential(&core, &ep, false).await?;
-            let m = fetch_models(&core.llm.http, &ep, key.as_deref())
+            let mut m = fetch_models(&core.llm.http, &ep, key.as_deref())
                 .await
                 .map_err(|e| keys::redact_with(&e, &key.into_iter().collect::<Vec<_>>()))?;
+            // Cached merged, so the chat's checks (cached_vision) see the same flags as the picker.
+            crate::models_dev::fill(&app, &provider_id, &mut m);
             core.llm
                 .models
                 .lock()
@@ -1261,6 +1275,7 @@ pub async fn llm_models(
     for m in &mut models {
         if let Some(v) = flags.get(&m.id) {
             m.vision = Some(*v);
+            m.filled.retain(|f| f != "vision");
         }
     }
     Ok(models)
@@ -1629,7 +1644,8 @@ mod tests {
                     vision: Some(true),
                     price: None,
                     tools: None,
-                    reasoning: None
+                    reasoning: None,
+                    ..Default::default()
                 },
                 LlmModel {
                     id: "q/flash".into(),
@@ -1637,7 +1653,8 @@ mod tests {
                     vision: Some(true),
                     price: Some([0.0000001, 0.0000004]),
                     tools: None,
-                    reasoning: None
+                    reasoning: None,
+                    ..Default::default()
                 },
                 LlmModel {
                     id: "t/text".into(),
@@ -1645,7 +1662,8 @@ mod tests {
                     vision: Some(false),
                     price: None,
                     tools: None,
-                    reasoning: None
+                    reasoning: None,
+                    ..Default::default()
                 },
             ]
         );
@@ -1795,6 +1813,7 @@ mod tests {
             price: None,
             tools,
             reasoning: None,
+            ..Default::default()
         };
         let models = [
             m("pick", Some(true)),

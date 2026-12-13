@@ -562,6 +562,10 @@ export interface LlmModel {
   tools?: boolean | null;
   /** Takes the chat's thinking setting; null = the list does not say. */
   reasoning?: boolean | null;
+  /** Context window in tokens; null = unknown. */
+  context?: number | null;
+  /** Fields the core filled from models.dev because the provider's list left them open. */
+  filled?: ("vision" | "tools" | "reasoning" | "context")[];
 }
 
 export type LlmPart = { type: "text"; text: string } | { type: "image"; assetId: string };
@@ -594,7 +598,8 @@ export interface LlmTaskChoice {
 
 /** Elo rankings, name aliases and capability tags (src-tauri/src/intel.rs); see src/catalog/intel.ts. */
 export const modelIntelGet = () => invoke<unknown>("model_intel");
-export const intelSourceOpen = () => invoke<null>("intel_source_open");
+export const intelSourceOpen = (source?: "models.dev") =>
+  invoke<null>("intel_source_open", { source });
 
 export const llmProviders = () => invoke<LlmProvider[]>("llm_providers");
 export const llmModels = (providerId: string, force = false) =>

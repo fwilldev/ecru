@@ -1,5 +1,12 @@
-# AA slug -> catalog model names (a trailing * matches a prefix) for names `normName` cannot match.
-# Only needed where the maker spells a model differently from Artificial Analysis. Add as the
-# unmatched list of `pnpm rankings:update` shows. Example:
-#   gpt-image-2-6-sunburst:
-#     - GPT Image 2.6
+# AA slug -> catalog model names `normName` cannot match (a trailing * matches a prefix), or
+# `id:<provider model id>`. Only where the catalog offer is certainly the model AA ranked; when in
+# doubt leave it out (no Elo beats a wrong Elo). Candidates: `pnpm rankings:check`.
+
+# Alibaba's API ids wan2.7-image / wan2.7-image-pro are the image models AA ranks as "Wan 2.7 (Pro)".
+wan-2-7:
+  - WAN 2.7 Image
+wan-2-7-pro:
+  - WAN 2.7 Image Pro
+# AA's slug names the version the catalog spells out.
+muse-image-1.0:
+  - Muse Image 1.0

@@ -2728,11 +2728,19 @@
     "reasoning": "Reasoning",
     "tools": "Calls tools",
     "recommended": "Recommended",
-    "toolsUnknown": "Tool support unknown: the chat may fail with this model."
+    "toolsUnknown": "Tool support unknown: the chat may fail with this model.",
+    "fromProvider": "{{cap}} (from provider)",
+    "fromModelsDev": "{{cap}} (from models.dev)",
+    "context": "{{k}}K",
+    "contextTitle": "Context window: {{tokens}} tokens",
+    "capsAttribution": "Capabilities: models.dev"
   },
   "intel": {
     "eloShort": "Elo {{value}}",
+    "eloShortUpTo": "Elo ≤ {{value}}",
+    "upTo": "≤ {{value}}",
     "eloTitle": "Elo by Artificial Analysis: {{value}} ±{{ci95}}, rank {{rank}} of {{total}} for {{task}}",
+    "eloTitleUpTo": "Elo by Artificial Analysis: up to {{value}} ±{{ci95}}, rank {{rank}} of {{total}} for {{task}}. Measured as {{upTo}}; this offer may run a lower setting.",
     "attribution": "Elo by Artificial Analysis (artificialanalysis.ai)",
     "chatModel": "Default text model",
     "chatModelHint": "Used by the chat. Models that cannot call tools are disabled.",

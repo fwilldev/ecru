@@ -124,6 +124,8 @@ const TEXT_MODELS = {
       name: "DeepSeek V4.1 Flash",
       tools: true,
       reasoning: true,
+      context: 1_048_576,
+      filled: ["context"],
       price: [0.28e-6, 0.42e-6] as [number, number],
     },
     {
@@ -141,6 +143,17 @@ const TEXT_MODELS = {
       price: [0, 0] as [number, number],
     },
     { id: "gpt-5.5", name: "GPT-5.5", vision: true, tools: null, price: null },
+    // Flags the provider left open, filled by the core from models.dev.
+    {
+      id: "moonshotai/kimi-k3",
+      name: "Kimi K3",
+      vision: true,
+      tools: true,
+      reasoning: true,
+      context: 262_144,
+      filled: ["vision", "tools", "context"],
+      price: [0.6e-6, 2.5e-6] as [number, number],
+    },
     { id: "tiny-instruct-7b", name: "Tiny Instruct 7B", tools: false },
   ],
   "claude-code": [
@@ -223,7 +236,8 @@ const SELECT_MODELS: ModelOption[] = [
     id: "flux-2",
     name: "FLUX.2 Pro",
     family: "FLUX",
-    elo: elo(1102),
+    // AA ranked only a named variant: shown as "≤ 1102".
+    elo: { ...elo(1102), upTo: true },
     from: "$0.030/img",
     fromUsd: 0.03,
     providers: [
@@ -549,6 +563,7 @@ export default function ComponentsPage() {
                     })
                   }
                   recommended="deepseek/deepseek-v4.1-flash"
+                  onCapsSource={() => undefined}
                 />
               </div>
             </State>

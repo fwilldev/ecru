@@ -26,7 +26,7 @@ import {
   tokenMs,
 } from "../../components";
 import logo from "../../assets/ecru-logo-cream.svg";
-import type { LlmModel, LlmProvider } from "../../core";
+import { intelSourceOpen, type LlmModel, type LlmProvider } from "../../core";
 import { actions, findAsset, live, useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 import { openSettings } from "../../shell/routes";
@@ -717,6 +717,7 @@ function LlmPicker({
     : t("chat.llm.pickModel");
   return (
     <TextModelPicker
+      onCapsSource={() => void intelSourceOpen("models.dev").catch(() => undefined)}
       needsTools
       aria-label={t("chat.llm.model")}
       providers={ready}

@@ -8,3 +8,4 @@ design/mockup
 providers/*/fixtures/snapshots/entries.json
 src/catalog/__snapshots__
 providers/comfyui-local/fixtures/raw/e2e-inputs.json
+config/models-dev.json

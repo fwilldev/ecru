@@ -1488,6 +1488,10 @@
   text-transform: none;
   letter-spacing: 0;
 }
+.mt-maker {
+  color: var(--fg-3);
+  font-size: var(--text-meta);
+}
 .mt-caps {
   display: inline-flex;
   align-items: center;

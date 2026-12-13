@@ -107,12 +107,17 @@ pub fn model_intel(app: AppHandle) -> Value {
     })
 }
 
-/// Opens the source of the Elo values (the attribution link).
+/// Opens the source of the Elo values, or with `source: "models.dev"` that of the text-model
+/// capabilities (the attribution links).
 #[tauri::command]
-pub fn intel_source_open(app: AppHandle) -> Result<(), String> {
+pub fn intel_source_open(app: AppHandle, source: Option<String>) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
+    let url = match source.as_deref() {
+        Some("models.dev") => "https://models.dev",
+        _ => "https://artificialanalysis.ai",
+    };
     app.opener()
-        .open_url("https://artificialanalysis.ai", None::<&str>)
+        .open_url(url, None::<&str>)
         .map_err(|e| e.to_string())
 }
 
@@ -132,6 +137,18 @@ mod tests {
         assert!(valid(&v));
         assert!(yaml(CAPABILITIES, "caps")["families"].is_array());
         assert!(yaml(ALIASES, "aliases").is_object() || yaml(ALIASES, "aliases").is_null());
+    }
+
+    #[test]
+    fn snapshots_with_and_without_aa_ids_are_valid() {
+        let entry = json!({"slug": "s", "name": "N", "creator": "C", "elo": 1000, "ci95": 9});
+        let mut with_ids = entry.clone();
+        with_ids["id"] = json!("aa-1");
+        with_ids["creatorId"] = json!("c");
+        for e in [entry, with_ids] {
+            let v = json!({"boards": {"t2i": [e], "edit": [], "t2v": [], "i2v": []}});
+            assert!(valid(&v));
+        }
     }
 
     #[test]

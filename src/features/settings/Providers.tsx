@@ -421,6 +421,7 @@ function ChatModel({ p, saved }: { p: ProviderInfo; saved: string }) {
       <Field label={t("intel.chatModel")} hint={t("intel.chatModelHint")}>
         {(id) => (
           <TextModelPicker
+            onCapsSource={() => void intelSourceOpen("models.dev").catch(() => undefined)}
             id={id}
             needsTools
             aria-label={t("intel.chatModel")}

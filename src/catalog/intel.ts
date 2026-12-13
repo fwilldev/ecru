@@ -2,7 +2,7 @@
 import { modelIntelGet } from "../core";
 import { inTauri } from "../shell/window-controls";
 import { displayName } from "./merge";
-import { matchEntry, normName, type Aliases, type RankEntry } from "./rank-match";
+import { makerOf, matchEntry, normName, type Aliases, type RankEntry } from "./rank-match";
 import type { CatalogModel, Task } from "./types";
 
 export type Board = "t2i" | "edit" | "t2v" | "i2v";
@@ -14,6 +14,8 @@ export interface Elo {
   /** 1 = best of `total` ranked models on the board. */
   rank: number;
   total: number;
+  /** AA ranked only named variants: the best one's name ("GPT Image 2 (high)"); the offer may score lower. */
+  upTo?: string;
 }
 
 export interface IntelData {
@@ -30,16 +32,24 @@ export const setIntel = (d: IntelData | null) => {
   data = d && sane(d);
 };
 
+/** Entries with a name and an Elo; `id`/`creatorId` (newer snapshots) are optional. */
+const entries = (list: unknown): RankEntry[] =>
+  Array.isArray(list)
+    ? list.filter(
+        (e: Partial<RankEntry> | null) => typeof e?.name === "string" && typeof e.elo === "number",
+      )
+    : [];
+
 /** The core's JSON with every part defaulted: a comment-only YAML file arrives as null. */
 function sane(d: Partial<IntelData> | null | undefined): IntelData {
-  const boards = (d?.rankings?.boards ?? {}) as Partial<Record<Board, RankEntry[]>>;
+  const boards = (d?.rankings?.boards ?? {}) as Partial<Record<Board, unknown>>;
   return {
     rankings: {
       boards: {
-        t2i: Array.isArray(boards.t2i) ? boards.t2i : [],
-        edit: Array.isArray(boards.edit) ? boards.edit : [],
-        t2v: Array.isArray(boards.t2v) ? boards.t2v : [],
-        i2v: Array.isArray(boards.i2v) ? boards.i2v : [],
+        t2i: entries(boards.t2i),
+        edit: entries(boards.edit),
+        t2v: entries(boards.t2v),
+        i2v: entries(boards.i2v),
       },
     },
     aliases: d?.aliases && typeof d.aliases === "object" ? d.aliases : {},
@@ -51,6 +61,11 @@ function sane(d: Partial<IntelData> | null | undefined): IntelData {
 
 /** Loads the data from the core once; outside the desktop app there is none and the lookups stay empty. */
 export async function loadIntel(): Promise<boolean> {
+  // The browser preview (dev only) reads the bundled snapshot, without aliases.
+  if (!data && !inTauri && import.meta.env.DEV) {
+    const rankings = await import("../../config/rankings/artificialanalysis.json");
+    data = sane({ rankings: rankings.default as unknown as IntelData["rankings"] });
+  }
   if (data || !inTauri) return !!data;
   const raw = (await modelIntelGet().catch(() => null)) as Partial<IntelData> | null;
   data = raw ? sane(raw) : null;
@@ -94,15 +109,22 @@ export function modelIntel(m: CatalogModel, task?: Task): { elo?: Elo; tags: str
   for (const t of tasks) {
     const board = BOARD_OF[t];
     const list = board && data.rankings.boards[board];
-    const entry = list && matchEntry(displayName(m, t), list, data.aliases);
-    if (board && list && entry)
+    const hit =
+      list &&
+      matchEntry(
+        { name: displayName(m, t), id: m.model, maker: makerOf(m.name, m.family) },
+        list,
+        data.aliases,
+      );
+    if (board && list && hit)
       return {
         elo: {
           board,
-          value: entry.elo,
-          ci95: entry.ci95,
-          rank: list.indexOf(entry) + 1,
+          value: hit.entry.elo,
+          ci95: hit.entry.ci95,
+          rank: list.indexOf(hit.entry) + 1,
           total: list.length,
+          ...(hit.upTo ? { upTo: hit.entry.name } : {}),
         },
         tags: [...tags],
       };

@@ -19,6 +19,13 @@ import { ContentLabel, Skeleton, Tag, type ContentLevel } from "./display";
 import { Segmented } from "./fields";
 import { makerName } from "./text-models";
 
+/** An Elo as the lists show it; `upTo` when AA ranked only a named variant (shown "≤ 1198"). */
+export interface EloMark {
+  value: number;
+  title: string;
+  upTo?: boolean;
+}
+
 export interface ProviderOffer {
   id: string;
   name: string;
@@ -42,7 +49,7 @@ export interface ModelOption {
   /** The same price as a number: the list's price order. */
   fromUsd?: number;
   /** Artificial Analysis Elo for the current task; `title` is its tooltip (value, interval, rank). */
-  elo?: { value: number; title: string };
+  elo?: EloMark;
   /** Short note after the name in the list, e.g. "multi-ref". */
   badge?: ReactNode;
   providers: ProviderOffer[];
@@ -73,7 +80,7 @@ export interface ModelRow {
   value: string;
   name: string;
   family: string;
-  elo?: { value: number; title: string };
+  elo?: EloMark;
   /** Formatted price: a model's cheapest ("$0.004/img") or an offer's own. */
   price?: string;
   /** Price order (lowest first); rows without one come last. */
@@ -116,7 +123,8 @@ const ALL = "";
 
 /**
  * The model table every model choice shares: search, provider filter, columns Model · Elo ·
- * Provider · From with sortable headers, and family groups. A column shows when any row fills it.
+ * Provider · From with sortable headers. Family groups in the default order; sorted, one ranked
+ * list with the maker per row. A column shows when any row fills it.
  */
 export function ModelMenu({
   rows,
@@ -154,8 +162,9 @@ export function ModelMenu({
       ? pinned.values.flatMap((v) => shown.filter((r) => r.value === v))
       : ([] as ModelRow[]);
   const rest = shown.filter((r) => !pins.includes(r));
-  // Sorted: the family with the best model first.
-  const families = [...new Set(rest.map((r) => makerName(r.family)))];
+  // A sorted list is one ranking: group headings would repeat for nearly every row.
+  const flat = sort !== "default";
+  const families = flat ? [] : [...new Set(rest.map((r) => makerName(r.family)))];
   const marks = rows.some((r) => r.value === selected) || !!none;
   const item = (r: ModelRow) => (
     <Command.Item
@@ -171,11 +180,12 @@ export function ModelMenu({
         <span className="menu-text" title={r.name}>
           {r.name}
         </span>
+        {flat && r.family && <span className="mt-maker">{makerName(r.family)}</span>}
         {r.badge}
       </span>
       {r.elo && (
         <span className="mt-elo t-mono" title={r.elo.title}>
-          {r.elo.value}
+          {r.elo.upTo ? t("intel.upTo", { value: r.elo.value }) : r.elo.value}
         </span>
       )}
       {r.providers.length > 0 && <ProviderNames names={r.providers} />}
@@ -264,6 +274,7 @@ export function ModelMenu({
         {pinned && pins.length > 0 && (
           <Command.Group heading={pinned.heading}>{pins.map(item)}</Command.Group>
         )}
+        {flat && rest.map(item)}
         {families.map((f) => (
           <Command.Group key={f} heading={f}>
             {rest.filter((r) => makerName(r.family) === f).map(item)}
@@ -280,12 +291,12 @@ export function ModelMenu({
 }
 
 /** Elo next to a model name outside the list (picker card, select trigger). */
-export function EloTag({ elo }: { elo?: { value: number; title: string } }) {
+export function EloTag({ elo }: { elo?: EloMark }) {
   const { t } = useTranslation();
   if (!elo) return null;
   return (
     <span className="model-elo t-mono" title={elo.title}>
-      {t("intel.eloShort", { value: elo.value })}
+      {t(elo.upTo ? "intel.eloShortUpTo" : "intel.eloShort", { value: elo.value })}
     </span>
   );
 }

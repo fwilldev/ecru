@@ -1,7 +1,8 @@
 // Screenshots of the model table and the shared text-model picker in WebKit against the browser
 // preview (mock catalog and mock LLM, nothing paid).
 // Usage: `pnpm exec vite --port 5199` in one shell, then
-// `node scripts/smoke-model-table.mjs http://localhost:5199 docs/phase-reports/model-table`.
+// `node scripts/smoke-model-table.mjs http://localhost:5199 docs/phase-reports/model-data`.
+/* global document -- page.evaluate callbacks run in the browser */
 import { webkit } from "playwright";
 
 const [base = "http://localhost:5199", out = "."] = process.argv.slice(2);
@@ -35,7 +36,34 @@ async function shots(width, height) {
     await pickers.nth(0).locator(".model-main").click();
   });
   await step("dev-model-select", () => pickers.nth(1).locator(".select-trigger").click());
+  // The preview's mock catalog has no AA-ranked names; the dev samples carry Elo values.
+  await step("dev-model-select-elo", async () => {
+    await pickers.nth(1).locator(".select-trigger").click();
+    await p.locator(".mt-sort.mt-elo").click();
+  });
   await step("dev-text-model", () => pickers.nth(2).locator(".select-trigger").click());
+  // Native title tooltips do not render in screenshots: show the capability sources as labels.
+  await step("dev-text-model-caps", async () => {
+    await pickers.nth(2).locator(".select-trigger").click();
+    await p.locator(".mt-cap").first().waitFor();
+    await p.evaluate(() => {
+      const box = document.createElement("pre");
+      box.style.cssText =
+        "position:fixed;right:8px;top:120px;z-index:9999;max-width:46vw;white-space:pre-wrap;font-size:11px;padding:8px;background:#000c;color:#fff;border:1px solid #fff4";
+      box.textContent = [...document.querySelectorAll(".model-row")]
+        .map((row) => {
+          const tips = [...row.querySelectorAll(".mt-caps [title]")].map((e) =>
+            e.getAttribute("title"),
+          );
+          return tips.length
+            ? `${row.querySelector(".menu-text")?.textContent}: ${tips.join(" · ")}`
+            : "";
+        })
+        .filter(Boolean)
+        .join("\n");
+      document.body.append(box);
+    });
+  });
   await step("dev-text-model-plan", async () => {
     await pickers.nth(2).locator(".select-trigger").click();
     await p.getByRole("radio", { name: "Claude (plan)" }).click();
@@ -45,7 +73,8 @@ async function shots(width, height) {
   await step("composer-picker", () => p.locator(".model-main").first().click());
   await step("composer-picker-sorted", async () => {
     await p.locator(".model-main").first().click();
-    await p.locator(".mt-sort.mt-price").click();
+    // The popover may still slide in at narrow widths.
+    await p.locator(".mt-sort.mt-price").click({ force: true });
   });
 
   await p.goto(`${base}/#/chat`);

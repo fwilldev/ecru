@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Settings } from "lucide-react";
 import { Button, TextModelPicker, toast } from "../../components";
+import { intelSourceOpen } from "../../core";
 import type { PromptTask } from "../../prompt-ai/prompts";
 import {
   RECOMMENDED_MODEL,
@@ -67,6 +68,7 @@ export function TaskChoice({ task, compact }: { task: PromptTask; compact?: bool
   return (
     <div className={compact ? "ai-choice is-compact" : "ai-choice"}>
       <TextModelPicker
+        onCapsSource={() => void intelSourceOpen("models.dev").catch(() => undefined)}
         {...picker}
         compact
         aria-label={t("promptAi.model")}
@@ -108,6 +110,7 @@ export function AiModelLine({ task, label }: { task: PromptTask; label: string }
     <div className="ai-line t-meta">
       <span className="fg-3">{label}</span>
       <TextModelPicker
+        onCapsSource={() => void intelSourceOpen("models.dev").catch(() => undefined)}
         {...picker}
         aria-label={t("characters.aiPick")}
         trigger={

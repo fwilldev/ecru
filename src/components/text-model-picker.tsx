@@ -17,6 +17,10 @@ export interface TextModel {
   price?: [number, number] | null;
   tools?: boolean | null;
   reasoning?: boolean | null;
+  /** Context window in tokens. */
+  context?: number | null;
+  /** Fields the core filled from models.dev; the others come from the provider. */
+  filled?: string[];
 }
 
 /** A text-model provider (`LlmProvider`, or a provider package with an `llm.yaml`). */
@@ -50,6 +54,8 @@ interface TextModelMenuProps {
   recommended?: string;
   /** Shown instead of the loading row when the list could not be loaded. */
   error?: string;
+  /** Opens models.dev (the attribution shown while any capability comes from there). */
+  onCapsSource?: () => void;
 }
 
 const NONE = "__none";
@@ -69,6 +75,7 @@ export function TextModelMenu({
   noneLabel,
   recommended,
   error,
+  onCapsSource,
 }: TextModelMenuProps) {
   const { t } = useTranslation();
   const loading = !!provider && !models && !error;
@@ -77,11 +84,19 @@ export function TextModelMenu({
   // The saved model stays selectable while the live list loads or lacks it.
   const all: TextModel[] =
     selected && !chosen ? [{ id: selected, name: selected }, ...listed] : listed;
-  const mark = (label: string, icon: ReactElement) => (
-    <span className="mt-cap" role="img" title={label} aria-label={label}>
-      {icon}
-    </span>
-  );
+  const source = (m: TextModel, cap: string, label: string) =>
+    t(m.filled?.includes(cap) ? "textModel.fromModelsDev" : "textModel.fromProvider", {
+      cap: label,
+    });
+  const mark = (m: TextModel, cap: "vision" | "reasoning" | "tools", icon: ReactElement) => {
+    const label = source(m, cap, t(`textModel.${cap}`));
+    return (
+      <span className="mt-cap" role="img" title={label} aria-label={label}>
+        {icon}
+      </span>
+    );
+  };
+  const fromModelsDev = listed.some((m) => m.filled?.length);
   const rows = all
     .map((m) => ({
       value: m.id,
@@ -95,9 +110,21 @@ export function TextModelMenu({
       disabled: needsTools && m.tools === false,
       badge: (
         <span className="mt-caps">
-          {m.vision && mark(t("textModel.vision"), <Eye aria-hidden />)}
-          {m.reasoning && mark(t("textModel.reasoning"), <Brain aria-hidden />)}
-          {m.tools && mark(t("textModel.tools"), <Wrench aria-hidden />)}
+          {m.vision && mark(m, "vision", <Eye aria-hidden />)}
+          {m.reasoning && mark(m, "reasoning", <Brain aria-hidden />)}
+          {m.tools && mark(m, "tools", <Wrench aria-hidden />)}
+          {!!m.context && (
+            <span
+              className="t-mono"
+              title={source(
+                m,
+                "context",
+                t("textModel.contextTitle", { tokens: m.context.toLocaleString("en-US") }),
+              )}
+            >
+              {t("textModel.context", { k: Math.round(m.context / 1000) })}
+            </span>
+          )}
           {needsTools && m.tools === false && <span>{t("intel.noTools")}</span>}
           {/* The saved model's placeholder row knows nothing about tools until the list is there. */}
           {needsTools && m.tools == null && !(loading && m.id === selected) && (
@@ -151,13 +178,21 @@ export function TextModelMenu({
       {needsTools && chosen && chosen.tools == null && (
         <span className="t-meta warn-text mt-warn">{t("textModel.toolsUnknown")}</span>
       )}
+      {fromModelsDev &&
+        (onCapsSource ? (
+          <button type="button" className="cmd-empty" onClick={onCapsSource}>
+            {t("textModel.capsAttribution")}
+          </button>
+        ) : (
+          <span className="cmd-empty">{t("textModel.capsAttribution")}</span>
+        ))}
     </>
   );
 }
 
 interface TextModelPickerProps extends Pick<
   TextModelMenuProps,
-  "needsTools" | "noneLabel" | "recommended" | "error"
+  "needsTools" | "noneLabel" | "recommended" | "error" | "onCapsSource"
 > {
   /** Providers that are ready (key set, signed in or running). */
   providers: TextProvider[];

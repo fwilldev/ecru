@@ -348,6 +348,32 @@ describe("Model table and TextModelPicker", () => {
     expect(screen.queryByText("Provider")).toBeNull();
   });
 
+  it("sorted, shows one ranked list with the maker per row and marks 'up to' Elos", () => {
+    const row = (name: string, family: string, value: number, upTo = false): ModelOption => ({
+      id: name,
+      name,
+      family,
+      mark: "",
+      sub: "",
+      elo: { value, title: "Elo", upTo },
+      providers: [],
+    });
+    const { container } = render(
+      <ModelPicker
+        models={[row("A1", "acme", 1000), row("B1", "bolt", 1200, true), row("A2", "acme", 1100)]}
+        defaultOpen
+      />,
+    );
+    const headings = () => container.ownerDocument.querySelectorAll("[cmdk-group-heading]");
+    expect(headings().length).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: "Elo" }));
+    expect(names()).toEqual(["B1", "A2", "A1"]);
+    expect(headings().length).toBe(0);
+    const b1 = screen.getByRole("option", { name: /B1/ });
+    expect(b1.querySelector(".mt-maker")?.textContent).toBe("Bolt");
+    expect(b1.querySelector(".mt-elo")?.textContent).toBe("≤ 1200");
+  });
+
   const providers = [
     { id: "or", name: "OpenRouter" },
     { id: "cc", name: "Claude", auth: "oauth" },
@@ -403,6 +429,39 @@ describe("Model table and TextModelPicker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Text model" }));
     fireEvent.click(screen.getByRole("radio", { name: "Claude" }));
     expect(onProviderChange).toHaveBeenCalledWith("cc");
+  });
+
+  it("names the source of each capability and credits models.dev when it filled one", () => {
+    const onCapsSource = vi.fn();
+    render(
+      <TextModelPicker
+        aria-label="Text model"
+        providers={providers.slice(0, 1)}
+        models={{
+          or: [
+            {
+              id: "k/k3",
+              name: "K3",
+              vision: true,
+              tools: true,
+              context: 262144,
+              filled: ["tools", "context"],
+            },
+          ],
+        }}
+        value={{ providerId: "or", model: "k/k3" }}
+        onChange={vi.fn()}
+        onCapsSource={onCapsSource}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Text model" }));
+    expect(screen.getByRole("img", { name: "Reads images (from provider)" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Calls tools (from models.dev)" })).toBeTruthy();
+    expect(screen.getByTitle("Context window: 262,144 tokens (from models.dev)").textContent).toBe(
+      "262K",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Capabilities: models.dev" }));
+    expect(onCapsSource).toHaveBeenCalled();
   });
 
   it("shows a plan note instead of a price column, a loading row and the none row", () => {
