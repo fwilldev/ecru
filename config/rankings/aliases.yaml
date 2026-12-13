@@ -10,3 +10,6 @@ wan-2-7-pro:
 # AA's slug names the version the catalog spells out.
 muse-image-1.0:
   - Muse Image 1.0
+# OpenRouter's "GPT-5.4 Image 2" renders with GPT Image 2 (its catalog description says so).
+gpt-image-2:
+  - GPT-5.4 Image 2

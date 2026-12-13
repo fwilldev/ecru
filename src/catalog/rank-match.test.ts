@@ -12,6 +12,7 @@ const ALIASES: Aliases = {
   "wan-2-7": ["WAN 2.7 Image"],
   "wan-2-7-pro": ["WAN 2.7 Image Pro"],
   "muse-image-1.0": ["Muse Image 1.0"],
+  "gpt-image-2": ["GPT-5.4 Image 2"],
 };
 
 const find = (board: Board, name: string, id?: string) => {
@@ -57,13 +58,16 @@ describe("matchEntry on real catalog names", () => {
     });
   });
 
+  it("gives OpenRouter's GPT-5.4 Image 2 the Elo of GPT Image 2 by alias", () => {
+    expect(find("t2i", "GPT-5.4 Image 2")?.entry.name).toBe("GPT Image 2 (high)");
+  });
+
   it("leaves the known non-pairs without an Elo", () => {
     // Another dated release, a qualifier the id drops, models AA does not rank, unconfirmed pairs.
     expect(find("t2i", "Qwen Image 2.0 Pro (2026-03-03)")).toBeUndefined();
     expect(find("t2v", "Seedance 2.0 Turbo")).toBeUndefined();
     expect(find("t2i", "Seedream 5.0 Flash", "bytedance/seedream-v5.0-flash")).toBeUndefined();
     expect(find("t2i", "Recraft V4.1", "image:recraft/recraft-v4.1")).toBeUndefined();
-    expect(find("t2i", "GPT-5.4 Image 2")).toBeUndefined();
     expect(find("t2i", "FLUX.2 Turbo")).toBeUndefined();
   });
 
