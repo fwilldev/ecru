@@ -40,6 +40,7 @@ import {
   MenuTrigger,
   ModelPicker,
   ModelSelect,
+  TextModelPicker,
   PanelHeader,
   Popover,
   RadioGroup,
@@ -95,6 +96,63 @@ const MODELS: ModelOption[] = [
   },
 ];
 
+// Text-model sample: several makers, a priced provider and a plan, a tool-less model, long names.
+const TEXT_PROVIDERS = [
+  { id: "openrouter", name: "OpenRouter" },
+  { id: "claude-code", name: "Claude (plan)", auth: "oauth" },
+  { id: "ollama", name: "Ollama", local: true },
+];
+const TEXT_MODELS = {
+  openrouter: [
+    {
+      id: "anthropic/claude-sonnet-5.5",
+      name: "Claude Sonnet 5.5",
+      vision: true,
+      tools: true,
+      reasoning: true,
+      price: [3e-6, 15e-6] as [number, number],
+    },
+    {
+      id: "anthropic/claude-haiku-5.5",
+      name: "Claude Haiku 5.5",
+      vision: true,
+      tools: true,
+      price: [1e-6, 5e-6] as [number, number],
+    },
+    {
+      id: "deepseek/deepseek-v4.1-flash",
+      name: "DeepSeek V4.1 Flash",
+      tools: true,
+      reasoning: true,
+      price: [0.28e-6, 0.42e-6] as [number, number],
+    },
+    {
+      id: "google/gemini-3.5-flash-preview-thinking-experimental-long-context",
+      name: "Gemini 3.5 Flash Preview (thinking, experimental, long context window)",
+      vision: true,
+      tools: true,
+      reasoning: true,
+      price: [0.075e-6, 0.3e-6] as [number, number],
+    },
+    {
+      id: "meta-llama/llama-4-instruct:free",
+      name: "Llama 4 Instruct (free)",
+      tools: false,
+      price: [0, 0] as [number, number],
+    },
+    { id: "gpt-5.5", name: "GPT-5.5", vision: true, tools: null, price: null },
+    { id: "tiny-instruct-7b", name: "Tiny Instruct 7B", tools: false },
+  ],
+  "claude-code": [
+    { id: "opus", name: "Claude Opus", vision: true, tools: true, reasoning: true },
+    { id: "sonnet", name: "Claude Sonnet", vision: true, tools: true, reasoning: true },
+  ],
+  ollama: [
+    { id: "qwen3-vl:8b", name: "qwen3-vl:8b", vision: true, tools: true },
+    { id: "llama3.2:3b", name: "llama3.2:3b", tools: null },
+  ],
+};
+
 // ModelSelect sample: Elo, from-prices, one provider with two endpoints of a model.
 const elo = (value: number) => ({ value, title: `Elo ${value}` });
 const SELECT_MODELS: ModelOption[] = [
@@ -105,7 +163,8 @@ const SELECT_MODELS: ModelOption[] = [
     id: "seedream-5.5",
     name: "Seedream 5.5",
     elo: elo(1157),
-    from: "from $0.020/img",
+    from: "$0.020/img",
+    fromUsd: 0.02,
     providers: [
       {
         id: "n1",
@@ -145,7 +204,8 @@ const SELECT_MODELS: ModelOption[] = [
     id: "seedream-5.0-pro",
     name: "Seedream 5.0 Pro Layer Decomposition Extended",
     elo: elo(1136),
-    from: "from $0.036/img",
+    from: "$0.036/img",
+    fromUsd: 0.036,
     providers: [
       {
         id: "s2",
@@ -164,7 +224,8 @@ const SELECT_MODELS: ModelOption[] = [
     name: "FLUX.2 Pro",
     family: "FLUX",
     elo: elo(1102),
-    from: "from $0.030/img",
+    from: "$0.030/img",
+    fromUsd: 0.03,
     providers: [
       { id: "n4", name: "NanoGPT", provider: "NanoGPT", price: "$0.030/img", content: "filtered" },
     ],
@@ -202,6 +263,10 @@ export default function ComponentsPage() {
   const [model, setModel] = useState("wan-2.5-i2v");
   const [prov, setProv] = useState("spicy");
   const [offer, setOffer] = useState("n1");
+  const [text, setText] = useState({
+    providerId: "openrouter",
+    model: "deepseek/deepseek-v4.1-flash",
+  });
   const [dialog, setDialog] = useState(false);
   const lightboxIds = useStudio((s) => s.assets)
     .filter((a) => a.kind === "image" && a.status === "done")
@@ -465,6 +530,25 @@ export default function ComponentsPage() {
                   value={offer}
                   onValueChange={setOffer}
                   pinned={{ heading: t("characters.recommended"), values: ["seedream-5.5"] }}
+                />
+              </div>
+            </State>
+            <State label={t("dev.sample.textModel")} wide>
+              <div className="dc-picker">
+                <TextModelPicker
+                  needsTools
+                  aria-label={t("dev.sample.textModel")}
+                  providers={TEXT_PROVIDERS}
+                  models={TEXT_MODELS}
+                  value={text}
+                  onChange={setText}
+                  onProviderChange={(id) =>
+                    setText({
+                      providerId: id,
+                      model: TEXT_MODELS[id as keyof typeof TEXT_MODELS][0]?.id ?? "",
+                    })
+                  }
+                  recommended="deepseek/deepseek-v4.1-flash"
                 />
               </div>
             </State>

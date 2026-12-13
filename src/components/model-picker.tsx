@@ -1,12 +1,23 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, ChevronsUpDown, CircleAlert, PlugZap, Search } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  ChevronsUpDown,
+  CircleAlert,
+  LoaderCircle,
+  PlugZap,
+  Search,
+} from "lucide-react";
 import { Command } from "cmdk";
 import { Popover as P, RadioGroup } from "radix-ui";
 import { Button, cx } from "./button";
 import { ContentLabel, Skeleton, Tag, type ContentLevel } from "./display";
 
 import { Segmented } from "./fields";
+import { makerName } from "./text-models";
 
 export interface ProviderOffer {
   id: string;
@@ -26,8 +37,10 @@ export interface ModelOption {
   /** Two- or three-letter family mark. */
   mark: string;
   sub: string;
-  /** Lowest known price across its offers, formatted ("from $0.004/img"); omitted when unknown. */
+  /** Lowest known price across its offers, formatted ("$0.004/img"); omitted when unknown. */
   from?: string;
+  /** The same price as a number: the list's price order. */
+  fromUsd?: number;
   /** Artificial Analysis Elo for the current task; `title` is its tooltip (value, interval, rank). */
   elo?: { value: number; title: string };
   /** Short note after the name in the list, e.g. "multi-ref". */
@@ -61,12 +74,17 @@ export interface ModelRow {
   name: string;
   family: string;
   elo?: { value: number; title: string };
-  /** Formatted price: "from $0.004/img" for a model, "$0.004/img" for an offer. */
+  /** Formatted price: a model's cheapest ("$0.004/img") or an offer's own. */
   price?: string;
+  /** Price order (lowest first); rows without one come last. */
+  cost?: number;
   /** Provider names: the filter's values and the row's provider column. */
   providers: string[];
   /** Short note after the name, e.g. "multi-ref". */
   badge?: ReactNode;
+  disabled?: boolean;
+  /** Search terms besides the name, e.g. the model id. */
+  keywords?: string[];
 }
 
 interface ModelMenuProps {
@@ -78,53 +96,112 @@ interface ModelMenuProps {
   /** Extra first row, e.g. "None"; selecting it calls `onSelect(none.value)`. */
   none?: { value: string; label: string };
   onEloSource?: () => void;
+  /** Header of the price column; "From" when omitted. */
+  priceHead?: { label: string; title?: string };
+  /** Shown in the header while no row has a price, e.g. "Included in plan". */
+  note?: string;
+  /** Shown above the list instead of the provider filter (the text picker's provider choice). */
+  toolbar?: ReactNode;
+  /** Shown instead of "no match" while the rows load. */
+  loading?: string;
+  /** Replaces "no match", e.g. when the list could not be loaded. */
+  empty?: string;
 }
+
+type Sort = "default" | "elo" | "price";
+const LAST = Number.MAX_VALUE;
 
 const providersOf = (m: ModelOption) => [...new Set(m.providers.map((p) => p.provider ?? p.name))];
 const ALL = "";
 
-/** The model list every model choice shares: search, provider filter, Elo sort, family groups with Elo, price and providers. */
-export function ModelMenu({ rows, selected, onSelect, pinned, none, onEloSource }: ModelMenuProps) {
+/**
+ * The model table every model choice shares: search, provider filter, columns Model · Elo ·
+ * Provider · From with sortable headers, and family groups. A column shows when any row fills it.
+ */
+export function ModelMenu({
+  rows,
+  selected,
+  onSelect,
+  pinned,
+  none,
+  onEloSource,
+  priceHead,
+  note,
+  toolbar,
+  loading,
+  empty,
+}: ModelMenuProps) {
   const { t } = useTranslation();
   const [only, setOnly] = useState(ALL);
-  const [byElo, setByElo] = useState(false);
+  const [sorted, setSort] = useState<Sort>("default");
   const allProviders = [...new Set(rows.flatMap((r) => r.providers))];
   const filter = allProviders.includes(only) ? only : ALL;
   const hasElo = rows.some((r) => r.elo);
-  const elo = (r: ModelRow) => (byElo && r.elo?.value) || -1;
+  const hasPrice = rows.some((r) => r.price);
+  const hasCost = rows.some((r) => r.cost != null);
+  const sort =
+    (sorted === "elo" && !hasElo) || (sorted === "price" && !hasCost) ? "default" : sorted;
   const filtered = filter ? rows.filter((r) => r.providers.includes(filter)) : rows;
-  const shown = byElo ? [...filtered].sort((a, b) => elo(b) - elo(a)) : filtered;
-  // Pinned rows lead only in the default order; the Elo order ranks everything together.
+  const shown =
+    sort === "elo"
+      ? [...filtered].sort((a, b) => (b.elo?.value ?? -1) - (a.elo?.value ?? -1))
+      : sort === "price"
+        ? [...filtered].sort((a, b) => (a.cost ?? LAST) - (b.cost ?? LAST))
+        : filtered;
+  // Pinned rows lead only in the default order; a sorted list ranks everything together.
   const pins =
-    pinned && !byElo
+    pinned && sort === "default"
       ? pinned.values.flatMap((v) => shown.filter((r) => r.value === v))
       : ([] as ModelRow[]);
   const rest = shown.filter((r) => !pins.includes(r));
-  // Elo order: the family with the best model first.
-  const families = [...new Set(rest.map((r) => r.family))];
+  // Sorted: the family with the best model first.
+  const families = [...new Set(rest.map((r) => makerName(r.family)))];
   const marks = rows.some((r) => r.value === selected) || !!none;
   const item = (r: ModelRow) => (
     <Command.Item
       key={r.value}
       value={r.value}
-      keywords={[r.name]}
+      keywords={[r.name, ...(r.keywords ?? [])]}
+      disabled={r.disabled}
       className="menu-item model-row"
       onSelect={() => onSelect(r.value)}
     >
       {marks && <span className="menu-check">{r.value === selected && <Check aria-hidden />}</span>}
-      <span className="menu-text" title={r.name}>
-        {r.name}
+      <span className="mt-name">
+        <span className="menu-text" title={r.name}>
+          {r.name}
+        </span>
+        {r.badge}
       </span>
-      {r.badge}
       {r.elo && (
-        <span className="menu-aux t-mono" title={r.elo.title}>
+        <span className="mt-elo t-mono" title={r.elo.title}>
           {r.elo.value}
         </span>
       )}
-      {r.price && <span className="menu-aux t-mono">{r.price}</span>}
-      <ProviderNames names={r.providers} />
+      {r.providers.length > 0 && <ProviderNames names={r.providers} />}
+      {r.price && <span className="mt-price t-mono">{r.price}</span>}
     </Command.Item>
   );
+  const sortable = hasElo || hasCost;
+  const head = (key: Sort, label: string, className: string, title?: string) =>
+    sortable && (key === "default" || (key === "elo" ? hasElo : hasCost)) ? (
+      <button
+        type="button"
+        className={cx("mt-sort", className)}
+        aria-pressed={sort === key}
+        title={title ?? t(`picker.sort.${key}`)}
+        // A second click on a sorted column returns to the default order.
+        onClick={() => setSort(sort === key ? "default" : key)}
+      >
+        {label}
+        {sort === key && key === "elo" && <ArrowDown aria-hidden />}
+        {sort === key && key === "price" && <ArrowUp aria-hidden />}
+      </button>
+    ) : (
+      <span className={className} title={title}>
+        {label}
+      </span>
+    );
 
   return (
     <Command className="cmd" loop filter={modelFilter}>
@@ -132,7 +209,8 @@ export function ModelMenu({ rows, selected, onSelect, pinned, none, onEloSource 
         <Search aria-hidden />
         <Command.Input placeholder={t("picker.search")} />
       </div>
-      {allProviders.length > 1 && (
+      {toolbar}
+      {!toolbar && allProviders.length > 1 && (
         <div className="cmd-filter">
           <Segmented
             mono
@@ -146,22 +224,32 @@ export function ModelMenu({ rows, selected, onSelect, pinned, none, onEloSource 
           />
         </div>
       )}
-      {hasElo && (
-        <div className="cmd-filter">
-          <Segmented
-            mono
-            aria-label={t("intel.sort")}
-            value={byElo ? "elo" : "default"}
-            onValueChange={(v) => setByElo(v === "elo")}
-            options={[
-              { value: "default", label: t("intel.sortDefault") },
-              { value: "elo", label: t("intel.sortElo") },
-            ]}
-          />
-        </div>
-      )}
-      <Command.List className="cmd-list">
-        <Command.Empty className="cmd-empty">{t("picker.noMatch")}</Command.Empty>
+      <Command.List className="cmd-list mt-list">
+        {(hasElo || hasPrice || allProviders.length > 0 || note) && (
+          <div className="mt-head t-label" data-check={marks || undefined}>
+            {head("default", t("picker.col.model"), "mt-name")}
+            {hasElo && head("elo", t("picker.col.elo"), "mt-elo")}
+            {allProviders.length > 0 && <span className="mt-prov">{t("picker.col.provider")}</span>}
+            {hasPrice
+              ? head(
+                  "price",
+                  priceHead?.label ?? t("picker.col.from"),
+                  "mt-price",
+                  priceHead?.title,
+                )
+              : note && <span className="mt-price mt-note">{note}</span>}
+          </div>
+        )}
+        {loading ? (
+          <Command.Loading>
+            <div className="cmd-empty cmd-loading" role="status">
+              <LoaderCircle className="spin" aria-hidden />
+              {loading}
+            </div>
+          </Command.Loading>
+        ) : (
+          <Command.Empty className="cmd-empty">{empty ?? t("picker.noMatch")}</Command.Empty>
+        )}
         {none && (
           <Command.Item
             value={none.value}
@@ -178,7 +266,7 @@ export function ModelMenu({ rows, selected, onSelect, pinned, none, onEloSource 
         )}
         {families.map((f) => (
           <Command.Group key={f} heading={f}>
-            {rest.filter((r) => r.family === f).map(item)}
+            {rest.filter((r) => makerName(r.family) === f).map(item)}
           </Command.Group>
         ))}
       </Command.List>
@@ -300,11 +388,11 @@ export function ModelPicker({
         </P.Trigger>
         <P.Portal>
           <P.Content
-            className="popover cmd-popover"
+            className="popover cmd-popover model-pop"
             sideOffset={4}
             align="start"
             collisionPadding={8}
-            style={{ width: "var(--radix-popover-trigger-width)", padding: 0 }}
+            style={{ padding: 0 }}
           >
             <ModelMenu
               rows={models.map((m) => ({
@@ -313,8 +401,10 @@ export function ModelPicker({
                 family: m.family,
                 elo: m.elo,
                 price: m.from,
+                cost: m.fromUsd,
                 providers: providersOf(m),
               }))}
+              selected={model?.id}
               onSelect={(id) => {
                 onValueChange?.(id);
                 setOpen(false);
@@ -420,7 +510,7 @@ export function ModelSelect({
       </P.Trigger>
       <P.Portal>
         <P.Content
-          className="popover cmd-popover model-select-pop"
+          className="popover cmd-popover model-pop"
           sideOffset={4}
           align="start"
           collisionPadding={8}
@@ -433,6 +523,7 @@ export function ModelSelect({
               family: m.family,
               elo: m.elo,
               price: m.from,
+              cost: m.fromUsd,
               providers: providersOf(m),
               badge: m.badge,
             }))}
@@ -482,7 +573,7 @@ function ProviderNames({ names }: { names: string[] }) {
   const [first = "", ...rest] = names;
   return (
     <span
-      className="menu-aux t-mono"
+      className="mt-prov t-mono"
       title={t("picker.providerCount", { count: names.length, names: names.join(", ") })}
     >
       {names.length <= 2

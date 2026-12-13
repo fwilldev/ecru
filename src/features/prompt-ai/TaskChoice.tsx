@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, Eye, Search, Settings } from "lucide-react";
-import { Command } from "cmdk";
-import { Popover as P } from "radix-ui";
-import { Button, Select, Tag, modelFilter, toast } from "../../components";
+import { ChevronDown, Settings } from "lucide-react";
+import { Button, TextModelPicker, toast } from "../../components";
 import type { PromptTask } from "../../prompt-ai/prompts";
 import {
   RECOMMENDED_MODEL,
@@ -18,68 +16,61 @@ import {
 import { navigate } from "../../shell/routes";
 import { inTauri } from "../../shell/window-controls";
 
-/** Provider + model for one prompt-AI task (Settings › Prompt AI and the Composer's quick switcher). */
-export function TaskChoice({ task, compact }: { task: PromptTask; compact?: boolean }) {
+/** A prompt-AI task's provider and model with what the shared text-model picker needs to change them. */
+function useTaskChoice(task: PromptTask) {
   const { t } = useTranslation();
   const providers = useAi((s) => s.providers);
   const choices = useAi((s) => s.choices);
   // Computed outside the selector: a fresh object per call would make the store re-render forever.
   const listed = useAi((s) => s.models);
   const choice = choiceFor(task, { choices, providers, models: listed });
-  const models = useAi((s) => (choice ? s.models[choice.providerId] : undefined));
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const providerId = choice?.providerId;
+  const loaded = !!providerId && !!listed[providerId];
 
   useEffect(() => {
-    if (!providerId || models) return;
+    if (!providerId || loaded) return;
     loadModels(providerId).then(
-      () => setError(null),
-      (e: unknown) => setError(String(e)),
+      () => setFailed(null),
+      () => setFailed(providerId),
     );
-  }, [providerId, models]);
+  }, [providerId, loaded]);
 
   const save = (providerId: string, model: string) =>
-    setChoice(task, providerId, model).catch((e: unknown) =>
+    void setChoice(task, providerId, model).catch((e: unknown) =>
       toast({ tone: "err", title: t("promptAi.saveFailed"), description: String(e) }),
     );
 
-  const ready = providers.filter((p) => p.keySet);
-  const current = models?.find((m) => m.id === choice?.model);
-  const modelOptions = [
-    ...(choice && !current ? [{ value: choice.model, label: choice.model }] : []),
-    ...(models ?? []).map((m) => ({
-      value: m.id,
-      label: (
-        <span className="ai-model-opt">
-          {m.name}
-          {m.vision && <Eye aria-label={t("promptAi.vision")} />}
-          {m.id === RECOMMENDED_MODEL && <Tag>{t("promptAi.recommended")}</Tag>}
-        </span>
-      ),
-    })),
-  ];
+  return {
+    choice,
+    providers,
+    current: providerId ? listed[providerId]?.find((m) => m.id === choice.model) : undefined,
+    picker: {
+      providers: providers.filter((p) => p.keySet),
+      models: listed,
+      value: choice,
+      recommended: RECOMMENDED_MODEL,
+      error: failed === providerId && !loaded ? t("promptAi.modelsFailed") : undefined,
+      onChange: (v: { providerId: string; model: string }) => save(v.providerId, v.model),
+      onProviderChange: (id: string) => {
+        const p = providers.find((x) => x.id === id);
+        if (p) save(id, suggestedModel(task, p, listed[id]));
+      },
+    },
+  };
+}
 
+/** Provider + model for one prompt-AI task (Settings › Prompt AI and the Composer's quick switcher). */
+export function TaskChoice({ task, compact }: { task: PromptTask; compact?: boolean }) {
+  const { t } = useTranslation();
+  const { current, picker } = useTaskChoice(task);
   return (
     <div className={compact ? "ai-choice is-compact" : "ai-choice"}>
-      <Select
-        compact
-        aria-label={t("promptAi.provider")}
-        value={choice?.providerId}
-        placeholder={t("promptAi.noProviderShort")}
-        options={ready.map((p) => ({ value: p.id, label: p.name }))}
-        onValueChange={(id) => {
-          const p = providers.find((x) => x.id === id);
-          if (p) void save(id, suggestedModel(task, p, listed[id]));
-        }}
-      />
-      <Select
+      <TextModelPicker
+        {...picker}
         compact
         aria-label={t("promptAi.model")}
-        value={choice?.model || undefined}
-        placeholder={t(error ? "promptAi.modelsFailed" : "promptAi.pickModel")}
-        disabled={!choice}
-        options={modelOptions}
-        onValueChange={(model) => choice && void save(choice.providerId, model)}
+        placeholder={t(picker.providers.length ? "promptAi.pickModel" : "promptAi.noProviderShort")}
       />
       {task === "describe" && current && current.vision === false && (
         <span className="t-meta warn-text">{t("promptAi.notVision")}</span>
@@ -89,29 +80,17 @@ export function TaskChoice({ task, compact }: { task: PromptTask; compact?: bool
 }
 
 /**
- * Compact "label: model · provider" line with a searchable picker over every provider with a key.
- * Saves the task choice, so Settings › Prompt AI shows the same.
+ * Compact "label: model · provider" line opening the shared text-model picker. Saves the task
+ * choice, so Settings › Prompt AI shows the same.
  */
 export function AiModelLine({ task, label }: { task: PromptTask; label: string }) {
   const { t } = useTranslation();
-  const providers = useAi((s) => s.providers);
-  const choices = useAi((s) => s.choices);
-  const listed = useAi((s) => s.models);
   const loaded = useAi((s) => s.loaded);
-  const [open, setOpen] = useState(false);
-  const [failed, setFailed] = useState<Record<string, boolean>>({});
-  const choice = choiceFor(task, { choices, providers, models: listed });
-  const ready = providers.filter((p) => p.keySet);
+  const { choice, providers, current, picker } = useTaskChoice(task);
 
   useEffect(() => {
     if (inTauri && !aiState().loaded) void loadAi().catch(() => undefined);
   }, []);
-  useEffect(() => {
-    if (!open) return;
-    for (const p of aiState().providers)
-      if (p.keySet && !aiState().models[p.id])
-        loadModels(p.id).catch(() => setFailed((f) => ({ ...f, [p.id]: true })));
-  }, [open]);
 
   if (!inTauri || !loaded) return null;
   if (!choice)
@@ -125,73 +104,20 @@ export function AiModelLine({ task, label }: { task: PromptTask; label: string }
     );
 
   const provider = providers.find((p) => p.id === choice.providerId);
-  const model = listed[choice.providerId]?.find((m) => m.id === choice.model);
-  const pick = (providerId: string, id: string) => {
-    setOpen(false);
-    setChoice(task, providerId, id).catch((e: unknown) =>
-      toast({ tone: "err", title: t("promptAi.saveFailed"), description: String(e) }),
-    );
-  };
-
   return (
     <div className="ai-line t-meta">
       <span className="fg-3">{label}</span>
-      <P.Root open={open} onOpenChange={setOpen}>
-        <P.Trigger className="ai-line-trigger" aria-label={t("characters.aiPick")}>
-          <span className="t-mono">{model?.name ?? choice.model}</span>
-          <span className="fg-3">{provider?.name ?? choice.providerId}</span>
-          <ChevronDown aria-hidden />
-        </P.Trigger>
-        <P.Portal>
-          <P.Content
-            className="popover cmd-popover char-model-pop"
-            sideOffset={4}
-            align="start"
-            collisionPadding={8}
-            style={{ padding: 0 }}
-          >
-            <Command className="cmd" loop filter={modelFilter}>
-              <div className="cmd-input">
-                <Search aria-hidden />
-                <Command.Input placeholder={t("picker.search")} />
-              </div>
-              <Command.List className="cmd-list">
-                <Command.Empty className="cmd-empty">{t("picker.noMatch")}</Command.Empty>
-                {ready.map((p) => (
-                  <Command.Group key={p.id} heading={p.name}>
-                    {!listed[p.id] && (
-                      <Command.Loading>
-                        <span className="cmd-empty">
-                          {t(failed[p.id] ? "promptAi.modelsFailed" : "characters.aiLoading")}
-                        </span>
-                      </Command.Loading>
-                    )}
-                    {(listed[p.id] ?? []).map((m) => (
-                      <Command.Item
-                        key={m.id}
-                        value={`${p.id}|${m.id}`}
-                        keywords={[m.name, m.id, p.name]}
-                        className="menu-item"
-                        onSelect={() => pick(p.id, m.id)}
-                      >
-                        <span className="menu-check">
-                          {choice.providerId === p.id && choice.model === m.id && (
-                            <Check aria-hidden />
-                          )}
-                        </span>
-                        <span className="ai-model-opt">
-                          {m.name}
-                          {m.id === RECOMMENDED_MODEL && <Tag>{t("promptAi.recommended")}</Tag>}
-                        </span>
-                      </Command.Item>
-                    ))}
-                  </Command.Group>
-                ))}
-              </Command.List>
-            </Command>
-          </P.Content>
-        </P.Portal>
-      </P.Root>
+      <TextModelPicker
+        {...picker}
+        aria-label={t("characters.aiPick")}
+        trigger={
+          <button type="button" className="ai-line-trigger" aria-label={t("characters.aiPick")}>
+            <span className="t-mono">{current?.name ?? choice.model}</span>
+            <span className="fg-3">{provider?.name ?? choice.providerId}</span>
+            <ChevronDown aria-hidden />
+          </button>
+        }
+      />
     </div>
   );
 }

@@ -4,5 +4,7 @@ export * from "./overlays";
 export * from "./display";
 export * from "./toast";
 export * from "./model-picker";
+export * from "./text-model-picker";
+export * from "./text-models";
 export * from "./combobox";
 export * from "./motion";

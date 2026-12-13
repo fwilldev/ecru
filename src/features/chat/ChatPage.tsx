@@ -9,18 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Command } from "cmdk";
-import {
-  Check,
-  ChevronDown,
-  LoaderCircle,
-  Pencil,
-  Plus,
-  PlugZap,
-  Search,
-  SlidersHorizontal,
-  Trash2,
-} from "lucide-react";
+import { ChevronDown, Pencil, Plus, PlugZap, SlidersHorizontal, Trash2 } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -30,6 +19,7 @@ import {
   Popover,
   ScrollArea,
   Select,
+  TextModelPicker,
   Tooltip,
   cx,
   toast,
@@ -721,81 +711,29 @@ function LlmPicker({
   const { t } = useTranslation();
   const ready = providers.filter((p) => p.keySet);
   const pid = value?.providerId;
-  const list = (pid && models[pid]) || [];
-  const loading = !!pid && !models[pid];
-  const hint = (m: LlmModel) =>
-    m.tools === false
-      ? ` ${t("intel.noTools")}`
-      : m.tools == null
-        ? ` ${t("intel.toolsUnknown")}`
-        : "";
-  const chosen = list.find((m) => m.id === value?.model);
-  // The saved model stays selectable while the live list loads or lacks it.
-  const rows: LlmModel[] =
-    value?.model && !chosen ? [{ id: value.model, name: value.model } as LlmModel, ...list] : list;
-  const provider = ready.find((p) => p.id === pid);
+  const chosen = ((pid && models[pid]) || []).find((m) => m.id === value?.model);
   const label = value?.model
-    ? `${provider?.name ?? pid} · ${chosen?.name ?? value.model}`
+    ? `${ready.find((p) => p.id === pid)?.name ?? pid} · ${chosen?.name ?? value.model}`
     : t("chat.llm.pickModel");
   return (
-    <Popover
-      className="chat-llm"
+    <TextModelPicker
+      needsTools
+      aria-label={t("chat.llm.model")}
+      providers={ready}
+      models={models}
+      value={value}
+      onChange={onChange}
+      onProviderChange={(id) => {
+        const p = ready.find((x) => x.id === id);
+        if (p) onChange({ providerId: p.id, model: providerModel(settings, p) });
+      }}
       trigger={
         <Button size="sm" variant="ghost" aria-label={t("chat.llm.model")} className="chat-llm-btn">
           <span className="chat-llm-label">{label}</span>
           <ChevronDown aria-hidden />
         </Button>
       }
-    >
-      <Select
-        compact
-        aria-label={t("chat.llm.provider")}
-        value={pid}
-        placeholder={t("chat.llm.pickProvider")}
-        onValueChange={(id) => {
-          const p = ready.find((x) => x.id === id);
-          if (p) onChange({ providerId: p.id, model: providerModel(settings, p) });
-        }}
-        options={ready.map((p) => ({ value: p.id, label: p.name }))}
-      />
-      <Command className="cmd" loop>
-        <div className="cmd-input">
-          <Search aria-hidden />
-          <Command.Input aria-label={t("chat.llm.search")} placeholder={t("chat.llm.search")} />
-        </div>
-        <Command.List className="cmd-list">
-          {loading ? (
-            <Command.Loading>
-              <div className="cmd-empty chat-llm-loading" role="status">
-                <LoaderCircle className="spin" aria-hidden />
-                {t("chat.llm.loading")}
-              </div>
-            </Command.Loading>
-          ) : (
-            <Command.Empty className="cmd-empty">{t("chat.llm.none")}</Command.Empty>
-          )}
-          {rows.map((m: LlmModel) => (
-            <Command.Item
-              key={m.id}
-              value={`${m.name} ${m.id}`}
-              disabled={m.tools === false}
-              className="menu-item"
-              onSelect={() => pid && onChange({ providerId: pid, model: m.id })}
-            >
-              <span className="menu-text">
-                {m.name}
-                {/* The saved model's placeholder row knows nothing about tools until the list is there. */}
-                {!(loading && m.id === value?.model) && hint(m)}
-              </span>
-              {m.id === value?.model && <Check aria-hidden />}
-            </Command.Item>
-          ))}
-        </Command.List>
-      </Command>
-      {chosen?.tools == null && chosen && (
-        <span className="t-meta warn-text chat-llm-hint">{t("chat.llm.toolsUnknown")}</span>
-      )}
-    </Popover>
+    />
   );
 }
 

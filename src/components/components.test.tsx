@@ -10,6 +10,7 @@ import {
   Kbd,
   ModelPicker,
   ModelSelect,
+  TextModelPicker,
   type ProviderOffer,
   Segmented,
   modelFilter,
@@ -305,5 +306,136 @@ describe("Model Elo and ModelSelect", () => {
     fireEvent.click(screen.getByRole("button", { name: "Model" }));
     fireEvent.click(screen.getByRole("option", { name: /Seedream 5\.5/ }));
     expect(onValueChange).toHaveBeenCalledWith("s:s");
+  });
+});
+
+describe("Model table and TextModelPicker", () => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.scrollIntoView ??= () => undefined;
+  const names = () =>
+    screen.getAllByRole("option").map((o) => o.querySelector(".menu-text")?.textContent);
+
+  it("sorts by the Elo and From headers; a second click restores the default order", () => {
+    const row = (name: string, elo: number, usd: number): ModelOption => ({
+      id: name,
+      name,
+      family: name,
+      mark: "",
+      sub: "",
+      elo: { value: elo, title: "Elo" },
+      from: `$${usd}/img`,
+      fromUsd: usd,
+      providers: [],
+    });
+    render(
+      <ModelPicker
+        models={[row("A", 1000, 0.03), row("B", 1200, 0.05), row("C", 1100, 0.01)]}
+        defaultOpen
+      />,
+    );
+    expect(names()).toEqual(["A", "B", "C"]);
+    fireEvent.click(screen.getByRole("button", { name: "Elo" }));
+    expect(names()).toEqual(["B", "C", "A"]);
+    fireEvent.click(screen.getByRole("button", { name: "From" }));
+    expect(names()).toEqual(["C", "A", "B"]);
+    fireEvent.click(screen.getByRole("button", { name: "From" }));
+    expect(names()).toEqual(["A", "B", "C"]);
+    // No provider column without providers.
+    expect(screen.queryByText("Provider")).toBeNull();
+  });
+
+  const providers = [
+    { id: "or", name: "OpenRouter" },
+    { id: "cc", name: "Claude", auth: "oauth" },
+  ];
+  const models = {
+    or: [
+      { id: "tiny-7b", name: "Tiny 7B", tools: false, price: [0, 0] as [number, number] },
+      {
+        id: "deepseek/v4",
+        name: "DeepSeek V4",
+        tools: true,
+        price: [0.28e-6, 0.42e-6] as [number, number],
+      },
+      {
+        id: "anthropic/sonnet",
+        name: "Claude Sonnet",
+        tools: null,
+        price: [3e-6, 15e-6] as [number, number],
+      },
+    ],
+    cc: [{ id: "sonnet", name: "Claude Sonnet", tools: true }],
+  };
+
+  it("groups by maker with prices, disables tool-less models and keeps a saved model that is not listed", () => {
+    const onChange = vi.fn();
+    const onProviderChange = vi.fn();
+    render(
+      <TextModelPicker
+        needsTools
+        aria-label="Text model"
+        providers={providers}
+        models={models}
+        value={{ providerId: "or", model: "gone/model" }}
+        onChange={onChange}
+        onProviderChange={onProviderChange}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Text model" });
+    expect(trigger.textContent).toBe("OpenRouter · gone/model");
+    fireEvent.click(trigger);
+    // Makers A–Z, Other last; the saved model stays in the list.
+    expect(names()).toEqual(["Claude Sonnet", "DeepSeek V4", "gone/model", "Tiny 7B"]);
+    const option = (name: RegExp) => screen.getByRole("option", { name });
+    expect(option(/Claude Sonnet/).textContent).toContain("$3 / $15");
+    expect(option(/Claude Sonnet/).textContent).toContain("(tools unknown)");
+    expect(option(/Tiny 7B/).textContent).toContain("Free");
+    expect(option(/Tiny 7B/).getAttribute("aria-disabled")).toBe("true");
+    // Search matches the id too.
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "deepseek/" } });
+    expect(names()).toEqual(["DeepSeek V4"]);
+    fireEvent.click(option(/DeepSeek V4/));
+    expect(onChange).toHaveBeenCalledWith({ providerId: "or", model: "deepseek/v4" });
+    fireEvent.click(screen.getByRole("button", { name: "Text model" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Claude" }));
+    expect(onProviderChange).toHaveBeenCalledWith("cc");
+  });
+
+  it("shows a plan note instead of a price column, a loading row and the none row", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <TextModelPicker
+        aria-label="Text model"
+        providers={providers.slice(1)}
+        models={models}
+        value={{ providerId: "cc", model: "" }}
+        noneLabel="Suggested (sonnet)"
+        onChange={onChange}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Text model" });
+    expect(trigger.textContent).toBe("Suggested (sonnet)");
+    fireEvent.click(trigger);
+    expect(screen.getByText("Included in plan")).toBeTruthy();
+    expect(screen.queryByText("Price / 1M")).toBeNull();
+    expect(names()).toEqual(["Suggested (sonnet)", "Claude Sonnet"]);
+    fireEvent.click(screen.getByRole("option", { name: /Claude Sonnet/ }));
+    expect(onChange).toHaveBeenCalledWith({ providerId: "cc", model: "sonnet" });
+    rerender(
+      <TextModelPicker
+        aria-label="Text model"
+        providers={providers.slice(1)}
+        models={{}}
+        value={{ providerId: "cc", model: "sonnet" }}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Text model" }));
+    expect(screen.getByRole("progressbar").textContent).toBe("Loading models…");
+    expect(names()).toEqual(["sonnet"]);
   });
 });

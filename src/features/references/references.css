@@ -113,7 +113,6 @@ button.prompt-llm:hover {
 }
 .ai-choice {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   gap: var(--sp-2);
   align-items: center;
   min-width: 0;
@@ -121,9 +120,6 @@ button.prompt-llm:hover {
 .ai-choice .select-trigger {
   width: 100%;
   min-width: 0;
-}
-.ai-choice .warn-text {
-  grid-column: 1 / -1;
 }
 .ai-model-opt {
   display: inline-flex;
@@ -427,9 +423,6 @@ button.prompt-llm:hover {
   max-width: 440px;
 }
 /* Wider than the trigger: model names plus provider and price need the room. */
-.char-model-pop {
-  width: max(var(--radix-popover-trigger-width), 440px);
-}
 .char-fields {
   display: grid;
   gap: var(--sp-2);

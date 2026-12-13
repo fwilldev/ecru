@@ -20,7 +20,7 @@ import {
   Kbd,
   ModelSelect,
   Section,
-  Select,
+  TextModelPicker,
   Skeleton,
   Switch,
   cx,
@@ -403,8 +403,6 @@ function ProviderCard({
   );
 }
 
-const NO_DEFAULT = "__none";
-
 /** Settings key of a provider's default text model for the chat (missing/empty = the package's suggestion). */
 export const chatModelKey = (provider: string) => `chat.model.${provider}`;
 
@@ -418,33 +416,22 @@ function ChatModel({ p, saved }: { p: ProviderInfo; saved: string }) {
   }, [p.id]);
   if (!p.llm || !models.length) return null;
   const fallback = p.llm.chat_default_model ?? p.llm.default_model;
-  const hint = (m: LlmModel) =>
-    m.tools === false
-      ? ` ${t("intel.noTools")}`
-      : m.tools == null
-        ? ` ${t("intel.toolsUnknown")}`
-        : "";
   return (
     <div className="pv-defaults">
       <Field label={t("intel.chatModel")} hint={t("intel.chatModelHint")}>
         {(id) => (
-          <Select
+          <TextModelPicker
             id={id}
+            needsTools
             aria-label={t("intel.chatModel")}
-            value={value || NO_DEFAULT}
-            onValueChange={(v) => {
-              const next = v === NO_DEFAULT ? "" : v;
-              setValue(next);
-              settingSet(chatModelKey(p.id), next).catch(fail(t("providers.settingFailed")));
+            providers={[{ id: p.id, name: p.name, auth: p.auth, local: !!p.local }]}
+            models={{ [p.id]: models }}
+            value={{ providerId: p.id, model: value }}
+            noneLabel={t("intel.chatModelSuggested", { model: fallback })}
+            onChange={({ model }) => {
+              setValue(model);
+              settingSet(chatModelKey(p.id), model).catch(fail(t("providers.settingFailed")));
             }}
-            options={[
-              { value: NO_DEFAULT, label: t("intel.chatModelSuggested", { model: fallback }) },
-              ...models.map((m) => ({
-                value: m.id,
-                label: `${m.name}${hint(m)}`,
-                disabled: m.tools === false,
-              })),
-            ]}
           />
         )}
       </Field>

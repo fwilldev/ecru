@@ -95,7 +95,7 @@ describe("prompt AI provider/model choice", () => {
         </TooltipProvider>,
       );
     });
-    expect(screen.getByLabelText("Provider").textContent).toContain("OpenRouter");
-    expect(screen.getByLabelText("Model").textContent).toContain("Qwen3.7 Flash");
+    // One trigger for provider and model (two providers are ready).
+    expect(screen.getByLabelText("Model").textContent).toBe("OpenRouter · Qwen3.7 Flash");
   });
 });

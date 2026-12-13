@@ -34,9 +34,8 @@ export function modelOptions(offers: CatalogModel[], task: Task, t: TFunction): 
         value: elo.value,
         title: t("intel.eloTitle", { ...elo, task: t(`tasks.${task}`) }),
       },
-      from: from
-        ? t("picker.from", { price: t(`price.${from.unit}`, { price: formatUsd(from.usd) }) })
-        : undefined,
+      from: from ? t(`price.${from.unit}`, { price: formatUsd(from.usd) }) : undefined,
+      fromUsd: from?.usd,
       providers: sorted.map((m, i) => {
         const provider = PROVIDERS[m.provider] ?? m.provider;
         return {

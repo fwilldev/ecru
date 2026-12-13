@@ -151,7 +151,17 @@
     "provider": "Provider",
     "providerOf": "Providers of {{model}}",
     "cheapest": "Cheapest",
-    "from": "from {{price}}",
+    "col": {
+      "model": "Model",
+      "elo": "Elo",
+      "provider": "Provider",
+      "from": "From"
+    },
+    "sort": {
+      "default": "Default order",
+      "elo": "Sort by Elo, best first",
+      "price": "Sort by price, cheapest first"
+    },
     "providerCount_one": "{{count}} provider: {{names}}",
     "providerCount_other": "{{count}} providers: {{names}}",
     "providerMore": "{{first}} +{{count}}",
@@ -597,6 +607,7 @@
     },
     "sample": {
       "modelSelect": "Model select",
+      "textModel": "Text model",
       "headline": "Nothing generated yet",
       "model": "Wan 2.5 I2V",
       "body": "Slow push-in on the model under a flickering neon sign.",
@@ -874,8 +885,6 @@
     "describe": "Describe image",
     "shots": "Shot list",
     "needImage": "Add an image reference to describe it",
-    "provider": "Provider",
-    "vision": "Reads images",
     "readsImages": "Reads images",
     "switcher": "Prompt AI models",
     "openSettings": "All prompt AI settings",
@@ -1516,7 +1525,6 @@
     "useThis": "Use this",
     "aiLine": "Suggestions:",
     "aiPick": "Change the model for suggestions",
-    "aiLoading": "Loading models…",
     "aiNone": "No prompt AI set up: Suggest, Expand and Suggest characters need one.",
     "aiSetup": "Set up in Settings › Providers",
     "closeHint": "Your work in progress is kept; reopen the studio to continue.",
@@ -2706,10 +2714,23 @@
     "failed": "Video could not start",
     "desktopOnly": "Videos are generated in the desktop app."
   },
+  "textModel": {
+    "provider": "Text model provider",
+    "price": "Price / 1M",
+    "priceTitle": "Input / output price per 1 million tokens (USD)",
+    "free": "Free",
+    "plan": "Included in plan",
+    "local": "Local",
+    "loading": "Loading models…",
+    "none": "No model found",
+    "pickProvider": "Pick a provider",
+    "vision": "Reads images",
+    "reasoning": "Reasoning",
+    "tools": "Calls tools",
+    "recommended": "Recommended",
+    "toolsUnknown": "Tool support unknown: the chat may fail with this model."
+  },
   "intel": {
-    "sort": "Sort models",
-    "sortDefault": "Default",
-    "sortElo": "Elo",
     "eloShort": "Elo {{value}}",
     "eloTitle": "Elo by Artificial Analysis: {{value}} ±{{ci95}}, rank {{rank}} of {{total}} for {{task}}",
     "attribution": "Elo by Artificial Analysis (artificialanalysis.ai)",
@@ -2769,14 +2790,8 @@
     "fromChat": "From chat: {{title}}",
     "viaChat": "Ecru chat",
     "llm": {
-      "provider": "Text model provider",
       "model": "Text model",
-      "pickProvider": "Provider",
-      "pickModel": "Model",
-      "search": "Search models",
-      "loading": "Loading models…",
-      "none": "No model found",
-      "toolsUnknown": "Tool support unknown: the chat may fail with this model."
+      "pickModel": "Model"
     },
     "mention": {
       "label": "Mentions",

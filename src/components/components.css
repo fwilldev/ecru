@@ -1314,17 +1314,6 @@
 .model-select {
   width: 100%;
 }
-/* Model list rows: the name keeps its room; Elo, price and providers never wrap or squeeze it. */
-.menu-item.model-row .menu-text {
-  flex: 1 1 auto;
-  min-width: 10ch;
-}
-.menu-item.model-row > :not(.menu-text) {
-  flex: none;
-}
-.menu-item.model-row .menu-aux {
-  padding-left: var(--sp-3);
-}
 .model-select-value {
   display: flex;
   align-items: baseline;
@@ -1358,10 +1347,198 @@
 .model-select-provs-head {
   padding: var(--sp-2) 10px var(--sp-1);
 }
-/* Wider than the trigger: names plus Elo, price and provider need the room. */
-.model-select-pop {
+/* Model popovers: wider than a narrow trigger (the table needs the room), never wider than the
+   window; the list takes the height the window leaves. */
+.model-pop {
+  display: flex;
+  flex-direction: column;
   width: max(var(--radix-popover-trigger-width), 560px);
-  max-width: calc(100vw - 16px);
+  min-width: min(320px, calc(100vw - 16px));
+  max-width: min(max(640px, var(--radix-popover-trigger-width)), calc(100vw - 16px));
+  max-height: var(--radix-popover-content-available-height);
+}
+.model-pop.is-text {
+  width: max(var(--radix-popover-trigger-width), 460px);
+}
+.model-pop > * {
+  flex: none;
+}
+.model-pop > .cmd {
+  flex: 0 1 auto;
+  container-type: inline-size;
+}
+.model-pop .cmd-list {
+  flex: 0 1 auto;
+  min-height: 96px;
+  max-height: 420px;
+}
+
+/* Model table: one grid for the whole list, so the columns line up across groups; cmdk's
+   wrappers pass it down as subgrids. Columns without cells collapse (cells pad, no column gap). */
+.mt-list {
+  padding-top: 0;
+}
+.mt-list > [cmdk-list-sizer] {
+  display: grid;
+  grid-template-columns: [check] auto [name] minmax(10ch, 1fr) [elo] auto [prov] auto [price] auto;
+}
+.mt-list > [cmdk-list-sizer] > *,
+.mt-list [cmdk-group] > * {
+  grid-column: 1 / -1;
+}
+.mt-list [cmdk-group],
+.mt-list [cmdk-group-items],
+.mt-head,
+.menu-item.model-row {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.mt-list [cmdk-group][hidden] {
+  display: none;
+}
+.mt-list [cmdk-group-items] > * {
+  grid-column: 1 / -1;
+}
+.menu-item.model-row {
+  gap: 0;
+}
+.mt-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--sp-2);
+  margin-bottom: var(--sp-1);
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--line);
+  color: var(--fg-3);
+}
+.model-row > .menu-check {
+  grid-column: check;
+  margin-right: var(--sp-2);
+}
+.mt-name {
+  grid-column: name;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.mt-head[data-check] > .mt-name {
+  grid-column: check / elo;
+}
+.mt-name > :not(.menu-text) {
+  flex: none;
+}
+.mt-elo {
+  grid-column: elo;
+}
+.mt-prov {
+  grid-column: prov;
+  max-width: 20ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mt-price {
+  grid-column: price;
+}
+.mt-elo,
+.mt-prov,
+.mt-price {
+  padding-left: var(--sp-4);
+  white-space: nowrap;
+  color: var(--fg-3);
+}
+.mt-elo,
+.mt-price {
+  text-align: right;
+  justify-self: end;
+}
+.mt-head > * {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.mt-head > .mt-name {
+  justify-self: start;
+}
+.mt-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.mt-sort:hover,
+.mt-sort[aria-pressed="true"]:not(.mt-name) {
+  color: var(--fg);
+}
+.mt-sort:focus-visible {
+  outline: 1px solid var(--fg);
+  outline-offset: 2px;
+}
+.mt-sort svg {
+  width: 12px;
+  height: 12px;
+}
+.mt-note {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.mt-caps {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--fg-3);
+  font-size: var(--text-meta);
+  white-space: nowrap;
+}
+.mt-cap {
+  display: inline-grid;
+}
+.mt-cap svg {
+  width: 12px;
+  height: 12px;
+}
+.mt-warn {
+  display: block;
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+.cmd-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+}
+.cmd-loading svg {
+  width: 14px;
+  height: 14px;
+}
+/* Narrow popover: the provider folds under the name; Elo and price stay in their columns. */
+@container (max-width: 419px) {
+  .mt-head > .mt-prov {
+    display: none;
+  }
+  .menu-item.model-row {
+    height: auto;
+    min-height: var(--ctl-h);
+    padding-block: 3px;
+  }
+  .model-row > .mt-prov {
+    grid-column: name;
+    grid-row: 2;
+    max-width: none;
+    padding-left: 0;
+  }
+  .model-row > .menu-check,
+  .model-row > .mt-elo,
+  .model-row > .mt-price {
+    grid-row: 1;
+  }
 }
 .model-main .sub {
   display: block;
