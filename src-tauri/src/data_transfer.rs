@@ -217,7 +217,7 @@ fn json_to_sql(v: &Value) -> Sql {
 
 fn table_rows(conn: &Connection, table: &str) -> rusqlite::Result<Vec<Row>> {
     let mut stmt = conn.prepare(&format!("SELECT * FROM {table}"))?;
-    let cols: Vec<String> = stmt.column_names().into_iter().map(String::from).collect();
+    let cols: Vec<String> = stmt.column_names().map(String::from).collect();
     stmt.query_map([], |r| {
         let mut m = Row::new();
         for (i, c) in cols.iter().enumerate() {
@@ -1344,6 +1344,8 @@ pub struct Plan {
     pub has_settings: bool,
 }
 
+type Kinds = BTreeMap<&'static str, KindCount>;
+
 struct RowOp {
     spec: usize,
     update: bool,
@@ -1365,7 +1367,7 @@ fn find_local(conn: &Connection, sp: &Spec, row: &Row) -> rusqlite::Result<Optio
         key_where(sp.key, 0)
     );
     let mut stmt = conn.prepare(&sql)?;
-    let cols: Vec<String> = stmt.column_names().into_iter().map(String::from).collect();
+    let cols: Vec<String> = stmt.column_names().map(String::from).collect();
     let params: Vec<Sql> = sp
         .key
         .iter()
@@ -1395,7 +1397,7 @@ fn plan_rows(
     names: &Names,
     settings: bool,
     data: &Path,
-) -> rusqlite::Result<(Vec<RowOp>, BTreeMap<&'static str, KindCount>, Vec<Warning>)> {
+) -> rusqlite::Result<(Vec<RowOp>, Kinds, Vec<Warning>)> {
     let mut ops = Vec::new();
     let mut kinds: BTreeMap<&'static str, KindCount> = BTreeMap::new();
     let mut lora_missing = 0;
