@@ -375,12 +375,21 @@ pub fn default_chat_model(
     .find_map(|id| listed(id).map(|m| (m.id.clone(), m.tools)))
 }
 
+/// Per-token USD prices (input, output). OpenRouter-style lists give USD per token; NanoGPT gives
+/// USD per million tokens and says so in `pricing.unit` ("per_million_tokens").
 fn price_of(it: &Value) -> Option<[f64; 2]> {
     let num = |p: &str| match it.pointer(p)? {
         Value::String(s) => s.parse::<f64>().ok(),
         v => v.as_f64(),
     };
-    Some([num("/pricing/prompt")?, num("/pricing/completion")?])
+    let per = match it.pointer("/pricing/unit").and_then(Value::as_str) {
+        Some(u) if u.contains("million") => 1e6,
+        _ => 1.0,
+    };
+    Some([
+        num("/pricing/prompt")? / per,
+        num("/pricing/completion")? / per,
+    ])
 }
 
 fn vision_of(v: &Value) -> Option<bool> {
@@ -1667,6 +1676,13 @@ mod tests {
                 },
             ]
         );
+
+        // NanoGPT: USD per million tokens, marked by `pricing.unit`.
+        let body = json!({ "data": [
+            { "id": "f/ember", "pricing": { "prompt": 3, "completion": 15, "currency": "USD", "unit": "per_million_tokens" } }
+        ]});
+        let p = parse_models(&or, &body, None)[0].price.unwrap();
+        assert!((p[0] - 0.000003).abs() < 1e-12 && (p[1] - 0.000015).abs() < 1e-12);
     }
 
     #[test]
