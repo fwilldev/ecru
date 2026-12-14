@@ -291,6 +291,22 @@ const MIGRATIONS: &[&str] = &[
         data TEXT NOT NULL,
         updated_at INTEGER NOT NULL
     );",
+    // Data import (data_transfer.rs): what the router loses when it restores a job from a file (cost,
+    // the job's and the asset's time; unix seconds) and the job itself for files without embedded
+    // metadata. Read by the library, never by the spend ledger.
+    "CREATE TABLE imported_jobs (
+        job_id TEXT PRIMARY KEY,
+        provider TEXT,
+        model TEXT,
+        cost REAL,
+        cost_unit TEXT,
+        created_at INTEGER,
+        data TEXT NOT NULL
+    );
+    CREATE TABLE imported_assets (
+        asset_id TEXT PRIMARY KEY,
+        created_at INTEGER NOT NULL
+    );",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
@@ -498,6 +514,30 @@ pub fn rename_project(conn: &Connection, from: &str, to: &str) -> rusqlite::Resu
 pub fn delete_project(conn: &Connection, name: &str) -> rusqlite::Result<()> {
     conn.execute("DELETE FROM projects WHERE name = ?1", [name])?;
     Ok(())
+}
+
+/// Imported job data by job id (`data` parsed) and imported asset times by asset id (unix seconds).
+#[derive(Debug, Default)]
+pub struct Imported {
+    pub jobs: std::collections::HashMap<String, serde_json::Value>,
+    pub assets: std::collections::HashMap<String, i64>,
+}
+
+pub fn imported(conn: &Connection) -> rusqlite::Result<Imported> {
+    let mut out = Imported::default();
+    let mut stmt = conn.prepare("SELECT job_id, data FROM imported_jobs")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+        let (id, data) = row?;
+        if let Ok(v) = serde_json::from_str(&data) {
+            out.jobs.insert(id, v);
+        }
+    }
+    let mut stmt = conn.prepare("SELECT asset_id, created_at FROM imported_assets")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
+        let (id, at) = row?;
+        out.assets.insert(id, at);
+    }
+    Ok(out)
 }
 
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {

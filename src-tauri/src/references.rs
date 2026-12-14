@@ -65,7 +65,7 @@ pub fn save_body(name: &str, kind: &str, description: &str, images: &[RefImage])
 }
 
 /// Creates or updates a reference so it holds exactly `images` in order, each with its role.
-async fn save_reference(
+pub(crate) async fn save_reference(
     core: &Core,
     name: &str,
     kind: &str,

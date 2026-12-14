@@ -1913,7 +1913,11 @@ fn missing(
     (a, f)
 }
 
-fn export_path(app: &AppHandle, name: &str, ext: &str) -> Result<std::path::PathBuf, String> {
+pub(crate) fn export_path(
+    app: &AppHandle,
+    name: &str,
+    ext: &str,
+) -> Result<std::path::PathBuf, String> {
     let dir = app.path().download_dir().map_err(|e| e.to_string())?;
     let stem: String = name
         .chars()

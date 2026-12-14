@@ -6,6 +6,7 @@ mod chat;
 mod claude_code;
 mod comfy_ws;
 mod comfyui;
+mod data_transfer;
 mod db;
 mod design;
 mod diagnostics;
@@ -666,6 +667,7 @@ fn data_dirs(app: &tauri::App) -> tauri::Result<(PathBuf, PathBuf)> {
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let (data, log_dir) = data_dirs(app)?;
     std::fs::create_dir_all(&data)?;
+    data_transfer::restore_pending(&data);
 
     let db = db::open(&data.join("app.db"))?;
     if !db::settings(&db)?.contains_key(comfyui::CLIENT_ID_KEY) {
@@ -1070,7 +1072,20 @@ pub fn run() {
             chat::chat_plan_run,
             chat::chat_plan_cancel,
             chat::chat_asset_origin,
-            chat::chat_link_assets
+            chat::chat_link_assets,
+            data_transfer::data_export_estimate,
+            data_transfer::data_export,
+            data_transfer::data_export_reveal,
+            data_transfer::data_transfer_cancel,
+            data_transfer::data_import_begin,
+            data_transfer::data_import_chunk,
+            data_transfer::data_import_finish,
+            data_transfer::data_import_discard,
+            data_transfer::data_import_analyze,
+            data_transfer::data_import_apply,
+            data_transfer::data_backups_list,
+            data_transfer::data_backup_restore,
+            data_transfer::data_backup_delete
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

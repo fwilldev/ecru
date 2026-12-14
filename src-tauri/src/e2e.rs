@@ -4705,3 +4705,223 @@ async fn chat_plan_runs_against_the_mock() {
     })
     .await;
 }
+
+/// Free: a library with generated media (one with lineage), an upload, a character with its router
+/// reference, a snippet, a project, a chat and a template goes through `.ecru` export and import:
+/// into an empty library (all present), again (nothing duplicated), and into one with a different
+/// character and snippet of the same names (renamed, placeholders rewritten).
+#[tokio::test(flavor = "multi_thread")]
+async fn data_export_import_round_trip_through_the_real_router() {
+    use crate::data_transfer::{self as dt, Ctl, ExportOptions};
+    use serde_json::json;
+    use std::sync::{Arc, atomic::AtomicBool};
+
+    within(async {
+        let _mock = start_mock().await;
+        let tmp = tempfile::tempdir().unwrap();
+        let http = http_client();
+        let ctl = || Ctl {
+            cancel: Arc::new(AtomicBool::new(false)),
+            progress: Box::new(|_| {}),
+        };
+        let call = |base: String, m: reqwest::Method, path: &str, body: Option<Value>| {
+            let mut r = http.request(m, format!("{base}{path}"));
+            if let Some(b) = body {
+                r = r.json(&b);
+            }
+            async move {
+                let res = r.send().await.unwrap();
+                let status = res.status();
+                let v: Value = res.json().await.unwrap_or(Value::Null);
+                assert!(status.is_success(), "{status}: {v}");
+                v
+            }
+        };
+        let req = |model: &str, input: Value, project: Option<&str>| crate::jobs::JobRequest {
+            provider: "mock".into(),
+            model: model.into(),
+            input: input.as_object().unwrap().clone(),
+            estimated_cost_usd: Some(0.002),
+            project: project.map(Into::into),
+            threads: vec![],
+            loras: vec![],
+        };
+
+        // Library A.
+        let (a, router_a, _) = mock_core(&tmp.path().join("a")).await;
+        let base_a = router_a.base_url().unwrap();
+        let j1 = run_job(&http, &base_a, &req("mock/still-fast",
+            json!({ "prompt": "red lantern", "aspect_ratio": "1:1" }), Some("Night Shift"))).await;
+        let img = j1["assets"][0]["id"].as_str().unwrap().to_owned();
+        let j2 = run_job(&http, &base_a, &req("mock/motion-loop",
+            json!({ "prompt": "lantern sways", "start_image": format!("{{{{asset:{img}}}}}") }), None)).await;
+        let clip = j2["assets"][0]["id"].as_str().unwrap().to_owned();
+        let sample = repo_providers().join("../public/sample/img");
+        let upload = import(&http, &base_a, &sample.join("city-dusk-1x1.webp")).await;
+        call(base_a.clone(), reqwest::Method::POST, "/v1/review",
+            Some(json!({ "asset_ids": [img], "status": "approved", "rating": 4, "notes": "keeper" }))).await;
+        call(base_a.clone(), reqwest::Method::PATCH, &format!("/v1/assets/{img}"),
+            Some(json!({ "tags": "hero Mara", "description": "the first one" }))).await;
+        call(base_a.clone(), reqwest::Method::PUT, "/v1/snippets",
+            Some(json!({ "name": "style", "text": "neon noir", "description": "Style" }))).await;
+        let images = [crate::references::RefImage { asset_id: img.clone(), role: Some("face".into()) }];
+        crate::references::save_reference(&a, "Mara", "character", "adult woman", &images).await.unwrap();
+        let mara = crate::db::save_character(&mut a.db.lock().unwrap(), None, "Mara", "Mara", "adult woman",
+            &[crate::db::CharacterImage { view: "face".into(), asset_id: img.clone() }]).unwrap();
+        {
+            let conn = a.db.lock().unwrap();
+            conn.execute(
+                "INSERT INTO templates (id, name, data, created_at, updated_at) VALUES ('t1', 'Poster', ?1, 1, 2)",
+                [json!({ "steps": [{ "prompt": "{{ref:Mara.description}} in {{snippet:style}}" }] }).to_string()],
+            ).unwrap();
+            conn.execute("INSERT INTO chats (id, title, created_at, updated_at) VALUES ('c1', 'Chat', 1, 2)", []).unwrap();
+            conn.execute(
+                "INSERT INTO chat_messages (id, chat_id, seq, role, content, plan_id, plan, created_at) VALUES ('m1', 'c1', 0, 'assistant', '{}', 'p1', ?1, 1)",
+                [json!({ "prompt": "{{ref:Mara}}" }).to_string()],
+            ).unwrap();
+            conn.execute("INSERT INTO chat_message_assets (message_id, asset_id) VALUES ('m1', ?1)", [&img]).unwrap();
+        }
+
+        let all = ExportOptions { videos: true, loras: true, chats: true };
+        let est = dt::estimate(&a).await.unwrap();
+        assert_eq!((est.images.count, est.videos.count, est.chats), (2, 1, 1), "{est:?}");
+        let file = tmp.path().join("library.ecru");
+        let out = dt::export(&a, &all, &file, &ctl()).await.unwrap();
+        assert_eq!(out.counts["assets"], 3);
+        assert_eq!(out.counts["jobs"], 2);
+        assert!(!tmp.path().join("library.ecru.part").exists());
+
+        // Video files carry the job too: a fresh router restores job and lineage from the clip alone.
+        let probe = tmp.path().join("probe");
+        let (_, router_p, _) = mock_core(&probe).await;
+        let archive = dt::open_archive(&file).unwrap();
+        assert_eq!(archive.manifest.format, dt::FORMAT);
+        let clip_file = archive.router.assets.iter().find(|x| x.id == clip).unwrap().file.clone();
+        let mut zipped = Vec::new();
+        {
+            let mut z = zip::ZipArchive::new(std::fs::File::open(&file).unwrap()).unwrap();
+            std::io::Read::read_to_end(&mut z.by_name(&clip_file).unwrap(), &mut zipped).unwrap();
+        }
+        let loose = probe.join("clip.mp4");
+        std::fs::write(&loose, zipped).unwrap();
+        let restored = call(router_p.base_url().unwrap(), reqwest::Method::POST, "/v1/assets",
+            Some(json!({ "path": loose, "prompt": "x" }))).await;
+        assert_eq!(restored["job_id"], j2["id"], "{restored}");
+        router_p.stop().await;
+
+        // Empty library B: everything arrives.
+        let (b, router_b, _) = mock_core(&tmp.path().join("b")).await;
+        let base_b = router_b.base_url().unwrap();
+        let plan = dt::analyze(&b, &file).await.unwrap();
+        assert_eq!(plan.kinds["media"].new, 3, "{plan:?}");
+        assert_eq!(plan.kinds["characters"].new, 1);
+        assert!(plan.renames.is_empty());
+        let sum = dt::apply(&b, &file, false, &ctl()).await.unwrap();
+        assert!(!sum.cancelled && sum.warnings.is_empty(), "{sum:?}");
+        let backup = sum.backup.clone().unwrap();
+        assert!(tmp.path().join("b/backups").join(&backup).join("app.db").is_file());
+        assert!(tmp.path().join("b/backups").join(&backup).join("ai-media-router.db").is_file());
+
+        let assets = call(base_b.clone(), reqwest::Method::GET, "/v1/assets?limit=100", None).await;
+        let list = assets["assets"].as_array().unwrap();
+        assert_eq!(list.len(), 3);
+        let first = list.iter().find(|x| x["id"] == img.as_str()).unwrap();
+        assert_eq!((first["status"].as_str(), first["rating"].as_i64()), (Some("approved"), Some(4)));
+        assert_eq!((first["review_notes"].as_str(), first["description"].as_str()), (Some("keeper"), Some("the first one")));
+        assert_eq!(first["tags"], "hero Mara");
+        assert_eq!(first["prompt"], "red lantern");
+        assert!(list.iter().any(|x| x["id"] == upload.as_str()));
+        let job2 = call(base_b.clone(), reqwest::Method::GET, &format!("/v1/jobs/{}", j2["id"].as_str().unwrap()), None).await;
+        assert_eq!(job2["inputs"][0]["asset_id"], img.as_str(), "lineage: {job2}");
+        let members = crate::organize::collection_members_at(&http, &base_b, "Night Shift").await.unwrap();
+        assert_eq!(members, vec![img.clone()]);
+        let refs = call(base_b.clone(), reqwest::Method::GET, "/v1/references", None).await;
+        assert_eq!(refs["references"][0]["name"], "Mara");
+        assert_eq!(refs["references"][0]["assets"][0]["role"], "face");
+        let snippets = call(base_b.clone(), reqwest::Method::GET, "/v1/snippets", None).await;
+        assert_eq!(snippets["snippets"][0]["text"], "neon noir");
+        {
+            let conn = b.db.lock().unwrap();
+            let chars = crate::db::characters(&conn).unwrap();
+            assert_eq!((chars[0].id.as_str(), chars[0].images.len()), (mara.as_str(), 1));
+            let n = |sql: &str| -> i64 { conn.query_row(sql, [], |r| r.get(0)).unwrap() };
+            assert_eq!(n("SELECT count(*) FROM templates WHERE id = 't1'"), 1);
+            assert_eq!(n("SELECT count(*) FROM chat_messages"), 1);
+            assert_eq!(n("SELECT count(*) FROM imported_jobs"), 2);
+            assert_eq!(n("SELECT count(*) FROM imported_assets"), 3);
+            assert_eq!(n("SELECT count(*) FROM spend"), 0, "imported costs stay out of the ledger");
+        }
+        // The Library shows the original cost and time.
+        let items = crate::library::load_all(&b).await.unwrap();
+        let it = items.iter().find(|i| i.id == img).unwrap();
+        let job = it.job.as_ref().unwrap();
+        assert_eq!(job["cost"].as_f64(), Some(0.002));
+        assert_eq!(job["created_at"], j1["created_at"]);
+        assert_eq!(it.created_at, j1["assets"][0]["created_at"].as_i64().unwrap() * 1000);
+
+        // Again into B: nothing new, nothing duplicated.
+        let plan = dt::analyze(&b, &file).await.unwrap();
+        for (k, c) in &plan.kinds {
+            assert_eq!((c.new, c.renamed, c.updated), (0, 0, 0), "{k}: {c:?}");
+        }
+        dt::apply(&b, &file, false, &ctl()).await.unwrap();
+        let count = |base: String, path: &'static str, key: &'static str| {
+            let f = call(base, reqwest::Method::GET, path, None);
+            async move { f.await[key].as_array().unwrap().len() }
+        };
+        assert_eq!(count(base_b.clone(), "/v1/assets?limit=100", "assets").await, 3);
+        assert_eq!(count(base_b.clone(), "/v1/references", "references").await, 1);
+        assert_eq!(count(base_b.clone(), "/v1/snippets", "snippets").await, 1);
+        assert_eq!(crate::db::characters(&b.db.lock().unwrap()).unwrap().len(), 1);
+
+        // C has its own Mara and its own `style`: the imported ones are renamed.
+        let (c, router_c, _) = mock_core(&tmp.path().join("c")).await;
+        let base_c = router_c.base_url().unwrap();
+        let own = import(&http, &base_c, &sample.join("city-neon-1x1.webp")).await;
+        let images = [crate::references::RefImage { asset_id: own.clone(), role: Some("face".into()) }];
+        crate::references::save_reference(&c, "Mara", "character", "someone else", &images).await.unwrap();
+        crate::db::save_character(&mut c.db.lock().unwrap(), None, "Mara", "Mara", "someone else",
+            &[crate::db::CharacterImage { view: "face".into(), asset_id: own.clone() }]).unwrap();
+        call(base_c.clone(), reqwest::Method::PUT, "/v1/snippets",
+            Some(json!({ "name": "style", "text": "pastel" }))).await;
+        let plan = dt::analyze(&c, &file).await.unwrap();
+        assert_eq!(plan.kinds["characters"].renamed, 1, "{plan:?}");
+        let kinds: Vec<(&str, &str)> = plan.renames.iter().map(|r| (r.kind, r.to.as_str())).collect();
+        assert_eq!(kinds, [("character", "Mara (2)"), ("snippet", "style_2")]);
+        let sum = dt::apply(&c, &file, false, &ctl()).await.unwrap();
+        assert!(!sum.cancelled);
+        {
+            let conn = c.db.lock().unwrap();
+            let mut names: Vec<String> = crate::db::characters(&conn).unwrap().into_iter().map(|x| x.ref_name).collect();
+            names.sort();
+            assert_eq!(names, ["Mara", "Mara (2)"]);
+            let data: String = conn.query_row("SELECT data FROM templates WHERE id = 't1'", [], |r| r.get(0)).unwrap();
+            assert!(data.contains("{{ref:Mara (2).description}} in {{snippet:style_2}}"), "{data}");
+            let plan: String = conn.query_row("SELECT plan FROM chat_messages WHERE id = 'm1'", [], |r| r.get(0)).unwrap();
+            assert!(plan.contains("{{ref:Mara (2)}}"), "{plan}");
+        }
+        let snippets = call(base_c.clone(), reqwest::Method::GET, "/v1/snippets", None).await;
+        let mut got: Vec<(String, String)> = snippets["snippets"].as_array().unwrap().iter()
+            .map(|s| (s["name"].as_str().unwrap().into(), s["text"].as_str().unwrap().into())).collect();
+        got.sort();
+        assert_eq!(got, [("style".into(), "pastel".into()), ("style_2".into(), "neon noir".into())]);
+        let assets = call(base_c.clone(), reqwest::Method::GET, "/v1/assets?limit=100", None).await;
+        let tags = assets["assets"].as_array().unwrap().iter().find(|x| x["id"] == img.as_str()).unwrap()["tags"].clone();
+        assert_eq!(tags, "hero Mara-(2)", "the renamed character's tag");
+        // The renamed reference works in prompts.
+        let pf = call(base_c.clone(), reqwest::Method::POST, "/v1/jobs/preflight", Some(crate::jobs::router_body(
+            &req("mock/still-fast", json!({ "prompt": "{{ref:Mara (2).description}}, {{snippet:style_2}}", "aspect_ratio": "1:1" }), None),
+            false,
+        ))).await;
+        assert_eq!(pf["input"]["prompt"], "adult woman, neon noir", "{pf}");
+        // And a second run into C is quiet as well.
+        let plan = dt::analyze(&c, &file).await.unwrap();
+        assert!(plan.renames.is_empty(), "{plan:?}");
+        assert_eq!(plan.kinds["characters"].present, 1);
+
+        for r in [router_a, router_b, router_c] {
+            r.stop().await;
+        }
+    })
+    .await;
+}

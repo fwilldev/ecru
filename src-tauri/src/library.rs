@@ -57,6 +57,11 @@ impl Library {
         }
     }
 
+    /// Drops the cache; the next page reloads from the router (after a data import).
+    pub fn clear(&self) {
+        *self.0.lock().unwrap() = None;
+    }
+
     pub fn remove(&self, ids: &[String]) {
         if let Some(c) = self.0.lock().unwrap().as_mut() {
             c.items.retain(|x| !ids.contains(&x.id));
@@ -286,6 +291,45 @@ pub fn merge(
     items
 }
 
+/// Data imports (data_transfer.rs): the router restores a job from the file but not its cost or
+/// times, and a file without embedded metadata has no job at all; `imported_*` fill that in.
+pub fn apply_imported(items: &mut [Item], imported: &db::Imported) {
+    if imported.jobs.is_empty() && imported.assets.is_empty() {
+        return;
+    }
+    for it in items.iter_mut() {
+        if let Some(at) = imported.assets.get(&it.id) {
+            it.created_at = at * 1000;
+            if let Some(a) = it.asset.as_mut() {
+                a["created_at"] = json!(at);
+            }
+        }
+        let job_id = it
+            .job
+            .as_ref()
+            .and_then(|j| j["id"].as_str())
+            .or_else(|| it.asset.as_ref().and_then(|a| a["job_id"].as_str()))
+            .map(str::to_owned);
+        let Some(saved) = job_id.and_then(|id| imported.jobs.get(&id)) else {
+            continue;
+        };
+        match it.job.as_mut() {
+            Some(j) => {
+                for k in ["cost", "cost_unit"] {
+                    if j[k].is_null() {
+                        j[k] = saved[k].clone();
+                    }
+                }
+                if !saved["created_at"].is_null() {
+                    j["created_at"] = saved["created_at"].clone();
+                }
+            }
+            None => it.job = Some(saved.clone()),
+        }
+    }
+    items.sort_by_key(|i| std::cmp::Reverse(i.created_at));
+}
+
 /// LoRA weights imported for an upload (`loras::ROUTER_TAG`) are library files, not media.
 fn is_lora_file(a: &Value) -> bool {
     a["tags"].as_str().is_some_and(|t| {
@@ -396,13 +440,14 @@ async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
         None,
     )
     .await?;
-    let (roles, used, dismissed, trashed) = {
+    let (roles, used, dismissed, trashed, imported) = {
         let conn = core.db.lock().unwrap();
         (
             db::roles(&conn).map_err(|e| e.to_string())?,
             db::job_loras(&conn).map_err(|e| e.to_string())?,
             db::dismissed_jobs(&conn).map_err(|e| e.to_string())?,
             db::trashed_ids(&conn).map_err(|e| e.to_string())?,
+            db::imported(&conn).map_err(|e| e.to_string())?,
         )
     };
     let empty = Vec::new();
@@ -415,6 +460,7 @@ async fn load(core: &Core, project: Option<&str>) -> Result<Vec<Item>, String> {
     );
     // Trashed assets stay in the router until the trash is emptied; Ecru shows them only there.
     items.retain(|i| !trashed.contains(&i.id));
+    apply_imported(&mut items, &imported);
     attach_loras(&mut items, &used);
     crate::mcp::label_items(&core.db.lock().unwrap(), &mut items);
     crate::svg::decorate_items(core, &mut items);
@@ -820,6 +866,47 @@ mod tests {
             .map(|i| i.id.clone())
             .collect();
         assert_eq!(ids, ["new"]);
+    }
+
+    #[test]
+    fn imported_jobs_fill_cost_time_and_missing_jobs() {
+        let item = |id: &str, job: Option<Value>, at: i64| Item {
+            id: id.into(),
+            asset: Some(json!({ "id": id, "job_id": "j2", "created_at": at })),
+            job,
+            refs: vec![],
+            loras: Vec::new(),
+            collections: Vec::new(),
+            created_at: at * 1000,
+        };
+        let mut items = vec![
+            item(
+                "a",
+                Some(json!({ "id": "j1", "cost": null, "created_at": 900 })),
+                900,
+            ),
+            item("b", None, 800),
+        ];
+        let mut imported = db::Imported::default();
+        imported.jobs.insert(
+            "j1".into(),
+            json!({ "id": "j1", "cost": 0.04, "cost_unit": "USD", "created_at": 100 }),
+        );
+        imported
+            .jobs
+            .insert("j2".into(), json!({ "id": "j2", "model": "m" }));
+        imported.assets.insert("a".into(), 100);
+        apply_imported(&mut items, &imported);
+        assert_eq!(items[0].id, "b");
+        let a = &items[1];
+        assert_eq!(a.created_at, 100_000);
+        assert_eq!(a.asset.as_ref().unwrap()["created_at"], 100);
+        let j = a.job.as_ref().unwrap();
+        assert_eq!(
+            (j["cost"].as_f64(), j["created_at"].as_i64()),
+            (Some(0.04), Some(100))
+        );
+        assert_eq!(items[0].job.as_ref().unwrap()["model"], "m");
     }
 
     #[test]
