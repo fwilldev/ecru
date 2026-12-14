@@ -413,6 +413,18 @@
   display: flex;
   gap: var(--sp-1);
 }
+.dataset-refs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.dataset-ref {
+  display: block;
+  width: 48px;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
 .training-samples {
   margin-top: var(--sp-2);
 }

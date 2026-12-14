@@ -46,6 +46,29 @@ check(
   (await p.locator("textarea").first().inputValue()).includes("portrait"),
   "captions are prefilled in the base's style",
 );
+check(
+  await p.locator(".dataset-refs .dataset-ref").first().isVisible(),
+  "the references used for generating are shown",
+);
+const missingBefore = await p.locator(".dataset-missing").count();
+await p
+  .locator(".dataset-item.is-off")
+  .first()
+  .getByRole("button", { name: "Use your own image" })
+  .click();
+await p.getByRole("menuitem", { name: "From library" }).click();
+await p.locator(".ref-pick").first().click();
+await p.getByRole("button", { name: /^Add/ }).click();
+await p.waitForTimeout(400);
+check(
+  (await p.locator(".dataset-missing").count()) === missingBefore - 1 &&
+    (await p
+      .getByText(/your image/)
+      .first()
+      .isVisible()),
+  "an own library image fills a missing slot",
+);
+await p.screenshot({ path: `${out}/2b-own-image.png` });
 
 await p.getByRole("button", { name: "Next" }).click();
 await p.waitForTimeout(800);

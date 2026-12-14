@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   ArrowRight,
   Download,
   GraduationCap,
+  ImagePlus,
   RefreshCw,
   Sparkles,
   Trash2,
+  Upload,
   Wand2,
 } from "lucide-react";
 import {
@@ -15,6 +17,10 @@ import {
   Dialog,
   IconButton,
   Input,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
   PanelHeader,
   ScrollArea,
   Section,
@@ -55,23 +61,25 @@ import {
 import { characterText, parseCharacter } from "../../characters/fields";
 import { runStep, stepEstimate, type Step } from "../../characters/studio";
 import { PROVIDERS } from "../../data/catalog";
-import { budgetLeft, catalogOf, live, useStudio } from "../../data/store";
+import { actions, budgetLeft, catalogOf, live, useStudio } from "../../data/store";
 import { captionStyleFor } from "../../loras/base-models";
 import { runAi } from "../../prompt-ai/state";
 import { inTauri } from "../../shell/window-controls";
 import { TrainingList } from "../loras/TrainingList";
 import { ModelChoice } from "./Characters";
-import { Thumb } from "./common";
+import { AssetPicker, Thumb } from "./common";
 import { BaseStep } from "./WizardBase";
 import { TrainStep, type TrainChoice } from "./WizardTrain";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
 
-/** A dataset image in a shot slot: the character's own view or a generated one. */
+/** A dataset image in a shot slot: the character's own view, a generated one or the user's own. */
 interface Item {
   assetId: string;
   generated: boolean;
+  /** Added by the user from the library or this computer; captioned like a made image. */
+  own?: boolean;
   /** Set by the prompt AI or by hand; empty: the slot's own caption in the current style. */
   caption: string;
 }
@@ -132,7 +140,7 @@ export function LoraWizard({ character, onBack }: { character: Character; onBack
   const [styleOverride, setStyleOverride] = useState<CaptionStyle | null>(null);
   const style = styleOverride ?? (info ? captionStyleFor(base, info) : "natural");
   const captionOf = (s: Shot, it: Item) =>
-    it.caption.trim() || (it.generated ? shotCaption(s, style) : viewCaption(s, style));
+    it.caption.trim() || (it.generated || it.own ? shotCaption(s, style) : viewCaption(s, style));
   const covered = shots.filter((s) => itemOf(s));
   const missing = shots.filter((s) => !itemOf(s));
   const dataset = () =>
@@ -310,13 +318,40 @@ function DatasetStep({
     .map((v) => character.images.find((i) => i.view === v)?.assetId)
     .filter((x): x is string => !!x);
   const who = characterText(parseCharacter(character.description).fields);
+  /** The references every generated image gets: as many anchors as the model takes. */
+  const refs = model ? anchors.slice(0, Math.max(1, Math.min(anchors.length, refsOf(model)))) : [];
+  // Own images: the slot the library picker or file dialog fills first; more images fill the
+  // following missing slots in order.
+  const [target, setTarget] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const placeOwn = (ids: string[]) => {
+    if (!target) return;
+    const free = [target, ...missing.map((s) => s.id).filter((id) => id !== target)];
+    ids
+      .slice(0, free.length)
+      .forEach((assetId, i) =>
+        setItem(free[i] as string, { assetId, generated: false, own: true, caption: "" }),
+      );
+    if (ids.length > free.length)
+      toast({
+        tone: "warn",
+        title: t("loraWizard.ownNoSlot", { count: ids.length - free.length }),
+      });
+  };
+  const importOwn = async (files: File[]) => {
+    const ids = await Promise.all(
+      files.filter((f) => f.type.startsWith("image/")).map((f) => actions.importAsset(f)),
+    );
+    placeOwn(ids.filter((x): x is string => !!x));
+  };
   const stepOf = (s: Shot): Step | null =>
     model
       ? {
           view: s.group === "face" ? "face" : "body",
           model,
           prompt: shotPrompt(s, who),
-          refs: anchors.slice(0, Math.max(1, Math.min(anchors.length, refsOf(model)))),
+          refs,
           count: 1,
           draft: true,
           character: character.name,
@@ -440,6 +475,19 @@ function DatasetStep({
               label: t(`loraWizard.style.${v}`),
             }))}
           />
+          {refs.length > 0 && (
+            <>
+              <span className="t-label">{t("loraWizard.refs")}</span>
+              <div className="dataset-refs">
+                {refs.map((id) => (
+                  <span key={id} className="dataset-ref">
+                    <Thumb id={id} />
+                  </span>
+                ))}
+                <span className="t-meta fg-3">{t("loraWizard.refsHint")}</span>
+              </div>
+            </>
+          )}
         </div>
         <div className="wizard-actions">
           <Button
@@ -497,15 +545,47 @@ function DatasetStep({
                           shot: t(`loraWizard.shot.${s.key}`),
                           state: t(
                             it
-                              ? it.generated
-                                ? "loraWizard.slotGenerated"
-                                : "loraWizard.slotCharacter"
+                              ? it.own
+                                ? "loraWizard.slotOwn"
+                                : it.generated
+                                  ? "loraWizard.slotGenerated"
+                                  : "loraWizard.slotCharacter"
                               : "loraWizard.slotMissing",
                           ),
                         })}
                       </span>
                     </div>
                     <div className="dataset-tools">
+                      <Menu>
+                        <MenuTrigger asChild>
+                          <IconButton
+                            size="sm"
+                            label={t("loraWizard.addOwn")}
+                            icon={<ImagePlus />}
+                            disabled={working}
+                          />
+                        </MenuTrigger>
+                        <MenuContent>
+                          <MenuItem
+                            icon={<ImagePlus />}
+                            onSelect={() => {
+                              setTarget(s.id);
+                              setPicking(true);
+                            }}
+                          >
+                            {t("loraWizard.ownLibrary")}
+                          </MenuItem>
+                          <MenuItem
+                            icon={<Upload />}
+                            onSelect={() => {
+                              setTarget(s.id);
+                              fileInput.current?.click();
+                            }}
+                          >
+                            {t("loraWizard.ownFiles")}
+                          </MenuItem>
+                        </MenuContent>
+                      </Menu>
                       <IconButton
                         size="sm"
                         label={t(it ? "loraWizard.regenerate" : "loraWizard.generateOne")}
@@ -537,6 +617,25 @@ function DatasetStep({
           </Section>
         );
       })}
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => {
+          if (e.target.files?.length) void importOwn(Array.from(e.target.files));
+          e.target.value = "";
+        }}
+      />
+      <AssetPicker
+        open={picking}
+        onOpenChange={setPicking}
+        onPick={(ids) => {
+          setPicking(false);
+          placeOwn(ids);
+        }}
+      />
     </>
   );
 }
