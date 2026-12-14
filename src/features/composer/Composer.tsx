@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { openOnboarding } from "../onboarding/state";
 import {
@@ -78,6 +78,7 @@ import { useShortcut } from "../../shortcuts/registry";
 import { Advanced, Controls } from "./controls";
 import { LoraSection } from "./LoraSection";
 import { modelOptions } from "./options";
+import { planPaste } from "./paste";
 import { MaskEditor } from "./MaskEditor";
 import { PhraseChip } from "./PhraseChip";
 
@@ -149,6 +150,23 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
       : null;
   const filled = slots.filter((_, i) => c.slots[i]).length;
 
+  // Pasting images (or videos for video slots) anywhere in the Composer fills the free slots.
+  const pasteMedia = (e: ClipboardEvent) => {
+    const files = Array.from(e.clipboardData.files);
+    if (!files.some((f) => f.type.startsWith("image/") || f.type.startsWith("video/"))) return;
+    e.preventDefault();
+    const plan = planPaste(slots, c.slots, files);
+    void (async () => {
+      for (const { index, file } of plan.fills) await actions.importDropped(file, index);
+    })();
+    if (plan.left)
+      toast({
+        tone: "warn",
+        title: t(slots.length ? "composer.pasteFull" : "jobs.noSlot"),
+        description: t("composer.pasteLeft", { count: plan.left }),
+      });
+  };
+
   const catalogFailed =
     scenario === "catalogError" || (isLive && catalogState === "error" && !catalog.length);
   useShortcut(
@@ -185,7 +203,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
   }
 
   return (
-    <aside className="composer">
+    <aside className="composer" onPaste={pasteMedia}>
       <PanelHeader
         title={t("studio.composer")}
         actions={
