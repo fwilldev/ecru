@@ -1,6 +1,15 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
 import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clapperboard,
@@ -14,9 +23,11 @@ import {
   LocateFixed,
   Maximize2,
   Pause,
+  Pencil,
   PenTool,
   Play,
   Repeat,
+  Shuffle,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -29,7 +40,7 @@ import {
   X,
   UserRoundPlus,
 } from "lucide-react";
-import { RecreateActions } from "../prompt-ai/EditPrompt";
+import { isRecreatable } from "../../data/recreate";
 import { openAddToCharacter } from "../references/AddToCharacter";
 import { formatUsd } from "../../catalog/price";
 import {
@@ -37,6 +48,10 @@ import {
   Button,
   ContentLabel,
   IconButton,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
   Section,
   Tooltip,
   cx,
@@ -51,7 +66,7 @@ const CHAT_CLIENT = "Ecru chat";
 import { mediaOf, type Asset } from "../../data/assets";
 import { PROVIDERS } from "../../data/catalog";
 import { actions, presetsOf, useBlurred, useProgress, useStudio } from "../../data/store";
-import { useShortcut } from "../../shortcuts/registry";
+import { useShortcut, type ShortcutId } from "../../shortcuts/registry";
 import { parseTags } from "../library/filter";
 import { openEditor } from "../editor/Editor";
 import { ZoomImage } from "./ZoomImage";
@@ -63,6 +78,205 @@ const bytes = (n: number) =>
 function copy(text: string, label: string) {
   void navigator.clipboard?.writeText(text);
   toast({ tone: "ok", title: label });
+}
+
+/** One action of the Inspector head: a button while the row has room, a menu item once it is folded. */
+interface HeadAction {
+  key: string;
+  icon: ReactNode;
+  label: string;
+  shortcut?: ShortcutId;
+  disabled?: boolean;
+  run: () => void;
+}
+
+function headActions(a: Asset, t: TFunction): HeadAction[] {
+  const done = a.status === "done";
+  const list: HeadAction[] = [
+    {
+      key: "studio",
+      icon: <LocateFixed />,
+      label: t("actions.openInStudio"),
+      shortcut: "asset.openInStudio",
+      disabled: !done,
+      run: () => void actions.openInStudio(a.id),
+    },
+  ];
+  if (isRecreatable(a))
+    list.push(
+      {
+        key: "recreate",
+        icon: <Shuffle />,
+        label: t("actions.recreate"),
+        run: () => actions.recreate(a.id),
+      },
+      {
+        key: "editPrompt",
+        icon: <Pencil />,
+        label: t("actions.editPrompt"),
+        run: () => actions.openEditPrompt(a.id),
+      },
+    );
+  list.push({
+    key: "ref",
+    icon: <ImagePlus />,
+    label: t("actions.useAsRef"),
+    shortcut: "asset.useAsRef",
+    disabled: !done,
+    run: () => actions.useAsReference(a.id),
+  });
+  if (a.kind === "image")
+    list.push({
+      key: "character",
+      icon: <UserRoundPlus />,
+      label: t("characters.addToCharacter"),
+      disabled: !done,
+      run: () => openAddToCharacter([a.id]),
+    });
+  if (a.kind === "video")
+    list.push(
+      {
+        key: "lastFrame",
+        icon: <Film />,
+        label: t("actions.extractLastFrame"),
+        disabled: !done,
+        run: () => actions.extractLastFrame(a.id),
+      },
+      {
+        key: "continue",
+        icon: <Clapperboard />,
+        label: t("actions.continueClip"),
+        disabled: !done,
+        run: () => void actions.continueClip(a.id),
+      },
+    );
+  else {
+    const svg = a.kind === "svg";
+    list.push(
+      {
+        key: "adjust",
+        icon: <SlidersHorizontal />,
+        label: t("actions.adjust"),
+        shortcut: "asset.adjust",
+        disabled: !done || svg,
+        run: () => void openEditor(a.id),
+      },
+      {
+        key: "upscale",
+        icon: <Maximize2 />,
+        label: t("actions.upscale"),
+        disabled: !done || svg,
+        run: () => actions.upscale(a.id),
+      },
+      {
+        key: "bg",
+        icon: <Eraser />,
+        label: t("actions.removeBackground"),
+        disabled: !done || svg,
+        run: () => actions.openTool("bg_remove", [a.id]),
+      },
+      {
+        key: "vector",
+        icon: <PenTool />,
+        label: t(svg ? "actions.editVector" : "actions.vectorize"),
+        disabled: !done,
+        run: () => actions.openTool(svg ? "svg" : "vectorize", [a.id]),
+      },
+    );
+  }
+  list.push({
+    key: "similar",
+    icon: <Sparkles />,
+    label: t("actions.findSimilar"),
+    disabled: !done,
+    run: () => {
+      actions.closeInspector();
+      void actions.findSimilar(a.id);
+    },
+  });
+  return list;
+}
+
+/**
+ * The head's actions: buttons while they fit next to the title; the ones that don't fit move, from
+ * the end, into a "More" menu ("Actions" once no button is left in the row). `useFitActions`
+ * measures this against the content, which a media query can't see.
+ */
+function InspectorActions({ asset }: { asset: Asset }) {
+  const { t } = useTranslation();
+  const list = headActions(asset, t);
+  const [row, shown] = useFitActions(`${asset.id}:${asset.status}:${asset.kind}:${list.length}`);
+  return (
+    <div ref={row} className="insp-actions">
+      {list.map((x) => (
+        <Button
+          key={x.key}
+          icon={x.icon}
+          shortcut={x.shortcut}
+          disabled={x.disabled}
+          onClick={x.run}
+        >
+          {x.label}
+        </Button>
+      ))}
+      <Menu>
+        <MenuTrigger asChild>
+          <Button className="insp-more">
+            {t(shown === 0 ? "inspector.actions" : "inspector.more")}
+            <ChevronDown className="insp-more-caret" />
+          </Button>
+        </MenuTrigger>
+        <MenuContent align="end">
+          {list.slice(shown).map((x) => (
+            <MenuItem
+              key={x.key}
+              icon={x.icon}
+              shortcut={x.shortcut}
+              disabled={x.disabled}
+              onSelect={x.run}
+            >
+              {x.label}
+            </MenuItem>
+          ))}
+        </MenuContent>
+      </Menu>
+    </div>
+  );
+}
+
+/**
+ * How many action buttons fit in the head: hides buttons from the end (with the menu button shown)
+ * until the head no longer overflows. Works on the DOM directly so a resize never paints the overflow.
+ */
+function useFitActions(dep: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(Infinity);
+  useLayoutEffect(() => {
+    const row = ref.current;
+    const head = row?.parentElement;
+    if (!row || !head || typeof ResizeObserver === "undefined") return;
+    const fit = () => {
+      const buttons = [...row.querySelectorAll<HTMLElement>(":scope > .btn:not(.insp-more)")];
+      const more = row.querySelector<HTMLElement>(":scope > .insp-more");
+      const over = () => head.scrollWidth > head.clientWidth;
+      for (const b of buttons) b.hidden = false;
+      if (more) more.hidden = true;
+      let n = buttons.length;
+      if (over()) {
+        if (more) more.hidden = false;
+        while (n > 0 && over()) {
+          const b = buttons[--n];
+          if (b) b.hidden = true;
+        }
+      }
+      setShown(n);
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(head);
+    fit();
+    return () => ro.disconnect();
+  }, [dep]);
+  return [ref, shown] as const;
 }
 
 /** Large detail overlay; the parent decides prev/next order (timeline order or library order). */
@@ -102,95 +316,7 @@ export function Inspector({ list, onStep }: { list: Asset[]; onStep: (dir: -1 | 
         <span className="t-mono fg-3 insp-pos">
           {t("inspector.position", { n: index + 1, total: list.length, id: a.id })}
         </span>
-        <span className="spacer" />
-        <div className="insp-actions">
-          <Button
-            icon={<LocateFixed />}
-            shortcut="asset.openInStudio"
-            disabled={!done}
-            onClick={() => void actions.openInStudio(a.id)}
-          >
-            {t("actions.openInStudio")}
-          </Button>
-          <RecreateActions id={a.id} />
-          <Button
-            icon={<ImagePlus />}
-            shortcut="asset.useAsRef"
-            disabled={!done}
-            onClick={() => actions.useAsReference(a.id)}
-          >
-            {t("actions.useAsRef")}
-          </Button>
-          {a.kind === "image" && (
-            <Button
-              icon={<UserRoundPlus />}
-              disabled={!done}
-              onClick={() => openAddToCharacter([a.id])}
-            >
-              {t("characters.addToCharacter")}
-            </Button>
-          )}
-          {a.kind === "video" ? (
-            <>
-              <Button
-                icon={<Film />}
-                disabled={!done}
-                onClick={() => actions.extractLastFrame(a.id)}
-              >
-                {t("actions.extractLastFrame")}
-              </Button>
-              <Button
-                icon={<Clapperboard />}
-                disabled={!done}
-                onClick={() => void actions.continueClip(a.id)}
-              >
-                {t("actions.continueClip")}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                icon={<SlidersHorizontal />}
-                shortcut="asset.adjust"
-                disabled={!done || a.kind === "svg"}
-                onClick={() => void openEditor(a.id)}
-              >
-                {t("actions.adjust")}
-              </Button>
-              <Button
-                icon={<Maximize2 />}
-                disabled={!done || a.kind === "svg"}
-                onClick={() => actions.upscale(a.id)}
-              >
-                {t("actions.upscale")}
-              </Button>
-              <Button
-                icon={<Eraser />}
-                disabled={!done || a.kind === "svg"}
-                onClick={() => actions.openTool("bg_remove", [a.id])}
-              >
-                {t("actions.removeBackground")}
-              </Button>
-              <Button
-                icon={<PenTool />}
-                disabled={!done}
-                onClick={() => actions.openTool(a.kind === "svg" ? "svg" : "vectorize", [a.id])}
-              >
-                {t(a.kind === "svg" ? "actions.editVector" : "actions.vectorize")}
-              </Button>
-            </>
-          )}
-          <Button
-            icon={<Sparkles />}
-            disabled={!done}
-            onClick={() => {
-              actions.closeInspector();
-              void actions.findSimilar(a.id);
-            }}
-          >
-            {t("actions.findSimilar")}
-          </Button>
-        </div>
+        <InspectorActions asset={a} />
         {a.kind === "image" && (
           <IconButton
             label={t("actions.copyImage")}

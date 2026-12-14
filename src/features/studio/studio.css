@@ -915,12 +915,12 @@ span.chip {
 .inspector .insp-data {
   animation: ecru-slide-in var(--dur-slow) var(--ease-emphasized);
 }
-/* The actions wrap onto more rows instead of being clipped; Delete and Close stay in the first. */
+/* One row: the actions sit right of the title; those that don't fit move into a "More" menu
+   (useFitActions in Inspector.tsx). The icons and Close always stay. */
 .insp-head {
   grid-column: span 2;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--sp-2);
   min-width: 0;
   min-height: var(--panel-head-h);
@@ -929,13 +929,9 @@ span.chip {
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
-.insp-head > .spacer {
-  flex: none;
-}
 .insp-head .t-panel {
   flex: 0 1 auto;
   min-width: 0;
-  line-height: 28px;
   margin-left: var(--sp-1);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -943,20 +939,28 @@ span.chip {
 .insp-pos {
   flex: 0 1 auto;
   min-width: 0;
-  line-height: 28px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.insp-head > .tl-sep {
-  margin-top: 4px;
-}
 .insp-actions {
-  flex: 1 1 280px;
+  flex: 1 0 auto;
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--sp-1);
-  min-width: 0;
+  margin-left: var(--sp-2);
+}
+.insp-actions > .btn[hidden] {
+  display: none;
+}
+/* The title keeps at least this much before buttons move into the menu. */
+.insp-head .t-panel {
+  min-width: min(14rem, 30%);
+}
+.insp-more-caret {
+  width: 14px;
+  height: 14px;
+  margin-right: -2px;
+  opacity: 0.7;
 }
 .icon-btn.is-danger,
 .btn.is-danger {
@@ -974,14 +978,6 @@ span.chip {
 @media (max-width: 1240px) {
   .inspector {
     grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
-  }
-  .insp-head > .spacer {
-    flex: 1;
-  }
-  .insp-actions {
-    order: 1;
-    flex-basis: 100%;
-    justify-content: flex-start;
   }
   .insp-media {
     padding: var(--sp-4) var(--sp-4) var(--sp-3);

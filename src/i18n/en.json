@@ -1222,6 +1222,8 @@
     "prev": "Previous asset",
     "next": "Next asset",
     "position": "asset {{n}} / {{total}} · {{id}}",
+    "actions": "Actions",
+    "more": "More",
     "copied": "Copied to clipboard",
     "dimensions": "{{w}} × {{h}}",
     "fit": "Fit",
