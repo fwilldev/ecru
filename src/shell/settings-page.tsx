@@ -16,6 +16,7 @@ import { AboutSection } from "../features/about/About";
 import { TermsDialog } from "../features/about/Terms";
 import { AppearanceSection } from "../features/settings/Appearance";
 import { BudgetsSection } from "../features/settings/Budgets";
+import { DataSection } from "../features/settings/DataTransfer";
 import { LocalSection } from "../features/settings/Local";
 import { McpServerSection } from "../features/settings/McpServer";
 import { PromptsSection, TextProvidersSection } from "../features/settings/PromptAi";
@@ -238,6 +239,8 @@ function CategoryContent({ category }: { category: Category }) {
       return <AppearanceSection />;
     case "integrations":
       return <McpServerSection />;
+    case "data":
+      return <DataSection />;
     case "about":
       return <AboutCategory />;
   }

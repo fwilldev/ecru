@@ -553,6 +553,7 @@
       "content": "Content",
       "appearance": "Appearance",
       "integrations": "Integrations",
+      "data": "Data",
       "about": "About"
     },
     "categories": "Settings categories",
@@ -3352,6 +3353,106 @@
       "handwriting": "Handwriting",
       "monospace": "Monospace",
       "imported": "Imported"
+    }
+  },
+  "data": {
+    "hint": "Until sync exists, use this to move your Ecru to another computer.",
+    "keysNote": "API keys are not included. Enter them again on the new device.",
+    "reveal": "Show in folder",
+    "revealMac": "Show in Finder",
+    "revealWin": "Show in Explorer",
+    "percent": "{{value}}%",
+    "export": {
+      "title": "Export",
+      "what": "Export everything",
+      "body": "One .ecru file with your library, projects, characters, references, presets, LoRAs, templates, chats and their settings.",
+      "videos": "Videos",
+      "loras": "LoRA files",
+      "chats": "Chats",
+      "countSize_one": "{{count}} file, {{size}}",
+      "countSize_other": "{{count}} files, {{size}}",
+      "chatCount_one": "{{count}} chat",
+      "chatCount_other": "{{count}} chats",
+      "estimating": "Estimating the size…",
+      "estimate": "About {{size}}",
+      "button": "Export…",
+      "progress": "Export progress",
+      "done": "Exported ({{size}})",
+      "cancelled": "Export cancelled",
+      "failed": "Export failed"
+    },
+    "import": {
+      "title": "Import",
+      "what": "Import an Ecru export",
+      "body": "Adds the file's data to this library. Nothing here is replaced; a backup is taken first.",
+      "button": "Import…",
+      "reading": "Reading the file",
+      "analyzing": "Checking what the file holds…",
+      "from": "Exported on {{device}}, {{date}} (Ecru {{version}})",
+      "settings": "Also import settings",
+      "settingsBody": "Prompt AI models, endpoints and app settings from the other device. Off keeps this device's settings.",
+      "copy": "{{size}} of media to copy",
+      "apply": "Import",
+      "progress": "Import progress",
+      "cancelNote": "Cancel stops before the next item; what is already imported stays. Importing the file again finishes the rest.",
+      "finished": "Import finished",
+      "stopped": "Import stopped; what was imported so far stays",
+      "nothing": "Nothing to import.",
+      "renamed": "Renamed because the name was taken",
+      "backupNote": "A backup was taken before the import; it is listed under Backups.",
+      "newer": "This file comes from a newer Ecru. Update Ecru to import it.",
+      "failed": "Import failed"
+    },
+    "col": {
+      "kind": "Kind",
+      "new": "New",
+      "present": "Already here",
+      "updated": "Updated",
+      "renamed": "Renamed"
+    },
+    "kind": {
+      "media": "Images and videos",
+      "projects": "Projects",
+      "characters": "Characters",
+      "references": "References",
+      "snippets": "Presets",
+      "loras": "LoRAs",
+      "trainings": "Trainings",
+      "chains": "Chains",
+      "templates": "Templates",
+      "brands": "Brand kits",
+      "fonts": "Fonts",
+      "chats": "Chats",
+      "prompts": "System prompts",
+      "budgets": "Budgets",
+      "settings": "Settings"
+    },
+    "renameKind": {
+      "character": "Character {{from}} → {{to}}",
+      "reference": "Reference {{from}} → {{to}}",
+      "snippet": "Preset {{from}} → {{to}}"
+    },
+    "warning": {
+      "loraFilesMissing_one": "{{count}} LoRA without its file (exported without LoRA files)",
+      "loraFilesMissing_other": "{{count}} LoRAs without their file (exported without LoRA files)",
+      "mediaMissing_one": "{{count}} file is missing in the export",
+      "mediaMissing_other": "{{count}} files are missing in the export",
+      "routerVersion": "Exported with another router version",
+      "idMismatch_one": "{{count}} file came back with another id",
+      "idMismatch_other": "{{count}} files came back with another id"
+    },
+    "backups": {
+      "title": "Backups",
+      "what": "Backups before imports",
+      "body": "Ecru saves its database and the library database before every import. Restoring one restarts Ecru.",
+      "none": "No backups yet.",
+      "item": "Before the import on {{date}}",
+      "restore": "Restore",
+      "delete": "Delete",
+      "confirmTitle": "Restore this backup?",
+      "confirmBody": "Ecru restarts and returns to the state before the import on {{date}}. Changes made since then are lost. Imported files stay on disk.",
+      "confirm": "Restore and restart",
+      "failed": "Backup action failed"
     }
   }
 }

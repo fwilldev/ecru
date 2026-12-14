@@ -7,6 +7,7 @@ export const CATEGORIES = [
   "content",
   "appearance",
   "integrations",
+  "data",
   "about",
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -112,6 +113,30 @@ export const SETTINGS: SettingEntry[] = [
     id: "integrations.mcp",
     label: "mcp.title",
     keywords: ["mcp", "claude", "cursor", "ai apps", "token", "port", "server", "integration"],
+  },
+  {
+    id: "data.export",
+    label: "data.export.what",
+    keywords: [
+      "export",
+      "backup",
+      "move",
+      "transfer",
+      "migrate",
+      "computer",
+      "device",
+      "ecru file",
+    ],
+  },
+  {
+    id: "data.import",
+    label: "data.import.what",
+    keywords: ["import", "restore", "move", "transfer", "migrate", "merge", "ecru file"],
+  },
+  {
+    id: "data.backups",
+    label: "data.backups.what",
+    keywords: ["backup", "restore", "undo import", "database"],
   },
   {
     id: "about.ffmpeg",

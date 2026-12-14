@@ -1091,3 +1091,132 @@ export const mcpBridgeReply = (id: string, result: unknown, error: string | null
   invoke<null>("mcp_bridge_reply", { id, result: error ? null : result, error });
 export const onMcpBridge = (cb: (c: McpBridgeCall) => void): Promise<UnlistenFn> =>
   listen<McpBridgeCall>("mcp-bridge", (e) => cb(e.payload));
+
+/* Data export and import (`.ecru`, src-tauri/src/data_transfer.rs) */
+
+export interface DataExportOptions {
+  videos: boolean;
+  loras: boolean;
+  chats: boolean;
+}
+export interface DataSize {
+  count: number;
+  bytes: number;
+}
+export interface DataEstimate {
+  images: DataSize;
+  videos: DataSize;
+  loras: DataSize;
+  fonts: DataSize;
+  chats: number;
+}
+export interface DataExportResult {
+  path: string;
+  bytes: number;
+  counts: Record<string, number>;
+}
+export interface DataManifest {
+  format: number;
+  appVersion: string;
+  dbVersion: number;
+  routerVersion: string | null;
+  /** Unix milliseconds. */
+  createdAt: number;
+  device: string;
+  counts: Record<string, number>;
+  totalBytes: number;
+  options: DataExportOptions;
+}
+export interface DataKindCount {
+  new: number;
+  present: number;
+  updated: number;
+  renamed: number;
+}
+export interface DataRename {
+  kind: "character" | "reference" | "snippet";
+  from: string;
+  to: string;
+}
+/** `code` is an i18n key below `data.warning.`. */
+export interface DataWarning {
+  code: "loraFilesMissing" | "mediaMissing" | "routerVersion" | "idMismatch";
+  count: number;
+}
+export interface DataImportPlan {
+  manifest: DataManifest;
+  kinds: Record<string, DataKindCount>;
+  renames: DataRename[];
+  warnings: DataWarning[];
+  bytes: number;
+  hasSettings: boolean;
+}
+export interface DataImportSummary {
+  kinds: Record<string, DataKindCount>;
+  renames: DataRename[];
+  warnings: DataWarning[];
+  cancelled: boolean;
+  backup: string | null;
+}
+export interface DataBackup {
+  name: string;
+  createdAt: number;
+  bytes: number;
+}
+export interface DataProgress {
+  phase: "export" | "import";
+  step: string;
+  done: number;
+  total: number;
+}
+
+/** The core in the app, a sample mock in the browser preview (features/settings/data-mock.ts). */
+const dataInvoke = <T>(
+  cmd: string,
+  args?: Record<string, unknown> | Uint8Array,
+  opts?: { headers: Record<string, string> },
+): Promise<T> =>
+  typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
+    ? invoke<T>(cmd, args, opts)
+    : import("./features/settings/data-mock").then((m) => m.dataMock(cmd, args) as T);
+
+export const dataExportEstimate = () => dataInvoke<DataEstimate>("data_export_estimate");
+export const dataExport = (options: DataExportOptions) =>
+  dataInvoke<DataExportResult>("data_export", { options });
+export const dataExportReveal = (path: string) => dataInvoke<null>("data_export_reveal", { path });
+export const dataTransferCancel = () => dataInvoke<null>("data_transfer_cancel");
+export const dataImportAnalyze = (token: string) =>
+  dataInvoke<DataImportPlan>("data_import_analyze", { token });
+export const dataImportApply = (token: string, settings: boolean) =>
+  dataInvoke<DataImportSummary>("data_import_apply", { token, settings });
+export const dataImportDiscard = (token: string) =>
+  dataInvoke<null>("data_import_discard", { token });
+export const dataBackupsList = () => dataInvoke<DataBackup[]>("data_backups_list");
+/** Restarts Ecru, which restores the backup before it opens anything. */
+export const dataBackupRestore = (name: string) =>
+  dataInvoke<null>("data_backup_restore", { name });
+export const dataBackupDelete = (name: string) => dataInvoke<null>("data_backup_delete", { name });
+export const onDataProgress = (cb: (p: DataProgress) => void): Promise<UnlistenFn> =>
+  typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
+    ? listen<DataProgress>("data-transfer", (e) => cb(e.payload))
+    : Promise.resolve(() => undefined);
+
+/** Streams a picked `.ecru` file to the core in chunks; returns the token for analyze and apply. */
+export async function dataImportUpload(
+  file: File,
+  onProgress?: (share: number) => void,
+): Promise<string> {
+  const token = await dataInvoke<string>("data_import_begin", { size: file.size });
+  try {
+    for (let at = 0; at < file.size; at += CHUNK) {
+      const part = new Uint8Array(await file.slice(at, at + CHUNK).arrayBuffer());
+      await dataInvoke<number>("data_import_chunk", part, { headers: { "x-import": token } });
+      onProgress?.(Math.min(1, (at + part.length) / file.size));
+    }
+    await dataInvoke<null>("data_import_finish", { token });
+    return token;
+  } catch (e) {
+    void dataImportDiscard(token).catch(() => undefined);
+    throw e;
+  }
+}
