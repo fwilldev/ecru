@@ -2219,7 +2219,24 @@ fn backup(core: &Core) -> Result<String, String> {
         .map_err(|e| e.to_string())?;
         into(&conn, ROUTER_DB)?;
     }
+    prune_backups(&core.data, KEEP_BACKUPS);
     Ok(name)
+}
+
+/// Import backups kept; older ones are removed after each new backup.
+const KEEP_BACKUPS: usize = 5;
+
+/// Removes all but the newest `keep` import backups, never the one a restore is scheduled for.
+fn prune_backups(data: &Path, keep: usize) {
+    let pending = std::fs::read_to_string(data.join("backups").join(RESTORE_MARKER)).ok();
+    for b in backups(data).into_iter().skip(keep) {
+        if pending.as_deref().map(str::trim) == Some(b.name.as_str()) {
+            continue;
+        }
+        if let Err(e) = delete_backup(data, &b.name) {
+            log::warn!("removing the old backup {} failed: {e}", b.name);
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -2736,6 +2753,26 @@ mod tests {
         );
         assert_eq!(p, json!({}));
         assert_eq!(r, json!({ "status": "approved", "rating": 4 }));
+    }
+
+    #[test]
+    fn old_backups_are_pruned_except_a_pending_restore() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("backups");
+        for i in 1..=8 {
+            let b = dir.join(format!("import-{i}"));
+            std::fs::create_dir_all(&b).unwrap();
+            std::fs::write(b.join("app.db"), "x").unwrap();
+        }
+        std::fs::write(dir.join(RESTORE_MARKER), "import-2").unwrap();
+        prune_backups(tmp.path(), 5);
+        let left: Vec<String> = backups(tmp.path()).into_iter().map(|b| b.name).collect();
+        assert_eq!(
+            left,
+            [
+                "import-8", "import-7", "import-6", "import-5", "import-4", "import-2"
+            ]
+        );
     }
 
     #[test]

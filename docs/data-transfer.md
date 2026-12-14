@@ -95,7 +95,9 @@ without it every imported item would sit at the import time on the timeline.
 Settings › Data › Backups lists `backups/import-*` (newest first) with **Restore** and **Delete**. Restore
 needs both databases closed, so it writes `backups/restore.pending` and restarts Ecru; at the next start
 `restore_pending` copies `app.db` and `router/ai-media-router.db` back (removing their `-wal`/`-shm`) before
-either is opened, then the router starts as usual.
+either is opened, then the router starts as usual. Only the five newest import backups are kept: each new
+backup removes older ones (`prune_backups`), except the one a restore is scheduled for. A restore resets the
+databases only; media files that came with the import stay on disk (nothing is deleted).
 
 ## Known limits
 

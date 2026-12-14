@@ -3444,7 +3444,7 @@
     "backups": {
       "title": "Backups",
       "what": "Backups before imports",
-      "body": "Ecru saves its database and the library database before every import. Restoring one restarts Ecru.",
+      "body": "Ecru saves its database and the library database before every import and keeps the last five. Restoring one restarts Ecru.",
       "none": "No backups yet.",
       "item": "Before the import on {{date}}",
       "restore": "Restore",
