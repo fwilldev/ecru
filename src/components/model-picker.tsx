@@ -422,6 +422,17 @@ export function ModelPicker({
               }}
               onEloSource={onEloSource}
             />
+            {/* The open list covers the card's provider rows, so the switch is offered here too. */}
+            {model && model.providers.length > 1 && (
+              <MenuProviders
+                model={model}
+                value={provider}
+                onValueChange={(id) => {
+                  onProviderChange?.(id);
+                  setOpen(false);
+                }}
+              />
+            )}
           </P.Content>
         </P.Portal>
       </P.Root>
@@ -550,31 +561,47 @@ export function ModelSelect({
             onEloSource={onEloSource}
           />
           {model && model.providers.length > 1 && (
-            <RadioGroup.Root
-              className="prov-list model-select-provs"
-              value={value}
-              onValueChange={onValueChange}
-              aria-label={t("picker.providerOf", { model: model.name })}
-            >
-              <span className="t-label fg-3 model-select-provs-head">
-                {t("picker.providerOf", { model: model.name })}
-              </span>
-              {model.providers.map((p) => (
-                <RadioGroup.Item key={p.id} value={p.id} className="prov">
-                  <span className="prov-radio" aria-hidden />
-                  <span className="prov-name">
-                    {p.name}
-                    {p.cheapest && <Tag>{t("picker.cheapest")}</Tag>}
-                  </span>
-                  <ContentLabel level={p.content} />
-                  <span className="t-mono">{p.price}</span>
-                </RadioGroup.Item>
-              ))}
-            </RadioGroup.Root>
+            <MenuProviders model={model} value={value} onValueChange={onValueChange} />
           )}
         </P.Content>
       </P.Portal>
     </P.Root>
+  );
+}
+
+/** The chosen model's providers as radio rows at the foot of an open model list. */
+function MenuProviders({
+  model,
+  value,
+  onValueChange,
+}: {
+  model: ModelOption;
+  value?: string;
+  onValueChange: (offer: string) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <RadioGroup.Root
+      className="prov-list model-select-provs"
+      value={value}
+      onValueChange={onValueChange}
+      aria-label={t("picker.providerOf", { model: model.name })}
+    >
+      <span className="t-label fg-3 model-select-provs-head">
+        {t("picker.providerOf", { model: model.name })}
+      </span>
+      {model.providers.map((p) => (
+        <RadioGroup.Item key={p.id} value={p.id} className="prov">
+          <span className="prov-radio" aria-hidden />
+          <span className="prov-name">
+            {p.name}
+            {p.cheapest && <Tag>{t("picker.cheapest")}</Tag>}
+          </span>
+          <ContentLabel level={p.content} />
+          <span className="t-mono">{p.price}</span>
+        </RadioGroup.Item>
+      ))}
+    </RadioGroup.Root>
   );
 }
 
