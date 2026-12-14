@@ -307,7 +307,7 @@ store ◀── job-event {phase, job, items} ──┘ on done: thread_roles pe
 ```
 
 - `jobs.rs` holds the pure parts with tests: `skip_preflight`, `Phase::of` (waiting/running/done/failed/cancelled), `check_budgets`, `project_spend` (counted like the router's budgets), `router_body`, `inline_assets`.
-- Running router jobs get a watcher again after a restart (`resume` once the router is healthy). Closing the window while jobs run hides it; the tray icon (count in the menu bar on macOS, tooltip elsewhere) brings it back.
+- Running router jobs get a watcher again after a restart (`resume` once the router is healthy). Closing the window while jobs run hides it; on macOS the Dock icon brings it back (no menu bar item), elsewhere the tray icon (running count as tooltip).
 - `library.rs` merges `GET /v1/jobs` and `GET /v1/assets` (filtered by the current project's collection) into items: one per asset, plus one per job without output (running, failed). The frontend loads pages of 500 (`library_page`) and appends them as they arrive.
 - Projects are router collections: `save_to.collection` files outputs into the current project; a project without assets lives in `app.db` until its first job.
 - Files dropped from Finder/Explorer or picked in a reference slot travel as bytes to `asset_import`, which writes a temp file and imports it with `POST /v1/assets`. `dragDropEnabled` stays off, so HTML5 drag and drop inside the window keeps working on Windows.

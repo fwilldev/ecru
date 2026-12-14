@@ -1366,7 +1366,7 @@
     "failedTitle": "Generation failed",
     "doneBody": "{model} is ready in Ecru.",
     "keepsRunningTitle": "Ecru keeps running",
-    "keepsRunningBody": "{n} jobs are still generating. Ecru stays in the menu bar or tray until they finish."
+    "keepsRunningBody": "{n} jobs are still generating. Ecru keeps running in the background until they finish."
   },
   "views": {
     "face": "Face",

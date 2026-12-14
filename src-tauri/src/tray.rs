@@ -1,5 +1,6 @@
-//! Tray icon with the running-job count, and system notifications when a job ends while the window is
-//! hidden or in the background. Closing the window while jobs run hides it instead, so they keep going.
+//! System notifications when a job ends while the window is hidden or in the background, and a tray
+//! icon outside macOS. Closing the window while jobs run hides it instead, so they keep going.
+//! macOS has no menu bar item: the Dock icon brings the hidden window back (`RunEvent::Reopen`).
 //! All texts come from the frontend (`tray_labels`, from i18n); the tray appears once they arrived.
 
 use std::sync::Mutex;
@@ -8,7 +9,6 @@ use serde::Deserialize;
 use serde_json::Value;
 use tauri::{
     AppHandle, Manager, Runtime, WindowEvent,
-    image::Image,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
@@ -77,19 +77,14 @@ fn init(app: &AppHandle, l: &Labels) -> tauri::Result<()> {
                 show_main(tray.app_handle());
             }
         });
-    // macOS: the monochrome Monolith as a template image, so the menu bar tints it for light and
-    // dark mode. Elsewhere the coloured app icon reads better in the tray.
-    if cfg!(target_os = "macos") {
-        let icon = Image::from_bytes(include_bytes!("../icons/tray-template.png"))?;
-        builder = builder.icon(icon).icon_as_template(true);
-    } else if let Some(icon) = app.default_window_icon() {
+    if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
     builder.build(app)?;
     Ok(())
 }
 
-/// Tooltip (and on macOS the text next to the icon) shows how many jobs run.
+/// The tray tooltip shows how many jobs run.
 pub fn update(app: &AppHandle) {
     let n = app.state::<Core>().jobs.running();
     let l = labels(app);
@@ -102,8 +97,6 @@ pub fn update(app: &AppHandle) {
         l.idle.clone()
     };
     let _ = tray.set_tooltip(Some(&text));
-    #[cfg(target_os = "macos")]
-    let _ = tray.set_title((n > 0).then(|| n.to_string()));
 }
 
 pub fn set_labels(app: &AppHandle, l: Labels) {
@@ -114,6 +107,8 @@ pub fn set_labels(app: &AppHandle, l: Labels) {
                 let _ = tray.set_menu(Some(m));
             }
         }
+        // No menu bar item on macOS (Fabian: it showed only a count and did nothing useful).
+        None if cfg!(target_os = "macos") => {}
         None => {
             if let Err(e) = init(app, &l) {
                 log::warn!("tray icon: {e}");
@@ -156,7 +151,7 @@ pub fn notify_finished(app: &AppHandle, phase: Phase, job: &Value) {
     }
 }
 
-/// Close while jobs run → hide; the tray brings the window back and Quit ends everything.
+/// Close while jobs run → hide; the Dock icon (macOS) or the tray brings the window back.
 pub fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
     let WindowEvent::CloseRequested { api, .. } = event else {
         return;
