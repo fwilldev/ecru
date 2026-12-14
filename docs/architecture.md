@@ -366,3 +366,7 @@ Every model choice uses one table, `ModelMenu` in `src/components/model-picker.t
 
 - **Media:** `ModelPicker` (Composer card) and `ModelSelect` (select-sized) feed it with `modelOptions` / `modelChoices` (`src/features/composer/options.ts`); From is the cheapest offer (`ModelOption.from`, `fromUsd` for sorting).
 - **Text:** `TextModelPicker` / `TextModelMenu` (`src/components/text-model-picker.tsx`) is the only text-model choice: chat toolbar, Settings › Providers "Default text model", and the prompt-AI tasks (`TaskChoice`, `AiModelLine`; Settings › Prompts, Vector studio, Composer switcher, character and edit-prompt lines). One "Provider · Model" trigger; the menu switches the provider (the caller picks that provider's model), groups the provider's list by maker (`makerOf`: id prefix before `/`, else name patterns, else "Other"), shows input / output USD per 1M tokens (`tokenPrice`) when the list has prices, else "Included in plan" (OAuth / claude-code) or "Local" once in the header, and marks vision, reasoning and tools. With `needsTools` (chat) tool-less models are disabled. Stored values are unchanged (`{providerId, model}`, `chat.model.<provider>`, `llm_tasks`).
+
+## Data export and import
+
+Settings › Data writes everything into one `.ecru` file and merges such a file onto the existing data (never replaces it), with a backup before every import: `src-tauri/src/data_transfer.rs`, details in [`data-transfer.md`](data-transfer.md).
