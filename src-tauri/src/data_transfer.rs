@@ -144,8 +144,6 @@ impl Ctl {
 
 const CANCELLED: &str = "cancelled";
 
-/* Export */
-
 /// One file to put into the archive.
 struct Entry {
     name: String,
@@ -690,8 +688,6 @@ fn device_name() -> String {
     std::env::var("COMPUTERNAME").unwrap_or_default()
 }
 
-/* Reading an archive */
-
 pub struct Archive {
     zip: zip::ZipArchive<File>,
     pub manifest: Manifest,
@@ -765,8 +761,6 @@ impl Archive {
         self.zip.index_for_name(name).is_some()
     }
 }
-
-/* Names */
 
 /// `Mara` → `Mara (2)`, unique against `taken` (case-insensitive).
 pub fn free_name(name: &str, taken: &HashSet<String>) -> String {
@@ -1041,8 +1035,6 @@ where
     }
     out
 }
-
-/* Local state and plan */
 
 struct Local {
     assets: HashMap<String, Value>,
@@ -2205,8 +2197,6 @@ fn copy_files(core: &Core, a: &mut Archive, ctl: &Ctl) -> Result<(), String> {
     Ok(())
 }
 
-/* Backups */
-
 /// Copies app.db and the router database into `backups/import-<unix ms>/`. Both are in WAL mode, so
 /// `VACUUM INTO` makes a consistent copy while they are in use (the router keeps running; the copy
 /// only reads its file).
@@ -2318,8 +2308,6 @@ pub fn delete_backup(data: &Path, name: &str) -> Result<(), String> {
     }
     std::fs::remove_dir_all(data.join("backups").join(name)).map_err(|e| e.to_string())
 }
-
-/* Commands */
 
 /// One export or import at a time; its cancel flag.
 static RUNNING: Mutex<Option<Arc<AtomicBool>>> = Mutex::new(None);
