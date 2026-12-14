@@ -1005,6 +1005,8 @@
     "references": "References",
     "ofTotal": "{{n}} / {{total}}",
     "slotHint": "Drag an asset here from the timeline, drop a file, or click to choose one",
+    "slotLibrary": "From library",
+    "slotFiles": "From this computer…",
     "removeRef": "Remove reference",
     "needsVideo": "This slot takes a video",
     "needsImage": "This slot takes an image",

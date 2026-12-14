@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Clapperboard,
   Image as ImageIcon,
+  ImagePlus,
   Minus,
   PanelLeftClose,
   Plus,
@@ -15,6 +16,7 @@ import {
   RefreshCw,
   RotateCcw,
   Settings2,
+  Upload,
   X,
 } from "lucide-react";
 import type { Task } from "../../catalog/types";
@@ -30,6 +32,10 @@ import {
   Checkbox,
   EmptyState,
   IconButton,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
   ModelPicker,
   PanelHeader,
   ScrollArea,
@@ -47,6 +53,7 @@ import { PROVIDERS, offerKey } from "../../data/catalog";
 import { cameraValue, groupPresets, type Preset } from "../../presets/presets";
 import { AiSwitcher, useComposerAi } from "../prompt-ai/ComposerAi";
 import { openReferences } from "../references/tab";
+import { AssetPicker } from "../references/common";
 import {
   actions,
   blockerOf,
@@ -732,6 +739,7 @@ function RefSlot({ slot, index, assetId }: { slot: Slot; index: number; assetId:
   const asset = useStudio((s) => s.assets.find((a) => a.id === assetId));
   const [over, setOver] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
   const wantsVideo = slot.role === "video";
   const provider = useStudio((s) => currentModel(s)?.provider ?? "");
   const limit = inlineLimit(provider);
@@ -790,16 +798,23 @@ function RefSlot({ slot, index, assetId }: { slot: Slot; index: number; assetId:
             />
           </>
         ) : (
-          <Tooltip content={t("composer.slotHint")}>
-            <button
-              type="button"
-              className="slot-add"
-              aria-label={t("composer.slotHint")}
-              onClick={() => file.current?.click()}
-            >
-              <Plus aria-hidden />
-            </button>
-          </Tooltip>
+          <Menu>
+            <Tooltip content={t("composer.slotHint")}>
+              <MenuTrigger asChild>
+                <button type="button" className="slot-add" aria-label={t("composer.slotHint")}>
+                  <Plus aria-hidden />
+                </button>
+              </MenuTrigger>
+            </Tooltip>
+            <MenuContent>
+              <MenuItem icon={<ImagePlus />} onSelect={() => setPicking(true)}>
+                {t("composer.slotLibrary")}
+              </MenuItem>
+              <MenuItem icon={<Upload />} onSelect={() => file.current?.click()}>
+                {t("composer.slotFiles")}
+              </MenuItem>
+            </MenuContent>
+          </Menu>
         )}
         <input
           ref={file}
@@ -813,6 +828,15 @@ function RefSlot({ slot, index, assetId }: { slot: Slot; index: number; assetId:
           }}
         />
       </div>
+      <AssetPicker
+        open={picking}
+        onOpenChange={setPicking}
+        kind={wantsVideo ? "video" : "image"}
+        onPick={(ids) => {
+          setPicking(false);
+          if (ids[0]) actions.setSlot(index, ids[0]);
+        }}
+      />
       <span className="slot-label t-label">{t(`roles.${slot.role}`)}</span>
       {shrinks && (
         <Tooltip
