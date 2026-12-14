@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  LATEST_LINKS,
   STABLE_ENDPOINT,
   UNSIGNED_NOTE,
   assets,
+  latestDownloadUrl,
   manifest,
   parseTag,
   releaseNotes,
@@ -91,5 +93,19 @@ describe("release notes", () => {
   it("flags unsigned macOS builds", () => {
     expect(releaseNotes(" hi ", false)).toBe(`${UNSIGNED_NOTE}\n\nhi`);
     expect(releaseNotes("hi", true)).toBe("hi");
+  });
+});
+
+describe("latest download links", () => {
+  it("names a version-less copy for each download that exists", () => {
+    const a = assets("0.1.0");
+    for (const [key, name] of Object.entries(LATEST_LINKS)) {
+      expect(a[key]).toBeDefined();
+      expect(name).not.toMatch(/\d+\.\d+\.\d+/);
+      expect(a[key].name.endsWith(name.slice(name.lastIndexOf(".")))).toBe(true);
+    }
+    expect(latestDownloadUrl(LATEST_LINKS.dmg)).toBe(
+      "https://github.com/fwilldev/ecru/releases/latest/download/Ecru_macOS_AppleSilicon.dmg",
+    );
   });
 });

@@ -53,6 +53,20 @@ export function assets(version) {
   };
 }
 
+/**
+ * Version-less copies of the downloads, so a website can link
+ * `releases/latest/download/<name>` and always get the newest published release.
+ */
+export const LATEST_LINKS = {
+  dmg: "Ecru_macOS_AppleSilicon.dmg",
+  winSetup: "Ecru_Windows_x64-setup.exe",
+  appImage: "Ecru_Linux_x64.AppImage",
+  deb: "Ecru_Linux_amd64.deb",
+};
+
+export const latestDownloadUrl = (file) =>
+  `https://github.com/${REPO}/releases/latest/download/${file}`;
+
 export const downloadUrl = (version, file) =>
   `https://github.com/${REPO}/releases/download/${tagFor(version)}/${file}`;
 

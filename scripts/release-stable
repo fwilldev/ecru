@@ -31,6 +31,7 @@ import {
 } from "./lib/release-common.mjs";
 import {
   STABLE_ENDPOINT,
+  LATEST_LINKS,
   assets,
   manifest,
   parseTag,
@@ -187,6 +188,12 @@ function release() {
         if (asset.platform) uploads.push(`${at(asset)}.sig`);
       }
     }
+    // Stable download links for the website (`releases/latest/download/<name>`).
+    for (const [key, name] of Object.entries(LATEST_LINKS)) {
+      const copy = join(out, name);
+      if (!dry) cpSync(at(a[key]), copy);
+      uploads.push(copy);
+    }
     uploads.push(join(out, "latest.json"));
     const notesFile = join(work, "notes.md");
     writeFileSync(notesFile, releaseNotes(note, signed));
@@ -249,7 +256,7 @@ function publish(tag) {
     const expected = Object.values(assets(version)).flatMap((x) =>
       x.platform ? [x.name, `${x.name}.sig`] : [x.name],
     );
-    for (const n of [...expected, "latest.json"])
+    for (const n of [...expected, ...Object.values(LATEST_LINKS), "latest.json"])
       if (!names.has(n)) problems.push(`asset ${n} missing`);
     if (names.has("latest.json")) {
       const latest = JSON.parse(

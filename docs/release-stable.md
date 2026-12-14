@@ -24,14 +24,15 @@ If anything fails, the Actions run is cancelled and a draft created by this run 
 
 ## Assets
 
-| File                                             | Purpose                                                  |
-| ------------------------------------------------ | -------------------------------------------------------- |
-| `Ecru_<v>_macOS_AppleSilicon.dmg`                | macOS download                                           |
-| `Ecru_<v>_macOS_AppleSilicon.app.tar.gz` (+.sig) | macOS update bundle                                      |
-| `Ecru_<v>_Windows_x64-setup.exe` (+.sig)         | Windows download and update bundle                       |
-| `Ecru_<v>_Linux_x64.AppImage` (+.sig)            | Linux download and update bundle (`linux-x86_64`)        |
-| `Ecru_<v>_Linux_amd64.deb` (+.sig)               | Debian/Ubuntu package, update bundle for `.deb` installs |
-| `latest.json`                                    | updater manifest, read via `releases/latest/download/…`  |
+| File                                                                                                           | Purpose                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Ecru_<v>_macOS_AppleSilicon.dmg`                                                                              | macOS download                                                                                                                                                      |
+| `Ecru_<v>_macOS_AppleSilicon.app.tar.gz` (+.sig)                                                               | macOS update bundle                                                                                                                                                 |
+| `Ecru_<v>_Windows_x64-setup.exe` (+.sig)                                                                       | Windows download and update bundle                                                                                                                                  |
+| `Ecru_<v>_Linux_x64.AppImage` (+.sig)                                                                          | Linux download and update bundle (`linux-x86_64`)                                                                                                                   |
+| `Ecru_<v>_Linux_amd64.deb` (+.sig)                                                                             | Debian/Ubuntu package, update bundle for `.deb` installs                                                                                                            |
+| `latest.json`                                                                                                  | updater manifest, read via `releases/latest/download/…`                                                                                                             |
+| `Ecru_macOS_AppleSilicon.dmg`, `Ecru_Windows_x64-setup.exe`, `Ecru_Linux_x64.AppImage`, `Ecru_Linux_amd64.deb` | version-less copies of the downloads for the website: `https://github.com/fwilldev/ecru/releases/latest/download/<name>` always serves the newest published release |
 
 ## Update channels
 
