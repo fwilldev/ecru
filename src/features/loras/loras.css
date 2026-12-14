@@ -420,10 +420,34 @@
   gap: var(--sp-2);
 }
 .dataset-ref {
+  position: relative;
   display: block;
   width: 48px;
   aspect-ratio: 1;
   overflow: hidden;
+}
+.dataset-ref .ref-thumb,
+.dataset-ref img {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+}
+.dataset-ref-drop {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  opacity: 0;
+  background: var(--bg-1);
+}
+.dataset-ref:hover .dataset-ref-drop,
+.dataset-ref-drop:focus-visible {
+  opacity: 1;
+}
+.dataset-ref-add {
+  width: 48px;
+  height: 48px;
+  border: 1px dashed var(--line-strong);
 }
 .training-samples {
   margin-top: var(--sp-2);

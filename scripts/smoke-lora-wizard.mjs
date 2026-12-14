@@ -50,6 +50,24 @@ check(
   await p.locator(".dataset-refs .dataset-ref").first().isVisible(),
   "the references used for generating are shown",
 );
+const refsBefore = await p.locator(".dataset-refs .dataset-ref").count();
+await p.locator(".dataset-refs .dataset-ref").first().hover();
+await p.getByRole("button", { name: "Remove this reference" }).first().click();
+check(
+  (await p.locator(".dataset-refs .dataset-ref").count()) === refsBefore - 1,
+  "a reference can be removed",
+);
+await p.getByRole("button", { name: "Add a reference" }).click();
+await p.getByRole("menuitem", { name: "From library" }).click();
+await p.locator(".ref-pick").first().click();
+await p.getByRole("button", { name: /^Add/ }).click();
+await p.waitForTimeout(300);
+check(
+  (await p.locator(".dataset-refs .dataset-ref").count()) === refsBefore,
+  "a library image can be added as reference",
+);
+await p.screenshot({ path: `${out}/2a-refs-edited.png` });
+await p.getByRole("button", { name: "Reset" }).click();
 const missingBefore = await p.locator(".dataset-missing").count();
 await p
   .locator(".dataset-item.is-off")
@@ -69,6 +87,16 @@ check(
   "an own library image fills a missing slot",
 );
 await p.screenshot({ path: `${out}/2b-own-image.png` });
+check(await p.getByText("Draft saved").isVisible(), "the draft is saved");
+await p.reload();
+await p
+  .getByText(/your image/)
+  .first()
+  .waitFor({ timeout: 15000 });
+check(
+  (await p.locator(".dataset-missing").count()) === missingBefore - 1,
+  "the draft is restored after reopening (step, own image)",
+);
 
 await p.getByRole("button", { name: "Next" }).click();
 await p.waitForTimeout(800);

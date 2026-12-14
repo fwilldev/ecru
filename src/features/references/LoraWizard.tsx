@@ -6,11 +6,13 @@ import {
   Download,
   GraduationCap,
   ImagePlus,
+  Plus,
   RefreshCw,
   Sparkles,
   Trash2,
   Upload,
   Wand2,
+  X,
 } from "lucide-react";
 import {
   Button,
@@ -63,6 +65,14 @@ import { runStep, stepEstimate, type Step } from "../../characters/studio";
 import { PROVIDERS } from "../../data/catalog";
 import { actions, budgetLeft, catalogOf, live, useStudio } from "../../data/store";
 import { captionStyleFor } from "../../loras/base-models";
+import {
+  dropLoraDraft,
+  loadLoraDraft,
+  saveLoraDraft,
+  type DraftItem,
+  type LoraDraft,
+} from "../../loras/wizard-draft";
+import { offerKey } from "../../data/catalog";
 import { runAi } from "../../prompt-ai/state";
 import { inTauri } from "../../shell/window-controls";
 import { TrainingList } from "../loras/TrainingList";
@@ -74,15 +84,7 @@ import { TrainStep, type TrainChoice } from "./WizardTrain";
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
 
-/** A dataset image in a shot slot: the character's own view, a generated one or the user's own. */
-interface Item {
-  assetId: string;
-  generated: boolean;
-  /** Added by the user from the library or this computer; captioned like a made image. */
-  own?: boolean;
-  /** Set by the prompt AI or by hand; empty: the slot's own caption in the current style. */
-  caption: string;
-}
+type Item = DraftItem;
 
 const STEPS = [1, 2, 3, 4] as const;
 type WizardStep = (typeof STEPS)[number];
@@ -111,33 +113,41 @@ function useTrainingData() {
  */
 export function LoraWizard({ character, onBack }: { character: Character; onBack: () => void }) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<WizardStep>(1);
-  const [seen, setSeen] = useState<WizardStep>(1);
+  // Work in progress is saved per character and restored when the wizard opens again.
+  const [saved] = useState(() => loadLoraDraft(character.id));
+  const [step, setStep] = useState<WizardStep>(saved?.step ?? 1);
+  const [seen, setSeen] = useState<WizardStep>(saved?.seen ?? 1);
   const go = (s: WizardStep) => {
     setStep(s);
     setSeen((x) => (s > x ? s : x));
   };
   const { info, bases, reload } = useTrainingData();
-  const [baseId, setBaseId] = useState<string | null>(null);
+  const [baseId, setBaseId] = useState<string | null>(saved?.baseId ?? null);
   const base = bases.find((b) => b.id === baseId);
 
   // Dataset (step 2).
   const catalog = useStudio(catalogOf);
   const models = characterModels(catalog);
-  const [model, setModel] = useState<CatalogModel | undefined>(() => datasetModel(models));
-  const [count, setCount] = useState(DEFAULT_SHOTS);
+  const [model, setModel] = useState<CatalogModel | undefined>(
+    () =>
+      models.find((x) => saved?.model && offerKey(x.model) === saved.model)?.model ??
+      datasetModel(models),
+  );
+  const [count, setCount] = useState(saved?.count || DEFAULT_SHOTS);
   const shots = useMemo(() => shotList(count), [count]);
   const assigned = useMemo(() => assignSlots(shots, character.images), [shots, character.images]);
   /** slot id → image; `null`: dropped (the character's view is not used either). */
-  const [items, setItems] = useState<Record<string, Item | null>>({});
+  const [items, setItems] = useState<Record<string, Item | null>>(saved?.items ?? {});
   const itemOf = (s: Shot): Item | null => {
     const own = items[s.id];
     if (own !== undefined) return own;
     const a = assigned[s.id];
     return a ? { assetId: a, generated: false, caption: "" } : null;
   };
-  const [trigger, setTrigger] = useState(() => defaultTrigger(character.name));
-  const [styleOverride, setStyleOverride] = useState<CaptionStyle | null>(null);
+  const [trigger, setTrigger] = useState(() => saved?.trigger ?? defaultTrigger(character.name));
+  const [styleOverride, setStyleOverride] = useState<CaptionStyle | null>(saved?.style ?? null);
+  /** The user's references; `null`: the character's face and body views. */
+  const [refPick, setRefPick] = useState<string[] | null>(saved?.refs ?? null);
   const style = styleOverride ?? (info ? captionStyleFor(base, info) : "natural");
   const captionOf = (s: Shot, it: Item) =>
     it.caption.trim() || (it.generated || it.own ? shotCaption(s, style) : viewCaption(s, style));
@@ -151,14 +161,47 @@ export function LoraWizard({ character, onBack }: { character: Character; onBack
 
   const [train, setTrain] = useState<TrainChoice | null>(null);
 
+  const draft: LoraDraft = {
+    step: Math.min(step, 3) as LoraDraft["step"],
+    seen: Math.min(seen, 3) as LoraDraft["seen"],
+    baseId,
+    model: model ? offerKey(model) : null,
+    count,
+    items,
+    trigger,
+    style: styleOverride,
+    refs: refPick,
+  };
+  const json = JSON.stringify(draft);
+  // Saved from the first change on (or right away when a draft was restored).
+  const [first] = useState(json);
+  const kept = saved !== null || json !== first;
+  useEffect(() => {
+    if (kept) saveLoraDraft(character.id, JSON.parse(json) as LoraDraft);
+  }, [json, kept, character.id]);
+  const discard = () => {
+    dropLoraDraft(character.id);
+    onBack();
+  };
+
   return (
     <div className="page">
       <PanelHeader
         title={t("loraWizard.title", { name: character.name })}
         actions={
-          <Button size="sm" variant="ghost" icon={<ArrowLeft />} onClick={onBack}>
-            {t("characters.back")}
-          </Button>
+          <>
+            {kept && (
+              <>
+                <span className="t-meta fg-3">{t("loraWizard.draftSaved")}</span>
+                <Button size="sm" variant="ghost" icon={<Trash2 />} onClick={discard}>
+                  {t("loraWizard.draftDiscard")}
+                </Button>
+              </>
+            )}
+            <Button size="sm" variant="ghost" icon={<ArrowLeft />} onClick={onBack}>
+              {t("characters.back")}
+            </Button>
+          </>
         }
       />
       <ScrollArea className="page-body scroll-root">
@@ -209,6 +252,8 @@ export function LoraWizard({ character, onBack }: { character: Character; onBack
               setTrigger={setTrigger}
               style={style}
               setStyle={setStyleOverride}
+              refPick={refPick}
+              setRefPick={setRefPick}
             />
           )}
           {step === 3 && base && info && (
@@ -265,6 +310,9 @@ export function LoraWizard({ character, onBack }: { character: Character; onBack
   );
 }
 
+/** `target` of the own-image pickers when they add to the references instead of a slot. */
+const REFS = "__refs";
+
 const refsOf = (m: CatalogModel) => (m.media.images ?? []).reduce((n, s) => n + s.max, 0);
 const oneLine = (s: string) =>
   s
@@ -293,6 +341,8 @@ function DatasetStep({
   setTrigger,
   style,
   setStyle,
+  refPick,
+  setRefPick,
 }: {
   character: Character;
   models: ReturnType<typeof characterModels>;
@@ -309,6 +359,8 @@ function DatasetStep({
   setTrigger: (s: string) => void;
   style: CaptionStyle;
   setStyle: (s: CaptionStyle) => void;
+  refPick: string[] | null;
+  setRefPick: (refs: string[] | null) => void;
 }) {
   const { t } = useTranslation();
   const left = useStudio(budgetLeft);
@@ -318,14 +370,20 @@ function DatasetStep({
     .map((v) => character.images.find((i) => i.view === v)?.assetId)
     .filter((x): x is string => !!x);
   const who = characterText(parseCharacter(character.description).fields);
-  /** The references every generated image gets: as many anchors as the model takes. */
-  const refs = model ? anchors.slice(0, Math.max(1, Math.min(anchors.length, refsOf(model)))) : [];
+  /** How many references the model takes (at least one). */
+  const maxRefs = model ? Math.max(1, refsOf(model)) : 0;
+  /** The references every generated image gets, capped at what the model takes. */
+  const refs = (refPick ?? anchors).slice(0, maxRefs);
   // Own images: the slot the library picker or file dialog fills first; more images fill the
   // following missing slots in order.
   const [target, setTarget] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const placeOwn = (ids: string[]) => {
+    if (target === REFS) {
+      setRefPick([...new Set([...refs, ...ids])].slice(0, maxRefs));
+      return;
+    }
     if (!target) return;
     const free = [target, ...missing.map((s) => s.id).filter((id) => id !== target)];
     ids
@@ -475,15 +533,61 @@ function DatasetStep({
               label: t(`loraWizard.style.${v}`),
             }))}
           />
-          {refs.length > 0 && (
+          {model && (
             <>
               <span className="t-label">{t("loraWizard.refs")}</span>
               <div className="dataset-refs">
                 {refs.map((id) => (
                   <span key={id} className="dataset-ref">
                     <Thumb id={id} />
+                    <IconButton
+                      size="sm"
+                      className="dataset-ref-drop"
+                      label={t("loraWizard.refDrop")}
+                      icon={<X />}
+                      onClick={() => setRefPick(refs.filter((x) => x !== id))}
+                    />
                   </span>
                 ))}
+                {refs.length < maxRefs && (
+                  <Menu>
+                    <MenuTrigger asChild>
+                      <IconButton
+                        className="dataset-ref-add"
+                        label={t("loraWizard.refAdd")}
+                        icon={<Plus />}
+                      />
+                    </MenuTrigger>
+                    <MenuContent>
+                      <MenuItem
+                        icon={<ImagePlus />}
+                        onSelect={() => {
+                          setTarget(REFS);
+                          setPicking(true);
+                        }}
+                      >
+                        {t("loraWizard.ownLibrary")}
+                      </MenuItem>
+                      <MenuItem
+                        icon={<Upload />}
+                        onSelect={() => {
+                          setTarget(REFS);
+                          fileInput.current?.click();
+                        }}
+                      >
+                        {t("loraWizard.ownFiles")}
+                      </MenuItem>
+                    </MenuContent>
+                  </Menu>
+                )}
+                <span className="t-mono t-meta fg-3">
+                  {t("loraWizard.refsCount", { n: refs.length, max: maxRefs })}
+                </span>
+                {refPick !== null && (
+                  <Button size="sm" variant="ghost" onClick={() => setRefPick(null)}>
+                    {t("loraWizard.refsReset")}
+                  </Button>
+                )}
                 <span className="t-meta fg-3">{t("loraWizard.refsHint")}</span>
               </div>
             </>
@@ -494,7 +598,7 @@ function DatasetStep({
             variant="primary"
             icon={<Wand2 />}
             loading={busy.size > 0}
-            disabled={!model || !todo.length || !anchors.length}
+            disabled={!model || !todo.length || !refs.length}
             onClick={() => make(todo)}
           >
             {busy.size
@@ -516,7 +620,7 @@ function DatasetStep({
           </Button>
         </div>
         <p className="t-meta fg-3">{t("loraWizard.adultNote")}</p>
-        {!anchors.length && <p className="t-meta warn-text">{t("loraWizard.noAnchors")}</p>}
+        {!refs.length && <p className="t-meta warn-text">{t("loraWizard.noAnchors")}</p>}
       </Section>
 
       {SHOT_GROUPS.map((g) => {
@@ -590,7 +694,7 @@ function DatasetStep({
                         size="sm"
                         label={t(it ? "loraWizard.regenerate" : "loraWizard.generateOne")}
                         icon={<RefreshCw className={working ? "spin" : undefined} />}
-                        disabled={!model || working || !anchors.length}
+                        disabled={!model || working || !refs.length}
                         onClick={() => make([s])}
                       />
                       {it && (
