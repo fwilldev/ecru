@@ -284,6 +284,13 @@ const MIGRATIONS: &[&str] = &[
     // they came from (`fontsource:<id>`).
     "ALTER TABLE fonts ADD COLUMN faces TEXT NOT NULL DEFAULT '';
     ALTER TABLE fonts ADD COLUMN source TEXT NOT NULL DEFAULT '';",
+    // LoRA wizard work in progress, one per character (JSON from src/loras/wizard-draft.ts); gone
+    // with the character. `updated_at` in unix milliseconds.
+    "CREATE TABLE lora_drafts (
+        character_id TEXT PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
+        data TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+    );",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
@@ -647,6 +654,51 @@ pub fn set_prompt_override(
             [prompt_id],
         )?,
     };
+    Ok(())
+}
+
+/// A LoRA wizard draft; `data` is opaque JSON owned by the frontend.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LoraDraft {
+    pub character_id: String,
+    pub data: String,
+    pub updated_at: i64,
+}
+
+pub fn lora_drafts(conn: &Connection) -> rusqlite::Result<Vec<LoraDraft>> {
+    let mut stmt = conn.prepare(
+        "SELECT character_id, data, updated_at FROM lora_drafts ORDER BY updated_at DESC",
+    )?;
+    stmt.query_map([], |r| {
+        Ok(LoraDraft {
+            character_id: r.get(0)?,
+            data: r.get(1)?,
+            updated_at: r.get(2)?,
+        })
+    })?
+    .collect()
+}
+
+pub fn put_lora_draft(
+    conn: &Connection,
+    character_id: &str,
+    data: &str,
+    at: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO lora_drafts (character_id, data, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT (character_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at",
+        (character_id, data, at),
+    )?;
+    Ok(())
+}
+
+pub fn drop_lora_draft(conn: &Connection, character_id: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "DELETE FROM lora_drafts WHERE character_id = ?1",
+        [character_id],
+    )?;
     Ok(())
 }
 
@@ -1434,6 +1486,32 @@ mod tests {
         assert_eq!(trashed_ids(&conn).unwrap(), HashSet::from(["a1".into()]));
         drop_trash(&conn, "a1").unwrap();
         assert!(trash(&conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn lora_drafts_upsert_and_go_with_their_character() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("app.db")).unwrap();
+        conn.execute(
+            "INSERT INTO characters (id, name, ref_name) VALUES ('c1', 'Mara', 'mara')",
+            [],
+        )
+        .unwrap();
+        put_lora_draft(&conn, "c1", "{\"a\":1}", 5).unwrap();
+        put_lora_draft(&conn, "c1", "{\"a\":2}", 9).unwrap();
+        assert_eq!(
+            lora_drafts(&conn).unwrap(),
+            vec![LoraDraft {
+                character_id: "c1".into(),
+                data: "{\"a\":2}".into(),
+                updated_at: 9
+            }]
+        );
+        assert!(put_lora_draft(&conn, "nobody", "{}", 1).is_err());
+        conn.execute("DELETE FROM characters WHERE id = 'c1'", [])
+            .unwrap();
+        assert!(lora_drafts(&conn).unwrap().is_empty());
+        drop_lora_draft(&conn, "c1").unwrap();
     }
 
     #[test]

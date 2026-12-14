@@ -418,6 +418,11 @@
     "addCount_other": "Add {{count}} images"
   },
   "loras": {
+    "drafts": "LoRA drafts",
+    "draftName": "{{name}} LoRA",
+    "draftMeta": "Step {{n}} of 4 · {{step}} · {{when}}",
+    "draftDelete": "Delete draft",
+    "draftDeleteConfirm": "Delete this LoRA draft? Images it made stay in the library.",
     "emptyTitle": "No LoRAs yet",
     "emptyBody": "Add a LoRA by download link (Hugging Face, Civitai), drop a .safetensors file here, or train one for a character in References.",
     "add": "Add LoRA",
@@ -1447,6 +1452,7 @@
     "costFloor": "Estimate at least {{price}}",
     "loras": "LoRAs",
     "trainLora": "Train LoRA",
+    "continueLora": "Continue LoRA draft",
     "stepHint": {
       "face": "Studio portrait",
       "body": "Front, side, back",

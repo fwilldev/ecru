@@ -69,6 +69,7 @@ import { runAi } from "../../prompt-ai/state";
 import { inTauri } from "../../shell/window-controls";
 import { AiModelLine } from "../prompt-ai/TaskChoice";
 import { DeleteButton } from "./ReferencesPage";
+import { useLoraDrafts } from "../../loras/wizard-draft";
 import { AddImages, Lightbox, Thumb, thumbOf } from "./common";
 
 const fail = (title: string) => (err: unknown) =>
@@ -285,6 +286,7 @@ export function CharacterDetail({
 }) {
   const { t } = useTranslation();
   const ch = useStudio((s) => s.characters.find((c) => c.id === id));
+  const hasDraft = useLoraDrafts().some((d) => d.characterId === id);
   const catalog = useStudio(catalogOf);
   const editModels = recommendedFirst(characterModels(catalog), (x) => x.model);
   const faceModels = portraitModels(catalog);
@@ -444,7 +446,7 @@ export function CharacterDetail({
               {t("motion.open")}
             </Button>
             <Button size="sm" icon={<GraduationCap />} onClick={onTrain}>
-              {t("characters.trainLora")}
+              {t(hasDraft ? "characters.continueLora" : "characters.trainLora")}
             </Button>
             <Button
               size="sm"

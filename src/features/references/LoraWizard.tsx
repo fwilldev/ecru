@@ -67,7 +67,8 @@ import { actions, budgetLeft, catalogOf, live, useStudio } from "../../data/stor
 import { captionStyleFor } from "../../loras/base-models";
 import {
   dropLoraDraft,
-  loadLoraDraft,
+  loadLoraDrafts,
+  loraDraftOf,
   saveLoraDraft,
   type DraftItem,
   type LoraDraft,
@@ -112,9 +113,25 @@ function useTrainingData() {
  * preset; (4) review and start. Going back keeps every choice.
  */
 export function LoraWizard({ character, onBack }: { character: Character; onBack: () => void }) {
+  // Work in progress is saved per character (app database) and restored when the wizard opens again.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    void loadLoraDrafts().then(() => setReady(true));
+  }, []);
+  if (!ready) return <div className="page" aria-busy />;
+  return <Wizard character={character} onBack={onBack} saved={loraDraftOf(character.id)} />;
+}
+
+function Wizard({
+  character,
+  onBack,
+  saved,
+}: {
+  character: Character;
+  onBack: () => void;
+  saved: LoraDraft | null;
+}) {
   const { t } = useTranslation();
-  // Work in progress is saved per character and restored when the wizard opens again.
-  const [saved] = useState(() => loadLoraDraft(character.id));
   const [step, setStep] = useState<WizardStep>(saved?.step ?? 1);
   const [seen, setSeen] = useState<WizardStep>(saved?.seen ?? 1);
   const go = (s: WizardStep) => {

@@ -479,6 +479,30 @@ pub fn loras_list(app: AppHandle) -> Result<Vec<db::Lora>, String> {
     db::loras(&app.state::<Core>().db.lock().unwrap()).map_err(|e| e.to_string())
 }
 
+/// LoRA wizard drafts, newest first.
+#[tauri::command]
+pub fn lora_drafts_list(app: AppHandle) -> Result<Vec<db::LoraDraft>, String> {
+    db::lora_drafts(&app.state::<Core>().db.lock().unwrap()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn lora_draft_save(app: AppHandle, character_id: String, data: String) -> Result<(), String> {
+    let at = crate::templates::now_ms();
+    db::put_lora_draft(
+        &app.state::<Core>().db.lock().unwrap(),
+        &character_id,
+        &data,
+        at,
+    )
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn lora_draft_delete(app: AppHandle, character_id: String) -> Result<(), String> {
+    db::drop_lora_draft(&app.state::<Core>().db.lock().unwrap(), &character_id)
+        .map_err(|e| e.to_string())
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewLora {

@@ -39,6 +39,7 @@ import { inTauri } from "../../shell/window-controls";
 import { DeleteButton } from "../references/ReferencesPage";
 import { AssetPicker, Thumb } from "../references/common";
 import { LoraThumb } from "../composer/LoraSection";
+import { LoraDrafts } from "./LoraDrafts";
 import { PodLeftovers, TrainingList } from "./TrainingList";
 import { openLoraWizard } from "../references/tab";
 
@@ -158,12 +159,14 @@ export function LorasPage() {
             }
           />
           <PodLeftovers />
+          <LoraDrafts />
           <TrainingList compact />
         </div>
       ) : (
         <div className="loras-split">
           <ScrollArea className="loras-list">
             <PodLeftovers />
+            <LoraDrafts />
             <TrainingList compact />
             <ul className="ref-list" aria-label={t("nav.loras")}>
               {loras.map((l) => (

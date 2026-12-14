@@ -909,6 +909,19 @@ export interface CaptionedImage {
 }
 
 export const trainersList = () => invoke<TrainerInfo[]>("trainers_list");
+
+/** A LoRA wizard draft as stored: `data` is the JSON of src/loras/wizard-draft.ts. */
+export interface LoraDraftRow {
+  characterId: string;
+  data: string;
+  /** Unix milliseconds. */
+  updatedAt: number;
+}
+export const loraDraftsList = () => invoke<LoraDraftRow[]>("lora_drafts_list");
+export const loraDraftSave = (characterId: string, data: string) =>
+  invoke("lora_draft_save", { characterId, data });
+export const loraDraftDelete = (characterId: string) =>
+  invoke("lora_draft_delete", { characterId });
 export const trainingsList = () => invoke<Training[]>("trainings_list");
 export const trainingStart = (req: {
   characterId: string | null;

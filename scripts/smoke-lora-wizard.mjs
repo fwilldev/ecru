@@ -88,6 +88,7 @@ check(
 );
 await p.screenshot({ path: `${out}/2b-own-image.png` });
 check(await p.getByText("Draft saved").isVisible(), "the draft is saved");
+await p.waitForTimeout(600); // the store write follows after a short pause
 await p.reload();
 await p
   .getByText(/your image/)
@@ -97,6 +98,17 @@ check(
   (await p.locator(".dataset-missing").count()) === missingBefore - 1,
   "the draft is restored after reopening (step, own image)",
 );
+await p.waitForTimeout(600); // the store write follows after a short pause
+await p.goto(`${base}/#/loras`);
+await p.getByText("LoRA drafts").waitFor({ timeout: 15000 });
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${out}/2c-drafts-on-loras-page.png` });
+await p.locator(".lora-draft-open").first().click();
+await p
+  .getByText(/your image/)
+  .first()
+  .waitFor({ timeout: 15000 });
+check(true, "a draft is listed on the LoRAs page and reopens the wizard");
 
 await p.getByRole("button", { name: "Next" }).click();
 await p.waitForTimeout(800);

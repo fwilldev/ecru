@@ -1,4 +1,12 @@
-import type { CaptionStyle } from "../core";
+import { useSyncExternalStore } from "react";
+import {
+  loraDraftDelete,
+  loraDraftSave,
+  loraDraftsList,
+  type CaptionStyle,
+  type LoraDraftRow,
+} from "../core";
+import { inTauri } from "../shell/window-controls";
 
 /** A dataset image in a shot slot: the character's own view, a generated one or the user's own. */
 export interface DraftItem {
@@ -29,9 +37,6 @@ export interface LoraDraft {
   /** The user's references; `null`: the character's face and body views. */
   refs: string[] | null;
 }
-
-const KEY = "ecru.loraDraft.";
-const ls = () => globalThis.localStorage as Storage | undefined;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const step = (v: unknown): 1 | 2 | 3 => (v === 2 || v === 3 ? v : v === 4 ? 3 : 1);
@@ -71,10 +76,119 @@ export function parseLoraDraft(raw: string | null | undefined): LoraDraft | null
   };
 }
 
-export const loadLoraDraft = (characterId: string) =>
-  parseLoraDraft(ls()?.getItem(KEY + characterId));
+/** A stored draft with its character and when it was last changed. */
+export interface SavedLoraDraft {
+  characterId: string;
+  draft: LoraDraft;
+  updatedAt: number;
+}
 
-export const saveLoraDraft = (characterId: string, d: LoraDraft) =>
-  ls()?.setItem(KEY + characterId, JSON.stringify(d));
+/** Where drafts lived before they moved into the app database; still the browser preview's store. */
+const OLD_KEY = "ecru.loraDraft.";
+const ls = () => globalThis.localStorage as Storage | undefined;
 
-export const dropLoraDraft = (characterId: string) => ls()?.removeItem(KEY + characterId);
+function fromRows(rows: LoraDraftRow[]): SavedLoraDraft[] {
+  return rows.flatMap((r) => {
+    const draft = parseLoraDraft(r.data);
+    return draft ? [{ characterId: r.characterId, draft, updatedAt: r.updatedAt }] : [];
+  });
+}
+
+/** Drafts in localStorage: the browser preview's store and what older versions left behind. */
+function localRows(): LoraDraftRow[] {
+  const store = ls();
+  if (!store) return [];
+  const out: LoraDraftRow[] = [];
+  for (let i = 0; i < store.length; i++) {
+    const k = store.key(i);
+    if (!k?.startsWith(OLD_KEY)) continue;
+    const data = store.getItem(k);
+    const at = Number(store.getItem(`${k}.at`)) || 0;
+    if (data) out.push({ characterId: k.slice(OLD_KEY.length), data, updatedAt: at });
+  }
+  return out.filter((r) => !r.characterId.endsWith(".at"));
+}
+
+let drafts: SavedLoraDraft[] = [];
+let loaded: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+const put = (list: SavedLoraDraft[]) => {
+  drafts = [...list].sort((a, b) => b.updatedAt - a.updatedAt);
+  emit();
+};
+
+/**
+ * Loads the drafts once (again with `force`). In the app, drafts older versions kept in
+ * localStorage move into the database first, unless the database already has one for that character.
+ */
+export function loadLoraDrafts(force = false): Promise<void> {
+  if (loaded && !force) return loaded;
+  loaded = (async () => {
+    if (!inTauri) {
+      put(fromRows(localRows()));
+      return;
+    }
+    const old = localRows();
+    if (old.length) {
+      const have = new Set((await loraDraftsList()).map((r) => r.characterId));
+      for (const r of old) {
+        // A character deleted since then makes the save fail; its draft is dropped with the key.
+        if (!have.has(r.characterId)) await loraDraftSave(r.characterId, r.data).catch(() => {});
+        ls()?.removeItem(OLD_KEY + r.characterId);
+        ls()?.removeItem(`${OLD_KEY + r.characterId}.at`);
+      }
+    }
+    put(fromRows(await loraDraftsList()));
+  })().catch(() => {
+    loaded = null;
+  });
+  return loaded;
+}
+
+/** All drafts, newest first; loads them on first use. */
+export function useLoraDrafts(): SavedLoraDraft[] {
+  void loadLoraDrafts();
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => drafts,
+  );
+}
+
+export const loraDraftOf = (characterId: string) =>
+  drafts.find((d) => d.characterId === characterId)?.draft ?? null;
+
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** Keeps a draft: the list updates at once, the store write follows after a short pause. */
+export function saveLoraDraft(characterId: string, draft: LoraDraft) {
+  const updatedAt = Date.now();
+  put([...drafts.filter((d) => d.characterId !== characterId), { characterId, draft, updatedAt }]);
+  clearTimeout(timers.get(characterId));
+  timers.set(
+    characterId,
+    setTimeout(() => {
+      timers.delete(characterId);
+      const data = JSON.stringify(draft);
+      if (inTauri) void loraDraftSave(characterId, data).catch(() => {});
+      else {
+        ls()?.setItem(OLD_KEY + characterId, data);
+        ls()?.setItem(`${OLD_KEY + characterId}.at`, String(updatedAt));
+      }
+    }, 400),
+  );
+}
+
+export function dropLoraDraft(characterId: string) {
+  clearTimeout(timers.get(characterId));
+  timers.delete(characterId);
+  put(drafts.filter((d) => d.characterId !== characterId));
+  if (inTauri) void loraDraftDelete(characterId).catch(() => {});
+  else {
+    ls()?.removeItem(OLD_KEY + characterId);
+    ls()?.removeItem(`${OLD_KEY + characterId}.at`);
+  }
+}
