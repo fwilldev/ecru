@@ -352,13 +352,16 @@ pub fn pod_env(
 }
 
 /// Settings key of a run's agent token (kept out of the training row the UI sees).
-/// What to do when RunPod rejects the key. Ecru calls REST v2 on `api.runpod.io` (the GraphQL host):
-/// a key restricted to "REST API" was refused there with 401 "Subject token is invalid or expired",
-/// a key with GraphQL read/write got through (Fabian's runs, 15.12.2026).
+/// What to do when RunPod rejects the key (REST v2; RunPod: "authentication is unchanged" from v1).
+/// 401 = the key itself was not accepted (incomplete copy, disabled, revoked); 403 = valid key without
+/// access to pods.
 fn key_hint(status: u16) -> &'static str {
     match status {
-        401 | 403 => {
-            "; check the RunPod API key in Settings › Providers: use a key with permission All, or Restricted with GraphQL set to Read/Write (a key restricted to REST API only or read-only is refused)"
+        403 => {
+            "; the RunPod API key has no access to pods: give it permission All, or Restricted with read/write access"
+        }
+        401 => {
+            "; check the RunPod API key in Settings › Providers: RunPod did not accept it (copied incompletely, disabled or revoked?)"
         }
         _ => "",
     }
@@ -1166,7 +1169,7 @@ mod tests {
 
     #[test]
     fn auth_errors_say_which_key_is_needed() {
-        assert!(key_hint(401).contains("GraphQL set to Read/Write"));
+        assert!(key_hint(401).contains("did not accept"));
         assert!(key_hint(403).contains("permission All"));
         assert_eq!(key_hint(422), "");
     }
