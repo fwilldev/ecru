@@ -1,13 +1,7 @@
 #!/usr/bin/env node
-// Signs src/data/model-notes.json for the public ecru-meta repo (docs/model-notes.md › Updating
-// without an app release). Validates like the app (src-tauri/src/model_notes.rs), refuses a version
-// that is not higher than the published one, signs with the updater key and writes model-notes.json,
-// model-notes.json.sig and README.md into --out. No git: it prints the commands to publish.
-//
-//   pnpm meta:publish [--out <dir>]   (default ../ecru-meta, a local clone)
-//
-// Key: TAURI_SIGNING_PRIVATE_KEY(_PATH) and _PASSWORD from the env, else ~/.ecru-secrets/updater.env.
-// ECRU_META_URL and ECRU_META_PUBKEY override the published URL and the public key (tests only).
+// `pnpm meta:publish [--out <dir>]`: validates, signs and writes the ecru-meta files (docs/model-notes.md).
+// Key from TAURI_SIGNING_PRIVATE_KEY(_PATH) or ~/.ecru-secrets/updater.env; no git operations.
+// ECRU_META_URL and ECRU_META_PUBKEY override the published URL and public key (tests only).
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
