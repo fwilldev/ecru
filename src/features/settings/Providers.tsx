@@ -23,14 +23,17 @@ import {
   TextModelPicker,
   Skeleton,
   Switch,
+  Tabs,
   cx,
   toast,
 } from "../../components";
 import {
+  CLAUDE_CODE_ENABLED,
   intelSourceOpen,
   keyDelete,
   keySet,
   llmModels,
+  llmProviders,
   providerBalance,
   providerOpen,
   providersFolderOpen,
@@ -39,6 +42,7 @@ import {
   settingsGet,
   type CatalogState,
   type LlmModel,
+  type LlmProvider,
   type ProviderInfo,
 } from "../../core";
 import { loadCatalog, type Catalog } from "../../catalog/load";
@@ -66,11 +70,46 @@ export const SETTING_HIDE_EXPLICIT = "catalog.hideExplicit";
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err) });
 
+/**
+ * "Set up" tab: a key is saved, a local server or tool answers, ChatGPT is signed in, or Claude Code
+ * is switched on. `probe` is the local check (undefined while it runs).
+ */
+export function isSetUp(
+  p: ProviderInfo,
+  ctx: { probe?: LocalStatus; llm: LlmProvider[]; settings: Record<string, string> },
+): boolean {
+  if (p.errors.length) return false;
+  if (p.auth === "key") return p.keys.some((k) => k.set && !k.optional);
+  if (p.auth === "oauth") return !!ctx.llm.find((l) => l.id === p.id)?.keySet;
+  if (p.llm?.api === "claude-code") return ctx.settings[CLAUDE_CODE_ENABLED] === "true";
+  if (isLocal(p)) return ctx.probe === "ready";
+  return p.auth === "none";
+}
+
+/** Local checks for every local package, re-run when the list changes (a rescan, a key change). */
+function useLocalProbes(providers: ProviderInfo[] | undefined) {
+  const [probes, setProbes] = useState<Map<ProviderInfo, LocalStatus>>(new Map());
+  useEffect(() => {
+    let alive = true;
+    for (const p of providers ?? []) {
+      if (!isLocal(p) || p.errors.length) continue;
+      void localStatus(p).then((status) => alive && setProbes((m) => new Map(m).set(p, status)));
+    }
+    return () => {
+      alive = false;
+    };
+  }, [providers]);
+  return probes;
+}
+
 export function ProvidersSection() {
   const { t } = useTranslation();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [busy, setBusy] = useState(inTauri);
   const [settings, setSettings] = useState<Record<string, string>>({});
+  const [llm, setLlm] = useState<LlmProvider[]>([]);
+  const [tab, setTab] = useState<string | null>(null);
+  const probes = useLocalProbes(catalog?.providers);
 
   /** After a key change (or a rescan) catalogs that need the key must load again. */
   const load = (rescan: boolean) => {
@@ -80,6 +119,7 @@ export function ProvidersSection() {
       .then(setCatalog, fail(t("providers.loadFailed")))
       .finally(() => {
         setBusy(false);
+        llmProviders().then(setLlm, () => undefined);
         // Keys and packages decide which models the Composer offers; the cache is fresh by now.
         void live.loadCatalog(false);
       });
@@ -88,6 +128,7 @@ export function ProvidersSection() {
   useEffect(() => {
     if (!inTauri) return;
     settingsGet().then(setSettings, () => undefined);
+    llmProviders().then(setLlm, () => undefined);
     loadCatalog(false)
       .then(setCatalog, fail(t("providers.loadFailed")))
       .finally(() => setBusy(false));
@@ -137,7 +178,12 @@ export function ProvidersSection() {
             body={t(inTauri ? "settings.noProvidersBody" : "settings.desktopOnly")}
           />
         ) : (
-          <ProviderSearch providers={recommendedFirst(catalog.providers)} shortcut>
+          <ProviderTabs
+            providers={recommendedFirst(catalog.providers)}
+            setUp={(p) => isSetUp(p, { probe: probes.get(p), llm, settings })}
+            tab={tab}
+            onTab={setTab}
+          >
             {(shown) => (
               <div
                 data-setting-id="providers.keys"
@@ -148,6 +194,7 @@ export function ProvidersSection() {
                   <ProviderCard
                     key={p.id}
                     p={p}
+                    probe={probes.get(p)}
                     state={catalog.states.find((s) => s.provider === p.id)}
                     models={catalog.models.filter((m) => m.provider === p.id)}
                     settings={settings}
@@ -162,7 +209,7 @@ export function ProvidersSection() {
                 ))}
               </div>
             )}
-          </ProviderSearch>
+          </ProviderTabs>
         )}
         <div className="settings-row pv-folder" data-setting-id="providers.folder">
           <div>
@@ -179,6 +226,66 @@ export function ProvidersSection() {
         </div>
       </Section>
     </>
+  );
+}
+
+/**
+ * "All providers" and "Set up (n)", each with its own search. The first tab is decided once when the
+ * list appears ("Set up" if anything is), so a local check finishing later never switches the tab.
+ */
+function ProviderTabs({
+  providers,
+  setUp,
+  tab,
+  onTab,
+  children,
+}: {
+  providers: ProviderInfo[];
+  setUp: (p: ProviderInfo) => boolean;
+  tab: string | null;
+  onTab: (tab: string) => void;
+  children: (shown: ProviderInfo[]) => ReactNode;
+}) {
+  const { t } = useTranslation();
+  const ready = providers.filter(setUp);
+  const [initial] = useState(() => (ready.length ? "setup" : "all"));
+  return (
+    <Tabs
+      value={tab ?? initial}
+      onValueChange={onTab}
+      tabs={[
+        {
+          value: "all",
+          label: t("providers.tabAll"),
+          content: (
+            <ProviderSearch providers={providers} shortcut>
+              {children}
+            </ProviderSearch>
+          ),
+        },
+        {
+          value: "setup",
+          label: t("providers.tabSetUp", { count: ready.length }),
+          content: ready.length ? (
+            <ProviderSearch providers={ready} shortcut>
+              {children}
+            </ProviderSearch>
+          ) : (
+            <EmptyState
+              compact
+              icon={<KeyRound />}
+              title={t("providers.noneSetUpTitle")}
+              body={t("providers.noneSetUpBody")}
+              actions={
+                <Button size="sm" variant="ghost" onClick={() => onTab("all")}>
+                  {t("providers.showAll")}
+                </Button>
+              }
+            />
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -249,6 +356,7 @@ export function ProviderSearch({
 
 function ProviderCard({
   p,
+  probe = "checking",
   state,
   models,
   settings,
@@ -256,6 +364,7 @@ function ProviderCard({
   onChanged,
 }: {
   p: ProviderInfo;
+  probe?: LocalStatus | "checking";
   state?: CatalogState;
   models: CatalogModel[];
   settings: Record<string, string>;
@@ -266,17 +375,6 @@ function ProviderCard({
   const hasKey = p.keys.some((k) => k.set && !k.optional);
   const needsKey = p.auth === "key" && !hasKey;
   const local = isLocal(p);
-  const [probed, setProbed] = useState<{ of: ProviderInfo; status: LocalStatus } | null>(null);
-  useEffect(() => {
-    if (!local || p.errors.length) return;
-    let alive = true;
-    void localStatus(p).then((status) => alive && setProbed({ of: p, status }));
-    return () => {
-      alive = false;
-    };
-  }, [p, local]);
-  // A rescan hands in a new `p`: its old result no longer counts.
-  const probe = probed?.of === p ? probed.status : "checking";
   const status = p.errors.length
     ? { tone: "err" as const, label: t("providers.status.invalid") }
     : needsKey

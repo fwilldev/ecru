@@ -5,7 +5,7 @@ import "../../i18n";
 import { TooltipProvider } from "../../components";
 import { keySet, providerOpen, providersList, type ProviderInfo } from "../../core";
 import { live } from "../../data/store";
-import { ContentSettings, ProvidersSection } from "./Providers";
+import { ContentSettings, ProvidersSection, isSetUp } from "./Providers";
 import { isLocal, localStatus } from "./local-status";
 
 const spicy: ProviderInfo = {
@@ -126,6 +126,7 @@ vi.mock("../../core", () => ({
     throw new Error("connection refused");
   }),
   localCheck: vi.fn(async () => "ok"),
+  llmProviders: vi.fn(async () => []),
   llmModels: vi.fn(async (id: string) => {
     if (id === "ollama") return [{ id: "llama", name: "llama" }];
     throw new Error("LM Studio is not running");
@@ -142,6 +143,9 @@ describe("Settings › Providers", () => {
         <ContentSettings />
       </TooltipProvider>,
     );
+    // NanoGPT has a key, so the list opens on "Set up".
+    await screen.findByRole("article", { name: "NanoGPT" });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "All providers" }));
     const card = within(await screen.findByRole("article", { name: "SpicyAPI" }));
     expect(card.getByText("Needs key")).toBeTruthy();
     expect(card.getByText("Loads once a key is saved")).toBeTruthy();
@@ -185,11 +189,62 @@ describe("Settings › Providers recommended (B2)", () => {
         <ProvidersSection />
       </TooltipProvider>,
     );
+    await screen.findByRole("article", { name: "NanoGPT" });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "All providers" }));
     await screen.findByRole("article", { name: "SpicyAPI" });
     const cards = screen.getAllByRole("article");
     expect(cards.map((c) => c.getAttribute("aria-label"))).toEqual(["NanoGPT", "SpicyAPI"]);
     expect(within(cards[0] as HTMLElement).getByText("Recommended")).toBeTruthy();
     expect(within(cards[1] as HTMLElement).queryByText("Recommended")).toBeNull();
+  });
+});
+
+describe("Settings › Providers tabs", () => {
+  it("opens on Set up when a provider is set up; search stays within the tab", async () => {
+    render(
+      <TooltipProvider>
+        <ProvidersSection />
+      </TooltipProvider>,
+    );
+    const setUp = await screen.findByRole("tab", { name: "Set up (1)" });
+    expect(setUp.getAttribute("aria-selected")).toBe("true");
+    await screen.findByRole("article", { name: "NanoGPT" });
+    expect(screen.queryByRole("article", { name: "SpicyAPI" })).toBeNull();
+    expect(screen.getByText("1 of 1")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search providers"), { target: { value: "spicy" } });
+    expect(screen.queryByRole("article", { name: "SpicyAPI" })).toBeNull();
+    expect(screen.getByText("0 of 1")).toBeTruthy();
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "All providers" }));
+    expect(await screen.findByRole("article", { name: "SpicyAPI" })).toBeTruthy();
+    expect(screen.getByText("3 of 3")).toBeTruthy();
+  });
+
+  it("opens on All when nothing is set up", async () => {
+    vi.mocked(providersList).mockResolvedValueOnce([spicy, broken]);
+    render(
+      <TooltipProvider>
+        <ProvidersSection />
+      </TooltipProvider>,
+    );
+    await screen.findByRole("article", { name: "SpicyAPI" });
+    expect(screen.getByRole("tab", { name: "All providers" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    // A key on an invalid package does not count as set up.
+    expect(screen.getByRole("tab", { name: "Set up (0)" })).toBeTruthy();
+  });
+
+  it("counts key, sign-in, Claude Code and answering local servers as set up", () => {
+    const ctx = { llm: [], settings: {} };
+    expect(isSetUp(nano, ctx)).toBe(true);
+    expect(isSetUp(spicy, ctx)).toBe(false);
+    expect(isSetUp(broken, ctx)).toBe(false);
+    expect(isSetUp(ollama, { ...ctx, probe: "ready" })).toBe(true);
+    expect(isSetUp(ollama, { ...ctx, probe: "notRunning" })).toBe(false);
+    const gpt = { ...spicy, id: "chatgpt", auth: "oauth" as const, keys: [] };
+    expect(isSetUp(gpt, ctx)).toBe(false);
+    expect(isSetUp(gpt, { ...ctx, llm: [{ id: "chatgpt", keySet: true } as never] })).toBe(true);
   });
 });
 

@@ -1368,7 +1368,12 @@
     "searchCount": "{{shown}} of {{total}}",
     "noMatchTitle": "No provider matches “{{query}}”",
     "noMatchBody": "Try a name, an id or a capability such as video or lora.",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "tabAll": "All providers",
+    "tabSetUp": "Set up ({{count}})",
+    "noneSetUpTitle": "No provider set up yet",
+    "noneSetUpBody": "Save a key, sign in or start a local server under All providers.",
+    "showAll": "Show all providers"
   },
   "tray": {
     "show": "Show Ecru",
