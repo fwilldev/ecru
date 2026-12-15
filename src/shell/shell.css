@@ -680,6 +680,7 @@ button.tb-stat {
   padding: 0 var(--sp-2);
   text-align: left;
   color: var(--fg-2);
+  cursor: pointer;
   border-left: 2px solid transparent;
   transition:
     color var(--dur-fast) var(--ease-out),
