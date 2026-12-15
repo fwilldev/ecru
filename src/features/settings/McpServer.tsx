@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
-import { Badge, Button, Input, Section, Switch, toast } from "../../components";
+import { Badge, Button, Input, Section, Switch, Textarea, toast } from "../../components";
 import {
   mcpClientConfig,
   mcpConfigure,
@@ -23,6 +23,7 @@ export function McpServerSection() {
   const { t } = useTranslation();
   const [status, setStatus] = useState<McpStatus | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [renewed, setRenewed] = useState(0);
   const fail = (e: unknown) =>
     toast({ tone: "err", title: t("mcp.saveFailed"), description: String(e) });
 
@@ -50,6 +51,7 @@ export function McpServerSection() {
   const renew = () =>
     mcpToken(true).then((v) => {
       setToken((shown) => (shown ? v : null));
+      setRenewed((n) => n + 1);
       toast({ tone: "ok", title: t("mcp.tokenRenewed"), description: t("mcp.tokenRenewedBody") });
     }, fail);
 
@@ -139,6 +141,13 @@ export function McpServerSection() {
               ))}
             </div>
           </div>
+          {cfg.enabled && (
+            <AgentSetup
+              key={`${cfg.port}:${renewed}`}
+              shown={!!token}
+              onCopy={(text) => void copy(text, t("mcp.setupCopied"))}
+            />
+          )}
           <div className="settings-row">
             <div>
               <p className="t-strong">{t("mcp.activity")}</p>
@@ -166,6 +175,53 @@ export function McpServerSection() {
         </>
       )}
     </Section>
+  );
+}
+
+/**
+ * "Set up in any agent": instructions with the token, like the client configurations. The token is
+ * masked on screen unless shown above; Copy always copies the full text.
+ */
+function AgentSetup({ shown, onCopy }: { shown: boolean; onCopy: (text: string) => void }) {
+  const { t } = useTranslation();
+  const [setup, setSetup] = useState<{ text: string; token: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    Promise.all([mcpClientConfig("any"), mcpToken(false)]).then(
+      ([text, token]) => live && setSetup({ text, token }),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const view = setup
+    ? shown
+      ? setup.text
+      : setup.text.split(setup.token).join(t("mcp.tokenMasked"))
+    : "";
+  return (
+    <div className="settings-row mcp-agent" data-setting-id="integrations.mcpAgent">
+      <div>
+        <p className="t-strong">{t("mcp.agentTitle")}</p>
+        <p className="fg-2">{t("mcp.agentBody")}</p>
+        <Textarea
+          className="mcp-agent-text t-mono"
+          readOnly
+          rows={12}
+          aria-label={t("mcp.agentTitle")}
+          value={view}
+        />
+      </div>
+      <Button
+        size="sm"
+        icon={<Copy />}
+        disabled={!setup}
+        onClick={() => setup && onCopy(setup.text)}
+      >
+        {t("mcp.copy")}
+      </Button>
+    </div>
   );
 }
 

@@ -115,6 +115,11 @@ export const SETTINGS: SettingEntry[] = [
     keywords: ["mcp", "claude", "cursor", "ai apps", "token", "port", "server", "integration"],
   },
   {
+    id: "integrations.mcpAgent",
+    label: "mcp.agentTitle",
+    keywords: ["mcp", "agent", "codex", "setup", "instructions", "copy", "config", "hermes"],
+  },
+  {
     id: "data.export",
     label: "data.export.what",
     keywords: [

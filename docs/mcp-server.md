@@ -58,6 +58,8 @@ The command is the path of the running Ecru binary (`C:\…\ecru.exe` on Windows
 
 Any other client: Streamable HTTP at `http://127.0.0.1:<port>/mcp` with `Authorization: Bearer <token>`.
 
+**Set up in any agent** (shown while the server is on): a read-only text with Copy that an agent can follow by itself: what the server is, URL, transport, the auth header with the token, the generic `mcpServers` JSON (HTTP and the `mcp-stdio` command form), the Claude Code command and the Codex form (`codex mcp add ecru --url … --bearer-token-env-var ECRU_MCP_TOKEN`). The token is masked on screen unless shown; Copy includes it. The text reloads after a port change or a token renewal (`mcp_client_config("any")`).
+
 ## Tools
 
 | Tool              | What it does                                                                                                                                                                                                                          |

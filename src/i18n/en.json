@@ -2434,9 +2434,14 @@
     "client": {
       "claude-desktop": "Claude Desktop",
       "claude-code": "Claude Code",
-      "cursor": "Cursor"
+      "cursor": "Cursor",
+      "any": "Any agent"
     },
     "configCopied": "Configuration copied",
+    "setupCopied": "Setup text copied",
+    "agentTitle": "Set up in any agent",
+    "agentBody": "Paste this into any AI agent or MCP client: it says what Ecru's server is and how to connect, with ready snippets. It holds the token; copy it again after renewing the token or changing the port.",
+    "tokenMasked": "<token: Show above to reveal, Copy includes it>",
     "activity": "Activity",
     "clients": "Connected: {{list}}",
     "noClients": "No client connected since Ecru started.",

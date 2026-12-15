@@ -1581,6 +1581,20 @@ span.chip {
 .mcp-token {
   word-break: break-all;
 }
+.mcp-agent {
+  align-items: start;
+}
+.mcp-agent > div {
+  min-width: 0;
+}
+.mcp-agent-text {
+  margin-top: var(--sp-2);
+}
+.mcp-agent-text textarea {
+  font-size: var(--text-label);
+  white-space: pre;
+  overflow-x: auto;
+}
 .mcp-confirm-prompt {
   max-height: 160px;
   overflow: auto;

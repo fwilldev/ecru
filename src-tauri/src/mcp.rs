@@ -860,8 +860,55 @@ pub fn client_config(client: &str, exe: &str, port: u16, token: &str) -> Result<
             "url": url,
             "headers": { "Authorization": format!("Bearer {token}") },
         } } })),
+        "any" => Ok(agent_setup(exe, port, &url, token)),
         _ => Err(format!("unknown client {client}")),
     }
+}
+
+/// Plain instructions any agent can follow to connect itself (Settings › MCP server › "Set up in any
+/// agent"). Holds the token like the other client configurations.
+fn agent_setup(exe: &str, port: u16, url: &str, token: &str) -> String {
+    let pretty = |v: Value| serde_json::to_string_pretty(&v).unwrap_or_default();
+    let http = pretty(json!({ "mcpServers": { "ecru": {
+        "type": "http",
+        "url": url,
+        "headers": { "Authorization": format!("Bearer {token}") },
+    } } }));
+    let stdio = pretty(json!({ "mcpServers": { "ecru": {
+        "command": exe,
+        "args": ["mcp-stdio"],
+        "env": { "ECRU_MCP_PORT": port.to_string(), "ECRU_MCP_TOKEN": token },
+    } } }));
+    format!(
+        "Connect to Ecru's MCP server\n\
+\n\
+Ecru is a desktop app for image and video generation. Its MCP server lets you generate images and \
+videos, search the user's library, use their characters and check costs. Results appear in Ecru. \
+It only listens on this computer and only while Ecru is running with Settings › MCP server on.\n\
+\n\
+- URL: {url}\n\
+- Transport: Streamable HTTP (JSON responses, no SSE)\n\
+- Auth header: Authorization: Bearer {token}\n\
+- Server name: ecru\n\
+\n\
+Add it to your MCP configuration in the form your client uses.\n\
+\n\
+HTTP (clients with a url field):\n\
+{http}\n\
+\n\
+Command (clients that only start programs; this bridges to the same server):\n\
+{stdio}\n\
+\n\
+Claude Code:\n\
+claude mcp add --transport http ecru {url} --header \"Authorization: Bearer {token}\"\n\
+\n\
+Codex (reads the token from an environment variable):\n\
+export ECRU_MCP_TOKEN={token}\n\
+codex mcp add ecru --url {url} --bearer-token-env-var ECRU_MCP_TOKEN\n\
+\n\
+Treat the token like a password. If Ecru refuses it, the user renewed it: copy this text again \
+from Ecru › Settings › MCP server.\n"
+    )
 }
 
 #[tauri::command]
@@ -1210,6 +1257,17 @@ mod tests {
             v["mcpServers"]["ecru"]["headers"]["Authorization"],
             "Bearer tok"
         );
+        let any = client_config("any", "/bin/ecru", 7457, "tok").unwrap();
+        for want in [
+            "URL: http://127.0.0.1:7457/mcp",
+            "Authorization: Bearer tok",
+            "\"ECRU_MCP_PORT\": \"7457\"",
+            "claude mcp add --transport http ecru http://127.0.0.1:7457/mcp",
+            "codex mcp add ecru --url http://127.0.0.1:7457/mcp --bearer-token-env-var ECRU_MCP_TOKEN",
+            "Streamable HTTP",
+        ] {
+            assert!(any.contains(want), "{want}");
+        }
         assert!(client_config("other", "x", 1, "t").is_err());
         assert!(new_token().len() > 60 && new_token() != new_token());
     }

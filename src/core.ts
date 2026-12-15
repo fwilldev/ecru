@@ -1075,7 +1075,8 @@ export interface McpStatus {
   calls: { at: number; client: string; tool: string; ok: boolean; ms: number }[];
 }
 
-export type McpClientKind = "claude-desktop" | "claude-code" | "cursor";
+/** `any`: plain setup instructions for any agent (URL, transport, header, config snippets). */
+export type McpClientKind = "claude-desktop" | "claude-code" | "cursor" | "any";
 
 export interface McpBridgeCall {
   id: string;
