@@ -1,10 +1,6 @@
-// Screenshots of the 2026-12-15 fix batch and the Models tab in WebKit, nothing paid:
-// - browser preview (sample assets, the packages' snapshot catalogs): jobs popover, Models page,
-//   model card, favorites;
-// - a mocked Tauri `invoke` (fixed answers below, not the real core): Settings › Providers tabs,
-//   Prompt AI "Use for all", MCP "Set up in any agent", the Composer picker with Favorites and
-//   Recommended on real catalog entries.
-// Usage: `pnpm exec vite --port 5641` in one shell, then
+// Screenshots of the 2026-12-15 batch in WebKit, nothing paid: browser preview for jobs and Models,
+// a mocked Tauri `invoke` (fixed answers, not the real core) for Settings and the Composer picker.
+// Usage: `pnpm exec vite --port 5641`, then
 // `node scripts/smoke-models-tab.mjs http://localhost:5641 docs/phase-reports/models-tab`.
 /* global window, getComputedStyle */
 import { readFileSync } from "node:fs";
@@ -159,7 +155,6 @@ const mock = {
     { id: "anthropic/claude-haiku-5.5", name: "Claude Haiku 5.5", vision: true, tools: true },
     { id: "mistralai/mistral-small", name: "Mistral Small", vision: false, tools: true },
   ],
-  // Fixed demo values, not a real token.
   token: "ecru-demo-token-0000",
   arrays: [
     ...readFileSync(join(root, "src/core.ts"), "utf8").matchAll(/invoke<[^(]*\[\]>\("(\w+)"/g),
