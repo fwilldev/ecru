@@ -13,8 +13,9 @@ defaults:
   resolution: 1024
   after: ""
 pod:
-  # The image Fabian's Krea 2 runs use (CUDA 12.8, torch 2.8); musubi needs torch ≥ 2.6.
-  image: runpod/pytorch:2.2.0-rc.212-cu1281-torch280-ubuntu2404
+  # CUDA 12.8, torch 2.8 (musubi needs torch ≥ 2.6). A release tag, never `-rc.`: RunPod deletes
+  # release-candidate tags, and pods then fail with HTTP 422 "image not found".
+  image: runpod/pytorch:2.2.0-cu1281-torch280-ubuntu2404
   workdir: /workspace
   disk_gb: 150
   command: [bash, "{config}"]

@@ -1358,6 +1358,17 @@ mod tests {
         Engines::load(&root, Path::new("/nonexistent"))
     }
 
+    /// RunPod deletes release-candidate tags; a pod with such an image fails with HTTP 422.
+    #[test]
+    fn pod_images_use_release_tags() {
+        let e = bundled();
+        assert!(e.errors.is_empty(), "{:?}", e.errors);
+        for (id, engine) in &e.engines {
+            let image = engine["pod"]["image"].as_str().unwrap_or_default();
+            assert!(!image.contains("-rc."), "{id}: {image}");
+        }
+    }
+
     #[test]
     fn sources_parse_from_ids_pages_urls_and_paths() {
         assert_eq!(

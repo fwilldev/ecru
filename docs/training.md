@@ -241,8 +241,9 @@ per architecture (`networks.lora_krea2`, `networks.lora_wan`, …). Progress: `t
 (`training/trainer_base.py` L2057); caching prints bars without `steps:` (the agent counts only lines
 with `steps:`). README: "12GB or more recommended for image training, 24GB or more for video
 training", "Main Memory: 64GB or more recommended". Pods only (a run is several commands). Image:
-`runpod/pytorch:2.2.0-rc.212-cu1281-torch280-ubuntu2404` (CUDA 12.8, torch 2.8; the image Fabian's
-kwibbl Krea 2 runs use; musubi needs torch ≥ 2.6).
+`runpod/pytorch:2.2.0-cu1281-torch280-ubuntu2404` (CUDA 12.8, torch 2.8; musubi needs torch ≥ 2.6).
+Pod images use release tags only: RunPod deletes `-rc.` tags (the earlier `2.2.0-rc.212` tag vanished
+and pod creation failed with HTTP 422); a test in `engines.rs` guards this.
 
 sd-scripts (<https://github.com/kohya-ss/sd-scripts> main @ `88ff6b5`): LoRA for SD1.x/2.x, SDXL,
 SD3, FLUX.1, Lumina 2, HunyuanImage — all image models already covered by ai-toolkit; not added as a

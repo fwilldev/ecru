@@ -352,6 +352,17 @@ pub fn pod_env(
 }
 
 /// Settings key of a run's agent token (kept out of the training row the UI sees).
+/// What to do when RunPod rejects the key: Ecru talks to the REST API only, so a key limited to
+/// GraphQL (or read-only) is refused there with 401/403.
+fn key_hint(status: u16) -> &'static str {
+    match status {
+        401 | 403 => {
+            "; check the RunPod API key in Settings › Providers: Ecru uses the REST API, so the key needs the scopes pods:read, pods:write and catalog:read (a GraphQL-only or read-only key is refused)"
+        }
+        _ => "",
+    }
+}
+
 fn token_key(id: &str) -> String {
     format!("training.{id}.agentToken")
 }
@@ -590,13 +601,14 @@ async fn drive(
                     log::warn!("training {id}: no {} {} free right now", opt.gpu, opt.cloud);
                     continue;
                 }
+                let reason = v["detail"]
+                    .as_str()
+                    .or(v["error"].as_str())
+                    .or(v["title"].as_str())
+                    .unwrap_or("no reason given");
                 return Err(format!(
-                    "the pod was not created (HTTP {status}): {}",
-                    v["detail"]
-                        .as_str()
-                        .or(v["error"].as_str())
-                        .or(v["title"].as_str())
-                        .unwrap_or("no reason given")
+                    "the pod was not created (HTTP {status}): {reason}{}",
+                    key_hint(status)
                 ));
             }
             let Some((pod, used)) = created else {
@@ -1150,6 +1162,13 @@ pub fn orphans(pod_api: &Value, listed: &Value, owned: &[String]) -> Vec<Value> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn auth_errors_say_which_key_is_needed() {
+        assert!(key_hint(401).contains("REST API"));
+        assert!(key_hint(403).contains("REST API"));
+        assert_eq!(key_hint(422), "");
+    }
 
     fn package_training() -> Value {
         let text = std::fs::read_to_string(
