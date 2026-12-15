@@ -70,7 +70,8 @@ export interface ProviderInfo {
   auth: string | null;
   keys: KeyStatus[];
   /** Resolved by the core: `affiliate` = labelled partner link (package flag and id set). */
-  signup: { url: string; affiliate: boolean } | null;
+  /** `recommendIn`: where "Recommended" shows (`config/affiliates.yaml`); absent = everywhere. */
+  signup: { url: string; affiliate: boolean; recommendIn?: RecommendScope[] } | null;
   /** One of the required providers: listed first in onboarding. */
   required?: boolean;
   /** A free key check exists (`providerKeyCheck`). */
@@ -217,6 +218,8 @@ export type KeyCheckResult =
 /** Free key check (balance or provider.yaml `key_check`), never a paid call. */
 export const providerKeyCheck = (provider: string) =>
   invoke<KeyCheckResult>("provider_key_check", { provider });
+export type RecommendScope = "media" | "text";
+
 export const providerOpen = (provider: string, link: "signup" | "docs" | "terms") =>
   invoke<null>("provider_open", { provider, link });
 

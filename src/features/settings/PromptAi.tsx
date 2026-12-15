@@ -54,7 +54,7 @@ export function TextProvidersSection() {
   const info = (id: string) => infos.find((x) => x.id === id);
   const rank = (p: LlmProvider) => {
     const i = info(p.id);
-    return i && isRecommended(i) ? 0 : 1;
+    return i && isRecommended(i, "text") ? 0 : 1;
   };
 
   return (
@@ -171,7 +171,7 @@ export function ProviderRow({ p, info }: { p: LlmProvider; info?: ProviderInfo }
         <div>
           <p className="t-strong">
             {p.name} {p.custom && <span className="fg-3 t-meta">{t("promptAi.custom")}</span>}
-            {info && isRecommended(info) && <Badge tone="info">{t("providers.recommended")}</Badge>}
+            {info && isRecommended(info, "text") && <Badge tone="info">{t("providers.recommended")}</Badge>}
           </p>
           <p className="t-mono fg-3 t-meta">{p.baseUrl}</p>
           {error && <p className="t-meta err-text">{error}</p>}

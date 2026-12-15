@@ -301,7 +301,7 @@ function ProviderCard({
           </p>
         </div>
         <div className="pv-badges">
-          {isRecommended(p) && <Badge tone="info">{t("providers.recommended")}</Badge>}
+          {isRecommended(p, "media") && <Badge tone="info">{t("providers.recommended")}</Badge>}
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
       </header>

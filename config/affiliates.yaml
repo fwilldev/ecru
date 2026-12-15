@@ -3,6 +3,7 @@
 # the package says `affiliate: true` and "Show partner links" is on (Settings › Providers).
 # Forks: replace the ids with your own or delete them; without an id the plain sign-up link is used.
 # Programs, terms and how to apply: docs/affiliates.md.
+# Optional `recommend_in: [media]` or `[text]` limits where the "Recommended" badge shows (default both).
 runpod:
   affiliate_id: oivzn8ov
 cometapi:
@@ -11,8 +12,10 @@ nanogpt:
   affiliate_id: bwcMYpjq
 # Joined (Fabian 2026-12-07); used once a `novita` package exists. Its signup.url must be
 # https://novita.ai/?ref={{affiliate_id}}&utm_source=affiliate (docs/affiliates.md).
+# Only one image model there, so "Recommended" shows for text (Prompt AI) only.
 novita:
   affiliate_id: yjuwyza
+  recommend_in: [text]
 wavespeed:
   affiliate_id: wss
 # Prepared, not joined yet, in the order of docs/affiliates.md › Ranked recommendation. Paste the id,

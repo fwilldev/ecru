@@ -18,6 +18,7 @@ import {
   STEPS,
   SETTING_ONBOARDING_DONE,
   firstRun,
+  isRecommended,
   nextStep,
   onboardingOrder,
   openOnboarding,
@@ -129,6 +130,22 @@ describe("partner status: recommended providers first, model order untouched", (
       "runpod",
       ...PACKAGES.filter((p) => p.id !== "runpod").map((p) => p.id),
     ]);
+  });
+
+  it("limits Recommended to the scopes in recommend_in (text-only partners stay out of media lists)", () => {
+    const textOnly = PACKAGES.map((p) => ({
+      ...p,
+      signup: p.signup && {
+        ...p.signup,
+        affiliate: p.id === "runpod",
+        recommendIn: ["text" as const],
+      },
+    }));
+    const runpod = textOnly.find((p) => p.id === "runpod") as ProviderInfo;
+    expect(isRecommended(runpod, "text")).toBe(true);
+    expect(isRecommended(runpod, "media")).toBe(false);
+    expect(onboardingOrder(textOnly).map((p) => p.id)[0]).toBe("nanogpt");
+    expect(recommendedFirst(textOnly, "text")[0]?.id).toBe("runpod");
   });
 
   it("keeps model order, prices and the cheapest offer independent of affiliate flags", async () => {

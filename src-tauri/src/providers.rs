@@ -184,6 +184,9 @@ pub struct Signup {
     pub url: String,
     #[serde(default)]
     pub affiliate: bool,
+    /// Where the UI shows "Recommended" ("media", "text"); filled from `config/affiliates.yaml`.
+    #[serde(default, skip_deserializing, rename = "recommendIn")]
+    pub recommend_in: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

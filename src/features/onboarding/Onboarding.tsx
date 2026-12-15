@@ -296,7 +296,7 @@ function ProviderCard({ p, onChanged }: { p: ProviderInfo; onChanged: () => Prom
         </div>
         <div className="pv-badges">
           {p.required && <Tag>{t("onboarding.providers.required")}</Tag>}
-          {isRecommended(p) && <Badge tone="info">{t("providers.recommended")}</Badge>}
+          {isRecommended(p, "media") && <Badge tone="info">{t("providers.recommended")}</Badge>}
           {hasKey && <Badge tone="ok">{t("providers.keySaved")}</Badge>}
         </div>
       </header>

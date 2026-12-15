@@ -15,8 +15,13 @@ Date checked: 2026-12-06. Only public pages were read; nothing was signed up for
 - Ecru does no tracking of its own: no analytics, no click counting. The provider's own link is opened in
   the browser and that is all.
 - A provider with a resolved partner link (id set, package `affiliate: true`)
-  is marked **Recommended** and listed first in Settings › Providers and onboarding; the disclosure
-  says so. Model order, prices and the "cheapest" pick never depend on it.
+  is marked **Recommended** and listed first in Settings › Providers and onboarding (media) and in
+  Settings › Prompt AI › Text providers (text); the disclosure says so. Model order, prices and the
+  "cheapest" pick never depend on it.
+- `recommend_in: [media]` or `[text]` next to the id in `config/affiliates.yaml` limits where the badge
+  shows (default: both). Use it when a partner is only worth recommending for one side, e.g. Novita
+  (one image model, a full text catalog) is `recommend_in: [text]`. The partner link itself is
+  unaffected.
 
 Legend: **V** = verified on the provider's own page today; **U** = unverified (third-party, or the
 page could not be read); **✗ earlier** = the earlier research table was wrong.
@@ -116,7 +121,7 @@ Then, for each program:
    - Config: `novita: { affiliate_id: "<code>" }`.
    - `signup.url`: mirror the dashboard link with `{{affiliate_id}}` in place of the code. The format is not public.
    - Joined (Fabian, 2026-12-07): code `yjuwyza`, dashboard link `https://novita.ai/?ref=yjuwyza&utm_source=affiliate`.
-   - **Active** since package N (2026-12-07): `providers/novita/provider.yaml` has `signup.url: https://novita.ai/?ref={{affiliate_id}}&utm_source=affiliate` with `affiliate: true`, so Novita is marked Recommended and listed first. With partner links off (or without the id) the link falls back to `https://novita.ai/`: the `ref` parameter and the partner link's `utm_*` tags are dropped. Novita requires a clear affiliate notice (Ecru labels partner links); its AUP bans sexually explicit content, so the package's content label is `filtered`. Facts: [`providers/novita.md`](providers/novita.md).
+   - **Active** since package N (2026-12-07): `providers/novita/provider.yaml` has `signup.url: https://novita.ai/?ref={{affiliate_id}}&utm_source=affiliate` with `affiliate: true`, so Novita is marked Recommended and listed first in Prompt AI (`recommend_in: [text]` since 2026-12-15: only one image model, so not in Settings › Providers or onboarding). With partner links off (or without the id) the link falls back to `https://novita.ai/`: the `ref` parameter and the partner link's `utm_*` tags are dropped. Novita requires a clear affiliate notice (Ecru labels partner links); its AUP bans sexually explicit content, so the package's content label is `filtered`. Facts: [`providers/novita.md`](providers/novita.md).
 4. **NanoGPT**
    - Log in, open <https://nano-gpt.com/invitations> ("Referrals — Earn 10%") and read the terms there.
    - Create a referral link, either there or with `POST /api/invitations/create` and `{"type":"referralLink"}`.

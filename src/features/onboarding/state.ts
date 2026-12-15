@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { ProviderInfo } from "../../core";
+import type { ProviderInfo, RecommendScope } from "../../core";
 import { isLocal } from "../settings/local-status";
 
 /** app.db; `true` once onboarding was finished or skipped. */
@@ -27,12 +27,15 @@ export const prevStep = (s: Step): Step | null => STEPS[STEPS.indexOf(s) - 1] ??
 /**
  * "Recommended": the provider supports Ecru through a partner link, i.e. `config/affiliates.yaml`
  * has its id and the package is an affiliate one (the core resolves both into `signup.affiliate`).
+ * `scope` is where the badge shows: "media" (Settings › Providers, onboarding) or "text" (Prompt
+ * AI); `recommend_in` in affiliates.yaml can limit it to one of them.
  */
-export const isRecommended = (p: ProviderInfo) => !!p.signup?.affiliate;
+export const isRecommended = (p: ProviderInfo, scope: RecommendScope) =>
+  !!p.signup?.affiliate && (p.signup.recommendIn?.includes(scope) ?? true);
 
 /** Recommended providers first, the rest keep their order (Settings › Providers). */
-export const recommendedFirst = (providers: ProviderInfo[]) =>
-  [...providers].sort((a, b) => Number(isRecommended(b)) - Number(isRecommended(a)));
+export const recommendedFirst = (providers: ProviderInfo[], scope: RecommendScope = "media") =>
+  [...providers].sort((a, b) => Number(isRecommended(b, scope)) - Number(isRecommended(a, scope)));
 
 /**
  * Provider search: case-insensitive substring on name, id, capabilities and a few tags ("lora",
@@ -50,7 +53,7 @@ export function providerMatches(p: ProviderInfo, query: string): boolean {
     p.training ? "training lora" : "",
     p.llm ? "text" : "",
     isLocal(p) ? "local" : "",
-    isRecommended(p) ? "recommended" : "",
+    isRecommended(p, "media") ? "recommended" : "",
   ];
   return tags.some((s) => s.toLowerCase().includes(q));
 }
@@ -64,7 +67,7 @@ export function onboardingOrder(providers: ProviderInfo[]): ProviderInfo[] {
     .filter((p) => p.auth === "key" && !p.errors.length && !p.devOnly)
     .sort(
       (a, b) =>
-        Number(isRecommended(b)) - Number(isRecommended(a)) ||
+        Number(isRecommended(b, "media")) - Number(isRecommended(a, "media")) ||
         Number(!!b.required) - Number(!!a.required) ||
         a.name.localeCompare(b.name, "en", { sensitivity: "base" }) ||
         a.id.localeCompare(b.id),
