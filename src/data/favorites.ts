@@ -6,10 +6,11 @@ import {
   type MarkKind,
 } from "../components/model-marks";
 import { baseModel } from "../components/text-variants";
-import type { FavoriteKind } from "../core";
-import { modelFavoriteSet, modelFavorites } from "../core";
+import { useSyncExternalStore } from "react";
+import type { FavoriteKind, ModelNotesState } from "../core";
+import { modelFavoriteSet, modelFavorites, modelNotesGet, onModelNotes } from "../core";
 import { inTauri } from "../shell/window-controls";
-import notes from "./model-notes.json";
+import bundled from "./model-notes.json";
 
 /** Ecru's content-filter level of a model, maintained by hand (`docs/model-notes.md`). */
 export type ContentFilter = "strict" | "mixed" | "open";
@@ -27,18 +28,33 @@ export interface ModelNote {
   content?: ContentFilter;
 }
 
-const NOTES = new Map((notes.notes as ModelNote[]).map((n) => [markKey(n.kind, n.name), n]));
-
 /** A level for a whole model family by name prefix ("claude" covers every Claude); notes win. */
 interface FamilyLevel {
   kind: MarkKind;
   prefix: string;
   content: ContentFilter;
 }
-const FAMILIES = (notes.families as FamilyLevel[]).map((f) => ({
-  ...f,
-  key: markKey(f.kind, f.prefix),
-}));
+
+/** `model-notes.json`: bundled, or a newer signed copy from the `ecru-meta` repo (`model_notes.rs`). */
+export interface ModelNotesFile {
+  version: number;
+  updated: string;
+  families?: FamilyLevel[];
+  notes: ModelNote[];
+}
+
+let NOTES = new Map<string, ModelNote>();
+let FAMILIES: (FamilyLevel & { key: string })[] = [];
+
+/** Swaps the notes, families and picks at runtime; lists re-render via the `recommended` mark. */
+export function applyModelNotes(file: ModelNotesFile) {
+  NOTES = new Map(file.notes.map((n) => [markKey(n.kind, n.name), n]));
+  FAMILIES = (file.families ?? []).map((f) => ({ ...f, key: markKey(f.kind, f.prefix) }));
+  setModelMarks({
+    recommended: new Set([...NOTES].filter(([, n]) => n.recommended).map(([key]) => key)),
+  });
+}
+applyModelNotes(bundled as ModelNotesFile);
 
 /** The family level of a model name or id, if its normalised name starts with a family prefix. */
 export function familyContent(kind: MarkKind, name: string): ContentFilter | undefined {
@@ -57,10 +73,6 @@ export function contentFor(kind: MarkKind, name: string): ContentFilter | undefi
   if (kind === "text" && baseModel(name).facets.uncensored) return "open";
   return noteFor(kind, name)?.content ?? familyContent(kind, name);
 }
-
-setModelMarks({
-  recommended: new Set([...NOTES].filter(([, n]) => n.recommended).map(([key]) => key)),
-});
 
 /** Browser preview only: app.db needs the desktop app. */
 const LOCAL = "ecru.modelFavorites";
@@ -95,4 +107,31 @@ async function setMark(full: string, on: boolean) {
   const { kind, key } = split(full);
   if (inTauri) return modelFavoriteSet(kind as FavoriteKind, key, on);
   localStorage.setItem(LOCAL, JSON.stringify([...next].map(split)));
+}
+
+let notesState: ModelNotesState | null = null;
+const notesListeners = new Set<() => void>();
+
+/** Takes a state from the core: its notes replace the current ones. */
+export function setModelNotesState(s: ModelNotesState) {
+  notesState = s;
+  applyModelNotes(s.notes);
+  notesListeners.forEach((l) => l());
+}
+
+export const useModelNotesState = () =>
+  useSyncExternalStore(
+    (l) => {
+      notesListeners.add(l);
+      return () => notesListeners.delete(l);
+    },
+    () => notesState,
+  );
+
+/** Loads the notes in use (starts the core's checks) and follows updates; returns the unsubscribe. */
+export function loadModelNotes() {
+  void modelNotesGet().then(setModelNotesState, () => undefined);
+  if (!inTauri) return () => undefined;
+  const off = onModelNotes(setModelNotesState);
+  return () => void off.then((u) => u());
 }

@@ -28,6 +28,7 @@ mod loras;
 mod mcp;
 mod mcp_tools;
 mod media;
+mod model_notes;
 mod models_dev;
 mod oauth;
 mod organize;
@@ -925,6 +926,8 @@ pub fn run() {
             settings_get,
             intel::model_intel,
             intel::intel_source_open,
+            model_notes::model_notes,
+            model_notes::model_notes_check,
             setting_set,
             model_favorites,
             model_favorite_set,

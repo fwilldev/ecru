@@ -1,6 +1,7 @@
 # Model notes and editorial picks
 
-`src/data/model-notes.json` is bundled with the app and changes only with app updates. It holds, per model:
+`src/data/model-notes.json` is bundled with the app; newer versions reach users without an app release
+(see "Updating without an app release" below). It holds, per model:
 
 - `kind`: `media` (image and video models) or `text`.
 - `name`: the model as Ecru shows it. Matching is by the normalised name (`normModelName` in
@@ -76,6 +77,31 @@ so the script prints LLM scores but never writes them; text levels are set by ha
 1. Change or add an entry in `src/data/model-notes.json`; bump `version` and `updated`.
 2. Check the name matches: open the Models page (`pnpm dev`, `#/models`) and look for the description.
 3. `pnpm test src/features/models` checks the picks and the length limit.
+
+## Updating without an app release
+
+The Ecru Meta Data Updater (`src-tauri/src/model_notes.rs`) loads `model-notes.json` and
+`model-notes.json.sig` from the public repo `fwilldev/ecru-meta` (raw URL and repo page in
+`config/meta.json`, the only place to change them).
+
+1. Edit `src/data/model-notes.json` as above and bump `version` (and `updated`). Nothing bumps it for you.
+2. `pnpm meta:publish` (or `--out <dir>`; default `../ecru-meta`, a local clone of the repo). It
+   validates the file like the app does, refuses unless `version` is higher than the published one
+   (offline: warns and continues), signs it with the updater key (`~/.ecru-secrets/updater.env`, as in
+   `docs/release-dev.md`) and writes `model-notes.json`, `model-notes.json.sig` and `README.md`.
+3. Commit and push in the clone (the script prints the commands). It runs no git itself.
+4. Users get the new data on the next start, within 24 h while Ecru runs, or at once with
+   Settings › About › Model data › Check now (a toast confirms a newer version).
+
+The app uses a remote file only if its signature matches the updater key, it passes validation, its
+`schema` is not newer than the app knows (`1`), and its `version` is higher than both the bundled
+and the cached one. Validation: only the fields above; `kind` media or text; `content` strict, mixed
+or open; `name` and `maker` ≤ 120 characters, `text` ≤ 400; ≤ 5000 notes; ≤ 1 MB; family prefixes
+are lowercase words. One bad field rejects the whole file. The last good file is cached in the app
+data dir (`model-notes.json` + `.sig`, re-checked on every start); on start the newer of bundle and
+cache wins. Offline, 404, a timeout (10 s), a missing or bad signature: the current data stays (a bad
+signature is logged once). Texts are always rendered as plain text. Ship the change in the app repo
+too, so the next release bundles it.
 
 Current picks (2026-12-15, Fabian): Seedream 5.5, Nano Banana 3, GPT Image 2.6 Sunburst.
 

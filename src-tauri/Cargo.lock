@@ -1104,6 +1104,7 @@ dependencies = [
  "keyring",
  "libc",
  "log",
+ "minisign-verify",
  "num-bigint",
  "reqwest",
  "resvg",

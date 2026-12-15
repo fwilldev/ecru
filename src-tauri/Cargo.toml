@@ -24,6 +24,7 @@ hyper-util = { version = "0.1", features = ["tokio"] }
 jsonschema = { version = "0.64", default-features = false }
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 log = "0.4.35"
+minisign-verify = "0.2"
 num-bigint = "0.4"
 reqwest = { version = "0.13", default-features = false, features = ["json"] }
 resvg = "0.50"

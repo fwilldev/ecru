@@ -15,6 +15,7 @@
     "rankings:update": "node scripts/update-rankings.mjs",
     "rankings:check": "node scripts/check-rankings.mjs",
     "models:update": "node scripts/update-models.mjs",
+    "meta:publish": "node scripts/meta-publish.mjs",
     "lint": "eslint . && node scripts/check-raw-hex.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

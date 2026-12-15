@@ -1,4 +1,5 @@
 import type { ProgressInfo } from "./data/progress";
+import type { ModelNotesFile } from "./data/favorites";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { CatalogEntry, Override } from "./catalog/schema";
@@ -610,7 +611,7 @@ export interface LlmTaskChoice {
 
 /** Elo rankings, name aliases and capability tags (src-tauri/src/intel.rs); see src/catalog/intel.ts. */
 export const modelIntelGet = () => invoke<unknown>("model_intel");
-export const intelSourceOpen = (source?: "models.dev") =>
+export const intelSourceOpen = (source?: "models.dev" | "ecru-meta") =>
   invoke<null>("intel_source_open", { source });
 
 export const llmProviders = () => invoke<LlmProvider[]>("llm_providers");
@@ -1192,6 +1193,22 @@ const dataInvoke = <T>(
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
     ? invoke<T>(cmd, args, opts)
     : import("./features/settings/data-mock").then((m) => m.dataMock(cmd, args) as T);
+
+/** Model notes in use (src-tauri/src/model_notes.rs): built-in or a newer signed file from `ecru-meta`. */
+export interface ModelNotesState {
+  source: "builtin" | "updated";
+  version: number;
+  updated: string;
+  /** Unix ms of the last check against the repo. */
+  checkedAt: number | null;
+  repo: string;
+  notes: ModelNotesFile;
+}
+export const modelNotesGet = () => dataInvoke<ModelNotesState>("model_notes");
+export const modelNotesCheck = () =>
+  dataInvoke<{ newer: boolean; state: ModelNotesState }>("model_notes_check");
+export const onModelNotes = (cb: (s: ModelNotesState) => void) =>
+  listen<ModelNotesState>("model-notes", (e) => cb(e.payload));
 
 export const dataExportEstimate = () => dataInvoke<DataEstimate>("data_export_estimate");
 export const dataExport = (options: DataExportOptions) =>

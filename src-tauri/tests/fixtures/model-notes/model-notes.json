@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": 999999,
+  "updated": "2099-01-01",
+  "families": [
+    {
+      "kind": "text",
+      "prefix": "claude",
+      "content": "strict"
+    }
+  ],
+  "notes": [
+    {
+      "kind": "media",
+      "name": "Fixture Model 1",
+      "maker": "Ecru",
+      "recommended": true,
+      "text": "A test note.",
+      "content": "open"
+    }
+  ]
+}

@@ -719,7 +719,17 @@
     "installing": "Installing update…",
     "unreachable": "Update server not reachable. Ecru works normally; try again later.",
     "failed": "Update failed: {{error}}",
-    "updates": "Updates"
+    "updates": "Updates",
+    "modelData": "Model data",
+    "modelDataBody": "Picks, model notes and content-filter levels. Newer data loads from Ecru's public data repo without an app update.",
+    "modelDataStatus": "{{source}} · version {{version}} · {{updated}} · {{checked}}",
+    "modelDataSource": { "builtin": "Built-in", "updated": "Updated" },
+    "modelDataChecked": "checked {{time}}",
+    "modelDataNeverChecked": "not checked yet",
+    "modelDataCheck": "Check now",
+    "modelDataRepo": "Data repo on GitHub",
+    "modelDataNewer": "Model data updated to version {{version}}",
+    "modelDataNewerBody": "New picks, notes and content-filter levels are in use."
   },
   "prototype": {
     "notWired": "Prototype: this action is wired up in a later phase.",

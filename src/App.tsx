@@ -27,7 +27,7 @@ import { McpConfirmHost } from "./features/mcp/confirm";
 import { ChatPage } from "./features/chat/ChatPage";
 import { TemplatesPage } from "./features/templates/TemplatesPage";
 import { ModelsPage } from "./features/models/ModelsPage";
-import { loadFavorites } from "./data/favorites";
+import { loadFavorites, loadModelNotes } from "./data/favorites";
 
 // Dev-only route; the import is dropped from production bundles.
 const DevComponents = import.meta.env.DEV
@@ -88,6 +88,7 @@ export default function App() {
   useShortcut("nav.templates", () => navigate("templates"));
   useShortcut("nav.models", () => navigate("models"));
   useEffect(() => void loadFavorites(), []);
+  useEffect(() => loadModelNotes(), []);
 
   const Page = PAGES[route];
   return (

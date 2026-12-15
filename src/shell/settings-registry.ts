@@ -163,6 +163,11 @@ export const SETTINGS: SettingEntry[] = [
     label: "about.updates",
     keywords: ["update", "version", "release", "license", "about"],
   },
+  {
+    id: "about.modelData",
+    label: "about.modelData",
+    keywords: ["model data", "notes", "picks", "recommended", "content filter", "meta", "update"],
+  },
   { id: "about.help", label: "help.title", keywords: ["help", "faq", "question", "docs"] },
   {
     id: "about.shortcuts",

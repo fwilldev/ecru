@@ -4,6 +4,7 @@ import { Download, RefreshCw } from "lucide-react";
 import { Button, Section, Tooltip } from "../../components";
 import { appInfo, type AppInfo } from "../../core";
 import { inTauri } from "../../shell/window-controls";
+import { ModelDataRow } from "./ModelData";
 import { checkForUpdate, installUpdate, useUpdatePhase } from "./update";
 
 export function AboutSection() {
@@ -63,6 +64,7 @@ export function AboutSection() {
           </Button>
         )}
       </div>
+      <ModelDataRow />
     </Section>
   );
 }

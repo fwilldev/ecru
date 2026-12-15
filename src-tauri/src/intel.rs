@@ -200,13 +200,15 @@ pub fn model_intel(app: AppHandle) -> Value {
     })
 }
 
-/// Opens the source of the Arena scores, or with `source: "models.dev"` that of the text-model
-/// capabilities (the attribution links).
+/// Opens the source of the Arena scores, with `source: "models.dev"` that of the text-model
+/// capabilities (the attribution links), with `"ecru-meta"` the model-notes repo.
 #[tauri::command]
 pub fn intel_source_open(app: AppHandle, source: Option<String>) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
+    let meta = crate::model_notes::repo();
     let url = match source.as_deref() {
         Some("models.dev") => "https://models.dev",
+        Some("ecru-meta") => &meta,
         _ => "https://arena.ai/leaderboard",
     };
     app.opener()

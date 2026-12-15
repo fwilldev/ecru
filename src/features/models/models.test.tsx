@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import "../../i18n";
 import {
@@ -12,7 +12,15 @@ import {
   variantKey,
 } from "../../components";
 import type { CatalogModel } from "../../catalog/types";
-import { isFavorite, loadFavorites, noteFor, setFavorite } from "../../data/favorites";
+import {
+  isFavorite,
+  loadFavorites,
+  applyModelNotes,
+  contentFor,
+  noteFor,
+  setFavorite,
+  type ModelNotesFile,
+} from "../../data/favorites";
 import notes from "../../data/model-notes.json";
 import {
   aliasOf,
@@ -353,5 +361,42 @@ describe("model pickers", () => {
       "z-ai/glm-5.3:thinking",
     ]);
     setModelMarks({ favorites: new Set() });
+  });
+});
+
+describe("model notes swapped at runtime", () => {
+  it("shows a new pick as Recommended and a changed content level", () => {
+    const bundled = notes as ModelNotesFile;
+    const rows = ["Wan 2.6", "Seedream 5.5"].map((name) => ({
+      value: name,
+      name,
+      family: "x",
+      providers: [],
+    }));
+    render(
+      <TooltipProvider>
+        <ModelMenu rows={rows} onSelect={() => undefined} />
+      </TooltipProvider>,
+    );
+    const wan = () => screen.getByRole("option", { name: /Wan 2\.6/ });
+    expect(within(wan()).queryByText("Recommended")).toBeNull();
+    expect(contentFor("media", "Seedream 5.5")).toBe("open");
+
+    const next: ModelNotesFile = {
+      ...bundled,
+      version: bundled.version + 1,
+      notes: [
+        ...bundled.notes.map((n) => (n.name === "Seedream 5.5" ? { ...n, content: "mixed" } : n)),
+        { kind: "media", name: "Wan 2.6", recommended: true },
+      ] as ModelNotesFile["notes"],
+    };
+    act(() => applyModelNotes(next));
+    expect(within(wan()).getByText("Recommended")).toBeTruthy();
+    const seedream = mediaEntries([offer("spicyapi", "Seedream 5.5")], {}, new Set())[0];
+    expect(seedream?.content).toBe("mixed");
+
+    act(() => applyModelNotes(bundled));
+    expect(within(wan()).queryByText("Recommended")).toBeNull();
+    expect(contentFor("media", "Seedream 5.5")).toBe("open");
   });
 });

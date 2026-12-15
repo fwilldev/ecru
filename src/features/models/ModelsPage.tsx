@@ -328,6 +328,8 @@ function useModelData(wantText: boolean) {
   const [intel, setIntel] = useState(false);
   const aiProviders = useAi((s) => s.providers);
   const aiModels = useAi((s) => s.models);
+  // A new set whenever the model notes change (`applyModelNotes`): rebuild with the new notes.
+  const { recommended } = useModelMarks();
 
   useEffect(() => {
     void loadFavorites();
@@ -351,7 +353,7 @@ function useModelData(wantText: boolean) {
     () => source && mediaEntries(source.models, source.providerNames, source.setUp),
     // `intel`: group again once the Elo data is there.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [source, intel],
+    [source, intel, recommended],
   );
   const text = useMemo(() => {
     if (!md) return null;
@@ -359,7 +361,8 @@ function useModelData(wantText: boolean) {
       ? aiProviders.map((p) => ({ id: p.id, name: p.name, keySet: p.keySet }))
       : previewTextProviders(md, source?.providerNames ?? {});
     return textEntries(md, providers, aiModels);
-  }, [md, aiProviders, aiModels, source]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [md, aiProviders, aiModels, source, recommended]);
   return { media: media || null, mediaError, text };
 }
 

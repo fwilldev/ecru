@@ -1,8 +1,32 @@
 /**
  * Browser preview of Settings › Data (no core): an estimate, an export, an import preview with
- * renames and a backup, shaped like the core's answers. The app never loads this file.
+ * renames and a backup, shaped like the core's answers; plus the model notes (built-in, and an
+ * "updated" file after "Check now"). The app never loads this file.
  */
-import type { DataBackup, DataImportPlan, DataImportSummary } from "../../core";
+import type { DataBackup, DataImportPlan, DataImportSummary, ModelNotesState } from "../../core";
+import type { ModelNotesFile } from "../../data/favorites";
+import bundled from "../../data/model-notes.json";
+
+const builtin = bundled as ModelNotesFile;
+let notes: ModelNotesState = {
+  source: "builtin",
+  version: builtin.version,
+  updated: builtin.updated,
+  checkedAt: null,
+  repo: "https://github.com/fwilldev/ecru-meta",
+  notes: builtin,
+};
+/** One more pick than the bundle, as if the repo had a newer file. */
+function updatedNotes(): ModelNotesState {
+  let picked = false;
+  const list = builtin.notes.map((n) => {
+    if (picked || n.recommended || n.kind !== "media" || !n.text) return n;
+    picked = true;
+    return { ...n, recommended: true };
+  });
+  const file = { ...builtin, version: builtin.version + 1, updated: "2026-12-16", notes: list };
+  return { ...notes, source: "updated", version: file.version, updated: file.updated, notes: file };
+}
 
 const plan: DataImportPlan = {
   manifest: {
@@ -80,6 +104,14 @@ export async function dataMock(cmd: string, args?: unknown): Promise<unknown> {
     case "data_backup_delete":
       backups = backups.filter((b) => b.name !== a.name);
       return null;
+    case "model_notes":
+      return notes;
+    case "model_notes_check": {
+      await wait(400);
+      const newer = notes.source === "builtin";
+      notes = { ...(newer ? updatedNotes() : notes), checkedAt: Date.now() };
+      return { newer, state: notes };
+    }
     default:
       return null;
   }
