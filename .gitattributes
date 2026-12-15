@@ -2,3 +2,7 @@
 providers/*/fixtures/** text eol=lf
 src/catalog/__snapshots__/** text eol=lf
 scripts/lib/fixtures/** -text
+# Files that run on Linux pods keep LF on every checkout (a CRLF musubi.sh broke runs built on Windows).
+engines/** text eol=lf
+providers/*/agent.py text eol=lf
+*.sh text eol=lf

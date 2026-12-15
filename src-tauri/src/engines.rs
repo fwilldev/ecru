@@ -341,6 +341,8 @@ pub fn render_config(section: &Value, vars: &HashMap<&str, Value>) -> Result<Str
     let template = section["config"].as_str().unwrap_or_default();
     let text = std::fs::read_to_string(template)
         .map_err(|e| format!("config template {template}: {e}"))?;
+    // Configs run on a Linux pod: a Windows checkout (CRLF) breaks bash (`set: pipefail\r`).
+    let text = lf(&text);
     if template.ends_with(".sh") {
         // Twice: a placeholder's value may itself hold placeholders (`--dit "{{base_model}}"`).
         let once = crate::trainer_local::fill_text(&text, vars);
@@ -352,6 +354,11 @@ pub fn render_config(section: &Value, vars: &HashMap<&str, Value>) -> Result<Str
     }
     let v = crate::training::fill(&v, vars);
     serde_yaml_ng::to_string(&v).map_err(|e| e.to_string())
+}
+
+/// Unix line endings for text that runs on a Linux pod, whatever the checkout or user editor wrote.
+pub fn lf(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\r', "\n")
 }
 
 /// The run's placeholders from the section's `vars` (rank, lr, …) under the fixed ones.
@@ -1356,6 +1363,23 @@ mod tests {
     pub fn bundled() -> Engines {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../engines");
         Engines::load(&root, Path::new("/nonexistent"))
+    }
+
+    /// A Windows checkout gives the pod script CRLF; bash on the pod then fails on `pipefail\r`.
+    #[test]
+    fn pod_scripts_render_with_unix_line_endings() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("run.sh");
+        std::fs::write(
+            &path,
+            "#!/bin/bash\r\nset -euo pipefail\r\nW=\"{{work_dir}}\"\r\n",
+        )
+        .unwrap();
+        let section = json!({ "config": path.to_str().unwrap() });
+        let vars = HashMap::from([("work_dir", json!("/workspace/ecru"))]);
+        let text = render_config(&section, &vars).unwrap();
+        assert!(!text.contains('\r'), "{text:?}");
+        assert!(text.contains("set -euo pipefail\nW=\"/workspace/ecru\""));
     }
 
     /// RunPod deletes release-candidate tags; a pod with such an image fails with HTTP 422.

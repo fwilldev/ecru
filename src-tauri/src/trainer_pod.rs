@@ -913,7 +913,10 @@ fn config_text(
     let template = spec["pod"]["config"].as_str().unwrap_or_default();
     let text = std::fs::read_to_string(pkg.dir.join(template))
         .map_err(|e| format!("config template {template}: {e}"))?;
-    Ok(crate::trainer_local::fill_config(&text, &vars))
+    Ok(crate::trainer_local::fill_config(
+        &crate::engines::lf(&text),
+        &vars,
+    ))
 }
 
 /// An engine folder template (`samples`, `checkpoints`) with the pod's paths.
