@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
@@ -10,7 +10,6 @@ import {
   RefreshCw,
   Sparkles,
   Trash2,
-  Upload,
   Wand2,
   X,
 } from "lucide-react";
@@ -18,10 +17,6 @@ import {
   Button,
   Dialog,
   IconButton,
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuTrigger,
   PanelHeader,
   ScrollArea,
   Section,
@@ -49,6 +44,7 @@ import {
   DEFAULT_SHOTS,
   MAX_SHOTS,
   MIN_SHOTS,
+  NSFW_SHOTS,
   SHOT_GROUPS,
   assignSlots,
   datasetModel,
@@ -64,9 +60,16 @@ import {
 import { characterText, parseCharacter } from "../../characters/fields";
 import { runStep, stepEstimate, type Step } from "../../characters/studio";
 import { PROVIDERS } from "../../data/catalog";
-import { actions, budgetLeft, catalogOf, live, useStudio } from "../../data/store";
+import { budgetLeft, catalogOf, live, useStudio } from "../../data/store";
 import { captionStyleFor } from "../../loras/base-models";
-import { importCaption, type ImportItem } from "../../loras/dataset-import";
+import { importCaption, type ImportGroup, type ImportItem } from "../../loras/dataset-import";
+import {
+  countLabel,
+  extrasDataset,
+  readyExtras,
+  undescribed,
+  type Extra,
+} from "../../loras/extras";
 import {
   dropLoraDraft,
   loadLoraDrafts,
@@ -80,10 +83,11 @@ import { runAi } from "../../prompt-ai/state";
 import { inTauri } from "../../shell/window-controls";
 import { TrainingList } from "../loras/TrainingList";
 import { ModelChoice } from "./Characters";
-import { AssetPicker, Thumb } from "./common";
+import { Thumb } from "./common";
 import { BaseStep } from "./WizardBase";
 import { TrainStep, type TrainChoice } from "./WizardTrain";
-import { CaptionFields, ImportStep } from "./WizardImport";
+import { CaptionFields, ImportStep, VisionPicker, useVision, type Choice } from "./WizardImport";
+import { AddMenu, useExtras, useOwnPicker, type ExtrasCtx } from "./WizardExtras";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
@@ -167,6 +171,7 @@ function Wizard({
   const [vision, setVisionState] = useState<LoraDraft["vision"]>(saved?.vision ?? null);
   const setVision = useCallback((v: LoraDraft["vision"]) => setVisionState(v), []);
   const [zipCaptions, setZipCaptions] = useState(saved?.zipCaptions ?? true);
+  const [extras, setExtras] = useState<Extra[]>(saved?.extras ?? []);
   const itemOf = (s: Shot): Item | null => {
     const own = items[s.id];
     if (own !== undefined) return own;
@@ -183,9 +188,9 @@ function Wizard({
   const covered = shots.filter((s) => itemOf(s));
   const missing = shots.filter((s) => !itemOf(s));
   const fromZip = source === "import";
-  const images = fromZip ? imported.length : covered.length;
-  const dataset = () =>
-    fromZip
+  const images = (fromZip ? imported.length : covered.length) + readyExtras(extras).length;
+  const dataset = () => [
+    ...(fromZip
       ? imported.map((it) => ({
           assetId: it.assetId,
           caption: withTrigger(importCaption(it, zipCaptions), trigger),
@@ -195,7 +200,29 @@ function Wizard({
           return it
             ? [{ assetId: it.assetId, caption: withTrigger(captionOf(s, it), trigger) }]
             : [];
-        });
+        })),
+    ...extrasDataset(extras, style, trigger),
+  ];
+  const anchors = ["face", "body"]
+    .map((v) => character.images.find((i) => i.view === v)?.assetId)
+    .filter((x): x is string => !!x);
+  /** How many references the model takes (at least one). */
+  const maxRefs = model ? Math.max(1, refsOf(model)) : 0;
+  /** The references every generated image gets, capped at what the model takes. */
+  const refs = (refPick ?? anchors).slice(0, maxRefs);
+  const who = characterText(parseCharacter(character.description).fields);
+  const extrasCtx: ExtrasCtx = {
+    extras,
+    setExtras,
+    style,
+    nsfw,
+    models,
+    model,
+    setModel,
+    refs,
+    who,
+    character: character.name,
+  };
 
   const [train, setTrain] = useState<TrainChoice | null>(null);
 
@@ -214,6 +241,7 @@ function Wizard({
     imported,
     vision,
     zipCaptions,
+    extras,
   };
   const json = JSON.stringify(draft);
   // Saved from the first change on (or right away when a draft was restored).
@@ -301,6 +329,7 @@ function Wizard({
               setStyle={setStyleOverride}
               trigger={trigger}
               setTrigger={setTrigger}
+              extras={extrasCtx}
             />
           )}
           {step === 2 && !fromZip && (
@@ -324,6 +353,11 @@ function Wizard({
               setStyle={setStyleOverride}
               refPick={refPick}
               setRefPick={setRefPick}
+              refs={refs}
+              maxRefs={maxRefs}
+              extras={extrasCtx}
+              vision={vision}
+              setVision={setVision}
             />
           )}
           {step === 3 && base && info && (
@@ -338,6 +372,7 @@ function Wizard({
               trigger={trigger}
               train={train}
               dataset={dataset}
+              undescribed={undescribed(extras)}
             />
           )}
 
@@ -410,6 +445,11 @@ function DatasetStep({
   setStyle,
   refPick,
   setRefPick,
+  refs,
+  maxRefs,
+  extras,
+  vision,
+  setVision,
 }: {
   character: Character;
   models: ReturnType<typeof characterModels>;
@@ -430,30 +470,28 @@ function DatasetStep({
   setStyle: (s: CaptionStyle) => void;
   refPick: string[] | null;
   setRefPick: (refs: string[] | null) => void;
+  refs: string[];
+  maxRefs: number;
+  extras: ExtrasCtx;
+  vision: Choice | null;
+  setVision: (v: Choice) => void;
 }) {
   const { t } = useTranslation();
   const left = useStudio(budgetLeft);
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [captioning, setCaptioning] = useState(false);
-  const anchors = ["face", "body"]
-    .map((v) => character.images.find((i) => i.view === v)?.assetId)
-    .filter((x): x is string => !!x);
-  const who = characterText(parseCharacter(character.description).fields);
-  /** How many references the model takes (at least one). */
-  const maxRefs = model ? Math.max(1, refsOf(model)) : 0;
-  /** The references every generated image gets, capped at what the model takes. */
-  const refs = (refPick ?? anchors).slice(0, maxRefs);
+  const who = extras.who;
+  const needsVision = extras.extras.some((e) => e.assetId && e.source !== "prompt");
+  const v = useVision(vision, setVision, needsVision);
+  const x = useExtras(extras, v.canAnalyze ? vision : null, v.current?.price ?? undefined);
+  const added = readyExtras(extras.extras).length;
   // Own images: the slot the library picker or file dialog fills first; more images fill the
   // following missing slots in order.
-  const [target, setTarget] = useState<string | null>(null);
-  const [picking, setPicking] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const placeOwn = (ids: string[]) => {
+  const placeOwn = (target: string, ids: string[]) => {
     if (target === REFS) {
       setRefPick([...new Set([...refs, ...ids])].slice(0, maxRefs));
       return;
     }
-    if (!target) return;
     const free = [target, ...missing.map((s) => s.id).filter((id) => id !== target)];
     ids
       .slice(0, free.length)
@@ -466,12 +504,7 @@ function DatasetStep({
         title: t("loraWizard.ownNoSlot", { count: ids.length - free.length }),
       });
   };
-  const importOwn = async (files: File[]) => {
-    const ids = await Promise.all(
-      files.filter((f) => f.type.startsWith("image/")).map((f) => actions.importAsset(f)),
-    );
-    placeOwn(ids.filter((x): x is string => !!x));
-  };
+  const own = useOwnPicker(placeOwn);
   const stepOf = (s: Shot): Step | null =>
     model
       ? {
@@ -556,11 +589,14 @@ function DatasetStep({
         label={t("loraWizard.datasetTitle")}
         aux={
           <span className="t-mono fg-3">
-            {t("loraWizard.covered", { n: shots.length - missing.length, total: shots.length })}
+            {t("loraWizard.covered", {
+              n: shots.length - missing.length + added,
+              total: shots.length + extras.extras.length,
+            })}
           </span>
         }
       >
-        <p className="fg-2 t-meta">{t("loraWizard.datasetIntro")}</p>
+        <p className="fg-2 t-meta wizard-intro">{t("loraWizard.datasetIntro")}</p>
         <div className="wizard-grid">
           <span className="t-label">{t("loraWizard.count")}</span>
           <Slider
@@ -569,7 +605,7 @@ function DatasetStep({
             min={MIN_SHOTS}
             max={MAX_SHOTS}
             step={1}
-            format={(n) => (nsfw ? t("loraWizard.countPlus", { count: n }) : String(n))}
+            format={(n) => countLabel(n, nsfw ? NSFW_SHOTS.length : 0, extras.extras.length)}
             onValueChange={setCount}
           />
           <span />
@@ -612,35 +648,17 @@ function DatasetStep({
                   </span>
                 ))}
                 {refs.length < maxRefs && (
-                  <Menu>
-                    <MenuTrigger asChild>
+                  <AddMenu
+                    trigger={
                       <IconButton
                         className="dataset-ref-add"
                         label={t("loraWizard.refAdd")}
                         icon={<Plus />}
                       />
-                    </MenuTrigger>
-                    <MenuContent>
-                      <MenuItem
-                        icon={<ImagePlus />}
-                        onSelect={() => {
-                          setTarget(REFS);
-                          setPicking(true);
-                        }}
-                      >
-                        {t("loraWizard.ownLibrary")}
-                      </MenuItem>
-                      <MenuItem
-                        icon={<Upload />}
-                        onSelect={() => {
-                          setTarget(REFS);
-                          fileInput.current?.click();
-                        }}
-                      >
-                        {t("loraWizard.ownFiles")}
-                      </MenuItem>
-                    </MenuContent>
-                  </Menu>
+                    }
+                    onLibrary={() => own.library(REFS)}
+                    onFiles={() => own.files(REFS)}
+                  />
                 )}
                 <span className="t-mono t-meta fg-3">
                   {t("loraWizard.refsCount", { n: refs.length, max: maxRefs })}
@@ -654,6 +672,7 @@ function DatasetStep({
               </div>
             </>
           )}
+          {needsVision && <VisionPicker v={v} vision={vision} />}
         </div>
         <div className="wizard-actions">
           <Button
@@ -685,19 +704,27 @@ function DatasetStep({
           {t(nsfw ? "loraWizard.adultNoteNsfw" : "loraWizard.adultNote")}
         </p>
         {!refs.length && <p className="t-meta warn-text">{t("loraWizard.noAnchors")}</p>}
+        {x.toolbar}
       </Section>
 
-      {SHOT_GROUPS.map((g) => {
+      {[
+        ...SHOT_GROUPS,
+        ...(extras.extras.some((e) => e.group === "other") ? (["other"] as const) : []),
+      ].map((g: ImportGroup) => {
         const list = shots.filter((s) => s.group === g);
-        const have = list.filter((s) => itemOf(s)).length;
+        const ex = extras.extras.filter((e) => e.group === g);
+        const have = list.filter((s) => itemOf(s)).length + readyExtras(ex).length;
         return (
           <Section
             key={g}
             label={t(`loraWizard.group.${g}`)}
             aux={
-              <span className="t-mono fg-3">
-                {t("loraWizard.covered", { n: have, total: list.length })}
-              </span>
+              <>
+                <span className="t-mono fg-3">
+                  {t("loraWizard.covered", { n: have, total: list.length + ex.length })}
+                </span>
+                {x.add(g)}
+              </>
             }
           >
             <div className="dataset-grid">
@@ -724,36 +751,18 @@ function DatasetStep({
                       </span>
                     </div>
                     <div className="dataset-tools">
-                      <Menu>
-                        <MenuTrigger asChild>
+                      <AddMenu
+                        trigger={
                           <IconButton
                             size="sm"
                             label={t("loraWizard.addOwn")}
                             icon={<ImagePlus />}
                             disabled={working}
                           />
-                        </MenuTrigger>
-                        <MenuContent>
-                          <MenuItem
-                            icon={<ImagePlus />}
-                            onSelect={() => {
-                              setTarget(s.id);
-                              setPicking(true);
-                            }}
-                          >
-                            {t("loraWizard.ownLibrary")}
-                          </MenuItem>
-                          <MenuItem
-                            icon={<Upload />}
-                            onSelect={() => {
-                              setTarget(s.id);
-                              fileInput.current?.click();
-                            }}
-                          >
-                            {t("loraWizard.ownFiles")}
-                          </MenuItem>
-                        </MenuContent>
-                      </Menu>
+                        }
+                        onLibrary={() => own.library(s.id)}
+                        onFiles={() => own.files(s.id)}
+                      />
                       <IconButton
                         size="sm"
                         label={t(it ? "loraWizard.regenerate" : "loraWizard.generateOne")}
@@ -781,29 +790,13 @@ function DatasetStep({
                   </div>
                 );
               })}
+              {x.cards(g)}
             </div>
           </Section>
         );
       })}
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        onChange={(e) => {
-          if (e.target.files?.length) void importOwn(Array.from(e.target.files));
-          e.target.value = "";
-        }}
-      />
-      <AssetPicker
-        open={picking}
-        onOpenChange={setPicking}
-        onPick={(ids) => {
-          setPicking(false);
-          placeOwn(ids);
-        }}
-      />
+      {own.nodes}
+      {x.nodes}
     </>
   );
 }
@@ -817,6 +810,7 @@ function ReviewStep({
   trigger,
   train,
   dataset,
+  undescribed,
 }: {
   character: Character;
   base: BaseModel;
@@ -825,6 +819,8 @@ function ReviewStep({
   trigger: string;
   train: TrainChoice | null;
   dataset: () => { assetId: string; caption: string }[];
+  /** Added images without their own description (they use the framing caption). */
+  undescribed: number;
 }) {
   const { t } = useTranslation();
   const [confirm, setConfirm] = useState(false);
@@ -918,6 +914,11 @@ function ReviewStep({
           </div>
         ))}
       </dl>
+      {undescribed > 0 && (
+        <p className="t-meta warn-text">
+          {t("loraWizard.extras.undescribed", { count: undescribed })}
+        </p>
+      )}
       {train?.warnings.map((w) => (
         <p key={w} className="t-meta warn-text">
           {w}

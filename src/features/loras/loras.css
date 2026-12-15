@@ -506,3 +506,10 @@
   margin: 0;
   object-fit: cover;
 }
+.wizard-intro {
+  margin-bottom: var(--sp-3);
+}
+.menu-hint {
+  max-width: 260px;
+  padding: var(--sp-1) var(--sp-2);
+}

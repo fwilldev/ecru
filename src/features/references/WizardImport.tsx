@@ -41,8 +41,10 @@ import {
 import { aiState, choiceFor, loadAi, loadModels, useAi } from "../../prompt-ai/state";
 import { inTauri } from "../../shell/window-controls";
 import { Thumb } from "./common";
+import { useExtras, type ExtrasCtx } from "./WizardExtras";
+import { countLabel } from "../../loras/extras";
 
-type Choice = { providerId: string; model: string };
+export type Choice = { providerId: string; model: string };
 
 /** app.db: the vision model last used for a dataset import (JSON `{ providerId, model }`). */
 const SETTING_VISION = "lora.importVision";
@@ -99,10 +101,10 @@ export function CaptionFields({
 }
 
 /**
- * The vision model of the import: the draft's, else the one last used, else the Describe choice.
- * The browser preview lists two sample models (no core).
+ * The vision model of the import and of "Describe": the draft's, else the one last used, else the
+ * Describe choice (picked once `enabled`). The browser preview lists two sample models (no core).
  */
-function useVision(vision: Choice | null, setVision: (v: Choice) => void) {
+export function useVision(vision: Choice | null, setVision: (v: Choice) => void, enabled = true) {
   const loaded = useAi((s) => s.loaded);
   const allProviders = useAi((s) => s.providers);
   const listed = useAi((s) => s.models);
@@ -114,7 +116,7 @@ function useVision(vision: Choice | null, setVision: (v: Choice) => void) {
     if (inTauri && !aiState().loaded) void loadAi().catch(() => undefined);
   }, []);
   useEffect(() => {
-    if (vision) return;
+    if (vision || !enabled) return;
     if (!inTauri) return setVision({ providerId: "preview", model: "vision-mini" });
     if (!loaded) return;
     void settingsGet()
@@ -129,7 +131,7 @@ function useVision(vision: Choice | null, setVision: (v: Choice) => void) {
         const pick = last ?? choiceFor("describe");
         if (pick) setVision(pick);
       });
-  }, [vision, loaded, setVision]);
+  }, [vision, loaded, setVision, enabled]);
   const providerId = vision?.providerId;
   const have = !!providerId && !!models[providerId];
   useEffect(() => {
@@ -149,6 +151,7 @@ function useVision(vision: Choice | null, setVision: (v: Choice) => void) {
     providers,
     models,
     current,
+    canAnalyze: current?.vision === true,
     failed: failed === providerId && !have,
     choose,
     switchProvider: (id: string) => {
@@ -159,6 +162,58 @@ function useVision(vision: Choice | null, setVision: (v: Choice) => void) {
       else void loadModels(id).then(pickFrom, () => setFailed(id));
     },
   };
+}
+
+/** One vision call (the preview's sample answers outside the app; `attempt` lets them refuse once). */
+export function analyzeAsset(
+  assetId: string,
+  vision: Choice,
+  style: CaptionStyle,
+  classifyOnly: boolean,
+  signal: AbortSignal,
+  attempt: number,
+): Promise<VisionAnswer> {
+  if (inTauri) return analyzeImage(assetId, vision, style, classifyOnly, signal);
+  return import("../../loras/mock")
+    .then((m) => m.previewAnalyze(assetId, attempt))
+    .then((text): VisionAnswer => {
+      const a = parseVisionAnswer(text, classifyOnly);
+      if (!a) throw new InvalidAnswer(text);
+      return a;
+    });
+}
+
+/** The vision-model picker (`TextModelPicker` with `needsVision`) of the import and of "Describe". */
+export function VisionPicker({
+  v,
+  vision,
+}: {
+  v: ReturnType<typeof useVision>;
+  vision: Choice | null;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <span className="t-label">{t("loraWizard.import.vision")}</span>
+      <div className="ai-choice">
+        <TextModelPicker
+          needsVision
+          providers={v.providers}
+          models={v.models}
+          value={vision}
+          onChange={v.choose}
+          onProviderChange={v.switchProvider}
+          error={v.failed ? t("promptAi.modelsFailed") : undefined}
+          onCapsSource={() => void intelSourceOpen("models.dev").catch(() => undefined)}
+          aria-label={t("loraWizard.import.vision")}
+          placeholder={t(v.providers.length ? "promptAi.pickModel" : "promptAi.noProviderShort")}
+        />
+        {vision && v.current && !v.canAnalyze && (
+          <span className="t-meta warn-text">{t("loraWizard.import.notVision")}</span>
+        )}
+      </div>
+    </>
+  );
 }
 
 /**
@@ -177,6 +232,7 @@ export function ImportStep({
   setStyle,
   trigger,
   setTrigger,
+  extras,
 }: {
   items: ImportItem[];
   setItems: Dispatch<SetStateAction<ImportItem[]>>;
@@ -188,10 +244,12 @@ export function ImportStep({
   setStyle: (s: CaptionStyle) => void;
   trigger: string;
   setTrigger: (s: string) => void;
+  extras: ExtrasCtx;
 }) {
   const { t } = useTranslation();
   const v = useVision(vision, setVision);
-  const canAnalyze = v.current?.vision === true;
+  const canAnalyze = v.canAnalyze;
+  const x = useExtras(extras, canAnalyze ? vision : null, v.current?.price ?? undefined);
   const fileInput = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [busy, setBusy] = useState<Set<string>>(new Set());
@@ -233,16 +291,10 @@ export function ImportStep({
   };
 
   const analyzeOne = (it: ImportItem, classifyOnly: boolean, signal: AbortSignal) => {
-    if (inTauri && vision) return analyzeImage(it.assetId, vision, style, classifyOnly, signal);
     const n = attempts.current.get(it.assetId) ?? 0;
     attempts.current.set(it.assetId, n + 1);
-    return import("../../loras/mock")
-      .then((m) => m.previewAnalyze(it.assetId, n))
-      .then((text): VisionAnswer => {
-        const a = parseVisionAnswer(text, classifyOnly);
-        if (!a) throw new InvalidAnswer(text);
-        return a;
-      });
+    if (!vision) return Promise.reject(new Error(t("loraWizard.import.notVision")));
+    return analyzeAsset(it.assetId, vision, style, classifyOnly, signal, n);
   };
 
   const run = async (list: ImportItem[]) => {
@@ -292,29 +344,17 @@ export function ImportStep({
 
   return (
     <>
-      <Section label={t("loraWizard.import.title")}>
-        <p className="fg-2 t-meta">{t("loraWizard.import.intro")}</p>
+      <Section
+        label={t("loraWizard.import.title")}
+        aux={
+          extras.extras.length > 0 && (
+            <span className="t-mono fg-3">{countLabel(items.length, 0, extras.extras.length)}</span>
+          )
+        }
+      >
+        <p className="fg-2 t-meta wizard-intro">{t("loraWizard.import.intro")}</p>
         <div className="wizard-grid">
-          <span className="t-label">{t("loraWizard.import.vision")}</span>
-          <div className="ai-choice">
-            <TextModelPicker
-              needsVision
-              providers={v.providers}
-              models={v.models}
-              value={vision}
-              onChange={v.choose}
-              onProviderChange={v.switchProvider}
-              error={v.failed ? t("promptAi.modelsFailed") : undefined}
-              onCapsSource={() => void intelSourceOpen("models.dev").catch(() => undefined)}
-              aria-label={t("loraWizard.import.vision")}
-              placeholder={t(
-                v.providers.length ? "promptAi.pickModel" : "promptAi.noProviderShort",
-              )}
-            />
-            {vision && v.current && !canAnalyze && (
-              <span className="t-meta warn-text">{t("loraWizard.import.notVision")}</span>
-            )}
-          </div>
+          <VisionPicker v={v} vision={vision} />
           <span className="t-label">{t("loraWizard.import.zip")}</span>
           <div className="wizard-actions">
             <Button
@@ -391,89 +431,98 @@ export function ImportStep({
             <p className="t-meta fg-3">{t("loraWizard.import.refusalNote")}</p>
           </>
         )}
+        {x.toolbar}
       </Section>
 
-      {IMPORT_GROUPS.map((g) => {
-        const list = items.filter((i) => i.group === g);
-        if (!list.length) return null;
-        return (
-          <Section
-            key={g}
-            label={t(`loraWizard.group.${g}`)}
-            aux={<span className="t-mono fg-3">{list.length}</span>}
-          >
-            <div className="dataset-grid">
-              {list.map((it) => {
-                const working = busy.has(it.assetId);
-                const err = errors[it.assetId];
-                const fromZip = zipCaptions && !!it.zipCaption;
-                return (
-                  <div key={it.assetId} className={cx("dataset-item", err && "is-off")}>
-                    <div className="dataset-slot">
-                      <Thumb id={it.assetId} />
-                      <span className="t-meta dataset-slot-label">
-                        {t("loraWizard.slotLabel", {
-                          shot: it.name,
-                          state: t(
-                            working
-                              ? "loraWizard.import.stateBusy"
-                              : it.analyzed
-                                ? "loraWizard.import.stateDone"
-                                : "loraWizard.import.stateNew",
-                          ),
-                        })}
-                      </span>
-                    </div>
-                    <div className="dataset-tools">
-                      <Select
-                        compact
-                        aria-label={t("loraWizard.import.group")}
-                        value={it.group}
-                        onValueChange={(x) =>
-                          update(it.assetId, (y) => ({ ...y, group: x as ImportItem["group"] }))
+      {(items.length > 0 || extras.extras.length > 0) &&
+        IMPORT_GROUPS.map((g) => {
+          const list = items.filter((i) => i.group === g);
+          const added = extras.extras.filter((e) => e.group === g).length;
+          return (
+            <Section
+              key={g}
+              label={t(`loraWizard.group.${g}`)}
+              aux={
+                <>
+                  <span className="t-mono fg-3">{countLabel(list.length, 0, added)}</span>
+                  {x.add(g)}
+                </>
+              }
+            >
+              <div className="dataset-grid">
+                {list.map((it) => {
+                  const working = busy.has(it.assetId);
+                  const err = errors[it.assetId];
+                  const fromZip = zipCaptions && !!it.zipCaption;
+                  return (
+                    <div key={it.assetId} className={cx("dataset-item", err && "is-off")}>
+                      <div className="dataset-slot">
+                        <Thumb id={it.assetId} />
+                        <span className="t-meta dataset-slot-label">
+                          {t("loraWizard.slotLabel", {
+                            shot: it.name,
+                            state: t(
+                              working
+                                ? "loraWizard.import.stateBusy"
+                                : it.analyzed
+                                  ? "loraWizard.import.stateDone"
+                                  : "loraWizard.import.stateNew",
+                            ),
+                          })}
+                        </span>
+                      </div>
+                      <div className="dataset-tools">
+                        <Select
+                          compact
+                          aria-label={t("loraWizard.import.group")}
+                          value={it.group}
+                          onValueChange={(x) =>
+                            update(it.assetId, (y) => ({ ...y, group: x as ImportItem["group"] }))
+                          }
+                          options={IMPORT_GROUPS.map((x) => ({
+                            value: x,
+                            label: t(`loraWizard.group.${x}`),
+                          }))}
+                        />
+                        {it.nude && <Tag>{t("loraWizard.import.nude")}</Tag>}
+                        <IconButton
+                          size="sm"
+                          label={t("loraWizard.import.retry")}
+                          icon={<RefreshCw className={working ? "spin" : undefined} />}
+                          disabled={!canAnalyze || working || !!progress}
+                          onClick={() => void run([it])}
+                        />
+                        <IconButton
+                          size="sm"
+                          label={t("loraWizard.drop")}
+                          icon={<Trash2 />}
+                          disabled={working}
+                          onClick={() => setItems((l) => l.filter((x) => x.assetId !== it.assetId))}
+                        />
+                      </div>
+                      {err && <p className="t-meta err-text">{err}</p>}
+                      <Textarea
+                        aria-label={t("loraWizard.caption")}
+                        rows={3}
+                        placeholder={t("loraWizard.import.noCaption")}
+                        value={importCaption(it, zipCaptions)}
+                        onChange={(e) =>
+                          update(it.assetId, (y) =>
+                            fromZip
+                              ? { ...y, zipCaption: e.target.value }
+                              : { ...y, caption: e.target.value },
+                          )
                         }
-                        options={IMPORT_GROUPS.map((x) => ({
-                          value: x,
-                          label: t(`loraWizard.group.${x}`),
-                        }))}
-                      />
-                      {it.nude && <Tag>{t("loraWizard.import.nude")}</Tag>}
-                      <IconButton
-                        size="sm"
-                        label={t("loraWizard.import.retry")}
-                        icon={<RefreshCw className={working ? "spin" : undefined} />}
-                        disabled={!canAnalyze || working || !!progress}
-                        onClick={() => void run([it])}
-                      />
-                      <IconButton
-                        size="sm"
-                        label={t("loraWizard.drop")}
-                        icon={<Trash2 />}
-                        disabled={working}
-                        onClick={() => setItems((l) => l.filter((x) => x.assetId !== it.assetId))}
                       />
                     </div>
-                    {err && <p className="t-meta err-text">{err}</p>}
-                    <Textarea
-                      aria-label={t("loraWizard.caption")}
-                      rows={3}
-                      placeholder={t("loraWizard.import.noCaption")}
-                      value={importCaption(it, zipCaptions)}
-                      onChange={(e) =>
-                        update(it.assetId, (y) =>
-                          fromZip
-                            ? { ...y, zipCaption: e.target.value }
-                            : { ...y, caption: e.target.value },
-                        )
-                      }
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </Section>
-        );
-      })}
+                  );
+                })}
+                {x.cards(g)}
+              </div>
+            </Section>
+          );
+        })}
+      {x.nodes}
       <input
         ref={fileInput}
         type="file"

@@ -7,6 +7,7 @@ import {
   type LoraDraftRow,
 } from "../core";
 import { IMPORT_GROUPS, type ImportGroup, type ImportItem } from "./dataset-import";
+import { parseExtras, type Extra } from "./extras";
 import { inTauri } from "../shell/window-controls";
 
 /** A dataset image in a shot slot: the character's own view, a generated one or the user's own. */
@@ -47,6 +48,8 @@ export interface LoraDraft {
   vision: { providerId: string; model: string } | null;
   /** Use the ZIP's `.txt` captions (the model then only classifies). */
   zipCaptions: boolean;
+  /** Images added per group on top of the shot list or the import. */
+  extras: Extra[];
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
@@ -112,6 +115,7 @@ export function parseLoraDraft(raw: string | null | undefined): LoraDraft | null
     imported,
     vision,
     zipCaptions: v.zipCaptions !== false,
+    extras: parseExtras(v.extras),
   };
 }
 

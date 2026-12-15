@@ -141,6 +141,86 @@ check(
 await top();
 await p.screenshot({ path: `${out}/2e-slider-100.png` });
 
+// Extra images per group: "+ Add" menu (library, computer, prompt), description, Describe, prompt dialog.
+const group = (name) =>
+  p.locator(".section", { has: p.getByRole("heading", { name, exact: true }) });
+const addFromLibrary = async (name) => {
+  await group(name).getByRole("button", { name: "Add", exact: true }).click();
+  await p.getByRole("menuitem", { name: "From library" }).click();
+  await p.locator(".ref-pick").first().click();
+  await p.getByRole("button", { name: /^Add/ }).click();
+  await p.waitForTimeout(300);
+};
+await group("Portrait").getByRole("button", { name: "Add", exact: true }).click();
+check(
+  (await p.getByRole("menuitem", { name: "From library" }).isVisible()) &&
+    (await p.getByRole("menuitem", { name: "From this computer…" }).isVisible()) &&
+    (await p.getByRole("menuitem", { name: "Generate from prompt…" }).isVisible()) &&
+    (await p.getByText(/Varying hair, glasses or makeup/).isVisible()),
+  'the "+ Add" menu has library, computer, prompt and the hair hint',
+);
+await p.screenshot({ path: `${out}/2h-extras-menu.png` });
+await p.keyboard.press("Escape");
+await addFromLibrary("Portrait");
+const portraitExtra = group("Portrait").locator(".is-extra");
+check(
+  (await portraitExtra.count()) === 1 &&
+    (await portraitExtra.getByText("Added").isVisible()) &&
+    (await p.getByText("100 + 1").isVisible()),
+  "a library extra is added on top (100 + 1) with the Added badge",
+);
+await portraitExtra.getByRole("textbox", { name: "Description" }).fill("short red hair, glasses");
+check(
+  (await portraitExtra.getByRole("textbox", { name: "Description" }).inputValue()) ===
+    "short red hair, glasses",
+  "the extra's description is editable",
+);
+await addFromLibrary("Upper body");
+await p.getByRole("button", { name: "Describe 1 image without description" }).click();
+await p.waitForTimeout(800);
+check(
+  (
+    await group("Upper body")
+      .locator(".is-extra")
+      .getByRole("textbox", { name: "Description" })
+      .inputValue()
+  ).startsWith("sample"),
+  "Describe fills an empty description with the vision model (preview mock)",
+);
+await addFromLibrary("Full body");
+await group("Full body").getByRole("button", { name: "Add", exact: true }).click();
+await p.getByRole("menuitem", { name: "Generate from prompt…" }).click();
+await p
+  .getByRole("textbox", { name: "What changes" })
+  .fill("short blonde bob haircut, in a sunny café");
+await p.getByRole("dialog").getByRole("radio", { name: "2" }).click();
+check(
+  (await p
+    .getByRole("dialog")
+    .getByText(/^Estimate/)
+    .isVisible()) &&
+    (await p
+      .getByRole("dialog")
+      .getByText(/Varying hair/)
+      .isVisible()),
+  "the prompt dialog shows the price and the hint before Run",
+);
+await p.screenshot({ path: `${out}/2i-extras-prompt-dialog.png` });
+await p.getByRole("button", { name: "Generate 2 images" }).click();
+await p.waitForTimeout(1500);
+const made = group("Full body").locator(".is-extra", { has: p.locator("img") });
+check(
+  (await made.count()) === 3 &&
+    (await group("Full body").locator(".is-extra textarea").last().inputValue()) ===
+      "full body, short blonde bob haircut, in a sunny café",
+  "two prompt extras are made (mock) with the framing + text caption in the base's style",
+);
+await p.getByText("NSFW enabled").click();
+await p.waitForTimeout(300);
+check(await p.getByText("100 + 4 + 5").isVisible(), "count label 100 + 4 + 5 with NSFW");
+await p.getByText("NSFW enabled").click();
+await p.screenshot({ path: `${out}/2j-extras-added.png`, fullPage: true });
+
 // ZIP import with the preview's vision model and sample ZIP (no core, no paid call).
 await p.getByRole("radio", { name: "Import ZIP" }).click();
 await p.waitForTimeout(300);
@@ -152,7 +232,8 @@ await p.locator('input[type="file"][accept*="zip"]').setInputFiles({
 await p.getByText("14 images imported").first().waitFor({ timeout: 5000 });
 check(await p.getByText("Use captions from the ZIP").isVisible(), "ZIP captions found");
 check(
-  (await p.locator("textarea").first().inputValue()) === "sample caption 1",
+  (await p.locator(".dataset-item:not(.is-extra) textarea").first().inputValue()) ===
+    "sample caption 1",
   "the old trigger word is dropped from ZIP captions",
 );
 await top();
@@ -168,6 +249,18 @@ await p.waitForTimeout(800);
 check((await p.getByText(/refused this image/).count()) === 0, "a retry analyzes them again");
 await top();
 await p.screenshot({ path: `${out}/2g-import-analyzed.png` });
+check(
+  (await group("Other").locator(".is-extra").count()) === 0 &&
+    (await group("Full body").locator(".is-extra").count()) === 3,
+  "extras show in their group of the import too",
+);
+await group("Other").getByRole("button", { name: "Add", exact: true }).click();
+check(
+  await p.getByRole("menuitem", { name: "Generate from prompt…" }).isVisible(),
+  'the import\'s groups (incl. Other) have the "+ Add" menu',
+);
+await p.screenshot({ path: `${out}/2k-import-extras-menu.png` });
+await p.keyboard.press("Escape");
 
 await p.getByRole("button", { name: "Next" }).click();
 await p.waitForTimeout(800);
@@ -188,6 +281,10 @@ await p.waitForTimeout(600);
 await top();
 await p.screenshot({ path: `${out}/4-review.png` });
 check(await p.getByText("Cost limit").first().isVisible(), "review shows the cost limit");
+check(
+  await p.getByText("1 added image has no description of its own").isVisible(),
+  "review warns about the added image without description",
+);
 
 await p.goto(`${base}/#/loras`);
 await p.waitForTimeout(1200);

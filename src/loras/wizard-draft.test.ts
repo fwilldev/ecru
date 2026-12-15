@@ -30,6 +30,17 @@ const draft: LoraDraft = {
   ],
   vision: { providerId: "openrouter", model: "google/gemini-flash" },
   zipCaptions: false,
+  extras: [
+    { id: "extra:1", group: "face", assetId: "e1", caption: "", source: "library", own: true },
+    {
+      id: "extra:2",
+      group: "full",
+      caption: "a full-body photo, bob haircut",
+      source: "prompt",
+      prompt: "bob haircut",
+      generated: true,
+    },
+  ],
 };
 
 describe("parseLoraDraft", () => {
@@ -44,16 +55,17 @@ describe("parseLoraDraft", () => {
     });
   });
 
-  it("reads an old draft (before NSFW and import) with defaults", () => {
-    const { nsfw, source, imported, vision, zipCaptions, ...old } = draft;
+  it("reads an old draft (before NSFW, import and extras) with defaults", () => {
+    const { nsfw, source, imported, vision, zipCaptions, extras, ...old } = draft;
     expect(parseLoraDraft(JSON.stringify(old))).toMatchObject({
       nsfw: false,
       source: "generate",
       imported: [],
       vision: null,
       zipCaptions: true,
+      extras: [],
     });
-    void [nsfw, source, imported, vision, zipCaptions];
+    void [nsfw, source, imported, vision, zipCaptions, extras];
   });
 
   it("drops broken imported images and unknown groups", () => {

@@ -1868,7 +1868,6 @@
     "confirmLocalBody": "Trains {{trainer}} on this computer with {{count}} images (trigger word {{trigger}}). Free; the base model is downloaded first if it is a single file.",
     "confirmPodBody": "Rents a {{gpu}} on RunPod for {{trainer}} with {{count}} images (trigger word {{trigger}}). Estimated {{price}}; the pod is deleted when it is done, on any error or Stop, and at the latest at your limit of {{limit}}.",
     "confirmAction": "Train for {{price}}",
-    "countPlus": "{{count}} + 4",
     "nsfw": "NSFW enabled",
     "nsfwHint": "Adds 4 nude images on top of the count: 3 in the studio, 1 sitting. Some providers and models refuse nude images; such slots then fail and can be left out, made again with another model or filled with your own images.",
     "adultNoteNsfw": "Prompts keep the character an adult; every image is fully clothed except the 4 nude extras. The character's body view is used as you made it.",
@@ -1906,6 +1905,33 @@
       "nude": "nude",
       "noCaption": "No caption yet",
       "invalid": "The model did not answer with the expected JSON: {{answer}}"
+    },
+    "extras": {
+      "add": "Add",
+      "fromPrompt": "Generate from prompt…",
+      "hint": "Varying hair, glasses or makeup? Say it in the description, so the LoRA does not tie it to the trigger word.",
+      "added": "Added",
+      "source": {
+        "library": "From library",
+        "file": "From this computer",
+        "prompt": "From prompt"
+      },
+      "making": "making…",
+      "describing": "describing…",
+      "description": "Description",
+      "describe": "Describe with the vision model",
+      "describeAll_one": "Describe {{count}} image without description",
+      "describeAll_other": "Describe {{count}} images without description",
+      "describingAll": "Describing {{done}} / {{total}}",
+      "promptTitle": "{{group}}: generate from a prompt",
+      "what": "What changes",
+      "whatPlaceholder": "short blonde bob haircut, in a sunny café",
+      "run_one": "Generate {{count}} image",
+      "run_other": "Generate {{count}} images",
+      "adult": "The prompt keeps the person from the references, adult and fully clothed. The caption starts as the framing plus your text; you can edit it afterwards.",
+      "adultNsfw": "The prompt keeps the person from the references and adult; with NSFW enabled your text decides the clothing. The caption starts as the framing plus your text; you can edit it afterwards.",
+      "undescribed_one": "{{count}} added image has no description of its own; it uses its group's framing caption.",
+      "undescribed_other": "{{count}} added images have no description of their own; they use their group's framing caption."
     }
   },
   "local": {
