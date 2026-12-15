@@ -48,6 +48,8 @@ interface TextModelMenuProps {
   onProvider?: (id: string) => void;
   /** The chat needs tool calls: models without them are disabled, unknown ones marked. */
   needsTools?: boolean;
+  /** The task sends images: only models listed with vision can be picked. */
+  needsVision?: boolean;
   /** Extra first row; selecting it calls `onSelect("")`. */
   noneLabel?: string;
   /** Model id tagged "Recommended". */
@@ -72,6 +74,7 @@ export function TextModelMenu({
   providers = [],
   onProvider,
   needsTools,
+  needsVision,
   noneLabel,
   recommended,
   error,
@@ -107,7 +110,7 @@ export function TextModelMenu({
         m.price && m.price[0] === 0 && m.price[1] === 0 ? t("textModel.free") : tokenPrice(m.price),
       cost: m.price ? m.price[0] + m.price[1] : undefined,
       providers: [],
-      disabled: needsTools && m.tools === false,
+      disabled: (needsTools && m.tools === false) || (needsVision && m.vision !== true),
       badge: (
         <span className="mt-caps">
           {m.vision && mark(m, "vision", <Eye aria-hidden />)}
@@ -126,6 +129,7 @@ export function TextModelMenu({
             </span>
           )}
           {needsTools && m.tools === false && <span>{t("intel.noTools")}</span>}
+          {needsVision && m.vision !== true && <span>{t("textModel.noVision")}</span>}
           {/* The saved model's placeholder row knows nothing about tools until the list is there. */}
           {needsTools && m.tools == null && !(loading && m.id === selected) && (
             <span>{t("intel.toolsUnknown")}</span>
@@ -193,7 +197,7 @@ export function TextModelMenu({
 
 interface TextModelPickerProps extends Pick<
   TextModelMenuProps,
-  "needsTools" | "noneLabel" | "recommended" | "error" | "onCapsSource"
+  "needsTools" | "needsVision" | "noneLabel" | "recommended" | "error" | "onCapsSource"
 > {
   /** Providers that are ready (key set, signed in or running). */
   providers: TextProvider[];

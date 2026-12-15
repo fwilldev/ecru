@@ -2,6 +2,8 @@
 // Screenshots of the LoRA wizard (base model, shot list, where to train, review) and the training
 // list with samples, in WebKit against the browser preview (src/loras/mock.ts; not the app). Usage:
 // `pnpm dev --port 5391` in one shell, then `node scripts/smoke-lora-wizard.mjs http://localhost:5391 <dir>`.
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
 import { webkit } from "playwright";
 
 const [base = "http://localhost:5391", out = "."] = process.argv.slice(2);
@@ -110,6 +112,63 @@ await p
   .waitFor({ timeout: 15000 });
 check(true, "a draft is listed on the LoRAs page and reopens the wizard");
 
+// Fixed shot list: 50 by default, NSFW adds 4, the slider goes to 100.
+check((await p.locator(".dataset-item").count()) === 50, "50 slots by default");
+await p.getByText("NSFW enabled").click();
+await p.waitForTimeout(400);
+check(
+  (await p.locator(".dataset-item").count()) === 54 && (await p.getByText("50 + 4").isVisible()),
+  "NSFW on adds 4 slots (50 + 4)",
+);
+check(
+  await p.getByText(/Some providers and models refuse nude images/).isVisible(),
+  "the NSFW hint is shown",
+);
+await top();
+await p.screenshot({ path: `${out}/2d-nsfw-54.png` });
+await p.getByText("NSFW enabled").click();
+await p.getByRole("slider", { name: "Images" }).focus();
+await p.keyboard.press("End");
+await p.waitForTimeout(600);
+const portraits = await p
+  .locator(".section", { has: p.getByRole("heading", { name: "Portrait" }) })
+  .locator(".dataset-item")
+  .count();
+check(
+  (await p.locator(".dataset-item").count()) === 100 && portraits === 12,
+  "slider at 100: 100 slots, 12 portraits",
+);
+await top();
+await p.screenshot({ path: `${out}/2e-slider-100.png` });
+
+// ZIP import with the preview's vision model and sample ZIP (no core, no paid call).
+await p.getByRole("radio", { name: "Import ZIP" }).click();
+await p.waitForTimeout(300);
+await p.locator('input[type="file"][accept*="zip"]').setInputFiles({
+  name: "dataset.zip",
+  mimeType: "application/zip",
+  buffer: Buffer.from("PK"),
+});
+await p.getByText("14 images imported").first().waitFor({ timeout: 5000 });
+check(await p.getByText("Use captions from the ZIP").isVisible(), "ZIP captions found");
+check(
+  (await p.locator("textarea").first().inputValue()) === "sample caption 1",
+  "the old trigger word is dropped from ZIP captions",
+);
+await top();
+await p.screenshot({ path: `${out}/2f-import-zip.png` });
+await p.getByRole("button", { name: "Analyze 14 images" }).click();
+await p.getByRole("button", { name: /Analyze 2 images/ }).waitFor({ timeout: 10000 });
+check((await p.getByText(/refused this image/).count()) === 2, "refusals show at their image");
+for (const g of ["Portrait", "Upper body", "Full body", "Other"])
+  check(await p.getByRole("heading", { name: g }).isVisible(), `group ${g} is shown`);
+await p.getByRole("button", { name: "Analyze 2 images" }).click();
+await p.getByText(/Portraits \d+ · upper body/).waitFor();
+await p.waitForTimeout(800);
+check((await p.getByText(/refused this image/).count()) === 0, "a retry analyzes them again");
+await top();
+await p.screenshot({ path: `${out}/2g-import-analyzed.png` });
+
 await p.getByRole("button", { name: "Next" }).click();
 await p.waitForTimeout(800);
 await p
@@ -141,4 +200,11 @@ await p.screenshot({ path: `${out}/5-training-samples.png` });
 check((await p.locator(".sample-grid img").count()) > 0, "samples show in the training list");
 
 check(errors.length === 0, `no page errors ${errors.join(" | ")}`);
+const shots = readdirSync(out).filter((f) => f.endsWith(".png"));
+const sums = shots.map((f) =>
+  createHash("md5")
+    .update(readFileSync(`${out}/${f}`))
+    .digest("hex"),
+);
+check(new Set(sums).size === shots.length, `${shots.length} screenshots, all different (md5)`);
 await b.close();

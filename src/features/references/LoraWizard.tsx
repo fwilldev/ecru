@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
@@ -18,7 +18,6 @@ import {
   Button,
   Dialog,
   IconButton,
-  Input,
   Menu,
   MenuContent,
   MenuItem,
@@ -28,6 +27,7 @@ import {
   Section,
   Segmented,
   Slider,
+  Switch,
   Textarea,
   cx,
   toast,
@@ -53,6 +53,7 @@ import {
   assignSlots,
   datasetModel,
   defaultTrigger,
+  migrateItems,
   shotCaption,
   shotList,
   shotPrompt,
@@ -65,6 +66,7 @@ import { runStep, stepEstimate, type Step } from "../../characters/studio";
 import { PROVIDERS } from "../../data/catalog";
 import { actions, budgetLeft, catalogOf, live, useStudio } from "../../data/store";
 import { captionStyleFor } from "../../loras/base-models";
+import { importCaption, type ImportItem } from "../../loras/dataset-import";
 import {
   dropLoraDraft,
   loadLoraDrafts,
@@ -81,6 +83,7 @@ import { ModelChoice } from "./Characters";
 import { AssetPicker, Thumb } from "./common";
 import { BaseStep } from "./WizardBase";
 import { TrainStep, type TrainChoice } from "./WizardTrain";
+import { CaptionFields, ImportStep } from "./WizardImport";
 
 const fail = (title: string) => (err: unknown) =>
   toast({ tone: "err", title, description: String(err instanceof Error ? err.message : err) });
@@ -151,10 +154,19 @@ function Wizard({
       datasetModel(models),
   );
   const [count, setCount] = useState(saved?.count || DEFAULT_SHOTS);
-  const shots = useMemo(() => shotList(count), [count]);
+  const [nsfw, setNsfw] = useState(saved?.nsfw ?? false);
+  const shots = useMemo(() => shotList(count, nsfw), [count, nsfw]);
   const assigned = useMemo(() => assignSlots(shots, character.images), [shots, character.images]);
   /** slot id → image; `null`: dropped (the character's view is not used either). */
-  const [items, setItems] = useState<Record<string, Item | null>>(saved?.items ?? {});
+  const [items, setItems] = useState<Record<string, Item | null>>(() =>
+    migrateItems(saved?.items ?? {}, shots, assigned),
+  );
+  // Import source (step 2 from a ZIP).
+  const [source, setSource] = useState<LoraDraft["source"]>(saved?.source ?? "generate");
+  const [imported, setImported] = useState<ImportItem[]>(saved?.imported ?? []);
+  const [vision, setVisionState] = useState<LoraDraft["vision"]>(saved?.vision ?? null);
+  const setVision = useCallback((v: LoraDraft["vision"]) => setVisionState(v), []);
+  const [zipCaptions, setZipCaptions] = useState(saved?.zipCaptions ?? true);
   const itemOf = (s: Shot): Item | null => {
     const own = items[s.id];
     if (own !== undefined) return own;
@@ -170,11 +182,20 @@ function Wizard({
     it.caption.trim() || (it.generated || it.own ? shotCaption(s, style) : viewCaption(s, style));
   const covered = shots.filter((s) => itemOf(s));
   const missing = shots.filter((s) => !itemOf(s));
+  const fromZip = source === "import";
+  const images = fromZip ? imported.length : covered.length;
   const dataset = () =>
-    shots.flatMap((s) => {
-      const it = itemOf(s);
-      return it ? [{ assetId: it.assetId, caption: withTrigger(captionOf(s, it), trigger) }] : [];
-    });
+    fromZip
+      ? imported.map((it) => ({
+          assetId: it.assetId,
+          caption: withTrigger(importCaption(it, zipCaptions), trigger),
+        }))
+      : shots.flatMap((s) => {
+          const it = itemOf(s);
+          return it
+            ? [{ assetId: it.assetId, caption: withTrigger(captionOf(s, it), trigger) }]
+            : [];
+        });
 
   const [train, setTrain] = useState<TrainChoice | null>(null);
 
@@ -188,6 +209,11 @@ function Wizard({
     trigger,
     style: styleOverride,
     refs: refPick,
+    nsfw,
+    source,
+    imported,
+    vision,
+    zipCaptions,
   };
   const json = JSON.stringify(draft);
   // Saved from the first change on (or right away when a draft was restored).
@@ -253,6 +279,31 @@ function Wizard({
             />
           )}
           {step === 2 && (
+            <Segmented
+              aria-label={t("loraWizard.source")}
+              value={source}
+              onValueChange={(v) => setSource(v as LoraDraft["source"])}
+              options={(["generate", "import"] as const).map((v) => ({
+                value: v,
+                label: t(`loraWizard.sourceOf.${v}`),
+              }))}
+            />
+          )}
+          {step === 2 && fromZip && (
+            <ImportStep
+              items={imported}
+              setItems={setImported}
+              vision={vision}
+              setVision={setVision}
+              zipCaptions={zipCaptions}
+              setZipCaptions={setZipCaptions}
+              style={style}
+              setStyle={setStyleOverride}
+              trigger={trigger}
+              setTrigger={setTrigger}
+            />
+          )}
+          {step === 2 && !fromZip && (
             <DatasetStep
               character={character}
               models={models}
@@ -260,6 +311,8 @@ function Wizard({
               setModel={setModel}
               count={count}
               setCount={setCount}
+              nsfw={nsfw}
+              setNsfw={setNsfw}
               shots={shots}
               itemOf={itemOf}
               setItem={(id, it) => setItems((x) => ({ ...x, [id]: it }))}
@@ -274,19 +327,13 @@ function Wizard({
             />
           )}
           {step === 3 && base && info && (
-            <TrainStep
-              base={base}
-              info={info}
-              images={covered.length}
-              value={train}
-              onChange={setTrain}
-            />
+            <TrainStep base={base} info={info} images={images} value={train} onChange={setTrain} />
           )}
           {step === 4 && base && (
             <ReviewStep
               character={character}
               base={base}
-              images={covered.length}
+              images={images}
               style={style}
               trigger={trigger}
               train={train}
@@ -306,7 +353,7 @@ function Wizard({
                 icon={<ArrowRight />}
                 disabled={
                   (step === 1 && !base) ||
-                  (step === 2 && (!covered.length || !trigger)) ||
+                  (step === 2 && (!images || !trigger)) ||
                   (step === 3 && !train?.ready)
                 }
                 onClick={() => go((step + 1) as WizardStep)}
@@ -314,7 +361,7 @@ function Wizard({
                 {t("loraWizard.next")}
               </Button>
             )}
-            {step === 2 && missing.length > 0 && (
+            {step === 2 && !fromZip && missing.length > 0 && (
               <span className="t-meta fg-3">
                 {t("loraWizard.missingHint", { count: missing.length })}
               </span>
@@ -338,7 +385,8 @@ const oneLine = (s: string) =>
     .trim();
 
 /**
- * The shot list: 8 face, 6 upper-body and 6 full-body slots at 20 images (12–40, scaled). The
+ * The fixed shot list (12–100 images, at most 12 portraits, the rest upper and full body; +4 nude
+ * extras with "NSFW enabled"). The
  * character's views fill their slots first; missing slots are made with the cheap edit model (price
  * shown, budget respected). Each image can be dropped or made again; captions follow the base's style.
  */
@@ -349,6 +397,8 @@ function DatasetStep({
   setModel,
   count,
   setCount,
+  nsfw,
+  setNsfw,
   shots,
   itemOf,
   setItem,
@@ -367,6 +417,8 @@ function DatasetStep({
   setModel: (m: CatalogModel) => void;
   count: number;
   setCount: (n: number) => void;
+  nsfw: boolean;
+  setNsfw: (v: boolean) => void;
   shots: Shot[];
   itemOf: (s: Shot) => Item | null;
   setItem: (slot: string, it: Item | null) => void;
@@ -516,9 +568,15 @@ function DatasetStep({
             value={count}
             min={MIN_SHOTS}
             max={MAX_SHOTS}
-            step={2}
+            step={1}
+            format={(n) => (nsfw ? t("loraWizard.countPlus", { count: n }) : String(n))}
             onValueChange={setCount}
           />
+          <span />
+          <div>
+            <Switch checked={nsfw} onCheckedChange={setNsfw} label={t("loraWizard.nsfw")} />
+            <p className="t-meta fg-3">{t("loraWizard.nsfwHint")}</p>
+          </div>
           <span className="t-label">{t("characters.editModel")}</span>
           {models.length === 0 ? (
             <p className="fg-3 t-meta">{t("loraWizard.noModel")}</p>
@@ -531,24 +589,11 @@ function DatasetStep({
               onChange={setModel}
             />
           )}
-          <span className="t-label">{t("loraWizard.trigger")}</span>
-          <Input
-            mono
-            aria-label={t("loraWizard.trigger")}
-            value={trigger}
-            onChange={(e) => setTrigger(e.target.value.replace(/\s+/g, "_"))}
-          />
-          <span />
-          <span className="t-meta fg-3">{t("loraWizard.triggerHint")}</span>
-          <span className="t-label">{t("loraWizard.captionStyle")}</span>
-          <Segmented
-            aria-label={t("loraWizard.captionStyle")}
-            value={style}
-            onValueChange={(v) => setStyle(v as CaptionStyle)}
-            options={(["natural", "tags"] as const).map((v) => ({
-              value: v,
-              label: t(`loraWizard.style.${v}`),
-            }))}
+          <CaptionFields
+            trigger={trigger}
+            setTrigger={setTrigger}
+            style={style}
+            setStyle={setStyle}
           />
           {model && (
             <>
@@ -636,7 +681,9 @@ function DatasetStep({
             {t("loraWizard.captionAll")}
           </Button>
         </div>
-        <p className="t-meta fg-3">{t("loraWizard.adultNote")}</p>
+        <p className="t-meta fg-3">
+          {t(nsfw ? "loraWizard.adultNoteNsfw" : "loraWizard.adultNote")}
+        </p>
         {!refs.length && <p className="t-meta warn-text">{t("loraWizard.noAnchors")}</p>}
       </Section>
 
