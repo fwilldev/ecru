@@ -15,6 +15,21 @@ const draft: LoraDraft = {
   trigger: "mara_lora",
   style: "tags",
   refs: ["x3"],
+  nsfw: true,
+  source: "import",
+  imported: [
+    {
+      assetId: "z1",
+      name: "0001.png",
+      group: "face",
+      caption: "a close-up portrait",
+      zipCaption: null,
+      nude: true,
+      analyzed: true,
+    },
+  ],
+  vision: { providerId: "openrouter", model: "google/gemini-flash" },
+  zipCaptions: false,
 };
 
 describe("parseLoraDraft", () => {
@@ -27,6 +42,27 @@ describe("parseLoraDraft", () => {
       step: 3,
       seen: 3,
     });
+  });
+
+  it("reads an old draft (before NSFW and import) with defaults", () => {
+    const { nsfw, source, imported, vision, zipCaptions, ...old } = draft;
+    expect(parseLoraDraft(JSON.stringify(old))).toMatchObject({
+      nsfw: false,
+      source: "generate",
+      imported: [],
+      vision: null,
+      zipCaptions: true,
+    });
+    void [nsfw, source, imported, vision, zipCaptions];
+  });
+
+  it("drops broken imported images and unknown groups", () => {
+    const got = parseLoraDraft(
+      JSON.stringify({ ...draft, imported: [{ name: "x" }, { assetId: "a", group: "hands" }] }),
+    );
+    expect(got?.imported).toEqual([
+      { assetId: "a", name: "", group: "other", caption: "", zipCaption: null, analyzed: false },
+    ]);
   });
 
   it("drops broken items and rejects non-drafts", () => {

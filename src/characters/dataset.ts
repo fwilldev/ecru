@@ -2,364 +2,80 @@ import type { CatalogModel } from "../catalog/types";
 import type { CaptionStyle, CharacterImage, GpuOffer, TrainerSpec } from "../core";
 import { ADULT_PROMPT, type characterModels } from "./characters";
 import { parseOutfitView } from "./fields";
+import { NSFW_SHOTS, SHOTS, SHOT_GROUPS, type Shot, type ShotGroup } from "./shots";
 import { stepEstimate } from "./studio";
 
-/** One part of a shot: the prompt words, the natural caption words and the booru-style tags. */
-interface Part {
-  prompt: string;
-  natural: string;
-  tags: string;
-}
-const part = (prompt: string, natural: string, tags: string): Part => ({ prompt, natural, tags });
+export { NSFW_SHOTS, SHOT_GROUPS, type Shot, type ShotGroup } from "./shots";
 
-export type ShotGroup = "face" | "upper" | "full";
-export type ShotKey =
-  | "frontNeutral"
-  | "frontSmile"
-  | "threeQuarterLeft"
-  | "threeQuarterRight"
-  | "profileLeft"
-  | "profileRight"
-  | "lightA"
-  | "lightB"
-  | "upper1"
-  | "upper2"
-  | "upper3"
-  | "upper4"
-  | "upper5"
-  | "upper6"
-  | "fullFront"
-  | "fullSide"
-  | "fullBack"
-  | "fullThreeQuarter"
-  | "fullSitting"
-  | "fullWalking";
-export const SHOT_GROUPS: ShotGroup[] = ["face", "upper", "full"];
+export const DEFAULT_SHOTS = 50;
+export const MIN_SHOTS = 12;
+export const MAX_SHOTS = 100;
+/** Fabian's cap on portraits, whatever the count. */
+export const MAX_PORTRAITS = 12;
 
 /**
- * One planned image of a character LoRA dataset: the framing and angle that must be covered, plus
- * the variable parts (expression, outfit, place, light) that differ between images. Captions name
- * only these, never the identity (the trigger word carries it).
+ * How many shots of each group for `n` images (12–100): portraits = min(12, max(4, round(n × 0.24))),
+ * the rest split evenly between upper and full body (the odd one to full body).
  */
-export interface Shot {
-  /** Stable slot id, e.g. `face:profile-left` or `upper:u2#2` for a repeat. */
-  id: string;
-  group: ShotGroup;
-  /** i18n key under `loraWizard.shot`. */
-  key: ShotKey;
-  framing: Part;
-  pose: Part;
-  expression: Part;
-  outfit: Part;
-  place: Part;
-  light: Part;
-}
-
-const OUTFITS: Part[] = [
-  part("a plain grey knit sweater", "wearing a grey knit sweater", "grey sweater"),
-  part(
-    "a white shirt and a navy blazer",
-    "wearing a white shirt and a navy blazer",
-    "white shirt, blazer",
-  ),
-  part(
-    "a denim jacket over a black t-shirt",
-    "wearing a denim jacket over a black t-shirt",
-    "denim jacket, black t-shirt",
-  ),
-  part(
-    "a long beige wool coat and a scarf",
-    "wearing a long beige coat and a scarf",
-    "beige coat, scarf",
-  ),
-  part(
-    "a green hoodie and track pants",
-    "wearing a green hoodie and track pants",
-    "green hoodie, track pants",
-  ),
-  part(
-    "a burgundy turtleneck and dark trousers",
-    "wearing a burgundy turtleneck and dark trousers",
-    "burgundy turtleneck, trousers",
-  ),
-  part(
-    "a light summer dress shirt and chinos",
-    "wearing a light linen shirt and chinos",
-    "linen shirt, chinos",
-  ),
-];
-const PLACES: Part[] = [
-  part(
-    "plain light grey studio backdrop",
-    "in front of a plain grey backdrop",
-    "simple background, grey background",
-  ),
-  part("a cozy cafe interior", "in a cafe", "cafe, indoors"),
-  part("a city street", "on a city street", "city street, outdoors"),
-  part("a green park", "in a park", "park, trees, outdoors"),
-  part("a bright living room", "in a living room", "living room, indoors"),
-  part("an office with large windows", "in an office", "office, indoors"),
-];
-const LIGHTS: Part[] = [
-  part("soft even studio lighting", "soft studio light", "soft lighting"),
-  part("soft daylight from a window", "soft window light", "window light"),
-  part("warm golden hour sunlight", "warm golden hour light", "golden hour, sunlight"),
-  part("overcast outdoor daylight", "overcast daylight", "overcast"),
-  part(
-    "dramatic side lighting with soft shadows",
-    "dramatic side light",
-    "dramatic lighting, side lighting",
-  ),
-  part("evening city lights with soft bokeh", "evening city lights", "night, bokeh"),
-];
-const NEUTRAL = part("neutral expression", "neutral expression", "neutral expression");
-const SMILE = part("warm natural smile", "smiling", "smile");
-const EXPRESSIONS: Part[] = [
-  NEUTRAL,
-  SMILE,
-  part("laughing", "laughing", "laughing, open mouth"),
-  part("thoughtful, looking away", "looking away thoughtfully", "looking away"),
-  part(
-    "confident, looking into the camera",
-    "looking confidently into the camera",
-    "looking at viewer",
-  ),
-];
-
-const FACE = part(
-  "Close-up portrait, head and shoulders",
-  "a close-up portrait",
-  "portrait, close-up, upper body",
-);
-const UPPER = part("Upper-body photo, waist up", "an upper-body photo", "upper body");
-const FULL = part(
-  "Full-body photo, whole body from head to feet in frame",
-  "a full-body photo",
-  "full body",
-);
-
-type Base = Pick<Shot, "key" | "pose"> &
-  Partial<Pick<Shot, "expression" | "light" | "outfit" | "place">>;
-
-/** The fixed shot list for 20 images: 8 face, 6 upper body, 6 full body (Fabian's concept). */
-const BASE: Record<ShotGroup, Base[]> = {
-  face: [
-    {
-      key: "frontNeutral",
-      pose: part("facing the camera", "facing the camera", "looking at viewer, front view"),
-      expression: NEUTRAL,
-    },
-    {
-      key: "frontSmile",
-      pose: part("facing the camera", "facing the camera", "looking at viewer, front view"),
-      expression: SMILE,
-    },
-    {
-      key: "threeQuarterLeft",
-      pose: part(
-        "three-quarter view, head turned 45 degrees to the left",
-        "from a three-quarter angle facing left",
-        "three-quarter view, facing left",
-      ),
-    },
-    {
-      key: "threeQuarterRight",
-      pose: part(
-        "three-quarter view, head turned 45 degrees to the right",
-        "from a three-quarter angle facing right",
-        "three-quarter view, facing right",
-      ),
-    },
-    {
-      key: "profileLeft",
-      pose: part(
-        "profile view, head turned 90 degrees facing left",
-        "in profile facing left",
-        "profile, from side, facing left",
-      ),
-    },
-    {
-      key: "profileRight",
-      pose: part(
-        "profile view, head turned 90 degrees facing right",
-        "in profile facing right",
-        "profile, from side, facing right",
-      ),
-    },
-    {
-      key: "lightA",
-      pose: part("facing the camera", "facing the camera", "looking at viewer"),
-      light: LIGHTS[2],
-      place: PLACES[3],
-    },
-    {
-      key: "lightB",
-      pose: part(
-        "slightly turned, facing the camera",
-        "slightly turned towards the camera",
-        "looking at viewer",
-      ),
-      light: LIGHTS[4],
-      place: PLACES[0],
-    },
-  ],
-  upper: [
-    {
-      key: "upper1",
-      pose: part("standing, arms relaxed", "standing", "standing"),
-      outfit: OUTFITS[1],
-      place: PLACES[5],
-      light: LIGHTS[1],
-    },
-    {
-      key: "upper2",
-      pose: part("sitting at a table", "sitting at a table", "sitting, table"),
-      outfit: OUTFITS[0],
-      place: PLACES[1],
-      light: LIGHTS[2],
-    },
-    {
-      key: "upper3",
-      pose: part(
-        "leaning against a wall, arms crossed",
-        "leaning against a wall with crossed arms",
-        "leaning, crossed arms",
-      ),
-      outfit: OUTFITS[2],
-      place: PLACES[2],
-      light: LIGHTS[3],
-    },
-    {
-      key: "upper4",
-      pose: part(
-        "looking over the shoulder",
-        "looking over the shoulder",
-        "looking back, from behind",
-      ),
-      outfit: OUTFITS[3],
-      place: PLACES[3],
-      light: LIGHTS[2],
-    },
-    {
-      key: "upper5",
-      pose: part("hands in pockets, slight turn", "with hands in pockets", "hands in pockets"),
-      outfit: OUTFITS[5],
-      place: PLACES[4],
-      light: LIGHTS[1],
-    },
-    {
-      key: "upper6",
-      pose: part(
-        "standing, three-quarter view",
-        "from a three-quarter angle",
-        "three-quarter view",
-      ),
-      outfit: OUTFITS[4],
-      place: PLACES[2],
-      light: LIGHTS[5],
-    },
-  ],
-  full: [
-    {
-      key: "fullFront",
-      pose: part(
-        "front view, standing straight, arms relaxed",
-        "from the front, standing",
-        "front view, standing",
-      ),
-    },
-    {
-      key: "fullSide",
-      pose: part(
-        "side view, body turned 90 degrees",
-        "from the side, standing",
-        "from side, standing",
-      ),
-    },
-    {
-      key: "fullBack",
-      pose: part("back view, seen from behind", "from behind", "from behind, back"),
-    },
-    {
-      key: "fullThreeQuarter",
-      pose: part(
-        "three-quarter view, body turned 45 degrees",
-        "from a three-quarter angle, standing",
-        "three-quarter view, standing",
-      ),
-    },
-    {
-      key: "fullSitting",
-      pose: part("sitting on a chair", "sitting on a chair", "sitting, chair"),
-      place: PLACES[4],
-    },
-    {
-      key: "fullWalking",
-      pose: part("walking towards the camera", "walking towards the camera", "walking"),
-      place: PLACES[2],
-      light: LIGHTS[3],
-    },
-  ],
-};
-
-const FRAMING: Record<ShotGroup, Part> = { face: FACE, upper: UPPER, full: FULL };
-export const DEFAULT_SHOTS = 20;
-export const MIN_SHOTS = 12;
-export const MAX_SHOTS = 40;
-
-/** How many shots of each group for `n` images: 8 / 6 / 6 of 20, scaled and rounded. */
 export function shotCounts(n: number): Record<ShotGroup, number> {
   const total = Math.min(MAX_SHOTS, Math.max(MIN_SHOTS, Math.round(n)));
-  const face = Math.round((total * 8) / 20);
-  const upper = Math.round((total * 6) / 20);
+  const face = Math.min(MAX_PORTRAITS, Math.max(4, Math.round(total * 0.24)));
+  const upper = Math.floor((total - face) / 2);
   return { face, upper, full: total - face - upper };
 }
 
 /**
- * The shot list for `n` images (12–40): the fixed 20 scaled per group; repeats of a slot get another
- * outfit, place, light and expression, so no two images are the same.
+ * The shot list for `n` images: the first entries of each group of the fixed list (`shots.ts`),
+ * plus the 4 nude extras on top when `nsfw` is on.
  */
-export function shotList(n: number = DEFAULT_SHOTS): Shot[] {
+export function shotList(n: number = DEFAULT_SHOTS, nsfw = false): Shot[] {
   const counts = shotCounts(n);
-  return SHOT_GROUPS.flatMap((group) =>
-    Array.from({ length: counts[group] }, (_, i) => {
-      const list = BASE[group];
-      const b = list[i % list.length] as Base;
-      const round = Math.floor(i / list.length);
-      const pick = <T>(l: T[], at: number) => l[at % l.length] as T;
-      const k = i + round * 3;
-      return {
-        id: `${group}:${b.key}${round ? `#${round + 1}` : ""}`,
-        group,
-        key: b.key,
-        framing: FRAMING[group],
-        pose: b.pose,
-        expression: round || !b.expression ? pick(EXPRESSIONS, k) : b.expression,
-        outfit: round || !b.outfit ? pick(OUTFITS, k + group.length) : b.outfit,
-        place:
-          round || !b.place
-            ? group === "face" && !round
-              ? (PLACES[0] as Part)
-              : pick(PLACES, k + 1)
-            : b.place,
-        light:
-          round || !b.light
-            ? group === "face" && !round
-              ? (LIGHTS[0] as Part)
-              : pick(LIGHTS, k + 2)
-            : b.light,
-      };
-    }),
-  );
+  const base = SHOT_GROUPS.flatMap((g) => SHOTS[g].slice(0, counts[g]));
+  return nsfw ? [...base, ...NSFW_SHOTS] : base;
 }
 
-/** Edit prompt for one shot: identity from the reference images, the shot's parts, adult and clothed. */
+/** Every slot id the list can have (any count, NSFW on), for draft migration. */
+const ALL_IDS = new Set([...SHOT_GROUPS.flatMap((g) => SHOTS[g]), ...NSFW_SHOTS].map((s) => s.id));
+
+/**
+ * Items of an older draft whose slot id no longer exists (e.g. `upper:upper2#3` of the modulo list)
+ * move into free slots of the same group (else any free slot), keeping flags and captions. A slot
+ * is free when the draft has nothing there and no character view fills it. Unplaceable items stay
+ * under their old id; dropped (`null`) unknown slots go.
+ */
+export function migrateItems<T>(
+  items: Record<string, T | null>,
+  shots: Shot[],
+  assigned: Record<string, string> = {},
+): Record<string, T | null> {
+  const out: Record<string, T | null> = {};
+  const orphans: [string, T][] = [];
+  for (const [id, it] of Object.entries(items)) {
+    if (ALL_IDS.has(id)) out[id] = it;
+    else if (it !== null) orphans.push([id, it]);
+  }
+  const isFree = (s: Shot) => !(s.id in out) && !assigned[s.id];
+  for (const [id, it] of orphans) {
+    const group = id.split(":")[0];
+    const slot = shots.find((s) => s.group === group && isFree(s)) ?? shots.find(isFree);
+    out[slot?.id ?? id] = it;
+  }
+  return out;
+}
+
+/**
+ * Edit prompt for one shot: identity from the reference images, the shot's parts, adult; clothed
+ * unless it is one of the nude extras.
+ */
 export function shotPrompt(shot: Shot, description: string): string {
   const who = description.trim().replace(/\.$/, "");
+  const wear = shot.nude ? shot.outfit.prompt : `wearing ${shot.outfit.prompt}`;
   return [
     `Photo of the same person as in the reference images (identical face, hair, skin tone and build): ${who}.`,
-    `${shot.framing.prompt}, ${shot.pose.prompt}, ${shot.expression.prompt}, wearing ${shot.outfit.prompt}, ${shot.place.prompt}, ${shot.light.prompt}.`,
-    "Fully clothed, photorealistic, sharp focus, natural colors.",
+    `${shot.framing.prompt}, ${shot.pose.prompt}, ${shot.expression.prompt}, ${wear}, ${shot.place.prompt}, ${shot.light.prompt}.`,
+    shot.nude
+      ? "Nude, photorealistic, sharp focus, natural colors."
+      : "Fully clothed, photorealistic, sharp focus, natural colors.",
     ADULT_PROMPT,
   ].join(" ");
 }

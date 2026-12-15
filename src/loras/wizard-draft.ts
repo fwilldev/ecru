@@ -6,6 +6,7 @@ import {
   type CaptionStyle,
   type LoraDraftRow,
 } from "../core";
+import { IMPORT_GROUPS, type ImportGroup, type ImportItem } from "./dataset-import";
 import { inTauri } from "../shell/window-controls";
 
 /** A dataset image in a shot slot: the character's own view, a generated one or the user's own. */
@@ -36,6 +37,16 @@ export interface LoraDraft {
   style: CaptionStyle | null;
   /** The user's references; `null`: the character's face and body views. */
   refs: string[] | null;
+  /** "NSFW enabled": the 4 nude extras on top of `count`. */
+  nsfw: boolean;
+  /** Step 2's source: the generated shot list or an imported ZIP. */
+  source: "generate" | "import";
+  /** The imported dataset, in ZIP order. */
+  imported: ImportItem[];
+  /** The vision model that classifies and captions the import. */
+  vision: { providerId: string; model: string } | null;
+  /** Use the ZIP's `.txt` captions (the model then only classifies). */
+  zipCaptions: boolean;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
@@ -63,6 +74,29 @@ export function parseLoraDraft(raw: string | null | undefined): LoraDraft | null
           caption: typeof it.caption === "string" ? it.caption : "",
         };
     }
+  const imported: ImportItem[] = Array.isArray(v.imported)
+    ? v.imported.flatMap((it): ImportItem[] =>
+        isObj(it) && typeof it.assetId === "string"
+          ? [
+              {
+                assetId: it.assetId,
+                name: typeof it.name === "string" ? it.name : "",
+                group: IMPORT_GROUPS.includes(it.group as ImportGroup)
+                  ? (it.group as ImportGroup)
+                  : "other",
+                caption: typeof it.caption === "string" ? it.caption : "",
+                zipCaption: typeof it.zipCaption === "string" ? it.zipCaption : null,
+                ...(it.nude === true ? { nude: true } : {}),
+                analyzed: it.analyzed === true,
+              },
+            ]
+          : [],
+      )
+    : [];
+  const vision =
+    isObj(v.vision) && typeof v.vision.providerId === "string" && typeof v.vision.model === "string"
+      ? { providerId: v.vision.providerId, model: v.vision.model }
+      : null;
   return {
     step: step(v.step),
     seen: step(v.seen),
@@ -73,6 +107,11 @@ export function parseLoraDraft(raw: string | null | undefined): LoraDraft | null
     trigger: v.trigger,
     style: v.style === "natural" || v.style === "tags" ? v.style : null,
     refs: Array.isArray(v.refs) ? v.refs.filter((x): x is string => typeof x === "string") : null,
+    nsfw: v.nsfw === true,
+    source: v.source === "import" ? "import" : "generate",
+    imported,
+    vision,
+    zipCaptions: v.zipCaptions !== false,
   };
 }
 
