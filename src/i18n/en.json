@@ -928,7 +928,8 @@
       "shots": "Shot list",
       "character": "Characters",
       "tags": "Auto-tag",
-      "edit-prompt": "Edit prompt"
+      "edit-prompt": "Edit prompt",
+      "chat-title": "Chat title"
     },
     "taskHint": {
       "enhance": "Improves the Composer prompt",
@@ -937,8 +938,13 @@
       "shots": "Turns an idea into a list of shot prompts",
       "character": "Character Studio: expands fields, suggests characters, outfits and field values",
       "tags": "Composer: 3 short tags for each result, preferring tags already in the library",
-      "edit-prompt": "Recreate › Edit prompt: rewrites an asset's prompt with the change you describe"
+      "edit-prompt": "Recreate › Edit prompt: rewrites an asset's prompt with the change you describe",
+      "chat-title": "Names a new chat from its first message; off keeps the first words"
     },
+    "chatTitleOn": "AI chat titles",
+    "useForAll": "Use for all tasks",
+    "usedForAll": "{{model}} is now used for all tasks",
+    "usedForAllSkipped": "{{model}} is now used for all tasks except {{tasks}}, which need a model that reads images",
     "intro": "The prompt AI writes and improves prompts with any OpenAI-compatible text model. Keys come from the providers above; local servers need none.",
     "perTask": "Model per task",
     "providers": "Text providers",
@@ -986,7 +992,8 @@
       "svg_ops": "SVG: edit operations (large files)",
       "character_field": "Character: suggestions for one field",
       "tags": "Auto-tag",
-      "edit-prompt": "Edit prompt"
+      "edit-prompt": "Edit prompt",
+      "chat-title": "Chat title"
     },
     "recommended": "Recommended",
     "suggest": "Suggest",

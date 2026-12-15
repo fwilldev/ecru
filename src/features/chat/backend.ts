@@ -622,6 +622,13 @@ const mock: { [K in keyof typeof api as K extends `chat${string}` ? K : never]: 
       if (c) c.title = title;
       return null;
     },
+    chatTitleApply: async (id: string, expected: string, answer: string) => {
+      const c = chats.find((x) => x.id === id);
+      const title = answer.split("\n")[0]?.trim().slice(0, 40) ?? "";
+      if (!c || c.title !== expected || !title) return null;
+      c.title = title;
+      return title;
+    },
     chatDelete: async (id: string) => {
       chats.splice(
         chats.findIndex((c) => c.id === id),

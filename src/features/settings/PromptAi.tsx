@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye, Plus, RefreshCw, RotateCcw, Save, Server, Trash2 } from "lucide-react";
+import type { TFunction } from "i18next";
+import { CopyCheck, Eye, Plus, RefreshCw, RotateCcw, Save, Server, Trash2 } from "lucide-react";
 import {
   Badge,
   Button,
@@ -11,6 +12,7 @@ import {
   Input,
   Section,
   Select,
+  Switch,
   Textarea,
   toast,
 } from "../../components";
@@ -19,12 +21,22 @@ import {
   llmEndpointDelete,
   llmVisionSet,
   providersList,
+  settingSet,
+  settingsGet,
   type LlmProvider,
   type ProviderInfo,
 } from "../../core";
 import type { TKey } from "../../i18n";
-import { DEFAULT_PROMPTS, PROMPT_IDS, TASKS } from "../../prompt-ai/prompts";
-import { loadAi, loadModels, setOverride, useAi } from "../../prompt-ai/state";
+import { DEFAULT_PROMPTS, PROMPT_IDS, TASKS, type PromptTask } from "../../prompt-ai/prompts";
+import {
+  SETTING_CHAT_TITLE_AI,
+  aiState,
+  applyToAllTasks,
+  loadAi,
+  loadModels,
+  setOverride,
+  useAi,
+} from "../../prompt-ai/state";
 import { inTauri } from "../../shell/window-controls";
 import { TaskChoice } from "../prompt-ai/TaskChoice";
 import { ChatGptAccount, ClaudeCodeCard } from "./Subscriptions";
@@ -124,14 +136,76 @@ export function PromptsSection() {
               <div>
                 <p className="t-strong">{t(`promptAi.task.${task}`)}</p>
                 <p className="fg-3 t-meta">{t(`promptAi.taskHint.${task}`)}</p>
+                {task === "chat-title" && <ChatTitleSwitch />}
               </div>
-              <TaskChoice task={task} />
+              <div className="ai-task-pick">
+                <TaskChoice task={task} />
+                <IconButton
+                  size="sm"
+                  label={t("promptAi.useForAll")}
+                  icon={<CopyCheck />}
+                  disabled={!inTauri}
+                  onClick={() => void copyToAll(task, t)}
+                />
+              </div>
             </div>
           ))}
         </div>
       )}
       <PromptEditor />
     </Section>
+  );
+}
+
+/** Copies a row's provider and model to every task; the toast offers Undo. */
+async function copyToAll(task: PromptTask, t: TFunction) {
+  try {
+    const r = await applyToAllTasks(task);
+    if (!r) return;
+    const model =
+      aiState().models[r.choice.providerId]?.find((m) => m.id === r.choice.model)?.name ??
+      r.choice.model;
+    toast({
+      tone: "ok",
+      title: r.skipped.length
+        ? t("promptAi.usedForAllSkipped", {
+            model,
+            tasks: r.skipped.map((x) => t(`promptAi.task.${x}` as TKey)).join(", "),
+          })
+        : t("promptAi.usedForAll", { model }),
+      action: {
+        label: t("promptAi.undo"),
+        run: () => void r.undo().catch(fail(t("promptAi.saveFailed"))),
+      },
+    });
+  } catch (e) {
+    fail(t("promptAi.saveFailed"))(e);
+  }
+}
+
+/** "Off" for AI chat titles; app.db `chat.titleAi`, on unless set to "false". */
+function ChatTitleSwitch() {
+  const { t } = useTranslation();
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    if (inTauri)
+      settingsGet().then(
+        (s) => setOn(s[SETTING_CHAT_TITLE_AI] !== "false"),
+        () => undefined,
+      );
+  }, []);
+  return (
+    <div className="ai-task-switch">
+      <Switch
+        label={t("promptAi.chatTitleOn")}
+        checked={on}
+        disabled={!inTauri}
+        onCheckedChange={(v) => {
+          setOn(v);
+          settingSet(SETTING_CHAT_TITLE_AI, String(v)).catch(fail(t("promptAi.saveFailed")));
+        }}
+      />
+    </div>
   );
 }
 
@@ -171,7 +245,9 @@ export function ProviderRow({ p, info }: { p: LlmProvider; info?: ProviderInfo }
         <div>
           <p className="t-strong">
             {p.name} {p.custom && <span className="fg-3 t-meta">{t("promptAi.custom")}</span>}
-            {info && isRecommended(info, "text") && <Badge tone="info">{t("providers.recommended")}</Badge>}
+            {info && isRecommended(info, "text") && (
+              <Badge tone="info">{t("providers.recommended")}</Badge>
+            )}
           </p>
           <p className="t-mono fg-3 t-meta">{p.baseUrl}</p>
           {error && <p className="t-meta err-text">{error}</p>}
@@ -281,7 +357,13 @@ function PromptEditor() {
       <Field
         label={t("promptAi.prompt")}
         aux={edited ? t("promptAi.edited") : t("promptAi.default")}
-        hint={id.startsWith("character.") ? t("promptAi.adultNote") : t("promptAi.englishNote")}
+        hint={
+          id.startsWith("character.")
+            ? t("promptAi.adultNote")
+            : id === "chat-title"
+              ? undefined
+              : t("promptAi.englishNote")
+        }
       >
         {(fid) => (
           <>

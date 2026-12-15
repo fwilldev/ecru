@@ -155,6 +155,16 @@ button.prompt-llm:hover {
 .ai-task-row p {
   margin: 0;
 }
+.ai-task-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-1);
+  align-items: start;
+  min-width: 0;
+}
+.ai-task-switch {
+  margin-top: var(--sp-2);
+}
 .ai-provider {
   padding: var(--sp-3) 0;
   border-bottom: 1px solid var(--line);

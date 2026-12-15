@@ -43,6 +43,7 @@ import {
 import { ChatComposer, type ComposerHandle } from "./ChatComposer";
 import { ChatSettings } from "./ChatSettings";
 import { Message } from "./Message";
+import { aiChatTitle } from "./title";
 import { PlanCard } from "./PlanCard";
 import {
   LAST_LLM,
@@ -305,8 +306,12 @@ export function ChatPage() {
           preferences: prefLines(prefs),
         },
         (e) => {
-          if (e.type === "title")
-            setChats((l) => l.map((x) => (x.id === chatId ? { ...x, title: e.title } : x)));
+          if (e.type === "title") {
+            const retitle = (title: string) =>
+              setChats((l) => l.map((x) => (x.id === chatId ? { ...x, title } : x)));
+            retitle(e.title);
+            void aiChatTitle(chatId, e.title, text).then((title) => title && retitle(title));
+          }
           setThread((l) => applyEvent(l, e));
         },
       )

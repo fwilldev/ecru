@@ -23,6 +23,7 @@ export const TASKS = [
   "character",
   "tags",
   "edit-prompt",
+  "chat-title",
 ] as const;
 /** `svg`: the SVG studio's own choice, set there rather than in Settings. */
 export type PromptTask = (typeof TASKS)[number] | "svg";
@@ -77,7 +78,8 @@ export type AiAction =
   | "characterPhrase"
   | "characterCaption"
   | "tags"
-  | "edit-prompt";
+  | "edit-prompt"
+  | "chat-title";
 
 /** Which task's provider/model an action uses and which system prompt file. */
 export function promptIdOf(
@@ -108,6 +110,8 @@ export function promptIdOf(
       return "tags";
     case "edit-prompt":
       return "edit-prompt";
+    case "chat-title":
+      return "chat-title";
   }
 }
 
@@ -186,6 +190,9 @@ export function buildMessages(
       break;
     case "edit-prompt":
       user = `Prompt: ${ctx.prompt.trim()}\nChange: ${ctx.change?.trim() ?? ""}`;
+      break;
+    case "chat-title":
+      user = ctx.prompt.trim().slice(0, 2000);
       break;
     case "suggest": {
       const text = suggestContext(ctx);

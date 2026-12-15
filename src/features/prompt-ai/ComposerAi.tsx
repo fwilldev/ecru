@@ -327,7 +327,7 @@ export function AiSwitcher({ task }: { task: PromptTask }) {
       }
     >
       <div className="ai-switcher-body">
-        {TASKS.filter((x) => x !== "character").map((x) => (
+        {TASKS.filter((x) => x !== "character" && x !== "chat-title").map((x) => (
           <div key={x} className="ai-switcher-row">
             <span className="t-label">{t(`promptAi.task.${x}`)}</span>
             <TaskChoice task={x} compact />

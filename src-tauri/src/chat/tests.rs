@@ -1021,6 +1021,47 @@ fn chats_are_stored_listed_renamed_and_deleted_without_their_assets() {
 }
 
 #[test]
+fn ai_titles_are_cleaned_and_capped() {
+    assert_eq!(
+        clean_title("\"Bakery Logo Ideas\"\n").as_deref(),
+        Some("Bakery Logo Ideas")
+    );
+    assert_eq!(
+        clean_title("**Title:** „Logo für Bäckerei“.").as_deref(),
+        Some("Logo für Bäckerei")
+    );
+    assert_eq!(
+        clean_title("\n  ✨ Neon City Poster 🎨\nmore").as_deref(),
+        Some("Neon City Poster")
+    );
+    assert_eq!(clean_title("  ''  "), None);
+    assert_eq!(clean_title(""), None);
+    let long =
+        clean_title("A very long title that goes on and on about many different things").unwrap();
+    assert!(long.chars().count() <= AI_TITLE_MAX, "{long}");
+    assert_eq!(long, "A very long title that goes on and on");
+    let one = clean_title(&"x".repeat(60)).unwrap();
+    assert_eq!(one.chars().count(), AI_TITLE_MAX);
+}
+
+#[test]
+fn ai_title_never_overwrites_a_manual_rename() {
+    let dir = tempfile::tempdir().unwrap();
+    let conn = db::open(&dir.path().join("app.db")).unwrap();
+    let a = create(&conn, None, None).unwrap();
+    let auto = auto_title("make me a logo for my bakery");
+    rename(&conn, &a.id, &auto).unwrap();
+    assert!(apply_ai_title(&conn, &a.id, &auto, "Bakery Logo").unwrap());
+    assert_eq!(info(&conn, &a.id).unwrap().title, "Bakery Logo");
+
+    let b = create(&conn, None, None).unwrap();
+    rename(&conn, &b.id, &auto).unwrap();
+    rename(&conn, &b.id, "My own name").unwrap();
+    assert!(!apply_ai_title(&conn, &b.id, &auto, "Bakery Logo").unwrap());
+    assert_eq!(info(&conn, &b.id).unwrap().title, "My own name");
+}
+
+#[test]
 fn events_serialize_as_the_ts_api_expects() {
     let e = serde_json::to_value(ChatEvent::ToolResult {
         id: "1".into(),

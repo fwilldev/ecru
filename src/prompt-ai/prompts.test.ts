@@ -21,6 +21,7 @@ describe("system prompts", () => {
       "character.field",
       "character.phrase",
       "character.suggest",
+      "chat-title",
       "describe.image",
       "describe.video",
       "edit-prompt",
@@ -33,7 +34,10 @@ describe("system prompts", () => {
       "svg.ops",
       "tags",
     ]);
-    for (const id of PROMPT_IDS) expect(DEFAULT_PROMPTS[id], id).toMatch(/in English/);
+    // A chat title follows the language of the user's message.
+    for (const id of PROMPT_IDS.filter((x) => x !== "chat-title"))
+      expect(DEFAULT_PROMPTS[id], id).toMatch(/in English/);
+    expect(DEFAULT_PROMPTS["chat-title"]).toMatch(/language of the message/);
   });
 
   it("overrides win and reset (no override) falls back to the default", () => {

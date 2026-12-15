@@ -1064,6 +1064,7 @@ pub fn run() {
             chat::chat_get,
             chat::chat_create,
             chat::chat_rename,
+            chat::chat_title_apply,
             chat::chat_delete,
             chat::chat_set_llm,
             chat::chat_send,

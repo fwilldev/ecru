@@ -13,7 +13,14 @@ import {
   type LlmTaskChoice,
 } from "../core";
 import { inTauri } from "../shell/window-controls";
-import { buildMessages, taskOf, type AiAction, type AiContext, type PromptTask } from "./prompts";
+import {
+  TASKS,
+  buildMessages,
+  taskOf,
+  type AiAction,
+  type AiContext,
+  type PromptTask,
+} from "./prompts";
 
 interface AiState {
   providers: LlmProvider[];
@@ -105,6 +112,34 @@ export async function setChoice(task: PromptTask, providerId: string, model: str
     choices: [...state.choices.filter((c) => c.task !== task), { task, providerId, model }],
   });
 }
+
+/** Tasks that send an image: a model known not to read images is not copied to them. */
+export const VISION_TASKS: readonly PromptTask[] = ["describe"];
+
+/**
+ * "Use for all tasks": copies one task's provider and model to every task in `TASKS`, except the
+ * vision tasks when the model is known not to read images. `undo` restores the previous choices.
+ */
+export async function applyToAllTasks(from: PromptTask) {
+  const choice = choiceFor(from);
+  if (!choice) return null;
+  const model = state.models[choice.providerId]?.find((m) => m.id === choice.model);
+  const skipped = model?.vision === false ? VISION_TASKS.filter((t) => t !== from) : [];
+  const targets = TASKS.filter((t) => t !== from && !skipped.includes(t));
+  const before = targets.flatMap((task) => {
+    const c = choiceFor(task);
+    return c ? [{ task, ...c }] : [];
+  });
+  await Promise.all(targets.map((t) => setChoice(t, choice.providerId, choice.model)));
+  return {
+    choice,
+    skipped,
+    undo: () => Promise.all(before.map((b) => setChoice(b.task, b.providerId, b.model))),
+  };
+}
+
+/** app.db: `"false"` turns AI chat titles off (the first words of the message stay the title). */
+export const SETTING_CHAT_TITLE_AI = "chat.titleAi";
 
 export async function setOverride(id: string, text: string | null) {
   await promptOverrideSet(id, text);

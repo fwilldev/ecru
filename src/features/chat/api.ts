@@ -246,6 +246,9 @@ export const chatGet = (id: string) => invoke<ChatFull>("chat_get", { id });
 export const chatCreate = (title?: string, llm?: ChatLlm) =>
   invoke<ChatInfo>("chat_create", { title: title ?? null, llm: llm ?? null });
 export const chatRename = (id: string, title: string) => invoke<null>("chat_rename", { id, title });
+/** Applies the prompt AI's title answer while the title is still `expected`; returns the new title. */
+export const chatTitleApply = (id: string, expected: string, answer: string) =>
+  invoke<string | null>("chat_title_apply", { id, expected, answer });
 /** The chat's assets stay in the library. */
 export const chatDelete = (id: string) => invoke<null>("chat_delete", { id });
 /** Only the given fields change. */

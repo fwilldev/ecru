@@ -519,6 +519,59 @@ pub fn auto_title(text: &str) -> String {
     }
 }
 
+/// Longest AI chat title; longer answers are cut at a word.
+const AI_TITLE_MAX: usize = 40;
+
+/// The prompt AI's answer as a title: first line, no markdown, label, quotes, emoji or end
+/// punctuation, at most `AI_TITLE_MAX` characters. `None` when nothing usable is left.
+pub fn clean_title(answer: &str) -> Option<String> {
+    let line = answer.lines().map(str::trim).find(|l| !l.is_empty())?;
+    let line = line.trim_start_matches('#').replace(['*', '_', '`'], "");
+    let line = match line.split_once(':') {
+        Some((label, rest)) if label.trim().eq_ignore_ascii_case("title") => rest.to_owned(),
+        _ => line,
+    };
+    let emoji = |c: char| {
+        let u = c as u32;
+        u >= 0x1F000 || (0x2600..=0x27BF).contains(&u) || u == 0xFE0F || u == 0x200D
+    };
+    let quotes: &[char] = &['"', '\'', '“', '”', '„', '‘', '’', '«', '»', '‹', '›'];
+    let words: Vec<&str> = line
+        .split(|c: char| c.is_whitespace() || emoji(c))
+        .filter(|w| !w.is_empty())
+        .collect();
+    let joined = words.join(" ");
+    let t = joined
+        .trim_matches(|c: char| quotes.contains(&c) || c.is_whitespace())
+        .trim_end_matches(['.', '!', '?', ',', ';', ':'])
+        .trim_matches(|c: char| quotes.contains(&c) || c.is_whitespace());
+    if t.chars().count() <= AI_TITLE_MAX {
+        return (!t.is_empty()).then(|| t.to_owned());
+    }
+    let cut: String = t.chars().take(AI_TITLE_MAX).collect();
+    let cut = match cut.rfind(' ') {
+        Some(i) if i > 0 => &cut[..i],
+        _ => &cut,
+    };
+    Some(cut.trim_end_matches([',', ';', ':', '-', ' ']).to_owned())
+}
+
+/// Replaces the title only while it is still `expected` (the word-based one): a rename by the user
+/// in the meantime wins. Returns whether it changed.
+pub fn apply_ai_title(
+    conn: &Connection,
+    id: &str,
+    expected: &str,
+    title: &str,
+) -> Result<bool, String> {
+    conn.execute(
+        "UPDATE chats SET title = ?3 WHERE id = ?1 AND title = ?2",
+        params![id, expected, title],
+    )
+    .map(|n| n > 0)
+    .map_err(|e| e.to_string())
+}
+
 /* Tools */
 
 /// The chat's tool executor for one answer: the shared read tools plus `propose_plan` and `ask_user`.
@@ -2570,6 +2623,23 @@ pub fn chat_create(
 #[tauri::command]
 pub fn chat_rename(app: AppHandle, id: String, title: String) -> Result<(), String> {
     rename(&app.state::<Core>().db.lock().unwrap(), &id, &title)
+}
+
+/// The prompt AI's "chat-title" answer for a new chat (run by the frontend through `llm_chat`, which
+/// also books its cost). Returns the title when it was applied.
+#[tauri::command]
+pub fn chat_title_apply(
+    app: AppHandle,
+    id: String,
+    expected: String,
+    answer: String,
+) -> Result<Option<String>, String> {
+    let Some(title) = clean_title(&answer) else {
+        return Ok(None);
+    };
+    let core = app.state::<Core>();
+    let conn = core.db.lock().unwrap();
+    Ok(apply_ai_title(&conn, &id, &expected, &title)?.then_some(title))
 }
 
 #[tauri::command]

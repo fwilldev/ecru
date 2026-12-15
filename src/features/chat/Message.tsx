@@ -1,12 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Check,
-  ChevronRight,
-  CircleAlert,
-  LoaderCircle,
-  PenLine,
-} from "lucide-react";
+import { Check, ChevronRight, CircleAlert, LoaderCircle, PenLine } from "lucide-react";
 import { formatUsd } from "../../catalog/price";
 import { cx, tokenMs } from "../../components";
 import { ChatThumb, Gallery } from "./Gallery";
@@ -25,13 +19,7 @@ interface MessageProps {
   onDesignSaved?: (assetId: string) => void;
 }
 
-export function Message({
-  message: m,
-  focused,
-  plan,
-  onPrompt,
-  onDesignSaved,
-}: MessageProps) {
+export function Message({ message: m, focused, plan, onPrompt, onDesignSaved }: MessageProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState<string | null>(null);
   const c = m.content;
