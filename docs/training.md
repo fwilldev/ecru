@@ -134,6 +134,35 @@ model or filled with own images. Every other generated image stays fully clothed
    "Portraits 18: recommended at most 12" is a hint only. The import (asset ids, groups, captions,
    vision model) is saved in the LoRA draft. The NSFW switch does not affect imports.
 
+## Extra images
+
+Every group section of step 2 (Portrait / Upper body / Full body; in the ZIP-import view also Other)
+has a "+ Add" button in its header with **From library** (multi-select), **From this computer…** and
+**Generate from prompt…** (the same `AddMenu` / `useOwnPicker` as the per-slot "add own" menu and the
+references). The menu and the prompt dialog carry one hint: if you vary hair, glasses or makeup, say it
+in the description, so the LoRA does not bind it to the trigger word.
+
+- Extras are **additional** images, never replacements: the count reads "50 + 3" or, with NSFW,
+  "50 + 4 + 3" (`countLabel`). They count in the covered labels, the export ZIP and the training
+  dataset (`extrasDataset`), and both sources use the same list.
+- Draft field `extras: { id: "extra:<uuid>", group, assetId?, caption, source: "library" | "file" |
+"prompt", prompt?, own?, generated? }[]`; older drafts read `[]` (`src/loras/extras.ts`).
+- Each extra shows inside its group with an "Added" badge, a "Description" field, drop, and either
+  "Describe" (library/computer) or "Make again" (prompt).
+- **Describe** uses the import's vision model (`TextModelPicker`, setting `lora.importVision`; the
+  picker appears in the generate view once such an extra exists) and the import's prompt and parser
+  (`dataset-import.ts`: only variable parts, never identity, base caption style, no trigger word).
+  "Describe N images without description" runs 3 at a time and is cancelable; errors show at the image.
+- An empty description falls back to the group's framing caption (`framingCaption`; Other: none). The
+  review step warns "N added images have no description of their own" and never blocks training.
+  User-written captions are never filtered.
+- **Generate from prompt**: free text ("what changes"), 1–4 images, the dataset's edit model
+  (changing it there changes the dataset model) and references. The prompt (`extraPrompt`) is built
+  like `shotPrompt`: identity from the references + the group's framing + the text + "Fully clothed"
+  unless NSFW is enabled (then the text decides) + `ADULT_PROMPT`. The price shows before Run; over
+  budget blocks it like "generate missing". Default caption (`extraCaption`): the framing caption plus
+  the text in the base's style (tags: split at commas; natural: one sentence); editable.
+
 ## Caption styles
 
 `caption_style` per architecture (`natural`), overridden per base name (Pony, Illustrious, NoobAI:
@@ -347,4 +376,4 @@ musubi script run with stand-in tools `scripts/mock-musubi/`), `e2e::local_train
 checks samples/checkpoints, `engines::tests` (base-model names vs the Civitai enum, Civitai links and
 versions), `training::tests` (optional fields, run vars, step file names), `src/loras/engines.test.ts`,
 `src/loras/base-models.test.ts`, `src/characters/dataset.test.ts` (shot list, slots, captions, NSFW extras, draft migration),
-`src/loras/dataset-import.test.ts` (vision answer parser, captions, pool).
+`src/loras/dataset-import.test.ts` (vision answer parser, captions, pool), `src/loras/extras.test.ts` (extra prompt and caption, fallback, count label, dataset, draft field).
