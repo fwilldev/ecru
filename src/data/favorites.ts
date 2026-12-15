@@ -29,6 +29,24 @@ export interface ModelNote {
 
 const NOTES = new Map((notes.notes as ModelNote[]).map((n) => [markKey(n.kind, n.name), n]));
 
+/** A level for a whole model family by name prefix ("claude" covers every Claude); notes win. */
+interface FamilyLevel {
+  kind: MarkKind;
+  prefix: string;
+  content: ContentFilter;
+}
+const FAMILIES = (notes.families as FamilyLevel[]).map((f) => ({
+  ...f,
+  key: markKey(f.kind, f.prefix),
+}));
+
+/** The family level of a model name or id, if its normalised name starts with a family prefix. */
+export function familyContent(kind: MarkKind, name: string): ContentFilter | undefined {
+  const key = markKey(kind, name);
+  return FAMILIES.find((f) => f.kind === kind && (key === f.key || key.startsWith(`${f.key} `)))
+    ?.content;
+}
+
 export const noteFor = (kind: MarkKind, name: string) => NOTES.get(markKey(kind, name));
 
 /**
@@ -37,7 +55,7 @@ export const noteFor = (kind: MarkKind, name: string) => NOTES.get(markKey(kind,
  */
 export function contentFor(kind: MarkKind, name: string): ContentFilter | undefined {
   if (kind === "text" && baseModel(name).facets.uncensored) return "open";
-  return noteFor(kind, name)?.content;
+  return noteFor(kind, name)?.content ?? familyContent(kind, name);
 }
 
 setModelMarks({

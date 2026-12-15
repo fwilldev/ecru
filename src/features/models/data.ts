@@ -18,7 +18,7 @@ import { modelIntel, type Elo } from "../../catalog/intel";
 import { displayName, modelKey } from "../../catalog/merge";
 import { fromPrice } from "../../catalog/price";
 import type { CatalogModel, PriceHint, Task } from "../../catalog/types";
-import { contentFor, noteFor, type ContentFilter } from "../../data/favorites";
+import { contentFor, familyContent, noteFor, type ContentFilter } from "../../data/favorites";
 
 export type ModelTab = "image" | "video" | "text";
 
@@ -295,7 +295,7 @@ export function textEntries(
       maker: note?.maker ?? makerOf(fromId.facets.publisher ? fromId.name : m.id, name),
       description: note?.text,
       noted: !!note?.text,
-      content: note?.content,
+      content: note?.content ?? familyContent("text", m.id),
       recommended: modelMarks().recommended.has(key),
       tasks: [],
       offers: [offer],

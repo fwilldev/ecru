@@ -243,7 +243,9 @@ describe("Models page rows", () => {
     ).toEqual(["DeepSeek V4.1 Flash"]);
     const all = { ...base, query: "", favorites: new Set<string>() };
     expect(filterEntries(rows, { ...all, content: "open" })).toEqual([flash]);
-    expect(filterEntries(rows, { ...all, content: "strict" })).toEqual([flash]);
+    // Claude is strict through its family level.
+    expect(filterEntries(rows, { ...all, content: "strict" })).toEqual([flash, opus]);
+    expect(opus?.content).toBe("strict");
     expect(filterEntries(rows, { ...all, content: "mixed" })).toEqual([]);
     const starred = new Set([variantKey("TEE/deepseek-v4.1-flash")]);
     expect(isFavoriteEntry(flash as ModelEntry, starred)).toBe(true);

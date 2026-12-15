@@ -1,6 +1,28 @@
 {
-  "version": 2,
+  "version": 3,
   "updated": "2026-12-15",
+  "families": [
+    {
+      "kind": "text",
+      "prefix": "claude",
+      "content": "strict"
+    },
+    {
+      "kind": "text",
+      "prefix": "gpt",
+      "content": "strict"
+    },
+    {
+      "kind": "text",
+      "prefix": "gemini",
+      "content": "strict"
+    },
+    {
+      "kind": "text",
+      "prefix": "grok",
+      "content": "mixed"
+    }
+  ],
   "notes": [
     {
       "kind": "media",

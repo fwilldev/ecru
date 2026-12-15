@@ -52,6 +52,11 @@ Rules:
   `permissive` or `explicit`. Text providers carry no such rating, so text cards show only the level.
   Those yaml values are not changed for this.
 
+- **Families** (`families` in `model-notes.json`, `familyContent` in `src/data/favorites.ts`): a level
+  for every model whose normalised name starts with a prefix word, e.g. `claude`, `gpt`, `gemini` →
+  `strict`, `grok` → `mixed` (Fabian, 2026-12-15). A model's own note wins over its family; the
+  uncensored-variant rule wins over both.
+
 Setting a level: add `"content": "strict" | "mixed" | "open"` to the model's note, or add a note with
 only `kind`, `name` and `content`. Only set what you have seen or can source; when in doubt leave it
 out. Bump `version` and `updated`.
