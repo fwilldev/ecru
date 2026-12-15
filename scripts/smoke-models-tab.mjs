@@ -40,6 +40,10 @@ for (const width of only === "model-data" ? [1400, 960] : []) {
     (await p.getByText("Arena score · arena.ai · CC BY 4.0").count()) > 0,
     "Arena attribution under the table",
   );
+  check(
+    (await p.getByText(/Information without guarantee/).count()) === 1,
+    "no-guarantee line in the footer",
+  );
   await p.locator(".models-levels").getByRole("button", { name: "Open" }).click();
   await p.waitForTimeout(400);
   await shot("content-filter-open");
@@ -60,6 +64,11 @@ for (const width of only === "model-data" ? [1400, 960] : []) {
   check(
     /(provider filter|no extra filter)/.test(await sheet.innerText()),
     "per-provider filter note",
+  );
+  check(
+    /Information without guarantee/.test(await sheet.innerText()) &&
+      /own assessment, without guarantee/.test(await sheet.innerText()),
+    "card disclaimers",
   );
   await p.keyboard.press("Escape");
 

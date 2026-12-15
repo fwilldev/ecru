@@ -3513,6 +3513,9 @@
     "setUpProvider": "Set up a provider",
     "showMore": "Show {{count}} more",
     "disclaimer": "All product names, logos and brands are property of their respective owners.",
+    "noGuarantee": "Information without guarantee. Providers can change models, prices and filters at any time.",
+    "filterNoGuarantee": "Content filter levels are Ecru's own assessment, without guarantee. A model can still refuse or soften a request, and providers may add their own filters.",
+    "assessment": "Ecru's assessment, without guarantee.",
     "useInComposer": "Use in Composer",
     "notInComposer": "This model is not in the Composer's list right now (hidden or still loading).",
     "unknownMaker": "Unknown maker",
@@ -3535,7 +3538,7 @@
       "mixed": "Filters some requests; results vary.",
       "open": "Filters little beyond what the law requires."
     },
-    "filterTitle": "Content filter: {{level}}. {{hint}} Rated by the Ecru team.",
+    "filterTitle": "Content filter: {{level}}. {{hint}} Ecru's assessment, without guarantee.",
     "filterUnknown": "Not rated by the Ecru team yet.",
     "providerFilter": "{{provider}}: provider filter",
     "noProviderFilter": "{{provider}}: no extra filter",

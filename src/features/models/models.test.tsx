@@ -27,6 +27,7 @@ import {
   type ModelEntry,
   type ModelsDev,
 } from "./data";
+import { ModelCard } from "./ModelsPage";
 
 afterEach(cleanup);
 
@@ -247,6 +248,30 @@ describe("Models page rows", () => {
     const starred = new Set([variantKey("TEE/deepseek-v4.1-flash")]);
     expect(isFavoriteEntry(flash as ModelEntry, starred)).toBe(true);
     expect(isFavoriteEntry(opus as ModelEntry, starred)).toBe(false);
+  });
+
+  it("puts the no-guarantee lines into the model card", () => {
+    const [seedream, obscure] = ["Seedream 5.5", "Obscure Model"].map((n) =>
+      mediaEntries(catalog, names, new Set()).find((r) => r.name === n),
+    );
+    const general = /Information without guarantee/;
+    const filter = /Content filter levels are Ecru's own assessment, without guarantee/;
+    render(
+      <TooltipProvider>
+        <ModelCard entry={seedream ?? null} onClose={() => undefined} />
+      </TooltipProvider>,
+    );
+    expect(screen.getByText(general)).toBeTruthy();
+    expect(screen.getByText(filter)).toBeTruthy();
+    cleanup();
+    // Unrated: no level, so no assessment line; the general line stays.
+    render(
+      <TooltipProvider>
+        <ModelCard entry={obscure ?? null} onClose={() => undefined} />
+      </TooltipProvider>,
+    );
+    expect(screen.getByText(general)).toBeTruthy();
+    expect(screen.queryByText(filter)).toBeNull();
   });
 
   it("cuts long catalog descriptions at a sentence or word", () => {

@@ -22,6 +22,9 @@ Otherwise nothing.
 
 ## Content-filter levels
 
+Levels and notes are Ecru's assessment, without guarantee; the app says so in the model card, the
+badge and chip tooltips and the Models page footer.
+
 Three levels, maintained by hand, shown as a badge in the Models table, as filter chips and as a
 "Content filter" line in the model card. They are orientation, never a gate.
 

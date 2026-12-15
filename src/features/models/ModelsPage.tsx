@@ -192,7 +192,7 @@ export function ModelsPage() {
               type="button"
               className="chip"
               aria-pressed={level === l}
-              title={hint(l)}
+              title={`${hint(l)} ${t("models.assessment")}`}
               onClick={() => setLevel(level === l ? null : l)}
             >
               <LevelIcon level={l} />
@@ -309,7 +309,9 @@ export function ModelsPage() {
                 {t("textModel.capsAttribution")}
               </button>
             )}
-            <p>{t("models.disclaimer")}</p>
+            <p>
+              {t("models.disclaimer")} {t("models.noGuarantee")}
+            </p>
           </footer>
         </div>
       </ScrollArea>
@@ -523,6 +525,7 @@ function ContentLine({ e }: { e: ModelEntry }) {
             .join(" · ")}
         </p>
       )}
+      {e.content && <p className="t-meta fg-3">{t("models.filterNoGuarantee")}</p>}
     </div>
   );
 }
@@ -624,7 +627,13 @@ function Row({ e, fav, onOpen }: { e: ModelEntry; fav: boolean; onOpen: () => vo
 }
 
 /** Model card: description, tasks, Elo, every offer with its price and whether it is set up. */
-function ModelCard({ entry: e, onClose }: { entry: ModelEntry | null; onClose: () => void }) {
+export function ModelCard({
+  entry: e,
+  onClose,
+}: {
+  entry: ModelEntry | null;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
   const { favorites } = useModelMarks();
   if (!e) return null;
@@ -742,6 +751,7 @@ function ModelCard({ entry: e, onClose }: { entry: ModelEntry | null; onClose: (
             </ul>
           </>
         )}
+        <p className="t-meta fg-3 model-sheet-note">{t("models.noGuarantee")}</p>
       </div>
     </Dialog>
   );
