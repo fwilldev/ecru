@@ -1,5 +1,5 @@
 // Shared by update-rankings.mjs and check-rankings.mjs: the aliases file and the catalog offers per
-// AA board, from the app's catalog cache (read-only) or the test fixture.
+// Arena board, from the app's catalog cache (read-only) or the test fixture.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -30,15 +30,31 @@ const RAW = {
   edit: ["edit", "image-edit", "image-to-image"],
   t2v: ["t2v", "text-to-video"],
   i2v: ["i2v", "image-to-video"],
+  v2v: ["v2v", "video-to-video", "video-edit"],
 };
 
-/** `{ board: [[displayName, modelId, maker]] }`, distinct, from the cache when there is one. */
-export function catalogQueries({ fixture = false } = {}) {
-  if (fixture || !existsSync(CACHE))
+const PROVIDERS = join(root, "providers");
+const SNAPSHOT = "fixtures/snapshots/entries.json";
+
+/** Every bundled provider snapshot except the mocks. */
+function snapshotEntries() {
+  return readdirSync(PROVIDERS)
+    .filter((p) => !p.startsWith("mock") && existsSync(join(PROVIDERS, p, SNAPSHOT)))
+    .flatMap((p) => JSON.parse(readFileSync(join(PROVIDERS, p, SNAPSHOT), "utf8")).entries ?? []);
+}
+
+/**
+ * `{ board: [[displayName, modelId, maker]] }`, distinct, from the app's catalog cache when there is
+ * one; `snapshots` reads the bundled provider snapshots instead.
+ */
+export function catalogQueries({ fixture = false, snapshots = false } = {}) {
+  if (!snapshots && (fixture || !existsSync(CACHE)))
     return { from: FIXTURE, boards: JSON.parse(readFileSync(FIXTURE, "utf8")) };
-  const entries = readdirSync(CACHE)
-    .filter((f) => f.endsWith(".json"))
-    .flatMap((f) => JSON.parse(readFileSync(join(CACHE, f), "utf8")).entries ?? []);
+  const entries = snapshots
+    ? snapshotEntries()
+    : readdirSync(CACHE)
+        .filter((f) => f.endsWith(".json"))
+        .flatMap((f) => JSON.parse(readFileSync(join(CACHE, f), "utf8")).entries ?? []);
   const boards = {};
   for (const [board, raw] of Object.entries(RAW)) {
     const seen = new Map();
@@ -48,7 +64,7 @@ export function catalogQueries({ fixture = false } = {}) {
     }
     boards[board] = [...seen.values()];
   }
-  return { from: CACHE, boards };
+  return { from: snapshots ? `${PROVIDERS}/*/${SNAPSHOT}` : CACHE, boards };
 }
 
 export const query = ([name, id, maker]) => ({ name, id, maker: maker || undefined });

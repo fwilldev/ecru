@@ -1,13 +1,15 @@
 // Screenshots of the 2026-12-15 batch in WebKit, nothing paid: browser preview for jobs and Models,
 // a mocked Tauri `invoke` (fixed answers, not the real core) for Settings and the Composer picker.
 // Usage: `pnpm exec vite --port 5641`, then
-// `node scripts/smoke-models-tab.mjs http://localhost:5641 docs/phase-reports/models-tab`.
+// `node scripts/smoke-models-tab.mjs http://localhost:5641 docs/phase-reports/models-tab`;
+// `... docs/phase-reports/model-data model-data` runs only the model-data shots (content-filter
+// levels, Arena attribution, models.dev descriptions).
 /* global window, getComputedStyle */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { webkit } from "playwright";
 
-const [base = "http://localhost:5641", out = "."] = process.argv.slice(2);
+const [base = "http://localhost:5641", out = ".", only] = process.argv.slice(2);
 const root = join(import.meta.dirname, "..");
 const b = await webkit.launch();
 const errors = [];
@@ -16,9 +18,98 @@ const check = (ok, what) => {
   if (!ok) process.exitCode = 1;
 };
 
+/* Model data: content-filter levels, Arena scores, models.dev descriptions (browser preview) */
+
+const search = (p, q) => p.getByLabel("Search models, makers, providers").fill(q);
+const openCard = async (p, name) => {
+  await p.locator(`.models-row[aria-label="${name}"]`).first().click();
+  await p.locator(".model-sheet").waitFor();
+  await p.waitForTimeout(300);
+};
+
+for (const width of only === "model-data" ? [1400, 960] : []) {
+  const p = await b.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2 });
+  p.on("pageerror", (e) => errors.push(e.message));
+  const shot = (name) => p.screenshot({ path: `${out}/${name}-${width}.png` });
+  await p.goto(`${base}/#/models`);
+  await p.locator(".models-row[aria-label]").first().waitFor({ timeout: 20000 });
+  await p.waitForTimeout(800);
+  await shot("content-table");
+  check((await p.locator(".models-row .models-level").count()) > 5, "level badges in the table");
+  check(
+    (await p.getByText("Arena score · arena.ai · CC BY 4.0").count()) > 0,
+    "Arena attribution under the table",
+  );
+  await p.locator(".models-levels").getByRole("button", { name: "Open" }).click();
+  await p.waitForTimeout(400);
+  await shot("content-filter-open");
+  const levels = await p.locator(".models-row[aria-label] .models-level").allInnerTexts();
+  check(levels.length > 0 && levels.every((l) => /open/i.test(l)), "the Open chip keeps open rows");
+  await p.locator(".models-levels").getByRole("button", { name: "Open" }).click();
+
+  await search(p, "seedream 5.5");
+  await p.waitForTimeout(300);
+  await openCard(p, "Seedream 5.5");
+  await shot("card-seedream");
+  const sheet = p.locator(".model-sheet");
+  check(
+    (await sheet.locator(".model-sheet-content .models-level").innerText()) === "OPEN",
+    "Seedream 5.5 is open",
+  );
+  check(/Arena score/.test(await sheet.innerText()), "card names the Arena score");
+  check(
+    /(provider filter|no extra filter)/.test(await sheet.innerText()),
+    "per-provider filter note",
+  );
+  await p.keyboard.press("Escape");
+
+  await search(p, "nano banana 3");
+  await p.waitForTimeout(300);
+  await openCard(p, "Nano Banana 3");
+  check(
+    (await sheet.locator(".model-sheet-content .models-level").innerText()) === "STRICT",
+    "Nano Banana 3 is strict",
+  );
+  await shot("card-nano-banana-3");
+  await p.keyboard.press("Escape");
+  await search(p, "");
+
+  await p.getByRole("radio", { name: /^Text/ }).click();
+  await p
+    .locator(".models-table.is-text .models-row[aria-label]")
+    .first()
+    .waitFor({ timeout: 20000 });
+  await search(p, "deepseek v4.1 flash");
+  await p.waitForTimeout(400);
+  await openCard(p, "DeepSeek V4.1 Flash");
+  await shot("card-deepseek");
+  check(
+    (await sheet.locator(".model-sheet-content .models-level").innerText()) === "STRICT",
+    "DeepSeek V4.1 Flash base is strict",
+  );
+  const open = await sheet.locator(".is-variants .models-level").allInnerTexts();
+  check(open.length > 0 && open.every((l) => l === "OPEN"), "its uncensored variants are open");
+  await sheet.locator(".is-variants").scrollIntoViewIfNeeded();
+  await p.waitForTimeout(200);
+  await shot("card-deepseek-variants");
+  await p.keyboard.press("Escape");
+
+  await search(p, "glm 5");
+  await p.waitForTimeout(400);
+  const glm = p.locator(".models-table.is-text .models-row[aria-label]").first();
+  await openCard(p, await glm.getAttribute("aria-label"));
+  await shot("card-models-dev");
+  check(
+    (await sheet.getByText("(from models.dev)").count()) === 1,
+    "text card marks a models.dev description",
+  );
+  await p.keyboard.press("Escape");
+  await p.close();
+}
+
 /* Browser preview */
 
-for (const width of [1400, 960]) {
+for (const width of only ? [] : [1400, 960]) {
   const p = await b.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2 });
   p.on("pageerror", (e) => errors.push(e.message));
   const shot = (name) => p.screenshot({ path: `${out}/${name}-${width}.png` });
@@ -96,6 +187,12 @@ for (const width of [1400, 960]) {
 }
 
 /* Mocked Tauri invoke */
+
+if (only) {
+  check(errors.length === 0, `no page errors ${errors.join(" | ")}`);
+  await b.close();
+  process.exit();
+}
 
 const snapshot = (id) =>
   JSON.parse(readFileSync(join(root, `providers/${id}/fixtures/snapshots/entries.json`), "utf8"));

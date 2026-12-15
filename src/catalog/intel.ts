@@ -1,11 +1,15 @@
-/** Elo and capability tags per catalog model: Artificial Analysis rankings (bundled, refreshed by the core) plus curated and derived tags. */
+/**
+ * Elo and capability tags per catalog model: Arena leaderboard scores (Hugging Face dataset
+ * `lmarena-ai/leaderboard-dataset`, CC BY 4.0; bundled, refreshed by the core) plus curated and
+ * derived tags.
+ */
 import { modelIntelGet } from "../core";
 import { inTauri } from "../shell/window-controls";
 import { displayName } from "./merge";
 import { makerOf, matchEntry, normName, type Aliases, type RankEntry } from "./rank-match";
 import type { CatalogModel, Task } from "./types";
 
-export type Board = "t2i" | "edit" | "t2v" | "i2v";
+export type Board = "t2i" | "edit" | "t2v" | "i2v" | "v2v";
 
 export interface Elo {
   board: Board;
@@ -14,7 +18,7 @@ export interface Elo {
   /** 1 = best of `total` ranked models on the board. */
   rank: number;
   total: number;
-  /** AA ranked only named variants: the best one's name ("GPT Image 2 (high)"); the offer may score lower. */
+  /** Arena ranked only named variants: the best one's name ("GPT-Image-2 (Medium)"); the offer may score differently. */
   upTo?: string;
 }
 
@@ -24,7 +28,13 @@ export interface IntelData {
   capabilities: { families: { match: string[]; tags: string[] }[] };
 }
 
-const BOARD_OF: Partial<Record<Task, Board>> = { t2i: "t2i", edit: "edit", t2v: "t2v", i2v: "i2v" };
+const BOARD_OF: Partial<Record<Task, Board>> = {
+  t2i: "t2i",
+  edit: "edit",
+  t2v: "t2v",
+  i2v: "i2v",
+  v2v: "v2v",
+};
 
 let data: IntelData | null = null;
 
@@ -32,7 +42,7 @@ export const setIntel = (d: IntelData | null) => {
   data = d && sane(d);
 };
 
-/** Entries with a name and an Elo; `id`/`creatorId` (newer snapshots) are optional. */
+/** Entries with a name and an Elo. */
 const entries = (list: unknown): RankEntry[] =>
   Array.isArray(list)
     ? list.filter(
@@ -50,6 +60,7 @@ function sane(d: Partial<IntelData> | null | undefined): IntelData {
         edit: entries(boards.edit),
         t2v: entries(boards.t2v),
         i2v: entries(boards.i2v),
+        v2v: entries(boards.v2v),
       },
     },
     aliases: d?.aliases && typeof d.aliases === "object" ? d.aliases : {},
@@ -63,7 +74,7 @@ function sane(d: Partial<IntelData> | null | undefined): IntelData {
 export async function loadIntel(): Promise<boolean> {
   // The browser preview (dev only) reads the bundled snapshot, without aliases.
   if (!data && !inTauri && import.meta.env.DEV) {
-    const rankings = await import("../../config/rankings/artificialanalysis.json");
+    const rankings = await import("../../config/rankings/arena.json");
     data = sane({ rankings: rankings.default as unknown as IntelData["rankings"] });
   }
   if (data || !inTauri) return !!data;

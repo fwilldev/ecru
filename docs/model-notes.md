@@ -11,9 +11,57 @@
   models.dev only. No superlatives, no prices (they change per provider), no Elo (shown separately).
 - `recommended: true`: Ecru's editorial pick. Shown as "Recommended" (tooltip "Picked by the Ecru team")
   in the Models table, the model card and every model picker. Never favorited for the user.
+- `content` (optional): Ecru's content-filter level, see below. A note may hold only `kind`, `name`
+  and `content` (no `text`); such a note sets the level and leaves the description to the fallback.
 
-Models without a note show their provider catalog's own description, cut to about 240 characters and
-marked "(from the provider's catalog)".
+Descriptions without a note `text`: image and video models show their provider catalog's own
+description, cut to about 240 characters and marked "(from the provider's catalog)"; text models show
+models.dev's description of the base model (`descriptions` in `config/models-dev.json`, from
+`pnpm models:update`), marked "(from models.dev)". Text variants show their base model's description.
+Otherwise nothing.
+
+## Content-filter levels
+
+Three levels, maintained by hand, shown as a badge in the Models table, as filter chips and as a
+"Content filter" line in the model card. They are orientation, never a gate.
+
+| `content` | Shown  | Meaning                                                     |
+| --------- | ------ | ----------------------------------------------------------- |
+| `strict`  | Strict | Refuses most mature or suggestive requests.                 |
+| `mixed`   | Mixed  | Accepts some mature requests; results vary.                 |
+| `open`    | Open   | Accepts nearly all lawful requests, adult content included. |
+
+While "Hide explicit content" is on, the explanations drop the adult wording ("Filters little beyond
+what the law requires").
+
+Rules:
+
+- **No level, no badge.** Ecru never guesses; a model without `content` shows nothing (the card says
+  "Not rated by the Ecru team yet").
+- **Text variants** (`contentFor` in `src/data/favorites.ts`): a variant whose id or name carries
+  uncensored, abliterated or heretic (the `uncensored` facet of `baseModel` in
+  `src/components/text-variants.ts`) is `open`, whatever its base. Other variants (snapshots, TEE,
+  thinking, quantised) take their base model's level. Example: DeepSeek V4.1 Flash is `strict`, its
+  abliterated and uncensored re-uploads are `open`.
+- **Providers** can only tighten what the user gets. The level is the model's; per provider the card
+  adds "provider filter" when that provider's catalog rates the model `filtered`
+  (`content` in `providers/*/provider.yaml` and its overrides) and "no extra filter" when it rates it
+  `permissive` or `explicit`. Text providers carry no such rating, so text cards show only the level.
+  Those yaml values are not changed for this.
+
+Setting a level: add `"content": "strict" | "mixed" | "open"` to the model's note, or add a note with
+only `kind`, `name` and `content`. Only set what you have seen or can source; when in doubt leave it
+out. Bump `version` and `updated`.
+
+Initial levels for image and video models were informed by the Spicy Lab NSFW Filter Tracker
+(SpicyAPI, [dataset](https://spicyapi.app/data/nsfw-filter-summary.json), CC BY 4.0, as of
+2026-12-05): `node scripts/content-levels.mjs [tracker.json] [--write]` maps its `freedomScore` to a
+suggestion (≥ 80 open, 30–79 mixed, < 30 strict), matches the names to the bundled provider snapshots
+and the local catalog cache, skips background-removal and upscaling tools, applies Ecru's overrides and
+keeps levels already in the notes. Overrides (Fabian, 2026-12-15): Seedream 5.5 `open`, GPT Image 2.6
+Sunburst `strict`, the whole Nano Banana family `strict`. The tracker tests LLMs through SpicyAPI only,
+so the script prints LLM scores but never writes them; text levels are set by hand (DeepSeek V4.1 Flash
+`strict`, although the tracker rates it 90). The app never loads the tracker.
 
 ## Edit
 
@@ -23,4 +71,5 @@ marked "(from the provider's catalog)".
 
 Current picks (2026-12-15, Fabian): Seedream 5.5, Nano Banana 3, GPT Image 2.6 Sunburst.
 
-Rankings never decide picks: the Elo shown comes from Artificial Analysis and keeps its attribution.
+Rankings never decide picks: the score shown comes from Arena's public leaderboard dataset and keeps
+its attribution ("Arena score · arena.ai · CC BY 4.0"; `config/README.md` › Model data).

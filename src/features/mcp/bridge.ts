@@ -99,7 +99,7 @@ export function modelInfo(m: CatalogModel) {
           value: intel.elo.value,
           ci95: intel.elo.ci95,
           rank: intel.elo.rank,
-          // AA ranked only this named variant; the offer may score lower.
+          // Arena ranked only this named variant; the offer may score differently.
           upTo: intel.elo.upTo ?? null,
         }
       : null,

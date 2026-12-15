@@ -1,53 +1,79 @@
 #!/usr/bin/env node
-// Refreshes config/rankings/artificialanalysis.json from the Artificial Analysis free API and lists
-// the AA models no cached catalog offers. Key: AA_API_KEY or ~/.ecru-secrets/artificialanalysis.key.
+// Refreshes config/rankings/arena.json from Arena's public Hugging Face dataset
+// lmarena-ai/leaderboard-dataset (CC BY 4.0; never scrape arena.ai) and lists the Arena models no
+// cached catalog offers. No key needed. The core builds the same file at runtime (src-tauri/src/intel.rs).
 // Usage: pnpm rankings:update
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import process from "node:process";
 import { matchEntry } from "../src/catalog/rank-match.ts";
 import { catalogQueries, query, readAliases, root } from "./lib/rankings.mjs";
 
-const out = join(root, "config/rankings/artificialanalysis.json");
+const out = join(root, "config/rankings/arena.json");
+const DATASET = "lmarena-ai/leaderboard-dataset";
 const BOARDS = {
-  t2i: "text-to-image",
-  edit: "image-editing",
-  t2v: "text-to-video",
-  i2v: "image-to-video",
+  t2i: "text_to_image",
+  edit: "image_edit",
+  t2v: "text_to_video",
+  i2v: "image_to_video",
+  v2v: "video_edit",
 };
 
-const keyFile = join(homedir(), ".ecru-secrets/artificialanalysis.key");
-const key =
-  process.env.AA_API_KEY ?? (existsSync(keyFile) ? readFileSync(keyFile, "utf8").trim() : "");
-if (!key) {
-  console.error("No key: set AA_API_KEY or create ~/.ecru-secrets/artificialanalysis.key");
-  process.exit(1);
+/** "GPT-Image-2.6 Sunburst (Medium)" → "gpt-image-2-6-sunburst-medium"; the key of aliases.yaml. */
+const slug = (name) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+async function rows(config) {
+  const all = [];
+  for (let offset = 0; ; offset += 100) {
+    const url = new URL("https://datasets-server.huggingface.co/filter");
+    url.search = new URLSearchParams({
+      dataset: DATASET,
+      config,
+      split: "latest",
+      where: `"category"='overall'`,
+      offset: String(offset),
+      length: "100",
+    }).toString();
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${config}: HTTP ${res.status}`);
+    const page = await res.json();
+    all.push(...page.rows.map((r) => r.row));
+    if (!page.rows.length || all.length >= page.num_rows_total) return all;
+  }
 }
 
 const boards = {};
-for (const [id, path] of Object.entries(BOARDS)) {
-  const res = await fetch(`https://artificialanalysis.ai/api/v2/media/${path}/models/free`, {
-    headers: { "x-api-key": key },
-  });
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  const { data } = await res.json();
-  boards[id] = data
-    .map((m) => ({
-      slug: m.slug,
-      name: m.name,
-      creator: m.model_creator?.name ?? "",
-      elo: m.elo,
-      ci95: m.ci_95,
-      // Stable ids for matching; readers that predate them ignore unknown fields.
-      ...(m.id ? { id: m.id } : {}),
-      ...(m.model_creator?.id ? { creatorId: m.model_creator.id } : {}),
+const published = {};
+for (const [id, config] of Object.entries(BOARDS)) {
+  const list = await rows(config);
+  published[id] = list[0]?.leaderboard_publish_date ?? "";
+  boards[id] = list
+    .map((r) => ({
+      slug: slug(r.model_name),
+      name: r.model_name,
+      creator: r.organization,
+      elo: Math.round(r.rating),
+      ci95: Math.round((r.rating_upper - r.rating_lower) / 2),
+      votes: r.vote_count,
     }))
     .sort((a, b) => b.elo - a.elo || a.slug.localeCompare(b.slug));
 }
 writeFileSync(
   out,
-  `${JSON.stringify({ source: "https://artificialanalysis.ai", fetched_at: new Date().toISOString(), boards }, null, 2)}\n`,
+  `${JSON.stringify(
+    {
+      source: `https://huggingface.co/datasets/${DATASET}`,
+      license: "CC BY 4.0",
+      fetched_at: new Date().toISOString(),
+      published,
+      boards,
+    },
+    null,
+    2,
+  )}\n`,
 );
 console.log(
   `wrote ${out}: ${Object.entries(boards)
@@ -55,7 +81,7 @@ console.log(
     .join(", ")}`,
 );
 
-// Which AA models does no catalog offer? `pnpm rankings:check` lists the other direction.
+// Which Arena models does no catalog offer? `pnpm rankings:check` lists the other direction.
 const aliases = readAliases();
 const { boards: offers } = catalogQueries();
 for (const [board, list] of Object.entries(boards)) {
@@ -63,6 +89,6 @@ for (const [board, list] of Object.entries(boards)) {
     (offers[board] ?? []).map((q) => matchEntry(query(q), list, aliases)?.entry.slug),
   );
   const miss = list.filter((e) => !hit.has(e.slug));
-  console.log(`\n${board}: ${list.length - miss.length}/${list.length} AA models offered`);
-  for (const e of miss.slice(0, 30)) console.log(`  ${e.elo}  ${e.name} (${e.slug})`);
+  console.log(`\n${board}: ${list.length - miss.length}/${list.length} Arena models offered`);
+  for (const e of miss.slice(0, 30)) console.log(`  ${e.elo}  ${e.name} (${e.creator})`);
 }

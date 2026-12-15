@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Boxes, Brain, Eye, Search, SearchX, Star, Wrench } from "lucide-react";
+import {
+  Boxes,
+  Brain,
+  Eye,
+  Search,
+  SearchX,
+  Shield,
+  ShieldHalf,
+  ShieldOff,
+  Star,
+  Wrench,
+} from "lucide-react";
 import {
   Badge,
   Button,
@@ -26,8 +37,13 @@ import {
 import { loadIntel } from "../../catalog/intel";
 import { formatUsd } from "../../catalog/price";
 import { offerKey } from "../../data/catalog";
-import { loadFavorites, setFavorite, setVariantFavorite } from "../../data/favorites";
-import { actions } from "../../data/store";
+import {
+  loadFavorites,
+  setFavorite,
+  setVariantFavorite,
+  type ContentFilter,
+} from "../../data/favorites";
+import { actions, useStudio } from "../../data/store";
 import { intelSourceOpen } from "../../core";
 import { aiState, loadAi, loadModels, useAi } from "../../prompt-ai/state";
 import { openSettings } from "../../shell/routes";
@@ -61,9 +77,11 @@ export function ModelsPage() {
   const [onlyRecommended, setOnlyRecommended] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [onlyUncensored, setOnlyUncensored] = useState(false);
+  const [level, setLevel] = useState<ContentFilter | null>(null);
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState<string | null>(null);
   const { favorites } = useModelMarks();
+  const hint = useLevelHint();
   const { media, mediaError, text } = useModelData(tab === "text");
 
   const all = tab === "text" ? text : media?.filter((e) => e.tab === tab);
@@ -77,6 +95,7 @@ export function ModelsPage() {
           onlyRecommended,
           onlyFavorites,
           onlyUncensored: onlyUncensored && tab === "text",
+          content: level,
           favorites,
         }),
         sort,
@@ -88,6 +107,7 @@ export function ModelsPage() {
       onlyRecommended,
       onlyFavorites,
       onlyUncensored,
+      level,
       tab,
       favorites,
       sort,
@@ -165,6 +185,21 @@ export function ModelsPage() {
             {t("models.uncensoredAvailable")}
           </button>
         )}
+        <span className="models-levels" role="group" aria-label={t("models.contentFilter")}>
+          {LEVELS.map((l) => (
+            <button
+              key={l}
+              type="button"
+              className="chip"
+              aria-pressed={level === l}
+              title={hint(l)}
+              onClick={() => setLevel(level === l ? null : l)}
+            >
+              <LevelIcon level={l} />
+              {t(`models.filter.${l}`)}
+            </button>
+          ))}
+        </span>
         <span className="spacer" />
         <Select
           compact
@@ -208,6 +243,8 @@ export function ModelsPage() {
                       setOnlyAvailable(false);
                       setOnlyRecommended(false);
                       setOnlyFavorites(false);
+                      setOnlyUncensored(false);
+                      setLevel(null);
                     }}
                   >
                     {t("models.clearFilters")}
@@ -425,6 +462,71 @@ function variantLabel(f: VariantFacets | undefined, t: TFunction): string {
     .join(" · ");
 }
 
+const LEVELS: ContentFilter[] = ["strict", "mixed", "open"];
+const LEVEL_ICON = { strict: Shield, mixed: ShieldHalf, open: ShieldOff };
+
+const LevelIcon = ({ level }: { level: ContentFilter }) => {
+  const Icon = LEVEL_ICON[level];
+  return <Icon aria-hidden />;
+};
+
+/** The explanation of a level; without adult wording while explicit content is hidden. */
+function useLevelHint() {
+  const { t } = useTranslation();
+  const safe = useStudio((s) => s.hideExplicit);
+  return (l: ContentFilter) => t(safe ? `models.filterHintSafe.${l}` : `models.filterHint.${l}`);
+}
+
+/** Ecru's content-filter level, never guessed: callers render it only when known. */
+function FilterBadge({ level }: { level: ContentFilter }) {
+  const { t } = useTranslation();
+  const hint = useLevelHint();
+  return (
+    <Tooltip
+      content={t("models.filterTitle", { level: t(`models.filter.${level}`), hint: hint(level) })}
+    >
+      <span className="clabel models-level">
+        <LevelIcon level={level} />
+        {t(`models.filter.${level}`)}
+      </span>
+    </Tooltip>
+  );
+}
+
+/** The card's "Content filter" line: Ecru's level and, for media, which providers filter on top. */
+function ContentLine({ e }: { e: ModelEntry }) {
+  const { t } = useTranslation();
+  const hint = useLevelHint();
+  const providers = new Map<string, boolean>();
+  for (const o of e.offers)
+    if (o.providerFilter !== undefined)
+      providers.set(o.providerName, (providers.get(o.providerName) ?? false) || o.providerFilter);
+  if (!e.content && !providers.size) return null;
+  return (
+    <div className="model-sheet-content">
+      <div className="t-label">{t("models.contentFilter")}</div>
+      <p className="t-meta">
+        {e.content ? (
+          <>
+            <FilterBadge level={e.content} /> {hint(e.content)}
+          </>
+        ) : (
+          <span className="fg-3">{t("models.filterUnknown")}</span>
+        )}
+      </p>
+      {providers.size > 0 && (
+        <p className="t-meta fg-3">
+          {[...providers]
+            .map(([provider, filtered]) =>
+              t(filtered ? "models.providerFilter" : "models.noProviderFilter", { provider }),
+            )
+            .join(" · ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Recommended() {
   const { t } = useTranslation();
   return (
@@ -483,6 +585,7 @@ function Row({ e, fav, onOpen }: { e: ModelEntry; fav: boolean; onOpen: () => vo
       <span role="cell" className="models-name">
         <Logo src={makerLogo(e.maker, e.name)} />
         <span className="t-strong models-name-text">{e.name}</span>
+        {e.content && <FilterBadge level={e.content} />}
         <VariantMarks e={e} />
         {e.recommended && <Recommended />}
       </span>
@@ -577,7 +680,10 @@ function ModelCard({ entry: e, onClose }: { entry: ModelEntry | null; onClose: (
         <p className="model-sheet-desc">
           {e.description ?? t("models.noDescription")}
           {e.description && !e.noted && (
-            <span className="fg-3 t-meta"> {t("models.fromCatalog")}</span>
+            <span className="fg-3 t-meta">
+              {" "}
+              {t(e.fromModelsDev ? "models.fromModelsDev" : "models.fromCatalog")}
+            </span>
           )}
         </p>
         {e.tasks.length > 0 && (
@@ -588,6 +694,7 @@ function ModelCard({ entry: e, onClose }: { entry: ModelEntry | null; onClose: (
           </div>
         )}
         {e.kind === "text" && <Caps e={e} />}
+        <ContentLine e={e} />
         {e.elo && (
           <p className="t-meta">
             <span className="t-mono">
@@ -622,6 +729,7 @@ function ModelCard({ entry: e, onClose }: { entry: ModelEntry | null; onClose: (
                   key={`${o.provider}:${o.model}`}
                   o={o}
                   label={variantLabel(o.facets, t)}
+                  level={o.content !== e.content ? o.content : undefined}
                   star={
                     <FavoriteToggle
                       e={e}
@@ -639,13 +747,28 @@ function ModelCard({ entry: e, onClose }: { entry: ModelEntry | null; onClose: (
   );
 }
 
-function OfferRow({ o, label, star }: { o: Offer; label?: string; star?: ReactNode }) {
+function OfferRow({
+  o,
+  label,
+  level,
+  star,
+}: {
+  o: Offer;
+  label?: string;
+  level?: ContentFilter;
+  star?: ReactNode;
+}) {
   const { t } = useTranslation();
   return (
     <li>
-      <Logo src={providerLogo(o.provider)} />
+      {/* No logo still takes its grid cell, else the row shifts. */}
+      {providerLogo(o.provider) ? <Logo src={providerLogo(o.provider)} /> : <span />}
       <span className="model-sheet-who">
-        {label && <span className="t-strong">{label}</span>}
+        {label && (
+          <span className="t-strong">
+            {label} {level && <FilterBadge level={level} />}
+          </span>
+        )}
         <span className={label ? "fg-3 t-meta" : "t-strong"}>{o.providerName}</span>
       </span>
       <span className="t-mono fg-3 model-sheet-id" title={o.model}>

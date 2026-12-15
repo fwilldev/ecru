@@ -230,3 +230,20 @@
     width: 160px;
   }
 }
+.models-levels {
+  display: inline-flex;
+  gap: var(--sp-1);
+}
+.models-level {
+  flex: none;
+  gap: 3px;
+  vertical-align: middle;
+}
+.models-level svg {
+  width: 10px;
+  height: 10px;
+}
+.model-sheet-content {
+  display: grid;
+  gap: var(--sp-1);
+}

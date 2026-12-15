@@ -14,13 +14,14 @@ const DATA: IntelData = {
   rankings: {
     boards: {
       t2i: [
-        entry("gpt-image-2-6-sunburst", "GPT Image 2.6 Sunburst (max)", 1266),
+        entry("gpt-image-2-6-sunburst-medium", "GPT-Image-2.6 Sunburst (Medium)", 1266),
         entry("flux-2-pro", "FLUX.2 [pro]", 1002),
         entry("x", "Mystery Model", 900),
       ],
       edit: [],
       t2v: [],
       i2v: [],
+      v2v: [],
     },
   },
   aliases: { x: ["Mystery*"] },
@@ -53,6 +54,9 @@ describe("normName", () => {
     expect(normName("Tencent: Hy Image 3.5 Preview")).toBe("hunyuan image 3 5 preview");
     expect(normName("HunyuanImage 3.5 (Preview)")).toBe("hunyuan image 3 5 preview");
     expect(normName("Kling 3.0 1080p (Pro)")).toBe("kling 3");
+    expect(normName("Gemini Nano Banana 3")).toBe("nano banana 3");
+    expect(normName("Luma Ray3")).toBe("ray 3");
+    expect(normName("FLUX.2 [klein] 9B")).toBe("flux 2 klein 9b");
   });
 });
 
@@ -76,9 +80,9 @@ describe("modelIntel", () => {
     setIntel(DATA);
     const got = modelIntel(model("FLUX.2 [pro]"), "t2i");
     expect(got.elo).toEqual({ board: "t2i", value: 1002, ci95: 10, rank: 2, total: 3 });
-    // AA ranked only the "(max)" variant: shown as "up to", naming it.
+    // Arena ranked only the "(Medium)" variant: shown as "up to", naming it.
     expect(modelIntel(model("GPT Image 2.6 Sunburst"), "t2i").elo?.upTo).toBe(
-      "GPT Image 2.6 Sunburst (max)",
+      "GPT-Image-2.6 Sunburst (Medium)",
     );
     expect(got.tags).toContain("photoreal");
     expect(modelIntel(model("Unknown")).elo).toBeUndefined();
@@ -88,14 +92,15 @@ describe("modelIntel", () => {
 describe("intel data from the core", () => {
   afterEach(() => setIntel(null));
 
-  it("reads snapshots with and without AA ids and drops broken entries", () => {
+  it("drops broken entries and reads a snapshot without the video edit board", () => {
     setIntel({
       ...DATA,
       rankings: {
         boards: {
           ...DATA.rankings.boards,
+          v2v: undefined as unknown as [],
           t2i: [
-            { ...entry("flux-2-pro", "FLUX.2 [pro]", 1002), id: "aa-1", creatorId: "bfl" },
+            { ...entry("flux-2-pro", "FLUX.2 [pro]", 1002), votes: 1200 },
             { slug: "broken" } as unknown as ReturnType<typeof entry>,
           ],
         },

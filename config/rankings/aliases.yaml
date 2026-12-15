@@ -1,15 +1,29 @@
-# AA slug -> catalog model names `normName` cannot match (a trailing * matches a prefix), or
-# `id:<provider model id>`. Only where the catalog offer is certainly the model AA ranked; when in
+# Arena slug (from `pnpm rankings:update`: the model name lower-cased, non-alphanumerics as "-") ->
+# catalog model names `normName` cannot match (a trailing * matches a prefix), or
+# `id:<provider model id>`. Only where the catalog offer is certainly the model Arena ranked; when in
 # doubt leave it out (no Elo beats a wrong Elo). Candidates: `pnpm rankings:check`.
 
-# Alibaba's API ids wan2.7-image / wan2.7-image-pro are the image models AA ranks as "Wan 2.7 (Pro)".
-wan-2-7:
-  - WAN 2.7 Image
-wan-2-7-pro:
-  - WAN 2.7 Image Pro
-# AA's slug names the version the catalog spells out.
-muse-image-1.0:
+# The catalog spells out the version of Meta's first Muse Image.
+muse-image:
   - Muse Image 1.0
 # OpenRouter's "GPT-5.4 Image 2" renders with GPT Image 2 (its catalog description says so).
-gpt-image-2:
+gpt-image-2-medium:
   - GPT-5.4 Image 2
+# Qwen's December 2025 snapshot; Arena brackets the date, the catalog spells it out.
+qwen-image-2512:
+  - Qwen Image 2512
+# NVIDIA's Cosmos 3 Super text-to-image endpoint.
+cosmos3-super-text2image:
+  - Cosmos 3 Super
+# Runway's image model; Arena's image boards call it just "Runway Gen-4".
+runway-gen-4:
+  - Runway Gen-4 Image
+  - Gen-4 Image
+# On the image boards, Alibaba's "Wan 2.7 (Pro)" image endpoints are Arena's "Wan 2.7 Image (Pro)".
+wan-2-7-image:
+  - Wan 2.7
+wan-2-7-image-pro:
+  - Wan 2.7 Pro
+# Word order only.
+gemini-omni-1-1-flash:
+  - Gemini Omni Flash 1.1

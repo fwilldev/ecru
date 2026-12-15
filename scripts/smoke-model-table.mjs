@@ -36,7 +36,7 @@ async function shots(width, height) {
     await pickers.nth(0).locator(".model-main").click();
   });
   await step("dev-model-select", () => pickers.nth(1).locator(".select-trigger").click());
-  // The preview's mock catalog has no AA-ranked names; the dev samples carry Elo values.
+  // The preview's mock catalog has no Arena-ranked names; the dev samples carry Elo values.
   await step("dev-model-select-elo", async () => {
     await pickers.nth(1).locator(".select-trigger").click();
     await p.locator(".mt-sort.mt-elo").click();

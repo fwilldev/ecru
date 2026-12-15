@@ -68,7 +68,7 @@ describe("model names and marks", () => {
     expect(picks).toEqual(["Seedream 5.5", "Nano Banana 3", "GPT Image 2.6 Sunburst"]);
     expect(modelMarks().recommended.has(markKey("media", "Nano Banana 3"))).toBe(true);
     expect(modelMarks().favorites.size).toBe(0);
-    for (const n of notes.notes) expect(n.text.length, n.name).toBeLessThanOrEqual(260);
+    for (const n of notes.notes) expect(n.text?.length ?? 0, n.name).toBeLessThanOrEqual(260);
   });
 
   it("keeps favorites in localStorage in the browser preview", async () => {
@@ -85,6 +85,7 @@ describe("model names and marks", () => {
 describe("Models page rows", () => {
   const catalog = [
     offer("spicyapi", "Seedream 5.5", {
+      content: "permissive",
       tasks: ["t2i", "edit"],
       priceHint: { unit: "image", usd: 0.03 },
     }),
@@ -106,10 +107,14 @@ describe("Models page rows", () => {
     expect(seedream?.recommended && seedream.available && seedream.noted).toBe(true);
     expect(seedream?.description).toBe(noteFor("media", "Seedream 5.5")?.text);
     expect(seedream?.maker).toBe("ByteDance");
+    // Ecru's level, and which providers filter on top (catalog level `filtered`).
+    expect(seedream?.content).toBe("open");
+    expect(seedream?.offers.map((o) => o.providerFilter)).toEqual([false, true]);
 
     const obscure = rows.find((r) => r.name === "Obscure Model");
     expect(obscure?.available).toBe(false);
     expect(obscure?.noted).toBe(false);
+    expect(obscure?.content).toBeUndefined();
     expect(obscure?.description?.length).toBeLessThanOrEqual(241);
     expect(rows.find((r) => r.name === "Kling 3.0")?.tab).toBe("video");
 
@@ -138,7 +143,7 @@ describe("Models page rows", () => {
     const md: ModelsDev = {
       provider_map: { openrouter: "openrouter", nanogpt: "nano-gpt", anthropic: "anthropic" },
       providers: {
-        openrouter: ["deepseek/deepseek-v4.1-flash", "anthropic/claude-opus-5.5"],
+        openrouter: ["deepseek/deepseek-v4.1-flash", "anthropic/claude-opus-5.5", "z-ai/glm-9"],
         "nano-gpt": [
           "lyber/deepseek-v4.1-flash-1017-abliterated:thinking",
           "deepseek/deepseek-v4.1-flash-1017",
@@ -163,6 +168,11 @@ describe("Models page rows", () => {
         "TEE/deepseek-v4.1-flash": { name: "DeepSeek V4.1 Flash TEE" },
         "anthropic/claude-opus-5.5": { name: "Claude Opus 5.5" },
         "claude-opus-5-5": { name: "Claude Opus 5.5" },
+        "z-ai/glm-9": { name: "GLM 9" },
+      },
+      descriptions: {
+        "deepseek v 4.1 flash": "From models.dev.",
+        "glm 9": "Z.ai's model, per models.dev.",
       },
     };
     const rows = textEntries(
@@ -182,8 +192,24 @@ describe("Models page rows", () => {
         ],
       },
     );
-    expect(rows.map((r) => r.name)).toEqual(["DeepSeek V4.1 Flash", "Claude Opus 5.5"]);
-    const [flash, opus] = rows;
+    expect(rows.map((r) => r.name)).toEqual(["DeepSeek V4.1 Flash", "Claude Opus 5.5", "GLM 9"]);
+    const [flash, opus, glm] = rows;
+    // Description: Ecru's note › models.dev › nothing.
+    expect([flash?.description, flash?.fromModelsDev]).toEqual([
+      noteFor("text", "DeepSeek V4.1 Flash")?.text,
+      undefined,
+    ]);
+    expect([glm?.description, glm?.fromModelsDev, glm?.noted]).toEqual([
+      "Z.ai's model, per models.dev.",
+      true,
+      false,
+    ]);
+    // Content filter: the base as noted, uncensored variants open, other variants as their base.
+    expect(flash?.content).toBe("strict");
+    const levels = Object.fromEntries(flash?.offers.map((o) => [o.model, o.content]) ?? []);
+    expect(levels["lyber/deepseek-v4.1-flash-1017-abliterated:thinking"]).toBe("open");
+    expect(levels["TEE/deepseek-v4.1-flash"]).toBe("strict");
+    expect(glm?.content).toBeUndefined();
     // Plain offers first (set up first), then the variants.
     expect(flash?.offers.map((o) => [o.providerName, o.model])).toEqual([
       ["OpenRouter", "deepseek/deepseek-v4.1-flash"],
@@ -214,6 +240,10 @@ describe("Models page rows", () => {
     expect(
       filterEntries(rows, { ...base, query: "lyber/", favorites: new Set() }).map((r) => r.name),
     ).toEqual(["DeepSeek V4.1 Flash"]);
+    const all = { ...base, query: "", favorites: new Set<string>() };
+    expect(filterEntries(rows, { ...all, content: "open" })).toEqual([flash]);
+    expect(filterEntries(rows, { ...all, content: "strict" })).toEqual([flash]);
+    expect(filterEntries(rows, { ...all, content: "mixed" })).toEqual([]);
     const starred = new Set([variantKey("TEE/deepseek-v4.1-flash")]);
     expect(isFavoriteEntry(flash as ModelEntry, starred)).toBe(true);
     expect(isFavoriteEntry(opus as ModelEntry, starred)).toBe(false);

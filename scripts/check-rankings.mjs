@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Offline maintainer report: catalog models without an Elo per board, each with the closest AA
+// Offline maintainer report: catalog models without an Elo per board, each with the closest Arena
 // names as candidates for config/rankings/aliases.yaml. Reads the app's catalog cache, else the
-// test fixture. `--fixture` forces the fixture; `--write-fixture` refreshes it from the cache.
-// Usage: pnpm rankings:check [--fixture | --write-fixture]
+// test fixture. `--fixture` forces the fixture, `--snapshots` reads the bundled provider snapshots;
+// `--write-fixture` refreshes the fixture from the cache.
+// Usage: pnpm rankings:check [--fixture | --snapshots | --write-fixture]
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
@@ -10,11 +11,12 @@ import { candidates, matchEntry, normName } from "../src/catalog/rank-match.ts";
 import { FIXTURE, catalogQueries, query, readAliases, root } from "./lib/rankings.mjs";
 
 const args = process.argv.slice(2);
-const { boards } = JSON.parse(
-  readFileSync(join(root, "config/rankings/artificialanalysis.json"), "utf8"),
-);
+const { boards } = JSON.parse(readFileSync(join(root, "config/rankings/arena.json"), "utf8"));
 const aliases = readAliases();
-const { from, boards: offers } = catalogQueries({ fixture: args.includes("--fixture") });
+const { from, boards: offers } = catalogQueries({
+  fixture: args.includes("--fixture"),
+  snapshots: args.includes("--snapshots"),
+});
 console.log(`catalog: ${from}`);
 
 const trimmed = {};

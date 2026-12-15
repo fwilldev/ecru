@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "updated": "2026-12-15",
   "notes": [
     {
@@ -7,87 +7,101 @@
       "name": "Seedream 5.5",
       "maker": "ByteDance",
       "recommended": true,
-      "text": "ByteDance's image model for generating from text and editing with reference images. Good at precise edits, keeping a subject consistent across images and rendering text, which suits design and marketing work."
+      "text": "ByteDance's image model for generating from text and editing with reference images. Good at precise edits, keeping a subject consistent across images and rendering text, which suits design and marketing work.",
+      "content": "open"
     },
     {
       "kind": "media",
       "name": "Nano Banana 3",
       "maker": "Google",
       "recommended": true,
-      "text": "Google's Gemini-based image model for generation and editing, with output sizes from 1K up to 8K. Google's docs suggest it over the earlier Nano Banana models for new projects."
+      "text": "Google's Gemini-based image model for generation and editing, with output sizes from 1K up to 8K. Google's docs suggest it over the earlier Nano Banana models for new projects.",
+      "content": "strict"
     },
     {
       "kind": "media",
       "name": "GPT Image 2.6 Sunburst",
       "maker": "OpenAI",
       "recommended": true,
-      "text": "The high-fidelity tier of OpenAI's GPT Image 2.6, made for campaign and product images where detail matters. Renders at up to 4K; the Sunburst Edit variant changes existing images."
+      "text": "The high-fidelity tier of OpenAI's GPT Image 2.6, made for campaign and product images where detail matters. Renders at up to 4K; the Sunburst Edit variant changes existing images.",
+      "content": "strict"
     },
     {
       "kind": "media",
       "name": "GPT Image 2.6 Flare",
       "maker": "OpenAI",
-      "text": "The faster tier of OpenAI's GPT Image 2.6: high-fidelity results at lower latency, up to 4K. A Flare Edit variant handles edits."
+      "text": "The faster tier of OpenAI's GPT Image 2.6: high-fidelity results at lower latency, up to 4K. A Flare Edit variant handles edits.",
+      "content": "strict"
     },
     {
       "kind": "media",
       "name": "GPT Image 2.5 Sunburst",
       "maker": "OpenAI",
-      "text": "The detailed tier of OpenAI's GPT Image 2.5 for production-ready campaign and product imagery, up to 4K."
+      "text": "The detailed tier of OpenAI's GPT Image 2.5 for production-ready campaign and product imagery, up to 4K.",
+      "content": "strict"
     },
     {
       "kind": "media",
       "name": "GPT Image 2",
       "maker": "OpenAI",
-      "text": "OpenAI's image model known for fine typography and high detail. Renders at up to 4K with low, medium and high quality settings; GPT Image 2 Edit keeps the composition when editing."
+      "text": "OpenAI's image model known for fine typography and high detail. Renders at up to 4K with low, medium and high quality settings; GPT Image 2 Edit keeps the composition when editing.",
+      "content": "strict"
     },
     {
       "kind": "media",
       "name": "Nano Banana 2",
       "maker": "Google",
-      "text": "Google's Gemini-based image model, up to 4K, with prompts of up to 32,768 characters. Nano Banana 2 Edit handles fast edits."
+      "text": "Google's Gemini-based image model, up to 4K, with prompts of up to 32,768 characters. Nano Banana 2 Edit handles fast edits.",
+      "content": "strict"
     },
     {
       "kind": "media",
       "name": "Nano Banana Pro",
       "maker": "Google",
-      "text": "The Pro tier of Google's Nano Banana image models: up to 4K, long prompts, and a Pro Edit variant for high-quality edits."
+      "text": "The Pro tier of Google's Nano Banana image models: up to 4K, long prompts, and a Pro Edit variant for high-quality edits.",
+      "content": "strict"
     },
     {
       "kind": "media",
       "name": "Nano Banana 2 Lite",
       "maker": "Google",
-      "text": "The efficiency tier of Nano Banana 2, built for fast, low-cost generation."
+      "text": "The efficiency tier of Nano Banana 2, built for fast, low-cost generation.",
+      "content": "strict"
     },
     {
       "kind": "media",
       "name": "Seedream 4.5",
       "maker": "ByteDance",
-      "text": "ByteDance image model that improved on Seedream 4.0 in editing consistency (subject details, lighting, color), portraits, small text and combining several images."
+      "text": "ByteDance image model that improved on Seedream 4.0 in editing consistency (subject details, lighting, color), portraits, small text and combining several images.",
+      "content": "mixed"
     },
     {
       "kind": "media",
       "name": "Seedream 5.0 Pro",
       "maker": "ByteDance",
-      "text": "ByteDance image model for complex, lifelike images and controlled editing, aimed at commercial work."
+      "text": "ByteDance image model for complex, lifelike images and controlled editing, aimed at commercial work.",
+      "content": "mixed"
     },
     {
       "kind": "media",
       "name": "Seedream 5.0 Lite",
       "maker": "ByteDance",
-      "text": "Lighter Seedream 5.0 model that can draw on web retrieval for current subjects, with better handling of complex prompts and references."
+      "text": "Lighter Seedream 5.0 model that can draw on web retrieval for current subjects, with better handling of complex prompts and references.",
+      "content": "open"
     },
     {
       "kind": "media",
       "name": "FLUX.2 Pro",
       "maker": "Black Forest Labs",
-      "text": "Black Forest Labs' FLUX.2 model for generation and editing with several reference images (up to 9 MP of input), at up to 4 MP output."
+      "text": "Black Forest Labs' FLUX.2 model for generation and editing with several reference images (up to 9 MP of input), at up to 4 MP output.",
+      "content": "mixed"
     },
     {
       "kind": "media",
       "name": "FLUX.2 Max",
       "maker": "Black Forest Labs",
-      "text": "The top quality tier of FLUX.2 for generation and editing, aimed at professional, production-ready output."
+      "text": "The top quality tier of FLUX.2 for generation and editing, aimed at professional, production-ready output.",
+      "content": "strict"
     },
     {
       "kind": "media",
@@ -99,7 +113,8 @@
       "kind": "media",
       "name": "FLUX.1 Kontext Pro",
       "maker": "Black Forest Labs",
-      "text": "Generates images and edits them with plain text instructions, keeping characters consistent between images."
+      "text": "Generates images and edits them with plain text instructions, keeping characters consistent between images.",
+      "content": "mixed"
     },
     {
       "kind": "media",
@@ -123,13 +138,15 @@
       "kind": "media",
       "name": "Krea 3",
       "maker": "Krea",
-      "text": "Krea's third-generation image model: up to 4K, with built-in prompt expansion that fills in detail from short prompts. Krea 3 Edit changes and combines images."
+      "text": "Krea's third-generation image model: up to 4K, with built-in prompt expansion that fills in detail from short prompts. Krea 3 Edit changes and combines images.",
+      "content": "strict"
     },
     {
       "kind": "media",
       "name": "Kling Image 4.0",
       "maker": "Kling",
-      "text": "Kling's text-to-image model at 2K and 4K, in aspect ratios from 21:9 to 9:16."
+      "text": "Kling's text-to-image model at 2K and 4K, in aspect ratios from 21:9 to 9:16.",
+      "content": "strict"
     },
     {
       "kind": "media",
@@ -147,19 +164,22 @@
       "kind": "media",
       "name": "Seedance 2.5",
       "maker": "ByteDance",
-      "text": "ByteDance's joint audio-video model for clips of up to 30 seconds, with reference control and editing."
+      "text": "ByteDance's joint audio-video model for clips of up to 30 seconds, with reference control and editing.",
+      "content": "open"
     },
     {
       "kind": "media",
       "name": "MiniMax H3",
       "maker": "MiniMax",
-      "text": "Open-weight, general-purpose video model from MiniMax that combines text, images, video and audio as input instead of one fixed task."
+      "text": "Open-weight, general-purpose video model from MiniMax that combines text, images, video and audio as input instead of one fixed task.",
+      "content": "mixed"
     },
     {
       "kind": "text",
       "name": "DeepSeek V4.1 Flash",
       "maker": "DeepSeek",
-      "text": "Fast, low-cost DeepSeek model with a 1M-token context that reads images, reasons and calls tools. Ecru's prompt AI suggests it by default where a provider lists it."
+      "text": "Fast, low-cost DeepSeek model with a 1M-token context that reads images, reasons and calls tools. Ecru's prompt AI suggests it by default where a provider lists it.",
+      "content": "strict"
     },
     {
       "kind": "text",
@@ -214,6 +234,786 @@
       "name": "GPT-5.4 mini",
       "maker": "OpenAI",
       "text": "Smaller, cheaper GPT-5.4 model with a 400K-token context that reads images and PDFs, reasons and calls tools; a fit for quick prompt tasks."
+    },
+    {
+      "kind": "media",
+      "name": "Wan 3.0",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "P-H3-Image LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Qwen Image 2.1 Pro",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Qwen Image 2.1 LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "minimax-h3-image",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Qwen Image 2.1 Turbo",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Qwen/Qwen-Image-3.0-Pro",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Z-Image Spicy Pro",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.6 Flash",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Qwen Image 2.1",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 3.0 Pro",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Qwen Image 3",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Seedance 2.0",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 Image LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX 3 Klein Base LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 Max",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Qwen Image 2512 LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Qwen Image Edit Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 3.0 Prime",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3-Image Open Weights",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 3.0 Pro Prime",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3-Image Open Weights LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Vidu Q3",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Seedream 5.0 Flash",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Z-Image Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 Singularity LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Seedance 2.0 Fast",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Seedance 2.0 Mini Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Seedance 2.0 Fast Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.7 Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "P-Image LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Seedance 2.0 Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Seedance 2.0 Mini",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Vidu Q3 Pro",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX 3 Klein LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.7",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.2 Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Vidu Q4 Preview",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.7 Pro",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "seedance-2.5-flash",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.2 Spicy LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.6 Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.2 Klein 9B LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.2 Klein Base 9B LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.5",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Z-Image Base LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Qwen Image 2",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "HappyHorse 1.1",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Jib Mix Qwen LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX 3 Klein",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Seedream 4.0",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Seedance 1.5 Pro Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "LTX 2.5",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.2 Animate",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Jib Mix Qwen",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "black-forest-labs/FLUX-2-dev",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 X Turbo",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Seedance 2.5 Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.2 LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Z-Image Turbo LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.2 Klein 9B",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.1 Krea Dev LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.1 Schnell LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Krea 2 Turbo LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.1 Image LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Anima Turbo LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Z-Image",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Nano Banana 2.1",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.2 Dev LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.2 Klein 4B LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "HunyuanVideo 1.5",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "P-Video 2 Pro",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "LTX-2.3 Spicy LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Vidu Q3 Turbo",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 3.0 Prime Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Anima Turbo",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "MOSS Image",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "P-H3 Image",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.2 Klein Base 4B LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 X",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "LTX-2.3 Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "GPT Image 2.5 Flare",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "HeyGen Video 1",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Neta Lumina",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX 3",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Vidu Q3 Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 3.0 Spicy",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.2 Klein 4B",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "MOSS-Image LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Kling 4.0",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "LTX-2 19B",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "LTX-2 19B LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Krea v2 Medium",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "MAI Image 2.7",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "MAI Image 2.7 Flash",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "LTX-2.3 LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.1 Dev LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 Image Highspeed",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 Lite",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Gemini Omni 1.2 Flash",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Ideogram 4.6",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "PixVerse V6 Max",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX 3 Klein Base",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 Highspeed",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.2 Flex",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Prefect Pony XL LoRA",
+      "content": "open"
+    },
+    {
+      "kind": "media",
+      "name": "Grok Imagine Video 1.5",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.1 Fill Dev LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Veo 3.1 Lite",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Ideogram 4.5",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "PixVerse V6",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.1 Dev ControlNet LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Lightricks/LTX-2.5-Pro",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "daVinci-MagiHuman",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 360 Orbit",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Kling v3",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Qwen Image 1.0 LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Krea 2 Medium Turbo",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Krea v2 Large",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "magi-2",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Kling O3",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Kling 3.0 Turbo",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Kling 4.0 Flash",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Qwen Image Edit 2509 LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.6",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Prefect Pony XL",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Kling v2.6",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.1 LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Kling v2.5 Turbo",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.2 Image LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.2",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.1 Kontext Max",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Recraft V4 Vector",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Kling 2.1",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Muse Image 1.0",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "MAI-Image-2.6",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "MAI-Image-2.6 Flash",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.2 Animate 2",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Ideogram Character",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.3 Image",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Grok Imagine Image 2.0",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Recraft 20B SVG",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Minimax Hailuo 2.3",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Recraft V4.1",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Recraft V4.1 Flash",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Recraft V4.1 Pro",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Recraft V4.1 Utility",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Wan 2.2 5B LoRA",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3 Edit",
+      "content": "mixed"
+    },
+    {
+      "kind": "media",
+      "name": "Nano Banana 2 Fast",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Nano Banana Pro Ultra",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Nano Banana",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Nano Banana 2 Preview",
+      "content": "strict"
+    },
+    {
+      "kind": "media",
+      "name": "Nano Banana Pro Preview",
+      "content": "strict"
     }
   ]
 }

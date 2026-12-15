@@ -236,7 +236,7 @@ const SELECT_MODELS: ModelOption[] = [
     id: "flux-2",
     name: "FLUX.2 Pro",
     family: "FLUX",
-    // AA ranked only a named variant: shown as "≤ 1102".
+    // Arena ranked only a named variant: shown as "≤ 1102".
     elo: { ...elo(1102), upTo: true },
     from: "$0.030/img",
     fromUsd: 0.03,

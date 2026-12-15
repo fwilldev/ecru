@@ -18,7 +18,7 @@ import { modelIntel, type Elo } from "../../catalog/intel";
 import { displayName, modelKey } from "../../catalog/merge";
 import { fromPrice } from "../../catalog/price";
 import type { CatalogModel, PriceHint, Task } from "../../catalog/types";
-import { noteFor } from "../../data/favorites";
+import { contentFor, noteFor, type ContentFilter } from "../../data/favorites";
 
 export type ModelTab = "image" | "video" | "text";
 
@@ -37,6 +37,10 @@ export interface Offer {
   name?: string;
   facets?: VariantFacets;
   variant?: boolean;
+  /** Text variants: their own content-filter level ("abliterated" → open). */
+  content?: ContentFilter;
+  /** Media: the provider filters this model on top (its catalog level is `filtered`). */
+  providerFilter?: boolean;
 }
 
 export interface ModelEntry {
@@ -47,8 +51,12 @@ export interface ModelEntry {
   name: string;
   maker: string;
   description?: string;
-  /** The description is Ecru's note (else the provider catalog's, shortened). */
+  /** The description is Ecru's note (else models.dev's for text, the provider catalog's for media). */
   noted: boolean;
+  /** Text: the description comes from models.dev. */
+  fromModelsDev?: boolean;
+  /** Ecru's content-filter level; unknown stays undefined (no badge). */
+  content?: ContentFilter;
   recommended: boolean;
   tasks: Task[];
   elo?: Elo;
@@ -144,6 +152,7 @@ export function mediaEntries(
         setUp: setUp.has(m.provider),
         price: m.priceHint,
         catalog: m,
+        providerFilter: m.content === "filtered",
       }))
       .sort(
         (a, b) =>
@@ -157,7 +166,8 @@ export function mediaEntries(
       name,
       maker: note?.maker ?? mediaMaker(name, first.family),
       description: note?.text ?? (description ? shorten(description) : undefined),
-      noted: !!note,
+      noted: !!note?.text,
+      content: contentFor("media", name),
       recommended: recommended.has(key),
       tasks,
       // A ranked board beats an "up to" match; the best board otherwise.
@@ -175,6 +185,8 @@ export interface ModelsDev {
   provider_map: Record<string, string>;
   providers: Record<string, string[]>;
   models: Record<string, ModelsDevModel>;
+  /** Per base model (`baseModel(id).key`), cut to about 240 characters. */
+  descriptions?: Record<string, string>;
 }
 
 interface ModelsDevModel {
@@ -251,6 +263,7 @@ export function textEntries(
       variant: fromId.variant,
       setUp: p.keySet,
       tokenPrice: m.price,
+      ...(fromId.variant ? { content: contentFor("text", m.id) } : {}),
     };
     const plain = !fromId.variant;
     const caps = {
@@ -281,7 +294,8 @@ export function textEntries(
       name,
       maker: note?.maker ?? makerOf(fromId.facets.publisher ? fromId.name : m.id, name),
       description: note?.text,
-      noted: !!note,
+      noted: !!note?.text,
+      content: note?.content,
       recommended: modelMarks().recommended.has(key),
       tasks: [],
       offers: [offer],
@@ -309,6 +323,16 @@ export function textEntries(
   return [...groups.values()].map((g) => {
     const e: ModelEntry = { ...g };
     delete (e as Partial<typeof g>).fromPlain;
+    // Ecru's note › models.dev (the base model's, by the row key or a plain offer's id) › nothing.
+    const fromMd =
+      !e.description &&
+      [
+        e.key.slice("text:".length),
+        ...e.offers.filter((o) => !o.variant).map((o) => baseModel(o.model).key),
+      ]
+        .map((k) => md.descriptions?.[k])
+        .find(Boolean);
+    if (fromMd) Object.assign(e, { description: fromMd, fromModelsDev: true });
     e.offers.sort(
       (a, b) =>
         Number(!!a.variant) - Number(!!b.variant) ||
@@ -357,6 +381,8 @@ export interface Filter {
   onlyRecommended: boolean;
   onlyFavorites: boolean;
   onlyUncensored?: boolean;
+  /** Rows whose model or one of its variants has this level. */
+  content?: ContentFilter | null;
   favorites: ReadonlySet<string>;
 }
 
@@ -368,6 +394,7 @@ export function filterEntries(list: ModelEntry[], f: Filter): ModelEntry[] {
       (!f.onlyRecommended || e.recommended) &&
       (!f.onlyFavorites || isFavoriteEntry(e, f.favorites)) &&
       (!f.onlyUncensored || hasUncensored(e)) &&
+      (!f.content || e.content === f.content || e.offers.some((o) => o.content === f.content)) &&
       (!q ||
         [e.name, e.maker, ...e.offers.flatMap((o) => [o.providerName, o.model, o.name ?? ""])].some(
           (s) => s.toLowerCase().includes(q),

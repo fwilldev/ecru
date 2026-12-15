@@ -20,7 +20,7 @@ import { Segmented } from "./fields";
 import { isFavoriteRow, markKey, useModelMarks, type MarkKind } from "./model-marks";
 import { makerName } from "./text-models";
 
-/** An Elo as the lists show it; `upTo` when AA ranked only a named variant (shown "≤ 1198"). */
+/** An Elo as the lists show it; `upTo` when Arena ranked only a named variant (shown "≤ 1415"). */
 export interface EloMark {
   value: number;
   title: string;
@@ -49,7 +49,7 @@ export interface ModelOption {
   from?: string;
   /** The same price as a number: the list's price order. */
   fromUsd?: number;
-  /** Artificial Analysis Elo for the current task; `title` is its tooltip (value, interval, rank). */
+  /** Arena score for the current task; `title` is its tooltip (value, interval, rank). */
   elo?: EloMark;
   /** Short note after the name in the list, e.g. "multi-ref". */
   badge?: ReactNode;

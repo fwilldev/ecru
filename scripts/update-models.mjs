@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Refreshes config/models-dev.json: the text-model capabilities (vision, tools, reasoning, context)
-// Ecru fills into provider model lists that leave them open. Source: models.dev (MIT, public, no
-// key). The Rust core (src-tauri/src/models_dev.rs) bundles it and refreshes from models.dev daily.
+// Ecru fills into provider model lists that leave them open, and a short description per base model
+// for the Models page. Source: models.dev (MIT, public, no key). The Rust core
+// (src-tauri/src/models_dev.rs) bundles it and refreshes the capabilities from models.dev daily.
 // Usage: pnpm models:update [path/to/api.json]
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
+import { baseModel } from "../src/components/text-variants.ts";
 
 const root = join(import.meta.dirname, "..");
 const out = join(root, "config/models-dev.json");
@@ -81,6 +83,26 @@ for (const md of [...new Set([...Object.values(PROVIDERS), ...MAKERS])]) {
 }
 for (const list of Object.values(providers)) list.sort();
 
+/** Cut at a sentence or word to about `max` characters (like `shorten` in the Models page). */
+const shorten = (text, max = 240) => {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const sentence = cut.lastIndexOf(". ");
+  if (sentence > max * 0.5) return cut.slice(0, sentence + 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:]$/, "")}…`;
+};
+// One description per base model (`baseModel(id).key`, the Models page's row key), from a plain id
+// only: an "abliterated" re-upload's text never describes the base. First provider in order wins.
+const descriptions = {};
+for (const [md, keys] of Object.entries(providers))
+  for (const key of keys) {
+    const id = key.split("@")[0];
+    const text = api[md]?.models?.[id]?.description;
+    const base = baseModel(id);
+    if (text && !base.variant && base.key) descriptions[base.key] ??= shorten(text);
+  }
+
 const sorted = Object.fromEntries(Object.entries(models).sort(([a], [b]) => a.localeCompare(b)));
 // One model per line: small diffs, still readable.
 const body = [
@@ -93,6 +115,12 @@ const body = [
   `"provider_map": ${JSON.stringify(PROVIDERS)},`,
   `"makers": ${JSON.stringify(MAKERS)},`,
   `"providers": ${JSON.stringify(providers)},`,
+  `"descriptions": {`,
+  Object.entries(descriptions)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`)
+    .join(",\n"),
+  "},",
   `"models": {`,
   Object.entries(sorted)
     .map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`)
@@ -103,5 +131,5 @@ const body = [
 JSON.parse(body);
 writeFileSync(out, `${body}\n`);
 console.log(
-  `wrote ${out}: ${Object.keys(sorted).length} models, ${Object.keys(providers).length} providers, ${(body.length / 1024).toFixed(0)} KB`,
+  `wrote ${out}: ${Object.keys(sorted).length} models, ${Object.keys(descriptions).length} descriptions, ${Object.keys(providers).length} providers, ${(body.length / 1024).toFixed(0)} KB`,
 );

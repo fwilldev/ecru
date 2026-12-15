@@ -5,23 +5,40 @@ import {
   variantKey,
   type MarkKind,
 } from "../components/model-marks";
+import { baseModel } from "../components/text-variants";
 import type { FavoriteKind } from "../core";
 import { modelFavoriteSet, modelFavorites } from "../core";
 import { inTauri } from "../shell/window-controls";
 import notes from "./model-notes.json";
 
-/** Bundled, versioned notes per model (`docs/model-notes.md`): description, maker, editorial pick. */
+/** Ecru's content-filter level of a model, maintained by hand (`docs/model-notes.md`). */
+export type ContentFilter = "strict" | "mixed" | "open";
+
+/**
+ * Bundled, versioned notes per model (`docs/model-notes.md`): description, maker, editorial pick,
+ * content-filter level. A note may hold only a level.
+ */
 export interface ModelNote {
   kind: MarkKind;
   name: string;
   maker?: string;
   recommended?: boolean;
-  text: string;
+  text?: string;
+  content?: ContentFilter;
 }
 
 const NOTES = new Map((notes.notes as ModelNote[]).map((n) => [markKey(n.kind, n.name), n]));
 
 export const noteFor = (kind: MarkKind, name: string) => NOTES.get(markKey(kind, name));
+
+/**
+ * The content-filter level of a model or text id: an uncensored, abliterated or heretic text
+ * variant is open whatever its base; otherwise the note's level. Unknown stays undefined.
+ */
+export function contentFor(kind: MarkKind, name: string): ContentFilter | undefined {
+  if (kind === "text" && baseModel(name).facets.uncensored) return "open";
+  return noteFor(kind, name)?.content;
+}
 
 setModelMarks({
   recommended: new Set([...NOTES].filter(([, n]) => n.recommended).map(([key]) => key)),

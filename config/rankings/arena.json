@@ -1,0 +1,2176 @@
+{
+  "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+  "license": "CC BY 4.0",
+  "fetched_at": "2026-12-15T10:32:13.327Z",
+  "published": {
+    "t2i": "2026-12-08",
+    "edit": "2026-12-08",
+    "t2v": "2026-11-30",
+    "i2v": "2026-11-30",
+    "v2v": "2026-11-10"
+  },
+  "boards": {
+    "t2i": [
+      {
+        "slug": "gpt-image-2-5-sunburst",
+        "name": "GPT-Image-2.5 Sunburst",
+        "creator": "openai",
+        "elo": 1429,
+        "ci95": 4,
+        "votes": 92974
+      },
+      {
+        "slug": "gpt-image-2-6-sunburst-medium",
+        "name": "GPT-Image-2.6 Sunburst (Medium)",
+        "creator": "openai",
+        "elo": 1415,
+        "ci95": 6,
+        "votes": 23370
+      },
+      {
+        "slug": "gpt-image-2-5-flare",
+        "name": "GPT-Image-2.5 Flare",
+        "creator": "openai",
+        "elo": 1399,
+        "ci95": 4,
+        "votes": 91690
+      },
+      {
+        "slug": "gpt-image-2-medium",
+        "name": "GPT-Image-2 (Medium)",
+        "creator": "openai",
+        "elo": 1381,
+        "ci95": 4,
+        "votes": 122180
+      },
+      {
+        "slug": "mai-image-2-7",
+        "name": "MAI-Image-2.7",
+        "creator": "microsoft-ai",
+        "elo": 1377,
+        "ci95": 10,
+        "votes": 4680
+      },
+      {
+        "slug": "gpt-image-2-6-flare-medium",
+        "name": "GPT-Image-2.6 Flare (Medium)",
+        "creator": "openai",
+        "elo": 1375,
+        "ci95": 6,
+        "votes": 23187
+      },
+      {
+        "slug": "gemini-nano-banana-3",
+        "name": "Gemini Nano Banana 3",
+        "creator": "google",
+        "elo": 1356,
+        "ci95": 13,
+        "votes": 2341
+      },
+      {
+        "slug": "mai-image-2-6",
+        "name": "MAI-Image-2.6",
+        "creator": "microsoft-ai",
+        "elo": 1329,
+        "ci95": 5,
+        "votes": 43505
+      },
+      {
+        "slug": "grok-imagine-image-2-0",
+        "name": "Grok Imagine Image 2.0",
+        "creator": "xai",
+        "elo": 1317,
+        "ci95": 7,
+        "votes": 9894
+      },
+      {
+        "slug": "gemini-nano-banana-2-1",
+        "name": "Gemini Nano Banana 2.1",
+        "creator": "google",
+        "elo": 1305,
+        "ci95": 4,
+        "votes": 66384
+      },
+      {
+        "slug": "reve-2-1",
+        "name": "Reve 2.1",
+        "creator": "reve",
+        "elo": 1302,
+        "ci95": 8,
+        "votes": 7908
+      },
+      {
+        "slug": "seedream-5-5",
+        "name": "Seedream 5.5",
+        "creator": "bytedance",
+        "elo": 1296,
+        "ci95": 7,
+        "votes": 14841
+      },
+      {
+        "slug": "grok-imagine-image-2-0-20260801",
+        "name": "Grok Imagine Image 2.0 (20260801)",
+        "creator": "xai",
+        "elo": 1288,
+        "ci95": 4,
+        "votes": 54083
+      },
+      {
+        "slug": "reve-2-0",
+        "name": "Reve 2.0",
+        "creator": "reve",
+        "elo": 1268,
+        "ci95": 6,
+        "votes": 15256
+      },
+      {
+        "slug": "muse-image",
+        "name": "Muse Image",
+        "creator": "meta",
+        "elo": 1265,
+        "ci95": 4,
+        "votes": 73081
+      },
+      {
+        "slug": "gemini-3-1-flash-image-nano-banana-2-web-search",
+        "name": "Gemini 3.1 Flash Image (nano-banana-2, Web Search)",
+        "creator": "google",
+        "elo": 1256,
+        "ci95": 4,
+        "votes": 99266
+      },
+      {
+        "slug": "qwen-image-3-0-pro",
+        "name": "Qwen-Image-3.0-Pro",
+        "creator": "alibaba",
+        "elo": 1254,
+        "ci95": 7,
+        "votes": 10918
+      },
+      {
+        "slug": "mai-image-2-5",
+        "name": "MAI-Image-2.5",
+        "creator": "microsoft-ai",
+        "elo": 1252,
+        "ci95": 4,
+        "votes": 58949
+      },
+      {
+        "slug": "gemini-3-1-flash-lite-image-nano-banana-2-lite",
+        "name": "Gemini 3.1 Flash-Lite Image (nano-banana-2-lite)",
+        "creator": "google",
+        "elo": 1249,
+        "ci95": 6,
+        "votes": 17123
+      },
+      {
+        "slug": "seedream-5-0-pro",
+        "name": "Seedream 5.0 Pro",
+        "creator": "bytedance",
+        "elo": 1247,
+        "ci95": 3,
+        "votes": 127792
+      },
+      {
+        "slug": "gemini-3-pro-image-nano-banana-pro-2k",
+        "name": "Gemini 3 Pro Image (nano-banana-pro, 2K)",
+        "creator": "google",
+        "elo": 1246,
+        "ci95": 3,
+        "votes": 184527
+      },
+      {
+        "slug": "gpt-image-1-5-high-fidelity",
+        "name": "GPT-Image-1.5 (High Fidelity)",
+        "creator": "openai",
+        "elo": 1236,
+        "ci95": 3,
+        "votes": 169012
+      },
+      {
+        "slug": "gemini-3-pro-image-preview-nano-banana-pro",
+        "name": "Gemini 3 Pro Image Preview (nano-banana-pro)",
+        "creator": "google",
+        "elo": 1231,
+        "ci95": 5,
+        "votes": 83685
+      },
+      {
+        "slug": "qwen-image-2-1",
+        "name": "Qwen-Image-2.1",
+        "creator": "alibaba",
+        "elo": 1227,
+        "ci95": 6,
+        "votes": 17744
+      },
+      {
+        "slug": "minimax-h3-image",
+        "name": "MiniMax H3-Image",
+        "creator": "minimax",
+        "elo": 1200,
+        "ci95": 11,
+        "votes": 3307
+      },
+      {
+        "slug": "ideogram-4-0-quality",
+        "name": "Ideogram 4.0 (Quality)",
+        "creator": "ideogram",
+        "elo": 1197,
+        "ci95": 3,
+        "votes": 99481
+      },
+      {
+        "slug": "qwen-image-2-0-pro-2026-06-22",
+        "name": "Qwen-Image-2.0-Pro (2026-06-22)",
+        "creator": "alibaba",
+        "elo": 1190,
+        "ci95": 6,
+        "votes": 12632
+      },
+      {
+        "slug": "uni-1-1-max",
+        "name": "UNI-1.1 Max",
+        "creator": "luma-ai",
+        "elo": 1188,
+        "ci95": 6,
+        "votes": 13699
+      },
+      {
+        "slug": "mai-image-2",
+        "name": "MAI-Image-2",
+        "creator": "microsoft-ai",
+        "elo": 1183,
+        "ci95": 5,
+        "votes": 50284
+      },
+      {
+        "slug": "uni-1-1",
+        "name": "UNI-1.1",
+        "creator": "luma-ai",
+        "elo": 1181,
+        "ci95": 4,
+        "votes": 74633
+      },
+      {
+        "slug": "grok-imagine-image",
+        "name": "Grok Imagine Image",
+        "creator": "xai",
+        "elo": 1169,
+        "ci95": 3,
+        "votes": 313749
+      },
+      {
+        "slug": "recraft-v4-1-utility-pro",
+        "name": "Recraft V4.1 Utility Pro",
+        "creator": "recraft",
+        "elo": 1169,
+        "ci95": 11,
+        "votes": 2553
+      },
+      {
+        "slug": "cosmos3-super-text2image-agentic",
+        "name": "Cosmos3-Super-Text2Image (Agentic)",
+        "creator": "nvidia",
+        "elo": 1164,
+        "ci95": 7,
+        "votes": 10118
+      },
+      {
+        "slug": "flux-2-max",
+        "name": "FLUX.2 [max]",
+        "creator": "bfl",
+        "elo": 1161,
+        "ci95": 4,
+        "votes": 120189
+      },
+      {
+        "slug": "grok-imagine-image-pro",
+        "name": "Grok Imagine Image Pro",
+        "creator": "xai",
+        "elo": 1160,
+        "ci95": 4,
+        "votes": 96722
+      },
+      {
+        "slug": "flux-2-flex",
+        "name": "FLUX.2 [flex]",
+        "creator": "bfl",
+        "elo": 1156,
+        "ci95": 3,
+        "votes": 152622
+      },
+      {
+        "slug": "reve-v1-5",
+        "name": "Reve v1.5",
+        "creator": "reve",
+        "elo": 1154,
+        "ci95": 4,
+        "votes": 38411
+      },
+      {
+        "slug": "flux-2-pro",
+        "name": "FLUX.2 [pro]",
+        "creator": "bfl",
+        "elo": 1153,
+        "ci95": 3,
+        "votes": 218538
+      },
+      {
+        "slug": "hunyuanimage-3-0",
+        "name": "HunyuanImage 3.0",
+        "creator": "tencent",
+        "elo": 1152,
+        "ci95": 3,
+        "votes": 174960
+      },
+      {
+        "slug": "cosmos3-super-text2image",
+        "name": "Cosmos3-Super-Text2Image",
+        "creator": "nvidia",
+        "elo": 1149,
+        "ci95": 6,
+        "votes": 17401
+      },
+      {
+        "slug": "gemini-2-5-flash-image-preview-nano-banana",
+        "name": "Gemini 2.5 Flash Image Preview (nano-banana)",
+        "creator": "google",
+        "elo": 1148,
+        "ci95": 2,
+        "votes": 893040
+      },
+      {
+        "slug": "seedream-4-5",
+        "name": "Seedream 4.5",
+        "creator": "bytedance",
+        "elo": 1148,
+        "ci95": 3,
+        "votes": 311523
+      },
+      {
+        "slug": "imagen-4-ultra-generate-001",
+        "name": "Imagen 4 Ultra (generate-001)",
+        "creator": "google",
+        "elo": 1146,
+        "ci95": 4,
+        "votes": 385514
+      },
+      {
+        "slug": "flux-2-dev",
+        "name": "FLUX.2 [dev]",
+        "creator": "bfl",
+        "elo": 1145,
+        "ci95": 4,
+        "votes": 75549
+      },
+      {
+        "slug": "seedream-5-0-lite",
+        "name": "Seedream 5.0 Lite",
+        "creator": "bytedance",
+        "elo": 1142,
+        "ci95": 3,
+        "votes": 164433
+      },
+      {
+        "slug": "wan-2-6",
+        "name": "Wan 2.6",
+        "creator": "alibaba",
+        "elo": 1139,
+        "ci95": 3,
+        "votes": 259190
+      },
+      {
+        "slug": "seedream-4-0-2k",
+        "name": "Seedream 4.0 (2K)",
+        "creator": "bytedance",
+        "elo": 1138,
+        "ci95": 7,
+        "votes": 12262
+      },
+      {
+        "slug": "recraft-v4-1-pro",
+        "name": "Recraft V4.1 Pro",
+        "creator": "recraft",
+        "elo": 1131,
+        "ci95": 11,
+        "votes": 2734
+      },
+      {
+        "slug": "krea-2-medium",
+        "name": "Krea 2 Medium",
+        "creator": "krea",
+        "elo": 1130,
+        "ci95": 4,
+        "votes": 95768
+      },
+      {
+        "slug": "imagen-4-generate-001",
+        "name": "Imagen 4 (generate-001)",
+        "creator": "google",
+        "elo": 1128,
+        "ci95": 3,
+        "votes": 532665
+      },
+      {
+        "slug": "qwen-image-2512",
+        "name": "Qwen-Image (2512)",
+        "creator": "alibaba",
+        "elo": 1124,
+        "ci95": 4,
+        "votes": 95074
+      },
+      {
+        "slug": "recraft-v4",
+        "name": "Recraft V4",
+        "creator": "recraft",
+        "elo": 1117,
+        "ci95": 3,
+        "votes": 173862
+      },
+      {
+        "slug": "wan-2-5-preview",
+        "name": "Wan 2.5 Preview",
+        "creator": "alibaba",
+        "elo": 1117,
+        "ci95": 3,
+        "votes": 283313
+      },
+      {
+        "slug": "seedream-4-0-fal",
+        "name": "Seedream 4.0 (fal)",
+        "creator": "bytedance",
+        "elo": 1116,
+        "ci95": 7,
+        "votes": 11700
+      },
+      {
+        "slug": "gpt-image-1",
+        "name": "GPT-Image-1",
+        "creator": "openai",
+        "elo": 1115,
+        "ci95": 3,
+        "votes": 265605
+      },
+      {
+        "slug": "krea-2-turbo",
+        "name": "Krea 2 Turbo",
+        "creator": "krea",
+        "elo": 1115,
+        "ci95": 4,
+        "votes": 63412
+      },
+      {
+        "slug": "hidream-o1-image",
+        "name": "HiDream-O1-Image",
+        "creator": "hidream",
+        "elo": 1114,
+        "ci95": 4,
+        "votes": 75654
+      },
+      {
+        "slug": "krea-2-large",
+        "name": "Krea 2 Large",
+        "creator": "krea",
+        "elo": 1114,
+        "ci95": 4,
+        "votes": 67702
+      },
+      {
+        "slug": "seedream-4-0-high-res-fal",
+        "name": "Seedream 4.0 (High Res, fal)",
+        "creator": "bytedance",
+        "elo": 1113,
+        "ci95": 3,
+        "votes": 178135
+      },
+      {
+        "slug": "gpt-image-1-mini",
+        "name": "GPT-Image-1 mini",
+        "creator": "openai",
+        "elo": 1109,
+        "ci95": 3,
+        "votes": 167482
+      },
+      {
+        "slug": "wan-2-7-image-pro",
+        "name": "Wan 2.7 Image Pro",
+        "creator": "alibaba",
+        "elo": 1103,
+        "ci95": 5,
+        "votes": 29748
+      },
+      {
+        "slug": "wan-2-7-image",
+        "name": "Wan 2.7 Image",
+        "creator": "alibaba",
+        "elo": 1100,
+        "ci95": 5,
+        "votes": 30181
+      },
+      {
+        "slug": "recraft-v4-1-flash-v2",
+        "name": "Recraft V4.1 Flash V2",
+        "creator": "recraft",
+        "elo": 1099,
+        "ci95": 4,
+        "votes": 63666
+      },
+      {
+        "slug": "recraft-v4-1-flash",
+        "name": "Recraft V4.1 Flash",
+        "creator": "recraft",
+        "elo": 1098,
+        "ci95": 8,
+        "votes": 5910
+      },
+      {
+        "slug": "mai-image-1",
+        "name": "MAI-Image-1",
+        "creator": "microsoft-ai",
+        "elo": 1093,
+        "ci95": 4,
+        "votes": 96078
+      },
+      {
+        "slug": "z-image-turbo",
+        "name": "Z-Image-Turbo",
+        "creator": "alibaba",
+        "elo": 1082,
+        "ci95": 5,
+        "votes": 24054
+      },
+      {
+        "slug": "seedream-3-0",
+        "name": "Seedream 3.0",
+        "creator": "bytedance",
+        "elo": 1081,
+        "ci95": 5,
+        "votes": 36160
+      },
+      {
+        "slug": "flux-1-kontext-max",
+        "name": "FLUX.1 Kontext [max]",
+        "creator": "bfl",
+        "elo": 1075,
+        "ci95": 3,
+        "votes": 65228
+      },
+      {
+        "slug": "flux-2-klein-9b",
+        "name": "FLUX.2 [klein] 9B",
+        "creator": "bfl",
+        "elo": 1070,
+        "ci95": 3,
+        "votes": 146819
+      },
+      {
+        "slug": "qwen-image-prompt-extend",
+        "name": "Qwen-Image (Prompt Extend)",
+        "creator": "alibaba",
+        "elo": 1062,
+        "ci95": 3,
+        "votes": 705665
+      },
+      {
+        "slug": "flux-1-kontext-pro",
+        "name": "FLUX.1 Kontext [pro]",
+        "creator": "bfl",
+        "elo": 1059,
+        "ci95": 3,
+        "votes": 329628
+      },
+      {
+        "slug": "imagen-3-generate-002",
+        "name": "Imagen 3 (generate-002)",
+        "creator": "google",
+        "elo": 1057,
+        "ci95": 3,
+        "votes": 358153
+      },
+      {
+        "slug": "qwen-image",
+        "name": "Qwen-Image",
+        "creator": "alibaba",
+        "elo": 1057,
+        "ci95": 3,
+        "votes": 84256
+      },
+      {
+        "slug": "ideogram-3-0-quality",
+        "name": "Ideogram 3.0 (Quality)",
+        "creator": "ideogram",
+        "elo": 1049,
+        "ci95": 4,
+        "votes": 115646
+      },
+      {
+        "slug": "luma-photon",
+        "name": "Luma Photon",
+        "creator": "luma-ai",
+        "elo": 1036,
+        "ci95": 4,
+        "votes": 127712
+      },
+      {
+        "slug": "p-image",
+        "name": "P-Image",
+        "creator": "pruna",
+        "elo": 1033,
+        "ci95": 4,
+        "votes": 106984
+      },
+      {
+        "slug": "flux-2-klein-4b",
+        "name": "FLUX.2 [klein] 4B",
+        "creator": "bfl",
+        "elo": 1030,
+        "ci95": 3,
+        "votes": 148438
+      },
+      {
+        "slug": "runway-gen-4",
+        "name": "Runway Gen-4",
+        "creator": "runway",
+        "elo": 1024,
+        "ci95": 4,
+        "votes": 53088
+      },
+      {
+        "slug": "recraft-v3",
+        "name": "Recraft V3",
+        "creator": "recraft",
+        "elo": 1022,
+        "ci95": 4,
+        "votes": 192798
+      },
+      {
+        "slug": "flux1-1-pro",
+        "name": "FLUX1.1 [pro]",
+        "creator": "bfl",
+        "elo": 1016,
+        "ci95": 4,
+        "votes": 70460
+      },
+      {
+        "slug": "ideogram-2-0",
+        "name": "Ideogram 2.0",
+        "creator": "ideogram",
+        "elo": 1013,
+        "ci95": 4,
+        "votes": 72090
+      },
+      {
+        "slug": "lucid-origin",
+        "name": "Lucid Origin",
+        "creator": "leonardo-ai",
+        "elo": 1013,
+        "ci95": 3,
+        "votes": 284523
+      },
+      {
+        "slug": "glm-image",
+        "name": "GLM-Image",
+        "creator": "zai",
+        "elo": 1012,
+        "ci95": 9,
+        "votes": 4754
+      },
+      {
+        "slug": "gemini-2-0-flash-preview-image-generation",
+        "name": "Gemini 2.0 Flash Preview Image Generation",
+        "creator": "google",
+        "elo": 976,
+        "ci95": 4,
+        "votes": 255292
+      },
+      {
+        "slug": "flux-1-dev-fp8",
+        "name": "FLUX.1 [dev] (FP8)",
+        "creator": "bfl",
+        "elo": 969,
+        "ci95": 4,
+        "votes": 49221
+      },
+      {
+        "slug": "dall-e-3",
+        "name": "DALL-E 3",
+        "creator": "openai",
+        "elo": 968,
+        "ci95": 4,
+        "votes": 238051
+      },
+      {
+        "slug": "flux-1-kontext-dev",
+        "name": "FLUX.1 Kontext [dev]",
+        "creator": "bfl",
+        "elo": 941,
+        "ci95": 4,
+        "votes": 214187
+      },
+      {
+        "slug": "stable-diffusion-3-5-large",
+        "name": "Stable Diffusion 3.5 Large",
+        "creator": "stability-ai",
+        "elo": 938,
+        "ci95": 4,
+        "votes": 23396
+      },
+      {
+        "slug": "bagel",
+        "name": "BAGEL",
+        "creator": "bytedance",
+        "elo": 897,
+        "ci95": 6,
+        "votes": 12301
+      }
+    ],
+    "edit": [
+      {
+        "slug": "gpt-image-2-5-sunburst",
+        "name": "GPT-Image-2.5 Sunburst",
+        "creator": "openai",
+        "elo": 1518,
+        "ci95": 4,
+        "votes": 193821
+      },
+      {
+        "slug": "gpt-image-2-5-flare",
+        "name": "GPT-Image-2.5 Flare",
+        "creator": "openai",
+        "elo": 1485,
+        "ci95": 4,
+        "votes": 190947
+      },
+      {
+        "slug": "gpt-image-2-6-sunburst-medium",
+        "name": "GPT-Image-2.6 Sunburst (Medium)",
+        "creator": "openai",
+        "elo": 1481,
+        "ci95": 5,
+        "votes": 72344
+      },
+      {
+        "slug": "gemini-nano-banana-3",
+        "name": "Gemini Nano Banana 3",
+        "creator": "google",
+        "elo": 1480,
+        "ci95": 10,
+        "votes": 3471
+      },
+      {
+        "slug": "mai-image-2-7",
+        "name": "MAI-Image-2.7",
+        "creator": "microsoft-ai",
+        "elo": 1474,
+        "ci95": 6,
+        "votes": 29775
+      },
+      {
+        "slug": "gpt-image-2-medium",
+        "name": "GPT-Image-2 (Medium)",
+        "creator": "openai",
+        "elo": 1461,
+        "ci95": 3,
+        "votes": 415723
+      },
+      {
+        "slug": "gpt-image-2-6-flare-medium",
+        "name": "GPT-Image-2.6 Flare (Medium)",
+        "creator": "openai",
+        "elo": 1458,
+        "ci95": 5,
+        "votes": 71728
+      },
+      {
+        "slug": "grok-imagine-image-2-0",
+        "name": "Grok Imagine Image 2.0",
+        "creator": "xai",
+        "elo": 1438,
+        "ci95": 6,
+        "votes": 33785
+      },
+      {
+        "slug": "mai-image-2-6",
+        "name": "MAI-Image-2.6",
+        "creator": "microsoft-ai",
+        "elo": 1427,
+        "ci95": 5,
+        "votes": 82527
+      },
+      {
+        "slug": "grok-imagine-image-2-0-20260801",
+        "name": "Grok Imagine Image 2.0 (20260801)",
+        "creator": "xai",
+        "elo": 1419,
+        "ci95": 4,
+        "votes": 200899
+      },
+      {
+        "slug": "seedream-5-5",
+        "name": "Seedream 5.5",
+        "creator": "bytedance",
+        "elo": 1417,
+        "ci95": 5,
+        "votes": 47930
+      },
+      {
+        "slug": "gemini-nano-banana-2-1",
+        "name": "Gemini Nano Banana 2.1",
+        "creator": "google",
+        "elo": 1416,
+        "ci95": 4,
+        "votes": 259019
+      },
+      {
+        "slug": "krea-3-ultra",
+        "name": "Krea 3 Ultra",
+        "creator": "krea",
+        "elo": 1410,
+        "ci95": 12,
+        "votes": 2620
+      },
+      {
+        "slug": "mai-image-2-5",
+        "name": "MAI-Image-2.5",
+        "creator": "microsoft-ai",
+        "elo": 1400,
+        "ci95": 4,
+        "votes": 183138
+      },
+      {
+        "slug": "muse-image",
+        "name": "Muse Image",
+        "creator": "meta",
+        "elo": 1400,
+        "ci95": 3,
+        "votes": 249022
+      },
+      {
+        "slug": "grok-imagine-image-quality-20260519",
+        "name": "Grok Imagine Image (Quality, 20260519)",
+        "creator": "xai",
+        "elo": 1392,
+        "ci95": 6,
+        "votes": 37117
+      },
+      {
+        "slug": "seedream-5-0-pro",
+        "name": "Seedream 5.0 Pro",
+        "creator": "bytedance",
+        "elo": 1392,
+        "ci95": 3,
+        "votes": 413109
+      },
+      {
+        "slug": "gemini-3-pro-image-nano-banana-pro-2k",
+        "name": "Gemini 3 Pro Image (nano-banana-pro, 2K)",
+        "creator": "google",
+        "elo": 1391,
+        "ci95": 3,
+        "votes": 681376
+      },
+      {
+        "slug": "chatgpt-image-latest-high-fidelity-20251216",
+        "name": "ChatGPT Image Latest (High Fidelity, 20251216)",
+        "creator": "openai",
+        "elo": 1388,
+        "ci95": 3,
+        "votes": 656546
+      },
+      {
+        "slug": "gemini-3-1-flash-image-nano-banana-2-web-search",
+        "name": "Gemini 3.1 Flash Image (nano-banana-2, Web Search)",
+        "creator": "google",
+        "elo": 1387,
+        "ci95": 3,
+        "votes": 267948
+      },
+      {
+        "slug": "gemini-3-pro-image-preview-nano-banana-pro",
+        "name": "Gemini 3 Pro Image Preview (nano-banana-pro)",
+        "creator": "google",
+        "elo": 1385,
+        "ci95": 3,
+        "votes": 532034
+      },
+      {
+        "slug": "reve-2-1",
+        "name": "Reve 2.1",
+        "creator": "reve",
+        "elo": 1373,
+        "ci95": 6,
+        "votes": 19893
+      },
+      {
+        "slug": "gpt-image-1-5-high-fidelity",
+        "name": "GPT-Image-1.5 (High Fidelity)",
+        "creator": "openai",
+        "elo": 1367,
+        "ci95": 3,
+        "votes": 681250
+      },
+      {
+        "slug": "qwen-image-2-1",
+        "name": "Qwen-Image-2.1",
+        "creator": "alibaba",
+        "elo": 1363,
+        "ci95": 6,
+        "votes": 37891
+      },
+      {
+        "slug": "reve-2-0",
+        "name": "Reve 2.0",
+        "creator": "reve",
+        "elo": 1359,
+        "ci95": 7,
+        "votes": 18591
+      },
+      {
+        "slug": "minimax-h3-image",
+        "name": "MiniMax H3-Image",
+        "creator": "minimax",
+        "elo": 1358,
+        "ci95": 9,
+        "votes": 5107
+      },
+      {
+        "slug": "ideogram-4-5",
+        "name": "Ideogram 4.5",
+        "creator": "ideogram",
+        "elo": 1343,
+        "ci95": 4,
+        "votes": 179783
+      },
+      {
+        "slug": "uni-1-1-max",
+        "name": "UNI-1.1 Max",
+        "creator": "luma-ai",
+        "elo": 1333,
+        "ci95": 5,
+        "votes": 42108
+      },
+      {
+        "slug": "grok-imagine-image",
+        "name": "Grok Imagine Image",
+        "creator": "xai",
+        "elo": 1328,
+        "ci95": 2,
+        "votes": 934992
+      },
+      {
+        "slug": "uni-1-1",
+        "name": "UNI-1.1",
+        "creator": "luma-ai",
+        "elo": 1317,
+        "ci95": 3,
+        "votes": 299241
+      },
+      {
+        "slug": "gemini-3-1-flash-lite-image-nano-banana-2-lite",
+        "name": "Gemini 3.1 Flash-Lite Image (nano-banana-2-lite)",
+        "creator": "google",
+        "elo": 1313,
+        "ci95": 5,
+        "votes": 63108
+      },
+      {
+        "slug": "qwen-image-2-0-pro-2026-06-22",
+        "name": "Qwen-Image-2.0-Pro (2026-06-22)",
+        "creator": "alibaba",
+        "elo": 1302,
+        "ci95": 5,
+        "votes": 54503
+      },
+      {
+        "slug": "seedream-4-5",
+        "name": "Seedream 4.5",
+        "creator": "bytedance",
+        "elo": 1302,
+        "ci95": 2,
+        "votes": 1355698
+      },
+      {
+        "slug": "wan-2-7-image-pro",
+        "name": "Wan 2.7 Image Pro",
+        "creator": "alibaba",
+        "elo": 1302,
+        "ci95": 4,
+        "votes": 42927
+      },
+      {
+        "slug": "hunyuanimage-3-0-instruct",
+        "name": "HunyuanImage 3.0 Instruct",
+        "creator": "tencent",
+        "elo": 1301,
+        "ci95": 3,
+        "votes": 321949
+      },
+      {
+        "slug": "wan-2-7-image",
+        "name": "Wan 2.7 Image",
+        "creator": "alibaba",
+        "elo": 1301,
+        "ci95": 4,
+        "votes": 43758
+      },
+      {
+        "slug": "seedream-5-0-lite",
+        "name": "Seedream 5.0 Lite",
+        "creator": "bytedance",
+        "elo": 1294,
+        "ci95": 2,
+        "votes": 591348
+      },
+      {
+        "slug": "gemini-2-5-flash-image-preview-nano-banana",
+        "name": "Gemini 2.5 Flash Image Preview (nano-banana)",
+        "creator": "google",
+        "elo": 1292,
+        "ci95": 2,
+        "votes": 11415587
+      },
+      {
+        "slug": "seedream-4-0-2k",
+        "name": "Seedream 4.0 (2K)",
+        "creator": "bytedance",
+        "elo": 1267,
+        "ci95": 7,
+        "votes": 208397
+      },
+      {
+        "slug": "flux-2-max",
+        "name": "FLUX.2 [max]",
+        "creator": "bfl",
+        "elo": 1262,
+        "ci95": 3,
+        "votes": 366905
+      },
+      {
+        "slug": "reve-v1-1",
+        "name": "Reve v1.1",
+        "creator": "reve",
+        "elo": 1261,
+        "ci95": 3,
+        "votes": 656851
+      },
+      {
+        "slug": "kling-image-o1",
+        "name": "Kling Image O1",
+        "creator": "kling",
+        "elo": 1250,
+        "ci95": 4,
+        "votes": 139880
+      },
+      {
+        "slug": "flux-2-pro",
+        "name": "FLUX.2 [pro]",
+        "creator": "bfl",
+        "elo": 1247,
+        "ci95": 3,
+        "votes": 668846
+      },
+      {
+        "slug": "qwen-image-edit",
+        "name": "Qwen-Image-Edit",
+        "creator": "alibaba",
+        "elo": 1241,
+        "ci95": 3,
+        "votes": 1998251
+      },
+      {
+        "slug": "reve-v1",
+        "name": "Reve v1",
+        "creator": "reve",
+        "elo": 1235,
+        "ci95": 5,
+        "votes": 390640
+      },
+      {
+        "slug": "qwen-image-edit-2511",
+        "name": "Qwen-Image-Edit (2511)",
+        "creator": "alibaba",
+        "elo": 1233,
+        "ci95": 3,
+        "votes": 471280
+      },
+      {
+        "slug": "wan-2-6-image",
+        "name": "Wan 2.6 Image",
+        "creator": "alibaba",
+        "elo": 1231,
+        "ci95": 3,
+        "votes": 707497
+      },
+      {
+        "slug": "flux-2-dev",
+        "name": "FLUX.2 [dev]",
+        "creator": "bfl",
+        "elo": 1224,
+        "ci95": 4,
+        "votes": 247091
+      },
+      {
+        "slug": "flux-2-flex",
+        "name": "FLUX.2 [flex]",
+        "creator": "bfl",
+        "elo": 1224,
+        "ci95": 3,
+        "votes": 432989
+      },
+      {
+        "slug": "flux-2-klein-9b",
+        "name": "FLUX.2 [klein] 9B",
+        "creator": "bfl",
+        "elo": 1224,
+        "ci95": 3,
+        "votes": 527647
+      },
+      {
+        "slug": "seedream-4-0-high-res-fal",
+        "name": "Seedream 4.0 (High Res, fal)",
+        "creator": "bytedance",
+        "elo": 1216,
+        "ci95": 3,
+        "votes": 1210346
+      },
+      {
+        "slug": "p-image-edit",
+        "name": "P-Image-Edit",
+        "creator": "pruna",
+        "elo": 1210,
+        "ci95": 3,
+        "votes": 350994
+      },
+      {
+        "slug": "seedream-4-0-fal",
+        "name": "Seedream 4.0 (fal)",
+        "creator": "bytedance",
+        "elo": 1209,
+        "ci95": 6,
+        "votes": 151390
+      },
+      {
+        "slug": "reve-v1-1-fast",
+        "name": "Reve v1.1 Fast",
+        "creator": "reve",
+        "elo": 1207,
+        "ci95": 3,
+        "votes": 540490
+      },
+      {
+        "slug": "reve-edit-fast",
+        "name": "Reve Edit Fast",
+        "creator": "reve",
+        "elo": 1198,
+        "ci95": 4,
+        "votes": 227158
+      },
+      {
+        "slug": "flux-2-klein-4b",
+        "name": "FLUX.2 [klein] 4B",
+        "creator": "bfl",
+        "elo": 1187,
+        "ci95": 3,
+        "votes": 528410
+      },
+      {
+        "slug": "flux-1-kontext-max",
+        "name": "FLUX.1 Kontext [max]",
+        "creator": "bfl",
+        "elo": 1182,
+        "ci95": 3,
+        "votes": 390682
+      },
+      {
+        "slug": "wan-2-5-preview",
+        "name": "Wan 2.5 Preview",
+        "creator": "alibaba",
+        "elo": 1180,
+        "ci95": 3,
+        "votes": 698993
+      },
+      {
+        "slug": "flux-1-kontext-pro",
+        "name": "FLUX.1 Kontext [pro]",
+        "creator": "bfl",
+        "elo": 1177,
+        "ci95": 3,
+        "votes": 6388351
+      },
+      {
+        "slug": "flux-1-kontext-dev",
+        "name": "FLUX.1 Kontext [dev]",
+        "creator": "bfl",
+        "elo": 1150,
+        "ci95": 4,
+        "votes": 3629666
+      },
+      {
+        "slug": "gpt-image-1",
+        "name": "GPT-Image-1",
+        "creator": "openai",
+        "elo": 1139,
+        "ci95": 3,
+        "votes": 2856751
+      },
+      {
+        "slug": "seededit-3-0",
+        "name": "SeedEdit 3.0",
+        "creator": "bytedance",
+        "elo": 1139,
+        "ci95": 4,
+        "votes": 4911017
+      },
+      {
+        "slug": "gpt-image-1-mini",
+        "name": "GPT-Image-1 mini",
+        "creator": "openai",
+        "elo": 1124,
+        "ci95": 3,
+        "votes": 671217
+      },
+      {
+        "slug": "gemini-2-0-flash-preview-image-generation",
+        "name": "Gemini 2.0 Flash Preview Image Generation",
+        "creator": "google",
+        "elo": 1082,
+        "ci95": 2,
+        "votes": 4932855
+      },
+      {
+        "slug": "bagel",
+        "name": "BAGEL",
+        "creator": "bytedance",
+        "elo": 1027,
+        "ci95": 6,
+        "votes": 13484
+      },
+      {
+        "slug": "step1x-edit",
+        "name": "Step1X-Edit",
+        "creator": "stepfun",
+        "elo": 996,
+        "ci95": 5,
+        "votes": 155307
+      }
+    ],
+    "t2v": [
+      {
+        "slug": "gemini-omni-1-2-flash",
+        "name": "Gemini Omni 1.2 Flash",
+        "creator": "google",
+        "elo": 1541,
+        "ci95": 8,
+        "votes": 32626
+      },
+      {
+        "slug": "gemini-omni-1-1-flash",
+        "name": "Gemini Omni 1.1 Flash",
+        "creator": "google",
+        "elo": 1514,
+        "ci95": 15,
+        "votes": 1786
+      },
+      {
+        "slug": "gemini-omni-flash",
+        "name": "gemini-omni-flash",
+        "creator": "google",
+        "elo": 1511,
+        "ci95": 8,
+        "votes": 57873
+      },
+      {
+        "slug": "kling-4-0-20261103",
+        "name": "kling-4.0-20261103",
+        "creator": "kling",
+        "elo": 1505,
+        "ci95": 16,
+        "votes": 1366
+      },
+      {
+        "slug": "dreamina-seedance-2-5-720p",
+        "name": "Dreamina Seedance 2.5 (720p)",
+        "creator": "bytedance",
+        "elo": 1487,
+        "ci95": 7,
+        "votes": 35571
+      },
+      {
+        "slug": "grok-imagine-video-1-5",
+        "name": "Grok Imagine Video 1.5",
+        "creator": "xai",
+        "elo": 1487,
+        "ci95": 19,
+        "votes": 1248
+      },
+      {
+        "slug": "dreamina-seedance-2-0-720p",
+        "name": "Dreamina Seedance 2.0 (720p)",
+        "creator": "bytedance",
+        "elo": 1480,
+        "ci95": 7,
+        "votes": 81098
+      },
+      {
+        "slug": "wan-3-0",
+        "name": "Wan 3.0",
+        "creator": "alibaba",
+        "elo": 1476,
+        "ci95": 12,
+        "votes": 3057
+      },
+      {
+        "slug": "muse-video",
+        "name": "Muse Video",
+        "creator": "meta",
+        "elo": 1458,
+        "ci95": 15,
+        "votes": 2223
+      },
+      {
+        "slug": "skyreels-v4",
+        "name": "SkyReels V4",
+        "creator": "skyreel",
+        "elo": 1458,
+        "ci95": 18,
+        "votes": 1055
+      },
+      {
+        "slug": "flux-3-video",
+        "name": "FLUX 3 Video",
+        "creator": "bfl",
+        "elo": 1456,
+        "ci95": 8,
+        "votes": 40428
+      },
+      {
+        "slug": "minimax-h3",
+        "name": "MiniMax H3",
+        "creator": "minimax",
+        "elo": 1456,
+        "ci95": 8,
+        "votes": 39543
+      },
+      {
+        "slug": "happyhorse-1-0",
+        "name": "HappyHorse 1.0",
+        "creator": "aorizon",
+        "elo": 1428,
+        "ci95": 12,
+        "votes": 22893
+      },
+      {
+        "slug": "sora-2-pro",
+        "name": "Sora 2 Pro",
+        "creator": "openai",
+        "elo": 1368,
+        "ci95": 7,
+        "votes": 55887
+      },
+      {
+        "slug": "veo-3-1-audio",
+        "name": "Veo 3.1 (Audio)",
+        "creator": "google",
+        "elo": 1364,
+        "ci95": 14,
+        "votes": 13779
+      },
+      {
+        "slug": "veo-3-1-audio-1080p",
+        "name": "Veo 3.1 (Audio, 1080p)",
+        "creator": "google",
+        "elo": 1362,
+        "ci95": 10,
+        "votes": 25624
+      },
+      {
+        "slug": "veo-3-1-fast-audio",
+        "name": "Veo 3.1 Fast (Audio)",
+        "creator": "google",
+        "elo": 1361,
+        "ci95": 10,
+        "votes": 40225
+      },
+      {
+        "slug": "veo-3-1-fast-audio-1080p",
+        "name": "Veo 3.1 Fast (Audio, 1080p)",
+        "creator": "google",
+        "elo": 1359,
+        "ci95": 10,
+        "votes": 26456
+      },
+      {
+        "slug": "veo-3-fast-audio",
+        "name": "Veo 3 Fast (Audio)",
+        "creator": "google",
+        "elo": 1348,
+        "ci95": 11,
+        "votes": 25270
+      },
+      {
+        "slug": "sora-2",
+        "name": "Sora 2",
+        "creator": "openai",
+        "elo": 1342,
+        "ci95": 6,
+        "votes": 73905
+      },
+      {
+        "slug": "grok-imagine-video-720p",
+        "name": "Grok Imagine Video (720p)",
+        "creator": "xai",
+        "elo": 1340,
+        "ci95": 6,
+        "votes": 202294
+      },
+      {
+        "slug": "veo-3-audio",
+        "name": "Veo 3 (Audio)",
+        "creator": "google",
+        "elo": 1340,
+        "ci95": 13,
+        "votes": 19032
+      },
+      {
+        "slug": "wan-2-7",
+        "name": "Wan 2.7",
+        "creator": "alibaba",
+        "elo": 1337,
+        "ci95": 7,
+        "votes": 59572
+      },
+      {
+        "slug": "wan-2-6",
+        "name": "Wan 2.6",
+        "creator": "alibaba",
+        "elo": 1325,
+        "ci95": 7,
+        "votes": 83658
+      },
+      {
+        "slug": "seedance-1-5-pro",
+        "name": "Seedance 1.5 Pro",
+        "creator": "bytedance",
+        "elo": 1257,
+        "ci95": 7,
+        "votes": 77904
+      },
+      {
+        "slug": "veo-3",
+        "name": "Veo 3",
+        "creator": "google",
+        "elo": 1254,
+        "ci95": 11,
+        "votes": 15010
+      },
+      {
+        "slug": "veo-3-fast",
+        "name": "Veo 3 Fast",
+        "creator": "google",
+        "elo": 1250,
+        "ci95": 12,
+        "votes": 15302
+      },
+      {
+        "slug": "wan-2-5-preview",
+        "name": "Wan 2.5 Preview",
+        "creator": "alibaba",
+        "elo": 1244,
+        "ci95": 9,
+        "votes": 43081
+      },
+      {
+        "slug": "pixverse-v5-6",
+        "name": "PixVerse V5.6",
+        "creator": "pixverse",
+        "elo": 1236,
+        "ci95": 10,
+        "votes": 33275
+      },
+      {
+        "slug": "runway-gen-4-5",
+        "name": "Runway Gen-4.5",
+        "creator": "runway",
+        "elo": 1224,
+        "ci95": 8,
+        "votes": 65287
+      },
+      {
+        "slug": "kling-2-5-turbo-1080p",
+        "name": "Kling 2.5 Turbo (1080p)",
+        "creator": "kling",
+        "elo": 1219,
+        "ci95": 17,
+        "votes": 2111
+      },
+      {
+        "slug": "kling-2-6-pro",
+        "name": "Kling 2.6 Pro",
+        "creator": "kling",
+        "elo": 1216,
+        "ci95": 7,
+        "votes": 74909
+      },
+      {
+        "slug": "p-video",
+        "name": "P-Video",
+        "creator": "pruna",
+        "elo": 1207,
+        "ci95": 16,
+        "votes": 7315
+      },
+      {
+        "slug": "hailuo-2-3",
+        "name": "Hailuo 2.3",
+        "creator": "minimax",
+        "elo": 1206,
+        "ci95": 6,
+        "votes": 91640
+      },
+      {
+        "slug": "luma-ray3",
+        "name": "Luma Ray3",
+        "creator": "luma-ai",
+        "elo": 1206,
+        "ci95": 22,
+        "votes": 1136
+      },
+      {
+        "slug": "kling-o1-pro",
+        "name": "Kling O1 Pro",
+        "creator": "kling",
+        "elo": 1201,
+        "ci95": 27,
+        "votes": 1208
+      },
+      {
+        "slug": "hailuo-02-pro",
+        "name": "Hailuo 02 Pro",
+        "creator": "minimax",
+        "elo": 1199,
+        "ci95": 13,
+        "votes": 9399
+      },
+      {
+        "slug": "seedance-1-0-pro",
+        "name": "Seedance 1.0 Pro",
+        "creator": "bytedance",
+        "elo": 1192,
+        "ci95": 12,
+        "votes": 12163
+      },
+      {
+        "slug": "hailuo-02-standard",
+        "name": "Hailuo 02 Standard",
+        "creator": "minimax",
+        "elo": 1181,
+        "ci95": 12,
+        "votes": 9379
+      },
+      {
+        "slug": "kandinsky-5-0-video-pro",
+        "name": "Kandinsky 5.0 Video Pro",
+        "creator": "kandinsky",
+        "elo": 1173,
+        "ci95": 20,
+        "votes": 2019
+      },
+      {
+        "slug": "hunyuanvideo-1-5",
+        "name": "HunyuanVideo 1.5",
+        "creator": "tencent",
+        "elo": 1166,
+        "ci95": 16,
+        "votes": 4308
+      },
+      {
+        "slug": "veo-2",
+        "name": "Veo 2",
+        "creator": "google",
+        "elo": 1165,
+        "ci95": 16,
+        "votes": 6531
+      },
+      {
+        "slug": "kling-2-1-master",
+        "name": "Kling 2.1 Master",
+        "creator": "kling",
+        "elo": 1163,
+        "ci95": 10,
+        "votes": 14103
+      },
+      {
+        "slug": "ltx-2-19b",
+        "name": "LTX-2 19B",
+        "creator": "lightricks",
+        "elo": 1156,
+        "ci95": 7,
+        "votes": 92322
+      },
+      {
+        "slug": "wan-2-2-a14b",
+        "name": "Wan 2.2 A14B",
+        "creator": "alibaba",
+        "elo": 1132,
+        "ci95": 15,
+        "votes": 10458
+      },
+      {
+        "slug": "seedance-1-0-lite",
+        "name": "Seedance 1.0 Lite",
+        "creator": "bytedance",
+        "elo": 1113,
+        "ci95": 10,
+        "votes": 16258
+      },
+      {
+        "slug": "kandinsky-5-0-video-lite",
+        "name": "Kandinsky 5.0 Video Lite",
+        "creator": "kandinsky",
+        "elo": 1112,
+        "ci95": 18,
+        "votes": 1474
+      },
+      {
+        "slug": "sora",
+        "name": "Sora",
+        "creator": "openai",
+        "elo": 1069,
+        "ci95": 16,
+        "votes": 4082
+      },
+      {
+        "slug": "luma-ray2",
+        "name": "Luma Ray2",
+        "creator": "luma-ai",
+        "elo": 1066,
+        "ci95": 17,
+        "votes": 5250
+      },
+      {
+        "slug": "pika-2-2",
+        "name": "Pika 2.2",
+        "creator": "pika",
+        "elo": 1009,
+        "ci95": 15,
+        "votes": 5763
+      },
+      {
+        "slug": "mochi-1",
+        "name": "Mochi 1",
+        "creator": "genmo",
+        "elo": 1007,
+        "ci95": 17,
+        "votes": 5893
+      }
+    ],
+    "i2v": [
+      {
+        "slug": "gemini-omni-1-2-flash",
+        "name": "Gemini Omni 1.2 Flash",
+        "creator": "google",
+        "elo": 1510,
+        "ci95": 6,
+        "votes": 69629
+      },
+      {
+        "slug": "kling-4-0-20261103",
+        "name": "kling-4.0-20261103",
+        "creator": "kling",
+        "elo": 1498,
+        "ci95": 20,
+        "votes": 1380
+      },
+      {
+        "slug": "dreamina-seedance-2-5-720p",
+        "name": "Dreamina Seedance 2.5 (720p)",
+        "creator": "bytedance",
+        "elo": 1495,
+        "ci95": 7,
+        "votes": 53624
+      },
+      {
+        "slug": "minimax-h3",
+        "name": "MiniMax H3",
+        "creator": "minimax",
+        "elo": 1495,
+        "ci95": 5,
+        "votes": 152480
+      },
+      {
+        "slug": "gemini-omni-1-1-flash",
+        "name": "Gemini Omni 1.1 Flash",
+        "creator": "google",
+        "elo": 1488,
+        "ci95": 11,
+        "votes": 3721
+      },
+      {
+        "slug": "wan-3-0",
+        "name": "Wan 3.0",
+        "creator": "alibaba",
+        "elo": 1483,
+        "ci95": 11,
+        "votes": 3440
+      },
+      {
+        "slug": "dreamina-seedance-2-0-720p",
+        "name": "Dreamina Seedance 2.0 (720p)",
+        "creator": "bytedance",
+        "elo": 1479,
+        "ci95": 7,
+        "votes": 158884
+      },
+      {
+        "slug": "skyreels-v4",
+        "name": "SkyReels V4",
+        "creator": "skyreel",
+        "elo": 1477,
+        "ci95": 16,
+        "votes": 1539
+      },
+      {
+        "slug": "gemini-omni-flash",
+        "name": "gemini-omni-flash",
+        "creator": "google",
+        "elo": 1466,
+        "ci95": 5,
+        "votes": 158868
+      },
+      {
+        "slug": "hidream-o1-video-1-0",
+        "name": "HiDream-O1-Video-1.0",
+        "creator": "hidream",
+        "elo": 1457,
+        "ci95": 9,
+        "votes": 29590
+      },
+      {
+        "slug": "grok-imagine-video-1-5-720p",
+        "name": "Grok Imagine Video 1.5 (720p)",
+        "creator": "xai",
+        "elo": 1453,
+        "ci95": 4,
+        "votes": 225027
+      },
+      {
+        "slug": "flux-3-video-20260811",
+        "name": "FLUX 3 Video (20260811)",
+        "creator": "bfl",
+        "elo": 1451,
+        "ci95": 5,
+        "votes": 102637
+      },
+      {
+        "slug": "happyhorse-1-0",
+        "name": "HappyHorse 1.0",
+        "creator": "aorizon",
+        "elo": 1443,
+        "ci95": 10,
+        "votes": 73227
+      },
+      {
+        "slug": "wan-2-7",
+        "name": "Wan 2.7",
+        "creator": "alibaba",
+        "elo": 1429,
+        "ci95": 6,
+        "votes": 115638
+      },
+      {
+        "slug": "grok-imagine-video-720p",
+        "name": "Grok Imagine Video (720p)",
+        "creator": "xai",
+        "elo": 1410,
+        "ci95": 4,
+        "votes": 652455
+      },
+      {
+        "slug": "veo-3-1-audio",
+        "name": "Veo 3.1 (Audio)",
+        "creator": "google",
+        "elo": 1399,
+        "ci95": 10,
+        "votes": 25241
+      },
+      {
+        "slug": "veo-3-1-audio-1080p",
+        "name": "Veo 3.1 (Audio, 1080p)",
+        "creator": "google",
+        "elo": 1389,
+        "ci95": 8,
+        "votes": 54702
+      },
+      {
+        "slug": "grok-imagine-video-480p",
+        "name": "Grok Imagine Video (480p)",
+        "creator": "xai",
+        "elo": 1386,
+        "ci95": 8,
+        "votes": 19800
+      },
+      {
+        "slug": "veo-3-1-fast-audio",
+        "name": "Veo 3.1 Fast (Audio)",
+        "creator": "google",
+        "elo": 1386,
+        "ci95": 9,
+        "votes": 102494
+      },
+      {
+        "slug": "veo-3-1-fast-audio-1080p",
+        "name": "Veo 3.1 Fast (Audio, 1080p)",
+        "creator": "google",
+        "elo": 1373,
+        "ci95": 9,
+        "votes": 56010
+      },
+      {
+        "slug": "vidu-q3-pro",
+        "name": "Vidu Q3 Pro",
+        "creator": "shengshu",
+        "elo": 1363,
+        "ci95": 9,
+        "votes": 38459
+      },
+      {
+        "slug": "kling-3-0-pro",
+        "name": "Kling 3.0 Pro",
+        "creator": "kling",
+        "elo": 1353,
+        "ci95": 5,
+        "votes": 284635
+      },
+      {
+        "slug": "veo-3-audio",
+        "name": "Veo 3 (Audio)",
+        "creator": "google",
+        "elo": 1331,
+        "ci95": 11,
+        "votes": 32395
+      },
+      {
+        "slug": "veo-3-fast-audio",
+        "name": "Veo 3 Fast (Audio)",
+        "creator": "google",
+        "elo": 1327,
+        "ci95": 9,
+        "votes": 41228
+      },
+      {
+        "slug": "wan-2-5-preview",
+        "name": "Wan 2.5 Preview",
+        "creator": "alibaba",
+        "elo": 1322,
+        "ci95": 10,
+        "votes": 17044
+      },
+      {
+        "slug": "wan-2-6",
+        "name": "Wan 2.6",
+        "creator": "alibaba",
+        "elo": 1310,
+        "ci95": 7,
+        "votes": 141817
+      },
+      {
+        "slug": "seedance-1-5-pro",
+        "name": "Seedance 1.5 Pro",
+        "creator": "bytedance",
+        "elo": 1307,
+        "ci95": 7,
+        "votes": 252825
+      },
+      {
+        "slug": "pixverse-v5-6",
+        "name": "PixVerse V5.6",
+        "creator": "pixverse",
+        "elo": 1298,
+        "ci95": 7,
+        "votes": 130368
+      },
+      {
+        "slug": "kling-2-6-pro",
+        "name": "Kling 2.6 Pro",
+        "creator": "kling",
+        "elo": 1294,
+        "ci95": 8,
+        "votes": 208657
+      },
+      {
+        "slug": "kling-2-5-turbo-1080p",
+        "name": "Kling 2.5 Turbo (1080p)",
+        "creator": "kling",
+        "elo": 1276,
+        "ci95": 13,
+        "votes": 3798
+      },
+      {
+        "slug": "seedance-1-0-pro",
+        "name": "Seedance 1.0 Pro",
+        "creator": "bytedance",
+        "elo": 1274,
+        "ci95": 8,
+        "votes": 34020
+      },
+      {
+        "slug": "hailuo-2-3",
+        "name": "Hailuo 2.3",
+        "creator": "minimax",
+        "elo": 1263,
+        "ci95": 5,
+        "votes": 419811
+      },
+      {
+        "slug": "veo-3",
+        "name": "Veo 3",
+        "creator": "google",
+        "elo": 1259,
+        "ci95": 10,
+        "votes": 26107
+      },
+      {
+        "slug": "veo-3-fast",
+        "name": "Veo 3 Fast",
+        "creator": "google",
+        "elo": 1259,
+        "ci95": 10,
+        "votes": 26302
+      },
+      {
+        "slug": "vidu-q2-turbo",
+        "name": "Vidu Q2 Turbo",
+        "creator": "shengshu",
+        "elo": 1245,
+        "ci95": 17,
+        "votes": 2509
+      },
+      {
+        "slug": "p-video",
+        "name": "P-Video",
+        "creator": "pruna",
+        "elo": 1240,
+        "ci95": 16,
+        "votes": 24348
+      },
+      {
+        "slug": "kling-2-1-master",
+        "name": "Kling 2.1 Master",
+        "creator": "kling",
+        "elo": 1236,
+        "ci95": 8,
+        "votes": 29824
+      },
+      {
+        "slug": "hailuo-02-pro",
+        "name": "Hailuo 02 Pro",
+        "creator": "minimax",
+        "elo": 1230,
+        "ci95": 11,
+        "votes": 21743
+      },
+      {
+        "slug": "kling-2-1-standard",
+        "name": "Kling 2.1 Standard",
+        "creator": "kling",
+        "elo": 1230,
+        "ci95": 8,
+        "votes": 29957
+      },
+      {
+        "slug": "luma-ray3",
+        "name": "Luma Ray3",
+        "creator": "luma-ai",
+        "elo": 1227,
+        "ci95": 19,
+        "votes": 1585
+      },
+      {
+        "slug": "hailuo-02-standard",
+        "name": "Hailuo 02 Standard",
+        "creator": "minimax",
+        "elo": 1225,
+        "ci95": 10,
+        "votes": 21785
+      },
+      {
+        "slug": "vidu-q2-pro",
+        "name": "Vidu Q2 Pro",
+        "creator": "shengshu",
+        "elo": 1224,
+        "ci95": 17,
+        "votes": 2614
+      },
+      {
+        "slug": "hunyuanvideo-1-5",
+        "name": "HunyuanVideo 1.5",
+        "creator": "tencent",
+        "elo": 1199,
+        "ci95": 16,
+        "votes": 5496
+      },
+      {
+        "slug": "hailuo-02-fast",
+        "name": "Hailuo 02 Fast",
+        "creator": "minimax",
+        "elo": 1195,
+        "ci95": 11,
+        "votes": 22519
+      },
+      {
+        "slug": "seedance-1-0-lite",
+        "name": "Seedance 1.0 Lite",
+        "creator": "bytedance",
+        "elo": 1186,
+        "ci95": 8,
+        "votes": 33743
+      },
+      {
+        "slug": "wan-2-2-a14b",
+        "name": "Wan 2.2 A14B",
+        "creator": "alibaba",
+        "elo": 1171,
+        "ci95": 10,
+        "votes": 27054
+      },
+      {
+        "slug": "veo-2",
+        "name": "Veo 2",
+        "creator": "google",
+        "elo": 1167,
+        "ci95": 16,
+        "votes": 10303
+      },
+      {
+        "slug": "ltx-2-19b",
+        "name": "LTX-2 19B",
+        "creator": "lightricks",
+        "elo": 1161,
+        "ci95": 5,
+        "votes": 310422
+      },
+      {
+        "slug": "luma-ray2",
+        "name": "Luma Ray2",
+        "creator": "luma-ai",
+        "elo": 1110,
+        "ci95": 16,
+        "votes": 9521
+      },
+      {
+        "slug": "runway-gen-4-turbo",
+        "name": "Runway Gen-4 Turbo",
+        "creator": "runway",
+        "elo": 1054,
+        "ci95": 13,
+        "votes": 6801
+      },
+      {
+        "slug": "pika-2-2",
+        "name": "Pika 2.2",
+        "creator": "pika",
+        "elo": 998,
+        "ci95": 14,
+        "votes": 8635
+      }
+    ],
+    "v2v": [
+      {
+        "slug": "wan-3-0",
+        "name": "Wan 3.0",
+        "creator": "alibaba",
+        "elo": 1424,
+        "ci95": 14,
+        "votes": 2062
+      },
+      {
+        "slug": "dreamina-seedance-2-5-720p",
+        "name": "Dreamina Seedance 2.5 (720p)",
+        "creator": "bytedance",
+        "elo": 1419,
+        "ci95": 12,
+        "votes": 5227
+      },
+      {
+        "slug": "gemini-omni-1-2-flash",
+        "name": "Gemini Omni 1.2 Flash",
+        "creator": "google",
+        "elo": 1396,
+        "ci95": 16,
+        "votes": 1167
+      },
+      {
+        "slug": "gemini-omni-flash",
+        "name": "gemini-omni-flash",
+        "creator": "google",
+        "elo": 1380,
+        "ci95": 12,
+        "votes": 5052
+      },
+      {
+        "slug": "minimax-h3",
+        "name": "MiniMax H3",
+        "creator": "minimax",
+        "elo": 1378,
+        "ci95": 10,
+        "votes": 8385
+      },
+      {
+        "slug": "dreamina-seedance-2-0-720p",
+        "name": "Dreamina Seedance 2.0 (720p)",
+        "creator": "bytedance",
+        "elo": 1368,
+        "ci95": 11,
+        "votes": 7388
+      },
+      {
+        "slug": "skyreels-v4",
+        "name": "SkyReels V4",
+        "creator": "skyreel",
+        "elo": 1364,
+        "ci95": 21,
+        "votes": 697
+      },
+      {
+        "slug": "happyhorse-1-0",
+        "name": "HappyHorse 1.0",
+        "creator": "aorizon",
+        "elo": 1306,
+        "ci95": 13,
+        "votes": 3253
+      },
+      {
+        "slug": "kling-o3-pro",
+        "name": "Kling O3 Pro",
+        "creator": "kling",
+        "elo": 1266,
+        "ci95": 8,
+        "votes": 14611
+      },
+      {
+        "slug": "grok-imagine-video",
+        "name": "Grok Imagine Video",
+        "creator": "xai",
+        "elo": 1250,
+        "ci95": 9,
+        "votes": 18726
+      },
+      {
+        "slug": "kling-o1-pro",
+        "name": "Kling O1 Pro",
+        "creator": "kling",
+        "elo": 1190,
+        "ci95": 8,
+        "votes": 17696
+      },
+      {
+        "slug": "runway-gen-4-aleph",
+        "name": "Runway Gen-4 Aleph",
+        "creator": "runway",
+        "elo": 1182,
+        "ci95": 9,
+        "votes": 10159
+      }
+    ]
+  }
+}
