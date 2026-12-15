@@ -1,10 +1,6 @@
 #!/usr/bin/env node
-// Dev only: suggests content-filter levels for media models from SpicyAPI's open "Spicy Lab NSFW
-// Filter Tracker" dataset (CC BY 4.0) as orientation, applies Ecru's own overrides and, with
-// --write, adds the levels to src/data/model-notes.json. The app never loads the tracker.
-// freedomScore ≥ 80 → open, 30–79 → mixed, < 30 → strict. A level already in the notes stays
-// unless an override says otherwise. LLM scores are printed only (the tracker tests them through
-// SpicyAPI, which can differ from other providers); text levels are set by hand.
+// Dev only: seeds media content-filter levels from the Spicy Lab NSFW Filter Tracker (CC BY 4.0)
+// plus Ecru's overrides; LLM scores are only printed (tested via SpicyAPI). See docs/model-notes.md.
 // Usage: node scripts/content-levels.mjs [tracker.json] [--write]
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
