@@ -1,4 +1,11 @@
-import { markKey, modelMarks, setModelMarks, type MarkKind } from "../components/model-marks";
+import {
+  markKey,
+  modelMarks,
+  setModelMarks,
+  variantKey,
+  type MarkKind,
+} from "../components/model-marks";
+import type { FavoriteKind } from "../core";
 import { modelFavoriteSet, modelFavorites } from "../core";
 import { inTauri } from "../shell/window-controls";
 import notes from "./model-notes.json";
@@ -26,26 +33,31 @@ const LOCAL = "ecru.modelFavorites";
 export async function loadFavorites() {
   const list = inTauri
     ? await modelFavorites().catch(() => [])
-    : (JSON.parse(localStorage.getItem(LOCAL) ?? "[]") as { kind: MarkKind; key: string }[]);
+    : (JSON.parse(localStorage.getItem(LOCAL) ?? "[]") as { kind: string; key: string }[]);
   setModelMarks({ favorites: new Set(list.map((f) => `${f.kind}:${f.key}`)) });
 }
 
 export const isFavorite = (kind: MarkKind, name: string) =>
   modelMarks().favorites.has(markKey(kind, name));
 
-/** Stars or unstars a model everywhere (every provider's offer, every picker). */
-export async function setFavorite(kind: MarkKind, name: string, on: boolean) {
-  const full = markKey(kind, name);
-  const key = full.slice(kind.length + 1);
+/** Stars or unstars a model everywhere (every provider's offer and, for text, every variant). */
+export const setFavorite = (kind: MarkKind, name: string, on: boolean) =>
+  setMark(markKey(kind, name), on);
+
+/** Stars or unstars exactly one text model id. */
+export const setVariantFavorite = (id: string, on: boolean) => setMark(variantKey(id), on);
+
+/** `full` is `<kind>:<key>`; app.db stores kind and key apart. */
+async function setMark(full: string, on: boolean) {
+  const split = (k: string) => ({
+    kind: k.slice(0, k.indexOf(":")),
+    key: k.slice(k.indexOf(":") + 1),
+  });
   const next = new Set(modelMarks().favorites);
   if (on) next.add(full);
   else next.delete(full);
   setModelMarks({ favorites: next });
-  if (inTauri) return modelFavoriteSet(kind, key, on);
-  localStorage.setItem(
-    LOCAL,
-    JSON.stringify(
-      [...next].map((k) => ({ kind: k.split(":")[0], key: k.slice(k.indexOf(":") + 1) })),
-    ),
-  );
+  const { kind, key } = split(full);
+  if (inTauri) return modelFavoriteSet(kind as FavoriteKind, key, on);
+  localStorage.setItem(LOCAL, JSON.stringify([...next].map(split)));
 }

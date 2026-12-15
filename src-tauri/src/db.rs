@@ -307,8 +307,8 @@ const MIGRATIONS: &[&str] = &[
         asset_id TEXT PRIMARY KEY,
         created_at INTEGER NOT NULL
     );",
-    // Models page: starred models, shown first in every model picker. `kind` is `media` or `text`,
-    // `key` the normalised model name (src/components/model-marks.ts).
+    // Models page: starred models, shown first in every model picker. `kind` is `media` or `text`
+    // (normalised name / text base model) or `text-variant` (one exact id); see model-marks.ts.
     "CREATE TABLE model_favorites (
         kind TEXT NOT NULL,
         key TEXT NOT NULL,
@@ -432,7 +432,10 @@ pub fn favorites(conn: &Connection) -> rusqlite::Result<Vec<Favorite>> {
 }
 
 pub fn set_favorite(conn: &Connection, kind: &str, key: &str, on: bool) -> Result<(), String> {
-    if !matches!(kind, "media" | "text") || key.trim().is_empty() || key.len() > 200 {
+    if !matches!(kind, "media" | "text" | "text-variant")
+        || key.trim().is_empty()
+        || key.len() > 200
+    {
         return Err("invalid favorite".into());
     }
     let sql = if on {
@@ -1550,6 +1553,8 @@ mod tests {
                 key: "claude opus 5.5".into()
             }]
         );
+        set_favorite(&conn, "text-variant", "lyber/deepseek-v4.1-flash", true).unwrap();
+        assert_eq!(favorites(&conn).unwrap().len(), 2);
         assert!(set_favorite(&conn, "audio", "x", true).is_err());
         assert!(set_favorite(&conn, "media", " ", true).is_err());
     }

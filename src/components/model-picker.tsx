@@ -17,7 +17,7 @@ import { Button, cx } from "./button";
 import { ContentLabel, Skeleton, Tag, type ContentLevel } from "./display";
 
 import { Segmented } from "./fields";
-import { markKey, useModelMarks, type MarkKind } from "./model-marks";
+import { isFavoriteRow, markKey, useModelMarks, type MarkKind } from "./model-marks";
 import { makerName } from "./text-models";
 
 /** An Elo as the lists show it; `upTo` when AA ranked only a named variant (shown "≤ 1198"). */
@@ -163,7 +163,7 @@ export function ModelMenu({
         ? [...filtered].sort((a, b) => (a.cost ?? LAST) - (b.cost ?? LAST))
         : filtered;
   // Favorites and pinned rows lead only in the default order; a sorted list ranks everything together.
-  const favs = sort === "default" ? shown.filter((r) => favorites.has(markKey(kind, r.name))) : [];
+  const favs = sort === "default" ? shown.filter((r) => isFavoriteRow(favorites, kind, r)) : [];
   const pins =
     pinned && sort === "default"
       ? pinned.values.flatMap((v) => shown.filter((r) => r.value === v && !favs.includes(r)))

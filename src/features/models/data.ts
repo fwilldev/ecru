@@ -4,7 +4,16 @@
  * grouping as the Composer picker), text rows from the bundled models.dev subset plus the live
  * lists of set-up text providers.
  */
-import { markKey, makerName, makerOf, modelMarks, type MarkKind } from "../../components";
+import {
+  baseModel,
+  markKey,
+  makerName,
+  makerOf,
+  modelMarks,
+  variantKey,
+  type MarkKind,
+  type VariantFacets,
+} from "../../components";
 import { modelIntel, type Elo } from "../../catalog/intel";
 import { displayName, modelKey } from "../../catalog/merge";
 import { fromPrice } from "../../catalog/price";
@@ -24,6 +33,10 @@ export interface Offer {
   tokenPrice?: [number, number] | null;
   /** Media offers: the Composer's offer key, for "Use in Composer". */
   catalog?: CatalogModel;
+  /** Text: the provider's own name for this id, and what makes it a variant of the row's model. */
+  name?: string;
+  facets?: VariantFacets;
+  variant?: boolean;
 }
 
 export interface ModelEntry {
@@ -191,54 +204,90 @@ export interface TextProviderLite {
   keySet: boolean;
 }
 
-// ponytail: name heuristic for provider-specific variants; a curated text list if this lets noise through.
-const NOISE = /uncensored|abliterated|roleplay|\btee\b|preview|-latest|\blatest\b/i;
-const variant = (id: string) => id.startsWith("~") || id.includes("@") || id.includes(":");
+/**
+ * An id that only abbreviates its name ("deepseek-flash@302ai" = "DeepSeek V4.1 Flash"): every id
+ * word is in the name and the name adds a version. Grouped by the name then.
+ */
+export function aliasOf(idKey: string, nameKey: string): boolean {
+  const id = idKey.split(" ");
+  const name = nameKey.split(" ");
+  return (
+    idKey !== nameKey &&
+    id.every((w) => name.includes(w)) &&
+    name.some((w) => /\d/.test(w) && !id.includes(w))
+  );
+}
 
+/**
+ * One row per base model (`baseModel` of the id): every provider id, variants included, becomes an
+ * offer. Name, abilities and context come from the plain variant when there is one.
+ */
 export function textEntries(
   md: ModelsDev,
   providers: TextProviderLite[],
   live: Record<string, LiveTextModel[] | undefined>,
 ): ModelEntry[] {
-  const groups = new Map<string, ModelEntry>();
+  const groups = new Map<string, ModelEntry & { fromPlain: boolean }>();
   const add = (p: TextProviderLite, raw: LiveTextModel) => {
     const m = { ...raw, name: raw.name || raw.id };
-    if (variant(m.id) || NOISE.test(m.name) || NOISE.test(m.id)) return;
-    const key = markKey("text", m.name);
+    const fromId = baseModel(m.id);
+    const fromName = baseModel(m.name);
+    const facets: VariantFacets = {
+      ...fromId.facets,
+      // The name's spelling of the publisher ("Lyber" for "lyber/…").
+      ...(fromId.facets.publisher && fromName.facets.publisher
+        ? { publisher: fromName.facets.publisher }
+        : {}),
+    };
+    const key = `text:${aliasOf(fromId.key, fromName.key) ? fromName.key : fromId.key}`;
+    const hit = groups.get(key);
+    if (hit?.offers.some((o) => o.provider === p.id && o.model === m.id)) return;
     const offer: Offer = {
       provider: p.id,
       providerName: p.name,
       model: m.id,
+      name: m.name,
+      facets,
+      variant: fromId.variant,
       setUp: p.keySet,
       tokenPrice: m.price,
     };
-    const hit = groups.get(key);
+    const plain = !fromId.variant;
+    const caps = {
+      vision: m.vision,
+      tools: m.tools,
+      reasoning: m.reasoning,
+      context: m.context,
+    };
     if (hit) {
-      if (!hit.offers.some((o) => o.provider === p.id)) hit.offers.push(offer);
+      hit.offers.push(offer);
       hit.available ||= p.keySet;
-      hit.vision ??= m.vision;
-      hit.tools ??= m.tools;
-      hit.reasoning ??= m.reasoning;
-      hit.context ??= m.context;
+      if (plain && !hit.fromPlain)
+        Object.assign(hit, caps, { name: fromName.name || m.name, fromPlain: true });
+      else {
+        hit.vision ??= m.vision;
+        hit.tools ??= m.tools;
+        hit.reasoning ??= m.reasoning;
+        hit.context ??= m.context;
+      }
       return;
     }
-    const note = noteFor("text", m.name);
+    const name = fromName.name || m.name;
+    const note = noteFor("text", m.id);
     groups.set(key, {
       key,
       kind: "text",
       tab: "text",
-      name: m.name,
-      maker: note?.maker ?? makerOf(m.id, m.name),
+      name,
+      maker: note?.maker ?? makerOf(fromId.facets.publisher ? fromId.name : m.id, name),
       description: note?.text,
       noted: !!note,
       recommended: modelMarks().recommended.has(key),
       tasks: [],
       offers: [offer],
       available: p.keySet,
-      vision: m.vision,
-      tools: m.tools,
-      reasoning: m.reasoning,
-      context: m.context,
+      ...caps,
+      fromPlain: plain,
     });
   };
   for (const p of providers) {
@@ -257,12 +306,27 @@ export function textEntries(
       });
     }
   }
-  for (const e of groups.values())
+  return [...groups.values()].map((g) => {
+    const e: ModelEntry = { ...g };
+    delete (e as Partial<typeof g>).fromPlain;
     e.offers.sort(
-      (a, b) => Number(b.setUp) - Number(a.setUp) || a.providerName.localeCompare(b.providerName),
+      (a, b) =>
+        Number(!!a.variant) - Number(!!b.variant) ||
+        Number(b.setUp) - Number(a.setUp) ||
+        a.providerName.localeCompare(b.providerName) ||
+        a.model.localeCompare(b.model),
     );
-  return [...groups.values()];
+    return e;
+  });
 }
+
+export const variantCount = (e: ModelEntry) => e.offers.filter((o) => o.variant).length;
+export const hasUncensored = (e: ModelEntry) => e.offers.some((o) => o.facets?.uncensored);
+
+/** Starred as a whole, or one of its variants is. */
+export const isFavoriteEntry = (e: ModelEntry, favorites: ReadonlySet<string>) =>
+  favorites.has(e.key) ||
+  (e.kind === "text" && e.offers.some((o) => favorites.has(variantKey(o.model))));
 
 export type SortKey = "default" | "name" | "elo" | "price";
 
@@ -292,6 +356,7 @@ export interface Filter {
   onlyAvailable: boolean;
   onlyRecommended: boolean;
   onlyFavorites: boolean;
+  onlyUncensored?: boolean;
   favorites: ReadonlySet<string>;
 }
 
@@ -301,10 +366,11 @@ export function filterEntries(list: ModelEntry[], f: Filter): ModelEntry[] {
     (e) =>
       (!f.onlyAvailable || e.available) &&
       (!f.onlyRecommended || e.recommended) &&
-      (!f.onlyFavorites || f.favorites.has(e.key)) &&
+      (!f.onlyFavorites || isFavoriteEntry(e, f.favorites)) &&
+      (!f.onlyUncensored || hasUncensored(e)) &&
       (!q ||
-        [e.name, e.maker, ...e.offers.flatMap((o) => [o.providerName, o.model])].some((s) =>
-          s.toLowerCase().includes(q),
+        [e.name, e.maker, ...e.offers.flatMap((o) => [o.providerName, o.model, o.name ?? ""])].some(
+          (s) => s.toLowerCase().includes(q),
         )),
   );
 }

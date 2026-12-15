@@ -9,3 +9,4 @@ export * from "./text-models";
 export * from "./combobox";
 export * from "./motion";
 export * from "./model-marks";
+export * from "./text-variants";

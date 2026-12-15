@@ -9,16 +9,22 @@ import {
   modelMarks,
   normModelName,
   setModelMarks,
+  variantKey,
 } from "../../components";
 import type { CatalogModel } from "../../catalog/types";
 import { isFavorite, loadFavorites, noteFor, setFavorite } from "../../data/favorites";
 import notes from "../../data/model-notes.json";
 import {
+  aliasOf,
   filterEntries,
+  hasUncensored,
+  isFavoriteEntry,
   mediaEntries,
   shorten,
   sortEntries,
   textEntries,
+  variantCount,
+  type ModelEntry,
   type ModelsDev,
 } from "./data";
 
@@ -128,54 +134,89 @@ describe("Models page rows", () => {
     ).toBe(2);
   });
 
-  it("builds text rows from models.dev and live lists, without provider variants", () => {
+  it("builds one text row per base model, with every variant as an offer", () => {
     const md: ModelsDev = {
-      provider_map: { openrouter: "openrouter", anthropic: "anthropic" },
+      provider_map: { openrouter: "openrouter", nanogpt: "nano-gpt", anthropic: "anthropic" },
       providers: {
-        openrouter: [
-          "anthropic/claude-opus-5.5",
-          "x/claude-uncensored",
-          "~anthropic/claude-latest",
+        openrouter: ["deepseek/deepseek-v4.1-flash", "anthropic/claude-opus-5.5"],
+        "nano-gpt": [
+          "lyber/deepseek-v4.1-flash-1017-abliterated:thinking",
+          "deepseek/deepseek-v4.1-flash-1017",
+          "TEE/deepseek-v4.1-flash",
+          "deepseek/deepseek-v4.1-flash",
         ],
         anthropic: ["claude-opus-5-5"],
       },
       models: {
-        "anthropic/claude-opus-5.5": {
-          name: "Claude Opus 5.5",
+        "deepseek/deepseek-v4.1-flash": {
+          name: "DeepSeek V4.1 Flash",
           tool_call: true,
           modalities: { input: ["text", "image"] },
-          limit: { context: 1_000_000 },
+          limit: { context: 1_048_576 },
         },
+        "lyber/deepseek-v4.1-flash-1017-abliterated:thinking": {
+          name: "DeepSeek V4.1 Flash 1017 Abliterated Thinking (Lyber)",
+          modalities: { input: ["text"] },
+          limit: { context: 262_144 },
+        },
+        "deepseek/deepseek-v4.1-flash-1017": { name: "DeepSeek V4.1 Flash 1017" },
+        "TEE/deepseek-v4.1-flash": { name: "DeepSeek V4.1 Flash TEE" },
+        "anthropic/claude-opus-5.5": { name: "Claude Opus 5.5" },
         "claude-opus-5-5": { name: "Claude Opus 5.5" },
-        "x/claude-uncensored": { name: "Claude Uncensored" },
-        "~anthropic/claude-latest": { name: "Claude Latest" },
       },
     };
     const rows = textEntries(
       md,
       [
+        { id: "nanogpt", name: "NanoGPT", keySet: false },
         { id: "openrouter", name: "OpenRouter", keySet: true },
         { id: "anthropic", name: "Anthropic", keySet: false },
       ],
       {
         openrouter: [
-          { id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", price: [3e-6, 1.5e-5] },
+          {
+            id: "deepseek/deepseek-v4.1-flash",
+            name: "DeepSeek: DeepSeek V4.1 Flash",
+            price: [1e-7, 4e-7],
+          },
         ],
       },
     );
-    expect(rows.map((r) => r.name)).toEqual(["Claude Opus 5.5"]);
-    const [opus] = rows;
-    expect(opus?.offers.map((o) => [o.providerName, o.setUp])).toEqual([
-      ["OpenRouter", true],
-      ["Anthropic", false],
+    expect(rows.map((r) => r.name)).toEqual(["DeepSeek V4.1 Flash", "Claude Opus 5.5"]);
+    const [flash, opus] = rows;
+    // Plain offers first (set up first), then the variants.
+    expect(flash?.offers.map((o) => [o.providerName, o.model])).toEqual([
+      ["OpenRouter", "deepseek/deepseek-v4.1-flash"],
+      ["NanoGPT", "deepseek/deepseek-v4.1-flash"],
+      ["NanoGPT", "deepseek/deepseek-v4.1-flash-1017"],
+      ["NanoGPT", "lyber/deepseek-v4.1-flash-1017-abliterated:thinking"],
+      ["NanoGPT", "TEE/deepseek-v4.1-flash"],
     ]);
-    expect([opus?.vision, opus?.tools, opus?.context, opus?.maker]).toEqual([
-      true,
-      true,
-      1_000_000,
-      "Anthropic",
-    ]);
-    expect(opus?.offers[0]?.tokenPrice).toEqual([3e-6, 1.5e-5]);
+    expect(variantCount(flash as ModelEntry)).toBe(3);
+    expect(aliasOf("deepseek flash", "deepseek v 4.1 flash")).toBe(true);
+    expect(aliasOf("deepseek r 1 distill qwen 32 b", "deepseek r 1 qwen")).toBe(false);
+    expect(hasUncensored(flash as ModelEntry)).toBe(true);
+    expect(flash?.offers[3]?.facets).toEqual({
+      publisher: "Lyber",
+      snapshot: "1017",
+      thinking: true,
+      uncensored: "abliterated",
+    });
+    // Abilities from the plain model, not the first variant seen.
+    expect([flash?.vision, flash?.context, flash?.maker]).toEqual([true, 1_048_576, "DeepSeek"]);
+    expect(flash?.offers[0]?.tokenPrice).toEqual([1e-7, 4e-7]);
+    expect(opus?.offers.map((o) => o.providerName)).toEqual(["OpenRouter", "Anthropic"]);
+
+    const base = { onlyAvailable: false, onlyRecommended: false, onlyFavorites: false };
+    expect(
+      filterEntries(rows, { ...base, query: "", onlyUncensored: true, favorites: new Set() }),
+    ).toEqual([flash]);
+    expect(
+      filterEntries(rows, { ...base, query: "lyber/", favorites: new Set() }).map((r) => r.name),
+    ).toEqual(["DeepSeek V4.1 Flash"]);
+    const starred = new Set([variantKey("TEE/deepseek-v4.1-flash")]);
+    expect(isFavoriteEntry(flash as ModelEntry, starred)).toBe(true);
+    expect(isFavoriteEntry(opus as ModelEntry, starred)).toBe(false);
   });
 
   it("cuts long catalog descriptions at a sentence or word", () => {
@@ -220,6 +261,40 @@ describe("model pickers", () => {
     expect(groups[1]).toEqual({ head: "Pinned", rows: ["Wan 2.6"] });
     const seedream = screen.getByRole("option", { name: /Seedream 5\.5/ });
     expect(within(seedream).getByText("Recommended")).toBeTruthy();
+    setModelMarks({ favorites: new Set() });
+  });
+
+  it("pin a text base model with all its variants, or exactly one variant", () => {
+    const ids = [
+      "deepseek/deepseek-v4.1-flash",
+      "deepseek/deepseek-v4.1-flash:thinking",
+      "lyber/deepseek-v4.1-flash-1017-abliterated",
+      "deepseek/deepseek-v4-flash",
+      "z-ai/glm-5.3",
+      "z-ai/glm-5.3:thinking",
+    ];
+    const text = ids.map((id) => ({ value: id, name: id, family: "x", providers: [] }));
+    const favs = () =>
+      within(screen.getAllByRole("group")[0] as HTMLElement)
+        .getAllByRole("option")
+        .map((o) => o.textContent);
+    setModelMarks({
+      favorites: new Set([
+        markKey("text", "DeepSeek V4.1 Flash"),
+        variantKey("z-ai/glm-5.3:thinking"),
+      ]),
+    });
+    render(
+      <TooltipProvider>
+        <ModelMenu kind="text" rows={text} onSelect={() => undefined} />
+      </TooltipProvider>,
+    );
+    expect(favs()).toEqual([
+      "deepseek/deepseek-v4.1-flash",
+      "deepseek/deepseek-v4.1-flash:thinking",
+      "lyber/deepseek-v4.1-flash-1017-abliterated",
+      "z-ai/glm-5.3:thinking",
+    ]);
     setModelMarks({ favorites: new Set() });
   });
 });

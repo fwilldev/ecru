@@ -20,11 +20,13 @@ import {
   toast,
   tokenPrice,
   useModelMarks,
+  variantKey,
+  type VariantFacets,
 } from "../../components";
 import { loadIntel } from "../../catalog/intel";
 import { formatUsd } from "../../catalog/price";
 import { offerKey } from "../../data/catalog";
-import { loadFavorites, setFavorite } from "../../data/favorites";
+import { loadFavorites, setFavorite, setVariantFavorite } from "../../data/favorites";
 import { actions } from "../../data/store";
 import { intelSourceOpen } from "../../core";
 import { aiState, loadAi, loadModels, useAi } from "../../prompt-ai/state";
@@ -32,11 +34,14 @@ import { openSettings } from "../../shell/routes";
 import { inTauri } from "../../shell/window-controls";
 import {
   filterEntries,
+  hasUncensored,
   mediaEntries,
   sortEntries,
   textEntries,
+  variantCount,
   type ModelEntry,
   type ModelTab,
+  type Offer,
   type ModelsDev,
   type SortKey,
 } from "./data";
@@ -55,6 +60,7 @@ export function ModelsPage() {
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [onlyRecommended, setOnlyRecommended] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [onlyUncensored, setOnlyUncensored] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState<string | null>(null);
   const { favorites } = useModelMarks();
@@ -65,10 +71,27 @@ export function ModelsPage() {
     () =>
       all &&
       sortEntries(
-        filterEntries(all, { query, onlyAvailable, onlyRecommended, onlyFavorites, favorites }),
+        filterEntries(all, {
+          query,
+          onlyAvailable,
+          onlyRecommended,
+          onlyFavorites,
+          onlyUncensored: onlyUncensored && tab === "text",
+          favorites,
+        }),
         sort,
       ),
-    [all, query, onlyAvailable, onlyRecommended, onlyFavorites, favorites, sort],
+    [
+      all,
+      query,
+      onlyAvailable,
+      onlyRecommended,
+      onlyFavorites,
+      onlyUncensored,
+      tab,
+      favorites,
+      sort,
+    ],
   );
   const opened = all?.find((e) => e.key === open) ?? null;
   const count = (k: ModelTab) =>
@@ -132,6 +155,16 @@ export function ModelsPage() {
           <Star aria-hidden />
           {t("models.favorites")}
         </button>
+        {tab === "text" && (
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={onlyUncensored}
+            onClick={() => setOnlyUncensored(!onlyUncensored)}
+          >
+            {t("models.uncensoredAvailable")}
+          </button>
+        )}
         <span className="spacer" />
         <Select
           compact
@@ -335,9 +368,12 @@ function Availability({ e, short }: { e: ModelEntry; short?: boolean }) {
   );
 }
 
-function FavoriteToggle({ e, on }: { e: ModelEntry; on: boolean }) {
+/** `variant`: star exactly this text model id instead of the whole model. */
+function FavoriteToggle({ e, on, variant }: { e: ModelEntry; on: boolean; variant?: string }) {
   const { t } = useTranslation();
-  const label = t(on ? "models.unfavorite" : "models.favorite");
+  const label = variant
+    ? t(on ? "models.unfavoriteVariant" : "models.favoriteVariant")
+    : t(on ? "models.unfavorite" : "models.favorite");
   return (
     <Tooltip content={label}>
       <button
@@ -347,8 +383,9 @@ function FavoriteToggle({ e, on }: { e: ModelEntry; on: boolean }) {
         aria-pressed={on}
         onClick={(ev) => {
           ev.stopPropagation();
-          setFavorite(e.kind, e.name, !on)?.catch((err: unknown) =>
-            toast({ tone: "err", title: t("models.saveFailed"), description: String(err) }),
+          (variant ? setVariantFavorite(variant, !on) : setFavorite(e.kind, e.name, !on))?.catch(
+            (err: unknown) =>
+              toast({ tone: "err", title: t("models.saveFailed"), description: String(err) }),
           );
         }}
       >
@@ -356,6 +393,36 @@ function FavoriteToggle({ e, on }: { e: ModelEntry; on: boolean }) {
       </button>
     </Tooltip>
   );
+}
+
+function VariantMarks({ e }: { e: ModelEntry }) {
+  const { t } = useTranslation();
+  const n = variantCount(e);
+  if (!n) return null;
+  return (
+    <>
+      <span className="models-variants t-mono fg-3">{t("models.variantsCount", { count: n })}</span>
+      {hasUncensored(e) && <Tag>{t("models.uncensored")}</Tag>}
+    </>
+  );
+}
+
+/** "1017 · Thinking · Abliterated · by Lyber" */
+function variantLabel(f: VariantFacets | undefined, t: TFunction): string {
+  if (!f) return "";
+  return [
+    f.snapshot,
+    f.thinking && t("models.facet.thinking"),
+    f.uncensored && t(`models.facet.${f.uncensored}`),
+    f.tee && t("models.facet.tee"),
+    f.preview && t("models.facet.preview"),
+    f.latest && t("models.facet.latest"),
+    f.quant,
+    ...(f.tags ?? []),
+    f.publisher && t("models.facet.by", { publisher: f.publisher }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function Recommended() {
@@ -416,6 +483,7 @@ function Row({ e, fav, onOpen }: { e: ModelEntry; fav: boolean; onOpen: () => vo
       <span role="cell" className="models-name">
         <Logo src={makerLogo(e.maker, e.name)} />
         <span className="t-strong models-name-text">{e.name}</span>
+        <VariantMarks e={e} />
         {e.recommended && <Recommended />}
       </span>
       <span role="cell" className="models-maker fg-2">
@@ -458,6 +526,8 @@ function ModelCard({ entry: e, onClose }: { entry: ModelEntry | null; onClose: (
   const { favorites } = useModelMarks();
   if (!e) return null;
   const runnable = e.offers.find((o) => o.setUp && o.catalog);
+  const plain = e.offers.filter((o) => !o.variant);
+  const variants = e.offers.filter((o) => o.variant);
   return (
     <Dialog
       open
@@ -537,27 +607,59 @@ function ModelCard({ entry: e, onClose }: { entry: ModelEntry | null; onClose: (
             </button>
           </p>
         )}
-        <div className="t-label">{t("models.offers", { count: e.offers.length })}</div>
+        <div className="t-label">{t("models.offers", { count: plain.length })}</div>
         <ul className="model-sheet-offers">
-          {e.offers.map((o) => (
-            <li key={`${o.provider}:${o.model}`}>
-              <Logo src={providerLogo(o.provider)} />
-              <span className="t-strong">{o.providerName}</span>
-              <span className="t-mono fg-3 model-sheet-id" title={o.model}>
-                {o.model}
-              </span>
-              <span className="t-mono">
-                {o.price
-                  ? t(`price.${o.price.unit}`, { price: formatUsd(o.price.usd) })
-                  : (tokenPrice(o.tokenPrice) ?? "")}
-              </span>
-              <Badge tone={o.setUp ? "ok" : undefined}>
-                {t(o.setUp ? "models.setUp" : "models.notSetUp")}
-              </Badge>
-            </li>
+          {plain.map((o) => (
+            <OfferRow key={`${o.provider}:${o.model}`} o={o} />
           ))}
         </ul>
+        {variants.length > 0 && (
+          <>
+            <div className="t-label">{t("models.variants", { count: variants.length })}</div>
+            <ul className="model-sheet-offers is-variants">
+              {variants.map((o) => (
+                <OfferRow
+                  key={`${o.provider}:${o.model}`}
+                  o={o}
+                  label={variantLabel(o.facets, t)}
+                  star={
+                    <FavoriteToggle
+                      e={e}
+                      variant={o.model}
+                      on={favorites.has(variantKey(o.model))}
+                    />
+                  }
+                />
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </Dialog>
+  );
+}
+
+function OfferRow({ o, label, star }: { o: Offer; label?: string; star?: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <li>
+      <Logo src={providerLogo(o.provider)} />
+      <span className="model-sheet-who">
+        {label && <span className="t-strong">{label}</span>}
+        <span className={label ? "fg-3 t-meta" : "t-strong"}>{o.providerName}</span>
+      </span>
+      <span className="t-mono fg-3 model-sheet-id" title={o.model}>
+        {o.model}
+      </span>
+      <span className="t-mono">
+        {o.price
+          ? t(`price.${o.price.unit}`, { price: formatUsd(o.price.usd) })
+          : (tokenPrice(o.tokenPrice) ?? "")}
+      </span>
+      <Badge tone={o.setUp ? "ok" : undefined}>
+        {t(o.setUp ? "models.setUp" : "models.notSetUp")}
+      </Badge>
+      {star ?? <span />}
+    </li>
   );
 }

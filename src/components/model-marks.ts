@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { baseModel } from "./text-variants";
 
 /**
  * Marks every model list shows: the user's favorites (Models page, app.db) and Ecru's editorial
@@ -53,4 +54,19 @@ export function normModelName(name: string): string {
   );
 }
 
-export const markKey = (kind: MarkKind, name: string) => `${kind}:${normModelName(name)}`;
+/** Media: the normalised name. Text: the base model (`baseModel`), so a star covers every variant. */
+export const markKey = (kind: MarkKind, name: string) =>
+  `${kind}:${kind === "text" ? baseModel(name).key : normModelName(name)}`;
+
+/** A favorite on exactly one text model id (one variant), not on its base model. */
+export const variantKey = (id: string) => `text-variant:${id}`;
+
+/** Media rows match by name; text rows by id: the base model or that exact variant. */
+export const isFavoriteRow = (
+  favorites: ReadonlySet<string>,
+  kind: MarkKind,
+  row: { value: string; name: string },
+) =>
+  kind === "text"
+    ? favorites.has(markKey("text", row.value)) || favorites.has(variantKey(row.value))
+    : favorites.has(markKey(kind, row.name));

@@ -3521,6 +3521,24 @@
     "offers_one": "{{count}} provider",
     "offers_other": "{{count}} providers",
     "setUp": "Set up",
-    "notSetUp": "Not set up"
+    "notSetUp": "Not set up",
+    "uncensoredAvailable": "Uncensored available",
+    "uncensored": "Uncensored",
+    "variantsCount_one": "+{{count}} variant",
+    "variantsCount_other": "+{{count}} variants",
+    "variants_one": "{{count}} variant",
+    "variants_other": "{{count}} variants",
+    "favoriteVariant": "Add only this variant to favorites",
+    "unfavoriteVariant": "Remove this variant from favorites",
+    "facet": {
+      "thinking": "Thinking",
+      "uncensored": "Uncensored",
+      "abliterated": "Abliterated",
+      "heretic": "Heretic",
+      "tee": "TEE",
+      "preview": "Preview",
+      "latest": "Latest",
+      "by": "by {{publisher}}"
+    }
   }
 }

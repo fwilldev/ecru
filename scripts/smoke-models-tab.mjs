@@ -67,6 +67,22 @@ for (const width of [1400, 960]) {
     .waitFor({ timeout: 20000 });
   await p.waitForTimeout(500);
   await shot("models-text");
+  await p.getByLabel("Search models, makers, providers").fill("deepseek v4");
+  await p.waitForTimeout(400);
+  await shot("models-text-deepseek");
+  const flash = p.locator('.models-row[aria-label="DeepSeek V4.1 Flash"]');
+  check((await flash.count()) === 1, "one DeepSeek V4.1 Flash row");
+  check(/\+\d+ variants/.test(await flash.innerText()), "the row counts its variants");
+  await flash.click();
+  await p.locator(".model-sheet-offers.is-variants").waitFor();
+  await p.waitForTimeout(300);
+  await shot("models-text-deepseek-card");
+  check(
+    (await p.getByText("1017 · Abliterated · by Lyber").count()) > 0,
+    "variant labels from facets",
+  );
+  await p.keyboard.press("Escape");
+  await p.getByLabel("Search models, makers, providers").fill("");
   if (width === 1400) {
     await p.getByRole("radio", { name: /^Video/ }).click();
     await p.waitForTimeout(500);
