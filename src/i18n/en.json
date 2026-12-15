@@ -2932,18 +2932,7 @@
         "cancelled": "Discarded"
       }
     },
-    "suggest": {
-      "variation": "Variation",
-      "animate": "Animate",
-      "upscale": "Upscale",
-      "edit": "Edit…",
-      "studio": "Use in Studio",
-      "variationText": "Make a variation of {{ids}}",
-      "animateText": "Animate {{id}} into a short video",
-      "upscaleText": "Upscale {{id}}",
-      "editText": "Edit {{id}}: ",
-      "editDesign": "Edit design"
-    },
+    "editDesign": "Edit design",
     "template": {
       "kicker": "Template",
       "brand": "Brand kit",

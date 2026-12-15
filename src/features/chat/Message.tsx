@@ -4,18 +4,11 @@ import {
   Check,
   ChevronRight,
   CircleAlert,
-  Clapperboard,
-  Copy,
   LoaderCircle,
-  Maximize2,
-  Pencil,
   PenLine,
-  Shuffle,
-  SquareArrowOutUpRight,
 } from "lucide-react";
 import { formatUsd } from "../../catalog/price";
 import { cx, tokenMs } from "../../components";
-import { actions } from "../../data/store";
 import { ChatThumb, Gallery } from "./Gallery";
 import { EditDesign } from "./EditDesign";
 import { Markdown } from "./Markdown";
@@ -26,8 +19,6 @@ interface MessageProps {
   message: UiMessage;
   focused: boolean;
   plan: ReactNode;
-  /** Puts text into the composer (the user finishes and sends it). */
-  onSuggest: (text: string) => void;
   /** Sends text as the next user message. */
   onPrompt: (text: string) => void;
   /** A new version from "Edit design" was saved for this message. */
@@ -38,7 +29,6 @@ export function Message({
   message: m,
   focused,
   plan,
-  onSuggest,
   onPrompt,
   onDesignSaved,
 }: MessageProps) {
@@ -100,17 +90,17 @@ export function Message({
       )}
       {plan}
       {m.assetIds.length > 0 && <Gallery ids={m.assetIds} />}
-      {finished && (
-        <Suggestions
-          ids={m.assetIds}
-          onSuggest={onSuggest}
-          onPrompt={onPrompt}
-          onEditDesign={
-            m.plan?.steps.some((s) => s.args.action === "local_edit")
-              ? () => setEditing(m.assetIds[m.assetIds.length - 1] ?? null)
-              : undefined
-          }
-        />
+      {finished && m.plan?.steps.some((s) => s.args.action === "local_edit") && (
+        <div className="msg-actions">
+          <button
+            type="button"
+            className="chip"
+            onClick={() => setEditing(m.assetIds[m.assetIds.length - 1] ?? null)}
+          >
+            <PenLine aria-hidden />
+            {t("chat.editDesign")}
+          </button>
+        </div>
       )}
       {editing && (
         <EditDesign
@@ -324,73 +314,5 @@ function ToolRow({ call, label }: { call: UiToolLog; label: string }) {
       </button>
       {open && <p className="tool-row-summary t-mono t-meta fg-3">{call.summary}</p>}
     </li>
-  );
-}
-
-/** Follow-ups under finished results; they only write or send a message, never start paid work. */
-function Suggestions({
-  ids,
-  onSuggest,
-  onPrompt,
-  onEditDesign,
-}: {
-  ids: string[];
-  onSuggest: (text: string) => void;
-  onPrompt: (text: string) => void;
-  /** The results are a design: its layers can be changed without the LLM. */
-  onEditDesign?: () => void;
-}) {
-  const { t } = useTranslation();
-  const list = ids.join(", ");
-  const first = ids[0] ?? "";
-  return (
-    <div className="msg-suggest">
-      {onEditDesign && (
-        <button type="button" className="chip" onClick={onEditDesign}>
-          <PenLine aria-hidden />
-          {t("chat.suggest.editDesign")}
-        </button>
-      )}
-      <button
-        type="button"
-        className="chip"
-        onClick={() => onPrompt(t("chat.suggest.variationText", { ids: list }))}
-      >
-        <Copy aria-hidden />
-        {t("chat.suggest.variation")}
-      </button>
-      <button
-        type="button"
-        className="chip"
-        onClick={() => onPrompt(t("chat.suggest.animateText", { id: first }))}
-      >
-        <Clapperboard aria-hidden />
-        {t("chat.suggest.animate")}
-      </button>
-      <button
-        type="button"
-        className="chip"
-        onClick={() => onPrompt(t("chat.suggest.upscaleText", { id: first }))}
-      >
-        <Maximize2 aria-hidden />
-        {t("chat.suggest.upscale")}
-      </button>
-      <button
-        type="button"
-        className="chip"
-        onClick={() => onSuggest(t("chat.suggest.editText", { id: first }))}
-      >
-        <Pencil aria-hidden />
-        {t("chat.suggest.edit")}
-      </button>
-      <button type="button" className="chip" onClick={() => actions.recreate(first)}>
-        <Shuffle aria-hidden />
-        {t("actions.recreate")}
-      </button>
-      <button type="button" className="chip" onClick={() => void actions.openInStudio(first)}>
-        <SquareArrowOutUpRight aria-hidden />
-        {t("chat.suggest.studio")}
-      </button>
-    </div>
   );
 }

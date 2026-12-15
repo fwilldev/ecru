@@ -395,7 +395,6 @@ export function ChatPage() {
             <Thread
               messages={thread}
               focus={focusMsg}
-              onSuggest={(text) => composer.current?.prefill(text)}
               onPrompt={(text) => void send(text, [])}
               onDesignSaved={(messageId, id) =>
                 setThread((l) =>
@@ -741,14 +740,12 @@ function LlmPicker({
 function Thread({
   messages,
   focus,
-  onSuggest,
   onPrompt,
   onDesignSaved,
   renderPlan,
 }: {
   messages: UiMessage[];
   focus: string | null;
-  onSuggest: (text: string) => void;
   onPrompt: (text: string) => void;
   onDesignSaved: (messageId: string, assetId: string) => void;
   renderPlan: (m: UiMessage) => ReactNode;
@@ -787,7 +784,6 @@ function Thread({
             message={m}
             focused={m.id === focus}
             plan={renderPlan(m)}
-            onSuggest={onSuggest}
             onPrompt={onPrompt}
             onDesignSaved={(id) => onDesignSaved(m.id, id)}
           />
