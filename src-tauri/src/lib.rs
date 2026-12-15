@@ -467,6 +467,21 @@ fn settings_get(core: State<Core>) -> Result<BTreeMap<String, String>, String> {
 }
 
 #[tauri::command]
+fn model_favorites(core: State<Core>) -> Result<Vec<db::Favorite>, String> {
+    db::favorites(&core.db.lock().unwrap()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn model_favorite_set(
+    core: State<Core>,
+    kind: String,
+    key: String,
+    on: bool,
+) -> Result<(), String> {
+    db::set_favorite(&core.db.lock().unwrap(), &kind, &key, on)
+}
+
+#[tauri::command]
 fn setting_set(core: State<Core>, key: String, value: String) -> Result<(), String> {
     db::set_setting(&core.db.lock().unwrap(), &key, &value).map_err(|e| e.to_string())
 }
@@ -911,6 +926,8 @@ pub fn run() {
             intel::model_intel,
             intel::intel_source_open,
             setting_set,
+            model_favorites,
+            model_favorite_set,
             providers_folder_open,
             about_open,
             dev_stress,

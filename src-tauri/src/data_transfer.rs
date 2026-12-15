@@ -188,6 +188,7 @@ const TABLES: &[&str] = &[
     "fonts",
     "imported_jobs",
     "imported_assets",
+    "model_favorites",
 ];
 const CHAT_TABLES: &[&str] = &["chats", "chat_messages", "chat_message_assets"];
 
@@ -1214,7 +1215,13 @@ const fn spec(
     }
 }
 
-const SETTINGS_TABLES: &[&str] = &["settings", "llm_endpoints", "llm_tasks", "llm_vision"];
+const SETTINGS_TABLES: &[&str] = &[
+    "settings",
+    "llm_endpoints",
+    "llm_tasks",
+    "llm_vision",
+    "model_favorites",
+];
 
 const SPECS: &[Spec] = &[
     spec("settings", &["key"], Mode::Newer, Some("settings")),
@@ -1275,6 +1282,12 @@ const SPECS: &[Spec] = &[
     spec("fonts", &["id"], Mode::Keep, Some("fonts")),
     spec("imported_jobs", &["job_id"], Mode::Keep, None),
     spec("imported_assets", &["asset_id"], Mode::Keep, None),
+    spec(
+        "model_favorites",
+        &["kind", "key"],
+        Mode::Keep,
+        Some("settings"),
+    ),
 ];
 
 /// `a` newer than `b`: ISO text compares as text, unix milliseconds as numbers.

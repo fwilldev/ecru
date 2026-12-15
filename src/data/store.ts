@@ -855,6 +855,18 @@ export const actions = {
     remember();
   },
 
+  /** Models page › "Use in Composer": that exact offer, its first task, Composer open in the Studio. */
+  openInComposer(key: string): boolean {
+    const m = catalog().find((o) => offerKey(o) === key);
+    if (!m) return false;
+    const task = m.tasks[0] ?? (m.modality === "video" ? "t2v" : "t2i");
+    set({ composer: { ...composerOn(m, task), prompt: state.composer.prompt } });
+    remember();
+    localStorage.setItem("ecru.composer.open", "1");
+    navigate("studio");
+    return true;
+  },
+
   /** Switches the provider of the current model; the choice is remembered per model. */
   setOffer(key: string) {
     const m = catalog().find((o) => offerKey(o) === key);

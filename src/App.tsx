@@ -26,6 +26,8 @@ import { reloadFonts } from "./features/editor/fonts";
 import { McpConfirmHost } from "./features/mcp/confirm";
 import { ChatPage } from "./features/chat/ChatPage";
 import { TemplatesPage } from "./features/templates/TemplatesPage";
+import { ModelsPage } from "./features/models/ModelsPage";
+import { loadFavorites } from "./data/favorites";
 
 // Dev-only route; the import is dropped from production bundles.
 const DevComponents = import.meta.env.DEV
@@ -40,6 +42,7 @@ const PAGES: Record<Route, ComponentType> = {
   tools: ToolsPage,
   references: ReferencesPage,
   loras: LorasPage,
+  models: ModelsPage,
   settings: SettingsPage,
   "dev/components": DevComponents,
 };
@@ -83,6 +86,8 @@ export default function App() {
   useShortcut("nav.loras", () => navigate("loras"));
   useShortcut("nav.chat", () => navigate("chat"));
   useShortcut("nav.templates", () => navigate("templates"));
+  useShortcut("nav.models", () => navigate("models"));
+  useEffect(() => void loadFavorites(), []);
 
   const Page = PAGES[route];
   return (

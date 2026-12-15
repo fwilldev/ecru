@@ -38,6 +38,7 @@ export const SHORTCUTS = {
   "nav.loras": { keys: "mod+5", group: "navigation" },
   "nav.chat": { keys: "mod+6", group: "navigation" },
   "nav.templates": { keys: "mod+7", group: "navigation" },
+  "nav.models": { keys: "mod+8", group: "navigation" },
   generate: { keys: "mod+enter", group: "studio" },
   "composer.toggle": { keys: "[", group: "studio" },
   "asset.inspect": { keys: "i", group: "studio" },

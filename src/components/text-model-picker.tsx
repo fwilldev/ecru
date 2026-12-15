@@ -145,6 +145,7 @@ export function TextModelMenu({
   return (
     <>
       <ModelMenu
+        kind="text"
         rows={rows}
         selected={selected || undefined}
         none={noneLabel ? { value: NONE, label: noneLabel } : undefined}

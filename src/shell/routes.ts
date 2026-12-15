@@ -8,6 +8,7 @@ export const TABS = [
   "tools",
   "references",
   "loras",
+  "models",
 ] as const;
 export type Tab = (typeof TABS)[number];
 export type Route = Tab | "settings" | "dev/components";

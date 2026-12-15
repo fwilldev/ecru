@@ -12,7 +12,9 @@ import {
   Keyboard,
   Layers,
   LayoutPanelLeft,
+  LayoutTemplate,
   Maximize,
+  MessagesSquare,
   PanelLeft,
   Play,
   Scan,
@@ -21,10 +23,8 @@ import {
   Settings2,
   SlidersHorizontal,
   Spline,
-  Wrench,
   UserSquare,
-  MessagesSquare,
-  LayoutTemplate,
+  Wrench,
 } from "lucide-react";
 import { Command } from "cmdk";
 import { Kbd, toast } from "../components";
@@ -57,6 +57,7 @@ const TAB_ICON: Record<Tab, ReactNode> = {
   tools: <Wrench />,
   references: <UserSquare />,
   loras: <Layers />,
+  models: <Boxes />,
 };
 
 interface Props {

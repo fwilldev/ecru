@@ -229,6 +229,11 @@ export const modelPageOpen = (provider: string, model: string, file: string) =>
 export const keySet = (name: string, value: string) => invoke<null>("key_set", { name, value });
 export const keyDelete = (name: string) => invoke<null>("key_delete", { name });
 export const settingsGet = () => invoke<Record<string, string>>("settings_get");
+/** Starred models (Models page); `kind` media or text, `key` the normalised name. */
+export const modelFavorites = () =>
+  invoke<{ kind: "media" | "text"; key: string }[]>("model_favorites");
+export const modelFavoriteSet = (kind: "media" | "text", key: string, on: boolean) =>
+  invoke<null>("model_favorite_set", { kind, key, on });
 export const settingSet = (key: string, value: string) =>
   invoke<null>("setting_set", { key, value });
 

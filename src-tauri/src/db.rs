@@ -307,6 +307,14 @@ const MIGRATIONS: &[&str] = &[
         asset_id TEXT PRIMARY KEY,
         created_at INTEGER NOT NULL
     );",
+    // Models page: starred models, shown first in every model picker. `kind` is `media` or `text`,
+    // `key` the normalised model name (src/components/model-marks.ts).
+    "CREATE TABLE model_favorites (
+        kind TEXT NOT NULL,
+        key TEXT NOT NULL,
+        at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        PRIMARY KEY (kind, key)
+    );",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
@@ -404,6 +412,37 @@ pub fn dismiss_jobs(conn: &Connection, ids: &[String]) -> rusqlite::Result<()> {
         )?;
     }
     Ok(())
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Favorite {
+    pub kind: String,
+    pub key: String,
+}
+
+pub fn favorites(conn: &Connection) -> rusqlite::Result<Vec<Favorite>> {
+    conn.prepare("SELECT kind, key FROM model_favorites ORDER BY at, key")?
+        .query_map([], |r| {
+            Ok(Favorite {
+                kind: r.get(0)?,
+                key: r.get(1)?,
+            })
+        })?
+        .collect()
+}
+
+pub fn set_favorite(conn: &Connection, kind: &str, key: &str, on: bool) -> Result<(), String> {
+    if !matches!(kind, "media" | "text") || key.trim().is_empty() || key.len() > 200 {
+        return Err("invalid favorite".into());
+    }
+    let sql = if on {
+        "INSERT OR IGNORE INTO model_favorites (kind, key) VALUES (?1, ?2)"
+    } else {
+        "DELETE FROM model_favorites WHERE kind = ?1 AND key = ?2"
+    };
+    conn.execute(sql, [kind, key])
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 pub fn dismissed_jobs(conn: &Connection) -> rusqlite::Result<HashSet<String>> {
@@ -1493,6 +1532,26 @@ mod tests {
             dismissed_jobs(&conn).unwrap(),
             HashSet::from(["j1".into(), "j2".into()])
         );
+    }
+
+    #[test]
+    fn favorites_are_stored_once_and_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("app.db")).unwrap();
+        set_favorite(&conn, "media", "seedream 5.5", true).unwrap();
+        set_favorite(&conn, "media", "seedream 5.5", true).unwrap();
+        set_favorite(&conn, "text", "claude opus 5.5", true).unwrap();
+        assert_eq!(favorites(&conn).unwrap().len(), 2);
+        set_favorite(&conn, "media", "seedream 5.5", false).unwrap();
+        assert_eq!(
+            favorites(&conn).unwrap(),
+            vec![Favorite {
+                kind: "text".into(),
+                key: "claude opus 5.5".into()
+            }]
+        );
+        assert!(set_favorite(&conn, "audio", "x", true).is_err());
+        assert!(set_favorite(&conn, "media", " ", true).is_err());
     }
 
     #[test]

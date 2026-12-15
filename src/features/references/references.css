@@ -159,7 +159,7 @@ button.prompt-llm:hover {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--sp-1);
-  align-items: start;
+  align-items: center;
   min-width: 0;
 }
 .ai-task-switch {

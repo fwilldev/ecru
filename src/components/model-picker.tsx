@@ -17,6 +17,7 @@ import { Button, cx } from "./button";
 import { ContentLabel, Skeleton, Tag, type ContentLevel } from "./display";
 
 import { Segmented } from "./fields";
+import { markKey, useModelMarks, type MarkKind } from "./model-marks";
 import { makerName } from "./text-models";
 
 /** An Elo as the lists show it; `upTo` when AA ranked only a named variant (shown "≤ 1198"). */
@@ -113,6 +114,8 @@ interface ModelMenuProps {
   loading?: string;
   /** Replaces "no match", e.g. when the list could not be loaded. */
   empty?: string;
+  /** Which favorites and editorial picks apply (`model-marks.ts`); media by default. */
+  kind?: MarkKind;
 }
 
 type Sort = "default" | "elo" | "price";
@@ -124,7 +127,8 @@ const ALL = "";
 /**
  * The model table every model choice shares: search, provider filter, columns Model · Elo ·
  * Provider · From with sortable headers. Family groups in the default order; sorted, one ranked
- * list with the maker per row. A column shows when any row fills it.
+ * list with the maker per row. A column shows when any row fills it. In the default order the
+ * user's favorites lead under "Favorites", then the caller's `pinned` rows (minus favorites).
  */
 export function ModelMenu({
   rows,
@@ -138,8 +142,10 @@ export function ModelMenu({
   toolbar,
   loading,
   empty,
+  kind = "media",
 }: ModelMenuProps) {
   const { t } = useTranslation();
+  const { favorites, recommended } = useModelMarks();
   const [only, setOnly] = useState(ALL);
   const [sorted, setSort] = useState<Sort>("default");
   const allProviders = [...new Set(rows.flatMap((r) => r.providers))];
@@ -156,12 +162,13 @@ export function ModelMenu({
       : sort === "price"
         ? [...filtered].sort((a, b) => (a.cost ?? LAST) - (b.cost ?? LAST))
         : filtered;
-  // Pinned rows lead only in the default order; a sorted list ranks everything together.
+  // Favorites and pinned rows lead only in the default order; a sorted list ranks everything together.
+  const favs = sort === "default" ? shown.filter((r) => favorites.has(markKey(kind, r.name))) : [];
   const pins =
     pinned && sort === "default"
-      ? pinned.values.flatMap((v) => shown.filter((r) => r.value === v))
+      ? pinned.values.flatMap((v) => shown.filter((r) => r.value === v && !favs.includes(r)))
       : ([] as ModelRow[]);
-  const rest = shown.filter((r) => !pins.includes(r));
+  const rest = shown.filter((r) => !pins.includes(r) && !favs.includes(r));
   // A sorted list is one ranking: group headings would repeat for nearly every row.
   const flat = sort !== "default";
   const families = flat ? [] : [...new Set(rest.map((r) => makerName(r.family)))];
@@ -181,6 +188,11 @@ export function ModelMenu({
           {r.name}
         </span>
         {flat && r.family && <span className="mt-maker">{makerName(r.family)}</span>}
+        {recommended.has(markKey(kind, r.name)) && (
+          <span className="mt-pick" title={t("models.pickedTitle")}>
+            <Tag>{t("models.recommended")}</Tag>
+          </span>
+        )}
         {r.badge}
       </span>
       {r.elo && (
@@ -270,6 +282,9 @@ export function ModelMenu({
             <span className="menu-check">{!selected && <Check aria-hidden />}</span>
             <span className="menu-text">{none.label}</span>
           </Command.Item>
+        )}
+        {favs.length > 0 && (
+          <Command.Group heading={t("picker.favorites")}>{favs.map(item)}</Command.Group>
         )}
         {pinned && pins.length > 0 && (
           <Command.Group heading={pinned.heading}>{pins.map(item)}</Command.Group>

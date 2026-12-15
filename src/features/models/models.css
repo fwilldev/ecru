@@ -1,0 +1,219 @@
+.models-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.models-toolbar .spacer {
+  flex: 1;
+}
+.models-page .panel-head .input {
+  width: 260px;
+}
+.models-body {
+  padding: var(--sp-2) var(--sp-4) var(--sp-8);
+}
+
+/* One grid for header and rows; the maker and Elo columns give way first on narrow windows. */
+.models-table {
+  --models-cols: 28px minmax(180px, 2fr) minmax(90px, 1fr) 72px minmax(160px, 1.6fr) 104px;
+  display: grid;
+}
+.models-table.is-text {
+  --models-cols: 28px minmax(180px, 2fr) minmax(90px, 1fr) 150px minmax(160px, 1.6fr) 120px;
+}
+.models-row {
+  display: grid;
+  grid-template-columns: var(--models-cols);
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 40px;
+  padding: 0 var(--sp-2);
+  border-bottom: 1px solid var(--line-a55);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.models-row > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.models-row:hover,
+.models-row:focus-visible {
+  background: var(--fg-a04);
+  outline: none;
+}
+.models-row:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.models-row.is-unavailable .models-name-text {
+  color: var(--fg-2);
+}
+.models-row.is-skeleton {
+  grid-template-columns: 28px 2fr 1fr 2fr;
+  cursor: default;
+}
+.models-head {
+  min-height: 32px;
+  cursor: default;
+  color: var(--fg-3);
+}
+.models-head:hover {
+  background: none;
+}
+.models-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.models-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.models-pick {
+  display: inline-flex;
+  flex: none;
+}
+.models-elo,
+.models-price {
+  text-align: right;
+}
+.models-avail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-3);
+  font-size: var(--text-meta);
+}
+.models-avail.is-ready {
+  color: var(--fg);
+}
+.models-avail .status-dot {
+  flex: none;
+}
+.models-star {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-ctl);
+  color: var(--fg-3);
+  cursor: pointer;
+}
+.models-star svg {
+  width: 14px;
+  height: 14px;
+}
+.models-star:hover {
+  color: var(--fg);
+  background: var(--fg-a08);
+}
+.models-star[aria-pressed="true"] {
+  color: var(--warn);
+}
+.models-star[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.models-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-3) 0;
+}
+.models-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  margin-top: var(--sp-6);
+}
+.models-foot p {
+  margin: 0;
+}
+
+/* Brand marks: the file is a mask, the colour is the text colour (cream), shapes unchanged. */
+.brand-logo {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+.brand-logo.is-large {
+  width: 32px;
+  height: 32px;
+}
+
+.model-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.model-sheet p {
+  margin: 0;
+}
+.model-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.model-sheet-head .spacer {
+  flex: 1;
+}
+.model-sheet-desc {
+  max-width: 64ch;
+  line-height: var(--lh-base);
+}
+.model-sheet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.model-sheet-offers {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.model-sheet-offers li {
+  display: grid;
+  grid-template-columns: 16px minmax(90px, auto) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 36px;
+  border-bottom: 1px solid var(--line-a55);
+}
+.model-sheet-id {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .models-table {
+    --models-cols: 28px minmax(160px, 2fr) 64px minmax(140px, 1.6fr) 96px;
+  }
+  .models-table.is-text {
+    --models-cols: 28px minmax(160px, 2fr) 140px minmax(140px, 1.6fr) 110px;
+  }
+  .models-maker {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .models-page .panel-head .input {
+    width: 160px;
+  }
+}

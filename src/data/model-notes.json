@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "updated": "2026-12-15",
+  "notes": [
+    {
+      "kind": "media",
+      "name": "Seedream 5.5",
+      "maker": "ByteDance",
+      "recommended": true,
+      "text": "ByteDance's image model for generating from text and editing with reference images. Good at precise edits, keeping a subject consistent across images and rendering text, which suits design and marketing work."
+    },
+    {
+      "kind": "media",
+      "name": "Nano Banana 3",
+      "maker": "Google",
+      "recommended": true,
+      "text": "Google's Gemini-based image model for generation and editing, with output sizes from 1K up to 8K. Google's docs suggest it over the earlier Nano Banana models for new projects."
+    },
+    {
+      "kind": "media",
+      "name": "GPT Image 2.6 Sunburst",
+      "maker": "OpenAI",
+      "recommended": true,
+      "text": "The high-fidelity tier of OpenAI's GPT Image 2.6, made for campaign and product images where detail matters. Renders at up to 4K; the Sunburst Edit variant changes existing images."
+    },
+    {
+      "kind": "media",
+      "name": "GPT Image 2.6 Flare",
+      "maker": "OpenAI",
+      "text": "The faster tier of OpenAI's GPT Image 2.6: high-fidelity results at lower latency, up to 4K. A Flare Edit variant handles edits."
+    },
+    {
+      "kind": "media",
+      "name": "GPT Image 2.5 Sunburst",
+      "maker": "OpenAI",
+      "text": "The detailed tier of OpenAI's GPT Image 2.5 for production-ready campaign and product imagery, up to 4K."
+    },
+    {
+      "kind": "media",
+      "name": "GPT Image 2",
+      "maker": "OpenAI",
+      "text": "OpenAI's image model known for fine typography and high detail. Renders at up to 4K with low, medium and high quality settings; GPT Image 2 Edit keeps the composition when editing."
+    },
+    {
+      "kind": "media",
+      "name": "Nano Banana 2",
+      "maker": "Google",
+      "text": "Google's Gemini-based image model, up to 4K, with prompts of up to 32,768 characters. Nano Banana 2 Edit handles fast edits."
+    },
+    {
+      "kind": "media",
+      "name": "Nano Banana Pro",
+      "maker": "Google",
+      "text": "The Pro tier of Google's Nano Banana image models: up to 4K, long prompts, and a Pro Edit variant for high-quality edits."
+    },
+    {
+      "kind": "media",
+      "name": "Nano Banana 2 Lite",
+      "maker": "Google",
+      "text": "The efficiency tier of Nano Banana 2, built for fast, low-cost generation."
+    },
+    {
+      "kind": "media",
+      "name": "Seedream 4.5",
+      "maker": "ByteDance",
+      "text": "ByteDance image model that improved on Seedream 4.0 in editing consistency (subject details, lighting, color), portraits, small text and combining several images."
+    },
+    {
+      "kind": "media",
+      "name": "Seedream 5.0 Pro",
+      "maker": "ByteDance",
+      "text": "ByteDance image model for complex, lifelike images and controlled editing, aimed at commercial work."
+    },
+    {
+      "kind": "media",
+      "name": "Seedream 5.0 Lite",
+      "maker": "ByteDance",
+      "text": "Lighter Seedream 5.0 model that can draw on web retrieval for current subjects, with better handling of complex prompts and references."
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.2 Pro",
+      "maker": "Black Forest Labs",
+      "text": "Black Forest Labs' FLUX.2 model for generation and editing with several reference images (up to 9 MP of input), at up to 4 MP output."
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.2 Max",
+      "maker": "Black Forest Labs",
+      "text": "The top quality tier of FLUX.2 for generation and editing, aimed at professional, production-ready output."
+    },
+    {
+      "kind": "media",
+      "name": "FLUX 3.1 Image",
+      "maker": "Black Forest Labs",
+      "text": "Black Forest Labs' image model for generation and editing with up to 10 reference images, from about 1 MP up to 4K. Strong on typography, fine detail and consistency across references."
+    },
+    {
+      "kind": "media",
+      "name": "FLUX.1 Kontext Pro",
+      "maker": "Black Forest Labs",
+      "text": "Generates images and edits them with plain text instructions, keeping characters consistent between images."
+    },
+    {
+      "kind": "media",
+      "name": "Z-Image Turbo",
+      "maker": "Alibaba",
+      "text": "The distilled, fast version of Z-Image, an open-weight text-to-image model from Alibaba's Tongyi Lab. Needs only a few steps, so it suits quick drafts."
+    },
+    {
+      "kind": "media",
+      "name": "Qwen Image",
+      "maker": "Alibaba",
+      "text": "Alibaba's open-weight text-to-image model with close prompt adherence and accurate text rendering, Chinese included. Prompts up to 2,048 characters."
+    },
+    {
+      "kind": "media",
+      "name": "Recraft V4",
+      "maker": "Recraft",
+      "text": "Recraft's image model with precise text rendering, suited to design, branding and marketing work."
+    },
+    {
+      "kind": "media",
+      "name": "Krea 3",
+      "maker": "Krea",
+      "text": "Krea's third-generation image model: up to 4K, with built-in prompt expansion that fills in detail from short prompts. Krea 3 Edit changes and combines images."
+    },
+    {
+      "kind": "media",
+      "name": "Kling Image 4.0",
+      "maker": "Kling",
+      "text": "Kling's text-to-image model at 2K and 4K, in aspect ratios from 21:9 to 9:16."
+    },
+    {
+      "kind": "media",
+      "name": "Chroma",
+      "maker": "Community",
+      "text": "Open-weight community model based on FLUX.1 schnell, trained for photorealistic images. Prompts up to 7,500 characters."
+    },
+    {
+      "kind": "media",
+      "name": "Veo 3.1",
+      "maker": "Google",
+      "text": "Google's video model for 8-second clips at 720p, 1080p or 4K, with natively generated audio."
+    },
+    {
+      "kind": "media",
+      "name": "Seedance 2.5",
+      "maker": "ByteDance",
+      "text": "ByteDance's joint audio-video model for clips of up to 30 seconds, with reference control and editing."
+    },
+    {
+      "kind": "media",
+      "name": "MiniMax H3",
+      "maker": "MiniMax",
+      "text": "Open-weight, general-purpose video model from MiniMax that combines text, images, video and audio as input instead of one fixed task."
+    },
+    {
+      "kind": "text",
+      "name": "DeepSeek V4.1 Flash",
+      "maker": "DeepSeek",
+      "text": "Fast, low-cost DeepSeek model with a 1M-token context that reads images, reasons and calls tools. Ecru's prompt AI suggests it by default where a provider lists it."
+    },
+    {
+      "kind": "text",
+      "name": "Claude Opus 5.5",
+      "maker": "Anthropic",
+      "text": "Anthropic's largest Claude 5.5 model: 1M-token context, reads images and PDFs, reasons and calls tools."
+    },
+    {
+      "kind": "text",
+      "name": "Claude Sonnet 5.5",
+      "maker": "Anthropic",
+      "text": "The mid-size Claude 5.5 model: 1M-token context, reads images and PDFs, reasons and calls tools."
+    },
+    {
+      "kind": "text",
+      "name": "Claude Haiku 5.5",
+      "maker": "Anthropic",
+      "text": "The small, fast Claude 5.5 model: 1M-token context, reads images and PDFs, reasons and calls tools."
+    },
+    {
+      "kind": "text",
+      "name": "GPT-5.5",
+      "maker": "OpenAI",
+      "text": "OpenAI model with a context of about 1M tokens that reads images and PDFs, reasons and calls tools."
+    },
+    {
+      "kind": "text",
+      "name": "Gemini 3.5 Flash",
+      "maker": "Google",
+      "text": "Google's fast Gemini 3.5 model with a 1M-token context; reads images, video, audio and PDFs, reasons and calls tools."
+    },
+    {
+      "kind": "text",
+      "name": "Mistral Large 4",
+      "maker": "Mistral",
+      "text": "Mistral's large model with reasoning and tool calls that reads images."
+    },
+    {
+      "kind": "text",
+      "name": "Qwen 4 Max",
+      "maker": "Alibaba",
+      "text": "Alibaba's largest Qwen 4 model: 1M-token context, reads images, reasons and calls tools."
+    },
+    {
+      "kind": "text",
+      "name": "Kimi K3",
+      "maker": "Moonshot",
+      "text": "Moonshot's Kimi model with a 1M-token context that reads images, reasons and calls tools."
+    },
+    {
+      "kind": "text",
+      "name": "GPT-5.4 mini",
+      "maker": "OpenAI",
+      "text": "Smaller, cheaper GPT-5.4 model with a 400K-token context that reads images and PDFs, reasons and calls tools; a fit for quick prompt tasks."
+    }
+  ]
+}

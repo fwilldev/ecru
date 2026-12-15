@@ -23,6 +23,7 @@
     "tools": "Tools",
     "references": "References",
     "loras": "LoRAs",
+    "models": "Models",
     "settings": "Settings",
     "settingsMenu": "Settings…"
   },
@@ -107,7 +108,8 @@
         "references": "Go to References",
         "loras": "Go to LoRAs",
         "chat": "Go to Chat",
-        "templates": "Go to Templates"
+        "templates": "Go to Templates",
+        "models": "Go to Models"
       },
       "generate": "Generate",
       "composer": {
@@ -173,7 +175,8 @@
     "emptyBody": "Add an API key to see models",
     "errorTitle": "Catalog unavailable",
     "errorBody": "The model list could not be loaded",
-    "setup": "Set up provider"
+    "setup": "Set up provider",
+    "favorites": "Favorites"
   },
   "studio": {
     "composer": "Composer",
@@ -1654,7 +1657,7 @@
     "notTrainable": "Not trainable here yet. {{note}}",
     "needsOwn": "Trainable: add your checkpoint of it below.",
     "ownTitle": "Own checkpoint",
-    "addOwn": "Add own checkpoint",
+    "addOwn": "Use your own image",
     "ownHint": "A Civitai link, AIR URN or version id, a Hugging Face repo or file, a download URL or a file on this computer. Ecru reads the model's record (no download) to tell the architecture.",
     "datasetTitle": "Shot list",
     "datasetIntro": "A character LoRA needs the face from many angles, the upper body and the full body in different outfits, places and light. The character's own views fill their slots first; only missing slots are made with the cheap edit model.",
@@ -1691,7 +1694,6 @@
     "slotGenerated": "made",
     "slotMissing": "missing",
     "slotOwn": "your image",
-    "addOwn": "Use your own image",
     "ownLibrary": "From library",
     "ownFiles": "From this computer…",
     "ownNoSlot_one": "{{count}} image found no free slot",
@@ -2441,7 +2443,7 @@
     "setupCopied": "Setup text copied",
     "agentTitle": "Set up in any agent",
     "agentBody": "Paste this into any AI agent or MCP client: it says what Ecru's server is and how to connect, with ready snippets. It holds the token; copy it again after renewing the token or changing the port.",
-    "tokenMasked": "<token: Show above to reveal, Copy includes it>",
+    "tokenMasked": "<token: Show above>",
     "activity": "Activity",
     "clients": "Connected: {{list}}",
     "noClients": "No client connected since Ecru started.",
@@ -3462,5 +3464,63 @@
       "confirm": "Restore and restart",
       "failed": "Backup action failed"
     }
+  },
+  "models": {
+    "kind": "Model type",
+    "tab": {
+      "image": "Image",
+      "video": "Video",
+      "text": "Text"
+    },
+    "count_one": "{{count}} model",
+    "count_other": "{{count}} models",
+    "search": "Search models, makers, providers",
+    "onlyAvailable": "Only available to me",
+    "recommended": "Recommended",
+    "pickedTitle": "Picked by the Ecru team",
+    "favorites": "Favorites",
+    "favorite": "Add to favorites (shown first in every model picker)",
+    "unfavorite": "Remove from favorites",
+    "saveFailed": "Could not save the favorite",
+    "sort": "Sort",
+    "sortBy": {
+      "default": "Recommended first",
+      "name": "Name",
+      "elo": "Elo",
+      "price": "Price"
+    },
+    "col": {
+      "model": "Model",
+      "maker": "Maker",
+      "elo": "Elo",
+      "caps": "Context",
+      "availability": "Availability",
+      "from": "From",
+      "perMillion": "Per 1M"
+    },
+    "availableVia": "Available via {{providers}}",
+    "needsProvider": "Needs a provider: {{providers}}",
+    "andMore": "{{first}} +{{count}}",
+    "eloTitle": "Artificial Analysis Elo, {{board}}: rank {{rank}} of {{total}}",
+    "eloLine": "Elo {{value}} · {{board}} · rank {{rank}} of {{total}}",
+    "loading": "Loading models",
+    "loadFailed": "The model catalogs could not be loaded",
+    "noMatch": "No model matches",
+    "noMatchBody": "Try another name, or clear the filters.",
+    "clearFilters": "Clear filters",
+    "emptyTitle": "No models known yet",
+    "emptyBody": "Models appear once provider catalogs are loaded. Set up a provider to get started.",
+    "setUpProvider": "Set up a provider",
+    "showMore": "Show {{count}} more",
+    "disclaimer": "All product names, logos and brands are property of their respective owners.",
+    "useInComposer": "Use in Composer",
+    "notInComposer": "This model is not in the Composer's list right now (hidden or still loading).",
+    "unknownMaker": "Unknown maker",
+    "noDescription": "No description yet.",
+    "fromCatalog": "(from the provider's catalog)",
+    "offers_one": "{{count}} provider",
+    "offers_other": "{{count}} providers",
+    "setUp": "Set up",
+    "notSetUp": "Not set up"
   }
 }
