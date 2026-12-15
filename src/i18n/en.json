@@ -1144,7 +1144,9 @@
     "dismiss": "Remove from timeline",
     "waiting": "Waiting",
     "queued": "Submitted",
-    "cost": " · {{cost}}"
+    "cancelled": "Cancelled",
+    "clear": "Clear",
+    "remove": "Remove from list"
   },
   "actions": {
     "useAsRef": "Use as reference",

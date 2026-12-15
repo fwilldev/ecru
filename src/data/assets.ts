@@ -444,12 +444,18 @@ export function sampleAssets(
     list.push(asset);
   }
 
-  // Story beats the prototype must show: one failed job, two running ones at the end.
+  // Story beats the prototype must show: one failed and one cancelled job, two running ones at the end.
   const failed = list[Math.floor(count * 0.55)];
   if (failed && failed.provider !== "local") {
     failed.status = "failed";
     failed.error = "provider_error · 422: the input image was rejected. Nothing was charged.";
     failed.cost = 0;
+  }
+  const cancelled = list[Math.floor(count * 0.6)];
+  if (cancelled && cancelled.provider !== "local") {
+    cancelled.status = "failed";
+    cancelled.error = "cancelled";
+    cancelled.cost = 0;
   }
   const tail = list.filter((a) => a.provider !== "local").slice(-2);
   tail.forEach((a, i) => {

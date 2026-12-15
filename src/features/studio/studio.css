@@ -1519,29 +1519,51 @@ span.chip {
 .jobs-pop {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
-  width: 320px;
-  max-height: 420px;
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  max-height: 440px;
+}
+.jobs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(var(--ctl-h) + var(--sp-2));
+  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3);
+  border-bottom: 1px solid var(--line);
+}
+.jobs-list {
+  margin: 0;
+  padding: var(--sp-1) 0;
+  list-style: none;
   overflow-y: auto;
-  padding: var(--sp-3);
 }
 .jobs-row {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
 }
 .jobs-row > :first-child {
+  justify-self: center;
   animation: ecru-fade-in var(--dur-fast) var(--ease-out);
 }
 .jobs-row > svg {
   width: 14px;
   height: 14px;
 }
+.jobs-text {
+  min-width: 0;
+}
 .jobs-text > div {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.jobs-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 .jobs-spin {
   width: 10px;

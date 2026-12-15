@@ -324,7 +324,20 @@ interface State {
   editingPrompt: string | null;
   /** Counts Recreate requests: the Studio opens the Composer and focuses the prompt. */
   promptFocus: number;
+  /** Finished jobs cleared from the jobs popover (`SETTING_JOBS_DISMISSED`); assets stay. */
+  jobsDismissed: ReadonlySet<string>;
 }
+
+/** app.db (live) or localStorage (browser preview): JSON array of asset ids hidden from the jobs popover. */
+export const SETTING_JOBS_DISMISSED = "jobs.dismissed";
+const readDismissed = (raw: string | null | undefined): Set<string> => {
+  try {
+    const list: unknown = JSON.parse(raw ?? "[]");
+    return new Set(Array.isArray(list) ? list.filter((x) => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+};
 
 // Declared before `state`, whose initial Composer already reads them.
 let fullCatalog: Catalog | null = null;
@@ -508,6 +521,9 @@ let state: State = {
   tagging: null,
   editingPrompt: null,
   promptFocus: 0,
+  jobsDismissed: inTauri
+    ? new Set()
+    : readDismissed(globalThis.localStorage?.getItem(SETTING_JOBS_DISMISSED)),
 };
 const listeners = new Set<() => void>();
 
@@ -1682,6 +1698,18 @@ export const actions = {
     if (key === "hideExplicit" && state.scenario === "live") live.applyCatalog();
   },
 
+  /** Hides finished jobs from the jobs popover; ids of assets that are gone are dropped. */
+  dismissJobs(ids: string[]) {
+    const known = new Set(state.assets.map((a) => a.id));
+    const next = new Set([...state.jobsDismissed, ...ids].filter((id) => known.has(id)));
+    set({ jobsDismissed: next });
+    const value = JSON.stringify([...next]);
+    if (!inTauri) return localStorage.setItem(SETTING_JOBS_DISMISSED, value);
+    void settingSet(SETTING_JOBS_DISMISSED, value).catch((e: unknown) =>
+      toast({ tone: "err", title: t("providers.settingFailed"), description: String(e) }),
+    );
+  },
+
   /** `persist: false` while a slider is dragged; the commit saves. */
   setBackground(patch: Partial<Background>, persist = true) {
     set((s) => ({ background: { ...s.background, ...patch } }));
@@ -1906,6 +1934,7 @@ export const live = {
       blurAll: blurAllOf(settings),
       background: backgroundOf(settings),
       project: settings["project.current"] || null,
+      jobsDismissed: readDismissed(settings[SETTING_JOBS_DISMISSED]),
     });
     void projectsList()
       .then((projects) => set({ projects: projects ?? [] }))

@@ -130,7 +130,10 @@ describe("sample data", () => {
   it("contains running, failed and every thread role", () => {
     const list = sampleAssets();
     expect(list.filter((a) => a.status === "running")).toHaveLength(2);
-    expect(list.filter((a) => a.status === "failed")).toHaveLength(1);
+    expect(list.filter((a) => a.status === "failed").map((a) => a.error === "cancelled")).toEqual([
+      false,
+      true,
+    ]);
     const roles = new Set(list.flatMap((a) => a.refs.map((r) => r.role)));
     expect(roles).toEqual(new Set(["first", "last", "reference", "style"]));
     expect(new Set(list.map((a) => a.kind))).toEqual(new Set(["image", "video"]));
