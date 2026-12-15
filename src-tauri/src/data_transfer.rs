@@ -2425,7 +2425,7 @@ fn imports_dir(core: &Core) -> PathBuf {
     core.data.join("imports")
 }
 
-fn upload_path(core: &Core, token: &str) -> Result<PathBuf, String> {
+pub(crate) fn upload_path(core: &Core, token: &str) -> Result<PathBuf, String> {
     if token.is_empty() || !token.chars().all(|c| c.is_ascii_hexdigit() || c == '-') {
         return Err("unknown import".into());
     }

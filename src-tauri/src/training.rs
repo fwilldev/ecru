@@ -17,7 +17,7 @@
 
 use std::{
     collections::HashMap,
-    io::{Cursor, Write},
+    io::{Cursor, Read, Seek, Write},
     path::PathBuf,
     time::Duration,
 };
@@ -402,6 +402,172 @@ pub async fn dataset_export(
         .await
         .map_err(|e| e.to_string())?;
     Ok(out.to_string_lossy().into_owned())
+}
+
+/// Limits of a dataset ZIP import.
+pub struct ZipLimits {
+    pub images: usize,
+    pub image_bytes: u64,
+    pub total_bytes: u64,
+}
+const ZIP_LIMITS: ZipLimits = ZipLimits {
+    images: 300,
+    image_bytes: 50 << 20,
+    total_bytes: 2 << 30,
+};
+const CAPTION_MAX: u64 = 64 << 10;
+
+/// An image entry of a dataset ZIP: its index, file name (no folders) and same-name `.txt` caption.
+#[derive(Debug, PartialEq)]
+pub struct ZipEntry {
+    pub index: usize,
+    pub name: String,
+    pub caption: Option<String>,
+}
+
+fn zip_err(e: impl std::fmt::Display) -> String {
+    format!("could not read the ZIP: {e}")
+}
+
+/// Lists a dataset ZIP: jpg/jpeg/png/webp images with their same-name `.txt` captions (the layout
+/// `dataset_zip` writes); folders, `__MACOSX/` and dotfiles are skipped. Entry names are never used
+/// as paths, so nothing can land outside the library (no zip-slip). Sizes are checked here from the
+/// directory and again while reading (`read_zip_entry`).
+pub fn scan_dataset_zip<R: Read + Seek>(r: R, lim: &ZipLimits) -> Result<Vec<ZipEntry>, String> {
+    let mut zip = zip::ZipArchive::new(r).map_err(|_| "this is not a ZIP file".to_owned())?;
+    let mut images: Vec<(String, String, usize)> = Vec::new();
+    let mut captions = HashMap::new();
+    let mut total = 0u64;
+    for i in 0..zip.len() {
+        let mut f = zip.by_index(i).map_err(zip_err)?;
+        if f.is_dir() {
+            continue;
+        }
+        let path = f.name().map_err(zip_err)?.replace('\\', "/");
+        if path
+            .split('/')
+            .any(|c| c.starts_with('.') || c == "__MACOSX")
+        {
+            continue;
+        }
+        let Some((stem, ext)) = path.rsplit_once('.') else {
+            continue;
+        };
+        let name = path.rsplit('/').next().unwrap_or(&path).to_owned();
+        match ext.to_ascii_lowercase().as_str() {
+            "jpg" | "jpeg" | "png" | "webp" => {
+                if f.size() > lim.image_bytes {
+                    return Err(format!(
+                        "{name} is larger than {} MB",
+                        lim.image_bytes >> 20
+                    ));
+                }
+                total += f.size();
+                if total > lim.total_bytes {
+                    return Err(format!(
+                        "the images add up to more than {} GB",
+                        lim.total_bytes >> 30
+                    ));
+                }
+                if images.len() == lim.images {
+                    return Err(format!("the ZIP has more than {} images", lim.images));
+                }
+                images.push((stem.to_owned(), name, i));
+            }
+            "txt" => {
+                let mut buf = Vec::new();
+                (&mut f)
+                    .take(CAPTION_MAX)
+                    .read_to_end(&mut buf)
+                    .map_err(zip_err)?;
+                let text = String::from_utf8_lossy(&buf).trim().to_owned();
+                if !text.is_empty() {
+                    captions.insert(stem.to_owned(), text);
+                }
+            }
+            _ => {}
+        }
+    }
+    if images.is_empty() {
+        return Err("the ZIP has no jpg, png or webp images".into());
+    }
+    images.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(images
+        .into_iter()
+        .map(|(stem, name, index)| ZipEntry {
+            index,
+            name,
+            caption: captions.remove(&stem),
+        })
+        .collect())
+}
+
+/// One entry's bytes, at most `max` (a ZIP can claim a smaller size than it inflates to).
+pub fn read_zip_entry<R: Read + Seek>(r: R, index: usize, max: u64) -> Result<Vec<u8>, String> {
+    let mut zip = zip::ZipArchive::new(r).map_err(zip_err)?;
+    let f = zip.by_index(index).map_err(zip_err)?;
+    let mut buf = Vec::new();
+    f.take(max + 1).read_to_end(&mut buf).map_err(zip_err)?;
+    if buf.len() as u64 > max {
+        return Err(format!("an image is larger than {} MB", max >> 20));
+    }
+    Ok(buf)
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportedImage {
+    pub asset_id: String,
+    pub name: String,
+    pub caption: Option<String>,
+}
+
+/// "Import ZIP" in the LoRA wizard: the ZIP arrives through the chunked upload of the data import
+/// (`data_import_begin` … `finish`); each image becomes a library asset, one at a time, so at
+/// most one image sits in memory. The upload is removed afterwards.
+#[tauri::command]
+pub async fn dataset_zip_import(
+    app: AppHandle,
+    token: String,
+) -> Result<Vec<ImportedImage>, String> {
+    let core = app.state::<Core>();
+    let path = crate::data_transfer::upload_path(&core, &token)?;
+    let res = import_zip(&core, &path).await;
+    let _ = tokio::fs::remove_file(&path).await;
+    res
+}
+
+async fn import_zip(core: &Core, path: &std::path::Path) -> Result<Vec<ImportedImage>, String> {
+    let open = |p: PathBuf| {
+        std::fs::File::open(p)
+            .map(std::io::BufReader::new)
+            .map_err(|e| e.to_string())
+    };
+    let p = path.to_owned();
+    let entries = tokio::task::spawn_blocking(move || scan_dataset_zip(open(p)?, &ZIP_LIMITS))
+        .await
+        .map_err(|e| e.to_string())??;
+    let mut out = Vec::with_capacity(entries.len());
+    let mut total = 0u64;
+    for e in entries {
+        let p = path.to_owned();
+        let bytes = tokio::task::spawn_blocking(move || {
+            read_zip_entry(open(p)?, e.index, ZIP_LIMITS.image_bytes)
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+        total += bytes.len() as u64;
+        if total > ZIP_LIMITS.total_bytes {
+            return Err("the images add up to more than 2 GB".into());
+        }
+        let item = crate::library::import_bytes(core, &bytes, &e.name).await?;
+        out.push(ImportedImage {
+            asset_id: item.id,
+            name: e.name,
+            caption: e.caption,
+        });
+    }
+    Ok(out)
 }
 
 /// Trainers of all valid packages.
@@ -1775,5 +1941,120 @@ mod tests {
         assert_eq!(read(&mut a, "0002.jpg"), b"\xff\xd8 two");
         assert_eq!(ext_of(Some("image/webp"), "/x/a.bin"), "webp");
         assert_eq!(ext_of(None, "/x/a.PNG"), "png");
+    }
+
+    fn zip_of(files: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut z = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for (n, b) in files {
+            if n.ends_with('/') {
+                z.add_directory(*n, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+            } else {
+                z.start_file(*n, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                z.write_all(b).unwrap();
+            }
+        }
+        z.finish().unwrap().into_inner()
+    }
+
+    const BIG: ZipLimits = ZipLimits {
+        images: 300,
+        image_bytes: 50 << 20,
+        total_bytes: 2 << 30,
+    };
+
+    #[test]
+    fn dataset_zip_import_round_trips_the_export() {
+        let items = vec![
+            DatasetItem {
+                ext: "png".into(),
+                bytes: b"\x89PNG one".to_vec(),
+                caption: "standing, studio light".into(),
+            },
+            DatasetItem {
+                ext: "jpg".into(),
+                bytes: b"\xff\xd8 two".to_vec(),
+                caption: "smiling".into(),
+            },
+        ];
+        let zip = dataset_zip(&items, "mara_tw").unwrap();
+        let got = scan_dataset_zip(Cursor::new(zip.clone()), &BIG).unwrap();
+        assert_eq!(
+            got,
+            [
+                ZipEntry {
+                    index: 0,
+                    name: "0001.png".into(),
+                    caption: Some("mara_tw, standing, studio light".into()),
+                },
+                ZipEntry {
+                    index: 2,
+                    name: "0002.jpg".into(),
+                    caption: Some("mara_tw, smiling".into()),
+                },
+            ]
+        );
+        assert_eq!(
+            read_zip_entry(Cursor::new(zip), 2, 1 << 20).unwrap(),
+            b"\xff\xd8 two"
+        );
+    }
+
+    #[test]
+    fn dataset_zip_import_skips_junk_and_never_uses_paths() {
+        let zip = zip_of(&[
+            ("set/", b""),
+            ("set/b.WEBP", b"w"),
+            ("set/a.jpeg", b"j"),
+            ("set/a.txt", b"  at the beach \n"),
+            ("__MACOSX/set/._a.jpeg", b"x"),
+            (".hidden.png", b"x"),
+            ("set/.DS_Store", b"x"),
+            ("../../evil.png", b"e"),
+            ("notes.md", b"x"),
+            ("set/empty.txt", b""),
+            ("noext", b"x"),
+        ]);
+        let got = scan_dataset_zip(Cursor::new(zip), &BIG).unwrap();
+        let names: Vec<_> = got.iter().map(|e| e.name.as_str()).collect();
+        // `..` counts as a dot entry and is skipped; the library only ever gets bytes and a name.
+        assert_eq!(names, ["a.jpeg", "b.WEBP"]);
+        assert_eq!(got[0].caption.as_deref(), Some("at the beach"));
+        assert_eq!(got[1].caption, None);
+    }
+
+    #[test]
+    fn dataset_zip_import_limits() {
+        let lim = ZipLimits {
+            images: 2,
+            image_bytes: 4,
+            total_bytes: 6,
+        };
+        let three = zip_of(&[("a.png", b"1"), ("b.png", b"2"), ("c.png", b"3")]);
+        assert!(
+            scan_dataset_zip(Cursor::new(three), &lim)
+                .unwrap_err()
+                .contains("more than 2 images")
+        );
+        let big = zip_of(&[("a.png", b"12345")]);
+        assert!(
+            scan_dataset_zip(Cursor::new(big.clone()), &lim)
+                .unwrap_err()
+                .contains("larger than")
+        );
+        assert!(read_zip_entry(Cursor::new(big), 0, 4).is_err());
+        let total = zip_of(&[("a.png", b"1234"), ("b.png", b"1234")]);
+        assert!(
+            scan_dataset_zip(Cursor::new(total), &lim)
+                .unwrap_err()
+                .contains("add up")
+        );
+        assert!(
+            scan_dataset_zip(Cursor::new(zip_of(&[("a.txt", b"x")])), &lim)
+                .unwrap_err()
+                .contains("no jpg")
+        );
+        assert!(scan_dataset_zip(Cursor::new(b"nope".to_vec()), &lim).is_err());
     }
 }

@@ -599,14 +599,19 @@ pub async fn asset_import(
         .and_then(|v| v.to_str().ok())
         .map(decode)
         .unwrap_or_default();
-    let ext = std::path::Path::new(&name)
+    import_bytes(&core, bytes, &name).await
+}
+
+/// Imports file bytes into the router library under `name` (its extension picks the type).
+pub async fn import_bytes(core: &Core, bytes: &[u8], name: &str) -> Result<Item, String> {
+    let ext = std::path::Path::new(name)
         .extension()
         .and_then(|e| e.to_str())
         .filter(|e| e.len() <= 5 && e.chars().all(|c| c.is_ascii_alphanumeric()))
         .unwrap_or("bin")
         .to_ascii_lowercase();
     if ext == "svg" {
-        return crate::svg::import_bytes(&core, bytes, &name).await;
+        return crate::svg::import_bytes(core, bytes, name).await;
     }
     let path = std::env::temp_dir().join(format!("ecru-import-{}.{ext}", uuid::Uuid::new_v4()));
     tokio::fs::write(&path, bytes)
@@ -614,7 +619,7 @@ pub async fn asset_import(
         .map_err(|e| e.to_string())?;
     // The router copies the file into its library, so the temp file can go either way.
     let v = jobs::router(
-        &core,
+        core,
         reqwest::Method::POST,
         "/v1/assets",
         Some(&json!({ "path": path, "prompt": name })),

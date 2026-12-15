@@ -1066,6 +1066,20 @@ export const podTerminate = (provider: string, podId: string) =>
 export const trainingCancel = (id: string) => invoke<null>("training_cancel", { id });
 export const datasetExport = (name: string, triggerWord: string, images: CaptionedImage[]) =>
   invoke<string>("dataset_export", { name, triggerWord, images });
+
+/** An image of an imported dataset ZIP, now a library asset; `caption`: its same-name `.txt`. */
+export interface ImportedImage {
+  assetId: string;
+  name: string;
+  caption: string | null;
+}
+/** Streams a dataset ZIP to the core (the data import's chunked upload), which imports its images. */
+export async function datasetZipImport(file: File): Promise<ImportedImage[]> {
+  if (!(typeof window !== "undefined" && "__TAURI_INTERNALS__" in window))
+    return trainingInvoke<ImportedImage[]>("dataset_zip_import", { name: file.name });
+  const token = await dataImportUpload(file);
+  return invoke<ImportedImage[]>("dataset_zip_import", { token });
+}
 export const onTrainingEvent = (cb: (t: Training) => void): Promise<UnlistenFn> =>
   listen<Training>("training-event", (e) => cb(e.payload));
 

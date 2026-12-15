@@ -499,7 +499,25 @@ export async function mockCall(cmd: string, args?: Record<string, unknown>): Pro
       };
       return files;
     }
+    case "dataset_zip_import":
+      // A sample ZIP: 14 images, the first four with captions from their `.txt`.
+      return sampleImages()
+        .slice(0, 14)
+        .map((assetId, i) => ({
+          assetId,
+          name: `${String(i + 1).padStart(4, "0")}.jpg`,
+          caption: i < 4 ? `maralind_ecru, sample caption ${i + 1}` : null,
+        }));
     default:
       throw new Error(`${cmd} needs the desktop app`);
   }
+}
+
+/** A canned vision answer per image (framing by position, every fifth fails once). */
+export async function previewAnalyze(assetId: string, attempt: number): Promise<string> {
+  await new Promise((r) => setTimeout(r, 120));
+  const i = sampleImages().indexOf(assetId);
+  if (i % 5 === 4 && attempt === 0) throw new Error("Preview: the model refused this image");
+  const framing = ["portrait", "upper", "full", "upper", "full", "other"][Math.max(0, i) % 6];
+  return `\`\`\`json\n${JSON.stringify({ framing, nude: false, caption: `sample ${framing} caption ${i + 1}` })}\n\`\`\``;
 }

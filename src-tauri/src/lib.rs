@@ -1060,6 +1060,7 @@ pub fn run() {
             training::training_use_checkpoint,
             training::training_cancel,
             training::dataset_export,
+            training::dataset_zip_import,
             training::pod_offers,
             training::pod_orphans,
             training::pod_terminate,
