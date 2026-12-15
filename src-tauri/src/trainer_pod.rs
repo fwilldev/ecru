@@ -361,7 +361,7 @@ fn key_hint(status: u16) -> &'static str {
             "; the RunPod API key has no access to pods: give it permission All, or Restricted with read/write access"
         }
         401 => {
-            "; check the RunPod API key in Settings › Providers: RunPod did not accept it (copied incompletely, disabled or revoked?)"
+            "; RunPod did not accept the API key for creating a pod: in the RunPod console give the key permission All, or Restricted with read/write access to Pods, then save it again in Settings › Providers"
         }
         _ => "",
     }
@@ -1169,7 +1169,7 @@ mod tests {
 
     #[test]
     fn auth_errors_say_which_key_is_needed() {
-        assert!(key_hint(401).contains("did not accept"));
+        assert!(key_hint(401).contains("read/write access to Pods"));
         assert!(key_hint(403).contains("permission All"));
         assert_eq!(key_hint(422), "");
     }
