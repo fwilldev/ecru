@@ -21,9 +21,11 @@ A character LoRA in four steps, base model first (`src/features/references/LoraW
 ```
 1 Base model   Civitai names, image then video: architecture · license/gated · "LoRA runs afterwards at …"
                (catalog endpoints with LoRA support of that family + ComfyUI templates), or an own checkpoint
-2 References   shot list 8 face / 6 upper body / 6 full body (12–40, scaled); character views fill their
-               slots first, missing ones are made with the cheap edit model (price shown, budget kept);
-               drop / make again per slot; captions in the base's style (prompt AI or the slot's own)
+2 References   source: "Generate from character" or "Import ZIP"
+               generate: fixed shot list 12–100 (default 50, ≤ 12 portraits), "NSFW enabled" +4 nude;
+               character views fill their slots first, missing ones are made with the cheap edit model
+               (price shown, budget kept); drop / make again per slot; captions in the base's style
+               import: vision model → ZIP → core unpacks into the library → "Analyze N images"
 3 Where        fal trainer (exact base, fixed price) · RunPod GPU per engine (GPU list, live prices,
                Secure/Community, cost limit) · this computer per engine (VRAM check)
                preset Fast / Standard / Thorough (× 0.6 / 1 / 1.6 of the default steps, in 50s, clamped);
@@ -37,6 +39,7 @@ training_start(baseModel, advanced, captionStyle) → base_fits → gated? HF_TO
 ```
 
 Entry points: "Train LoRA" on a character, "New LoRA" on the LoRAs page (asks for the character first).
+A dataset import also runs from a character (drafts are stored per character).
 The Composer offers "Use <character> LoRA" when a character is picked and one of its LoRAs fits the
 model's base family (one click, never added on its own).
 
@@ -79,19 +82,57 @@ stabilityai-ai-community), HiDream I1 Full (MIT), Wan 2.2 TI2V 5B and Wan 2.1 T2
 
 ## Shot list (character dataset)
 
-20 images by default, 12–40 scaled per group (`src/characters/dataset.ts` `shotList`):
+A fixed, hand-written list of 100 shots (`src/characters/shots.ts`): 12 portraits, 44 upper body,
+44 full body. Every entry names its own pose, expression, outfit, place and light (26 places from
+studio, cafe and street to beach, gym, car, bedroom, rooftop and night city; ~30 everyday outfits incl.
+sportswear and swimwear); nothing is recombined. Slider 12–100, step 1, default 50; an older draft keeps
+its saved count.
 
-| Group      | 20 images | Slots                                                                                                |
-| ---------- | --------- | ---------------------------------------------------------------------------------------------------- |
-| Face       | 8         | front neutral, front smiling, three-quarter left/right, profile left/right, two with different light |
-| Upper body | 6         | different outfits, places and light (office, cafe, street, park, living room, evening street)        |
-| Full body  | 6         | front, side, back, three-quarter, sitting, walking                                                   |
+Selection for `n` images (`shotCounts`, `shotList`):
 
-The character's own views go first: face → front neutral, profile → profile left, body → full front,
-side/back/three-quarter → their full-body slots, outfit views → the full-body slot of their side (else
-the next free upper or full slot). The body view is used as the user made it; every generated image stays
-fully clothed and adult (`ADULT_PROMPT`). Repeats beyond 20 get another outfit, place, light and
-expression. Each slot can be dropped or made again; the step shows covered / missing per group.
+- portraits = min(12, max(4, round(n × 0.24))): 12 → 4, 20 → 5, 50 → 12, 100 → 12
+- the rest split evenly between upper and full body, the odd one to full body (50 → 12 / 19 / 19)
+- each group takes its entries in list order. The order makes every prefix diverse: portraits start
+  with front, three-quarter left/right, profile left/right; full body with front, three-quarter,
+  side, back, sitting, walking; upper body with the earlier six slots; then scenarios alternate.
+
+Ids are stable (`face:frontNeutral`, `upper:u17`, `full:f30`, …). The character's own views go first:
+face → front neutral, profile → profile left, body → full front, side/back/three-quarter → their
+full-body slots, outfit views → the full-body slot of their side (else the next free upper or full
+slot). Items of an older draft under ids that no longer exist (the earlier modulo list's `#2` repeats)
+move into free slots of the same group (`migrateItems`), keeping their flags and captions.
+
+**NSFW enabled** (switch in step 2, default off, saved in the draft) adds exactly 4 shots on top of the
+count ("50 + 4"): 3 nude in the studio (full body front, full body three-quarter, upper body) and 1
+nude sitting on a bed. Their prompts say "completely nude" instead of "Fully clothed" and keep
+`ADULT_PROMPT`; captions name `nude` (tags `nude, completely nude`) as a variable part. Some providers
+refuse nude images: such slots fail like any other error and can be left out, made again with another
+model or filled with own images. Every other generated image stays fully clothed and adult.
+
+## Dataset import (ZIP)
+
+"Import ZIP" in step 2 (same wizard, character entry point):
+
+1. Pick the vision model (`TextModelPicker` with `needsVision`: only models listed with vision can be
+   picked). Default: the draft's, else the last used (`lora.importVision` in app settings), else the
+   Describe choice.
+2. Pick the ZIP. It goes to the core through the data import's chunked upload; `dataset_zip_import`
+   (`src-tauri/src/training.rs`) lists it (`scan_dataset_zip`) and imports one image at a time into
+   the library (`library::import_bytes`, the same path as "add own" images).
+   - accepted: jpg, jpeg, png, webp; same-name `.txt` = caption (the layout `dataset_zip` writes, so
+     Ecru's own export round-trips; a common `xxx_yyy,` trigger in front is dropped)
+   - skipped: folders, `__MACOSX/`, dotfiles and `..` entries; entry names are never used as paths
+   - limits: 300 images, 50 MB per image (checked from the directory and while inflating), 2 GB total
+3. "Analyze N images" (never automatic; ≈ price per image when the list has prices): one `llm_chat`
+   call per image, 3 at a time, cancelable, progress "12 / 48", retry per image. The model answers
+   `{ "framing": "portrait" | "upper" | "full" | "other", "nude": bool, "caption": string }` in the
+   base's caption style, only variable parts, never identity, no trigger word
+   (`src/loras/dataset-import.ts`). Code fences and text around the JSON are tolerated; anything else,
+   and refusals, show at the image. With "Use captions from the ZIP" (default on when any exist) images
+   with a `.txt` keep it and are only classified.
+4. Result grid grouped Portrait / Upper body / Full body / Other with editable caption, group and drop;
+   "Portraits 18: recommended at most 12" is a hint only. The import (asset ids, groups, captions,
+   vision model) is saved in the LoRA draft. The NSFW switch does not affect imports.
 
 ## Caption styles
 
@@ -305,4 +346,5 @@ musubi script run with stand-in tools `scripts/mock-musubi/`), `e2e::local_train
 (FLUX.1 starter, samples and checkpoints), the pod e2e also runs a Civitai checkpoint (NoobAI fixture) and
 checks samples/checkpoints, `engines::tests` (base-model names vs the Civitai enum, Civitai links and
 versions), `training::tests` (optional fields, run vars, step file names), `src/loras/engines.test.ts`,
-`src/loras/base-models.test.ts`, `src/characters/dataset.test.ts` (shot list, slots, captions).
+`src/loras/base-models.test.ts`, `src/characters/dataset.test.ts` (shot list, slots, captions, NSFW extras, draft migration),
+`src/loras/dataset-import.test.ts` (vision answer parser, captions, pool).
