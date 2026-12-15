@@ -38,8 +38,8 @@ export function shotList(n: number = DEFAULT_SHOTS, nsfw = false): Shot[] {
 const ALL_IDS = new Set([...SHOT_GROUPS.flatMap((g) => SHOTS[g]), ...NSFW_SHOTS].map((s) => s.id));
 
 /**
- * Items of an older draft whose slot id no longer exists (e.g. `upper:upper2#3` of the modulo list)
- * move into free slots of the same group (else any free slot), keeping flags and captions. A slot
+ * Items under unknown slot ids move into free slots of the same group (else any free slot),
+ * keeping flags and captions, so no saved image is lost. A slot
  * is free when the draft has nothing there and no character view fills it. Unplaceable items stay
  * under their old id; dropped (`null`) unknown slots go.
  */
