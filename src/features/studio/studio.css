@@ -996,6 +996,16 @@ span.chip {
   max-width: none;
   user-select: none;
 }
+/* ZoomImage: the image sits at the stage centre and moves by transform, so zoom and pan stay
+   anchored to the cursor (a grid-centred image overflowing its track grew to the right/bottom). */
+.zoom-stage > img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.zoom-stage:focus-visible {
+  outline: none;
+}
 .stage.is-zoomed {
   cursor: grab;
 }
