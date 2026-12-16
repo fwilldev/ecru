@@ -190,6 +190,14 @@ export const localCheck = (provider: string, dir: string, program: string) =>
   invoke<string>("local_check", { provider, dir, program });
 export const localTest = (provider: string, url?: string) =>
   invoke<LocalTest>("local_test", { provider, url });
+/** A folder ComfyUI reads LoRAs from (`/internal/folder_paths`) and whether it exists here. */
+export interface LoraFolder {
+  path: string;
+  exists: boolean;
+}
+/** LoRA folders of a ComfyUI on this computer; empty for other servers or old ComfyUI versions. */
+export const localLoraFolders = (provider: string, url?: string) =>
+  invoke<LoraFolder[]>("local_lora_folders", { provider, url });
 /** Saves an imported API-format workflow as a template of `provider`; returns its id. */
 export const workflowSave = (provider: string, manifest: Record<string, unknown>, graph: unknown) =>
   invoke<string>("workflow_save", { provider, manifest, graph });

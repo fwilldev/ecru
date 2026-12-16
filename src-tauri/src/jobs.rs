@@ -406,10 +406,10 @@ pub async fn router_at(
     let v: Value = res.json().await.unwrap_or(Value::Null);
     if !status.is_success() {
         let msg = v["error"].as_str().unwrap_or("request failed");
-        return Err(explain_upload_error(format!(
+        return Err(explain_lora_error(explain_upload_error(format!(
             "router:{msg} (HTTP {})",
             status.as_u16()
-        )));
+        ))));
     }
     Ok(v)
 }
@@ -419,6 +419,20 @@ pub async fn router_at(
 pub fn explain_upload_error(e: String) -> String {
     if e.contains("Too many pending uploads") {
         "router:SpicyAPI still holds unfinished uploads from earlier attempts (at most 1 GiB or 128 files may be pending). They expire on their own, LoRA uploads after about 2 hours, other files after about 20 minutes; try again then.".into()
+    } else {
+        e
+    }
+}
+
+const LORA_HINT: &str = " ComfyUI does not list this LoRA file: check the LoRA folder in Settings › Local, it must be a folder ComfyUI reads LoRAs from.";
+
+/// ComfyUI rejects a `lora_name` it does not list with a generic validation error on the loader node.
+pub fn explain_lora_error(e: String) -> String {
+    let invalid = ["invalid_input", "validation", "not in list"]
+        .iter()
+        .any(|k| e.contains(k));
+    if invalid && e.contains("LoraLoader") && !e.contains(LORA_HINT) {
+        e + LORA_HINT
     } else {
         e
     }
@@ -755,6 +769,9 @@ pub fn watch(app: AppHandle, id: String) {
                 }
             };
             let mut job = job;
+            if let Some(e) = job["error"].as_str() {
+                job["error"] = explain_lora_error(e.to_owned()).into();
+            }
             let phase = Phase::of(&job);
             if phase == Phase::Running {
                 if source.is_none() {
@@ -952,6 +969,16 @@ fn finished_items(core: &Core, job: &Value) -> Vec<library::Item> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lora_validation_error_points_to_settings() {
+        let raw =
+            "HTTP 400: Prompt outputs failed validation; LoraLoaderModelOnly 30: invalid_input";
+        let once = explain_lora_error(raw.into());
+        assert!(once.starts_with(raw) && once.contains("Settings › Local"));
+        assert_eq!(explain_lora_error(once.clone()), once);
+        assert_eq!(explain_lora_error("KSampler: oom".into()), "KSampler: oom");
+    }
 
     #[test]
     fn pending_uploads_error_is_explained() {

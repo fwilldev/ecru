@@ -959,6 +959,110 @@ pub fn copy_lora(dir: &Path, src: &Path, name: &str) -> Result<String, String> {
 
 /* Core: connection per package, catalog, Settings › Local commands */
 
+/// The `loras` entry of `/internal/folder_paths`: the folders ComfyUI reads LoRAs from. Servers send
+/// the paths (`[p…]`); the raw `[[p…], [ext…]]` tuple is read too.
+pub fn lora_folders(v: &Value) -> Vec<String> {
+    let list = match &v["loras"] {
+        Value::Array(a) if a.first().is_some_and(Value::is_array) => &a[0],
+        x => x,
+    };
+    list.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| p.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// The server's LoRA folders; empty when it does not tell (older servers answer 404).
+pub async fn folder_paths(http: &reqwest::Client, conn: &Conn) -> Vec<String> {
+    conn.get(http, "/internal/folder_paths")
+        .await
+        .map(|v| lora_folders(&v))
+        .unwrap_or_default()
+}
+
+/// Why a LoRA copied into `dir` cannot be used: ComfyUI does not read that folder.
+pub fn unlisted(name: &str, dir: &Path, folders: &[String]) -> String {
+    format!(
+        "lora:Copied {name} to {}, but ComfyUI does not list it. ComfyUI reads LoRAs from: {}. Set that folder in Settings › Local.",
+        dir.display(),
+        if folders.is_empty() {
+            "its models/loras folder".to_owned()
+        } else {
+            folders.join(", ")
+        }
+    )
+}
+
+/// The server's name of a LoRA just copied into `dir`, from a fresh `/object_info` (the cached list
+/// predates the copy); an error before the job is submitted when ComfyUI does not list it.
+pub async fn listed_copy(
+    core: &Core,
+    provider: &str,
+    name: &str,
+    dir: &Path,
+) -> Result<String, String> {
+    let Some(conn) = conn(core, &core.package(provider)?)? else {
+        return Ok(name.to_owned());
+    };
+    let info = object_info(&core.comfy_http, &core.comfy_info, provider, &conn, true).await?;
+    match match_lora(&lora_files(&info), name) {
+        Some(found) => Ok(found),
+        None => Err(unlisted(
+            name,
+            dir,
+            &folder_paths(&core.comfy_http, &conn).await,
+        )),
+    }
+}
+
+/// A server on this computer, whose folder paths are paths here too.
+pub fn is_local_url(url: &str) -> bool {
+    reqwest::Url::parse(url)
+        .ok()
+        .is_some_and(|u| matches!(u.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")))
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LoraFolder {
+    pub path: String,
+    pub exists: bool,
+}
+
+/// Settings › Local: the LoRA folders a ComfyUI on this computer reads; empty for other servers or
+/// when the server does not tell. The URL may be a not yet saved one from the form.
+#[tauri::command]
+pub async fn local_lora_folders(
+    app: AppHandle,
+    provider: String,
+    url: Option<String>,
+) -> Result<Vec<LoraFolder>, String> {
+    let core = app.state::<Core>();
+    let pkg = core.package(&provider)?;
+    let conn = match url.map(|u| normalize_url(&u)).transpose()? {
+        Some(u) if !u.is_empty() => Conn {
+            url: u,
+            token: core.key_for(&pkg)?,
+        },
+        _ => match conn(&core, &pkg)? {
+            Some(c) => c,
+            None => return Ok(Vec::new()),
+        },
+    };
+    if !is_local_url(&conn.url) {
+        return Ok(Vec::new());
+    }
+    Ok(folder_paths(&core.comfy_http, &conn)
+        .await
+        .into_iter()
+        .map(|path| LoraFolder {
+            exists: Path::new(&path).is_dir(),
+            path,
+        })
+        .collect())
+}
+
 use crate::{Core, catalog::CatalogState, db, providers::Package};
 use tauri::{AppHandle, Manager, State};
 
@@ -1502,6 +1606,44 @@ mod tests {
         let wf = entry(video, &bare).workflow.unwrap();
         assert_eq!(wf["missingNodes"], json!(["SaveVideo"]));
         assert_eq!(wf["missingModels"], json!(["unet_name"]));
+    }
+
+    #[test]
+    fn lora_folders_read_both_shapes() {
+        let paths = json!({ "loras": ["C:\\ComfyUI\\models\\loras", "D:\\more"], "vae": ["x"] });
+        assert_eq!(
+            lora_folders(&paths),
+            ["C:\\ComfyUI\\models\\loras", "D:\\more"]
+        );
+        let tuple = json!({ "loras": [["/srv/loras"], [".safetensors"]] });
+        assert_eq!(lora_folders(&tuple), ["/srv/loras"]);
+        assert!(lora_folders(&json!({})).is_empty());
+        assert!(lora_folders(&Value::Null).is_empty());
+    }
+
+    #[test]
+    fn copied_lora_must_be_listed() {
+        let dir = Path::new("/tmp/loras");
+        let name = "ecru-krea-abc12345.safetensors";
+        let listed = vec![format!("ecru\\{name}")];
+        assert_eq!(
+            match_lora(&listed, name).as_deref(),
+            Some(listed[0].as_str())
+        );
+        assert_eq!(match_lora(&[], name), None);
+        let e = unlisted(name, dir, &["C:\\ComfyUI\\models\\loras".into()]);
+        assert!(e.starts_with("lora:Copied ecru-krea-abc12345.safetensors to /tmp/loras, but"));
+        assert!(e.contains("reads LoRAs from: C:\\ComfyUI\\models\\loras. Set that folder"));
+        assert!(unlisted(name, dir, &[]).contains("from: its models/loras folder."));
+    }
+
+    #[test]
+    fn local_urls() {
+        assert!(is_local_url("http://127.0.0.1:8188"));
+        assert!(is_local_url("http://localhost:8000"));
+        assert!(is_local_url("http://[::1]:8188"));
+        assert!(!is_local_url("http://192.168.1.5:8188"));
+        assert!(!is_local_url("https://comfy.example.com"));
     }
 
     #[test]

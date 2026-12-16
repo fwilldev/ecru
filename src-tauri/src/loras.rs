@@ -193,6 +193,8 @@ pub struct Ctx<'a> {
     pub base: String,
     pub db: &'a Mutex<rusqlite::Connection>,
     pub policy: Policy<'a>,
+    /// Re-reads the ComfyUI LoRA list after a copy; none in tests without a server.
+    pub comfy: Option<&'a Core>,
 }
 
 impl Ctx<'_> {
@@ -235,6 +237,7 @@ pub fn ctx(core: &Core) -> Result<Ctx<'_>, String> {
                 Mode::Links
             })
         }),
+        comfy: Some(core),
     })
 }
 
@@ -345,7 +348,14 @@ async fn reference(
             _ => Err(format!("lora:{} has no provider reference", l.name)),
         },
         kind => match ((cx.policy)(provider)?, &l.url) {
-            (Mode::ServerFiles { dir, files }, _) => server_file(l, &dir, &files).map(Some),
+            (Mode::ServerFiles { dir, files }, _) => match (server_file(l, &dir, &files)?, dir) {
+                ((name, true), Some(dir)) if upload && let Some(core) = cx.comfy => {
+                    crate::comfyui::listed_copy(core, provider, &name, &dir)
+                        .await
+                        .map(Some)
+                }
+                ((name, _), _) => Ok(Some(name)),
+            },
             (Mode::Upload(ttl), _) if kind == "localFile" && upload => {
                 self::upload(cx, l, provider, ttl).await.map(Some)
             }
@@ -365,12 +375,12 @@ async fn reference(
 }
 
 /// A library LoRA as a file name on a ComfyUI server: already there under its file name, else
-/// copied into the configured LoRA folder (local files only), else a hint where to put it.
+/// copied into the configured LoRA folder (local files only; `true`), else a hint where to put it.
 pub fn server_file(
     l: &db::Lora,
     dir: &Option<PathBuf>,
     files: &[String],
-) -> Result<String, String> {
+) -> Result<(String, bool), String> {
     let file = l
         .file_name
         .clone()
@@ -381,7 +391,7 @@ pub fn server_file(
         })
         .unwrap_or_else(|| format!("{}.safetensors", l.name));
     if let Some(found) = crate::comfyui::match_lora(files, &file) {
-        return Ok(found);
+        return Ok((found, false));
     }
     match (dir, &l.file_path) {
         (Some(dir), Some(src)) => crate::comfyui::copy_lora(
@@ -389,6 +399,7 @@ pub fn server_file(
             Path::new(src),
             &crate::comfyui::copy_name(&l.id, &file),
         )
+        .map(|name| (name, true))
         .map_err(|e| format!("lora:{e}")),
         _ => Err(format!(
             "lora:{} is not on the ComfyUI server; put {file} into ComfyUI/models/loras{}",

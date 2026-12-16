@@ -1445,6 +1445,7 @@ async fn loras_resolve_through_the_real_router() {
                 crate::loras::Mode::Links
             })
         }),
+        comfy: None,
     };
     let uploads = || async {
         http_client().get("http://127.0.0.1:8799/v1/uploads").send()
@@ -1800,6 +1801,7 @@ async fn real_spicyapi_lora_runs() {
                 crate::loras::Mode::Links
             })
         }),
+        comfy: None,
     };
 
     let mut link = lora_entry("url");
@@ -2297,6 +2299,7 @@ async fn comfyui_templates_run_through_the_real_router() {
                     files: files.clone(),
                 })
             }),
+            comfy: None,
         };
         let mut t2i = inputs["t2i"].clone();
         let text = t2i

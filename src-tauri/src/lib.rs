@@ -1067,6 +1067,7 @@ pub fn run() {
             comfyui::local_list,
             comfyui::local_set,
             comfyui::local_test,
+            comfyui::local_lora_folders,
             comfyui::local_check,
             comfyui::local_vram_detect,
             comfyui::workflow_save,

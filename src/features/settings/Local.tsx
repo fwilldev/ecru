@@ -7,11 +7,13 @@ import {
   keySet,
   localCheck,
   localList,
+  localLoraFolders,
   localSet,
   localTest,
   localToolSet,
   localVramDetect,
   type LocalInfo,
+  type LoraFolder,
   type LocalTest,
 } from "../../core";
 import { live } from "../../data/store";
@@ -20,6 +22,7 @@ import { inTauri } from "../../shell/window-controls";
 import { ProviderRow } from "./PromptAi";
 import { ClaudeCodePath } from "./Subscriptions";
 import { WorkflowImport } from "./WorkflowImport";
+import { loraFolderAdvice } from "./lora-folders";
 
 const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
 const fail = (title: string) => (e: unknown) =>
@@ -93,7 +96,16 @@ function ServerForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<v
   const [result, setResult] = useState<LocalTest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [folders, setFolders] = useState<LoraFolder[]>([]);
   const dirty = url !== row.url || dir !== row.lorasDir || token !== "";
+  const advice = loraFolderAdvice(dir, folders);
+
+  const readFolders = (u = url) =>
+    localLoraFolders(row.provider, u || undefined).then(setFolders, () => setFolders([]));
+  useEffect(() => {
+    if (inTauri && row.url) void readFolders(row.url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [row.url]);
 
   const test = (u = url) => {
     setBusy("test");
@@ -102,6 +114,7 @@ function ServerForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<v
         (r) => {
           setResult(r);
           setError(null);
+          void readFolders(u);
         },
         (e: unknown) => {
           setResult(null);
@@ -111,11 +124,11 @@ function ServerForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<v
       .finally(() => setBusy(null));
   };
 
-  const save = async () => {
+  const save = async (d = dir) => {
     setBusy("save");
     try {
       if (token && row.token) await keySet(row.token, token);
-      const restarted = await localSet(row.provider, url, dir);
+      const restarted = await localSet(row.provider, url, d);
       setToken("");
       await onSaved();
       toast({
@@ -194,6 +207,27 @@ function ServerForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<v
           )}
         </Field>
       </div>
+      {advice && (
+        <div className="local-lora-hint">
+          <p className={`t-meta ${advice.kind === "unread" ? "warn-text" : "fg-3"}`}>
+            {advice.kind === "unread"
+              ? t("local.lorasDirUnread", { paths: advice.paths.join(", ") })
+              : t("local.lorasDirFound", { path: advice.path })}
+          </p>
+          {advice.path && (
+            <Button
+              size="sm"
+              disabled={!!busy}
+              onClick={() => {
+                setDir(advice.path ?? "");
+                void save(advice.path ?? "");
+              }}
+            >
+              {t("local.lorasDirUse", { path: advice.path })}
+            </Button>
+          )}
+        </div>
+      )}
       {error && <p className="t-meta err-text">{error}</p>}
       {result && (
         <dl className="local-result t-meta">

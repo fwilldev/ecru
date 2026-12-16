@@ -1211,6 +1211,13 @@ button.prompt-llm:hover {
 .local-result dd {
   margin: 0;
 }
+.local-lora-hint {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  overflow-wrap: anywhere;
+}
 .local-actions {
   display: flex;
   flex-wrap: wrap;
