@@ -160,6 +160,8 @@ export interface LocalInfo {
   trainers: number;
   /** GPU memory in GB (entered or detected) for the trainer presets. */
   vramGb: number | null;
+  /** Ecru's data folder; the ComfyUI LoRA folder must not be in it. */
+  dataDir: string;
 }
 
 export interface LocalTest {

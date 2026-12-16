@@ -23,6 +23,18 @@ describe("loraFolderAdvice", () => {
     expect(loraFolderAdvice("C:\\ComfyUI\\models\\loras\\ecru", [win])).toBeNull();
   });
 
+  it("rejects Ecru's own data folder, offering ComfyUI's", () => {
+    const data = "C:\\Users\\f\\AppData\\Roaming\\de.wss.ecru";
+    expect(loraFolderAdvice(`${data}\\loras`, [win], data)).toEqual({
+      kind: "own",
+      path: win.path,
+      paths: [win.path],
+    });
+    expect(loraFolderAdvice(data, [], data)).toEqual({ kind: "own", path: null, paths: [] });
+    expect(loraFolderAdvice(`${data}-other`, [], data)).toBeNull();
+    expect(loraFolderAdvice("", [win], data)?.kind).toBe("suggest");
+  });
+
   it("warns about a folder ComfyUI does not read", () => {
     expect(loraFolderAdvice("C:\\ComfyUI\\models\\loras2", [win])).toEqual({
       kind: "unread",

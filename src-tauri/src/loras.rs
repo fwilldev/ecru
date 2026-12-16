@@ -226,10 +226,12 @@ pub fn ctx(core: &Core) -> Result<Ctx<'_>, String> {
                     .and_then(|c| core.comfy_info.get(provider, &c.url))
                     .map(|info| crate::comfyui::lora_files(&info))
                     .unwrap_or_default();
-                return Ok(Mode::ServerFiles {
-                    dir: crate::comfyui::loras_dir(core, provider),
-                    files,
-                });
+                let dir = crate::comfyui::loras_dir(core, provider);
+                if let Some(d) = &dir {
+                    crate::comfyui::check_loras_dir(d, &core.data)
+                        .map_err(|e| format!("lora:{e}"))?;
+                }
+                return Ok(Mode::ServerFiles { dir, files });
             }
             Ok(if l.upload {
                 Mode::Upload(l.upload_ttl_secs.map_or(DEFAULT_TTL_SECS, |s| s as i64))

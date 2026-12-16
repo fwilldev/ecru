@@ -1016,6 +1016,24 @@ pub async fn listed_copy(
     }
 }
 
+/// `dir` is `root` or below it (symlinks and `..` resolved where the paths exist).
+pub fn is_inside(dir: &Path, root: &Path) -> bool {
+    let c = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+    c(dir).starts_with(c(root))
+}
+
+/// The LoRA folder must be ComfyUI's; Ecru's own data folder (library LoRAs live in `loras/`) is a
+/// common mix-up, and copying into it only duplicates files ComfyUI never sees.
+pub fn check_loras_dir(dir: &Path, data: &Path) -> Result<(), String> {
+    if is_inside(dir, data) {
+        return Err(format!(
+            "{} is Ecru's own data folder, where it keeps library LoRAs. Set ComfyUI's models/loras folder instead; Ecru copies library LoRAs into it.",
+            dir.display()
+        ));
+    }
+    Ok(())
+}
+
 /// A server on this computer, whose folder paths are paths here too.
 pub fn is_local_url(url: &str) -> bool {
     reqwest::Url::parse(url)
@@ -1168,6 +1186,8 @@ pub struct LocalInfo {
     pub default_program: Option<String>,
     pub trainers: usize,
     pub vram_gb: Option<u64>,
+    /// Ecru's data folder: the LoRA folder must not be in it.
+    pub data_dir: String,
 }
 
 /// A bundled `local.api: command` package (user packages never run programs).
@@ -1213,6 +1233,7 @@ pub fn local_list(core: State<Core>) -> Result<Vec<LocalInfo>, String> {
                     .as_ref()
                     .map_or(0, |t| t["trainers"].as_array().map_or(0, Vec::len)),
                 vram_gb: settings.get(&vram_key(&p.id)).and_then(|v| v.parse().ok()),
+                data_dir: core.data.to_string_lossy().into_owned(),
             })
         })
         .collect())
@@ -1264,6 +1285,9 @@ pub fn local_set(
         return Err(format!(
             "the folder {loras} does not exist on this computer"
         ));
+    }
+    if !loras.is_empty() {
+        check_loras_dir(Path::new(loras), &core.data)?;
     }
     {
         let conn = core.db.lock().unwrap();
@@ -1635,6 +1659,21 @@ mod tests {
         assert!(e.starts_with("lora:Copied ecru-krea-abc12345.safetensors to /tmp/loras, but"));
         assert!(e.contains("reads LoRAs from: C:\\ComfyUI\\models\\loras. Set that folder"));
         assert!(unlisted(name, dir, &[]).contains("from: its models/loras folder."));
+    }
+
+    #[test]
+    fn loras_dir_must_not_be_ecrus_data_folder() {
+        let data = std::env::temp_dir().join(format!("ecru-data-{}", std::process::id()));
+        let own = data.join("loras");
+        std::fs::create_dir_all(&own).unwrap();
+        assert!(check_loras_dir(&data, &data).is_err());
+        let e = check_loras_dir(&own, &data).unwrap_err();
+        assert!(e.contains("Ecru's own data folder") && e.contains("models/loras"));
+        assert!(check_loras_dir(&own.join("..").join("loras"), &data).is_err());
+        assert!(check_loras_dir(Path::new("/opt/ComfyUI/models/loras"), &data).is_ok());
+        let sibling = PathBuf::from(format!("{}-other", data.display()));
+        assert!(!is_inside(&sibling, &data));
+        std::fs::remove_dir_all(&data).unwrap();
     }
 
     #[test]

@@ -98,7 +98,8 @@ function ServerForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<v
   const [importing, setImporting] = useState(false);
   const [folders, setFolders] = useState<LoraFolder[]>([]);
   const dirty = url !== row.url || dir !== row.lorasDir || token !== "";
-  const advice = loraFolderAdvice(dir, folders);
+  const advice = loraFolderAdvice(dir, folders, row.dataDir);
+  const own = advice?.kind === "own";
 
   const readFolders = (u = url) =>
     localLoraFolders(row.provider, u || undefined).then(setFolders, () => setFolders([]));
@@ -195,7 +196,11 @@ function ServerForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<v
             )}
           </Field>
         )}
-        <Field label={t("local.lorasDir")} hint={t("local.lorasDirHint")}>
+        <Field
+          label={t("local.lorasDir")}
+          hint={t("local.lorasDirHint")}
+          error={own ? t("local.lorasDirOwn") : undefined}
+        >
           {(id) => (
             <Input
               id={id}
@@ -207,13 +212,15 @@ function ServerForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<v
           )}
         </Field>
       </div>
-      {advice && (
+      {advice && (!own || advice.path) && (
         <div className="local-lora-hint">
-          <p className={`t-meta ${advice.kind === "unread" ? "warn-text" : "fg-3"}`}>
-            {advice.kind === "unread"
-              ? t("local.lorasDirUnread", { paths: advice.paths.join(", ") })
-              : t("local.lorasDirFound", { path: advice.path })}
-          </p>
+          {!own && (
+            <p className={`t-meta ${advice.kind === "unread" ? "warn-text" : "fg-3"}`}>
+              {advice.kind === "unread"
+                ? t("local.lorasDirUnread", { paths: advice.paths.join(", ") })
+                : t("local.lorasDirFound", { path: advice.path })}
+            </p>
+          )}
           {advice.path && (
             <Button
               size="sm"
@@ -285,7 +292,7 @@ function ServerForm({ row, onSaved }: { row: LocalInfo; onSaved: () => Promise<v
           variant="primary"
           icon={<Save />}
           loading={busy === "save"}
-          disabled={!dirty || !!busy}
+          disabled={!dirty || own || !!busy}
           onClick={() => void save()}
         >
           {t("local.save")}
