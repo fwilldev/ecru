@@ -1,8 +1,8 @@
 // Building blocks shared by scripts/release-dev and scripts/release-stable.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -202,4 +202,68 @@ export function dispatchWorkflow(r, { workflow, ref, inputs, title }) {
     if (id) return String(id);
   }
   fail(`workflow run "${title}" did not appear`);
+}
+
+// ---------------------------------------------------------------- Windows on terra-pc
+
+/** SSH target and options for the Windows build machine (~/.ecru-secrets/windows.env). */
+export function terraTarget(winEnv) {
+  const target = `${winEnv.ECRU_WIN_USER ?? "fabian"}@${winEnv.ECRU_WIN_HOST ?? "terra-pc"}`;
+  const sshKey = winEnv.ECRU_WIN_SSH_KEY ?? join(homedir(), ".ssh/ecru_terra");
+  return { target, sshOpts: ["-i", sshKey, "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"] };
+}
+
+/**
+ * Builds the NSIS installer on terra-pc and copies it to `out`. Ships the exact commit as a git
+ * bundle, so terra-pc needs neither a token nor a push.
+ */
+export function buildWindowsOnTerra(
+  r,
+  { target, sshOpts, dir: dirIn, work, sha, version, overlayJson, buildEnv, out, skipTests },
+) {
+  const dir = (dirIn ?? "C:/ecru-build").replaceAll("\\", "/");
+  const win = dir.replaceAll("/", "\\");
+  r.log(`building Windows on ${target}:${dir}`);
+  const bundle = join(work, "ecru.bundle");
+  r.run("git", ["bundle", "create", bundle, "HEAD"]);
+  const ps1 = join(work, "build.ps1");
+  writeFileSync(ps1, windowsScript({ win, sha, version, overlayJson, buildEnv, skipTests }));
+  if (r.dry) console.log(`--- build.ps1 ---\n${readFileSync(ps1, "utf8")}---`);
+  r.run("ssh", [
+    ...sshOpts,
+    target,
+    `powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path '${win}' | Out-Null"`,
+  ]);
+  r.run("scp", [...sshOpts, bundle, ps1, `${target}:${dir}/`]);
+  r.run("ssh", [
+    ...sshOpts,
+    target,
+    `powershell -NoProfile -ExecutionPolicy Bypass -File "${win}\\build.ps1"`,
+  ]);
+  r.run("scp", [...sshOpts, `${target}:${dir}/out/${basename(out)}`, out]);
+}
+
+function windowsScript({ win, sha, version, overlayJson, buildEnv, skipTests }) {
+  return `$ErrorActionPreference = 'Stop'
+function Run([string]$exe) { & $exe @args; if ($LASTEXITCODE -ne 0) { throw "$exe $args failed ($LASTEXITCODE)" } }
+$root = '${win}'
+$repo = "$root\\ecru"
+if (-not (Test-Path "$repo\\.git")) { Run git init -q $repo }
+Set-Location $repo
+Run git fetch -q --force "$root\\ecru.bundle" '+HEAD:refs/ecru/build'
+Run git checkout -q --force --detach ${sha}
+Run git clean -ffdq
+# WriteAllText writes UTF-8 without BOM (Set-Content in PowerShell 5.1 would add one).
+[IO.File]::WriteAllText("$root\\overlay.json", @'
+${overlayJson}
+'@)
+$env:ECRU_CHANNEL = '${buildEnv.ECRU_CHANNEL}'
+$env:ECRU_COMMIT = '${buildEnv.ECRU_COMMIT}'
+Run pnpm install --frozen-lockfile
+${skipTests ? "" : "Run pnpm -s test\n"}Run node scripts/fetch-router x86_64-pc-windows-msvc
+${skipTests ? "" : "Push-Location src-tauri; Run cargo test; Pop-Location\n"}Remove-Item -Recurse -Force -ErrorAction SilentlyContinue src-tauri\\target\\release\\bundle\\nsis, "$root\\out"
+Run pnpm tauri build --bundles nsis --config "$root\\overlay.json"
+New-Item -ItemType Directory -Force -Path "$root\\out" | Out-Null
+Copy-Item "src-tauri\\target\\release\\bundle\\nsis\\Ecru_${version}_x64-setup.exe" "$root\\out\\"
+`;
 }

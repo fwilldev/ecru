@@ -1,6 +1,6 @@
 [package]
 name = "ecru"
-version = "0.1.0"
+version = "0.2.0"
 description = "Ecru, a multi-provider AI media studio"
 license = "MIT"
 edition = "2024"

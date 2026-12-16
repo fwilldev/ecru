@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Builds a stable release and uploads it as a draft GitHub release. See docs/release-stable.md.
 //
-//   scripts/release-stable (--note "text" | --note-file path) [--skip-checks] [--publish] [--dry-run]
+//   scripts/release-stable (--note "text" | --note-file path) [--windows-ci] [--skip-checks] [--publish] [--dry-run]
 //   scripts/release-stable publish v<version> [--dry-run]
 //
-// macOS is built here, Windows and Linux by .github/workflows/release.yml. Every update artifact
+// macOS is built here, Windows on terra-pc over SSH (--windows-ci: on GitHub Actions too) and Linux
+// by .github/workflows/release.yml. Every update artifact
 // is signed on this Mac (the updater key never leaves it) and verified before anything is uploaded.
 import {
   cpSync,
@@ -22,12 +23,15 @@ import { verifyUpdaterSignature } from "./lib/updater-sig.mjs";
 import {
   UNSIGNED_WARNING,
   buildMac,
+  buildWindowsOnTerra,
   createRunner,
   dispatchWorkflow,
   fail,
+  loadEnv,
   loadReleaseSecrets,
   runChecks,
   signUpdate,
+  terraTarget,
 } from "./lib/release-common.mjs";
 import {
   STABLE_ENDPOINT,
@@ -46,6 +50,7 @@ const { values: opts, positionals } = parseArgs({
     note: { type: "string" },
     "note-file": { type: "string" },
     "skip-checks": { type: "boolean", default: false },
+    "windows-ci": { type: "boolean", default: false },
     publish: { type: "boolean", default: false },
     "dry-run": { type: "boolean", default: false },
   },
@@ -103,6 +108,12 @@ function release() {
     ? readFileSync(opts["note-file"], "utf8").trim()
     : (opts.note ?? "").trim();
   if (!note) problems.push("release notes missing (--note or --note-file)");
+  const winCi = opts["windows-ci"];
+  const terra = terraTarget(loadEnv("windows.env", false, "docs/release-dev.md"));
+  if (!winCi && !ok("ssh", [...terra.sshOpts, terra.target, "exit"]))
+    problems.push(
+      `${terra.target} unreachable over SSH (or build Windows on Actions: --windows-ci)`,
+    );
   gate(problems);
 
   log(`${tag} from ${branch}@${shortSha} -> draft release, updater ${STABLE_ENDPOINT}`);
@@ -130,11 +141,17 @@ function release() {
     const buildEnv = { ECRU_CHANNEL: "stable", ECRU_COMMIT: shortSha };
 
     // ---------------------------------------------------------------- CI + macOS
-    log("starting Windows and Linux builds on GitHub Actions");
+    const ciPlatforms = winCi ? "windows,linux" : "linux";
+    log(`starting the ${ciPlatforms} build on GitHub Actions`);
     runId = dispatchWorkflow(r, {
       workflow: "release.yml",
       ref: "main",
-      inputs: { commit: sha, version, config: JSON.stringify(overlay(false)) },
+      inputs: {
+        commit: sha,
+        version,
+        config: JSON.stringify(overlay(false)),
+        platforms: ciPlatforms,
+      },
       title: `release ${version} ${sha}`,
     });
     const macOverlay = join(work, "mac.json");
@@ -148,23 +165,44 @@ function release() {
       out: { dmg: at(a.dmg), update: at(a.macUpdate) },
     });
 
+    if (!winCi) {
+      const winSrc = join(work, a.winSetup.src);
+      buildWindowsOnTerra(r, {
+        ...terra,
+        dir: loadEnv("windows.env", false, "docs/release-dev.md").ECRU_WIN_DIR,
+        work,
+        sha,
+        version,
+        overlayJson: JSON.stringify(overlay(false)),
+        buildEnv,
+        out: winSrc,
+        // The gates already ran on this Mac; cargo test cannot start on terra-pc (open issue).
+        skipTests: true,
+      });
+      console.log(`$ cp ${winSrc} ${at(a.winSetup)}`);
+      if (!dry) cpSync(winSrc, at(a.winSetup));
+    }
+
     log(`waiting for workflow run ${runId}`);
     run("gh", ["run", "watch", runId, "--exit-status"]);
     const dl = join(work, "gh");
-    run("gh", ["run", "download", runId, "-n", "ecru-windows", "-n", "ecru-linux", "-D", dl]);
-    // With several artifacts gh puts each into a folder named after it.
+    const artifacts = winCi ? ["ecru-windows", "ecru-linux"] : ["ecru-linux"];
+    run("gh", ["run", "download", runId, ...artifacts.flatMap((n) => ["-n", n]), "-D", dl]);
+    // With several artifacts gh puts each into a folder named after it, with one directly into -D.
     const fromCi = [
-      [a.winSetup, "ecru-windows"],
+      ...(winCi ? [[a.winSetup, "ecru-windows"]] : []),
       [a.appImage, "ecru-linux"],
       [a.deb, "ecru-linux"],
     ];
     for (const [asset, artifact] of fromCi) {
-      console.log(`$ cp ${join(dl, artifact, asset.src)} ${at(asset)}`);
-      if (!dry) cpSync(join(dl, artifact, asset.src), at(asset));
+      const src = artifacts.length > 1 ? join(dl, artifact, asset.src) : join(dl, asset.src);
+      console.log(`$ cp ${src} ${at(asset)}`);
+      if (!dry) cpSync(src, at(asset));
     }
 
     log("signing the Windows and Linux artifacts for the updater");
-    for (const [asset] of fromCi) signUpdate(r, at(asset), version, updaterEnv);
+    for (const asset of [a.winSetup, a.appImage, a.deb])
+      signUpdate(r, at(asset), version, updaterEnv);
 
     // ---------------------------------------------------------------- verify + manifest
     const uploads = [];

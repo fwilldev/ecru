@@ -16,12 +16,17 @@ on:
       config:
         description: Tauri config overlay (JSON) from release-stable
         required: true
+      platforms:
+        description: Platforms to build here (windows is built on terra-pc by default)
+        required: false
+        default: windows,linux
 
 permissions:
   contents: read
 
 jobs:
   windows:
+    if: contains(inputs.platforms, 'windows')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -62,6 +67,7 @@ jobs:
           retention-days: 7
 
   linux:
+    if: contains(inputs.platforms, 'linux')
     # 22.04 on purpose: the AppImage links against the build host's glibc, older runs on more distros.
     runs-on: ubuntu-22.04
     steps:

@@ -23,6 +23,8 @@ import { verifyUpdaterSignature } from "./lib/updater-sig.mjs";
 import {
   UNSIGNED_WARNING,
   buildMac,
+  buildWindowsOnTerra,
+  terraTarget,
   createRunner,
   dispatchWorkflow,
   fail,
@@ -196,9 +198,7 @@ function release() {
 
 // ---------------------------------------------------------------- Windows build
 function buildWindows(overlayJson, buildEnv, out) {
-  const target = `${winEnv.ECRU_WIN_USER ?? "fabian"}@${winEnv.ECRU_WIN_HOST ?? "terra-pc"}`;
-  const sshKey = winEnv.ECRU_WIN_SSH_KEY ?? join(homedir(), ".ssh/ecru_terra");
-  const sshOpts = ["-i", sshKey, "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
+  const { target, sshOpts } = terraTarget(winEnv);
   const reachable = ok("ssh", [...sshOpts, target, "exit"]);
   if (reachable || dry) {
     if (!reachable) log(`dry run: ${target} unreachable; printing its commands anyway`);
@@ -209,55 +209,19 @@ function buildWindows(overlayJson, buildEnv, out) {
   buildOnGitHub(overlayJson, out);
 }
 
-/** Ships the exact commit as a git bundle, so terra-pc needs neither a token nor a push. */
 function buildOnTerra(target, sshOpts, overlayJson, buildEnv, out) {
-  const dir = (winEnv.ECRU_WIN_DIR ?? "C:/ecru-build").replaceAll("\\", "/");
-  const win = dir.replaceAll("/", "\\");
-  log(`building Windows on ${target}:${dir}`);
-  const bundle = join(work, "ecru.bundle");
-  run("git", ["bundle", "create", bundle, "HEAD"]);
-  const ps1 = join(work, "build.ps1");
-  writeFileSync(ps1, windowsScript(win, overlayJson, buildEnv));
-  if (dry) console.log(`--- build.ps1 ---\n${readFileSync(ps1, "utf8")}---`);
-  run("ssh", [
-    ...sshOpts,
+  buildWindowsOnTerra(r, {
     target,
-    `powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path '${win}' | Out-Null"`,
-  ]);
-  run("scp", [...sshOpts, bundle, ps1, `${target}:${dir}/`]);
-  run("ssh", [
-    ...sshOpts,
-    target,
-    `powershell -NoProfile -ExecutionPolicy Bypass -File "${win}\\build.ps1"`,
-  ]);
-  run("scp", [...sshOpts, `${target}:${dir}/out/${basename(out)}`, out]);
-}
-
-function windowsScript(win, overlayJson, buildEnv) {
-  // --skip-checks covers the Windows machine too (terra-pc path; the Actions fallback always tests).
-  const skip = opts["skip-checks"];
-  return `$ErrorActionPreference = 'Stop'
-function Run([string]$exe) { & $exe @args; if ($LASTEXITCODE -ne 0) { throw "$exe $args failed ($LASTEXITCODE)" } }
-$root = '${win}'
-$repo = "$root\\ecru"
-if (-not (Test-Path "$repo\\.git")) { Run git init -q $repo }
-Set-Location $repo
-Run git fetch -q --force "$root\\ecru.bundle" '+HEAD:refs/ecru/build'
-Run git checkout -q --force --detach ${sha}
-Run git clean -ffdq
-# WriteAllText writes UTF-8 without BOM (Set-Content in PowerShell 5.1 would add one).
-[IO.File]::WriteAllText("$root\\overlay.json", @'
-${overlayJson}
-'@)
-$env:ECRU_CHANNEL = '${buildEnv.ECRU_CHANNEL}'
-$env:ECRU_COMMIT = '${buildEnv.ECRU_COMMIT}'
-Run pnpm install --frozen-lockfile
-${skip ? "" : "Run pnpm -s test\n"}Run node scripts/fetch-router x86_64-pc-windows-msvc
-${skip ? "" : "Push-Location src-tauri; Run cargo test; Pop-Location\n"}Remove-Item -Recurse -Force -ErrorAction SilentlyContinue src-tauri\\target\\release\\bundle\\nsis, "$root\\out"
-Run pnpm tauri build --bundles nsis --config "$root\\overlay.json"
-New-Item -ItemType Directory -Force -Path "$root\\out" | Out-Null
-Copy-Item "src-tauri\\target\\release\\bundle\\nsis\\Ecru_${version}_x64-setup.exe" "$root\\out\\"
-`;
+    sshOpts,
+    dir: winEnv.ECRU_WIN_DIR,
+    work,
+    sha,
+    version,
+    overlayJson,
+    buildEnv,
+    out,
+    skipTests: opts["skip-checks"],
+  });
 }
 
 function buildOnGitHub(overlayJson, out) {
