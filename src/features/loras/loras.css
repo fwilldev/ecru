@@ -208,6 +208,12 @@
   display: grid;
   gap: var(--sp-2);
 }
+/* Drafts, trainings and the library are separate blocks: a rule and air between them. */
+.loras-list .trainings + .trainings {
+  margin-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-5);
+}
 .training-row > svg {
   flex: none;
   width: 16px;

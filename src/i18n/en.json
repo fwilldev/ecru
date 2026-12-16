@@ -421,6 +421,7 @@
     "addCount_other": "Add {{count}} images"
   },
   "loras": {
+    "library": "Library",
     "drafts": "LoRA drafts",
     "draftName": "{{name}} LoRA",
     "draftMeta": "Step {{n}} of 4 · {{step}} · {{when}}",

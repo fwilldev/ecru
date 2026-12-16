@@ -168,31 +168,34 @@ export function LorasPage() {
             <PodLeftovers />
             <LoraDrafts />
             <TrainingList compact />
-            <ul className="ref-list" aria-label={t("nav.loras")}>
-              {loras.map((l) => (
-                <li key={l.id}>
-                  <button
-                    type="button"
-                    className={cx("lora-row", current?.id === l.id && "is-active")}
-                    aria-current={current?.id === l.id}
-                    onClick={() => setSelected(l.id)}
-                  >
-                    <LoraThumb lora={l} size={40} />
-                    <span className="lora-row-text">
-                      <span className="t-strong">{l.name}</span>
-                      <span className="t-mono t-meta fg-3">
-                        {t(l.triggerWords.length ? "loras.rowMetaWords" : "loras.rowMeta", {
-                          family: l.baseFamily || t("composer.noFamily"),
-                          source: t(`loras.source.${l.sourceKind}`),
-                          words: l.triggerWords.join(", "),
-                        })}
+            <div className="trainings lora-library">
+              <p className="t-label">{t("loras.library")}</p>
+              <ul className="ref-list" aria-label={t("nav.loras")}>
+                {loras.map((l) => (
+                  <li key={l.id}>
+                    <button
+                      type="button"
+                      className={cx("lora-row", current?.id === l.id && "is-active")}
+                      aria-current={current?.id === l.id}
+                      onClick={() => setSelected(l.id)}
+                    >
+                      <LoraThumb lora={l} size={40} />
+                      <span className="lora-row-text">
+                        <span className="t-strong">{l.name}</span>
+                        <span className="t-mono t-meta fg-3">
+                          {t(l.triggerWords.length ? "loras.rowMetaWords" : "loras.rowMeta", {
+                            family: l.baseFamily || t("composer.noFamily"),
+                            source: t(`loras.source.${l.sourceKind}`),
+                            words: l.triggerWords.join(", "),
+                          })}
+                        </span>
                       </span>
-                    </span>
-                    {l.characterId && <Badge>{t("loras.character")}</Badge>}
-                  </button>
-                </li>
-              ))}
-            </ul>
+                      {l.characterId && <Badge>{t("loras.character")}</Badge>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <p className="t-meta fg-3 loras-drop-hint">{t("loras.dropHint")}</p>
           </ScrollArea>
           {current && <LoraDetail key={current.id} lora={current} />}
