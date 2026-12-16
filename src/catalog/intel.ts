@@ -4,7 +4,9 @@
  * derived tags.
  */
 import { modelIntelGet } from "../core";
+import { setArenaPicks } from "../data/favorites";
 import { inTauri } from "../shell/window-controls";
+import { markKey } from "../components/model-marks";
 import { displayName } from "./merge";
 import { makerOf, matchEntry, normName, type Aliases, type RankEntry } from "./rank-match";
 import type { CatalogModel, Task } from "./types";
@@ -142,3 +144,27 @@ export function modelIntel(m: CatalogModel, task?: Task): { elo?: Elo; tags: str
   }
   return { tags: [...tags] };
 }
+
+/** Models ranked this high on one of their Arena boards count as "Recommended" (Fabian, 2026-12-16). */
+export const ARENA_TOP = 10;
+
+/**
+ * Media mark keys (`markKey("media", name)`) of every catalog model in the top `ARENA_TOP` of an
+ * Arena board for one of its tasks. Follows the daily rankings refresh; empty without rankings.
+ */
+export function arenaTopKeys(models: CatalogModel[]): string[] {
+  const keys = new Set<string>();
+  for (const m of models)
+    for (const t of m.tasks) {
+      const elo = modelIntel(m, t).elo;
+      if (elo && elo.rank <= ARENA_TOP) keys.add(markKey("media", displayName(m, t)));
+    }
+  return [...keys];
+}
+
+/** Loads the rankings if needed and marks `models`' Arena top 10 as recommended (every list). */
+export const refreshArenaPicks = (models: CatalogModel[]) =>
+  loadIntel().then(
+    () => setArenaPicks(arenaTopKeys(models)),
+    () => undefined,
+  );

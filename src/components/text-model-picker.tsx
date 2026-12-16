@@ -5,6 +5,7 @@ import { Popover as P } from "radix-ui";
 import { cx } from "./button";
 import { Tag } from "./display";
 import { Segmented } from "./fields";
+import { isRecommendedRow, useModelMarks } from "./model-marks";
 import { ModelMenu } from "./model-picker";
 import { OTHER_MAKER, makerOf, tokenPrice } from "./text-models";
 
@@ -81,6 +82,7 @@ export function TextModelMenu({
   onCapsSource,
 }: TextModelMenuProps) {
   const { t } = useTranslation();
+  const { recommended: picks } = useModelMarks();
   const loading = !!provider && !models && !error;
   const listed = models ?? [];
   const chosen = listed.find((m) => m.id === selected);
@@ -134,7 +136,11 @@ export function TextModelMenu({
           {needsTools && m.tools == null && !(loading && m.id === selected) && (
             <span>{t("intel.toolsUnknown")}</span>
           )}
-          {m.id === recommended && <Tag>{t("textModel.recommended")}</Tag>}
+          {/* The list tags Ecru's picks itself; this is the task's default when it is no pick. */}
+          {m.id === recommended &&
+            !isRecommendedRow(picks, "text", { value: m.id, name: m.name }) && (
+              <Tag>{t("textModel.recommended")}</Tag>
+            )}
         </span>
       ),
     }))

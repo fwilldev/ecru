@@ -19,6 +19,7 @@ import {
   providerChoices,
   restoreLast,
 } from "./defaults";
+import { refreshArenaPicks } from "../catalog/intel";
 import { groupOffers, modelKey } from "../catalog/merge";
 import { BG_DIM, SETTING_BG, SETTING_BG_DIM, backgroundOf, type Background } from "./appearance";
 import { markFinished, toast } from "../components";
@@ -2085,6 +2086,7 @@ export const live = {
       const loaded = await loadCatalog(force);
       if (run !== catalogRun) return;
       fullCatalog = loaded;
+      void refreshArenaPicks(loaded.models);
       set({
         hasProvider: fullCatalog.providers.some(usableMedia),
         catalogState: "ready",

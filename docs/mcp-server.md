@@ -19,7 +19,7 @@ The section also shows the status (running, port, error such as "port in use"), 
 
 ## Connecting a client
 
-"Connect a client" copies a ready configuration including the token.
+"Connect an agent or client" is one read-only prompt with Copy (shown whenever the section is loaded). The user sends it to their agent or MCP client, which adds the server to its own configuration: it names the server, URL, transport and auth header with the token, asks the agent to keep other servers, reload and report what it changed, and carries the forms below (Claude Code command, Codex with `--bearer-token-env-var ECRU_MCP_TOKEN`, the HTTP `mcpServers` JSON for Cursor and others, the `mcp-stdio` command form for Claude Desktop). The token is masked on screen unless shown; Copy includes it. The prompt reloads after a port change or a token renewal (`mcp_client_config("any")`). The per-client configurations below stay available from the core (`mcp_client_config("claude-desktop" | "claude-code" | "cursor")`) but have no buttons any more.
 
 **Claude Code** (Streamable HTTP):
 
@@ -57,8 +57,6 @@ The command is the path of the running Ecru binary (`C:\…\ecru.exe` on Windows
 ```
 
 Any other client: Streamable HTTP at `http://127.0.0.1:<port>/mcp` with `Authorization: Bearer <token>`.
-
-**Set up in any agent** (shown while the server is on): a read-only text with Copy that an agent can follow by itself: what the server is, URL, transport, the auth header with the token, the generic `mcpServers` JSON (HTTP and the `mcp-stdio` command form), the Claude Code command and the Codex form (`codex mcp add ecru --url … --bearer-token-env-var ECRU_MCP_TOKEN`). The token is masked on screen unless shown; Copy includes it. The text reloads after a port change or a token renewal (`mcp_client_config("any")`).
 
 ## Tools
 

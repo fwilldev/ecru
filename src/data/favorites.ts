@@ -45,14 +45,28 @@ export interface ModelNotesFile {
 
 let NOTES = new Map<string, ModelNote>();
 let FAMILIES: (FamilyLevel & { key: string })[] = [];
+/** Media models in an Arena top 10 (`arenaTopKeys`); recommended next to the notes' picks. */
+let ARENA = new Set<string>();
+
+const publishRecommended = () =>
+  setModelMarks({
+    recommended: new Set([
+      ...[...NOTES].filter(([, n]) => n.recommended).map(([key]) => key),
+      ...ARENA,
+    ]),
+  });
 
 /** Swaps the notes, families and picks at runtime; lists re-render via the `recommended` mark. */
 export function applyModelNotes(file: ModelNotesFile) {
   NOTES = new Map(file.notes.map((n) => [markKey(n.kind, n.name), n]));
   FAMILIES = (file.families ?? []).map((f) => ({ ...f, key: markKey(f.kind, f.prefix) }));
-  setModelMarks({
-    recommended: new Set([...NOTES].filter(([, n]) => n.recommended).map(([key]) => key)),
-  });
+  publishRecommended();
+}
+
+/** Takes the media models currently in an Arena top 10 (mark keys) as recommended too. */
+export function setArenaPicks(keys: Iterable<string>) {
+  ARENA = new Set(keys);
+  publishRecommended();
 }
 applyModelNotes(bundled as ModelNotesFile);
 

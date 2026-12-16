@@ -1,3 +1,4 @@
+import { refreshArenaPicks } from "../../catalog/intel";
 import { loadCatalog, visibleModels } from "../../catalog/load";
 import { toCatalogModels, type CatalogEntry, type Override } from "../../catalog/schema";
 import type { CatalogModel, ContentLevel } from "../../catalog/types";
@@ -22,6 +23,7 @@ export const mediaReady = (p: ProviderInfo) =>
 export async function loadMedia(): Promise<MediaSource> {
   if (!inTauri) return previewMedia();
   const catalog = await loadCatalog(false);
+  await refreshArenaPicks(catalog.models);
   return {
     models: visibleModels(catalog.models, getState().hideExplicit),
     providerNames: Object.fromEntries(catalog.providers.map((p) => [p.id, p.name])),
@@ -60,7 +62,9 @@ async function previewMedia(): Promise<MediaSource> {
       return toCatalogModels(idOf(path), entries, overrides, content ?? undefined);
     }),
   );
-  return { models: lists.flat(), providerNames, setUp: new Set(PREVIEW_SET_UP) };
+  const models = lists.flat();
+  await refreshArenaPicks(models);
+  return { models, providerNames, setUp: new Set(PREVIEW_SET_UP) };
 }
 
 /** Browser preview text providers: every mapped package, the same two set up. */

@@ -51,3 +51,16 @@ export const isFavoriteRow = (
   kind === "text"
     ? favorites.has(markKey("text", row.value)) || favorites.has(variantKey(row.value))
     : favorites.has(markKey(kind, row.name));
+
+/**
+ * Media rows match by name; text rows by id (its base model, so snapshots and thinking variants
+ * count). Uncensored or abliterated re-uploads by others are never Ecru's pick.
+ */
+export const isRecommendedRow = (
+  recommended: ReadonlySet<string>,
+  kind: MarkKind,
+  row: { value: string; name: string },
+) =>
+  kind === "text"
+    ? !baseModel(row.value).facets.uncensored && recommended.has(markKey("text", row.value))
+    : recommended.has(markKey(kind, row.name));

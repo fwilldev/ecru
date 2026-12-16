@@ -17,7 +17,7 @@ import { Button, cx } from "./button";
 import { ContentLabel, Skeleton, Tag, type ContentLevel } from "./display";
 
 import { Segmented } from "./fields";
-import { isFavoriteRow, markKey, useModelMarks, type MarkKind } from "./model-marks";
+import { isFavoriteRow, isRecommendedRow, useModelMarks, type MarkKind } from "./model-marks";
 import { makerName } from "./text-models";
 
 /** An Elo as the lists show it; `upTo` when Arena ranked only a named variant (shown "≤ 1415"). */
@@ -188,7 +188,7 @@ export function ModelMenu({
           {r.name}
         </span>
         {flat && r.family && <span className="mt-maker">{makerName(r.family)}</span>}
-        {recommended.has(markKey(kind, r.name)) && (
+        {isRecommendedRow(recommended, kind, r) && (
           <span className="mt-pick" title={t("models.pickedTitle")}>
             <Tag>{t("models.recommended")}</Tag>
           </span>

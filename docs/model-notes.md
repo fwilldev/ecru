@@ -10,8 +10,17 @@
 - `maker` (optional): shown in the Models table and card, and picks the logo (`src/features/models/logos.tsx`).
 - `text`: 1 to 3 sentences in English, at most about 240 characters, facts from the provider catalogs or
   models.dev only. No superlatives, no prices (they change per provider), no Elo (shown separately).
-- `recommended: true`: Ecru's editorial pick. Shown as "Recommended" (tooltip "Picked by the Ecru team")
-  in the Models table, the model card and every model picker. Never favorited for the user.
+- `recommended: true`: Ecru's editorial pick. Shown as "Recommended" in the Models table, the model card
+  and every model picker (text pickers too, matched by base model, so snapshots and other variants
+  count). Never favorited for the user. Text picks (Fabian, 2026-12-16), always the newest version of
+  each line: Claude Haiku 5.5, Claude Sonnet 5.5, Claude Opus 5.5, GPT-6.3 Astra, GPT-6.2 Sol,
+  DeepSeek V4.1 Flash, Gemini 3.8 Flash, Gemini 4 Hydrogen. When a newer version comes out, move the
+  pick to it here.
+- **Arena top 10** (no note needed): every image or video model in the top 10 of one of its Arena
+  boards (text to image, image edit, text to video, image to video, video edit) is also "Recommended"
+  (`arenaTopKeys` in `src/catalog/intel.ts`, `ARENA_TOP`). It follows the daily rankings refresh, so
+  it changes without a notes update. Tooltip: "Picked by the Ecru team, or in the top 10 of an Arena
+  leaderboard".
 - `content` (optional): Ecru's content-filter level, see below. A note may hold only `kind`, `name`
   and `content` (no `text`); such a note sets the level and leaves the description to the fallback.
 
@@ -103,7 +112,8 @@ cache wins. Offline, 404, a timeout (10 s), a missing or bad signature: the curr
 signature is logged once). Texts are always rendered as plain text. Ship the change in the app repo
 too, so the next release bundles it.
 
-Current picks (2026-12-15, Fabian): Seedream 5.5, Nano Banana 3, GPT Image 2.6 Sunburst.
+Current picks: media (2026-12-15, Fabian) Seedream 5.5, Nano Banana 3, GPT Image 2.6 Sunburst, plus every
+Arena top 10 model; text (2026-12-16) as listed above.
 
 Rankings never decide picks: the score shown comes from Arena's public leaderboard dataset and keeps
 its attribution ("Arena score · arena.ai · CC BY 4.0"; `config/README.md` › Model data).

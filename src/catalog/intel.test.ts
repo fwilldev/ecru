@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { setIntel, modelIntel, type IntelData } from "./intel";
+import { arenaTopKeys, setIntel, modelIntel, type IntelData } from "./intel";
 import { matchEntry, normName } from "./rank-match";
 import type { CatalogModel } from "./types";
 
@@ -117,5 +117,26 @@ describe("intel data from the core", () => {
     } as unknown as IntelData);
     expect(() => modelIntel(model("Unranked Model"))).not.toThrow();
     expect(modelIntel(model("GPT Image 2.6 Sunburst")).elo?.value).toBe(1266);
+  });
+});
+
+describe("arenaTopKeys", () => {
+  it("marks models in the top 10 of one of their boards, by display name", () => {
+    const t2i = Array.from({ length: 12 }, (_, i) =>
+      entry(`m-${i + 1}`, `Model ${i + 1}`, 1500 - i),
+    );
+    setIntel({ ...DATA, aliases: {}, rankings: { boards: { ...DATA.rankings.boards, t2i } } });
+    const keys = arenaTopKeys([
+      model("Model 1"),
+      model("Model 10", { provider: "q" }),
+      model("Model 11"),
+      model("Unranked"),
+      model("Model 2", { modality: "video", tasks: ["t2v"] }),
+    ]);
+    expect(keys).toEqual(["media:model 1", "media:model 10"]);
+  });
+
+  it("is empty without rankings", () => {
+    expect(arenaTopKeys([model("Model 1")])).toEqual([]);
   });
 });

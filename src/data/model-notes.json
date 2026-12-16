@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": 3,
-  "updated": "2026-12-15",
+  "version": 4,
+  "updated": "2026-12-16",
   "families": [
     {
       "kind": "text",
@@ -201,6 +201,7 @@
       "kind": "text",
       "name": "DeepSeek V4.1 Flash",
       "maker": "DeepSeek",
+      "recommended": true,
       "text": "Fast, low-cost DeepSeek model with a 1M-token context that reads images, reasons and calls tools. Ecru's prompt AI suggests it by default where a provider lists it.",
       "content": "strict"
     },
@@ -208,18 +209,21 @@
       "kind": "text",
       "name": "Claude Opus 5.5",
       "maker": "Anthropic",
+      "recommended": true,
       "text": "Anthropic's largest Claude 5.5 model: 1M-token context, reads images and PDFs, reasons and calls tools."
     },
     {
       "kind": "text",
       "name": "Claude Sonnet 5.5",
       "maker": "Anthropic",
+      "recommended": true,
       "text": "The mid-size Claude 5.5 model: 1M-token context, reads images and PDFs, reasons and calls tools."
     },
     {
       "kind": "text",
       "name": "Claude Haiku 5.5",
       "maker": "Anthropic",
+      "recommended": true,
       "text": "The small, fast Claude 5.5 model: 1M-token context, reads images and PDFs, reasons and calls tools."
     },
     {
@@ -1037,6 +1041,30 @@
       "kind": "media",
       "name": "Nano Banana Pro Preview",
       "content": "strict"
+    },
+    {
+      "kind": "text",
+      "name": "GPT-6.3 Astra",
+      "maker": "OpenAI",
+      "recommended": true
+    },
+    {
+      "kind": "text",
+      "name": "GPT-6.2 Sol",
+      "maker": "OpenAI",
+      "recommended": true
+    },
+    {
+      "kind": "text",
+      "name": "Gemini 3.8 Flash",
+      "maker": "Google",
+      "recommended": true
+    },
+    {
+      "kind": "text",
+      "name": "Gemini 4 Hydrogen",
+      "maker": "Google",
+      "recommended": true
     }
   ]
 }

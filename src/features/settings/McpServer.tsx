@@ -1,4 +1,4 @@
-/** Settings › MCP server: on/off, port, token, limits, status and ready client configurations. */
+/** Settings › MCP server: on/off, port, token, limits, status and the one setup prompt for any client. */
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
@@ -8,13 +8,11 @@ import {
   mcpConfigure,
   mcpStatus,
   mcpToken,
-  type McpClientKind,
   type McpConfig,
   type McpStatus,
 } from "../../core";
 import { inTauri } from "../../shell/window-controls";
 
-const CLIENTS: McpClientKind[] = ["claude-desktop", "claude-code", "cursor"];
 const POLL_MS = 3000;
 
 const time = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
@@ -46,8 +44,6 @@ export function McpServerSection() {
   const configure = (patch: Partial<McpConfig>) => mcpConfigure(patch).then(setStatus, fail);
   const copy = (text: string, title: string) =>
     navigator.clipboard.writeText(text).then(() => toast({ tone: "ok", title }), fail);
-  const copyConfig = (client: McpClientKind) =>
-    mcpClientConfig(client).then((c) => copy(c, t("mcp.configCopied")), fail);
   const renew = () =>
     mcpToken(true).then((v) => {
       setToken((shown) => (shown ? v : null));
@@ -128,26 +124,11 @@ export function McpServerSection() {
               </Button>
             </div>
           </div>
-          <div className="settings-row">
-            <div>
-              <p className="t-strong">{t("mcp.setup")}</p>
-              <p className="fg-2">{t("mcp.setupBody")}</p>
-            </div>
-            <div className="budget-edit">
-              {CLIENTS.map((c) => (
-                <Button key={c} size="sm" icon={<Copy />} onClick={() => void copyConfig(c)}>
-                  {t(`mcp.client.${c}`)}
-                </Button>
-              ))}
-            </div>
-          </div>
-          {cfg.enabled && (
-            <AgentSetup
-              key={`${cfg.port}:${renewed}`}
-              shown={!!token}
-              onCopy={(text) => void copy(text, t("mcp.setupCopied"))}
-            />
-          )}
+          <AgentSetup
+            key={`${cfg.port}:${renewed}`}
+            shown={!!token}
+            onCopy={(text) => void copy(text, t("mcp.setupCopied"))}
+          />
           <div className="settings-row">
             <div>
               <p className="t-strong">{t("mcp.activity")}</p>
@@ -179,8 +160,9 @@ export function McpServerSection() {
 }
 
 /**
- * "Set up in any agent": instructions with the token, like the client configurations. The token is
- * masked on screen unless shown above; Copy always copies the full text.
+ * "Connect an agent or client": one prompt with the token that the user hands to their agent or MCP
+ * client, which then sets up the server itself. The token is masked on screen unless shown above;
+ * Copy always copies the full text.
  */
 function AgentSetup({ shown, onCopy }: { shown: boolean; onCopy: (text: string) => void }) {
   const { t } = useTranslation();

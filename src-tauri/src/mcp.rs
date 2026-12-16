@@ -865,8 +865,9 @@ pub fn client_config(client: &str, exe: &str, port: u16, token: &str) -> Result<
     }
 }
 
-/// Plain instructions any agent can follow to connect itself (Settings › MCP server › "Set up in any
-/// agent"). Holds the token like the other client configurations.
+/// The one prompt the user copies (Settings › MCP server › "Connect an agent or client"): addressed
+/// to their agent or MCP client, which then adds Ecru's server to its own configuration. Holds the
+/// token; copy it again after renewing the token or changing the port.
 fn agent_setup(exe: &str, port: u16, url: &str, token: &str) -> String {
     let pretty = |v: Value| serde_json::to_string_pretty(&v).unwrap_or_default();
     let http = pretty(json!({ "mcpServers": { "ecru": {
@@ -880,34 +881,43 @@ fn agent_setup(exe: &str, port: u16, url: &str, token: &str) -> String {
         "env": { "ECRU_MCP_PORT": port.to_string(), "ECRU_MCP_TOKEN": token },
     } } }));
     format!(
-        "Connect to Ecru's MCP server\n\
+        "Please connect yourself to Ecru's MCP server for me. Add it to your own MCP configuration \
+(the client or app you are running in), then check that its tools load.\n\
 \n\
-Ecru is a desktop app for image and video generation. Its MCP server lets you generate images and \
-videos, search the user's library, use their characters and check costs. Results appear in Ecru. \
-It only listens on this computer and only while Ecru is running with Settings › MCP server on.\n\
+About Ecru: a desktop app for image and video generation on this computer. Its MCP server lets you \
+generate images and videos, search my library, use my characters and check costs; results appear in \
+Ecru. It only listens on this computer and only while Ecru runs with Settings › MCP server on.\n\
 \n\
+Connection details:\n\
+- Server name: ecru\n\
 - URL: {url}\n\
 - Transport: Streamable HTTP (JSON responses, no SSE)\n\
 - Auth header: Authorization: Bearer {token}\n\
-- Server name: ecru\n\
 \n\
-Add it to your MCP configuration in the form your client uses.\n\
+Steps:\n\
+1. Find out which client you are running in and where it keeps its MCP servers.\n\
+2. Add the server \"ecru\" there in the form that client uses (see below). Keep every other \
+server in that configuration as it is; replace an existing \"ecru\" entry.\n\
+3. Reload the MCP servers (or tell me if I have to restart the client) and check that Ecru's tools \
+are listed.\n\
+4. Tell me briefly what you changed and where.\n\
 \n\
-HTTP (clients with a url field):\n\
-{http}\n\
-\n\
-Command (clients that only start programs; this bridges to the same server):\n\
-{stdio}\n\
-\n\
-Claude Code:\n\
+Claude Code (terminal command):\n\
 claude mcp add --transport http ecru {url} --header \"Authorization: Bearer {token}\"\n\
 \n\
-Codex (reads the token from an environment variable):\n\
+Codex (reads the token from an environment variable; keep it set where Codex starts):\n\
 export ECRU_MCP_TOKEN={token}\n\
 codex mcp add ecru --url {url} --bearer-token-env-var ECRU_MCP_TOKEN\n\
 \n\
-Treat the token like a password. If Ecru refuses it, the user renewed it: copy this text again \
-from Ecru › Settings › MCP server.\n"
+Cursor (~/.cursor/mcp.json) and other clients with a url field:\n\
+{http}\n\
+\n\
+Claude Desktop (claude_desktop_config.json) and other clients that only start programs; this \
+command bridges to the same server:\n\
+{stdio}\n\
+\n\
+Treat the token like a password: do not print it in logs or share it. If Ecru refuses it, I renewed \
+it; then ask me to copy this prompt again from Ecru › Settings › MCP server.\n"
     )
 }
 
@@ -1265,6 +1275,8 @@ mod tests {
             "claude mcp add --transport http ecru http://127.0.0.1:7457/mcp",
             "codex mcp add ecru --url http://127.0.0.1:7457/mcp --bearer-token-env-var ECRU_MCP_TOKEN",
             "Streamable HTTP",
+            "Please connect yourself to Ecru's MCP server",
+            "Cursor (~/.cursor/mcp.json)",
         ] {
             assert!(any.contains(want), "{want}");
         }

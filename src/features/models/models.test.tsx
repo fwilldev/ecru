@@ -11,6 +11,7 @@ import {
   setModelMarks,
   variantKey,
 } from "../../components";
+import { isRecommendedRow } from "../../components/model-marks";
 import type { CatalogModel } from "../../catalog/types";
 import {
   isFavorite,
@@ -70,12 +71,52 @@ describe("model names and marks", () => {
     expect(normModelName("Seedream 5.0 Lite")).not.toBe(normModelName("Seedream 5.0 Pro"));
   });
 
-  it("ships the three editorial picks as Recommended, never as favorites", () => {
-    const picks = (notes.notes as { name: string; recommended?: boolean }[])
-      .filter((n) => n.recommended)
-      .map((n) => n.name);
-    expect(picks).toEqual(["Seedream 5.5", "Nano Banana 3", "GPT Image 2.6 Sunburst"]);
+  it("ships the editorial picks as Recommended, never as favorites", () => {
+    const picks = (notes.notes as { kind: string; name: string; recommended?: boolean }[]).filter(
+      (n) => n.recommended,
+    );
+    expect(picks.filter((n) => n.kind === "media").map((n) => n.name)).toEqual([
+      "Seedream 5.5",
+      "Nano Banana 3",
+      "GPT Image 2.6 Sunburst",
+    ]);
+    expect(
+      picks
+        .filter((n) => n.kind === "text")
+        .map((n) => n.name)
+        .sort(),
+    ).toEqual(
+      [
+        "Claude Haiku 5.5",
+        "Claude Sonnet 5.5",
+        "Claude Opus 5.5",
+        "GPT-6.3 Astra",
+        "GPT-6.2 Sol",
+        "DeepSeek V4.1 Flash",
+        "Gemini 3.8 Flash",
+        "Gemini 4 Hydrogen",
+      ].sort(),
+    );
     expect(modelMarks().recommended.has(markKey("media", "Nano Banana 3"))).toBe(true);
+    // Text picks match every provider's id of the model and its snapshots, not its Pro tier.
+    const { recommended } = modelMarks();
+    for (const id of [
+      "openai/gpt-6.3-astra",
+      "anthropic/claude-haiku-5.5",
+      "anthropic/claude-sonnet-5.5:thinking",
+      "google/gemini-4-hydrogen",
+      "google/gemini-3.8-flash",
+      "deepseek/deepseek-v4.1-flash-1214",
+      "openai/gpt-6.2-sol",
+    ])
+      expect(isRecommendedRow(recommended, "text", { value: id, name: id }), id).toBe(true);
+    for (const id of [
+      "openai/gpt-6.2-astra",
+      "openai/gpt-6.3-astra-pro",
+      "google/gemini-4-argon",
+      "deepseek/deepseek-v4.1-flash-1214-uncensored",
+    ])
+      expect(isRecommendedRow(recommended, "text", { value: id, name: id }), id).toBe(false);
     expect(modelMarks().favorites.size).toBe(0);
     for (const n of notes.notes) expect(n.text?.length ?? 0, n.name).toBeLessThanOrEqual(260);
   });
@@ -354,9 +395,10 @@ describe("model pickers", () => {
         <ModelMenu kind="text" rows={text} onSelect={() => undefined} />
       </TooltipProvider>,
     );
+    // DeepSeek V4.1 Flash is a text pick: its own variants say so, the abliterated re-upload not.
     expect(favs()).toEqual([
-      "deepseek/deepseek-v4.1-flash",
-      "deepseek/deepseek-v4.1-flash:thinking",
+      "deepseek/deepseek-v4.1-flashRecommended",
+      "deepseek/deepseek-v4.1-flash:thinkingRecommended",
       "lyber/deepseek-v4.1-flash-1017-abliterated",
       "z-ai/glm-5.3:thinking",
     ]);
