@@ -28,6 +28,21 @@ use crate::{
 };
 
 const CHUNK: usize = 8 * 1024 * 1024;
+/// Failed dataset chunks retried (10 s apart, resuming at the agent's size) before the run fails.
+const UPLOAD_RETRIES: u32 = 18;
+
+/// A failed chunk's error: the status plus a short reason, telling RunPod's proxy from the agent.
+fn upload_error(status: u16, body: &str) -> String {
+    let from_agent = serde_json::from_str::<Value>(body)
+        .ok()
+        .and_then(|v| v["error"].as_str().map(str::to_owned));
+    match from_agent {
+        Some(e) => format!("dataset upload: HTTP {status} from the pod agent ({e})"),
+        None => format!(
+            "dataset upload: HTTP {status} from RunPod's proxy (the pod's port was not reachable)"
+        ),
+    }
+}
 const DOWNLOAD_CHUNK: u64 = 16 * 1024 * 1024;
 const BOOT_TIMEOUT: Duration = Duration::from_secs(25 * 60);
 /// The agent's own deadline is the cost limit's runtime plus this slack (Ecru normally stops first).
@@ -720,27 +735,56 @@ async fn drive(
             .ok_or("training not found")?;
         let zip = dataset_zip(&items, &row.trigger_word)?;
         let mut offset = 0usize;
+        let mut misses = 0u32;
         while offset < zip.len() {
             if cancelled(cx, id) {
                 return Ok(());
             }
+            if over_limit() {
+                return Err(limit_error());
+            }
             let end = (offset + CHUNK).min(zip.len());
-            let res = cx
+            let sent = cx
                 .http
                 .put(format!("{agent}/dataset?offset={offset}"))
                 .bearer_auth(&token)
                 .body(zip[offset..end].to_vec())
                 .timeout(Duration::from_secs(90))
                 .send()
-                .await
-                .map_err(|e| format!("dataset upload: {}", e.without_url()))?;
-            match res.status().as_u16() {
-                200 => offset = end,
-                409 => {
-                    let v: Value = res.json().await.unwrap_or(Value::Null);
-                    offset = v["have"].as_u64().unwrap_or(0) as usize;
+                .await;
+            let failure = match sent {
+                Ok(res) => match res.status().as_u16() {
+                    200 => {
+                        offset = end;
+                        misses = 0;
+                        None
+                    }
+                    409 => {
+                        let v: Value = res.json().await.unwrap_or(Value::Null);
+                        offset = v["have"].as_u64().unwrap_or(0) as usize;
+                        None
+                    }
+                    s => {
+                        let text = res.text().await.unwrap_or_default();
+                        Some(upload_error(s, &text))
+                    }
+                },
+                Err(e) => Some(format!("dataset upload: {}", e.without_url())),
+            };
+            if let Some(err) = failure {
+                // RunPod's proxy answers 404/5xx for a while after the pod's port first
+                // responds (routing still settling) and drops connections now and then: wait,
+                // ask the agent how much it has and go on from there.
+                misses += 1;
+                if misses > UPLOAD_RETRIES {
+                    return Err(err);
                 }
-                s => return Err(format!("dataset upload: HTTP {s}")),
+                log::warn!("training {id}: {err}; retry {misses}/{UPLOAD_RETRIES}");
+                tokio::time::sleep(Duration::from_secs(10)).await;
+                if let Ok(s) = agent_get(cx, &agent, &token, "/status").await {
+                    offset = s["dataset_bytes"].as_u64().unwrap_or(0) as usize;
+                }
+                continue;
             }
             let _ = progress(
                 cx,
@@ -750,7 +794,24 @@ async fn drive(
             );
         }
         let config = config_text(pkg, spec, &row)?;
-        agent_send(cx, &agent, &token, "PUT", "/config", config.into_bytes()).await?;
+        let mut tries = 0;
+        while let Err(e) = agent_send(
+            cx,
+            &agent,
+            &token,
+            "PUT",
+            "/config",
+            config.clone().into_bytes(),
+        )
+        .await
+        {
+            tries += 1;
+            if tries > 6 {
+                return Err(e);
+            }
+            log::warn!("training {id}: {e}; retry {tries}/6");
+            tokio::time::sleep(Duration::from_secs(10)).await;
+        }
         let output = output_path(spec, &row);
         let body = json!({
             "output": output,
@@ -1169,6 +1230,12 @@ pub fn orphans(pod_api: &Value, listed: &Value, owned: &[String]) -> Vec<Value> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn upload_errors_tell_proxy_from_agent() {
+        assert!(upload_error(404, "<html>404</html>").contains("RunPod's proxy"));
+        assert!(upload_error(404, r#"{"error":"not found"}"#).contains("pod agent (not found)"));
+    }
 
     #[test]
     fn auth_errors_say_which_key_is_needed() {
