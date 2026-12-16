@@ -62,6 +62,10 @@ def read_output(stream):
             line = raw.decode("utf-8", "replace").strip()
             if not line:
                 continue
+            if line.startswith("ECRU_PHASE "):
+                # A marker from the run script (musubi.sh): which step before training runs now.
+                set_state(phase=line.split(" ", 1)[1].strip()[:20])
+                continue
             m = None
             if PROGRESS_MATCH in line:
                 for m in PROGRESS.finditer(line):
@@ -118,6 +122,7 @@ def train(output):
             set_state(state="fetching", fetched=0, fetch_total=None)
             fetch_files()
             set_state(state="running")
+        set_state(phase="unpack")
         dataset = path("dataset")
         os.makedirs(dataset, exist_ok=True)
         with zipfile.ZipFile(path("dataset.zip")) as z:
@@ -303,7 +308,7 @@ class Handler(BaseHTTPRequestHandler):
             set_state(samples=body.get("samples"), checkpoints=body.get("checkpoints"))
             if not os.path.exists(path("dataset.zip")) or not os.path.exists(path("config.yaml")):
                 return self.reply(409, {"error": "upload the dataset and the config first"})
-            set_state(state="running", output=output, step=None, total=None, error=None)
+            set_state(state="running", output=output, step=None, total=None, error=None, phase=None)
             threading.Thread(target=train, args=(output,), daemon=True).start()
             return self.reply(200, {"state": "running"})
         if route == "/stop":

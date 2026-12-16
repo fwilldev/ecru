@@ -6,6 +6,8 @@ set -euo pipefail
 W="{{work_dir}}"
 mkdir -p "$W" "{{output_dir}}"
 export PIP_BREAK_SYSTEM_PACKAGES=1
+# `ECRU_PHASE <name>` lines tell the pod agent (and Ecru's progress line) which step runs.
+echo "ECRU_PHASE install"
 if [ ! -d "$W/musubi-tuner" ]; then
   git clone -q https://github.com/kohya-ss/musubi-tuner.git "$W/musubi-tuner"
 fi
@@ -24,8 +26,11 @@ cache_directory = "$W/cache"
 num_repeats = 1
 TOML
 M="$W/musubi-tuner/src/musubi_tuner"
+echo "ECRU_PHASE latents"
 python "$M/{{cache_latents}}" --dataset_config "$W/dataset.toml" {{latents_args}}
+echo "ECRU_PHASE captions"
 python "$M/{{cache_te}}" --dataset_config "$W/dataset.toml" --batch_size 8 {{te_args}}
+echo "ECRU_PHASE train"
 accelerate launch --num_cpu_threads_per_process 1 --mixed_precision bf16 "$M/{{train_script}}" \
   --dataset_config "$W/dataset.toml" --sdpa --mixed_precision bf16 --gradient_checkpointing \
   --optimizer_type adamw8bit --learning_rate {{lr}} \

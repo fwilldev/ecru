@@ -31,6 +31,19 @@ const CHUNK: usize = 8 * 1024 * 1024;
 /// Failed dataset chunks retried (10 s apart, resuming at the agent's size) before the run fails.
 const UPLOAD_RETRIES: u32 = 18;
 
+/// The progress phase shown between the base-model download and the first training step: the run
+/// script's `ECRU_PHASE` marker when it is a known one, else the generic "preparing".
+fn prep_phase(marker: Option<&str>) -> &'static str {
+    match marker {
+        Some("install") => "install",
+        Some("unpack") => "unpack",
+        Some("latents") => "latents",
+        Some("captions") => "captions",
+        Some("train") => "train",
+        _ => "prepare",
+    }
+}
+
 /// Lowercase hex SHA-256, as the agent's `GET /dataset` reports it.
 fn sha256_hex(data: &[u8]) -> String {
     use sha2::Digest;
@@ -887,12 +900,13 @@ async fn drive(
                     (Some(d), Some(t)) if t > 0.0 => json!((d / t).min(1.0)),
                     _ => Value::Null,
                 };
-                let to = if last_step.is_some() {
-                    State::Running
-                } else {
-                    State::Queued
-                };
-                let _ = progress(cx, id, to, json!({ "phase": "fetch", "fraction": f }));
+                // The pod is working (the GPU is paid): shown as running, not queued.
+                let _ = progress(
+                    cx,
+                    id,
+                    State::Running,
+                    json!({ "phase": "fetch", "fraction": f }),
+                );
             }
             Some("failed" | "stopped") => {
                 let tail: Vec<&str> = status["tail"]
@@ -917,6 +931,11 @@ async fn drive(
             }
             _ => {
                 let (step, total) = (status["step"].as_u64(), status["total"].as_u64());
+                if last_step.is_none() && step.is_none() {
+                    // Before the first step: install, unpack, caching (no bar of their own).
+                    let phase = prep_phase(status["phase"].as_str());
+                    let _ = progress(cx, id, State::Running, json!({ "phase": phase }));
+                }
                 if let (Some(s), Some(t)) = (step, total)
                     && Some(s) != last_step
                     && t > 0
@@ -1264,6 +1283,13 @@ pub fn orphans(pod_api: &Value, listed: &Value, owned: &[String]) -> Vec<Value> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prep_phases_fall_back_to_preparing() {
+        assert_eq!(prep_phase(Some("latents")), "latents");
+        assert_eq!(prep_phase(Some("whatever")), "prepare");
+        assert_eq!(prep_phase(None), "prepare");
+    }
 
     #[test]
     fn dataset_hash_matches_the_agent_format() {

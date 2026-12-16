@@ -2031,7 +2031,13 @@
       "boot": "Starting the pod",
       "upload": "Uploading the dataset",
       "start": "Loading the model",
-      "fetch": "Downloading the base model"
+      "fetch": "Downloading the base model",
+      "prepare": "Preparing the training",
+      "install": "Installing the trainer",
+      "unpack": "Unpacking the dataset",
+      "latents": "Preparing the images",
+      "captions": "Encoding the captions",
+      "train": "Loading the model for training"
     }
   },
   "mask": {
