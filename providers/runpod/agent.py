@@ -2,6 +2,7 @@
 # result out over HTTP behind the provider's proxy, every request with the per-run bearer token.
 # Guards: after ECRU_MAX_SECONDS, or ECRU_IDLE_SECONDS idle while nothing trains, it deletes its own
 # pod, so a pod never outlives Ecru. Protocol and facts: docs/providers/runpod.md.
+import hashlib
 import json
 import os
 import re
@@ -30,6 +31,9 @@ PROGRESS = re.compile(r"(\d+)/(\d+) \[")
 PROGRESS_MATCH = os.environ.get("ECRU_PROGRESS_MATCH", "")
 
 lock = threading.Lock()
+# One dataset write at a time: a chunk retried while the first try is still being written must not
+# append twice (that broke the zip: "Bad CRC-32").
+upload_lock = threading.Lock()
 state = {"state": "idle", "step": None, "total": None, "tail": [], "error": None}
 proc = None
 last_seen = time.time()
@@ -213,6 +217,15 @@ class Handler(BaseHTTPRequestHandler):
             out["dataset_bytes"] = os.path.getsize(path("dataset.zip")) if os.path.exists(path("dataset.zip")) else 0
             out["output_bytes"] = os.path.getsize(state.get("output") or "") if state.get("output") and os.path.exists(state["output"]) else 0
             return self.reply(200, out)
+        if route == "/dataset":
+            p = path("dataset.zip")
+            if not os.path.exists(p):
+                return self.reply(200, {"bytes": 0, "sha256": None})
+            h = hashlib.sha256()
+            with upload_lock, open(p, "rb") as f:
+                for block in iter(lambda: f.read(1 << 20), b""):
+                    h.update(block)
+            return self.reply(200, {"bytes": os.path.getsize(p), "sha256": h.hexdigest()})
         if route == "/files":
             return self.reply(200, {
                 "samples": listing(state.get("samples"), ("jpg", "jpeg", "png", "webp")),
@@ -253,14 +266,20 @@ class Handler(BaseHTTPRequestHandler):
             m = re.search(r"offset=(\d+)", query)
             offset = int(m.group(1)) if m else 0
             os.makedirs(DATA, exist_ok=True)
-            have = os.path.getsize(path("dataset.zip")) if os.path.exists(path("dataset.zip")) else 0
-            if offset not in (0, have):
-                return self.reply(409, {"error": "offset", "have": have})
+            want = int(self.headers.get("Content-Length") or 0)
             data = self.body()
-            with open(path("dataset.zip"), "wb" if offset == 0 else "ab") as f:
-                f.write(data)
+            with upload_lock:
+                have = os.path.getsize(path("dataset.zip")) if os.path.exists(path("dataset.zip")) else 0
+                if offset not in (0, have):
+                    return self.reply(409, {"error": "offset", "have": have})
+                if len(data) != want:
+                    # A connection cut mid-chunk: keep nothing of it, Ecru sends it again.
+                    return self.reply(409, {"error": "short chunk", "have": have})
+                with open(path("dataset.zip"), "wb" if offset == 0 else "ab") as f:
+                    f.write(data)
+                have = offset + len(data)
             set_state(state="uploading")
-            return self.reply(200, {"have": offset + len(data)})
+            return self.reply(200, {"have": have})
         if route == "/config":
             os.makedirs(DATA, exist_ok=True)
             with open(path("config.yaml"), "wb") as f:

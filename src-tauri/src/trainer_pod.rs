@@ -31,6 +31,15 @@ const CHUNK: usize = 8 * 1024 * 1024;
 /// Failed dataset chunks retried (10 s apart, resuming at the agent's size) before the run fails.
 const UPLOAD_RETRIES: u32 = 18;
 
+/// Lowercase hex SHA-256, as the agent's `GET /dataset` reports it.
+fn sha256_hex(data: &[u8]) -> String {
+    use sha2::Digest;
+    sha2::Sha256::digest(data)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
 /// A failed chunk's error: the status plus a short reason, telling RunPod's proxy from the agent.
 fn upload_error(status: u16, body: &str) -> String {
     let from_agent = serde_json::from_str::<Value>(body)
@@ -755,7 +764,8 @@ async fn drive(
             let failure = match sent {
                 Ok(res) => match res.status().as_u16() {
                     200 => {
-                        offset = end;
+                        let v: Value = res.json().await.unwrap_or(Value::Null);
+                        offset = v["have"].as_u64().map_or(end, |h| h as usize);
                         misses = 0;
                         None
                     }
@@ -784,6 +794,10 @@ async fn drive(
                 if let Ok(s) = agent_get(cx, &agent, &token, "/status").await {
                     offset = s["dataset_bytes"].as_u64().unwrap_or(0) as usize;
                 }
+                if offset >= zip.len() {
+                    // Complete but unconfirmed: send it again so the check below runs.
+                    offset = 0;
+                }
                 continue;
             }
             let _ = progress(
@@ -792,6 +806,26 @@ async fn drive(
                 State::Uploading,
                 json!({ "phase": "upload", "fraction": offset as f64 / zip.len().max(1) as f64 }),
             );
+            if offset >= zip.len() {
+                // The whole zip must arrive byte for byte; else start over.
+                let want = sha256_hex(&zip);
+                match agent_get(cx, &agent, &token, "/dataset").await {
+                    Ok(v) if v["sha256"].as_str() == Some(want.as_str()) => {}
+                    got => {
+                        misses += 1;
+                        if misses > UPLOAD_RETRIES {
+                            return Err(
+                                "dataset upload: the dataset arrived damaged on the pod several times".into(),
+                            );
+                        }
+                        log::warn!(
+                            "training {id}: dataset on the pod does not match ({:?}); uploading again",
+                            got.map(|v| v["bytes"].clone())
+                        );
+                        offset = 0;
+                    }
+                }
+            }
         }
         let config = config_text(pkg, spec, &row)?;
         let mut tries = 0;
@@ -1230,6 +1264,14 @@ pub fn orphans(pod_api: &Value, listed: &Value, owned: &[String]) -> Vec<Value> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dataset_hash_matches_the_agent_format() {
+        assert_eq!(
+            sha256_hex(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
 
     #[test]
     fn upload_errors_tell_proxy_from_agent() {
