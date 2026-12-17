@@ -65,6 +65,7 @@ export type PlanTask =
   | "text-to-video"
   | "image-to-video"
   | "upscale"
+  | "hires"
   | "remove-background";
 
 export type MediaOp = "extract_frame" | "reframe" | "trim" | "concat" | "overlay" | "mux_audio";

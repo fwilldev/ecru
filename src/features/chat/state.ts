@@ -196,6 +196,7 @@ const CATALOG_TASK: Record<PlanTask, Task> = {
   "text-to-video": "t2v",
   "image-to-video": "i2v",
   upscale: "upscale",
+  hires: "hires",
   "remove-background": "bg_remove",
 };
 export const catalogTask = (t: PlanTask) => CATALOG_TASK[t];

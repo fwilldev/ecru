@@ -1,0 +1,60 @@
+/** Starting hires runs: prompt (with an automatic description for foreign pictures), steps, chain. */
+import type { CatalogModel } from "../../catalog/types";
+import { chainStart, type ChainRun } from "../../core";
+import type { Asset } from "../../data/assets";
+import { choiceFor, runAi } from "../../prompt-ai/state";
+import { hiresPrompt, hiresSteps, resolved, type HiresSettings, type HiresSource } from "./hires";
+
+export const sourceOf = (a: Asset): HiresSource => ({
+  id: a.id,
+  width: a.width,
+  height: a.height,
+  prompt: a.prompt,
+  loras: a.loras.flatMap((l) => (l.id ? [{ id: l.id, name: l.name, scale: l.scale }] : [])),
+});
+
+/** A short description through Prompt AI's Describe (vision model); null without one or on error. */
+export function describe(assetId: string): Promise<string | null> {
+  if (!choiceFor("describe")) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    runAi(
+      "describe",
+      { prompt: "", modality: "image", imageAssetId: assetId, task: "edit", refs: 1 },
+      { onText: () => undefined, onDone: (t) => resolve(t || null), onError: () => resolve(null) },
+    );
+  });
+}
+
+/** The prompt of a run: a foreign picture without one gets a description first. */
+export async function promptFor(src: HiresSource, s: HiresSettings): Promise<string> {
+  const needs = !s.prompt.trim() && !src.prompt.trim();
+  return hiresPrompt(s, src, needs ? await describe(src.id) : null);
+}
+
+export async function startHires(
+  src: HiresSource,
+  s: HiresSettings,
+  catalog: CatalogModel[],
+  project: string | null,
+): Promise<ChainRun> {
+  const plan = hiresSteps(src, resolved(s, catalog, src), catalog, await promptFor(src, s));
+  if ("error" in plan) throw new Error(plan.error);
+  return chainStart({ name: "Hires", steps: plan.steps }, project);
+}
+
+/** Composer follow-up: each finished image of the generation gets its hires run. */
+export function followUp(
+  results: Promise<Asset[]>[],
+  s: HiresSettings,
+  catalog: () => CatalogModel[],
+  project: string | null,
+  onError: (e: unknown) => void,
+) {
+  for (const r of results)
+    void r
+      .then((made) => {
+        const a = made.find((x) => x.kind === "image");
+        return a ? startHires(sourceOf(a), s, catalog(), project) : undefined;
+      })
+      .catch(onError);
+}

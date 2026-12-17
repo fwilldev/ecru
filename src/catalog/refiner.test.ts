@@ -7,8 +7,8 @@ import type { CatalogModel } from "./types";
 
 const fal = toCatalogModels(
   "fal",
-  falEntries.entries as CatalogEntry[],
-  falEntries.overrides as Override[],
+  falEntries.entries as unknown as CatalogEntry[],
+  falEntries.overrides as unknown as Override[],
 );
 const byId = (id: string): CatalogModel => {
   const m = fal.find((x) => x.model === id);

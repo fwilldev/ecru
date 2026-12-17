@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { openHires } from "../hires/state";
 import type { TFunction } from "i18next";
 import {
   ChevronDown,
@@ -22,6 +23,7 @@ import {
   ImagePlus,
   LocateFixed,
   Maximize2,
+  ZoomIn,
   Pause,
   Pencil,
   PenTool,
@@ -167,6 +169,13 @@ function headActions(a: Asset, t: TFunction): HeadAction[] {
         label: t("actions.upscale"),
         disabled: !done || svg,
         run: () => actions.upscale(a.id),
+      },
+      {
+        key: "hires",
+        icon: <ZoomIn />,
+        label: t("actions.hires"),
+        disabled: !done || svg,
+        run: () => openHires(a.id),
       },
       {
         key: "bg",

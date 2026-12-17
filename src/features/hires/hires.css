@@ -1,0 +1,49 @@
+.hires-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.hires-height {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.hires-height input {
+  width: 96px;
+}
+.hires-loras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.hires-credit {
+  margin: 0;
+}
+.hires-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.hires-chip {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hires-drop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.hires-drop[data-over] {
+  outline: 1px dashed var(--line-strong);
+  outline-offset: 4px;
+}
+.hires-popover {
+  width: min(440px, 92vw);
+  max-height: 70vh;
+  overflow: auto;
+  padding: var(--sp-4);
+}

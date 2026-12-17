@@ -8,6 +8,7 @@
 import { loadIntel, modelIntel } from "../../catalog/intel";
 import { buildInput, defaultValues, type Values } from "../../catalog/input";
 import { cheapestFirst, estimateCost } from "../../catalog/price";
+import { doesTask } from "../../catalog/refiner";
 import type { CatalogModel, Control, ImageRole, Task } from "../../catalog/types";
 import { characterOutfits, fillFromCharacter, maxRefs } from "../../characters/characters";
 import { parseCharacter } from "../../characters/fields";
@@ -38,6 +39,17 @@ import {
 } from "../../data/store";
 import { spendSummary } from "../../data/spend";
 import { characterTag } from "../../data/trash";
+import { loraRef } from "../../loras/loras";
+import {
+  hiresLoras,
+  hiresPrompt,
+  refineValues,
+  resolved,
+  sizeInput,
+  targetSize,
+} from "../hires/hires";
+import { sourceOf } from "../hires/run";
+import { hiresState } from "../hires/state";
 import { askConfirm } from "./confirm";
 import { markFinished } from "../../components/motion";
 import { toAsset } from "../../data/live";
@@ -58,7 +70,8 @@ export const MCP_TASKS = {
   "text-to-video": "t2v",
   "image-to-video": "i2v",
   upscale: "upscale",
-  // Only the chat's tool schema offers it; the public MCP schema keeps the five above.
+  // Only the chat's tool schema offers these; the public MCP schema keeps the five above.
+  hires: "hires",
   "remove-background": "bg_remove",
 } as const satisfies Record<string, Task>;
 export type McpTask = keyof typeof MCP_TASKS;
@@ -67,7 +80,7 @@ const taskName = (t: Task): McpTask | undefined =>
   (Object.keys(MCP_TASKS) as McpTask[]).find((k) => MCP_TASKS[k] === t);
 
 /** Tasks that start from an input image (the Composer's `needsInput` blocker). */
-const NEEDS_INPUT: Task[] = ["edit", "i2v", "upscale", "bg_remove"];
+const NEEDS_INPUT: Task[] = ["edit", "i2v", "upscale", "bg_remove", "hires"];
 
 const control = <K extends Control["kind"]>(m: CatalogModel, kind: K) =>
   m.controls.find((c): c is Extract<Control, { kind: K }> => c.kind === kind);
@@ -118,7 +131,7 @@ export interface ListArgs {
 export function listModels(catalog: CatalogModel[], a: ListArgs) {
   const words = (a.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   const list = catalog.filter((m) => {
-    if (a.task && !m.tasks.includes(MCP_TASKS[a.task])) return false;
+    if (a.task && !doesTask(m, MCP_TASKS[a.task])) return false;
     if (a.provider && m.provider.toLowerCase() !== a.provider.toLowerCase()) return false;
     const hay = `${m.name} ${m.model} ${m.provider} ${m.family ?? ""}`.toLowerCase();
     return words.every((w) => hay.includes(w));
@@ -172,7 +185,7 @@ export interface Plan {
  * provider default from Settings › Providers, else the cheapest model for the task (unpriced ones last).
  */
 export function autoModel(task: Task, ctx: PlanContext): CatalogModel | undefined {
-  const fits = ctx.catalog.filter((m) => m.tasks.includes(task));
+  const fits = ctx.catalog.filter((m) => doesTask(m, task));
   const last = fits.find((m) => offerKey(m) === ctx.lastOffer);
   if (last) return last;
   const modality = task === "t2v" || task === "i2v" ? "video" : "image";
@@ -236,11 +249,16 @@ export function planGenerate(a: PlanArgs, ctx: PlanContext): Plan {
         : fromImage
           ? "edit"
           : "t2i";
-    if (!model.tasks.includes(task))
+    if (!doesTask(model, task))
       throw new Error(`${model.name} cannot do ${taskName(task) ?? task}`);
   } else {
     task = a.task ? MCP_TASKS[a.task] : fromImage ? "edit" : "t2i";
-    model = autoModel(task, ctx);
+    // Hires: the refiner remembered from the Hires dialog, else the usual automatic choice.
+    const refiner =
+      task === "hires"
+        ? resolved(hiresState().settings, ctx.catalog, { width: 1152, height: 1536 }).refiner
+        : "";
+    model = ctx.catalog.find((m) => refiner && offerKey(m) === refiner) ?? autoModel(task, ctx);
     if (!model) throw new Error(`no model for ${taskName(task) ?? task}; see list_models`);
   }
 
@@ -302,7 +320,13 @@ export function planGenerate(a: PlanArgs, ctx: PlanContext): Plan {
   set("seed", "seed", a.seed);
   set("negative", "negative prompt", a.negative_prompt);
 
+  // Hires: the remembered size and denoise, on the size of the first reference.
+  const source =
+    task === "hires" ? getState().assets.find((x) => x.id === filled.find(Boolean)) : undefined;
+  if (source) Object.assign(values, refineValues(model, hiresState().settings, sourceOf(source)));
+
   let prompt = (a.prompt ?? "").trim();
+  if (source && !prompt) prompt = hiresPrompt(hiresState().settings, sourceOf(source));
   if (ch) {
     const p = ctx.phrase(ch, outfit);
     prompt = withCharacter(prompt, p.on ? p.text : "", p.wearOn ? (p.wear ?? "") : "");
@@ -315,14 +339,19 @@ export function planGenerate(a: PlanArgs, ctx: PlanContext): Plan {
     if (id && s.role !== "mask" && s.role !== "video")
       images.push({ assetId: id, role: s.role, field: s.field });
   });
+  const loras = source ? hiresLoras(hiresState().settings, sourceOf(source)) : [];
   const input = buildInput(model, {
     prompt,
     values,
     snippets: [],
     images,
     videos: [],
-    loras: [],
+    loras: model.lora ? loras.map((l) => ({ ref: loraRef(l.id), scale: l.scale })) : [],
   });
+  if (source && !model.workflow) {
+    const [w, h] = targetSize(source.width, source.height, hiresState().settings.height);
+    sizeInput(model, input, w, h);
+  }
   const tags = [...(ch ? [characterTag(ch.name)] : []), ...(a.tags ?? [])]
     .map((t) => t.trim().split(/\s+/).join("-"))
     .filter((t, i, all) => t && all.indexOf(t) === i);
@@ -341,7 +370,7 @@ export function planGenerate(a: PlanArgs, ctx: PlanContext): Plan {
         role: i.role,
         slotField: i.field,
       })),
-      loras: [],
+      loras: model.lora ? loras.map((l) => ({ loraId: l.id, name: l.name, scale: l.scale })) : [],
     },
   };
 }

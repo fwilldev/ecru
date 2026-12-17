@@ -17,7 +17,10 @@ import {
   Workflow,
   Wrench,
   X,
+  ZoomIn,
 } from "lucide-react";
+import { HiresPanel } from "../hires/HiresPanel";
+import { loadHires } from "../hires/state";
 import type { Values } from "../../catalog/input";
 import { estimateCost, formatUsd } from "../../catalog/price";
 import type { CatalogModel, Task } from "../../catalog/types";
@@ -94,6 +97,7 @@ type Pick =
   | { kind: "media"; id: MediaOp }
   | { kind: "provider"; task: Task }
   | { kind: "chains" }
+  | { kind: "hires" }
   | { kind: "svg" };
 
 export function ToolsPage() {
@@ -131,10 +135,12 @@ export function ToolsPage() {
     const media = MEDIA_TOOLS.some((m) => m.id === tool);
     const provider = tools.some((x) => x.task === tool);
     const svg = tool === "svg" || tool === "vectorize";
+    const hires = tool === "hires";
     if (media) setPick({ kind: "media", id: tool as MediaOp });
     else if (provider) setPick({ kind: "provider", task: tool as Task });
     else if (svg) setPick({ kind: "svg" });
-    if (media || provider || svg)
+    else if (hires) setPick({ kind: "hires" });
+    if (media || provider || svg || hires)
       setPrefill({
         ids: request.assetIds,
         options: svg ? { svgTool: tool } : request.options,
@@ -192,6 +198,19 @@ export function ToolsPage() {
           </div>
           {!tools.length && <p className="t-meta fg-3 tool-hint">{t("tools.noProviderTools")}</p>}
         </Section>
+        <Section label={t("hires.title")}>
+          <div className="facets">
+            <button
+              type="button"
+              className="facet tool-nav"
+              aria-pressed={pick.kind === "hires"}
+              onClick={() => setPick({ kind: "hires" })}
+            >
+              <ZoomIn />
+              <span>{t("hires.nav")}</span>
+            </button>
+          </div>
+        </Section>
         <Section label={t("tools.vector")}>
           <div className="facets">
             <button
@@ -238,6 +257,9 @@ export function ToolsPage() {
           />
         )}
         {pick.kind === "chains" && <Chains />}
+        {pick.kind === "hires" && (
+          <HiresTool key={prefill?.nonce ?? 0} initial={prefill?.ids[0] ?? null} />
+        )}
         {pick.kind === "svg" && (
           <SvgStudio
             key={prefill?.nonce ?? 0}
@@ -251,6 +273,58 @@ export function ToolsPage() {
           />
         )}
       </div>
+    </div>
+  );
+}
+
+/** Hires on any image: a library pick, or a file dropped or pasted onto the page. */
+function HiresTool({ initial }: { initial: string | null }) {
+  const { t } = useTranslation();
+  const assets = useStudio((s) => s.assets);
+  const [id, setId] = useState<string | null>(initial);
+  const [over, setOver] = useState(false);
+  useEffect(() => void loadHires(), []);
+  const take = async (files: FileList | File[]) => {
+    const f = [...files].find((x) => x.type.startsWith("image/"));
+    if (!f) return;
+    const made = await actions.importAsset(f);
+    if (made) setId(made);
+  };
+  useEffect(() => {
+    const paste = (e: ClipboardEvent) => {
+      if (e.clipboardData?.files.length) void take(e.clipboardData.files);
+    };
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  });
+  const source = assets.find((a) => a.id === id && a.kind === "image") ?? null;
+  return (
+    <div className="tool-page">
+      <ToolHead title={t("hires.title")} body={t("hires.body")} />
+      <ScrollArea className="tool-body">
+        <div
+          className="tool-form hires-drop"
+          data-over={over || undefined}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes("Files")) {
+              e.preventDefault();
+              setOver(true);
+            }
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => {
+            setOver(false);
+            if (!e.dataTransfer.files.length) return;
+            e.preventDefault();
+            void take(e.dataTransfer.files);
+          }}
+        >
+          <HiresPanel
+            source={source}
+            picker={<AssetPick kind="image" id={source?.id ?? null} onChange={setId} />}
+          />
+        </div>
+      </ScrollArea>
     </div>
   );
 }

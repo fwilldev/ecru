@@ -758,7 +758,8 @@
     "extend": "Extend",
     "lipsync": "Lipsync",
     "upscale": "Upscale",
-    "bg_remove": "Cutout"
+    "bg_remove": "Cutout",
+    "hires": "Hires"
   },
   "price": {
     "image": "{{price}}/img",
@@ -1192,7 +1193,8 @@
     "copyImage": "Copy image",
     "imageCopied": "Image copied",
     "tags": "Tags…",
-    "deleteAsk": "Delete…"
+    "deleteAsk": "Delete…",
+    "hires": "Hires…"
   },
   "timeline": {
     "meta_one": "{{count}} asset · {{cost}}",
@@ -2999,7 +3001,8 @@
       "text-to-video": "Text to video",
       "image-to-video": "Image to video",
       "upscale": "Upscale",
-      "remove-background": "Remove background"
+      "remove-background": "Remove background",
+      "hires": "Hires"
     },
     "action": {
       "edit": "Media tool: {{op}}",
@@ -3680,5 +3683,65 @@
       "latest": "Latest",
       "by": "by {{publisher}}"
     }
+  },
+  "hires": {
+    "title": "Hires",
+    "body": "Upscale, then a light refine pass at low denoise: sharper detail at 1728 or 2304 px. Works on any image, made here, in the cloud or imported.",
+    "nav": "Hires",
+    "source": "Image",
+    "dropHere": "Drop or paste an image here, or choose one from the library.",
+    "refiner": "Refiner",
+    "refinerNone": "None · upscale only",
+    "refinerHint": "Any model with a denoise or strength control; it need not be the one that made the image.",
+    "sizeUnknown": "The provider does not say how large its output gets.",
+    "oneCall": "Upscales and refines in one call.",
+    "upscaler": "Upscale first",
+    "upscalerLocal": "Local upscale · free (Real-ESRGAN)",
+    "upscalerNone": "None (the refiner gets the original size)",
+    "upscaleModel": "Upscale model",
+    "upscaleModelDefault": "Template default (4xNomos2 hq)",
+    "height": "Target height",
+    "heightFast": "1728 · fast",
+    "heightStandard": "2304 · standard",
+    "heightCustom": "Custom",
+    "heightPx": "{{px}} px",
+    "denoise": "Denoise",
+    "denoiseHint": "Lower keeps the picture, higher invents detail. Default for this family: {{value}}.",
+    "advanced": "Advanced",
+    "steps": "Steps",
+    "stepsDefault": "Default",
+    "prompt": "Prompt",
+    "promptHint": "Empty: the image's own prompt; for other pictures a short description (Prompt AI › Describe, when set up) plus “natural photo, sharp focus”.",
+    "loras": "LoRAs",
+    "lorasHint": "Empty: the LoRAs of the source generation.",
+    "addLora": "Add LoRA",
+    "removeLora": "Remove {{name}}",
+    "loraScale": "Strength of {{name}}",
+    "noLoras": "No LoRA in the library fits this refiner.",
+    "run": "Run hires",
+    "running": "Starting…",
+    "started": "Hires started",
+    "startedBody": "{{steps}} step(s); the result lands next to the source.",
+    "failed": "Hires failed",
+    "free": "Free · runs on this computer or your ComfyUI",
+    "price": "≈ {{price}} for {{steps}} step(s)",
+    "priceUnknown": "Price unknown (billed by GPU time)",
+    "noRefiner": "No refiner here: it needs ComfyUI with a hires template, or a cloud provider with an image-to-image model that has a strength control (fal, SpicyAPI).",
+    "localOnly": "Local upscale only",
+    "noLocalUpscale": "Local upscale is not bundled with this build.",
+    "error": {
+      "refiner": "That refiner is not available any more.",
+      "upscaler": "That upscaler is not available any more.",
+      "nothing": "Pick a refiner or an upscaler."
+    },
+    "attribution": "Upscale models: 4xNomos2 by Philip Hofmann (CC-BY-4.0) · Real-ESRGAN by Xintao Wang (BSD-3-Clause)",
+    "composerLabel": "Hires after generation",
+    "composerHint": "Every image of this generation gets a hires run (upscale + light refine). On ComfyUI with a matching hires template it runs in the same job.",
+    "composerChip": "{{refiner}} · {{height}} px · denoise {{denoise}}",
+    "composerChipUpscale": "{{upscaler}} · {{height}} px",
+    "composerSameJob": "same job",
+    "composerEdit": "Hires settings",
+    "composerNone": "No refiner here: only a local upscale runs after generation.",
+    "dialogTitle": "Hires · {{name}}"
   }
 }

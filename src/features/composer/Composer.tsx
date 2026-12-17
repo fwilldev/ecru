@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { HiresToggle } from "../hires/HiresToggle";
 import { openOnboarding } from "../onboarding/state";
 import {
   Brush,
@@ -512,6 +513,7 @@ export function Composer({ onCollapse }: { onCollapse: () => void }) {
           </div>
         )}
         <AutoTag />
+        {c.modality === "image" && <HiresToggle model={model} />}
         <Button
           variant="primary"
           size="lg"

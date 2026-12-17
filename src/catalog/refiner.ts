@@ -118,3 +118,9 @@ export function sizeFor(m: CatalogModel, w: number, h: number): [string, string]
   const pick = sorted.find((o) => o.mp * 1.05 >= want) ?? sorted[sorted.length - 1];
   return pick ? [control.field, pick.value] : null;
 }
+
+/** Whether a model does `task`; for `hires` also every cloud refiner (ComfyUI only via its templates). */
+export const doesTask = (m: CatalogModel, task: string) =>
+  task === "hires"
+    ? m.tasks.includes("hires") || (!m.workflow && !!refinerOf(m))
+    : m.tasks.includes(task as CatalogModel["tasks"][number]);

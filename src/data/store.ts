@@ -9,6 +9,7 @@ import {
   type Catalog,
 } from "../catalog/load";
 import { estimateCost } from "../catalog/price";
+import { doesTask } from "../catalog/refiner";
 import type { CatalogModel, ImageRole, Modality, Task } from "../catalog/types";
 import {
   SETTING_LAST_MODEL,
@@ -119,6 +120,9 @@ import {
 } from "./trash";
 import { monthStart } from "./spend";
 import { inputKind } from "../features/tools/tools";
+import { inGraphHires } from "../features/hires/hires";
+import { followUp as hiresFollowUp } from "../features/hires/run";
+import { hiresState } from "../features/hires/state";
 import { SAMPLE_LORA_LIBRARY } from "./prompt-ai";
 import { autoTagOn, autoTags, vocabularyOf } from "../prompt-ai/autotag";
 import {
@@ -387,11 +391,14 @@ const modalityFor = (m: CatalogModel, task: Task) =>
 /** Offers for a task; prompt-less tools (background removers, colorizers, …) after the real editors. */
 export const offersFor = (catalog: CatalogModel[], modality: string, task: Task) =>
   catalog
-    .filter((m) => m.tasks.includes(task) && modalityFor(m, task) === modality)
+    .filter((m) => doesTask(m, task) && modalityFor(m, task) === modality)
     .sort((a, b) => Number(a.promptField === null) - Number(b.promptField === null));
 
+/** Hires runs from its own dialog and the Composer toggle, never as a Composer task. */
 export const tasksFor = (catalog: CatalogModel[], modality: string) => [
-  ...new Set(catalog.flatMap((m) => m.tasks.filter((t) => modalityFor(m, t) === modality))),
+  ...new Set(
+    catalog.flatMap((m) => m.tasks.filter((t) => t !== "hires" && modalityFor(m, t) === modality)),
+  ),
 ];
 
 /** Usable media providers in package order (the order defaults are searched in). */
@@ -1321,7 +1328,9 @@ export const actions = {
 
   upscale(id: string) {
     if (state.scenario === "live") {
-      actions.openTool("upscale", [id]);
+      // Without a provider upscaler the Hires page still upscales locally (bundled Real-ESRGAN).
+      const any = catalog().some((m) => m.tasks.includes("upscale"));
+      actions.openTool(any ? "upscale" : "hires", [id]);
       return;
     }
     const a = findAsset(id);
@@ -2233,10 +2242,26 @@ export const live = {
           ]
         : [];
     });
+    // Hires after generation: in the same ComfyUI graph when the family has a template, else a chain
+    // on each result once it is done.
+    const hires = hiresState();
+    const hiresGraph =
+      hires.composer && model.modality === "image"
+        ? inGraphHires(
+            catalog(),
+            model,
+            input,
+            c.values,
+            hires.settings,
+            sentPrompt(c),
+            c.loras.map((l) => ({ ref: loraRef(l.id), scale: l.scale })),
+          )
+        : null;
+    const hiresLater = hires.composer && model.modality === "image" && !hiresGraph;
     const req: JobRequest = {
       provider: model.provider,
       model: model.model,
-      input,
+      input: hiresGraph ?? input,
       estimatedCostUsd: jobEstimate(state),
       project: state.project,
       threads,
@@ -2259,6 +2284,19 @@ export const live = {
     set({ submitting: true, preflight: { state: "checking", uploading } });
     try {
       const ids = await live.run(req, c.count, (preflight) => set({ preflight }), charTag);
+      if (hiresLater)
+        hiresFollowUp(
+          ids.map((id) => awaitJob(id)),
+          hires.settings,
+          catalog,
+          state.project,
+          (e) =>
+            toast({
+              tone: "err",
+              title: t("hires.failed"),
+              description: e instanceof Error ? e.message : String(e),
+            }),
+        );
       if (auto) {
         ids.forEach((id) => autoPending.add(id));
         auto.done.then(

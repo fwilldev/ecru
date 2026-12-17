@@ -496,7 +496,8 @@ export interface ChainStep {
   kind: "generate" | "edit";
   provider?: string | null;
   model?: string | null;
-  op?: MediaOp | null;
+  /** A media tool, or `local_upscale` (bundled Real-ESRGAN, `src-tauri/src/upscale_local.rs`). */
+  op?: MediaOp | "local_upscale" | null;
   input: Record<string, unknown>;
   estimatedCostUsd?: number | null;
   roles?: Record<string, string>;
@@ -525,6 +526,10 @@ export interface ChainRun {
   states: ChainStepState[];
   createdAt: string;
 }
+/** Bundled Real-ESRGAN: free ×4 upscale on this computer, resized to `height`. */
+export const localUpscaleAvailable = () => invoke<boolean>("local_upscale_available");
+export const localUpscale = (assetId: string, height: number, project: string | null) =>
+  invoke<LibraryItem>("local_upscale", { assetId, height, project });
 export const chainsList = () => invoke<Chain[]>("chains_list");
 export const chainSave = (chain: { id?: string; name: string; steps: ChainStep[] }) =>
   invoke<string>("chain_save", { chain });

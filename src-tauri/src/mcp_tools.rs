@@ -31,13 +31,14 @@ const TASKS: [&str; 5] = [
     "upscale",
 ];
 
-/// The chat may also plan background removal (a catalog task MCP clients don't get).
-pub const CHAT_TASKS: [&str; 6] = [
+/// The chat may also plan background removal and hires (tasks MCP clients don't get).
+pub const CHAT_TASKS: [&str; 7] = [
     "text-to-image",
     "image-to-image",
     "text-to-video",
     "image-to-video",
     "upscale",
+    "hires",
     "remove-background",
 ];
 
@@ -457,7 +458,7 @@ fn propose_plan_schema() -> Value {
     for (k, v) in [
         (
             "action",
-            json!({ "enum": ["generate", "edit", "local_edit", "vectorize", "svg", "character", "template", "brand"], "description": "generate: a model creates or changes media (also upscale, remove-background). character: create or edit a saved character or its outfits (free, `character_op`). local_edit: free deterministic edits without a model (text, logo/watermark, shapes, canvas/format, crop, rotate, flip, resize, brightness/contrast/colour) on `source` with `ops`; on a video only layers. edit: a free local media tool (ffmpeg, also video). vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step). template / brand: create or change a template or brand kit (free, `template_op` / `brand_op`)." }),
+            json!({ "enum": ["generate", "edit", "local_edit", "vectorize", "svg", "character", "template", "brand"], "description": "generate: a model creates or changes media (also upscale, hires, remove-background). character: create or edit a saved character or its outfits (free, `character_op`). local_edit: free deterministic edits without a model (text, logo/watermark, shapes, canvas/format, crop, rotate, flip, resize, brightness/contrast/colour) on `source` with `ops`; on a video only layers. edit: a free local media tool (ffmpeg, also video). vectorize: turn a raster image into SVG (free, local). svg: an SVG you write yourself in `code` (free; only as the plan's single step). template / brand: create or change a template or brand kit (free, `template_op` / `brand_op`)." }),
         ),
         (
             "label",

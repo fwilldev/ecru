@@ -17,6 +17,7 @@ import { actions, getState, useStudio } from "./data/store";
 import { onOpenSettings } from "./core";
 import { inTauri } from "./shell/window-controls";
 import { DeleteDialog } from "./features/library/Trash";
+import { HiresDialog } from "./features/hires/HiresDialog";
 import { TagsHost } from "./features/library/Library";
 import { EditorHost } from "./features/editor/Editor";
 import { AddToCharacterHost } from "./features/references/AddToCharacter";
@@ -111,6 +112,7 @@ export default function App() {
         <AddToCharacterHost />
         <McpConfirmHost />
         <DeleteDialog />
+        <HiresDialog />
         <TagsHost />
         <EditPromptHost />
       </Toaster>

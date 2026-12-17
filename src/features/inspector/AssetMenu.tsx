@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { openHires } from "../hires/state";
 import {
   Ban,
   Clapperboard,
@@ -20,6 +21,7 @@ import {
   Trash2,
   UserRoundPlus,
   Wrench,
+  ZoomIn,
 } from "lucide-react";
 import {
   ContextMenu,
@@ -187,6 +189,9 @@ export function AssetMenuItems({
             </Item>
             <Item icon={<Maximize2 />} disabled={!done} onSelect={() => actions.upscale(a.id)}>
               {t("actions.upscale")}
+            </Item>
+            <Item icon={<ZoomIn />} disabled={!done} onSelect={() => openHires(a.id)}>
+              {t("actions.hires")}
             </Item>
             <Item
               icon={<Eraser />}
