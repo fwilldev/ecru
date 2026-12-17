@@ -3,6 +3,12 @@
   flex: 1;
   min-height: 0;
 }
+.studio-library {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
 
 /* Composer */
 .composer {
@@ -1271,6 +1277,13 @@ span.chip {
 .lib-side {
   background: var(--bg-1);
   border-right: 1px solid var(--line);
+}
+/* In the Studio (Timeline/Library switch): the grid only; collections stay on the Library page. */
+.library.is-embedded {
+  grid-template-columns: minmax(0, 1fr);
+}
+.library.is-embedded > .lib-side {
+  display: none;
 }
 .facets {
   display: flex;

@@ -27,7 +27,7 @@ import { reloadFonts } from "./features/editor/fonts";
 import { McpConfirmHost } from "./features/mcp/confirm";
 import { ChatPage } from "./features/chat/ChatPage";
 import { TemplatesPage } from "./features/templates/TemplatesPage";
-import { ModelsPage } from "./features/models/ModelsPage";
+import { ModelDetailsHost, ModelsPage } from "./features/models/ModelsPage";
 import { loadFavorites, loadModelNotes } from "./data/favorites";
 
 // Dev-only route; the import is dropped from production bundles.
@@ -115,6 +115,7 @@ export default function App() {
         <HiresDialog />
         <TagsHost />
         <EditPromptHost />
+        <ModelDetailsHost />
       </Toaster>
     </TooltipProvider>
   );

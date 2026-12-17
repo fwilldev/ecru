@@ -1,8 +1,11 @@
 import { useEffect, useState, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { PanelLeftOpen } from "lucide-react";
+import { IconButton, Segmented } from "../../components";
 import { useStudio } from "../../data/store";
 import { useShortcut } from "../../shortcuts/registry";
 import { Composer } from "../composer/Composer";
+import { LibraryPage } from "../library/Library";
 import { Timeline } from "../timeline/Timeline";
 import { studioView } from "./view";
 
@@ -16,6 +19,14 @@ export function StudioPage() {
   const { t } = useTranslation();
   const [width, setWidth] = useState(() => read("ecru.composer.width", 400));
   const [open, setOpen] = useState(() => localStorage.getItem("ecru.composer.open") !== "0");
+  const [pane, setPane] = useState<"timeline" | "library">(() =>
+    localStorage.getItem("ecru.studio.view") === "library" ? "library" : "timeline",
+  );
+  const changePane = (v: string) => {
+    const next = v === "library" ? "library" : "timeline";
+    setPane(next);
+    localStorage.setItem("ecru.studio.view", next);
+  };
 
   const setOpenPersist = (o: boolean) => {
     setOpen(o);
@@ -53,6 +64,28 @@ export function StudioPage() {
     el.addEventListener("pointerup", up);
   };
 
+  const lead = (
+    <>
+      {!open && (
+        <IconButton
+          label={t("studio.expand")}
+          icon={<PanelLeftOpen />}
+          shortcut="composer.toggle"
+          onClick={() => setOpenPersist(true)}
+        />
+      )}
+      <Segmented
+        aria-label={t("studio.view")}
+        value={pane}
+        onValueChange={(v) => v && changePane(v)}
+        options={[
+          { value: "timeline", label: t("studio.timeline") },
+          { value: "library", label: t("studio.library") },
+        ]}
+      />
+    </>
+  );
+
   return (
     <div
       className="studio"
@@ -88,7 +121,13 @@ export function StudioPage() {
           />
         </div>
       )}
-      <Timeline composerOpen={open} onOpenComposer={() => setOpenPersist(true)} />
+      {pane === "timeline" ? (
+        <Timeline composerOpen={open} onOpenComposer={() => setOpenPersist(true)} lead={lead} />
+      ) : (
+        <div className="studio-library">
+          <LibraryPage lead={lead} />
+        </div>
+      )}
     </div>
   );
 }

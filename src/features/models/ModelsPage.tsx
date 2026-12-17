@@ -30,8 +30,12 @@ import {
   cx,
   toast,
   tokenPrice,
+  closeModelDetails,
+  markKey,
+  useModelDetailsRequest,
   useModelMarks,
   variantKey,
+  type ModelDetailsRequest,
   type VariantFacets,
 } from "../../components";
 import { loadIntel } from "../../catalog/intel";
@@ -320,8 +324,46 @@ export function ModelsPage() {
   );
 }
 
+/** Right click → Details in any model list: the model card, loaded on demand. */
+export function ModelDetailsHost() {
+  const req = useModelDetailsRequest();
+  return req ? <ModelDetails key={`${req.kind}:${req.value}`} req={req} /> : null;
+}
+
+/** The entry of a model list row: by name (media) or base model (text), else by offer id. */
+export function entryFor(list: ModelEntry[] | null, req: ModelDetailsRequest) {
+  if (!list) return undefined;
+  const key = req.kind === "text" ? markKey("text", req.value) : markKey(req.kind, req.name);
+  return (
+    list.find((e) => e.key === key) ??
+    list.find((e) =>
+      e.offers.some(
+        (o) =>
+          o.model === req.value ||
+          `${o.provider}:${o.model}` === req.value ||
+          (o.catalog && offerKey(o.catalog) === req.value),
+      ),
+    )
+  );
+}
+
+function ModelDetails({ req }: { req: ModelDetailsRequest }) {
+  const { t } = useTranslation();
+  const text = req.kind === "text";
+  const { media, mediaError, text: textList } = useModelData(text);
+  const list = text ? textList : media;
+  const entry = entryFor(list, req);
+  const failed = (!text && !!mediaError) || (!!list && !entry);
+  useEffect(() => {
+    if (!failed) return;
+    toast({ tone: "warn", title: t("picker.noDetails"), description: req.name });
+    closeModelDetails();
+  }, [failed, req.name, t]);
+  return <ModelCard entry={entry ?? null} onClose={closeModelDetails} />;
+}
+
 /** Media rows load once per visit; text rows once the Text tab opens (live lists follow). */
-function useModelData(wantText: boolean) {
+export function useModelData(wantText: boolean) {
   const [source, setSource] = useState<MediaSource | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [md, setMd] = useState<ModelsDev | null>(null);

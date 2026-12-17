@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  ArrowRightToLine,
   ChevronDown,
   FoldHorizontal,
   Maximize,
@@ -110,13 +111,16 @@ const stepScale = (v: number, dir: -1 | 1) => 2 ** ((Math.round(Math.log2(v) * 2
 export function Timeline({
   composerOpen,
   onOpenComposer,
+  lead,
 }: {
   composerOpen: boolean;
   onOpenComposer: () => void;
+  /** Replaces the toolbar's title (and Show Composer): the Studio's Timeline/Library switch. */
+  lead?: ReactNode;
 }) {
   return (
     <ReactFlowProvider>
-      <TimelineInner composerOpen={composerOpen} onOpenComposer={onOpenComposer} />
+      <TimelineInner composerOpen={composerOpen} onOpenComposer={onOpenComposer} lead={lead} />
     </ReactFlowProvider>
   );
 }
@@ -124,9 +128,11 @@ export function Timeline({
 function TimelineInner({
   composerOpen,
   onOpenComposer,
+  lead,
 }: {
   composerOpen: boolean;
   onOpenComposer: () => void;
+  lead?: ReactNode;
 }) {
   const { t } = useTranslation();
   const scenario = useStudio((s) => s.scenario);
@@ -418,6 +424,17 @@ function TimelineInner({
     void rf.setViewport({ x: Math.min(48, W - 96 - layout.width), y: 24, zoom: 1 });
   }, [ready, scenario, visible.length, layout.width, rf]);
 
+  // "Jump to newest": the start view again (newest work near the right edge at 100%).
+  const newest = useCallback(() => {
+    const el = view.current;
+    if (!el) return;
+    const W = el.clientWidth - GUTTER_W;
+    void rf.setViewport(
+      { x: Math.min(48, W - 96 - layout.width), y: 24, zoom: 1 },
+      { duration: 240 },
+    );
+  }, [rf, layout.width]);
+
   // Filters re-lay out the lanes; frame the result instead of leaving the view on empty grid (not
   // when they were cleared for "Open in Studio", which centres on its asset instead).
   const filterKey = `${JSON.stringify(filters)}|${lineageOnly}`;
@@ -523,15 +540,19 @@ function TimelineInner({
   return (
     <section className="timeline">
       <div className="tl-toolbar">
-        {!composerOpen && (
-          <IconButton
-            label={t("studio.expand")}
-            icon={<PanelLeftOpen />}
-            shortcut="composer.toggle"
-            onClick={onOpenComposer}
-          />
+        {lead ?? (
+          <>
+            {!composerOpen && (
+              <IconButton
+                label={t("studio.expand")}
+                icon={<PanelLeftOpen />}
+                shortcut="composer.toggle"
+                onClick={onOpenComposer}
+              />
+            )}
+            <h2 className="t-panel">{t("studio.timeline")}</h2>
+          </>
         )}
-        <h2 className="t-panel">{t("studio.timeline")}</h2>
         <span className="t-mono fg-3 tl-meta">
           {t("timeline.meta", { count: visible.length, cost: formatUsd(total) })}
         </span>
@@ -591,6 +612,12 @@ function TimelineInner({
           shortcut="timeline.legend"
           active={legend}
           onClick={() => setLegend((l) => !l)}
+        />
+        <IconButton
+          label={t("timeline.newest")}
+          icon={<ArrowRightToLine />}
+          disabled={!visible.length}
+          onClick={newest}
         />
       </div>
 

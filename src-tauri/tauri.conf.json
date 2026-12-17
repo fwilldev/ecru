@@ -13,10 +13,29 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Ecru",
         "width": 1280,
         "height": 800,
-        "dragDropEnabled": false
+        "dragDropEnabled": false,
+        "visible": false,
+        "backgroundColor": "#010736"
+      },
+      {
+        "label": "splash",
+        "title": "Ecru",
+        "url": "splash.html",
+        "width": 560,
+        "height": 340,
+        "center": true,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "decorations": false,
+        "skipTaskbar": true,
+        "focus": false,
+        "dragDropEnabled": false,
+        "backgroundColor": "#010736"
       }
     ],
     "security": {

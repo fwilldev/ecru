@@ -168,6 +168,12 @@ fn discover(paths: &Paths) -> providers::Registry {
     reg
 }
 
+/// The first view is ready: show the main window, close the startup window.
+#[tauri::command]
+fn app_ready(app: AppHandle) {
+    tray::app_ready(&app);
+}
+
 /// Frontend errors (render crashes, uncaught exceptions) go to app.log, so a bug report can include them.
 #[tauri::command]
 fn frontend_error(kind: String, message: String, stack: Option<String>) {
@@ -817,6 +823,17 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     tauri::async_runtime::spawn(async move {
         let _ = mcp::apply(&handle).await;
     });
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(tray::SPLASH_MAX).await;
+        if handle.get_webview_window("splash").is_some() {
+            log::warn!(
+                "startup window still open after {:?}; showing the app",
+                tray::SPLASH_MAX
+            );
+            tray::app_ready(&handle);
+        }
+    });
     Ok(())
 }
 
@@ -905,6 +922,7 @@ pub fn run() {
             });
         })
         .invoke_handler(tauri::generate_handler![
+            app_ready,
             frontend_error,
             router_status,
             keys_status,

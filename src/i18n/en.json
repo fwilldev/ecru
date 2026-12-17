@@ -147,6 +147,8 @@
     "useTyped": "Use “{{value}}”"
   },
   "picker": {
+    "details": "Details",
+    "noDetails": "No details for this model",
     "choose": "Choose a model",
     "search": "Search models",
     "noMatch": "No models match",
@@ -190,6 +192,8 @@
     "emptyTitle": "Nothing generated yet",
     "emptyBody": "Results appear here over time. Threads connect each asset to the references it was made from.",
     "expand": "Show Composer",
+    "view": "Studio view",
+    "library": "Library",
     "resize": "Resize Composer"
   },
   "library": {
@@ -1199,6 +1203,7 @@
     "hires": "Hires…"
   },
   "timeline": {
+    "newest": "Jump to newest",
     "meta_one": "{{count}} asset · {{cost}}",
     "meta_other": "{{count}} assets · {{cost}}",
     "filter": {

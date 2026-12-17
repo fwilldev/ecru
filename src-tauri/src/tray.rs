@@ -51,6 +51,19 @@ pub fn show_main<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
+/// The main window starts hidden behind the small startup window (`splash` in tauri.conf.json):
+/// shows it and closes the startup window. Called by the frontend once its first view is ready,
+/// and by a timer in `setup` so a stuck frontend never leaves the app invisible.
+pub fn app_ready<R: Runtime>(app: &AppHandle<R>) {
+    show_main(app);
+    if let Some(s) = app.get_webview_window("splash") {
+        let _ = s.destroy();
+    }
+}
+
+/// Upper bound for the startup window, whatever the frontend does.
+pub const SPLASH_MAX: std::time::Duration = std::time::Duration::from_secs(15);
+
 fn menu(app: &AppHandle, l: &Labels) -> tauri::Result<Menu<tauri::Wry>> {
     let show = MenuItem::with_id(app, "show", &l.show, true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", &l.quit, true, None::<&str>)?;
@@ -156,6 +169,9 @@ pub fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
     let WindowEvent::CloseRequested { api, .. } = event else {
         return;
     };
+    if window.label() != "main" {
+        return;
+    }
     let app = window.app_handle();
     let n = app.state::<Core>().jobs.running();
     if n == 0 {

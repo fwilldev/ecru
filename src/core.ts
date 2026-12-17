@@ -23,6 +23,8 @@ export interface FfmpegStatus {
 }
 
 export const routerStatus = () => invoke<RouterStatus>("router_status");
+/** First view ready: the core shows the main window and closes the startup window. */
+export const appReady = () => invoke<null>("app_ready");
 export const onRouterStatus = (cb: (s: RouterStatus) => void): Promise<UnlistenFn> =>
   listen<RouterStatus>("router-status", (e) => cb(e.payload));
 export const ffmpegStatus = () => invoke<FfmpegStatus>("ffmpeg_status");

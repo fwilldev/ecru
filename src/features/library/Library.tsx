@@ -100,7 +100,9 @@ function isEditable(t: EventTarget | null) {
   );
 }
 
-export function LibraryPage() {
+/** `lead`: shown in the Studio instead of the page title (its Timeline/Library switch); the
+ * collections sidebar stays on the Library page. */
+export function LibraryPage({ lead }: { lead?: ReactNode } = {}) {
   const { t } = useTranslation();
   const assets = useStudio((s) => s.assets);
   const selected = useStudio((s) => s.selected);
@@ -243,6 +245,7 @@ export function LibraryPage() {
   if (!assets.length && !trash) {
     return (
       <div className="page">
+        {lead && <div className="lib-head">{lead}</div>}
         <div className="page-body">
           <EmptyState
             icon={<Images />}
@@ -259,7 +262,7 @@ export function LibraryPage() {
   const similarTo = similar ? assets.find((a) => a.id === similar.to) : undefined;
 
   return (
-    <div className="library">
+    <div className={cx("library", lead != null && "is-embedded")}>
       <ScrollArea className="lib-side">
         <Section
           label={t("library.collections")}
@@ -457,7 +460,7 @@ export function LibraryPage() {
       ) : (
         <div className="lib-main">
           <div className="lib-head">
-            <h1 className="t-page">{t("nav.library")}</h1>
+            {lead ?? <h1 className="t-page">{t("nav.library")}</h1>}
             <span className="t-mono fg-3">
               {t("library.count", { n: list.length, total: assets.length })}
             </span>

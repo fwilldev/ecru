@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronsUpDown,
   CircleAlert,
+  Info,
   LoaderCircle,
   PlugZap,
   Search,
@@ -14,6 +15,8 @@ import {
 import { Command } from "cmdk";
 import { Popover as P, RadioGroup } from "radix-ui";
 import { Button, cx } from "./button";
+import { openModelDetails } from "./model-details";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "./overlays";
 import { ContentLabel, Skeleton, Tag, type ContentLevel } from "./display";
 
 import { Segmented } from "./fields";
@@ -147,6 +150,8 @@ export function ModelMenu({
   const { t } = useTranslation();
   const { favorites, recommended } = useModelMarks();
   const [only, setOnly] = useState(ALL);
+  // The row under the last right click: its "Details" item opens the model card.
+  const [ctxRow, setCtxRow] = useState<ModelRow | null>(null);
   const [sorted, setSort] = useState<Sort>("default");
   const allProviders = [...new Set(rows.flatMap((r) => r.providers))];
   const filter = allProviders.includes(only) ? only : ALL;
@@ -246,56 +251,83 @@ export function ModelMenu({
           />
         </div>
       )}
-      <Command.List className="cmd-list mt-list">
-        {(hasElo || hasPrice || allProviders.length > 0 || note) && (
-          <div className="mt-head t-label" data-check={marks || undefined}>
-            {head("default", t("picker.col.model"), "mt-name")}
-            {hasElo && head("elo", t("picker.col.elo"), "mt-elo")}
-            {allProviders.length > 0 && <span className="mt-prov">{t("picker.col.provider")}</span>}
-            {hasPrice
-              ? head(
-                  "price",
-                  priceHead?.label ?? t("picker.col.from"),
-                  "mt-price",
-                  priceHead?.title,
-                )
-              : note && <span className="mt-price mt-note">{note}</span>}
-          </div>
-        )}
-        {loading ? (
-          <Command.Loading>
-            <div className="cmd-empty cmd-loading" role="status">
-              <LoaderCircle className="spin" aria-hidden />
-              {loading}
-            </div>
-          </Command.Loading>
-        ) : (
-          <Command.Empty className="cmd-empty">{empty ?? t("picker.noMatch")}</Command.Empty>
-        )}
-        {none && (
-          <Command.Item
-            value={none.value}
-            keywords={[none.label]}
-            className="menu-item"
-            onSelect={() => onSelect(none.value)}
+      <ContextMenu>
+        <ContextMenuTrigger
+          asChild
+          onContextMenu={(e) => {
+            const item = (e.target as HTMLElement).closest("[cmdk-item]");
+            const value = item?.getAttribute("data-value");
+            const row = rows.find((r) => r.value === value) ?? null;
+            setCtxRow(row);
+            // No model row under the pointer (header, "None"): no menu.
+            if (!row) e.preventDefault();
+          }}
+        >
+          <Command.List className="cmd-list mt-list">
+            {(hasElo || hasPrice || allProviders.length > 0 || note) && (
+              <div className="mt-head t-label" data-check={marks || undefined}>
+                {head("default", t("picker.col.model"), "mt-name")}
+                {hasElo && head("elo", t("picker.col.elo"), "mt-elo")}
+                {allProviders.length > 0 && (
+                  <span className="mt-prov">{t("picker.col.provider")}</span>
+                )}
+                {hasPrice
+                  ? head(
+                      "price",
+                      priceHead?.label ?? t("picker.col.from"),
+                      "mt-price",
+                      priceHead?.title,
+                    )
+                  : note && <span className="mt-price mt-note">{note}</span>}
+              </div>
+            )}
+            {loading ? (
+              <Command.Loading>
+                <div className="cmd-empty cmd-loading" role="status">
+                  <LoaderCircle className="spin" aria-hidden />
+                  {loading}
+                </div>
+              </Command.Loading>
+            ) : (
+              <Command.Empty className="cmd-empty">{empty ?? t("picker.noMatch")}</Command.Empty>
+            )}
+            {none && (
+              <Command.Item
+                value={none.value}
+                keywords={[none.label]}
+                className="menu-item"
+                onSelect={() => onSelect(none.value)}
+              >
+                <span className="menu-check">{!selected && <Check aria-hidden />}</span>
+                <span className="menu-text">{none.label}</span>
+              </Command.Item>
+            )}
+            {favs.length > 0 && (
+              <Command.Group heading={t("picker.favorites")}>{favs.map(item)}</Command.Group>
+            )}
+            {pinned && pins.length > 0 && (
+              <Command.Group heading={pinned.heading}>{pins.map(item)}</Command.Group>
+            )}
+            {flat && rest.map(item)}
+            {families.map((f) => (
+              <Command.Group key={f} heading={f}>
+                {rest.filter((r) => makerName(r.family) === f).map(item)}
+              </Command.Group>
+            ))}
+          </Command.List>
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem
+            icon={<Info />}
+            disabled={!ctxRow}
+            onSelect={() =>
+              ctxRow && openModelDetails({ kind, value: ctxRow.value, name: ctxRow.name })
+            }
           >
-            <span className="menu-check">{!selected && <Check aria-hidden />}</span>
-            <span className="menu-text">{none.label}</span>
-          </Command.Item>
-        )}
-        {favs.length > 0 && (
-          <Command.Group heading={t("picker.favorites")}>{favs.map(item)}</Command.Group>
-        )}
-        {pinned && pins.length > 0 && (
-          <Command.Group heading={pinned.heading}>{pins.map(item)}</Command.Group>
-        )}
-        {flat && rest.map(item)}
-        {families.map((f) => (
-          <Command.Group key={f} heading={f}>
-            {rest.filter((r) => makerName(r.family) === f).map(item)}
-          </Command.Group>
-        ))}
-      </Command.List>
+            {t("picker.details")}
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
       {hasElo && onEloSource && (
         <button type="button" className="cmd-empty" onClick={onEloSource}>
           {t("intel.attribution")}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Ecru</title>
+    <!-- Startup window (tauri.conf.json `splash`): plain HTML/CSS, no script. The core closes it and
+         shows the main window once the app is ready (`app_ready`). -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #010736;
+        -webkit-user-select: none;
+        user-select: none;
+        cursor: default;
+      }
+      .splash-image {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 55% 50%;
+        animation: splash-in 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      }
+      .splash-shade {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 70% 65% at 100% 100%,
+          rgb(1 7 54 / 0.78),
+          rgb(1 7 54 / 0) 70%
+        );
+      }
+      .splash-brand {
+        position: absolute;
+        right: 32px;
+        bottom: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        width: 168px;
+        animation: splash-in 500ms 100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      }
+      .splash-logo {
+        display: block;
+        width: 100%;
+        height: auto;
+        filter: drop-shadow(0 2px 14px rgb(1 7 54 / 0.6));
+      }
+      .splash-loader {
+        position: relative;
+        height: 2px;
+        margin-left: 30%;
+        border-radius: 2px;
+        overflow: hidden;
+        background: rgb(252 241 208 / 0.16);
+      }
+      .splash-loader::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 38%;
+        border-radius: 2px;
+        background: #fcf1d0;
+        box-shadow: 0 0 10px rgb(252 241 208 / 0.7);
+        animation: splash-slide 1.25s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      @keyframes splash-in {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes splash-slide {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(265%);
+        }
+      }
+      @keyframes splash-pulse {
+        from {
+          opacity: 0.25;
+        }
+        to {
+          opacity: 0.8;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash-image,
+        .splash-brand {
+          animation: none;
+        }
+        .splash-loader::after {
+          width: 100%;
+          animation: splash-pulse 1.6s ease-in-out infinite alternate;
+        }
+      }
+    </style>
+  </head>
+  <body role="progressbar" aria-label="Loading Ecru" aria-busy="true">
+    <img class="splash-image" src="/src/assets/ecru-bg-monolith-4k.webp" alt="" draggable="false" />
+    <div class="splash-shade"></div>
+    <div class="splash-brand">
+      <img class="splash-logo" src="/src/assets/ecru-logo-cream.svg" alt="Ecru" draggable="false" />
+      <div class="splash-loader"></div>
+    </div>
+  </body>
+</html>
