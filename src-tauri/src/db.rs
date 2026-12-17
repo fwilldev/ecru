@@ -511,6 +511,23 @@ pub fn drop_trash(conn: &Connection, id: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// Removes character images by (character id, asset id): assets the router no longer has.
+pub fn drop_character_images(conn: &Connection, gone: &[(String, String)]) -> rusqlite::Result<()> {
+    for (character, asset) in gone {
+        conn.execute(
+            "DELETE FROM character_images WHERE character_id = ?1 AND asset_id = ?2",
+            [character, asset],
+        )?;
+    }
+    Ok(())
+}
+
+/// Removes an asset from every character (the asset was deleted for good).
+pub fn drop_asset_from_characters(conn: &Connection, asset: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM character_images WHERE asset_id = ?1", [asset])?;
+    Ok(())
+}
+
 pub fn projects(conn: &Connection) -> rusqlite::Result<Vec<Project>> {
     let mut stmt = conn.prepare("SELECT name, budget_usd FROM projects ORDER BY name")?;
     stmt.query_map([], |r| {

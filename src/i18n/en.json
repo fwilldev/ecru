@@ -1077,6 +1077,8 @@
       "localMissing": "The ComfyUI server lacks a node or model for this template"
     },
     "preflightFailed": "Preflight failed",
+    "assetGone": "An input image no longer exists",
+    "assetGoneHint": "It was deleted or is missing after a restore. Ecru removed it from the slots and characters; add the image again if you need it.",
     "preflightChecking": "Preflight…",
     "preflightUploading": "Uploading LoRA… large files can take a few minutes",
     "preflightReady": "Ready · router preflight runs on Generate",

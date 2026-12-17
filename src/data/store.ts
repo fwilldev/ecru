@@ -1908,6 +1908,10 @@ function settle(e: JobEvent) {
 
 export class PreflightError extends Error {}
 
+/** The asset id of a router "no asset `<id>`" error, else null. */
+export const missingAsset = (msg: string): string | null =>
+  /no asset `([0-9a-f]+)`/.exec(msg)?.[1] ?? null;
+
 export const live = {
   async start() {
     if (!inTauri) return;
@@ -2315,6 +2319,26 @@ export const live = {
     } catch (e) {
       auto?.cancel();
       const msg = String(e instanceof Error ? e.message : e);
+      // An input the router no longer has (deleted for good, lost in a restore): empty its slot,
+      // drop it from the characters, and say so instead of failing the same way on every run.
+      const gone = missingAsset(msg);
+      if (gone) {
+        set((s) => ({
+          preflight: { state: "idle" },
+          composer: { ...s.composer, slots: s.composer.slots.map((x) => (x === gone ? null : x)) },
+          characters: s.characters.map((ch) => ({
+            ...ch,
+            images: ch.images.filter((i) => i.assetId !== gone),
+          })),
+        }));
+        void live.loadReferences();
+        toast({
+          tone: "warn",
+          title: t("composer.assetGone"),
+          description: t("composer.assetGoneHint"),
+        });
+        return;
+      }
       set({ preflight: { state: "blocked", message: msg } });
       toast({
         tone: "err",

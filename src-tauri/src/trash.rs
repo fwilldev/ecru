@@ -223,6 +223,8 @@ pub async fn trash_purge(app: AppHandle, ids: Vec<String>) -> Result<(), String>
         let conn = core.db.lock().unwrap();
         db::dismiss_jobs(&conn, &job.into_iter().collect::<Vec<_>>()).map_err(|e| e.to_string())?;
         db::drop_trash(&conn, &row.asset_id).map_err(|e| e.to_string())?;
+        // The router dropped it from its references; the character views in app.db follow.
+        db::drop_asset_from_characters(&conn, &row.asset_id).map_err(|e| e.to_string())?;
     }
     Ok(())
 }

@@ -116,8 +116,63 @@ pub async fn reference_delete(app: AppHandle, name: String) -> Result<(), String
 }
 
 #[tauri::command]
-pub fn characters_list(app: AppHandle) -> Result<Vec<db::Character>, String> {
-    db::characters(&app.state::<Core>().db.lock().unwrap()).map_err(|e| e.to_string())
+pub async fn characters_list(app: AppHandle) -> Result<Vec<db::Character>, String> {
+    let core = app.state::<Core>();
+    let mut list = db::characters(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
+    // The router's reference is the truth for which assets still exist (deleting an asset drops it
+    // there). Router down: the list as stored; the healthy event loads it again.
+    let path = format!("/v1/references?limit={LIST_LIMIT}");
+    let Ok(refs) = router(&core, reqwest::Method::GET, &path, None).await else {
+        return Ok(list);
+    };
+    let trashed = db::trashed_ids(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
+    let gone = missing_images(&list, &refs["references"], &trashed);
+    if !gone.is_empty() {
+        log::warn!(
+            "characters: dropping {} image(s) the router no longer has: {gone:?}",
+            gone.len()
+        );
+        db::drop_character_images(&core.db.lock().unwrap(), &gone).map_err(|e| e.to_string())?;
+        for c in &mut list {
+            c.images
+                .retain(|i| !gone.iter().any(|(ch, a)| *ch == c.id && *a == i.asset_id));
+        }
+    }
+    Ok(list)
+}
+
+/// Character images whose asset is missing from the character's router reference, as
+/// (character id, asset id). Trashed images stay (restorable); a character without a router
+/// reference is left alone (nothing to compare against).
+fn missing_images(
+    chars: &[db::Character],
+    refs: &Value,
+    trashed: &HashSet<String>,
+) -> Vec<(String, String)> {
+    let Some(refs) = refs.as_array() else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for c in chars {
+        let Some(r) = refs
+            .iter()
+            .find(|r| r["name"].as_str() == Some(c.ref_name.as_str()))
+        else {
+            continue;
+        };
+        let have: HashSet<&str> = r["assets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|a| a["id"].as_str())
+            .collect();
+        for i in &c.images {
+            if !have.contains(i.asset_id.as_str()) && !trashed.contains(&i.asset_id) {
+                out.push((c.id.clone(), i.asset_id.clone()));
+            }
+        }
+    }
+    out
 }
 
 #[derive(Deserialize)]
@@ -144,7 +199,22 @@ pub async fn character_save(app: AppHandle, req: CharacterSave) -> Result<db::Ch
         .and_then(|id| existing.iter().find(|c| c.id == id));
     let trashed = db::trashed_ids(&core.db.lock().unwrap()).map_err(|e| e.to_string())?;
     let kept = keep_trashed(prev.map_or(&[][..], |p| &p.images), &req.images, &trashed);
-    let all: Vec<db::CharacterImage> = req.images.iter().cloned().chain(kept).collect();
+    let mut all: Vec<db::CharacterImage> = req.images.iter().cloned().chain(kept).collect();
+    // A draft can still hold an asset deleted for good (or lost in a restore): the router would
+    // refuse the whole save, so such images drop out.
+    let mut gone = Vec::new();
+    for i in &all {
+        let path = format!("/v1/assets/{}", encode(&i.asset_id));
+        if let Err(e) = router(&core, reqwest::Method::GET, &path, None).await
+            && e.contains("(HTTP 404)")
+        {
+            gone.push(i.asset_id.clone());
+        }
+    }
+    if !gone.is_empty() {
+        log::warn!("character save: dropping missing asset(s) {gone:?}");
+        all.retain(|i| !gone.contains(&i.asset_id));
+    }
     let images: Vec<RefImage> = all
         .iter()
         .map(|i| RefImage {
@@ -277,6 +347,38 @@ mod tests {
             vec![img("extra:1", "x1")]
         );
         assert!(keep_trashed(&prev, &sent, &HashSet::new()).is_empty());
+    }
+
+    #[test]
+    fn images_missing_from_the_router_reference_are_found() {
+        let img = |v: &str, a: &str| db::CharacterImage {
+            view: v.into(),
+            asset_id: a.into(),
+        };
+        let ch = |id: &str, r: &str, images: Vec<db::CharacterImage>| db::Character {
+            id: id.into(),
+            name: r.into(),
+            ref_name: r.into(),
+            description: String::new(),
+            updated_at: String::new(),
+            images,
+        };
+        let chars = [
+            ch(
+                "c1",
+                "Mara",
+                vec![img("face", "a1"), img("extra:x", "gone"), img("body", "t1")],
+            ),
+            // No router reference: never pruned.
+            ch("c2", "Lost", vec![img("face", "zz")]),
+        ];
+        let refs = json!([{ "name": "Mara", "assets": [{ "id": "a1" }] }]);
+        let trashed = HashSet::from(["t1".to_string()]);
+        assert_eq!(
+            missing_images(&chars, &refs, &trashed),
+            vec![("c1".to_string(), "gone".to_string())]
+        );
+        assert!(missing_images(&chars, &Value::Null, &trashed).is_empty());
     }
 
     #[test]
