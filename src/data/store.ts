@@ -999,10 +999,12 @@ export const actions = {
       return;
     }
     const outfit = ch && outfitFor(ch);
-    // Images of the character itself are re-picked, so an outfit switch drops the old clothing.
+    // Images of the character itself are re-picked, so an outfit switch drops the old clothing;
+    // images of the previously chosen character go too, so a switch never mixes two characters.
+    const prev = state.characters.find((x) => x.id === state.composer.character);
     const current = c.slots.map((id, i) =>
       (slots[i]?.role === "reference" || slots[i]?.role === "first") &&
-      ch?.images.some((x) => x.assetId === id)
+      [ch, prev].some((x) => x?.images.some((img) => img.assetId === id))
         ? null
         : id,
     );
