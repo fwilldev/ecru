@@ -21,6 +21,34 @@ strengths excluded). The output must reach the target when the schema says how l
 (`2k` ≈ 4 MP, `1536x1024`, width/height maxima; unknown = allowed with a note). Nano Banana, GPT
 Image, Seedream, BFL, OpenRouter and Venice have no such field and never show up.
 
+### Small-max refiners and generator refine
+
+- A refiner whose output cannot reach the target (WaveSpeed 1536, Runware and Civitai 2048, DeepInfra
+  1920, Replicate FLUX dev 1 MP …) stays selectable, last in the list, with "Max n px": the run (upscale
+  step included) stops at the largest height it can make. Areas count from size tiers (`2k`),
+  megapixel choices and width×height maxima; sides only from width/height maxima. Unknown size: "Size
+  not confirmed".
+- **Refine with the generator** (Nano Banana, GPT Image, Seedream …, no strength control): offered when
+  the source's own generator, or a chosen edit model, edits images. One edit step with a fixed,
+  editable instruction ("Keep the image identical … only add natural fine detail …") at the model's
+  largest resolution tier; no denoise, no LoRAs, a note says it may change more. Same in the Composer
+  (the generation's model) and the chat (`hires` with a model without `strength`).
+
+## Providers (2026-12-17)
+
+| Provider                                                  | Refiner (strength = denoise)                                                                       | Upscaler                                                               | One call         | Not possible / why                                                                                                  |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| ComfyUI                                                   | hires templates (Krea 2, Z-Image, FLUX.1, SDXL, Qwen)                                              | SeedVR2 template, any `upscale_models` file                            | template (1 job) |                                                                                                                     |
+| fal                                                       | FLUX LoRA / Krea LoRA i2i, Z-Image Turbo i2i (+LoRA), Qwen-Image i2i, SDXL i2i                     | SeedVR2, ESRGAN, Crystal, Recraft Crisp                                | Clarity          |                                                                                                                     |
+| SpicyAPI                                                  | Krea 2 Turbo LoRA edit (2k ≈ 4 MP) and every live edit model with `strength`                       | Nano Banana 3 upscale (2k/4k/8k), image-upscaler, Topaz (live catalog) |                  |                                                                                                                     |
+| NanoGPT                                                   | Krea 2 Turbo (override: `strength`, docs name, unconfirmed by a run)                               | its upscalers (live list)                                              |                  | other models: the list carries no strength field                                                                    |
+| Replicate                                                 | `qwen/qwen-image` (LoRA only for t2i), `prunaai/z-image-turbo-img2img`, FLUX dev (max 1 MP)        |                                                                        |                  | LoRAs as parallel arrays (`lora_weights` + `lora_scales`) are not mapped to the LoRA picker                         |
+| Civitai                                                   | `sdxl-variant` (any SDXL checkpoint by AIR, max 2048 a side)                                       |                                                                        |                  | LoRAs are an AIR map, not the picker; `textToImage` + `sourceImageDenoiseStrenght` is the legacy API (not routed)   |
+| Recraft                                                   | `edit:recraftv3` imageToImage (data URL upload; output size not documented → "Size not confirmed") | (crisp upscale not wired)                                              |                  | no LoRA                                                                                                             |
+| kie.ai                                                    | (qwen image-to-image not in the catalog yet)                                                       | Nano Banana 3 upscale (2K/4K/8K; price only on kie.ai/pricing)         |                  |                                                                                                                     |
+| Ideogram                                                  |                                                                                                    |                                                                        |                  | edit/remix/upscale (incl. its Nano Banana Pro upscale) need a binary multipart upload the pinned router cannot send |
+| BFL, OpenRouter, Venice, Vercel, Together, Gemini, OpenAI | generator refine only (edit models)                                                                |                                                                        |                  | no strength/denoise field                                                                                           |
+
 ## Entry points
 
 - Asset menu and Inspector: **Hires…** (dialog), next to Upscale.

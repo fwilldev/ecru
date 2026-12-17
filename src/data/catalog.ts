@@ -151,6 +151,22 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
   ),
   ...offers(
     {
+      name: "SDXL checkpoint · Image to image",
+      family: "SDXL",
+      modality: "image",
+      tasks: ["edit"],
+      controls: [seed],
+      extra: {
+        strength: { type: "number", minimum: 0, maximum: 1, default: 0.7 },
+        width: { type: "integer", minimum: 64, maximum: 2048, default: 1024 },
+        height: { type: "integer", minimum: 64, maximum: 2048, default: 1024 },
+      },
+      media: { images: [{ field: "image", max: 1, roles: ["reference"], required: true }] },
+    },
+    [["civitai", "sdxl-variant", "filtered", img(0.006)]],
+  ),
+  ...offers(
+    {
       name: "Clarity Upscaler",
       family: "Upscale",
       modality: "image",

@@ -1,5 +1,5 @@
 // Hires smoke in WebKit against the browser preview (sample data, mock chat; nothing paid): dialog,
-// Composer toggle, Tools page, chat plan step; saves screenshots.
+// Composer toggle, Tools page, chat plan step, a small-max refiner, generator refine; screenshots.
 // Usage: `pnpm exec vite --port 5642`, then
 // `node scripts/smoke-hires.mjs http://localhost:5642 docs/report-hires`.
 import { webkit } from "playwright";
@@ -80,6 +80,56 @@ await card.waitFor({ timeout: 20000 });
 await p.waitForTimeout(1500);
 check(/Hires/.test(await card.innerText()), "plan card shows a hires step");
 await p.screenshot({ path: `${out}/5-chat-plan-step.png` });
+
+/* 5. A refiner below the target: selectable, the run stops at its max */
+const openDialogOn = async (name) => {
+  await p.goto(`${base}/#/library`);
+  // The Inspector of an earlier pick stays open over the grid.
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(300);
+  const t = p
+    .locator(".tile:has(.tile-media img)", { has: p.locator(".tile-name", { hasText: name }) })
+    .first();
+  await t.waitFor({ timeout: 20000 });
+  await t.click();
+  await p.waitForTimeout(400);
+  // The action is a head button when it fits, else in the More menu.
+  const direct = p.locator(".insp-actions, [class*=insp]").getByRole("button", { name: "Hires…" });
+  if (
+    await direct
+      .first()
+      .isVisible()
+      .catch(() => false)
+  )
+    await direct.first().click();
+  else {
+    await p.locator(".insp-more:visible").first().click();
+    await p.getByRole("menuitem", { name: "Hires…" }).click();
+  }
+  await p.getByRole("dialog", { name: /Hires/ }).waitFor();
+  await p.waitForTimeout(400);
+};
+await openDialogOn("Seedream 4");
+await p.getByRole("dialog").getByLabel("Refiner").click();
+await p.getByText("SDXL checkpoint", { exact: true }).first().click();
+await p.keyboard.press("Escape");
+await p.waitForTimeout(400);
+const small = p.getByRole("dialog");
+check(/Max \d+ px/.test(await small.innerText()), "small-max refiner shows its max");
+await p.screenshot({ path: `${out}/6-small-max-clamped.png` });
+await p.keyboard.press("Escape");
+
+/* 6. Refine with the generator (Seedream 4 edits, no strength) */
+await openDialogOn("Seedream 4");
+const gen = p.getByText("Refine with the generator (Seedream 4)");
+check(await gen.isVisible(), "generator refine offered for a Seedream image");
+await gen.click();
+await p.waitForTimeout(300);
+const g = p.getByRole("dialog");
+check(/No strength control/.test(await g.innerText()), "generator note");
+check(!(await g.getByText("Denoise", { exact: true }).count()), "no denoise for the generator");
+await p.screenshot({ path: `${out}/7-generator-refine.png` });
+await p.keyboard.press("Escape");
 
 check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join(" | ")}` : ""}`);
 await b.close();
