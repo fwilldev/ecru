@@ -1,5 +1,8 @@
 # Templates and brand kits
 
+ComfyUI workflow templates (including the hires templates) are described in
+[`providers/comfyui-local.md`](providers/comfyui-local.md) and [`hires.md`](hires.md).
+
 Reusable layouts for posts, stories, quote cards and video overlays, always in the same look: “With
 image X make an Instagram post for account Y, logo bottom right, the text Z in Fraunces.”
 

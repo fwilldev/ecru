@@ -91,6 +91,23 @@ Core nodes only, after the official templates (<https://github.com/Comfy-Org/wor
 - SaveVideo gets `format`, `codec` and `format.codec` (the DynamicCombo since 0.44.0, the flat inputs before); the real 0.47.0 validation accepts the graph (only the absent model files were reported).
 - Not shipped: **LTX-Video / LTX-2**, **FLUX.1 Fill** (possible with the same inpaint wiring).
 
+### Hires templates (2026-12-17)
+
+`krea2-hires`, `z-image-turbo-hires`, `flux-dev-hires`, `sdxl-hires`, `qwen-image-hires` (task
+`hires`): LoadImage → UpscaleModelLoader + ImageUpscaleWithModel → ImageScale (lanczos, `height`,
+`width` from the source ratio on /16, crop center) → VAEEncodeTiled (tile 1024) → KSampler (Krea 2 8
+steps cfg 1 euler/simple denoise 0.12; Z-Image 8 res_multistep 0.2; FLUX.1 20 euler 0.25 with
+FluxGuidance 3.5; SDXL 15 dpmpp_2m/karras cfg 6 0.3; Qwen-Image 8 euler cfg 4 0.2) → VAEDecodeTiled →
+SaveImage. Loader node ids equal the t2i template's, so `composeHires` merges them when the Composer
+runs both passes in one graph. `seedvr2-upscale` (task `upscale`): the official
+`utility_seedvr2_3b_int8_upscale_image` (UNETLoader + VAELoader, SeedVR2Preprocess → VAEEncode →
+SeedVR2Conditioning → KSampler 1 step → VAEDecode → SeedVR2PostProcessing lab), resized by target
+height instead of ×4; ComfyUI ≥ 0.28. Node inputs checked in ComfyUI master (`nodes.py`,
+`comfy_extras/nodes_upscale_model.py`, `nodes_seedvr.py`) on 2026-12-17; not run on a real server.
+`models[].folder` takes `upscale_models`; any file the server lists there is selectable. Progress
+counts ImageUpscaleWithModel and the tiled VAE nodes as steppers (`comfy_ws::expected_steppers`).
+Concept and licences: [`../hires.md`](../hires.md).
+
 ### Model files and download links (8b)
 
 Every template lists its files in `models:` (file, folder, official Hugging Face page, bytes, the input

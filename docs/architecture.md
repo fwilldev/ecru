@@ -33,6 +33,7 @@ Ecru is a Tauri 2 desktop app. It drives an unmodified, pinned [ai-media-router]
 ## Rules
 
 - **The frontend talks only to the Rust core, via Tauri commands and events.** It never calls the router, a provider, or the file system directly. Keys, network and file access live exclusively in the Rust core.
+- **Second sidecar: Real-ESRGAN ncnn-vulkan** (MIT, free local ×4 upscale, `src-tauri/src/upscale_local.rs`). Pinned in the same lock file (`realesrgan`: version, asset and SHA256 per target) and fetched by the same `scripts/fetch-router` into `binaries/realesrgan-ncnn-vulkan-<triple>` (`externalBin`), its model into `binaries/realesrgan-models/` (resource `realesrgan-models/`), on Windows `vcomp140.dll` next to the executable (`tauri.windows.conf.json`). No build for aarch64 Linux. See [`hires.md`](hires.md).
 - **The router is pinned and unmodified.** The version and per-target SHA256 live in `scripts/router.lock.json`; `scripts/fetch-router` downloads and verifies it into `src-tauri/binaries/` (Tauri `externalBin`). The build fails if the sidecar is missing. Upgrades are deliberate: the router has no DB migrations yet, so back up its home directory first.
 - **No forks, no upstream PRs.** New providers ship as TOML specs in `providers/`, loaded into the router's `<home>/providers/`.
 - **Keys are BYOK** and stored only in the Rust core's key store, never in the frontend.

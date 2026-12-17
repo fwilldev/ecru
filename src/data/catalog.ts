@@ -127,6 +127,30 @@ export const SAMPLE_CATALOG: CatalogModel[] = [
   ),
   ...offers(
     {
+      name: "Krea 2 Turbo LoRA · Image Editing",
+      family: "Krea 2",
+      modality: "image",
+      tasks: ["edit"],
+      controls: [
+        { kind: "resolution", field: "resolution", options: ["1k", "2k"], default: "1k" },
+        seed,
+      ],
+      extra: { strength: { type: "number", minimum: 0, maximum: 1, default: 0.6 } },
+      media: { images: [{ field: "image_url", max: 1, roles: ["reference"], required: true }] },
+      lora: {
+        field: "loras",
+        max: 3,
+        itemShape: "custom",
+        template: { path: "{{url}}", scale: "{{scale}}" },
+        source: ["url"],
+        baseFamilies: ["krea-2"],
+        scale: { min: 0, max: 4, default: 1 },
+      },
+    },
+    [["spicyapi", "krea/2-turbo-lora/edit", "permissive", img(0.0216)]],
+  ),
+  ...offers(
+    {
       name: "Clarity Upscaler",
       family: "Upscale",
       modality: "image",

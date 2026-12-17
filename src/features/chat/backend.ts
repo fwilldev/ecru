@@ -15,6 +15,7 @@ import { SAMPLE_CATALOG, offerKey } from "../../data/catalog";
 import { actions, getState } from "../../data/store";
 import logo from "../../assets/ecru-logo-cream.svg";
 import { previewDesign, renderLocalEdit, type LocalOp } from "../editor/localEdit";
+import { doesTask } from "../../catalog/refiner";
 import { localEdit } from "../mcp/bridge";
 import { dataUrl } from "../templates/preview";
 import { fullOf } from "../references/common";
@@ -316,6 +317,26 @@ function mockPlan(text: string, last: string[]): ChatPlan {
   if (character) return character;
   const local = localPlan(text, last);
   if (local) return local;
+  if (/hires|high.?res|sharper|schärfer/i.test(text)) {
+    const source =
+      last[0] ?? getState().assets.find((a) => a.status === "done" && a.kind === "image")?.id;
+    const refiner = SAMPLE_CATALOG.find(
+      (m) => !m.tasks.includes("upscale") && doesTask(m, "hires"),
+    );
+    return priced({
+      title: "Hires",
+      steps: [
+        quote({
+          action: "generate",
+          task: "hires",
+          model: refiner && offerKey(refiner),
+          reason: "Low-denoise Krea 2 pass at 2k: sharper skin and fabric, the picture stays.",
+          prompt: "",
+          references: source ? [source] : [],
+        }),
+      ],
+    });
+  }
   const t2i = offerFor("t2i");
   const i2v = offerFor("i2v");
   const still = (prompt: string, count: number, refs?: string[]): PlanStepArgs => ({

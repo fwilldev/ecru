@@ -29,3 +29,9 @@ Ecru is not responsible for provider outages, price changes, changes to their mo
 ## Liability
 
 To the extent permitted by law, Ecru and its authors are not liable for damages arising from the use of the software. This does not limit liability for intent or gross negligence, for injury to life, body or health, or under the German Product Liability Act (Produkthaftungsgesetz).
+
+## Third-party components bundled for Hires
+
+- Real-ESRGAN ncnn-vulkan, © Xintao Wang, MIT licence; model realesrgan-x4plus, BSD-3-Clause.
+- Windows only: `vcomp140.dll`, Microsoft Visual C++ redistributable (OpenMP runtime).
+- Offered for download (not bundled): 4xNomos2 upscale models by Philip Hofmann, CC-BY-4.0.
