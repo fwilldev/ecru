@@ -28,9 +28,19 @@
 .hires-chip {
   align-self: flex-start;
   max-width: 100%;
+  min-width: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.hires-chip > span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* The collapsible Advanced section already ends with a rule. */
+.hires-form .tool-actions {
+  border-top: 0;
 }
 .hires-drop {
   display: flex;

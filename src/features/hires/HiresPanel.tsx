@@ -121,7 +121,7 @@ export function HiresPanel({
       toast({
         tone: "ok",
         title: t("hires.started"),
-        description: t("hires.startedBody", { steps: r.steps.length }),
+        description: t("hires.startedBody", { count: r.steps.length }),
       });
       onStarted?.();
     } catch (e) {
@@ -389,7 +389,7 @@ export function HiresPanel({
                 ? t("hires.free")
                 : plan.total === null
                   ? t("hires.priceUnknown")
-                  : t("hires.price", { price: formatUsd(plan.total), steps })}
+                  : t("hires.price", { price: formatUsd(plan.total), count: steps })}
           </span>
         </div>
       )}
