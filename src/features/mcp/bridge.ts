@@ -8,7 +8,7 @@
 import { loadIntel, modelIntel } from "../../catalog/intel";
 import { buildInput, defaultValues, type Values } from "../../catalog/input";
 import { cheapestFirst, estimateCost } from "../../catalog/price";
-import { doesTask } from "../../catalog/refiner";
+import { doesTask, refinerOf } from "../../catalog/refiner";
 import type { CatalogModel, Control, ImageRole, Task } from "../../catalog/types";
 import { characterOutfits, fillFromCharacter, maxRefs } from "../../characters/characters";
 import { parseCharacter } from "../../characters/fields";
@@ -41,8 +41,10 @@ import { spendSummary } from "../../data/spend";
 import { characterTag } from "../../data/trash";
 import { loraRef } from "../../loras/loras";
 import {
+  GENERATOR_PROMPT,
   hiresLoras,
   hiresPrompt,
+  reachableHeight,
   refineValues,
   resolved,
   sizeInput,
@@ -117,6 +119,8 @@ export function modelInfo(m: CatalogModel) {
         }
       : null,
     tags: intel.tags,
+    // Hires: a denoise/strength control (a real refine pass); without one it is an edit refine.
+    strength: !!refinerOf(m),
   };
 }
 
@@ -326,7 +330,12 @@ export function planGenerate(a: PlanArgs, ctx: PlanContext): Plan {
   if (source) Object.assign(values, refineValues(model, hiresState().settings, sourceOf(source)));
 
   let prompt = (a.prompt ?? "").trim();
-  if (source && !prompt) prompt = hiresPrompt(hiresState().settings, sourceOf(source));
+  // A model without a strength refines as an edit with the fixed instruction (generator refine).
+  const editRefine = !!source && !model.workflow && !refinerOf(model);
+  if (source && !prompt)
+    prompt = editRefine
+      ? hiresState().settings.genPrompt?.trim() || GENERATOR_PROMPT
+      : hiresPrompt(hiresState().settings, sourceOf(source));
   if (ch) {
     const p = ctx.phrase(ch, outfit);
     prompt = withCharacter(prompt, p.on ? p.text : "", p.wearOn ? (p.wear ?? "") : "");
@@ -339,7 +348,7 @@ export function planGenerate(a: PlanArgs, ctx: PlanContext): Plan {
     if (id && s.role !== "mask" && s.role !== "video")
       images.push({ assetId: id, role: s.role, field: s.field });
   });
-  const loras = source ? hiresLoras(hiresState().settings, sourceOf(source)) : [];
+  const loras = source && !editRefine ? hiresLoras(hiresState().settings, sourceOf(source)) : [];
   const input = buildInput(model, {
     prompt,
     values,
@@ -348,8 +357,12 @@ export function planGenerate(a: PlanArgs, ctx: PlanContext): Plan {
     videos: [],
     loras: model.lora ? loras.map((l) => ({ ref: loraRef(l.id), scale: l.scale })) : [],
   });
-  if (source && !model.workflow) {
-    const [w, h] = targetSize(source.width, source.height, hiresState().settings.height);
+  if (source && !model.workflow && !editRefine) {
+    const [w, h] = targetSize(
+      source.width,
+      source.height,
+      reachableHeight(model, source, hiresState().settings.height),
+    );
     sizeInput(model, input, w, h);
   }
   const tags = [...(ch ? [characterTag(ch.name)] : []), ...(a.tags ?? [])]

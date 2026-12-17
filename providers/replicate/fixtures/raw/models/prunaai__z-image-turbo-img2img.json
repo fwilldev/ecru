@@ -1,0 +1,95 @@
+{
+  "source": "https://replicate.com/prunaai/z-image-turbo-img2img (api/schema page, 2026-12-17)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": ["prompt", "image"],
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "x-order": 5,
+        "nullable": true,
+        "description": "Random seed. Set for reproducible generation"
+      },
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "format": "uri",
+        "x-order": 1,
+        "description": "Input image for img2img"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt for image generation"
+      },
+      "strength": {
+        "type": "number",
+        "title": "Strength",
+        "default": 0.6,
+        "maximum": 1,
+        "minimum": 0,
+        "x-order": 2,
+        "description": "Strength of the img2img transformation. 0.0 is no change, 1.0 is full transformation"
+      },
+      "lora_scales": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "title": "Lora Scales",
+        "x-order": 7,
+        "nullable": true,
+        "description": "Scales for each LoRA as an array of floats. Must match the number of lora_weights. Defaults to 1.0 for each if not provided."
+      },
+      "lora_weights": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "title": "Lora Weights",
+        "x-order": 6,
+        "nullable": true,
+        "description": "LoRA weights as an array of URLs. Supports .safetensors URLs, tar files, and zip files (e.g., ['https://example.com/lora1.safetensors', 'https://example.com/lora2.safetensors'])"
+      },
+      "output_format": {
+        "enum": ["png", "jpg", "webp"],
+        "type": "string",
+        "title": "output_format",
+        "description": "Format of the output images",
+        "default": "jpg",
+        "x-order": 8
+      },
+      "guidance_scale": {
+        "type": "number",
+        "title": "Guidance Scale",
+        "default": 0,
+        "maximum": 20,
+        "minimum": 0,
+        "x-order": 4,
+        "description": "Guidance scale. Should be 0 for Turbo models"
+      },
+      "output_quality": {
+        "type": "integer",
+        "title": "Output Quality",
+        "default": 80,
+        "maximum": 100,
+        "minimum": 0,
+        "x-order": 9,
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "title": "Num Inference Steps",
+        "default": 8,
+        "maximum": 50,
+        "minimum": 1,
+        "x-order": 3,
+        "description": "Number of inference steps. This actually results in (num_inference_steps - 1) DiT forwards"
+      }
+    }
+  },
+  "price": ["null"]
+}

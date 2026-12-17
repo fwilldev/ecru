@@ -87,22 +87,37 @@ export function refinerOf(m: CatalogModel): Refiner | null {
     Object.entries(m.extra).find(([f]) => norm(f) === k)?.[1].maximum ?? null;
   const w = side("width");
   const h = side("height");
-  const maxSide = opts.length
-    ? Math.max(...opts.map((o) => o.side))
-    : w !== null || h !== null
-      ? Math.max(w ?? 0, h ?? 0)
-      : null;
-  const maxMp = opts.length ? Math.max(...opts.map((o) => o.mp)) : w && h ? (w * h) / 1e6 : null;
+  // Per-side limits only come from width/height maxima; tiers (`2k`) and megapixel choices are areas.
+  const maxSide = w !== null || h !== null ? Math.max(w ?? 0, h ?? 0) : null;
+  const megapixels = Object.entries(m.extra)
+    .filter(([f]) => /megapixel/.test(norm(f)))
+    .flatMap(([, spec]) => (spec.enum ?? []).map(Number).filter((x) => x > 0));
+  const areas = [
+    ...opts.map((o) => o.mp),
+    ...megapixels.map((x) => x * 1.048576),
+    ...(w && h ? [(w * h) / 1e6] : []),
+  ];
+  const maxMp = areas.length ? Math.max(...areas) : null;
   return { field, min, max, maxSide, maxMp, oneCall };
 }
 
 export type Fit = "fits" | "unknown" | "small";
 
-/** Whether the refiner's output reaches `w`×`h` (sizes like `2k` count by megapixels, 5 % slack). */
+/** Whether the refiner's output reaches `w`×`h` (areas with 5 % slack, sides exactly). */
 export function refinerFits(r: Refiner, w: number, h: number): Fit {
   if (r.maxMp === null && r.maxSide === null) return "unknown";
-  if (r.maxMp !== null) return (w * h) / 1e6 <= r.maxMp * 1.05 ? "fits" : "small";
-  return Math.max(w, h) <= (r.maxSide ?? 0) * 1.05 ? "fits" : "small";
+  const area = r.maxMp === null || (w * h) / 1e6 <= r.maxMp * 1.05;
+  const side = r.maxSide === null || Math.max(w, h) <= r.maxSide;
+  return area && side ? "fits" : "small";
+}
+
+/** The largest height (16 px grid) whose `w`×`h`-shaped output the refiner can make. */
+export function maxHeight(r: Refiner, w: number, h: number): number {
+  const scales = [
+    r.maxSide !== null ? r.maxSide / Math.max(w, h) : Infinity,
+    r.maxMp !== null ? Math.sqrt((r.maxMp * 1.05 * 1e6) / (w * h)) : Infinity,
+  ];
+  return Math.max(16, Math.floor((h * Math.min(1, ...scales)) / 16) * 16);
 }
 
 /** Denoise (0…1) as the refiner's field value: scaled to its range, kept inside it. */
@@ -119,8 +134,12 @@ export function sizeFor(m: CatalogModel, w: number, h: number): [string, string]
   return pick ? [control.field, pick.value] : null;
 }
 
-/** Whether a model does `task`; for `hires` also every cloud refiner (ComfyUI only via its templates). */
+/**
+ * Whether a model does `task`. `hires`: ComfyUI hires templates, every cloud refiner, and image edit
+ * models (an edit refine with the generator, no strength).
+ */
 export const doesTask = (m: CatalogModel, task: string) =>
   task === "hires"
-    ? m.tasks.includes("hires") || (!m.workflow && !!refinerOf(m))
+    ? m.tasks.includes("hires") ||
+      (!m.workflow && m.modality === "image" && (!!refinerOf(m) || m.tasks.includes("edit")))
     : m.tasks.includes(task as CatalogModel["tasks"][number]);

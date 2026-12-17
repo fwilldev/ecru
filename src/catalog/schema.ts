@@ -96,6 +96,9 @@ export interface Override {
   lora?: Partial<LoraSupport> | null;
   hide?: string[];
   reference_price?: ReferencePrice;
+  /** `schema_mode: replace` replaces the entry's schema (the core does it for YAML catalogs). */
+  schema?: JsonSchema;
+  schema_mode?: "fill" | "replace";
 }
 
 const TASKS: Record<string, Task> = {
@@ -417,7 +420,11 @@ export function toCatalogModel(
   hints: PackageHints = {},
 ): CatalogModel | null {
   if (!MODALITIES.includes(entry.modality as Modality)) return null;
-  const schema = entry.schema ?? {};
+  // `catalog.ts` entries never pass the core's override step, so a replacing schema applies here.
+  const replaced = [...overrides]
+    .reverse()
+    .find((o) => o.schema_mode === "replace" && o.schema && overrideMatches(o, entry.id))?.schema;
+  const schema = replaced ?? entry.schema ?? {};
   const required = schema.required ?? [];
   // x-ui.order sorts descending (SpicyAPI); otherwise the schema's own key order.
   const props = Object.entries(schema.properties ?? {})

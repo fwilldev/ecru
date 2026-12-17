@@ -32,6 +32,43 @@ models:
           type: object
           description: 'LoRAs as a map of AIR URN to strength, for example {"urn:air:sdxl:lora:civitai:123456@789012": 0.8}. A map, not a list, so the LoRA picker does not apply.'
           additionalProperties: { type: number }
+  # Hires refiner: SdxlVariantImageGenInput of the public OpenAPI (2026-12-17); max 2048 px a side.
+  - id: sdxl-variant
+    name: SDXL checkpoint · Image to image (by AIR)
+    family: sdxl
+    modality: image
+    tasks: [image-to-image]
+    pricing:
+      - { unit: per_image, price: 0.006 }
+    schema:
+      type: object
+      required: [prompt, model, image]
+      properties:
+        prompt: { type: string, maxLength: 10000 }
+        image:
+          type: string
+          format: uri
+          description: Source image (URL or data URL).
+        strength:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 0.7
+          description: How far to move away from the source (0 keeps it).
+        model:
+          type: string
+          description: Checkpoint AIR URN (civitai.com model page, "AIR" in the version details). The default is the docs example.
+          default: "urn:air:sdxl:checkpoint:civitai:101055@128078"
+        negativePrompt: { type: string, maxLength: 10000 }
+        width: { type: integer, minimum: 64, maximum: 2048, default: 1024 }
+        height: { type: integer, minimum: 64, maximum: 2048, default: 1024 }
+        cfgScale: { type: number, minimum: 0, maximum: 30, default: 7 }
+        steps: { type: integer, minimum: 1, maximum: 150, default: 20 }
+        seed: { type: integer }
+        loras:
+          type: object
+          description: 'LoRAs as a map of AIR URN to strength, for example {"urn:air:sdxl:lora:civitai:123456@789012": 0.8}. A map, not a list, so the LoRA picker does not apply.'
+          additionalProperties: { type: number }
   - id: flux
     name: FLUX (Civitai)
     family: flux.1

@@ -15,7 +15,7 @@ import { SAMPLE_CATALOG, offerKey } from "../../data/catalog";
 import { actions, getState } from "../../data/store";
 import logo from "../../assets/ecru-logo-cream.svg";
 import { previewDesign, renderLocalEdit, type LocalOp } from "../editor/localEdit";
-import { doesTask } from "../../catalog/refiner";
+import { refinerOf } from "../../catalog/refiner";
 import { localEdit } from "../mcp/bridge";
 import { dataUrl } from "../templates/preview";
 import { fullOf } from "../references/common";
@@ -320,9 +320,7 @@ function mockPlan(text: string, last: string[]): ChatPlan {
   if (/hires|high.?res|sharper|schärfer/i.test(text)) {
     const source =
       last[0] ?? getState().assets.find((a) => a.status === "done" && a.kind === "image")?.id;
-    const refiner = SAMPLE_CATALOG.find(
-      (m) => !m.tasks.includes("upscale") && doesTask(m, "hires"),
-    );
+    const refiner = SAMPLE_CATALOG.find((m) => !m.tasks.includes("upscale") && !!refinerOf(m));
     return priced({
       title: "Hires",
       steps: [

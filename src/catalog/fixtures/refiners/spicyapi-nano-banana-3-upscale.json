@@ -1,0 +1,66 @@
+{
+  "source": "https://api.spicyapi.ai/console/v1/catalog/models/google/nano-banana-3/upscale (public, 2026-12-17), inputSchema unchanged",
+  "entry": {
+    "id": "google/nano-banana-3/upscale",
+    "name": "Nano Banana 3 \u00b7 Nano Banana 3 Upscale",
+    "family": "nano-banana/3",
+    "modality": "image",
+    "tasks": ["upscale"],
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "image_url": {
+          "contentMediaType": ["image/jpeg", "image/png", "image/webp", "image/gif"],
+          "description": "Source PNG or JPEG image to enlarge while keeping aspect ratio and composition fixed.",
+          "format": "uri",
+          "minLength": 1,
+          "type": "string",
+          "x-ui": {
+            "accept": ["image/jpeg", "image/png"],
+            "max_size_mb": 30,
+            "order": 100,
+            "primary": true,
+            "widget": "upload"
+          }
+        },
+        "output_format": {
+          "default": "png",
+          "description": "Output file format (png preserves alpha transparency on 2k and 4k; 8k returns JPEG).",
+          "enum": ["png", "jpeg", "webp"],
+          "type": "string",
+          "x-ui": {
+            "enum_labels": {
+              "jpeg": "JPEG",
+              "png": "PNG",
+              "webp": "WebP"
+            },
+            "order": 40,
+            "widget": "radio"
+          }
+        },
+        "resolution": {
+          "default": "2k",
+          "description": "Target output size tier: 2k, 4k, or 8k.",
+          "enum": ["2k", "4k", "8k"],
+          "type": "string",
+          "x-ui": {
+            "affects_price": true,
+            "enum_labels": {
+              "2k": "2K",
+              "4k": "4K",
+              "8k": "8K"
+            },
+            "order": 80,
+            "widget": "radio"
+          }
+        }
+      },
+      "required": ["image_url"],
+      "type": "object",
+      "x-pricing": {
+        "billingMode": "variant_matrix",
+        "variantFields": ["resolution"]
+      }
+    }
+  }
+}

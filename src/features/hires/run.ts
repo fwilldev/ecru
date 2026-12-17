@@ -3,7 +3,14 @@ import type { CatalogModel } from "../../catalog/types";
 import { chainStart, type ChainRun } from "../../core";
 import type { Asset } from "../../data/assets";
 import { choiceFor, runAi } from "../../prompt-ai/state";
-import { hiresPrompt, hiresSteps, resolved, type HiresSettings, type HiresSource } from "./hires";
+import {
+  hiresPrompt,
+  hiresSteps,
+  isGenerator,
+  resolved,
+  type HiresSettings,
+  type HiresSource,
+} from "./hires";
 
 export const sourceOf = (a: Asset): HiresSource => ({
   id: a.id,
@@ -11,6 +18,7 @@ export const sourceOf = (a: Asset): HiresSource => ({
   height: a.height,
   prompt: a.prompt,
   loras: a.loras.flatMap((l) => (l.id ? [{ id: l.id, name: l.name, scale: l.scale }] : [])),
+  generator: a.provider && a.model ? `${a.provider}:${a.model}` : undefined,
 });
 
 /** A short description through Prompt AI's Describe (vision model); null without one or on error. */
@@ -37,7 +45,8 @@ export async function startHires(
   catalog: CatalogModel[],
   project: string | null,
 ): Promise<ChainRun> {
-  const plan = hiresSteps(src, resolved(s, catalog, src), catalog, await promptFor(src, s));
+  const r = resolved(s, catalog, src);
+  const plan = hiresSteps(src, r, catalog, isGenerator(r.refiner) ? "" : await promptFor(src, s));
   if ("error" in plan) throw new Error(plan.error);
   return chainStart({ name: "Hires", steps: plan.steps }, project);
 }

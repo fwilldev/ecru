@@ -513,6 +513,57 @@
   },
   {
     "provider": "kie",
+    "model": "nano-banana-3-upscale",
+    "name": "Nano Banana 3 Upscale",
+    "family": "nano-banana",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "resolution",
+        "options": [
+          "2K",
+          "4K",
+          "8K"
+        ],
+        "default": "2K"
+      }
+    ],
+    "extra": {
+      "output_format": {
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": null,
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "kie",
     "model": "nano-banana-2",
     "name": "Nano Banana 2",
     "family": "nano-banana",

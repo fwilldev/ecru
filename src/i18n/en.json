@@ -3693,7 +3693,7 @@
     "refiner": "Refiner",
     "refinerNone": "None · upscale only",
     "refinerHint": "Any model with a denoise or strength control; it need not be the one that made the image.",
-    "sizeUnknown": "The provider does not say how large its output gets.",
+    "sizeUnknown": "Size not confirmed: the provider does not say how large its output gets.",
     "oneCall": "Upscales and refines in one call.",
     "upscaler": "Upscale first",
     "upscalerLocal": "Local upscale · free (Real-ESRGAN)",
@@ -3734,7 +3734,8 @@
     "error": {
       "refiner": "That refiner is not available any more.",
       "upscaler": "That upscaler is not available any more.",
-      "nothing": "Pick a refiner or an upscaler."
+      "nothing": "Pick a refiner or an upscaler.",
+      "generator": "That model cannot edit images here."
     },
     "attribution": "Upscale models: 4xNomos2 by Philip Hofmann (CC-BY-4.0) · Real-ESRGAN by Xintao Wang (BSD-3-Clause)",
     "composerLabel": "Hires after generation",
@@ -3744,6 +3745,13 @@
     "composerSameJob": "same job",
     "composerEdit": "Hires settings",
     "composerNone": "No refiner here: only a local upscale runs after generation.",
-    "dialogTitle": "Hires · {{name}}"
+    "dialogTitle": "Hires · {{name}}",
+    "maxPx": "Max {{px}} px: this run stops at {{px}} px high instead of the target.",
+    "generatorSwitch": "Refine with the generator ({{model}})",
+    "generatorNote": "No strength control: the model may change more than a hires pass, LoRAs do not apply.",
+    "generatorModel": "Edit model",
+    "generatorPrompt": "Instruction",
+    "generatorPromptHint": "Sent as the edit prompt; the largest resolution tier of the model is used.",
+    "composerChipGenerator": "{{model}} · edit refine"
   }
 }

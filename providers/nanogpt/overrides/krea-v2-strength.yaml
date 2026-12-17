@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../../config/schemas/override.schema.json
+# NanoGPT's model list leaves out the image strength of Krea 2 Turbo (the model page shows "Image
+# Strength", default 0.65, "how strongly to repaint the uploaded image"). The field name is `strength`,
+# the documented image-to-image control of POST /v1/images/generations (docs.nano-gpt.com
+# llms-full.txt, "Generation controls (model-specific)", 2026-12-17); not confirmed by a paid run.
+# The rest mirrors what catalog.ts builds from GET /api/v1/images/models/krea-v2/turbo-lora/endpoints.
+match: [krea-v2/turbo-lora, krea-v2/turbo, wavespeed-ai/krea-v2/turbo-lora]
+schema_mode: replace
+schema:
+  type: object
+  required: [prompt]
+  properties:
+    prompt: { type: string }
+    size: { type: string, enum: ["1k", "2k"], default: "1k" }
+    aspect_ratio:
+      { type: string, enum: ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "2:1", "1:2"] }
+    imageDataUrl:
+      { type: string, format: uri, contentMediaType: "image/*", x-ecru: { roles: [reference] } }
+    strength:
+      type: number
+      minimum: 0
+      maximum: 1
+      default: 0.65
+      description: How strongly to repaint the uploaded image.
+  x-pricing: { variantFields: [size], floor: false }

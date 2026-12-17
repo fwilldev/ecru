@@ -4198,5 +4198,235 @@
     "required": [
       "prompt"
     ]
+  },
+  {
+    "provider": "replicate",
+    "model": "qwen/qwen-image",
+    "name": "Qwen-Image",
+    "family": "qwen-image",
+    "modality": "image",
+    "tasks": [
+      "t2i",
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "aspect_ratio",
+        "field": "aspect_ratio",
+        "options": [
+          "1:1",
+          "16:9",
+          "9:16",
+          "4:3",
+          "3:4",
+          "3:2",
+          "2:3"
+        ],
+        "default": "16:9"
+      },
+      {
+        "kind": "resolution",
+        "field": "image_size",
+        "options": [
+          "optimize_for_quality",
+          "optimize_for_speed"
+        ],
+        "default": "optimize_for_quality"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "disable_safety_checker": {
+        "type": "boolean",
+        "description": "Disable safety checker for generated images.",
+        "default": false
+      },
+      "enhance_prompt": {
+        "type": "boolean",
+        "description": "Enhance the prompt with positive magic.",
+        "default": false
+      },
+      "extra_lora_scale": {
+        "type": "json",
+        "description": "Scales for additional LoRAs as an array of numbers (e.g., [0.5, 0.7]). Must match the number of weights in extra_lora_weights."
+      },
+      "extra_lora_weights": {
+        "type": "json",
+        "description": "Additional LoRA weights as an array of URLs. Same formats supported as lora_weights (e.g., ['https://huggingface.co/flymy-ai/qwen-image-lora/resolve/main/pytorch_lora_weights.safetensors', 'https://huggingface.co/flymy-ai/qwen-image-realism-lora/resolve/main/flymy_realism.safetensors'])"
+      },
+      "go_fast": {
+        "type": "boolean",
+        "description": "Run faster predictions with additional optimizations.",
+        "default": true
+      },
+      "guidance": {
+        "type": "number",
+        "description": "Guidance for generated image. Lower values can give more realistic images. Good values to try are 2, 2.5, 3 and 3.5",
+        "default": 3,
+        "minimum": 0,
+        "maximum": 10
+      },
+      "lora_scale": {
+        "type": "number",
+        "description": "Determines how strongly the main LoRA should be applied.",
+        "default": 1
+      },
+      "lora_weights": {
+        "type": "string",
+        "description": "Load LoRA weights. Only works with text to image pipeline. Supports arbitrary .safetensors URLs, tar files, and zip files from the Internet (for example, 'https://huggingface.co/flymy-ai/qwen-image-lora/resolve/main/pytorch_lora_weights.safetensors', 'https://example.com/lora_weights.tar.gz', or 'https://example.com/lora_weights.zip')"
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "Number of denoising steps. Recommended range is 28-50, and lower number of steps produce lower quality outputs, faster.",
+        "default": 30,
+        "minimum": 1,
+        "maximum": 50
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Format of the output images",
+        "default": "webp",
+        "enum": [
+          "webp",
+          "jpg",
+          "png"
+        ]
+      },
+      "output_quality": {
+        "type": "integer",
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "default": 80,
+        "minimum": 0,
+        "maximum": 100
+      },
+      "strength": {
+        "type": "number",
+        "description": "Strength for img2img pipeline",
+        "default": 0.9,
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.025
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.025
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "prunaai/z-image-turbo-img2img",
+    "name": "Z-Image Turbo Image-to-Image",
+    "family": "z-image",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "guidance_scale": {
+        "type": "number",
+        "description": "Guidance scale. Should be 0 for Turbo models",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 20
+      },
+      "lora_scales": {
+        "type": "json",
+        "description": "Scales for each LoRA as an array of floats. Must match the number of lora_weights. Defaults to 1.0 for each if not provided."
+      },
+      "lora_weights": {
+        "type": "json",
+        "description": "LoRA weights as an array of URLs. Supports .safetensors URLs, tar files, and zip files (e.g., ['https://example.com/lora1.safetensors', 'https://example.com/lora2.safetensors'])"
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "Number of inference steps. This actually results in (num_inference_steps - 1) DiT forwards",
+        "default": 8,
+        "minimum": 1,
+        "maximum": 50
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Format of the output images",
+        "default": "jpg",
+        "enum": [
+          "png",
+          "jpg",
+          "webp"
+        ]
+      },
+      "output_quality": {
+        "type": "integer",
+        "description": "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs",
+        "default": 80,
+        "minimum": 0,
+        "maximum": 100
+      },
+      "strength": {
+        "type": "number",
+        "description": "Strength of the img2img transformation. 0.0 is no change, 1.0 is full transformation",
+        "default": 0.6,
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
   }
 ]

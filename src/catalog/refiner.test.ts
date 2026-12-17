@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import falEntries from "../../providers/fal/fixtures/snapshots/entries.json";
+import nanoKrea from "./fixtures/refiners/nanogpt-krea-v2-turbo-lora.json";
 import spicyKrea from "./fixtures/refiners/spicyapi-krea-2-turbo-lora-edit.json";
-import { denoiseValue, optionMp, refinerFits, refinerOf, sizeFor } from "./refiner";
+import spicyNb3 from "./fixtures/refiners/spicyapi-nano-banana-3-upscale.json";
+import { denoiseValue, maxHeight, optionMp, refinerFits, refinerOf, sizeFor } from "./refiner";
 import { toCatalogModel, toCatalogModels, type CatalogEntry, type Override } from "./schema";
 import type { CatalogModel } from "./types";
 
@@ -53,7 +55,7 @@ describe("refinerOf (generic, from the schema)", () => {
   it("reads SpicyAPI's Krea 2 edit: strength plus a 2k (≈ 4 MP) resolution that reaches 2304", () => {
     const m = toCatalogModel("spicyapi", spicyKrea.entry as CatalogEntry) as CatalogModel;
     const r = refinerOf(m);
-    expect(r).toMatchObject({ field: "strength", min: 0, max: 1, maxSide: 2048 });
+    expect(r).toMatchObject({ field: "strength", min: 0, max: 1, maxSide: null });
     expect(r && refinerFits(r, 1728, 2304)).toBe("fits");
     expect(r && refinerFits(r, 2304, 2304)).toBe("small");
     expect(sizeFor(m, 1728, 2304)).toEqual(["resolution", "2k"]);
@@ -107,5 +109,80 @@ describe("refinerOf (generic, from the schema)", () => {
     expect(denoiseValue({ ...r, min: 0, max: 10 }, 0.2)).toBe(2);
     expect(optionMp("1536*1024")).toEqual({ side: 1536, mp: 1.572864 });
     expect(optionMp("square_hd")).toBeNull();
+  });
+});
+
+describe("more refiners (2026-12-17 follow-up)", () => {
+  const pkg = (id: string) => {
+    const files = import.meta.glob<{ entries: CatalogEntry[]; overrides: Override[] }>(
+      "../../providers/*/fixtures/snapshots/entries.json",
+      { eager: true, import: "default" },
+    );
+    const s = files[`../../providers/${id}/fixtures/snapshots/entries.json`];
+    return toCatalogModels(id, s?.entries ?? [], s?.overrides ?? []);
+  };
+  const find = (list: CatalogModel[], id: string) => {
+    const m = list.find((x) => x.model === id);
+    if (!m) throw new Error(id);
+    return m;
+  };
+
+  it("Civitai SDXL variant: strength, max 2048 a side, so 2304 is clamped", () => {
+    const r = refinerOf(find(pkg("civitai"), "sdxl-variant"));
+    expect(r).toMatchObject({ field: "strength", maxSide: 2048 });
+    expect(r && refinerFits(r, 1728, 2304)).toBe("small");
+    expect(r && maxHeight(r, 1728, 2304)).toBe(2048);
+    expect(refinerOf(find(pkg("civitai"), "sdxl"))).toBeNull();
+  });
+
+  it("Replicate qwen-image and z-image-turbo-img2img have strength; FLUX dev stops at 1 MP", () => {
+    const rep = pkg("replicate");
+    expect(refinerOf(find(rep, "qwen/qwen-image"))?.field).toBe("strength");
+    expect(refinerOf(find(rep, "prunaai/z-image-turbo-img2img"))?.field).toBe("strength");
+    const flux = refinerOf(find(rep, "black-forest-labs/flux-dev"));
+    expect(flux?.field).toBe("prompt_strength");
+    expect(flux && refinerFits(flux, 1728, 2304)).toBe("small");
+    expect(flux && maxHeight(flux, 1728, 2304)).toBe(1200);
+  });
+
+  it("Recraft image to image is a refiner of unconfirmed size", () => {
+    const r = refinerOf(find(pkg("recraft"), "edit:recraftv3"));
+    expect(r?.field).toBe("strength");
+    expect(r && refinerFits(r, 1728, 2304)).toBe("unknown");
+  });
+
+  it("NanoGPT Krea 2 Turbo gets `strength` from the package override", async () => {
+    const { imageEntry } = await import("../../providers/nanogpt/catalog");
+    // providers/nanogpt/overrides/krea-v2-strength.yaml as the core parses it.
+    const override: Override = {
+      match: ["krea-v2/turbo-lora", "krea-v2/turbo", "wavespeed-ai/krea-v2/turbo-lora"],
+      schema_mode: "replace",
+      schema: {
+        type: "object",
+        required: ["prompt"],
+        properties: {
+          prompt: { type: "string" },
+          size: { type: "string", enum: ["1k", "2k"], default: "1k" },
+          imageDataUrl: { type: "string", format: "uri", "x-ecru": { roles: ["reference"] } },
+          strength: { type: "number", minimum: 0, maximum: 1, default: 0.65 },
+        },
+      },
+    } as Override;
+    const raw = nanoKrea.model as Parameters<typeof imageEntry>[0];
+    expect(refinerOf(toCatalogModel("nanogpt", imageEntry(raw)) as CatalogModel)).toBeNull();
+    const m = toCatalogModel("nanogpt", imageEntry(raw), [override]) as CatalogModel;
+    const r = refinerOf(m);
+    expect(r?.field).toBe("strength");
+    expect(r && refinerFits(r, 1728, 2304)).toBe("fits");
+  });
+
+  it("upscalers with size tiers pick the one reaching the target (Nano Banana 3)", () => {
+    const spicy = toCatalogModel("spicyapi", spicyNb3.entry as CatalogEntry) as CatalogModel;
+    expect(spicy.tasks).toEqual(["upscale"]);
+    expect(refinerOf(spicy)).toBeNull();
+    expect(sizeFor(spicy, 1728, 2304)).toEqual(["resolution", "2k"]);
+    expect(sizeFor(spicy, 3072, 4096)).toEqual(["resolution", "4k"]);
+    const kie = find(pkg("kie"), "nano-banana-3-upscale");
+    expect(sizeFor(kie, 1728, 2304)).toEqual(["resolution", "2K"]);
   });
 });

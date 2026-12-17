@@ -1807,3 +1807,156 @@ models:
             - auto
           default: "1:1"
           description: Aspect ratio of the generated image. Ignored when editing an image.
+  # Hires refiners (2026-12-17): image to image with a strength field (docs/hires.md).
+  - id: qwen/qwen-image
+    # LoRAs only apply to text to image (the schema says so); image to image takes the strength.
+    name: Qwen-Image
+    family: qwen-image
+    modality: image
+    tasks: [text-to-image, image-to-image]
+    pricing: [{ unit: per_image, price: 0.025 }]
+    schema:
+      type: object
+      required: [prompt]
+      properties:
+        seed:
+          description: Random seed. Set for reproducible generation
+          type: integer
+        image:
+          description: Input image for img2img pipeline
+          type: string
+          format: uri
+        prompt:
+          description: Prompt for generated image
+          type: string
+        go_fast:
+          description: Run faster predictions with additional optimizations.
+          default: true
+          type: boolean
+        guidance:
+          description: "Guidance for generated image. Lower values can give more realistic images. Good values to try are 2, 2.5, 3 and 3.5"
+          default: 3
+          minimum: 0
+          maximum: 10
+          type: number
+        strength:
+          description: Strength for img2img pipeline
+          default: 0.9
+          minimum: 0
+          maximum: 1
+          type: number
+        image_size:
+          description: Image size for the generated image
+          default: optimize_for_quality
+          type: string
+          enum: [optimize_for_quality, optimize_for_speed]
+        lora_scale:
+          description: Determines how strongly the main LoRA should be applied.
+          default: 1
+          type: number
+        aspect_ratio:
+          description: Aspect ratio for the generated image
+          default: "16:9"
+          type: string
+          enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"]
+        lora_weights:
+          description: "Load LoRA weights. Only works with text to image pipeline. Supports arbitrary .safetensors URLs, tar files, and zip files from the Internet (for example, 'https://huggingface.co/flymy-ai/qwen-image-lora/resolve/main/pytorch_lora_weights.safetensors', 'https://example.com/lora_weights.tar.gz', or 'https://example.com/lora_weights.zip')"
+          type: string
+        output_format:
+          description: Format of the output images
+          default: webp
+          type: string
+          enum: [webp, jpg, png]
+        enhance_prompt:
+          description: Enhance the prompt with positive magic.
+          default: false
+          type: boolean
+        output_quality:
+          description: "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+          default: 80
+          minimum: 0
+          maximum: 100
+          type: integer
+        negative_prompt:
+          description: Negative prompt for generated image
+          default: " "
+          type: string
+        extra_lora_scale:
+          description: "Scales for additional LoRAs as an array of numbers (e.g., [0.5, 0.7]). Must match the number of weights in extra_lora_weights."
+          type: array
+          items:
+            type: number
+        extra_lora_weights:
+          description: "Additional LoRA weights as an array of URLs. Same formats supported as lora_weights (e.g., ['https://huggingface.co/flymy-ai/qwen-image-lora/resolve/main/pytorch_lora_weights.safetensors', 'https://huggingface.co/flymy-ai/qwen-image-realism-lora/resolve/main/flymy_realism.safetensors'])"
+          type: array
+          items:
+            type: string
+        num_inference_steps:
+          description: "Number of denoising steps. Recommended range is 28-50, and lower number of steps produce lower quality outputs, faster."
+          default: 30
+          minimum: 1
+          maximum: 50
+          type: integer
+        disable_safety_checker:
+          description: Disable safety checker for generated images.
+          default: false
+          type: boolean
+  - id: prunaai/z-image-turbo-img2img
+    # No list price on the page (billed by GPU time).
+    name: Z-Image Turbo Image-to-Image
+    family: z-image
+    modality: image
+    tasks: [image-to-image]
+    schema:
+      type: object
+      required: [prompt, image]
+      properties:
+        seed:
+          description: Random seed. Set for reproducible generation
+          type: integer
+        image:
+          description: Input image for img2img
+          type: string
+          format: uri
+        prompt:
+          description: Text prompt for image generation
+          type: string
+        strength:
+          description: "Strength of the img2img transformation. 0.0 is no change, 1.0 is full transformation"
+          default: 0.6
+          minimum: 0
+          maximum: 1
+          type: number
+        lora_scales:
+          description: Scales for each LoRA as an array of floats. Must match the number of lora_weights. Defaults to 1.0 for each if not provided.
+          type: array
+          items:
+            type: number
+        lora_weights:
+          description: "LoRA weights as an array of URLs. Supports .safetensors URLs, tar files, and zip files (e.g., ['https://example.com/lora1.safetensors', 'https://example.com/lora2.safetensors'])"
+          type: array
+          items:
+            type: string
+        output_format:
+          description: Format of the output images
+          default: jpg
+          type: string
+          enum: [png, jpg, webp]
+        guidance_scale:
+          description: Guidance scale. Should be 0 for Turbo models
+          default: 0
+          minimum: 0
+          maximum: 20
+          type: number
+        output_quality:
+          description: "Quality when saving the output images, from 0 to 100. 100 is best quality, 0 is lowest quality. Not relevant for .png outputs"
+          default: 80
+          minimum: 0
+          maximum: 100
+          type: integer
+        num_inference_steps:
+          description: Number of inference steps. This actually results in (num_inference_steps - 1) DiT forwards
+          default: 8
+          minimum: 1
+          maximum: 50
+          type: integer

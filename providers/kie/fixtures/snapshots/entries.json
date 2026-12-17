@@ -397,6 +397,48 @@
     },
     {
       "family": "nano-banana",
+      "id": "nano-banana-3-upscale",
+      "modality": "image",
+      "name": "Nano Banana 3 Upscale",
+      "schema": {
+        "properties": {
+          "image_url": {
+            "description": "The image to upscale (PNG or JPEG, up to 50 MB, at most 8192×8192 px).",
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "jpeg",
+              "png",
+              "webp"
+            ],
+            "type": "string"
+          },
+          "resolution": {
+            "default": "2K",
+            "description": "Target resolution; composition and aspect ratio stay.",
+            "enum": [
+              "2K",
+              "4K",
+              "8K"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "upscale"
+      ]
+    },
+    {
+      "family": "nano-banana",
       "id": "nano-banana-2",
       "modality": "image",
       "name": "Nano Banana 2",

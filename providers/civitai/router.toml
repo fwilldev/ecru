@@ -2,7 +2,7 @@ key = "civitai"
 name = "Civitai"
 catalog = []
 docs = "https://developer.civitai.com/orchestration/"
-model_hint = "`sdxl` (checkpoint by AIR URN in `model`, LoRAs in `loras` as {AIR: strength}), `flux`, `wan` (Wan 3.0 image-to-video). `input` = the step's fields without engine/ecosystem/operation."
+model_hint = "`sdxl` (checkpoint by AIR URN in `model`, LoRAs in `loras` as {AIR: strength}), `sdxl-variant` (the same with `image` + `strength`: image to image), `flux`, `wan` (Wan 3.0 image-to-video). `input` = the step's fields without engine/ecosystem/operation."
 base_url = "https://orchestration.civitai.com"
 cost_unit = "Buzz"
 notes = """
@@ -53,6 +53,16 @@ models = ["sdxl"]
 [route.submit]
 url = "/v2/consumer/workflows"
 body = { steps = [{ "$type" = "imageGen", input = { engine = "sdcpp", ecosystem = "sdxl", operation = "createImage", "$merge" = "{{input}}" } }] }
+capture = { id = "/id" }
+
+# Image to image (hires refine): imageGen SdxlVariantImageGenInput (developer.civitai.com/openapi/v2-consumers.json):
+# `image` (URL, data URL or base64), `strength` 0…1, width/height up to 2048.
+[[route]]
+models = ["sdxl-variant"]
+
+[route.submit]
+url = "/v2/consumer/workflows"
+body = { steps = [{ "$type" = "imageGen", input = { engine = "sdcpp", ecosystem = "sdxl", operation = "createVariant", "$merge" = "{{input}}" } }] }
 capture = { id = "/id" }
 
 [[route]]

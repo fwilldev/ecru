@@ -1,0 +1,60 @@
+{
+  "source": "https://nano-gpt.com/api/v1/image-models (public, 2026-12-17), the krea-v2/turbo-lora item unchanged",
+  "model": {
+    "id": "krea-v2/turbo-lora",
+    "object": "model",
+    "created": 1786924800,
+    "owned_by": "krea",
+    "name": "Krea 2 Turbo LoRA",
+    "description": "Krea 2 Turbo LoRA adds support for up to three custom LoRA adapters while retaining native 1K/2K and image-to-image generation.",
+    "architecture": {
+      "modality": "text+image->image",
+      "input_modalities": ["text", "image"],
+      "output_modalities": ["image"]
+    },
+    "pricing": {
+      "per_image": {
+        "1k": 0.018,
+        "2k": 0.03,
+        "auto": 0.018
+      },
+      "currency": "USD"
+    },
+    "capabilities": {
+      "image_generation": true,
+      "image_to_image": true,
+      "inpainting": false,
+      "nsfw": false
+    },
+    "supported_parameters": {
+      "max_prompt_characters": null,
+      "prompt_length": {
+        "status": "unknown",
+        "unit": null,
+        "trim_whitespace": null
+      },
+      "resolutions": ["1k", "2k"],
+      "aspect_ratio": ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "2:1", "1:2"],
+      "max_images": 4,
+      "max_output_images": 4,
+      "max_input_images": 1,
+      "input_image_constraints": {
+        "max_items": 1,
+        "route": {
+          "min_width": 8,
+          "min_height": 8,
+          "max_width": 16384,
+          "max_height": 16384,
+          "max_bytes": 31457280,
+          "formats": ["png", "jpeg", "webp"],
+          "source": "route-preflight",
+          "note": "NanoGPT route-level validation before provider submission."
+        }
+      }
+    },
+    "icon_url": "/icons/Krea.svg",
+    "icon_invert_dark": true,
+    "tags": ["text-to-image", "image-edit", "lora"],
+    "category": "image"
+  }
+}

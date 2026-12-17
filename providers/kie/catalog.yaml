@@ -282,6 +282,30 @@ models:
             - 720p
             - 1080p
           default: 480p
+  # Hires upscaler (2026-12-17, docs.kie.ai/market/google/nano-banana-3-upscale.md): regenerative,
+  # no prompt, no strength. Billed by `resolution`; the price is on kie.ai/pricing only (none here).
+  - id: nano-banana-3-upscale
+    name: Nano Banana 3 Upscale
+    family: nano-banana
+    modality: image
+    tasks: [upscale]
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        image_url:
+          type: string
+          format: uri
+          description: The image to upscale (PNG or JPEG, up to 50 MB, at most 8192×8192 px).
+        resolution:
+          type: string
+          enum: [2K, 4K, 8K]
+          default: 2K
+          description: Target resolution; composition and aspect ratio stay.
+        output_format:
+          type: string
+          enum: [auto, jpeg, png, webp]
+          default: auto
   - id: nano-banana-2
     name: Nano Banana 2
     family: nano-banana

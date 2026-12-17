@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import comfy from "../../../providers/comfyui-local/fixtures/snapshots/entries.json";
+import civEntries from "../../../providers/civitai/fixtures/snapshots/entries.json";
 import falEntries from "../../../providers/fal/fixtures/snapshots/entries.json";
+import kieEntries from "../../../providers/kie/fixtures/snapshots/entries.json";
 import spicyKrea from "../../catalog/fixtures/refiners/spicyapi-krea-2-turbo-lora-edit.json";
+import spicyNb3 from "../../catalog/fixtures/refiners/spicyapi-nano-banana-3-upscale.json";
 import { buildInput } from "../../catalog/input";
 import {
   toCatalogModel,
@@ -14,7 +17,10 @@ import type { Graph } from "../../catalog/workflow";
 import { offerKey } from "../../data/catalog";
 import {
   DEFAULT_HIRES,
+  GENERATOR,
+  GENERATOR_PROMPT,
   NEUTRAL_PROMPT,
+  resolved,
   defaultRefiner,
   familyDenoise,
   hiresPrompt,
@@ -131,11 +137,13 @@ describe("hires plan", () => {
 });
 
 describe("hires choices and prompt", () => {
-  it("lists local templates first and drops refiners that cannot reach the size", () => {
+  it("lists local templates first and keeps smaller refiners last, with their max height", () => {
     const list = refiners(catalog, 1728, 2304);
     expect(list[0]?.local).toBe(true);
-    expect(list.some((r) => r.model === spicy)).toBe(true);
-    expect(refiners(catalog, 3072, 4096).some((r) => r.model === spicy)).toBe(false);
+    expect(list.find((r) => r.model === spicy)?.fit).toBe("fits");
+    const big = refiners(catalog, 3072, 4096);
+    expect(big.find((r) => r.model === spicy)).toMatchObject({ fit: "small", max: 2416 });
+    expect(big.at(-1)?.fit).toBe("small");
     expect(defaultRefiner(catalog, null, "z-image", 1728, 2304)).toBe(
       key("comfyui-local", "z-image-turbo-hires"),
     );
@@ -185,5 +193,64 @@ describe("hires choices and prompt", () => {
     const scale = nodes.find((n) => n.class_type === "ImageScale");
     // 3:4 at 896×1152 → 1792×2304.
     expect(scale?.inputs).toMatchObject({ width: 1792, height: 2304 });
+  });
+});
+
+describe("hires follow-up: small-max refiners, Nano Banana, generator refine", () => {
+  const civitai = toCatalogModels("civitai", civEntries.entries as unknown as CatalogEntry[], []);
+  const kie = toCatalogModels("kie", kieEntries.entries as unknown as CatalogEntry[], []);
+  const nb3 = toCatalogModel("spicyapi", spicyNb3.entry as CatalogEntry) as CatalogModel;
+  const all = [...catalog, ...civitai, ...kie, nb3];
+  const run = (s: Partial<HiresSettings>, from: HiresSource = src) => {
+    const p = hiresSteps(from, settings(s), all, "fox");
+    if ("error" in p) throw new Error(p.error);
+    return p;
+  };
+
+  it("clamps the target to a refiner's max and says so (Civitai SDXL, 2048 a side)", () => {
+    const p = run({ refiner: key("civitai", "sdxl-variant") });
+    expect(p.steps[0]?.input).toEqual({ asset_id: "a1", height: 2048 });
+    expect(p.steps[1]?.input).toMatchObject({
+      image: "{{step:1}}",
+      strength: 0.3,
+      width: 1536,
+      height: 2048,
+    });
+  });
+
+  it("asks Nano Banana 3 upscale for the tier that reaches the target", () => {
+    const p = run({ refiner: "", upscaler: offerKey(nb3) });
+    expect(p.steps[0]?.input).toMatchObject({ image_url: "{{asset:a1}}", resolution: "2k" });
+    expect(
+      run({ refiner: "", upscaler: offerKey(nb3), height: 4096 }).steps[0]?.input,
+    ).toMatchObject({ resolution: "4k" });
+    const k = kie.find((m) => m.model === "nano-banana-3-upscale") as CatalogModel;
+    expect(run({ refiner: "", upscaler: offerKey(k) }).steps[0]?.input).toMatchObject({
+      resolution: "2K",
+    });
+  });
+
+  it("refines with the generator: an edit with the fixed instruction at the largest tier", () => {
+    const nb2 = kie.find((m) => m.model === "nano-banana-2") as CatalogModel;
+    const own = { ...src, generator: offerKey(nb2) };
+    const p = run({ refiner: GENERATOR, loras: [{ id: "l", name: "L", scale: 1 }] }, own);
+    expect(p.steps).toHaveLength(1);
+    expect(p.steps[0]).toMatchObject({ provider: "kie", model: "nano-banana-2" });
+    expect(p.steps[0]?.input).toMatchObject({
+      prompt: GENERATOR_PROMPT,
+      resolution: "4K",
+      image_input: ["{{asset:a1}}"],
+    });
+    expect(JSON.stringify(p.steps[0]?.input)).not.toContain("lora");
+    expect(run({ refiner: GENERATOR, genPrompt: "more pores" }, own).steps[0]?.input).toMatchObject(
+      {
+        prompt: "more pores",
+      },
+    );
+    // An imported picture (no generator) or a model that cannot edit: the automatic choice instead.
+    expect(resolved(settings({ refiner: GENERATOR }), all, src).refiner).not.toBe(GENERATOR);
+    expect(hiresSteps(src, settings({ refiner: GENERATOR }), all, "x")).toEqual({
+      error: "generator",
+    });
   });
 });

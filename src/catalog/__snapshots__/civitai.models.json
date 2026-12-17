@@ -78,6 +78,102 @@
   },
   {
     "provider": "civitai",
+    "model": "sdxl-variant",
+    "name": "SDXL checkpoint · Image to image (by AIR)",
+    "family": "sdxl",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "cfgScale": {
+        "type": "number",
+        "default": 7,
+        "minimum": 0,
+        "maximum": 30
+      },
+      "height": {
+        "type": "integer",
+        "default": 1024,
+        "minimum": 64,
+        "maximum": 2048
+      },
+      "loras": {
+        "type": "json",
+        "description": "LoRAs as a map of AIR URN to strength, for example {\"urn:air:sdxl:lora:civitai:123456@789012\": 0.8}. A map, not a list, so the LoRA picker does not apply."
+      },
+      "model": {
+        "type": "string",
+        "description": "Checkpoint AIR URN (civitai.com model page, \"AIR\" in the version details). The default is the docs example.",
+        "default": "urn:air:sdxl:checkpoint:civitai:101055@128078"
+      },
+      "negativePrompt": {
+        "type": "string"
+      },
+      "steps": {
+        "type": "integer",
+        "default": 20,
+        "minimum": 1,
+        "maximum": 150
+      },
+      "strength": {
+        "type": "number",
+        "description": "How far to move away from the source (0 keeps it).",
+        "default": 0.7,
+        "minimum": 0,
+        "maximum": 1
+      },
+      "width": {
+        "type": "integer",
+        "default": 1024,
+        "minimum": 64,
+        "maximum": 2048
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.006
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.006
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "model",
+      "image"
+    ]
+  },
+  {
+    "provider": "civitai",
     "model": "flux",
     "name": "FLUX (Civitai)",
     "family": "flux.1",
