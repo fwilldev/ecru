@@ -21,6 +21,7 @@ futures-util = { version = "0.3", default-features = false, features = ["sink"] 
 http-body-util = "0.1"
 hyper = { version = "1", features = ["server", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 jsonschema = { version = "0.64", default-features = false }
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 log = "0.4.35"

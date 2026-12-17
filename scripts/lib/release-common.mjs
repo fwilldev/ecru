@@ -120,6 +120,12 @@ export function buildMac(r, { overlayFile, env, signingEnv, signed, work, out })
   r.run("cp", [join(macDir, "Ecru.app.tar.gz.sig"), `${out.update}.sig`]);
   if (!r.dry && !existsSync(join(app, "Contents/MacOS/ai-media-router")))
     fail("router sidecar missing from Ecru.app");
+  if (
+    !r.dry &&
+    (!existsSync(join(app, "Contents/MacOS/realesrgan-ncnn-vulkan")) ||
+      !existsSync(join(app, "Contents/Resources/realesrgan-models/realesrgan-x4plus.bin")))
+  )
+    fail("Real-ESRGAN sidecar or its model missing from Ecru.app");
 
   // hdiutil instead of Tauri's bundle_dmg.sh: its Finder AppleScript times out headless.
   const dmgRoot = join(work, "dmg");

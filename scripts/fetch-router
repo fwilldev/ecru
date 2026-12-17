@@ -1,6 +1,10 @@
 #!/usr/bin/env node
-// Downloads the pinned ai-media-router release for a target triple, verifies its
-// SHA256 against scripts/router.lock.json and installs it as a Tauri sidecar.
+// Downloads the pinned sidecars for a target triple, verifies their SHA256 against
+// scripts/router.lock.json and installs them for Tauri:
+// - ai-media-router (`binaries/ai-media-router-<triple>`),
+// - Real-ESRGAN ncnn-vulkan (xinntao, MIT; `binaries/realesrgan-ncnn-vulkan-<triple>`) with the
+//   realesrgan-x4plus model (BSD-3-Clause) in `binaries/realesrgan-models/`, and on Windows the
+//   OpenMP runtime it links (`binaries/vcomp140.dll`). Targets without a Real-ESRGAN build skip it.
 // Usage: node scripts/fetch-router [target-triple]   (default: rustc host triple)
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -19,10 +23,46 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const lock = JSON.parse(readFileSync(join(root, "scripts", "router.lock.json"), "utf8"));
+const outDir = join(root, "src-tauri", "binaries");
 
 const target =
   process.argv[2] ??
   execFileSync("rustc", ["-vV"], { encoding: "utf8" }).match(/^host: (.+)$/m)?.[1];
+const exe = target.includes("windows") ? ".exe" : "";
+
+/** Downloads `entry.asset`, checks its hash and extracts it into a temp folder for `use`. */
+async function fetchVerified(name, baseUrl, version, entry, use) {
+  const url = `${baseUrl}/${version}/${entry.asset}`;
+  console.log(`fetch-router: ${url}`);
+  const res = await fetch(url);
+  if (!res.ok) {
+    console.error(`fetch-router: download failed with HTTP ${res.status}`);
+    process.exit(1);
+  }
+  const data = Buffer.from(await res.arrayBuffer());
+  const actual = createHash("sha256").update(data).digest("hex");
+  if (actual !== entry.sha256) {
+    console.error(
+      `fetch-router: checksum mismatch for ${entry.asset}\n  expected ${entry.sha256}\n  actual   ${actual}`,
+    );
+    process.exit(1);
+  }
+  const work = mkdtempSync(join(tmpdir(), `ecru-${name}-`));
+  try {
+    const archive = join(work, entry.asset);
+    writeFileSync(archive, data);
+    if (entry.asset.endsWith(".zip") && process.platform !== "win32") {
+      execFileSync("unzip", ["-q", archive, "-d", work]);
+    } else {
+      // bsdtar (macOS, Windows 10+) also extracts zip archives.
+      execFileSync("tar", ["-xf", archive, "-C", work]);
+    }
+    use(work);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
 const entry = lock.targets[target];
 if (!entry) {
   console.error(
@@ -30,41 +70,28 @@ if (!entry) {
   );
   process.exit(1);
 }
-
-const url = `${lock.baseUrl}/${lock.version}/${entry.asset}`;
-console.log(`fetch-router: ${url}`);
-const res = await fetch(url);
-if (!res.ok) {
-  console.error(`fetch-router: download failed with HTTP ${res.status}`);
-  process.exit(1);
-}
-const data = Buffer.from(await res.arrayBuffer());
-const actual = createHash("sha256").update(data).digest("hex");
-if (actual !== entry.sha256) {
-  console.error(
-    `fetch-router: checksum mismatch for ${entry.asset}\n  expected ${entry.sha256}\n  actual   ${actual}`,
-  );
-  process.exit(1);
-}
-
-const exe = target.includes("windows") ? ".exe" : "";
-const work = mkdtempSync(join(tmpdir(), "ecru-router-"));
-try {
-  const archive = join(work, entry.asset);
-  writeFileSync(archive, data);
-  if (entry.asset.endsWith(".zip") && process.platform !== "win32") {
-    execFileSync("unzip", ["-q", archive, "-d", work]);
-  } else {
-    // bsdtar (macOS, Windows 10+) also extracts zip archives.
-    execFileSync("tar", ["-xf", archive, "-C", work]);
-  }
+mkdirSync(outDir, { recursive: true });
+await fetchVerified("router", lock.baseUrl, lock.version, entry, (work) => {
   const stem = entry.asset.replace(/\.(tar\.gz|zip)$/, "");
-  const outDir = join(root, "src-tauri", "binaries");
   const out = join(outDir, `ai-media-router-${target}${exe}`);
-  mkdirSync(outDir, { recursive: true });
   copyFileSync(join(work, stem, `ai-media-router${exe}`), out);
   chmodSync(out, 0o755);
   console.log(`fetch-router: verified ${lock.version} -> ${out}`);
-} finally {
-  rmSync(work, { recursive: true, force: true });
+});
+
+const esr = lock.realesrgan;
+const esrEntry = esr.targets[target];
+if (!esrEntry) {
+  console.warn(`fetch-router: no Real-ESRGAN build for "${target}"; local upscale is not bundled.`);
+} else {
+  await fetchVerified("realesrgan", esr.baseUrl, esr.version, esrEntry, (work) => {
+    const out = join(outDir, `realesrgan-ncnn-vulkan-${target}${exe}`);
+    copyFileSync(join(work, `realesrgan-ncnn-vulkan${exe}`), out);
+    chmodSync(out, 0o755);
+    const models = join(outDir, "realesrgan-models");
+    mkdirSync(models, { recursive: true });
+    for (const m of esr.models) copyFileSync(join(work, "models", m), join(models, m));
+    if (exe) for (const dll of esr.windowsDlls) copyFileSync(join(work, dll), join(outDir, dll));
+    console.log(`fetch-router: verified Real-ESRGAN ${esr.version} -> ${out}`);
+  });
 }

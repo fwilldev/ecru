@@ -44,6 +44,7 @@ mod trainer_pod;
 mod training;
 mod trash;
 mod tray;
+mod upscale_local;
 mod video_layers;
 
 use std::{
@@ -994,6 +995,8 @@ pub fn run() {
             organize::assets_similar,
             organize::assets_export_zip,
             tools::media_tool,
+            upscale_local::local_upscale,
+            upscale_local::local_upscale_available,
             svg::svg_check,
             svg::svg_open,
             svg::svg_apply,

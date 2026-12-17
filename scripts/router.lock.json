@@ -22,5 +22,29 @@
       "asset": "ai-media-router-v0.1.0-x86_64-pc-windows-msvc.zip",
       "sha256": "c0942c838c17e54564fe78484e2b620008f0acb025bf3594d5744fa127c4bec9"
     }
+  },
+  "realesrgan": {
+    "version": "v0.2.5.0",
+    "baseUrl": "https://github.com/xinntao/Real-ESRGAN/releases/download",
+    "targets": {
+      "aarch64-apple-darwin": {
+        "asset": "realesrgan-ncnn-vulkan-20220424-macos.zip",
+        "sha256": "e0ad05580abfeb25f8d8fb55aaf7bedf552c375b5b4d9bd3c8d59764d2cc333a"
+      },
+      "x86_64-apple-darwin": {
+        "asset": "realesrgan-ncnn-vulkan-20220424-macos.zip",
+        "sha256": "e0ad05580abfeb25f8d8fb55aaf7bedf552c375b5b4d9bd3c8d59764d2cc333a"
+      },
+      "x86_64-unknown-linux-gnu": {
+        "asset": "realesrgan-ncnn-vulkan-20220424-ubuntu.zip",
+        "sha256": "e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96"
+      },
+      "x86_64-pc-windows-msvc": {
+        "asset": "realesrgan-ncnn-vulkan-20220424-windows.zip",
+        "sha256": "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d"
+      }
+    },
+    "models": ["realesrgan-x4plus.param", "realesrgan-x4plus.bin"],
+    "windowsDlls": ["vcomp140.dll"]
   }
 }

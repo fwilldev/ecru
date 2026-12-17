@@ -12,5 +12,10 @@
         "dragDropEnabled": false
       }
     ]
+  },
+  "bundle": {
+    "resources": {
+      "binaries/vcomp140.dll": "vcomp140.dll"
+    }
   }
 }

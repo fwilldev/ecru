@@ -142,6 +142,7 @@ pub fn check_steps(steps: &[Step]) -> Result<(), String> {
                     tools::OPS.contains(&op)
                         || [
                             VECTORIZE,
+                            crate::upscale_local::OP,
                             crate::local_edit::OP,
                             crate::character_step::OP,
                             crate::templates::TEMPLATE_STEP,
@@ -423,6 +424,17 @@ impl Engine for AppEngine {
                 )
                 .await?;
                 return Ok((id, None));
+            }
+            if op == crate::upscale_local::OP {
+                let id = params.get("asset_id").and_then(Value::as_str).unwrap_or("");
+                let height = params
+                    .get("height")
+                    .and_then(Value::as_u64)
+                    .and_then(|h| u32::try_from(h).ok())
+                    .ok_or("local upscale needs a target `height`")?;
+                let item =
+                    crate::upscale_local::run(&self.0, id, height, project.as_deref()).await?;
+                return Ok((item.id, None));
             }
             if op == crate::character_step::OP {
                 let host = crate::mcp::Host::App(self.0.clone());
