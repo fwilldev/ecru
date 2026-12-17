@@ -58,16 +58,29 @@ pub fn target_size(w: u32, h: u32, height: u32) -> (u32, u32) {
     )
 }
 
+/// Drops the Windows verbatim prefix (`\\?\C:\…`, which `resource_dir` returns): Real-ESRGAN takes such
+/// a path for a relative one, puts its own folder in front and cannot open the model.
+pub fn plain_path(p: &Path) -> PathBuf {
+    let s = p.to_string_lossy();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{rest}"))
+    } else if let Some(rest) = s.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        p.to_owned()
+    }
+}
+
 /// Upscales `src` ×4 with the sidecar, then resizes to `height` into `out` (PNG).
 pub async fn upscale_file(tool: &Tool, src: &Path, out: &Path, height: u32) -> Result<(), String> {
     let big = out.with_extension("x4.png");
     let mut cmd = tokio::process::Command::new(&tool.binary);
     cmd.arg("-i")
-        .arg(src)
+        .arg(plain_path(src))
         .arg("-o")
-        .arg(&big)
+        .arg(plain_path(&big))
         .args(["-n", MODEL, "-s", "4", "-f", "png", "-m"])
-        .arg(&tool.models);
+        .arg(plain_path(&tool.models));
     #[cfg(windows)]
     cmd.creation_flags(crate::sidecar::CREATE_NO_WINDOW);
     let res = cmd
@@ -161,6 +174,24 @@ pub async fn local_upscale(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn verbatim_windows_paths_become_plain() {
+        assert_eq!(
+            plain_path(Path::new(
+                r"\\?\C:\Users\F\AppData\Local\Ecru\realesrgan-models"
+            )),
+            PathBuf::from(r"C:\Users\F\AppData\Local\Ecru\realesrgan-models")
+        );
+        assert_eq!(
+            plain_path(Path::new(r"\\?\UNC\server\share\m")),
+            PathBuf::from(r"\\server\share\m")
+        );
+        assert_eq!(
+            plain_path(Path::new("/opt/ecru/m")),
+            PathBuf::from("/opt/ecru/m")
+        );
+    }
 
     #[test]
     fn sizes_keep_the_ratio_on_a_16_grid() {
