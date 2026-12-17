@@ -1,0 +1,117 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    }
+  },
+  "20": {
+    "class_type": "UpscaleModelLoader",
+    "inputs": {
+      "model_name": "4xNomos2_hq_dat2.safetensors"
+    }
+  },
+  "21": {
+    "class_type": "ImageUpscaleWithModel",
+    "inputs": {
+      "upscale_model": ["20", 0],
+      "image": ["10", 0]
+    }
+  },
+  "22": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": ["21", 0],
+      "upscale_method": "lanczos",
+      "width": 0,
+      "height": 2304,
+      "crop": "center"
+    }
+  },
+  "23": {
+    "class_type": "VAEEncodeTiled",
+    "inputs": {
+      "pixels": ["22", 0],
+      "vae": ["45", 0],
+      "tile_size": 1024,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 1,
+      "steps": 20,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.25,
+      "model": ["46", 0],
+      "positive": ["53", 0],
+      "negative": ["52", 0],
+      "latent_image": ["23", 0]
+    }
+  },
+  "8": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": ["3", 0],
+      "vae": ["45", 0],
+      "tile_size": 1024,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "ecru",
+      "images": ["8", 0]
+    }
+  },
+  "45": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    }
+  },
+  "46": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux1-dev.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "47": {
+    "class_type": "DualCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp16.safetensors",
+      "type": "flux",
+      "device": "default"
+    }
+  },
+  "49": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "",
+      "clip": ["47", 0]
+    }
+  },
+  "52": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": ["49", 0]
+    }
+  },
+  "53": {
+    "class_type": "FluxGuidance",
+    "inputs": {
+      "guidance": 3.5,
+      "conditioning": ["49", 0]
+    }
+  }
+}

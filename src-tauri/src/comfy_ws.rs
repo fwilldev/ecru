@@ -105,8 +105,12 @@ fn step(p: &mut PromptProgress, node: String, value: u64, max: u64) {
     p.max = max;
 }
 
+/// Tiled nodes that report a progress bar too (`comfy.utils.tiled_scale` with a `ProgressBar`).
+const TILED: [&str; 3] = ["ImageUpscaleWithModel", "VAEEncodeTiled", "VAEDecodeTiled"];
+
 /// Nodes that will report steps: the samplers of the graph (`KSampler`, `KSamplerAdvanced`,
-/// `SamplerCustom…`; not the `…Select` helpers). At least 1.
+/// `SamplerCustom…`; not the `…Select` helpers) and the tiled upscale/VAE nodes of a hires pass.
+/// At least 1.
 pub fn expected_steppers(graph: &Value) -> usize {
     graph
         .as_object()
@@ -114,7 +118,9 @@ pub fn expected_steppers(graph: &Value) -> usize {
         .flatten()
         .filter(|(_, n)| {
             let c = n["class_type"].as_str().unwrap_or_default();
-            (c.starts_with("KSampler") || c.starts_with("SamplerCustom")) && !c.ends_with("Select")
+            ((c.starts_with("KSampler") || c.starts_with("SamplerCustom"))
+                && !c.ends_with("Select"))
+                || TILED.contains(&c)
         })
         .count()
         .max(1)
@@ -330,6 +336,17 @@ mod tests {
         assert_eq!(i["total"], 10);
         assert_eq!(i["node"], "58");
         assert_eq!(expected_steppers(&json!({})), 1);
+    }
+
+    #[test]
+    fn a_hires_graph_counts_both_samplers_and_its_tiled_nodes() {
+        let node = |c: &str| json!({ "class_type": c, "inputs": {} });
+        let graph = json!({
+            "3": node("KSampler"), "21": node("ImageUpscaleWithModel"),
+            "23": node("VAEEncodeTiled"), "1003": node("KSampler"), "8": node("VAEDecodeTiled"),
+            "9": node("SaveImage"), "22": node("ImageScale"),
+        });
+        assert_eq!(expected_steppers(&graph), 5);
     }
 
     #[test]

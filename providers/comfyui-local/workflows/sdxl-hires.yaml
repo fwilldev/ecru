@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# SDXL refine pass with any SDXL checkpoint (CheckpointLoaderSimple as in checkpoint-t2i), 15 steps
+# dpmpp_2m/karras, cfg 6, denoise 0.3 (ComfyUI's hiresfix_esrgan example: 0.5 at 1.5x; lower keeps the
+# source at 2x and more).
+# Hires graph (core nodes): LoadImage → UpscaleModelLoader + ImageUpscaleWithModel → ImageScale
+# (lanczos, target height, width from the source ratio rounded to /16, crop center) → VAEEncodeTiled →
+# KSampler at low denoise → VAEDecodeTiled → SaveImage. Node classes checked in ComfyUI master
+# (nodes.py ImageScale/VAEEncodeTiled/VAEDecodeTiled, comfy_extras/nodes_upscale_model.py, 2026-12-17).
+# Loader node ids are those of the matching t2i template, so the Composer can run t2i + hires in one
+# graph (src/catalog/workflow.ts, composeHires). Upscale models: Phhofm, CC-BY-4.0 (attribution).
+name: SDXL · Hires
+description: Upscale model, then a light SDXL pass (denoise 0.3) with any SDXL checkpoint.
+modality: image
+tasks: [hires]
+family: sdxl
+inputs:
+  prompt: { to: "6.inputs.text" }
+  negative_prompt: { to: "7.inputs.text" }
+  seed: { to: "3.inputs.seed" }
+  ckpt_name: { to: "4.inputs.ckpt_name", title: Checkpoint, default: sd_xl_base_1.0.safetensors }
+  upscale_model: { to: "20.inputs.model_name", title: Upscale model }
+  height: { to: "22.inputs.height", title: Target height, minimum: 512, maximum: 4096 }
+  width: { to: "22.inputs.width", title: Width (0 keeps the ratio), minimum: 0, maximum: 8192 }
+  denoise: { to: "3.inputs.denoise", title: Denoise, minimum: 0.05, maximum: 0.6, default: 0.3 }
+  steps: { to: "3.inputs.steps", minimum: 1, maximum: 60, default: 15 }
+  cfg: { to: "3.inputs.cfg", minimum: 1, maximum: 20 }
+  sampler_name: { to: "3.inputs.sampler_name", title: Sampler }
+  scheduler: { to: "3.inputs.scheduler", title: Scheduler }
+media:
+  image: { to: "10.inputs.image", role: reference }
+lora:
+  model: ["4", 0]
+  clip: ["4", 1]
+  max: 4
+models:
+  - file: sd_xl_base_1.0.safetensors
+    folder: checkpoints
+    url: https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/sd_xl_base_1.0.safetensors
+    bytes: 6938078334
+    input: ckpt_name
+  - file: 4xNomos2_hq_dat2.safetensors
+    folder: upscale_models
+    url: https://huggingface.co/Phips/4xNomos2_hq_dat2/blob/main/4xNomos2_hq_dat2.safetensors
+    bytes: 139792588
+    input: upscale_model
+    note: "Quality: 4xNomos2_hq_dat2 by Philip Hofmann (Phhofm), CC-BY-4.0"
+  - file: 4xNomos2_realplksr_dysample.safetensors
+    folder: upscale_models
+    url: https://huggingface.co/Phips/4xNomos2_realplksr_dysample/blob/main/4xNomos2_realplksr_dysample.safetensors
+    bytes: 29641748
+    input: upscale_model
+    note: "Fast: 4xNomos2_realplksr_dysample by Philip Hofmann (Phhofm), CC-BY-4.0"

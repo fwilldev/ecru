@@ -8,6 +8,7 @@ import { toCatalogModels, type CatalogEntry } from "./schema";
 import type { CatalogModel } from "./types";
 import {
   chainLoras,
+  composeHires,
   readWorkflow,
   renderWorkflow,
   workflowFormat,
@@ -54,15 +55,21 @@ describe("ComfyUI templates in the catalog", () => {
       "checkpoint-i2i",
       "checkpoint-inpaint",
       "chroma-t2i",
+      "flux-dev-hires",
       "flux-dev-t2i",
+      "krea2-hires",
       "krea2-t2i",
       "qwen-image-edit",
+      "qwen-image-hires",
       "qwen-image-t2i",
       "sd15-t2i",
+      "sdxl-hires",
       "sdxl-t2i",
+      "seedvr2-upscale",
       "wan22-14b-i2v",
       "wan22-5b-i2v",
       "wan22-5b-t2v",
+      "z-image-turbo-hires",
       "z-image-turbo-t2i",
     ]);
   });
@@ -364,5 +371,53 @@ describe("Composer slots for a mask model", () => {
     ]);
     expect(slots.filter(takesImage)).toHaveLength(1);
     expect(slotsOf(model("checkpoint-i2i"), "edit").some((s) => s.role === "mask")).toBe(false);
+  });
+});
+
+describe("hires templates", () => {
+  it("default to the family's denoise and steps and take the upscale model from the server", () => {
+    const krea = model("krea2-hires");
+    expect(krea.tasks).toEqual(["hires"]);
+    expect(krea.extra.denoise).toMatchObject({ default: 0.12, minimum: 0.05, maximum: 0.6 });
+    expect(krea.extra.steps?.default).toBe(8);
+    expect(krea.extra.upscale_model?.enum).toContain("4xNomos2_hq_dat2.safetensors");
+    expect(model("sdxl-hires").extra.denoise?.default).toBe(0.3);
+    const fast = (krea.workflow.downloads ?? []).find((d) => d.folder === "upscale_models");
+    expect(fast?.note).toContain("CC-BY-4.0");
+    expect(model("seedvr2-upscale").tasks).toEqual(["upscale"]);
+  });
+
+  it("run after a t2i template in one graph, sharing loaders and LoRAs", () => {
+    const t2i = model("krea2-t2i");
+    const hires = model("krea2-hires");
+    const loras = [{ ref: "{{lora:l1}}", scale: 0.8 }];
+    const a = buildInput(
+      t2i,
+      req({ prompt: "fox", values: { aspect_ratio: "3:4" }, loras }),
+    ) as Graph;
+    const b = buildInput(
+      hires,
+      req({
+        prompt: "fox",
+        values: { height: 2304, width: 1728 },
+        images: [{ assetId: "x", role: "reference", field: "image" }],
+        loras,
+      }),
+    ) as Graph;
+    const g = composeHires(a, b, "10");
+    const count = (c: string) => Object.values(g).filter((n) => n.class_type === c).length;
+    expect(count("UNETLoader")).toBe(1);
+    expect(count("CLIPLoader")).toBe(1);
+    expect(count("LoraLoaderModelOnly")).toBe(1);
+    expect(count("KSampler")).toBe(2);
+    expect(count("SaveImage")).toBe(1);
+    expect(count("LoadImage")).toBe(0);
+    const up = Object.values(g).find((n) => n.class_type === "ImageUpscaleWithModel");
+    expect(up?.inputs.image).toEqual(["8", 0]);
+    const refine = Object.entries(g).find(
+      ([k, n]) => n.class_type === "KSampler" && k !== "3",
+    )?.[1];
+    expect(refine?.inputs.denoise).toBe(0.12);
+    expect(refine?.inputs.model).toEqual(g["3"]?.inputs.model);
   });
 });

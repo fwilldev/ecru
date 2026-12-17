@@ -119,6 +119,7 @@ const TASKS: Record<string, Task> = {
   "background-removal": "bg_remove",
   "remove-background": "bg_remove",
   "image-matting": "bg_remove",
+  hires: "hires",
 };
 for (const t of Object.values(TASKS)) TASKS[t] = t;
 

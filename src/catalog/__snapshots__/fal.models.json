@@ -1302,5 +1302,1084 @@
     "required": [
       "prompt"
     ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/flux-krea-lora/image-to-image",
+    "name": "FLUX.1 Krea [dev] LoRA Image-to-Image",
+    "family": "flux-krea-lora",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "image_size",
+        "options": [
+          "square_hd",
+          "square",
+          "portrait_4_3",
+          "portrait_16_9",
+          "landscape_4_3",
+          "landscape_16_9"
+        ]
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "acceleration": {
+        "type": "string",
+        "description": "Acceleration level for image generation. 'regular' balances speed and quality.",
+        "default": "none",
+        "enum": [
+          "none",
+          "regular"
+        ]
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+        "default": true
+      },
+      "guidance_scale": {
+        "type": "number",
+        "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+        "default": 3.5,
+        "minimum": 0,
+        "maximum": 35
+      },
+      "num_images": {
+        "type": "integer",
+        "description": "The number of images to generate. This is always set to 1 for streaming output.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "The number of inference steps to perform.",
+        "default": 28,
+        "minimum": 1,
+        "maximum": 50
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the generated image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "strength": {
+        "type": "number",
+        "description": "The strength to use for inpainting/image-to-image. Only used if the image_url is provided. 1.0 is completely remakes the image while 0.0 preserves the original.",
+        "default": 0.85,
+        "minimum": 0.01,
+        "maximum": 1
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "flux.1"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url"
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.14
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.14
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/z-image/turbo/image-to-image",
+    "name": "Z-Image Turbo Image-to-Image",
+    "family": "z-image-turbo",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "image_size",
+        "options": [
+          "square_hd",
+          "square",
+          "portrait_4_3",
+          "portrait_16_9",
+          "landscape_4_3",
+          "landscape_16_9",
+          "auto"
+        ],
+        "default": "auto"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "acceleration": {
+        "type": "string",
+        "description": "The acceleration level to use.",
+        "default": "regular",
+        "enum": [
+          "none",
+          "regular",
+          "high"
+        ]
+      },
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "description": "Whether to enable prompt expansion. Note: this will increase the price by 0.0025 credits per request.",
+        "default": false
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+        "default": true
+      },
+      "num_images": {
+        "type": "integer",
+        "description": "The number of images to generate.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "The number of inference steps to perform.",
+        "default": 8,
+        "minimum": 1,
+        "maximum": 8
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the generated image.",
+        "default": "png",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      },
+      "strength": {
+        "type": "number",
+        "description": "The strength of the image-to-image conditioning.",
+        "default": 0.6,
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/z-image/turbo/image-to-image/lora",
+    "name": "Z-Image Turbo LoRA Image-to-Image",
+    "family": "z-image-turbo",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "image_size",
+        "options": [
+          "square_hd",
+          "square",
+          "portrait_4_3",
+          "portrait_16_9",
+          "landscape_4_3",
+          "landscape_16_9",
+          "auto"
+        ],
+        "default": "auto"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "acceleration": {
+        "type": "string",
+        "description": "The acceleration level to use.",
+        "default": "regular",
+        "enum": [
+          "none",
+          "regular",
+          "high"
+        ]
+      },
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "description": "Whether to enable prompt expansion. Note: this will increase the price by 0.0025 credits per request.",
+        "default": false
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+        "default": true
+      },
+      "num_images": {
+        "type": "integer",
+        "description": "The number of images to generate.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "The number of inference steps to perform.",
+        "default": 8,
+        "minimum": 1,
+        "maximum": 8
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the generated image.",
+        "default": "png",
+        "enum": [
+          "jpeg",
+          "png",
+          "webp"
+        ]
+      },
+      "strength": {
+        "type": "number",
+        "description": "The strength of the image-to-image conditioning.",
+        "default": 0.6,
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "lora": {
+      "field": "loras",
+      "max": 3,
+      "baseFamilies": [
+        "z-image"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url"
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/qwen-image/image-to-image",
+    "name": "Qwen-Image Image-to-Image",
+    "family": "qwen-image",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "image_size",
+        "options": [
+          "square_hd",
+          "square",
+          "portrait_4_3",
+          "portrait_16_9",
+          "landscape_4_3",
+          "landscape_16_9"
+        ]
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "acceleration": {
+        "type": "string",
+        "description": "Acceleration level for image generation. Options: 'none', 'regular', 'high'. Higher acceleration increases speed. 'regular' balances speed and quality. 'high' is recommended for images without text.",
+        "default": "none",
+        "enum": [
+          "none",
+          "regular",
+          "high"
+        ]
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images.",
+        "default": true
+      },
+      "guidance_scale": {
+        "type": "number",
+        "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+        "default": 2.5,
+        "minimum": 0,
+        "maximum": 20
+      },
+      "num_images": {
+        "type": "integer",
+        "description": "The number of images to generate.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 4
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "The number of inference steps to perform.",
+        "default": 30,
+        "minimum": 2,
+        "maximum": 250
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the generated image.",
+        "default": "png",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "strength": {
+        "type": "number",
+        "description": "Denoising strength. 1.0 = fully remake; 0.0 = preserve original.",
+        "default": 0.6,
+        "minimum": 0,
+        "maximum": 1
+      },
+      "use_turbo": {
+        "type": "boolean",
+        "description": "Enable turbo mode for faster generation with high quality. When enabled, uses optimized settings (10 steps, CFG=1.2).",
+        "default": false
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "lora": {
+      "field": "loras",
+      "max": 1,
+      "baseFamilies": [
+        "qwen-image"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 4,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url"
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.08
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.08
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "prompt",
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/fast-sdxl/image-to-image",
+    "name": "SDXL Image-to-Image",
+    "family": "sdxl",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "resolution",
+        "field": "image_size",
+        "options": [
+          "square_hd",
+          "square",
+          "portrait_4_3",
+          "portrait_16_9",
+          "landscape_4_3",
+          "landscape_16_9"
+        ],
+        "default": "square_hd"
+      },
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "crop_output": {
+        "type": "boolean",
+        "description": "If set to true, the output cropped to the proper aspect ratio after generating.",
+        "default": false
+      },
+      "embeddings": {
+        "type": "json",
+        "description": "The list of embeddings to use."
+      },
+      "enable_prompt_expansion": {
+        "type": "boolean",
+        "description": "If set to true, the prompt will be expanded with additional prompts.",
+        "default": false
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to true, the safety checker will be enabled.",
+        "default": true
+      },
+      "format": {
+        "type": "string",
+        "description": "The format of the generated image.",
+        "default": "jpeg",
+        "enum": [
+          "jpeg",
+          "png"
+        ]
+      },
+      "guidance_scale": {
+        "type": "number",
+        "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+        "default": 7.5,
+        "minimum": 0,
+        "maximum": 20
+      },
+      "num_images": {
+        "type": "integer",
+        "description": "The number of images to generate.",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 8
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "The number of inference steps to perform.",
+        "default": 25,
+        "minimum": 1,
+        "maximum": 65
+      },
+      "preserve_aspect_ratio": {
+        "type": "boolean",
+        "description": "If set to true, the aspect ratio of the generated image will be preserved even if the image size is too large. However, if the image is not a multiple of 32 in width or height, it will be resized to the nearest multiple of 32. By default, this snapping to the nearest multiple of 32 will not preserve the aspect ratio. Set crop_output to True, to crop the output to the proper aspect ratio after generating.",
+        "default": false
+      },
+      "request_id": {
+        "type": "string",
+        "description": "An id bound to a request, can be used with response to identify the request itself.",
+        "default": ""
+      },
+      "safety_checker_version": {
+        "type": "string",
+        "description": "The version of the safety checker to use. v1 is the default CompVis safety checker. v2 uses a custom ViT model.",
+        "default": "v1",
+        "enum": [
+          "v1",
+          "v2"
+        ]
+      },
+      "strength": {
+        "type": "number",
+        "description": "determines how much the generated image resembles the initial image",
+        "default": 0.95,
+        "minimum": 0.05,
+        "maximum": 1
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "lora": {
+      "field": "loras",
+      "max": 1,
+      "baseFamilies": [
+        "sdxl"
+      ],
+      "scale": {
+        "min": 0,
+        "max": 1,
+        "default": 1
+      },
+      "itemShape": "custom",
+      "template": {
+        "path": "{{url}}",
+        "scale": "{{scale}}"
+      },
+      "source": [
+        "url"
+      ]
+    },
+    "content": "filtered",
+    "promptField": "prompt",
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "image_url",
+      "prompt"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/seedvr/upscale/image",
+    "name": "SeedVR2 Upscale",
+    "family": "Upscale",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to true, the safety checker will be enabled.",
+        "default": true
+      },
+      "noise_scale": {
+        "type": "number",
+        "description": "The noise scale to use for the generation process.",
+        "default": 0.1,
+        "minimum": 0,
+        "maximum": 1
+      },
+      "output_format": {
+        "type": "string",
+        "description": "The format of the output image.",
+        "default": "jpg",
+        "enum": [
+          "png",
+          "jpg",
+          "webp"
+        ]
+      },
+      "target_resolution": {
+        "type": "string",
+        "description": "The target resolution to upscale to when `upscale_mode` is `target`.",
+        "default": "1080p",
+        "enum": [
+          "720p",
+          "1080p",
+          "1440p",
+          "2160p"
+        ]
+      },
+      "upscale_factor": {
+        "type": "number",
+        "description": "Upscaling factor to be used. Will multiply the dimensions with this factor when `upscale_mode` is `factor`.",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 10
+      },
+      "upscale_mode": {
+        "type": "string",
+        "description": "The mode to use for the upscale. If 'target', the upscale factor will be calculated based on the target resolution. If 'factor', the upscale factor will be used directly.",
+        "default": "factor",
+        "enum": [
+          "target",
+          "factor"
+        ]
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.004
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.004
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": null,
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/esrgan",
+    "name": "ESRGAN Upscale",
+    "family": "Upscale",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [],
+    "extra": {
+      "face": {
+        "type": "boolean",
+        "description": "Upscaling a face",
+        "default": false
+      },
+      "model": {
+        "type": "string",
+        "description": "Model to use for upscaling",
+        "default": "RealESRGAN_x4plus",
+        "enum": [
+          "RealESRGAN_x4plus",
+          "RealESRGAN_x2plus",
+          "RealESRGAN_x4plus_anime_6B",
+          "RealESRGAN_x4_v3",
+          "RealESRGAN_x4_wdn_v3",
+          "RealESRGAN_x4_anime_v3"
+        ]
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Output image format (png or jpeg)",
+        "default": "png",
+        "enum": [
+          "png",
+          "jpeg"
+        ]
+      },
+      "scale": {
+        "type": "number",
+        "description": "Rescaling factor",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 8
+      },
+      "tile": {
+        "type": "integer",
+        "description": "Tile size. Default is 0, that is no tile. When encountering the out-of-GPU-memory issue, please specify it, e.g., 400 or 200",
+        "default": 0
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "promptField": null,
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/clarity-upscaler",
+    "name": "Clarity Upscaler",
+    "family": "Upscale",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "creativity": {
+        "type": "number",
+        "description": "The creativity of the model. The higher the creativity, the more the model will deviate from the prompt. Refers to the denoise strength of the sampling.",
+        "default": 0.35,
+        "minimum": 0,
+        "maximum": 1
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to false, the safety checker will be disabled.",
+        "default": true
+      },
+      "guidance_scale": {
+        "type": "number",
+        "description": "The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.",
+        "default": 4,
+        "minimum": 0,
+        "maximum": 20
+      },
+      "num_inference_steps": {
+        "type": "integer",
+        "description": "The number of inference steps to perform.",
+        "default": 18,
+        "minimum": 4,
+        "maximum": 50
+      },
+      "resemblance": {
+        "type": "number",
+        "description": "The resemblance of the upscaled image to the original image. The higher the resemblance, the more the model will try to keep the original image. Refers to the strength of the ControlNet.",
+        "default": 0.6,
+        "minimum": 0,
+        "maximum": 1
+      },
+      "upscale_factor": {
+        "type": "number",
+        "description": "The upscale factor",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 4
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.12
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.12
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": "prompt",
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "clarityai/crystal-upscaler",
+    "name": "Crystal Upscaler",
+    "family": "Upscale",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [],
+    "extra": {
+      "creativity": {
+        "type": "number",
+        "description": "Creativity level for upscaling",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 10
+      },
+      "enable_safety_checker": {
+        "type": "boolean",
+        "default": true
+      },
+      "output_format": {
+        "type": "string",
+        "description": "Output image format",
+        "default": "jpg",
+        "enum": [
+          "png",
+          "jpg"
+        ]
+      },
+      "scale_factor": {
+        "type": "number",
+        "description": "Scale factor",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 200
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.064
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.064
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": null,
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "image_url"
+    ]
+  },
+  {
+    "provider": "fal",
+    "model": "fal-ai/recraft/upscale/crisp",
+    "name": "Recraft Crisp Upscale",
+    "family": "Upscale",
+    "modality": "image",
+    "tasks": [
+      "upscale"
+    ],
+    "controls": [],
+    "extra": {
+      "enable_safety_checker": {
+        "type": "boolean",
+        "description": "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked.",
+        "default": false
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image_url",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.004
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.004
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": true
+    },
+    "promptField": null,
+    "safetyField": "enable_safety_checker",
+    "required": [
+      "image_url"
+    ]
   }
 ]

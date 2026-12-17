@@ -217,3 +217,57 @@ export function workflowFormat(v: unknown): WorkflowFormat {
     ? "api"
     : "invalid";
 }
+
+const isLink = (v: unknown): v is Link =>
+  Array.isArray(v) && v.length === 2 && typeof v[0] === "string" && typeof v[1] === "number";
+
+/**
+ * A t2i graph and a hires graph as one prompt: the hires graph's ids move past the t2i ones, its
+ * LoadImage (`imageNode`) takes the t2i image instead, the t2i SaveImage goes away, and nodes that
+ * are the same (class and inputs, after rewiring) are merged, so the shared loaders and LoRAs load
+ * once. One job, one result; both samplers report progress.
+ */
+export function composeHires(t2i: Graph, hires: Graph, imageNode: string): Graph {
+  const saves = Object.values(t2i).filter((n) => n.class_type === "SaveImage");
+  const image = saves.map((n) => n.inputs.images).find(isLink);
+  if (!image) return structuredClone(t2i);
+  let g: Graph = structuredClone(
+    Object.fromEntries(Object.entries(t2i).filter(([, n]) => n.class_type !== "SaveImage")),
+  );
+  const base = Math.max(0, ...Object.keys(g).map(Number).filter(Number.isFinite)) + 1;
+  const shift = Math.ceil(base / 1000) * 1000;
+  const id = (k: string) => (Number.isFinite(Number(k)) ? String(shift + Number(k)) : `h${k}`);
+  const rewire = (v: unknown, map: (l: Link) => Link): unknown =>
+    isLink(v) ? map(v) : Array.isArray(v) ? v.map((x) => rewire(x, map)) : v;
+  for (const [k, n] of Object.entries(hires)) {
+    if (k === imageNode) continue;
+    const inputs = Object.fromEntries(
+      Object.entries(n.inputs).map(([name, v]) => [
+        name,
+        rewire(v, (l) => (l[0] === imageNode ? image : [id(l[0]), l[1]])),
+      ]),
+    );
+    g[id(k)] = { ...structuredClone(n), inputs };
+  }
+  // Merge identical nodes until nothing changes; output nodes always stay.
+  for (let changed = true; changed;) {
+    changed = false;
+    const seen = new Map<string, string>();
+    for (const [k, n] of Object.entries(g)) {
+      if (n.class_type.startsWith("Save")) continue;
+      const key = `${n.class_type}|${JSON.stringify(n.inputs)}`;
+      const keep = seen.get(key);
+      if (!keep) {
+        seen.set(key, k);
+        continue;
+      }
+      g = Object.fromEntries(Object.entries(g).filter(([x]) => x !== k));
+      for (const m of Object.values(g))
+        for (const [name, v] of Object.entries(m.inputs))
+          m.inputs[name] = rewire(v, (l) => (l[0] === k ? [keep, l[1]] : l));
+      changed = true;
+      break;
+    }
+  }
+  return g;
+}

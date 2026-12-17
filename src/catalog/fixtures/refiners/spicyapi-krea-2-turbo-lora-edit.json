@@ -1,0 +1,107 @@
+{
+  "source": "https://api.spicyapi.ai/console/v1/catalog/models/krea/2-turbo-lora/edit (public, 2026-12-17), inputSchema unchanged",
+  "entry": {
+    "id": "krea/2-turbo-lora/edit",
+    "name": "Krea 2 Turbo LoRA \u00b7 Image Editing",
+    "family": "krea/2-turbo-lora",
+    "modality": "image",
+    "tasks": ["image-to-image"],
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "image_url": {
+          "contentMediaType": ["image/jpeg", "image/png", "image/webp", "image/gif"],
+          "description": "Source image. The result keeps its aspect ratio.",
+          "format": "uri",
+          "type": "string",
+          "x-ui": {
+            "max_size_mb": 10,
+            "order": 90,
+            "primary": true,
+            "widget": "upload"
+          }
+        },
+        "loras": {
+          "default": [],
+          "description": "Up to three LoRA weight files trained on Krea 2 Raw or Turbo, each with its own strength.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "contentMediaType": ["application/octet-stream"],
+                "description": "Direct URL of a LoRA weights file.",
+                "format": "uri",
+                "minLength": 1,
+                "type": "string"
+              },
+              "scale": {
+                "default": 1,
+                "description": "Weight strength from zero to four.",
+                "maximum": 4,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": ["path", "scale"],
+            "type": "object"
+          },
+          "maxItems": 3,
+          "type": "array",
+          "x-ui": {
+            "order": 50,
+            "widget": "object-list"
+          }
+        },
+        "prompt": {
+          "description": "Describe the whole image you want back, not just the change.",
+          "maxLength": 5000,
+          "minLength": 1,
+          "type": "string",
+          "x-ui": {
+            "order": 100,
+            "widget": "textarea"
+          }
+        },
+        "resolution": {
+          "default": "1k",
+          "description": "Output resolution tier: 1k is about one megapixel, 2k about four. The source's aspect ratio is kept.",
+          "enum": ["1k", "2k"],
+          "type": "string",
+          "x-ui": {
+            "affects_price": true,
+            "order": 70,
+            "widget": "radio"
+          }
+        },
+        "seed": {
+          "description": "Random seed for controlled comparisons.",
+          "maximum": 2147483647,
+          "minimum": 0,
+          "type": "integer",
+          "x-ui": {
+            "order": 10,
+            "widget": "number"
+          }
+        },
+        "strength": {
+          "default": 0.6,
+          "description": "How far to move away from the source, from 0 to 1.",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number",
+          "x-ui": {
+            "order": 60,
+            "step": 0.05,
+            "widget": "slider"
+          }
+        }
+      },
+      "required": ["prompt", "image_url"],
+      "type": "object",
+      "x-pricing": {
+        "billingMode": "formula",
+        "variantFields": ["resolution"]
+      }
+    }
+  }
+}

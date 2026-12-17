@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# FLUX.1 dev refine pass; loaders, FluxGuidance 3.5 and the zeroed negative of flux-dev-t2i (ComfyUI's
+# flux_dev example). Denoise 0.25 with 20 steps, like ComfyUI's hires-fix examples (0.2–0.5).
+# Hires graph (core nodes): LoadImage → UpscaleModelLoader + ImageUpscaleWithModel → ImageScale
+# (lanczos, target height, width from the source ratio rounded to /16, crop center) → VAEEncodeTiled →
+# KSampler at low denoise → VAEDecodeTiled → SaveImage. Node classes checked in ComfyUI master
+# (nodes.py ImageScale/VAEEncodeTiled/VAEDecodeTiled, comfy_extras/nodes_upscale_model.py, 2026-12-17).
+# Loader node ids are those of the matching t2i template, so the Composer can run t2i + hires in one
+# graph (src/catalog/workflow.ts, composeHires). Upscale models: Phhofm, CC-BY-4.0 (attribution).
+name: FLUX.1 · Hires
+description: Upscale model, then a light FLUX.1 dev pass (denoise 0.25).
+modality: image
+tasks: [hires]
+family: flux.1
+inputs:
+  prompt: { to: "49.inputs.text" }
+  seed: { to: "3.inputs.seed" }
+  unet_name: { to: "46.inputs.unet_name", title: Diffusion model }
+  weight_dtype: { to: "46.inputs.weight_dtype", title: Weight type }
+  clip_name1: { to: "47.inputs.clip_name1", title: CLIP-L text encoder }
+  clip_name2: { to: "47.inputs.clip_name2", title: T5 text encoder }
+  vae_name: { to: "45.inputs.vae_name", title: VAE }
+  guidance: { to: "53.inputs.guidance", title: Guidance, minimum: 1, maximum: 10 }
+  upscale_model: { to: "20.inputs.model_name", title: Upscale model }
+  height: { to: "22.inputs.height", title: Target height, minimum: 512, maximum: 4096 }
+  width: { to: "22.inputs.width", title: Width (0 keeps the ratio), minimum: 0, maximum: 8192 }
+  denoise: { to: "3.inputs.denoise", title: Denoise, minimum: 0.05, maximum: 0.6, default: 0.25 }
+  steps: { to: "3.inputs.steps", minimum: 1, maximum: 60, default: 20 }
+  sampler_name: { to: "3.inputs.sampler_name", title: Sampler }
+  scheduler: { to: "3.inputs.scheduler", title: Scheduler }
+media:
+  image: { to: "10.inputs.image", role: reference }
+lora:
+  model: ["46", 0]
+  clip: ["47", 0]
+  max: 4
+models:
+  - file: flux1-dev.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/Comfy-Org/Flux-1-Dev/blob/main/flux1-dev.safetensors
+    bytes: 23802932552
+    input: unet_name
+    note: FLUX.1 [dev] non-commercial license
+  - file: clip_l.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/comfyanonymous/flux_text_encoders/blob/main/clip_l.safetensors
+    bytes: 246144152
+    input: clip_name1
+  - file: t5xxl_fp16.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/comfyanonymous/flux_text_encoders/blob/main/t5xxl_fp16.safetensors
+    bytes: 9787841024
+    input: clip_name2
+  - file: ae.safetensors
+    folder: vae
+    url: https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/vae/ae.safetensors
+    bytes: 335304388
+    input: vae_name
+  - file: 4xNomos2_hq_dat2.safetensors
+    folder: upscale_models
+    url: https://huggingface.co/Phips/4xNomos2_hq_dat2/blob/main/4xNomos2_hq_dat2.safetensors
+    bytes: 139792588
+    input: upscale_model
+    note: "Quality: 4xNomos2_hq_dat2 by Philip Hofmann (Phhofm), CC-BY-4.0"
+  - file: 4xNomos2_realplksr_dysample.safetensors
+    folder: upscale_models
+    url: https://huggingface.co/Phips/4xNomos2_realplksr_dysample/blob/main/4xNomos2_realplksr_dysample.safetensors
+    bytes: 29641748
+    input: upscale_model
+    note: "Fast: 4xNomos2_realplksr_dysample by Philip Hofmann (Phhofm), CC-BY-4.0"

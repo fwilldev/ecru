@@ -1,0 +1,88 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    }
+  },
+  "52": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "seedvr2_3b_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "51": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "seedvr2_ema_vae_fp16.safetensors"
+    }
+  },
+  "57": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": ["10", 0],
+      "upscale_method": "lanczos",
+      "width": 0,
+      "height": 2304,
+      "crop": "center"
+    }
+  },
+  "58": {
+    "class_type": "SeedVR2Preprocess",
+    "inputs": {
+      "resized_images": ["57", 0]
+    }
+  },
+  "48": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": ["58", 0],
+      "vae": ["51", 0]
+    }
+  },
+  "61": {
+    "class_type": "SeedVR2Conditioning",
+    "inputs": {
+      "model": ["52", 0],
+      "vae_conditioning": ["48", 0]
+    }
+  },
+  "54": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 1,
+      "steps": 1,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": ["52", 0],
+      "positive": ["61", 0],
+      "negative": ["61", 1],
+      "latent_image": ["48", 0]
+    }
+  },
+  "55": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["54", 0],
+      "vae": ["51", 0]
+    }
+  },
+  "59": {
+    "class_type": "SeedVR2PostProcessing",
+    "inputs": {
+      "images": ["55", 0],
+      "original_resized_images": ["57", 0],
+      "color_correction_method": "lab"
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "ecru",
+      "images": ["59", 0]
+    }
+  }
+}

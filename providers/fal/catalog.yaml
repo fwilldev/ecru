@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=../../config/schemas/catalog.schema.json
-# Curated fal endpoints with LoRA input, plus two FLUX.1 siblings without. Static: fal's model list
+# Curated fal endpoints with LoRA input, plus two FLUX.1 siblings without, plus the hires refiners
+# (image-to-image with a strength field) and upscalers (2026-12-17, docs/hires.md). Static: fal's model list
 # (api.fal.ai/v1/models) has no input schemas, and its pricing API needs a key. Schemas come from the
 # public OpenAPI per endpoint (fixtures/raw/openapi/, 2026-12-05; `$ref`/`anyOf` flattened, `sync_mode`
 # dropped). Prices are fal's per-megapixel prices from the model pages times the megapixels of each
@@ -768,4 +769,653 @@ models:
           type: integer
       x-pricing:
         variantFields: []
+        floor: true
+  # Hires (2026-12-17): refiners and upscalers from the public OpenAPI (fixtures/raw/openapi/). fal bills
+  # these per megapixel of the output, which follows the input; the price is the one at the hires size
+  # (2304 × 1728 ≈ 4 MP), a floor for larger images. No price: billed by GPU time.
+  - id: fal-ai/flux-krea-lora/image-to-image
+    name: "FLUX.1 Krea [dev] LoRA Image-to-Image"
+    family: flux-krea-lora
+    modality: image
+    tasks: [image-to-image]
+    pricing:
+      - { unit: per_image, price: 0.14 }
+    schema:
+      type: object
+      required: [prompt, image_url]
+      properties:
+        loras:
+          description: The LoRAs to use for the image generation. You can use any number of LoRAs and they will be merged together to generate the final image.
+          default: []
+          type: array
+          items:
+            type: object
+            required: [path]
+            properties:
+              scale:
+                description: The scale of the LoRA weight. This is used to scale the LoRA weight before merging it with the base model.
+                default: 1
+                minimum: 0
+                maximum: 4
+                type: number
+              path:
+                description: URL or the path to the LoRA weights.
+                type: string
+        image_url:
+          description: URL of image to use for inpainting. or img2img
+          type: string
+        prompt:
+          description: The prompt to generate an image from.
+          type: string
+        seed:
+          description: The same seed and the same prompt given to the same version of the model will output the same image every time.
+          type: integer
+        num_inference_steps:
+          description: The number of inference steps to perform.
+          default: 28
+          minimum: 1
+          maximum: 50
+          type: integer
+        guidance_scale:
+          description: The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.
+          default: 3.5
+          minimum: 0
+          maximum: 35
+          type: number
+        enable_safety_checker:
+          description: "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images."
+          default: true
+          type: boolean
+        output_format:
+          description: The format of the generated image.
+          default: jpeg
+          type: string
+          enum: [jpeg, png]
+        image_size:
+          description: The size of the generated image.
+          type: string
+          enum: [square_hd, square, portrait_4_3, portrait_16_9, landscape_4_3, landscape_16_9]
+        num_images:
+          description: The number of images to generate. This is always set to 1 for streaming output.
+          default: 1
+          minimum: 1
+          maximum: 4
+          type: integer
+        acceleration:
+          description: "Acceleration level for image generation. 'regular' balances speed and quality."
+          default: none
+          type: string
+          enum: [none, regular]
+        strength:
+          description: The strength to use for inpainting/image-to-image. Only used if the image_url is provided. 1.0 is completely remakes the image while 0.0 preserves the original.
+          default: 0.85
+          minimum: 0.01
+          maximum: 1
+          type: number
+      x-pricing:
+        floor: true
+  - id: fal-ai/z-image/turbo/image-to-image
+    name: "Z-Image Turbo Image-to-Image"
+    family: z-image-turbo
+    modality: image
+    tasks: [image-to-image]
+    pricing:
+      - { unit: per_image, price: 0.08 }
+    schema:
+      type: object
+      required: [prompt, image_url]
+      properties:
+        image_url:
+          description: URL of Image for Image-to-Image generation.
+          type: string
+        enable_prompt_expansion:
+          description: "Whether to enable prompt expansion. Note: this will increase the price by 0.0025 credits per request."
+          default: false
+          type: boolean
+        seed:
+          description: The same seed and the same prompt given to the same version of the model will output the same image every time.
+          type: integer
+        prompt:
+          description: The prompt to generate an image from.
+          type: string
+        num_inference_steps:
+          description: The number of inference steps to perform.
+          default: 8
+          minimum: 1
+          maximum: 8
+          type: integer
+        enable_safety_checker:
+          description: "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images."
+          default: true
+          type: boolean
+        strength:
+          description: The strength of the image-to-image conditioning.
+          default: 0.6
+          minimum: 0
+          maximum: 1
+          type: number
+        image_size:
+          description: The size of the generated image.
+          default: auto
+          type: string
+          enum:
+            [square_hd, square, portrait_4_3, portrait_16_9, landscape_4_3, landscape_16_9, auto]
+        num_images:
+          description: The number of images to generate.
+          default: 1
+          minimum: 1
+          maximum: 4
+          type: integer
+        acceleration:
+          description: The acceleration level to use.
+          default: regular
+          type: string
+          enum: [none, regular, high]
+        output_format:
+          description: The format of the generated image.
+          default: png
+          type: string
+          enum: [jpeg, png, webp]
+      x-pricing:
+        floor: true
+  - id: fal-ai/z-image/turbo/image-to-image/lora
+    name: "Z-Image Turbo LoRA Image-to-Image"
+    family: z-image-turbo
+    modality: image
+    tasks: [image-to-image]
+    pricing:
+      - { unit: per_image, price: 0.08 }
+    schema:
+      type: object
+      required: [prompt, image_url]
+      properties:
+        output_format:
+          description: The format of the generated image.
+          default: png
+          type: string
+          enum: [jpeg, png, webp]
+        image_url:
+          description: URL of Image for Image-to-Image generation.
+          type: string
+        enable_prompt_expansion:
+          description: "Whether to enable prompt expansion. Note: this will increase the price by 0.0025 credits per request."
+          default: false
+          type: boolean
+        seed:
+          description: The same seed and the same prompt given to the same version of the model will output the same image every time.
+          type: integer
+        prompt:
+          description: The prompt to generate an image from.
+          type: string
+        num_inference_steps:
+          description: The number of inference steps to perform.
+          default: 8
+          minimum: 1
+          maximum: 8
+          type: integer
+        enable_safety_checker:
+          description: "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images."
+          default: true
+          type: boolean
+        strength:
+          description: The strength of the image-to-image conditioning.
+          default: 0.6
+          minimum: 0
+          maximum: 1
+          type: number
+        image_size:
+          description: The size of the generated image.
+          default: auto
+          type: string
+          enum:
+            [square_hd, square, portrait_4_3, portrait_16_9, landscape_4_3, landscape_16_9, auto]
+        num_images:
+          description: The number of images to generate.
+          default: 1
+          minimum: 1
+          maximum: 4
+          type: integer
+        acceleration:
+          description: The acceleration level to use.
+          default: regular
+          type: string
+          enum: [none, regular, high]
+        loras:
+          description: List of LoRA weights to apply (maximum 3).
+          default: []
+          type: array
+          items:
+            description: LoRA weight configuration.
+            type: object
+            required: [path]
+            properties:
+              scale:
+                description: Scale factor for LoRA application (0.0 to 4.0).
+                default: 1
+                minimum: 0
+                maximum: 4
+                type: number
+              path:
+                description: "URL, HuggingFace repo ID (owner/repo) to lora weights."
+                type: string
+      x-pricing:
+        floor: true
+  - id: fal-ai/qwen-image/image-to-image
+    name: "Qwen-Image Image-to-Image"
+    family: qwen-image
+    modality: image
+    tasks: [image-to-image]
+    pricing:
+      - { unit: per_image, price: 0.08 }
+    schema:
+      type: object
+      required: [prompt, image_url]
+      properties:
+        negative_prompt:
+          description: The negative prompt for the generation
+          default: " "
+          type: string
+        loras:
+          description: The LoRAs to use for the image generation. You can use up to 3 LoRAs and they will be merged together to generate the final image.
+          default: []
+          type: array
+          items:
+            type: object
+            required: [path]
+            properties:
+              path:
+                description: URL or the path to the LoRA weights.
+                type: string
+              scale:
+                description: The scale of the LoRA weight. This is used to scale the LoRA weight before merging it with the base model.
+                default: 1
+                minimum: 0
+                maximum: 4
+                type: number
+        seed:
+          description: The same seed and the same prompt given to the same version of the model will output the same image every time.
+          type: integer
+        num_inference_steps:
+          description: The number of inference steps to perform.
+          default: 30
+          minimum: 2
+          maximum: 250
+          type: integer
+        acceleration:
+          description: "Acceleration level for image generation. Options: 'none', 'regular', 'high'. Higher acceleration increases speed. 'regular' balances speed and quality. 'high' is recommended for images without text."
+          default: none
+          type: string
+          enum: [none, regular, high]
+        strength:
+          description: Denoising strength. 1.0 = fully remake; 0.0 = preserve original.
+          default: 0.6
+          minimum: 0
+          maximum: 1
+          type: number
+        image_url:
+          description: The reference image to guide the generation.
+          type: string
+        output_format:
+          description: The format of the generated image.
+          default: png
+          type: string
+          enum: [jpeg, png]
+        image_size:
+          description: "The size of the generated image. By default, we will use the provided image for determining the image_size."
+          type: string
+          enum: [square_hd, square, portrait_4_3, portrait_16_9, landscape_4_3, landscape_16_9]
+        prompt:
+          description: The prompt to generate the image with
+          type: string
+        guidance_scale:
+          description: The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.
+          default: 2.5
+          minimum: 0
+          maximum: 20
+          type: number
+        num_images:
+          description: The number of images to generate.
+          default: 1
+          minimum: 1
+          maximum: 4
+          type: integer
+        enable_safety_checker:
+          description: "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked, and images flagged as unsafe are returned as black images."
+          default: true
+          type: boolean
+        use_turbo:
+          description: "Enable turbo mode for faster generation with high quality. When enabled, uses optimized settings (10 steps, CFG=1.2)."
+          default: false
+          type: boolean
+      x-pricing:
+        floor: true
+  - id: fal-ai/fast-sdxl/image-to-image
+    name: "SDXL Image-to-Image"
+    family: sdxl
+    modality: image
+    tasks: [image-to-image]
+    schema:
+      type: object
+      required: [image_url, prompt]
+      properties:
+        negative_prompt:
+          description: "The negative prompt to use.Use it to address details that you don't want in the image. This could be colors, objects, scenery and even the small details (e.g. moustache, blurry, low resolution)."
+          default: ""
+          type: string
+        embeddings:
+          description: The list of embeddings to use.
+          default: []
+          type: array
+          items:
+            type: object
+            required: [path]
+            properties:
+              tokens:
+                description: "The list of tokens to use for the embedding. When omitted, tokens are generated as <s0>, <s1>, ... to match the number of vectors in the embedding file."
+                type: array
+                items:
+                  type: string
+              path:
+                description: URL or the path to the embedding weights.
+                type: string
+        loras:
+          description: The list of LoRA weights to use.
+          default: []
+          type: array
+          items:
+            type: object
+            required: [path]
+            properties:
+              force:
+                description: Deprecated. Accepted for backward compatibility and ignored.
+                default: false
+                type: boolean
+              scale:
+                description: The scale of the LoRA weight. This is used to scale the LoRA weight before merging it with the base model.
+                default: 1
+                minimum: 0
+                maximum: 1
+                type: number
+              path:
+                description: URL or path to a LoRA safetensors file. Or HF model name that resolves to safetensors weights.
+                type: string
+        num_inference_steps:
+          description: The number of inference steps to perform.
+          default: 25
+          minimum: 1
+          maximum: 65
+          type: integer
+        seed:
+          description: The same seed and the same prompt given to the same version of Stable Diffusion will output the same image every time.
+          type: integer
+        request_id:
+          description: "An id bound to a request, can be used with response to identify the request itself."
+          default: ""
+          type: string
+        strength:
+          description: determines how much the generated image resembles the initial image
+          default: 0.95
+          minimum: 0.05
+          maximum: 1
+          type: number
+        image_url:
+          description: The URL of the image to use as a starting point for the generation.
+          type: string
+        enable_prompt_expansion:
+          description: "If set to true, the prompt will be expanded with additional prompts."
+          default: false
+          type: boolean
+        image_size:
+          description: The size of the generated image.
+          default: square_hd
+          type: string
+          enum: [square_hd, square, portrait_4_3, portrait_16_9, landscape_4_3, landscape_16_9]
+        prompt:
+          description: The prompt to use for generating the image. Be as descriptive as possible for best results.
+          type: string
+        guidance_scale:
+          description: The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.
+          default: 7.5
+          minimum: 0
+          maximum: 20
+          type: number
+        safety_checker_version:
+          description: The version of the safety checker to use. v1 is the default CompVis safety checker. v2 uses a custom ViT model.
+          default: v1
+          type: string
+          enum: [v1, v2]
+        num_images:
+          description: The number of images to generate.
+          default: 1
+          minimum: 1
+          maximum: 8
+          type: integer
+        enable_safety_checker:
+          description: "If set to true, the safety checker will be enabled."
+          default: true
+          type: boolean
+        preserve_aspect_ratio:
+          description: "If set to true, the aspect ratio of the generated image will be preserved even if the image size is too large. However, if the image is not a multiple of 32 in width or height, it will be resized to the nearest multiple of 32. By default, this snapping to the nearest multiple of 32 will not preserve the aspect ratio. Set crop_output to True, to crop the output to the proper aspect ratio after generating."
+          default: false
+          type: boolean
+        format:
+          description: The format of the generated image.
+          default: jpeg
+          type: string
+          enum: [jpeg, png]
+        crop_output:
+          description: "If set to true, the output cropped to the proper aspect ratio after generating."
+          default: false
+          type: boolean
+  - id: fal-ai/seedvr/upscale/image
+    name: "SeedVR2 Upscale"
+    family: Upscale
+    modality: image
+    tasks: [upscale]
+    pricing:
+      - { unit: per_image, price: 0.004 }
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        target_resolution:
+          description: "The target resolution to upscale to when `upscale_mode` is `target`."
+          default: 1080p
+          type: string
+          enum: [720p, 1080p, 1440p, 2160p]
+        image_url:
+          description: The input image to be processed
+          type: string
+        seed:
+          description: The random seed used for the generation process.
+          type: integer
+        upscale_factor:
+          description: "Upscaling factor to be used. Will multiply the dimensions with this factor when `upscale_mode` is `factor`."
+          default: 2
+          minimum: 1
+          maximum: 10
+          type: number
+        upscale_mode:
+          description: "The mode to use for the upscale. If 'target', the upscale factor will be calculated based on the target resolution. If 'factor', the upscale factor will be used directly."
+          default: factor
+          type: string
+          enum: [target, factor]
+        noise_scale:
+          description: The noise scale to use for the generation process.
+          default: 0.1
+          minimum: 0
+          maximum: 1
+          type: number
+        output_format:
+          description: The format of the output image.
+          default: jpg
+          type: string
+          enum: [png, jpg, webp]
+        enable_safety_checker:
+          description: "If set to true, the safety checker will be enabled."
+          default: true
+          type: boolean
+      x-pricing:
+        floor: true
+  - id: fal-ai/esrgan
+    name: "ESRGAN Upscale"
+    family: Upscale
+    modality: image
+    tasks: [upscale]
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        output_format:
+          description: Output image format (png or jpeg)
+          default: png
+          type: string
+          enum: [png, jpeg]
+        scale:
+          description: Rescaling factor
+          default: 2
+          minimum: 1
+          maximum: 8
+          type: number
+        tile:
+          description: "Tile size. Default is 0, that is no tile. When encountering the out-of-GPU-memory issue, please specify it, e.g., 400 or 200"
+          default: 0
+          type: integer
+        image_url:
+          description: Url to input image
+          type: string
+        face:
+          description: Upscaling a face
+          default: false
+          type: boolean
+        model:
+          description: Model to use for upscaling
+          default: RealESRGAN_x4plus
+          type: string
+          enum:
+            [
+              RealESRGAN_x4plus,
+              RealESRGAN_x2plus,
+              RealESRGAN_x4plus_anime_6B,
+              RealESRGAN_x4_v3,
+              RealESRGAN_x4_wdn_v3,
+              RealESRGAN_x4_anime_v3,
+            ]
+  - id: fal-ai/clarity-upscaler
+    name: "Clarity Upscaler"
+    family: Upscale
+    modality: image
+    tasks: [upscale]
+    pricing:
+      - { unit: per_image, price: 0.12 }
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        image_url:
+          description: The URL of the image to upscale.
+          type: string
+        creativity:
+          description: "The creativity of the model. The higher the creativity, the more the model will deviate from the prompt. Refers to the denoise strength of the sampling."
+          default: 0.35
+          minimum: 0
+          maximum: 1
+          type: number
+        guidance_scale:
+          description: The CFG (Classifier Free Guidance) scale is a measure of how close you want the model to stick to your prompt when looking for a related image to show you.
+          default: 4
+          minimum: 0
+          maximum: 20
+          type: number
+        resemblance:
+          description: "The resemblance of the upscaled image to the original image. The higher the resemblance, the more the model will try to keep the original image. Refers to the strength of the ControlNet."
+          default: 0.6
+          minimum: 0
+          maximum: 1
+          type: number
+        num_inference_steps:
+          description: The number of inference steps to perform.
+          default: 18
+          minimum: 4
+          maximum: 50
+          type: integer
+        seed:
+          description: The same seed and the same prompt given to the same version of Stable Diffusion will output the same image every time.
+          minimum: 0
+          type: integer
+        enable_safety_checker:
+          description: "If set to false, the safety checker will be disabled."
+          default: true
+          type: boolean
+        prompt:
+          description: The prompt to use for generating the image. Be as descriptive as possible for best results.
+          default: "masterpiece, best quality, highres"
+          type: string
+        upscale_factor:
+          description: The upscale factor
+          default: 2
+          minimum: 1
+          maximum: 4
+          type: number
+        negative_prompt:
+          description: "The negative prompt to use. Use it to address details that you don't want in the image."
+          default: "(worst quality, low quality, normal quality:2)"
+          type: string
+      x-pricing:
+        floor: true
+  - id: clarityai/crystal-upscaler
+    name: "Crystal Upscaler"
+    family: Upscale
+    modality: image
+    tasks: [upscale]
+    pricing:
+      - { unit: per_image, price: 0.064 }
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        image_url:
+          description: URL to the input image
+          type: string
+        scale_factor:
+          description: Scale factor
+          default: 2
+          minimum: 1
+          maximum: 200
+          type: number
+        creativity:
+          description: Creativity level for upscaling
+          default: 0
+          minimum: 0
+          maximum: 10
+          type: number
+        enable_safety_checker:
+          default: true
+          type: boolean
+        output_format:
+          description: Output image format
+          default: jpg
+          type: string
+          enum: [png, jpg]
+      x-pricing:
+        floor: true
+  - id: fal-ai/recraft/upscale/crisp
+    name: "Recraft Crisp Upscale"
+    family: Upscale
+    modality: image
+    tasks: [upscale]
+    pricing:
+      - { unit: per_image, price: 0.004 }
+    schema:
+      type: object
+      required: [image_url]
+      properties:
+        image_url:
+          description: The URL of the image to be upscaled. Must be in PNG format.
+          type: string
+        enable_safety_checker:
+          description: "If set to true, the safety checker will be enabled. Disabling it requires account authorization; unauthorized requests are always checked."
+          default: false
+          type: boolean
+      x-pricing:
         floor: true

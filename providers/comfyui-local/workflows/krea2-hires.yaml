@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# Krea 2 Turbo refine pass after Fabian's ComfyUI flow (4xNomos2_hq_dat2, height 2304, 8 steps, cfg 1,
+# euler/simple, denoise 0.12, zeroed negative) and ComfyUI's image_krea2_turbo_t2i (loaders). Krea 2
+# Community License: commercial use only below 1 M USD yearly revenue.
+# Hires graph (core nodes): LoadImage → UpscaleModelLoader + ImageUpscaleWithModel → ImageScale
+# (lanczos, target height, width from the source ratio rounded to /16, crop center) → VAEEncodeTiled →
+# KSampler at low denoise → VAEDecodeTiled → SaveImage. Node classes checked in ComfyUI master
+# (nodes.py ImageScale/VAEEncodeTiled/VAEDecodeTiled, comfy_extras/nodes_upscale_model.py, 2026-12-17).
+# Loader node ids are those of the matching t2i template, so the Composer can run t2i + hires in one
+# graph (src/catalog/workflow.ts, composeHires). Upscale models: Phhofm, CC-BY-4.0 (attribution).
+name: Krea 2 · Hires
+description: Upscale model, then a light Krea 2 Turbo pass (denoise 0.12) for crisp detail.
+modality: image
+tasks: [hires]
+family: krea-2
+inputs:
+  prompt: { to: "6.inputs.text" }
+  seed: { to: "3.inputs.seed" }
+  unet_name: { to: "37.inputs.unet_name", title: Diffusion model }
+  clip_name: { to: "38.inputs.clip_name", title: Text encoder }
+  vae_name: { to: "39.inputs.vae_name", title: VAE }
+  upscale_model: { to: "20.inputs.model_name", title: Upscale model }
+  height: { to: "22.inputs.height", title: Target height, minimum: 512, maximum: 4096 }
+  width: { to: "22.inputs.width", title: Width (0 keeps the ratio), minimum: 0, maximum: 8192 }
+  denoise: { to: "3.inputs.denoise", title: Denoise, minimum: 0.05, maximum: 0.6, default: 0.12 }
+  steps: { to: "3.inputs.steps", minimum: 1, maximum: 60, default: 8 }
+  sampler_name: { to: "3.inputs.sampler_name", title: Sampler }
+  scheduler: { to: "3.inputs.scheduler", title: Scheduler }
+media:
+  image: { to: "10.inputs.image", role: reference }
+lora:
+  model: ["37", 0]
+  max: 4
+models:
+  - file: krea2_turbo_fp8_scaled.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/Comfy-Org/Krea-2/blob/main/diffusion_models/krea2_turbo_fp8_scaled.safetensors
+    bytes: 13141730784
+    input: unet_name
+    note: Krea 2 Community License
+  - file: qwen3vl_4b_fp8_scaled.safetensors
+    folder: text_encoders
+    url: https://huggingface.co/Comfy-Org/Krea-2/blob/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors
+    bytes: 5242467968
+    input: clip_name
+  - file: qwen_image_vae.safetensors
+    folder: vae
+    url: https://huggingface.co/Comfy-Org/Krea-2/blob/main/vae/qwen_image_vae.safetensors
+    bytes: 253806246
+    input: vae_name
+  - file: 4xNomos2_hq_dat2.safetensors
+    folder: upscale_models
+    url: https://huggingface.co/Phips/4xNomos2_hq_dat2/blob/main/4xNomos2_hq_dat2.safetensors
+    bytes: 139792588
+    input: upscale_model
+    note: "Quality: 4xNomos2_hq_dat2 by Philip Hofmann (Phhofm), CC-BY-4.0"
+  - file: 4xNomos2_realplksr_dysample.safetensors
+    folder: upscale_models
+    url: https://huggingface.co/Phips/4xNomos2_realplksr_dysample/blob/main/4xNomos2_realplksr_dysample.safetensors
+    bytes: 29641748
+    input: upscale_model
+    note: "Fast: 4xNomos2_realplksr_dysample by Philip Hofmann (Phhofm), CC-BY-4.0"

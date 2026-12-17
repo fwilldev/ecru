@@ -12,7 +12,7 @@
     "tasks": {
       "type": "array",
       "minItems": 1,
-      "items": { "enum": ["t2i", "i2i", "edit", "t2v", "i2v", "upscale"] }
+      "items": { "enum": ["t2i", "i2i", "edit", "t2v", "i2v", "upscale", "hires"] }
     },
     "family": {
       "description": "Base model family (e.g. `sd1.5`, `sdxl`, `flux.1`, `z-image`, `wan2.2-5b`): the LoRA filter and the Inspector label.",
@@ -46,7 +46,8 @@
               "text_encoders",
               "vae",
               "loras",
-              "clip_vision"
+              "clip_vision",
+              "upscale_models"
             ]
           },
           "url": {

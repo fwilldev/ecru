@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../../config/schemas/workflow.schema.json
+# SeedVR2 3B (core nodes since ComfyUI 0.28, Apache-2.0 weights), after the official template
+# utility_seedvr2_3b_int8_upscale_image (Comfy-Org/workflow_templates, 2026-12-17): UNETLoader +
+# VAELoader, resize → SeedVR2Preprocess → VAEEncode → SeedVR2Conditioning → KSampler 1 step cfg 1
+# euler/simple denoise 1 → VAEDecode → SeedVR2PostProcessing (color correction lab). Ecru resizes to a
+# target height with ImageScale (lanczos) instead of the template's ResizeImageMaskNode ×4; the
+# template does not pre-scale (the 0.35 MP tip comes from third-party guides, not docs.comfy.org).
+# Node classes and inputs checked in comfy_extras/nodes_seedvr.py (master, 2026-12-17).
+name: SeedVR2 · Upscale
+description: Faithful one-step upscale (SeedVR2 3B); keeps structure and detail, no prompt.
+modality: image
+tasks: [upscale]
+family: seedvr2
+inputs:
+  seed: { to: "54.inputs.seed" }
+  unet_name: { to: "52.inputs.unet_name", title: SeedVR2 model }
+  vae_name: { to: "51.inputs.vae_name", title: VAE }
+  height: { to: "57.inputs.height", title: Target height, minimum: 512, maximum: 4096 }
+  width: { to: "57.inputs.width", title: Width (0 keeps the ratio), minimum: 0, maximum: 8192 }
+  color_correction_method: { to: "59.inputs.color_correction_method", title: Color correction }
+media:
+  image: { to: "10.inputs.image", role: reference }
+models:
+  - file: seedvr2_3b_int8_convrot.safetensors
+    folder: diffusion_models
+    url: https://huggingface.co/Comfy-Org/SeedVR2/blob/main/diffusion_models/seedvr2_3b_int8_convrot.safetensors
+    bytes: 3458259704
+    input: unet_name
+    note: SeedVR2 (ByteDance Seed), Apache-2.0
+  - file: seedvr2_ema_vae_fp16.safetensors
+    folder: vae
+    url: https://huggingface.co/Comfy-Org/SeedVR2/blob/main/vae/seedvr2_ema_vae_fp16.safetensors
+    bytes: 501324814
+    input: vae_name

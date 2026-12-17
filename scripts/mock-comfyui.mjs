@@ -2,7 +2,7 @@
 // Mock ComfyUI (response shapes from ComfyUI's server.py) for tests and the smoke. /object_info lists
 // the node classes of the bundled templates, combos in both list and COMBO form. Prompt text "fail"
 // fails at execution; video output nodes return an MP4; `--loras <dir>` adds that folder's LoRAs.
-// The websocket (/ws?clientId=) streams `executing`/`progress` for each sampler node, one step per
+// The websocket (/ws?clientId=) streams `executing`/`progress` for each sampler and tiled upscale/VAE node, one step per
 // `--step-ms` (default 120), to the prompt's client (or everyone without a client id); a prompt
 // finishes in /history once its steps are through.
 // Usage: node scripts/mock-comfyui.mjs [--port 8796] [--token T] [--missing A,B] [--loras dir] [--step-ms 120]
@@ -51,6 +51,10 @@ const FILES = {
   channel: ["alpha", "red", "green", "blue"],
   add_noise: ["enable", "disable"],
   return_with_leftover_noise: ["disable", "enable"],
+  model_name: ["4xNomos2_hq_dat2.safetensors", "RealESRGAN_x4plus.pth"],
+  upscale_method: ["nearest-exact", "bilinear", "area", "bicubic", "lanczos"],
+  crop: ["disabled", "center"],
+  color_correction_method: ["lab", "wavelet", "adain", "none"],
 };
 const uploads = new Set(["example.png"]);
 const stepMs = Number(arg("--step-ms") ?? 120);
@@ -70,11 +74,13 @@ function send(clientId, type, data) {
   for (const s of targets) s.write(frame(JSON.stringify({ type, data })));
 }
 const SAMPLER = /^(KSampler(?!Select)|SamplerCustom)/;
+/** Tiled upscale/VAE nodes report a progress bar too (a few tiles here). */
+const TILED = /^(ImageUpscaleWithModel|VAEEncodeTiled|VAEDecodeTiled)$/;
 /** Runs a prompt's samplers step by step over the socket; `p.stepsDone` lets /history finish it. */
 function stream(id, p) {
   const nodes = Object.entries(p.prompt)
-    .filter(([, n]) => SAMPLER.test(n.class_type))
-    .map(([nid, n]) => [nid, Number(n.inputs.steps) || 20]);
+    .filter(([, n]) => SAMPLER.test(n.class_type) || TILED.test(n.class_type))
+    .map(([nid, n]) => [nid, TILED.test(n.class_type) ? 4 : Number(n.inputs.steps) || 20]);
   const queue = nodes.flatMap(([nid, max]) =>
     Array.from({ length: max }, (_, i) => [nid, i + 1, max]),
   );

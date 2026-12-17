@@ -257,7 +257,7 @@ describe("fal static catalog (public OpenAPI)", () => {
     []) as CatalogEntry[];
 
   it("uses only fields of the endpoint's OpenAPI input", () => {
-    expect(entries.length).toBe(8);
+    expect(entries.length).toBe(18);
     for (const e of entries) {
       const fields = inputOf(e.id);
       expect(fields.length, e.id).toBeGreaterThan(0);

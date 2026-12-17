@@ -2,7 +2,18 @@
 import type { Workflow } from "./workflow";
 
 export type Task =
-  "t2i" | "edit" | "t2v" | "i2v" | "r2v" | "v2v" | "extend" | "lipsync" | "upscale" | "bg_remove";
+  | "t2i"
+  | "edit"
+  | "t2v"
+  | "i2v"
+  | "r2v"
+  | "v2v"
+  | "extend"
+  | "lipsync"
+  | "upscale"
+  | "bg_remove"
+  /** Upscale plus a low-denoise refine pass (ComfyUI hires templates); see `src/features/hires`. */
+  | "hires";
 
 export type Modality = "image" | "video" | "audio";
 

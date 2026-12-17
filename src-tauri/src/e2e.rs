@@ -2164,7 +2164,7 @@ async fn comfyui_templates_run_through_the_real_router() {
             .iter()
             .map(|t| crate::comfyui::entry(t, &info))
             .collect();
-        assert_eq!(entries.len(), 13);
+        assert_eq!(entries.len(), 19);
         assert!(
             entries
                 .iter()

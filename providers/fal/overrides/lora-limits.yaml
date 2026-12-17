@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../../config/schemas/override.schema.json
 # These schemas set no maxItems on `loras`; the generic fallback would allow one. fal's readmes and the
-# sibling endpoints take three (FLUX.2, Qwen 2512 state it in their schemas).
-match: [fal-ai/flux-lora, fal-ai/flux-lora/*, fal-ai/z-image/turbo/lora]
+# sibling endpoints take three (FLUX.2, Qwen 2512 state it in their schemas); so do the hires refiners
+# of the same families (FLUX Krea, Z-Image Turbo image-to-image).
+match:
+  [
+    fal-ai/flux-lora,
+    fal-ai/flux-lora/*,
+    fal-ai/flux-krea-lora/*,
+    fal-ai/z-image/turbo/lora,
+    fal-ai/z-image/turbo/image-to-image/lora,
+  ]
 lora:
   max: 3

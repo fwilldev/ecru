@@ -1122,6 +1122,535 @@
       }
     },
     {
+      "description": "Upscale model, then a light FLUX.1 dev pass (denoise 0.25).",
+      "family": "flux.1",
+      "id": "flux-dev-hires",
+      "modality": "image",
+      "name": "FLUX.1 · Hires",
+      "pricing": [
+        {
+          "price": 0,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "clip_name1": {
+            "default": "clip_l.safetensors",
+            "enum": [
+              "clip_l.safetensors"
+            ],
+            "title": "CLIP-L text encoder",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "clip_name2": {
+            "default": "t5xxl_fp16.safetensors",
+            "enum": [
+              "t5xxl_fp16.safetensors",
+              "t5xxl_fp8_e4m3fn.safetensors"
+            ],
+            "title": "T5 text encoder",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "denoise": {
+            "default": 0.25,
+            "maximum": 0.6,
+            "minimum": 0.05,
+            "title": "Denoise",
+            "type": "integer",
+            "x-ui": {
+              "order": 91
+            }
+          },
+          "guidance": {
+            "default": 3.5,
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Guidance",
+            "type": "number",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "height": {
+            "default": 2304,
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "image": {
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "roles": [
+                "reference"
+              ]
+            }
+          },
+          "loras": {
+            "items": {
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "strength": {
+                  "default": 1,
+                  "maximum": 2,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string",
+            "x-ui": {
+              "order": 100
+            }
+          },
+          "sampler_name": {
+            "default": "euler",
+            "enum": [
+              "euler",
+              "euler_ancestral",
+              "dpmpp_2m",
+              "res_multistep",
+              "uni_pc"
+            ],
+            "title": "Sampler",
+            "type": "string",
+            "x-ui": {
+              "order": 90
+            }
+          },
+          "scheduler": {
+            "default": "simple",
+            "enum": [
+              "normal",
+              "karras",
+              "simple",
+              "beta"
+            ],
+            "title": "Scheduler",
+            "type": "string",
+            "x-ui": {
+              "order": 89
+            }
+          },
+          "seed": {
+            "type": "integer",
+            "x-ui": {
+              "order": 96
+            }
+          },
+          "steps": {
+            "default": 20,
+            "maximum": 60,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "order": 93
+            }
+          },
+          "unet_name": {
+            "default": "flux1-dev.safetensors",
+            "enum": [
+              "flux1-dev.safetensors",
+              "z_image_turbo_bf16.safetensors",
+              "wan2.2_ti2v_5B_fp16.safetensors"
+            ],
+            "title": "Diffusion model",
+            "type": "string",
+            "x-ui": {
+              "order": 94
+            }
+          },
+          "upscale_model": {
+            "default": "4xNomos2_hq_dat2.safetensors",
+            "enum": [
+              "4xNomos2_hq_dat2.safetensors",
+              "RealESRGAN_x4plus.pth"
+            ],
+            "title": "Upscale model",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "vae_name": {
+            "default": "ae.safetensors",
+            "enum": [
+              "ae.safetensors",
+              "wan2.2_vae.safetensors",
+              "wan_2.1_vae.safetensors"
+            ],
+            "title": "VAE",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "weight_dtype": {
+            "default": "default",
+            "enum": [
+              "default",
+              "fp8_e4m3fn"
+            ],
+            "title": "Weight type",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "width": {
+            "default": 0,
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "hires"
+      ],
+      "workflow": {
+        "downloads": [
+          {
+            "bytes": 23802932552,
+            "file": "flux1-dev.safetensors",
+            "folder": "diffusion_models",
+            "input": "unet_name",
+            "missing": false,
+            "note": "FLUX.1 [dev] non-commercial license",
+            "url": "https://huggingface.co/Comfy-Org/Flux-1-Dev/blob/main/flux1-dev.safetensors"
+          },
+          {
+            "bytes": 246144152,
+            "file": "clip_l.safetensors",
+            "folder": "text_encoders",
+            "input": "clip_name1",
+            "missing": false,
+            "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/blob/main/clip_l.safetensors"
+          },
+          {
+            "bytes": 9787841024,
+            "file": "t5xxl_fp16.safetensors",
+            "folder": "text_encoders",
+            "input": "clip_name2",
+            "missing": false,
+            "url": "https://huggingface.co/comfyanonymous/flux_text_encoders/blob/main/t5xxl_fp16.safetensors"
+          },
+          {
+            "bytes": 335304388,
+            "file": "ae.safetensors",
+            "folder": "vae",
+            "input": "vae_name",
+            "missing": false,
+            "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/vae/ae.safetensors"
+          },
+          {
+            "bytes": 139792588,
+            "file": "4xNomos2_hq_dat2.safetensors",
+            "folder": "upscale_models",
+            "input": "upscale_model",
+            "missing": false,
+            "note": "Quality: 4xNomos2_hq_dat2 by Philip Hofmann (Phhofm), CC-BY-4.0",
+            "url": "https://huggingface.co/Phips/4xNomos2_hq_dat2/blob/main/4xNomos2_hq_dat2.safetensors"
+          },
+          {
+            "bytes": 29641748,
+            "file": "4xNomos2_realplksr_dysample.safetensors",
+            "folder": "upscale_models",
+            "input": "upscale_model",
+            "missing": false,
+            "note": "Fast: 4xNomos2_realplksr_dysample by Philip Hofmann (Phhofm), CC-BY-4.0",
+            "url": "https://huggingface.co/Phips/4xNomos2_realplksr_dysample/blob/main/4xNomos2_realplksr_dysample.safetensors"
+          }
+        ],
+        "graph": {
+          "10": {
+            "class_type": "LoadImage",
+            "inputs": {
+              "image": "example.png"
+            }
+          },
+          "20": {
+            "class_type": "UpscaleModelLoader",
+            "inputs": {
+              "model_name": "4xNomos2_hq_dat2.safetensors"
+            }
+          },
+          "21": {
+            "class_type": "ImageUpscaleWithModel",
+            "inputs": {
+              "image": [
+                "10",
+                0
+              ],
+              "upscale_model": [
+                "20",
+                0
+              ]
+            }
+          },
+          "22": {
+            "class_type": "ImageScale",
+            "inputs": {
+              "crop": "center",
+              "height": 2304,
+              "image": [
+                "21",
+                0
+              ],
+              "upscale_method": "lanczos",
+              "width": 0
+            }
+          },
+          "23": {
+            "class_type": "VAEEncodeTiled",
+            "inputs": {
+              "overlap": 64,
+              "pixels": [
+                "22",
+                0
+              ],
+              "temporal_overlap": 8,
+              "temporal_size": 64,
+              "tile_size": 1024,
+              "vae": [
+                "45",
+                0
+              ]
+            }
+          },
+          "3": {
+            "class_type": "KSampler",
+            "inputs": {
+              "cfg": 1,
+              "denoise": 0.25,
+              "latent_image": [
+                "23",
+                0
+              ],
+              "model": [
+                "46",
+                0
+              ],
+              "negative": [
+                "52",
+                0
+              ],
+              "positive": [
+                "53",
+                0
+              ],
+              "sampler_name": "euler",
+              "scheduler": "simple",
+              "seed": 1,
+              "steps": 20
+            }
+          },
+          "45": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "ae.safetensors"
+            }
+          },
+          "46": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "flux1-dev.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "47": {
+            "class_type": "DualCLIPLoader",
+            "inputs": {
+              "clip_name1": "clip_l.safetensors",
+              "clip_name2": "t5xxl_fp16.safetensors",
+              "device": "default",
+              "type": "flux"
+            }
+          },
+          "49": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "47",
+                0
+              ],
+              "text": ""
+            }
+          },
+          "52": {
+            "class_type": "ConditioningZeroOut",
+            "inputs": {
+              "conditioning": [
+                "49",
+                0
+              ]
+            }
+          },
+          "53": {
+            "class_type": "FluxGuidance",
+            "inputs": {
+              "conditioning": [
+                "49",
+                0
+              ],
+              "guidance": 3.5
+            }
+          },
+          "8": {
+            "class_type": "VAEDecodeTiled",
+            "inputs": {
+              "overlap": 64,
+              "samples": [
+                "3",
+                0
+              ],
+              "temporal_overlap": 8,
+              "temporal_size": 64,
+              "tile_size": 1024,
+              "vae": [
+                "45",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "filename_prefix": "ecru",
+              "images": [
+                "8",
+                0
+              ]
+            }
+          }
+        },
+        "inputs": {
+          "clip_name1": {
+            "title": "CLIP-L text encoder",
+            "to": "47.inputs.clip_name1"
+          },
+          "clip_name2": {
+            "title": "T5 text encoder",
+            "to": "47.inputs.clip_name2"
+          },
+          "denoise": {
+            "default": 0.25,
+            "maximum": 0.6,
+            "minimum": 0.05,
+            "title": "Denoise",
+            "to": "3.inputs.denoise"
+          },
+          "guidance": {
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Guidance",
+            "to": "53.inputs.guidance"
+          },
+          "height": {
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "to": "22.inputs.height"
+          },
+          "prompt": {
+            "to": "49.inputs.text"
+          },
+          "sampler_name": {
+            "title": "Sampler",
+            "to": "3.inputs.sampler_name"
+          },
+          "scheduler": {
+            "title": "Scheduler",
+            "to": "3.inputs.scheduler"
+          },
+          "seed": {
+            "to": "3.inputs.seed"
+          },
+          "steps": {
+            "default": 20,
+            "maximum": 60,
+            "minimum": 1,
+            "to": "3.inputs.steps"
+          },
+          "unet_name": {
+            "title": "Diffusion model",
+            "to": "46.inputs.unet_name"
+          },
+          "upscale_model": {
+            "title": "Upscale model",
+            "to": "20.inputs.model_name"
+          },
+          "vae_name": {
+            "title": "VAE",
+            "to": "45.inputs.vae_name"
+          },
+          "weight_dtype": {
+            "title": "Weight type",
+            "to": "46.inputs.weight_dtype"
+          },
+          "width": {
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "to": "22.inputs.width"
+          }
+        },
+        "lora": {
+          "clip": [
+            "47",
+            0
+          ],
+          "families": [
+            "flux.1"
+          ],
+          "max": 4,
+          "model": [
+            "46",
+            0
+          ]
+        },
+        "loraFiles": [
+          "mock-style.safetensors",
+          "characters/mock-face.safetensors"
+        ],
+        "media": {
+          "image": {
+            "role": "reference",
+            "to": "10.inputs.image"
+          }
+        },
+        "missingModels": [],
+        "missingNodes": []
+      }
+    },
+    {
       "description": "FLUX.1 dev or schnell from separate model, text encoder and VAE files.",
       "family": "flux.1",
       "id": "flux-dev-t2i",
@@ -1549,6 +2078,466 @@
           "characters/mock-face.safetensors"
         ],
         "media": {},
+        "missingModels": [],
+        "missingNodes": []
+      }
+    },
+    {
+      "description": "Upscale model, then a light Krea 2 Turbo pass (denoise 0.12) for crisp detail.",
+      "family": "krea-2",
+      "id": "krea2-hires",
+      "modality": "image",
+      "name": "Krea 2 · Hires",
+      "pricing": [
+        {
+          "price": 0,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "clip_name": {
+            "default": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+            "enum": [
+              "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+              "qwen_3_4b.safetensors"
+            ],
+            "title": "Text encoder",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "denoise": {
+            "default": 0.12,
+            "maximum": 0.6,
+            "minimum": 0.05,
+            "title": "Denoise",
+            "type": "integer",
+            "x-ui": {
+              "order": 91
+            }
+          },
+          "height": {
+            "default": 2304,
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "image": {
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "roles": [
+                "reference"
+              ]
+            }
+          },
+          "loras": {
+            "items": {
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "strength": {
+                  "default": 1,
+                  "maximum": 2,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string",
+            "x-ui": {
+              "order": 100
+            }
+          },
+          "sampler_name": {
+            "default": "euler",
+            "enum": [
+              "euler",
+              "euler_ancestral",
+              "dpmpp_2m",
+              "res_multistep",
+              "uni_pc"
+            ],
+            "title": "Sampler",
+            "type": "string",
+            "x-ui": {
+              "order": 90
+            }
+          },
+          "scheduler": {
+            "default": "simple",
+            "enum": [
+              "normal",
+              "karras",
+              "simple",
+              "beta"
+            ],
+            "title": "Scheduler",
+            "type": "string",
+            "x-ui": {
+              "order": 89
+            }
+          },
+          "seed": {
+            "type": "integer",
+            "x-ui": {
+              "order": 96
+            }
+          },
+          "steps": {
+            "default": 8,
+            "maximum": 60,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "order": 93
+            }
+          },
+          "unet_name": {
+            "default": "flux1-dev.safetensors",
+            "enum": [
+              "flux1-dev.safetensors",
+              "z_image_turbo_bf16.safetensors",
+              "wan2.2_ti2v_5B_fp16.safetensors"
+            ],
+            "title": "Diffusion model",
+            "type": "string",
+            "x-ui": {
+              "order": 94
+            }
+          },
+          "upscale_model": {
+            "default": "4xNomos2_hq_dat2.safetensors",
+            "enum": [
+              "4xNomos2_hq_dat2.safetensors",
+              "RealESRGAN_x4plus.pth"
+            ],
+            "title": "Upscale model",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "vae_name": {
+            "default": "ae.safetensors",
+            "enum": [
+              "ae.safetensors",
+              "wan2.2_vae.safetensors",
+              "wan_2.1_vae.safetensors"
+            ],
+            "title": "VAE",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "width": {
+            "default": 0,
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "hires"
+      ],
+      "workflow": {
+        "downloads": [
+          {
+            "bytes": 13141730784,
+            "file": "krea2_turbo_fp8_scaled.safetensors",
+            "folder": "diffusion_models",
+            "input": "unet_name",
+            "missing": true,
+            "note": "Krea 2 Community License",
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/blob/main/diffusion_models/krea2_turbo_fp8_scaled.safetensors"
+          },
+          {
+            "bytes": 5242467968,
+            "file": "qwen3vl_4b_fp8_scaled.safetensors",
+            "folder": "text_encoders",
+            "input": "clip_name",
+            "missing": true,
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/blob/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors"
+          },
+          {
+            "bytes": 253806246,
+            "file": "qwen_image_vae.safetensors",
+            "folder": "vae",
+            "input": "vae_name",
+            "missing": true,
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/blob/main/vae/qwen_image_vae.safetensors"
+          },
+          {
+            "bytes": 139792588,
+            "file": "4xNomos2_hq_dat2.safetensors",
+            "folder": "upscale_models",
+            "input": "upscale_model",
+            "missing": false,
+            "note": "Quality: 4xNomos2_hq_dat2 by Philip Hofmann (Phhofm), CC-BY-4.0",
+            "url": "https://huggingface.co/Phips/4xNomos2_hq_dat2/blob/main/4xNomos2_hq_dat2.safetensors"
+          },
+          {
+            "bytes": 29641748,
+            "file": "4xNomos2_realplksr_dysample.safetensors",
+            "folder": "upscale_models",
+            "input": "upscale_model",
+            "missing": false,
+            "note": "Fast: 4xNomos2_realplksr_dysample by Philip Hofmann (Phhofm), CC-BY-4.0",
+            "url": "https://huggingface.co/Phips/4xNomos2_realplksr_dysample/blob/main/4xNomos2_realplksr_dysample.safetensors"
+          }
+        ],
+        "graph": {
+          "10": {
+            "class_type": "LoadImage",
+            "inputs": {
+              "image": "example.png"
+            }
+          },
+          "20": {
+            "class_type": "UpscaleModelLoader",
+            "inputs": {
+              "model_name": "4xNomos2_hq_dat2.safetensors"
+            }
+          },
+          "21": {
+            "class_type": "ImageUpscaleWithModel",
+            "inputs": {
+              "image": [
+                "10",
+                0
+              ],
+              "upscale_model": [
+                "20",
+                0
+              ]
+            }
+          },
+          "22": {
+            "class_type": "ImageScale",
+            "inputs": {
+              "crop": "center",
+              "height": 2304,
+              "image": [
+                "21",
+                0
+              ],
+              "upscale_method": "lanczos",
+              "width": 0
+            }
+          },
+          "23": {
+            "class_type": "VAEEncodeTiled",
+            "inputs": {
+              "overlap": 64,
+              "pixels": [
+                "22",
+                0
+              ],
+              "temporal_overlap": 8,
+              "temporal_size": 64,
+              "tile_size": 1024,
+              "vae": [
+                "39",
+                0
+              ]
+            }
+          },
+          "3": {
+            "class_type": "KSampler",
+            "inputs": {
+              "cfg": 1,
+              "denoise": 0.12,
+              "latent_image": [
+                "23",
+                0
+              ],
+              "model": [
+                "37",
+                0
+              ],
+              "negative": [
+                "7",
+                0
+              ],
+              "positive": [
+                "6",
+                0
+              ],
+              "sampler_name": "euler",
+              "scheduler": "simple",
+              "seed": 1,
+              "steps": 8
+            }
+          },
+          "37": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "flux1-dev.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "38": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+              "device": "default",
+              "type": "krea2"
+            }
+          },
+          "39": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "ae.safetensors"
+            }
+          },
+          "6": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "38",
+                0
+              ],
+              "text": ""
+            }
+          },
+          "7": {
+            "class_type": "ConditioningZeroOut",
+            "inputs": {
+              "conditioning": [
+                "6",
+                0
+              ]
+            }
+          },
+          "8": {
+            "class_type": "VAEDecodeTiled",
+            "inputs": {
+              "overlap": 64,
+              "samples": [
+                "3",
+                0
+              ],
+              "temporal_overlap": 8,
+              "temporal_size": 64,
+              "tile_size": 1024,
+              "vae": [
+                "39",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "filename_prefix": "ecru",
+              "images": [
+                "8",
+                0
+              ]
+            }
+          }
+        },
+        "inputs": {
+          "clip_name": {
+            "title": "Text encoder",
+            "to": "38.inputs.clip_name"
+          },
+          "denoise": {
+            "default": 0.12,
+            "maximum": 0.6,
+            "minimum": 0.05,
+            "title": "Denoise",
+            "to": "3.inputs.denoise"
+          },
+          "height": {
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "to": "22.inputs.height"
+          },
+          "prompt": {
+            "to": "6.inputs.text"
+          },
+          "sampler_name": {
+            "title": "Sampler",
+            "to": "3.inputs.sampler_name"
+          },
+          "scheduler": {
+            "title": "Scheduler",
+            "to": "3.inputs.scheduler"
+          },
+          "seed": {
+            "to": "3.inputs.seed"
+          },
+          "steps": {
+            "default": 8,
+            "maximum": 60,
+            "minimum": 1,
+            "to": "3.inputs.steps"
+          },
+          "unet_name": {
+            "title": "Diffusion model",
+            "to": "37.inputs.unet_name"
+          },
+          "upscale_model": {
+            "title": "Upscale model",
+            "to": "20.inputs.model_name"
+          },
+          "vae_name": {
+            "title": "VAE",
+            "to": "39.inputs.vae_name"
+          },
+          "width": {
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "to": "22.inputs.width"
+          }
+        },
+        "lora": {
+          "clip": null,
+          "families": [
+            "krea-2"
+          ],
+          "max": 4,
+          "model": [
+            "37",
+            0
+          ]
+        },
+        "loraFiles": [
+          "mock-style.safetensors",
+          "characters/mock-face.safetensors"
+        ],
+        "media": {
+          "image": {
+            "role": "reference",
+            "to": "10.inputs.image"
+          }
+        },
         "missingModels": [],
         "missingNodes": []
       }
@@ -2344,6 +3333,515 @@
       }
     },
     {
+      "description": "Upscale model, then a light Qwen-Image pass (denoise 0.2).",
+      "family": "qwen-image",
+      "id": "qwen-image-hires",
+      "modality": "image",
+      "name": "Qwen-Image · Hires",
+      "pricing": [
+        {
+          "price": 0,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "cfg": {
+            "default": 4,
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "order": 92
+            }
+          },
+          "clip_name": {
+            "default": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+            "enum": [
+              "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+              "qwen_3_4b.safetensors"
+            ],
+            "title": "Text encoder",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "denoise": {
+            "default": 0.2,
+            "maximum": 0.6,
+            "minimum": 0.05,
+            "title": "Denoise",
+            "type": "integer",
+            "x-ui": {
+              "order": 91
+            }
+          },
+          "height": {
+            "default": 2304,
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "image": {
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "roles": [
+                "reference"
+              ]
+            }
+          },
+          "loras": {
+            "items": {
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "strength": {
+                  "default": 1,
+                  "maximum": 2,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "negative_prompt": {
+            "type": "string",
+            "x-ui": {
+              "order": 99
+            }
+          },
+          "prompt": {
+            "type": "string",
+            "x-ui": {
+              "order": 100
+            }
+          },
+          "sampler_name": {
+            "default": "euler",
+            "enum": [
+              "euler",
+              "euler_ancestral",
+              "dpmpp_2m",
+              "res_multistep",
+              "uni_pc"
+            ],
+            "title": "Sampler",
+            "type": "string",
+            "x-ui": {
+              "order": 90
+            }
+          },
+          "scheduler": {
+            "default": "simple",
+            "enum": [
+              "normal",
+              "karras",
+              "simple",
+              "beta"
+            ],
+            "title": "Scheduler",
+            "type": "string",
+            "x-ui": {
+              "order": 89
+            }
+          },
+          "seed": {
+            "type": "integer",
+            "x-ui": {
+              "order": 96
+            }
+          },
+          "shift": {
+            "default": 3.1,
+            "maximum": 10,
+            "minimum": 0,
+            "title": "Shift",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "steps": {
+            "default": 8,
+            "maximum": 60,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "order": 93
+            }
+          },
+          "unet_name": {
+            "default": "flux1-dev.safetensors",
+            "enum": [
+              "flux1-dev.safetensors",
+              "z_image_turbo_bf16.safetensors",
+              "wan2.2_ti2v_5B_fp16.safetensors"
+            ],
+            "title": "Diffusion model",
+            "type": "string",
+            "x-ui": {
+              "order": 94
+            }
+          },
+          "upscale_model": {
+            "default": "4xNomos2_hq_dat2.safetensors",
+            "enum": [
+              "4xNomos2_hq_dat2.safetensors",
+              "RealESRGAN_x4plus.pth"
+            ],
+            "title": "Upscale model",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "vae_name": {
+            "default": "ae.safetensors",
+            "enum": [
+              "ae.safetensors",
+              "wan2.2_vae.safetensors",
+              "wan_2.1_vae.safetensors"
+            ],
+            "title": "VAE",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "width": {
+            "default": 0,
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "hires"
+      ],
+      "workflow": {
+        "downloads": [
+          {
+            "bytes": 20430635136,
+            "file": "qwen_image_fp8_e4m3fn.safetensors",
+            "folder": "diffusion_models",
+            "input": "unet_name",
+            "missing": true,
+            "url": "https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/diffusion_models/qwen_image_fp8_e4m3fn.safetensors"
+          },
+          {
+            "bytes": 9384670680,
+            "file": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+            "folder": "text_encoders",
+            "input": "clip_name",
+            "missing": true,
+            "url": "https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors"
+          },
+          {
+            "bytes": 253806246,
+            "file": "qwen_image_vae.safetensors",
+            "folder": "vae",
+            "input": "vae_name",
+            "missing": true,
+            "url": "https://huggingface.co/Comfy-Org/Qwen-Image/blob/main/split_files/vae/qwen_image_vae.safetensors"
+          },
+          {
+            "bytes": 139792588,
+            "file": "4xNomos2_hq_dat2.safetensors",
+            "folder": "upscale_models",
+            "input": "upscale_model",
+            "missing": false,
+            "note": "Quality: 4xNomos2_hq_dat2 by Philip Hofmann (Phhofm), CC-BY-4.0",
+            "url": "https://huggingface.co/Phips/4xNomos2_hq_dat2/blob/main/4xNomos2_hq_dat2.safetensors"
+          },
+          {
+            "bytes": 29641748,
+            "file": "4xNomos2_realplksr_dysample.safetensors",
+            "folder": "upscale_models",
+            "input": "upscale_model",
+            "missing": false,
+            "note": "Fast: 4xNomos2_realplksr_dysample by Philip Hofmann (Phhofm), CC-BY-4.0",
+            "url": "https://huggingface.co/Phips/4xNomos2_realplksr_dysample/blob/main/4xNomos2_realplksr_dysample.safetensors"
+          }
+        ],
+        "graph": {
+          "10": {
+            "class_type": "LoadImage",
+            "inputs": {
+              "image": "example.png"
+            }
+          },
+          "20": {
+            "class_type": "UpscaleModelLoader",
+            "inputs": {
+              "model_name": "4xNomos2_hq_dat2.safetensors"
+            }
+          },
+          "21": {
+            "class_type": "ImageUpscaleWithModel",
+            "inputs": {
+              "image": [
+                "10",
+                0
+              ],
+              "upscale_model": [
+                "20",
+                0
+              ]
+            }
+          },
+          "22": {
+            "class_type": "ImageScale",
+            "inputs": {
+              "crop": "center",
+              "height": 2304,
+              "image": [
+                "21",
+                0
+              ],
+              "upscale_method": "lanczos",
+              "width": 0
+            }
+          },
+          "23": {
+            "class_type": "VAEEncodeTiled",
+            "inputs": {
+              "overlap": 64,
+              "pixels": [
+                "22",
+                0
+              ],
+              "temporal_overlap": 8,
+              "temporal_size": 64,
+              "tile_size": 1024,
+              "vae": [
+                "39",
+                0
+              ]
+            }
+          },
+          "3": {
+            "class_type": "KSampler",
+            "inputs": {
+              "cfg": 4,
+              "denoise": 0.2,
+              "latent_image": [
+                "23",
+                0
+              ],
+              "model": [
+                "66",
+                0
+              ],
+              "negative": [
+                "7",
+                0
+              ],
+              "positive": [
+                "6",
+                0
+              ],
+              "sampler_name": "euler",
+              "scheduler": "simple",
+              "seed": 1,
+              "steps": 8
+            }
+          },
+          "37": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "flux1-dev.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "38": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+              "device": "default",
+              "type": "qwen_image"
+            }
+          },
+          "39": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "ae.safetensors"
+            }
+          },
+          "6": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "38",
+                0
+              ],
+              "text": ""
+            }
+          },
+          "66": {
+            "class_type": "ModelSamplingAuraFlow",
+            "inputs": {
+              "model": [
+                "37",
+                0
+              ],
+              "shift": 3.1
+            }
+          },
+          "7": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "38",
+                0
+              ],
+              "text": ""
+            }
+          },
+          "8": {
+            "class_type": "VAEDecodeTiled",
+            "inputs": {
+              "overlap": 64,
+              "samples": [
+                "3",
+                0
+              ],
+              "temporal_overlap": 8,
+              "temporal_size": 64,
+              "tile_size": 1024,
+              "vae": [
+                "39",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "filename_prefix": "ecru",
+              "images": [
+                "8",
+                0
+              ]
+            }
+          }
+        },
+        "inputs": {
+          "cfg": {
+            "maximum": 20,
+            "minimum": 1,
+            "to": "3.inputs.cfg"
+          },
+          "clip_name": {
+            "title": "Text encoder",
+            "to": "38.inputs.clip_name"
+          },
+          "denoise": {
+            "default": 0.2,
+            "maximum": 0.6,
+            "minimum": 0.05,
+            "title": "Denoise",
+            "to": "3.inputs.denoise"
+          },
+          "height": {
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "to": "22.inputs.height"
+          },
+          "negative_prompt": {
+            "to": "7.inputs.text"
+          },
+          "prompt": {
+            "to": "6.inputs.text"
+          },
+          "sampler_name": {
+            "title": "Sampler",
+            "to": "3.inputs.sampler_name"
+          },
+          "scheduler": {
+            "title": "Scheduler",
+            "to": "3.inputs.scheduler"
+          },
+          "seed": {
+            "to": "3.inputs.seed"
+          },
+          "shift": {
+            "maximum": 10,
+            "minimum": 0,
+            "title": "Shift",
+            "to": "66.inputs.shift"
+          },
+          "steps": {
+            "default": 8,
+            "maximum": 60,
+            "minimum": 1,
+            "to": "3.inputs.steps"
+          },
+          "unet_name": {
+            "title": "Diffusion model",
+            "to": "37.inputs.unet_name"
+          },
+          "upscale_model": {
+            "title": "Upscale model",
+            "to": "20.inputs.model_name"
+          },
+          "vae_name": {
+            "title": "VAE",
+            "to": "39.inputs.vae_name"
+          },
+          "width": {
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "to": "22.inputs.width"
+          }
+        },
+        "lora": {
+          "clip": null,
+          "families": [
+            "qwen-image"
+          ],
+          "max": 4,
+          "model": [
+            "37",
+            0
+          ]
+        },
+        "loraFiles": [
+          "mock-style.safetensors",
+          "characters/mock-face.safetensors"
+        ],
+        "media": {
+          "image": {
+            "role": "reference",
+            "to": "10.inputs.image"
+          }
+        },
+        "missingModels": [],
+        "missingNodes": []
+      }
+    },
+    {
       "description": "Strong prompt following and text rendering, 1.3 MP class.",
       "family": "qwen-image",
       "id": "qwen-image-t2i",
@@ -3080,6 +4578,428 @@
       }
     },
     {
+      "description": "Upscale model, then a light SDXL pass (denoise 0.3) with any SDXL checkpoint.",
+      "family": "sdxl",
+      "id": "sdxl-hires",
+      "modality": "image",
+      "name": "SDXL · Hires",
+      "pricing": [
+        {
+          "price": 0,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "cfg": {
+            "default": 6,
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "order": 92
+            }
+          },
+          "ckpt_name": {
+            "default": "sd_xl_base_1.0.safetensors",
+            "enum": [
+              "v1-5-pruned-emaonly-fp16.safetensors",
+              "sd_xl_base_1.0.safetensors"
+            ],
+            "title": "Checkpoint",
+            "type": "string",
+            "x-ui": {
+              "order": 95
+            }
+          },
+          "denoise": {
+            "default": 0.3,
+            "maximum": 0.6,
+            "minimum": 0.05,
+            "title": "Denoise",
+            "type": "integer",
+            "x-ui": {
+              "order": 91
+            }
+          },
+          "height": {
+            "default": 2304,
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "image": {
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "roles": [
+                "reference"
+              ]
+            }
+          },
+          "loras": {
+            "items": {
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "strength": {
+                  "default": 1,
+                  "maximum": 2,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "negative_prompt": {
+            "type": "string",
+            "x-ui": {
+              "order": 99
+            }
+          },
+          "prompt": {
+            "type": "string",
+            "x-ui": {
+              "order": 100
+            }
+          },
+          "sampler_name": {
+            "default": "dpmpp_2m",
+            "enum": [
+              "euler",
+              "euler_ancestral",
+              "dpmpp_2m",
+              "res_multistep",
+              "uni_pc"
+            ],
+            "title": "Sampler",
+            "type": "string",
+            "x-ui": {
+              "order": 90
+            }
+          },
+          "scheduler": {
+            "default": "karras",
+            "enum": [
+              "normal",
+              "karras",
+              "simple",
+              "beta"
+            ],
+            "title": "Scheduler",
+            "type": "string",
+            "x-ui": {
+              "order": 89
+            }
+          },
+          "seed": {
+            "type": "integer",
+            "x-ui": {
+              "order": 96
+            }
+          },
+          "steps": {
+            "default": 15,
+            "maximum": 60,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "order": 93
+            }
+          },
+          "upscale_model": {
+            "default": "4xNomos2_hq_dat2.safetensors",
+            "enum": [
+              "4xNomos2_hq_dat2.safetensors",
+              "RealESRGAN_x4plus.pth"
+            ],
+            "title": "Upscale model",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "width": {
+            "default": 0,
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "hires"
+      ],
+      "workflow": {
+        "downloads": [
+          {
+            "bytes": 6938078334,
+            "file": "sd_xl_base_1.0.safetensors",
+            "folder": "checkpoints",
+            "input": "ckpt_name",
+            "missing": false,
+            "url": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/sd_xl_base_1.0.safetensors"
+          },
+          {
+            "bytes": 139792588,
+            "file": "4xNomos2_hq_dat2.safetensors",
+            "folder": "upscale_models",
+            "input": "upscale_model",
+            "missing": false,
+            "note": "Quality: 4xNomos2_hq_dat2 by Philip Hofmann (Phhofm), CC-BY-4.0",
+            "url": "https://huggingface.co/Phips/4xNomos2_hq_dat2/blob/main/4xNomos2_hq_dat2.safetensors"
+          },
+          {
+            "bytes": 29641748,
+            "file": "4xNomos2_realplksr_dysample.safetensors",
+            "folder": "upscale_models",
+            "input": "upscale_model",
+            "missing": false,
+            "note": "Fast: 4xNomos2_realplksr_dysample by Philip Hofmann (Phhofm), CC-BY-4.0",
+            "url": "https://huggingface.co/Phips/4xNomos2_realplksr_dysample/blob/main/4xNomos2_realplksr_dysample.safetensors"
+          }
+        ],
+        "graph": {
+          "10": {
+            "class_type": "LoadImage",
+            "inputs": {
+              "image": "example.png"
+            }
+          },
+          "20": {
+            "class_type": "UpscaleModelLoader",
+            "inputs": {
+              "model_name": "4xNomos2_hq_dat2.safetensors"
+            }
+          },
+          "21": {
+            "class_type": "ImageUpscaleWithModel",
+            "inputs": {
+              "image": [
+                "10",
+                0
+              ],
+              "upscale_model": [
+                "20",
+                0
+              ]
+            }
+          },
+          "22": {
+            "class_type": "ImageScale",
+            "inputs": {
+              "crop": "center",
+              "height": 2304,
+              "image": [
+                "21",
+                0
+              ],
+              "upscale_method": "lanczos",
+              "width": 0
+            }
+          },
+          "23": {
+            "class_type": "VAEEncodeTiled",
+            "inputs": {
+              "overlap": 64,
+              "pixels": [
+                "22",
+                0
+              ],
+              "temporal_overlap": 8,
+              "temporal_size": 64,
+              "tile_size": 1024,
+              "vae": [
+                "4",
+                2
+              ]
+            }
+          },
+          "3": {
+            "class_type": "KSampler",
+            "inputs": {
+              "cfg": 6,
+              "denoise": 0.3,
+              "latent_image": [
+                "23",
+                0
+              ],
+              "model": [
+                "4",
+                0
+              ],
+              "negative": [
+                "7",
+                0
+              ],
+              "positive": [
+                "6",
+                0
+              ],
+              "sampler_name": "dpmpp_2m",
+              "scheduler": "karras",
+              "seed": 1,
+              "steps": 15
+            }
+          },
+          "4": {
+            "class_type": "CheckpointLoaderSimple",
+            "inputs": {
+              "ckpt_name": "sd_xl_base_1.0.safetensors"
+            }
+          },
+          "6": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "4",
+                1
+              ],
+              "text": ""
+            }
+          },
+          "7": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "4",
+                1
+              ],
+              "text": ""
+            }
+          },
+          "8": {
+            "class_type": "VAEDecodeTiled",
+            "inputs": {
+              "overlap": 64,
+              "samples": [
+                "3",
+                0
+              ],
+              "temporal_overlap": 8,
+              "temporal_size": 64,
+              "tile_size": 1024,
+              "vae": [
+                "4",
+                2
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "filename_prefix": "ecru",
+              "images": [
+                "8",
+                0
+              ]
+            }
+          }
+        },
+        "inputs": {
+          "cfg": {
+            "maximum": 20,
+            "minimum": 1,
+            "to": "3.inputs.cfg"
+          },
+          "ckpt_name": {
+            "default": "sd_xl_base_1.0.safetensors",
+            "title": "Checkpoint",
+            "to": "4.inputs.ckpt_name"
+          },
+          "denoise": {
+            "default": 0.3,
+            "maximum": 0.6,
+            "minimum": 0.05,
+            "title": "Denoise",
+            "to": "3.inputs.denoise"
+          },
+          "height": {
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "to": "22.inputs.height"
+          },
+          "negative_prompt": {
+            "to": "7.inputs.text"
+          },
+          "prompt": {
+            "to": "6.inputs.text"
+          },
+          "sampler_name": {
+            "title": "Sampler",
+            "to": "3.inputs.sampler_name"
+          },
+          "scheduler": {
+            "title": "Scheduler",
+            "to": "3.inputs.scheduler"
+          },
+          "seed": {
+            "to": "3.inputs.seed"
+          },
+          "steps": {
+            "default": 15,
+            "maximum": 60,
+            "minimum": 1,
+            "to": "3.inputs.steps"
+          },
+          "upscale_model": {
+            "title": "Upscale model",
+            "to": "20.inputs.model_name"
+          },
+          "width": {
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "to": "22.inputs.width"
+          }
+        },
+        "lora": {
+          "clip": [
+            "4",
+            1
+          ],
+          "families": [
+            "sdxl"
+          ],
+          "max": 4,
+          "model": [
+            "4",
+            0
+          ]
+        },
+        "loraFiles": [
+          "mock-style.safetensors",
+          "characters/mock-face.safetensors"
+        ],
+        "media": {
+          "image": {
+            "role": "reference",
+            "to": "10.inputs.image"
+          }
+        },
+        "missingModels": [],
+        "missingNodes": []
+      }
+    },
+    {
       "description": "Checkpoint text to image at SDXL sizes (1 MP class).",
       "family": "sdxl",
       "id": "sdxl-t2i",
@@ -3400,6 +5320,301 @@
           "characters/mock-face.safetensors"
         ],
         "media": {},
+        "missingModels": [],
+        "missingNodes": []
+      }
+    },
+    {
+      "description": "Faithful one-step upscale (SeedVR2 3B); keeps structure and detail, no prompt.",
+      "family": "seedvr2",
+      "id": "seedvr2-upscale",
+      "modality": "image",
+      "name": "SeedVR2 · Upscale",
+      "pricing": [
+        {
+          "price": 0,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "color_correction_method": {
+            "default": "lab",
+            "enum": [
+              "lab",
+              "wavelet",
+              "adain",
+              "none"
+            ],
+            "title": "Color correction",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "height": {
+            "default": 2304,
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "image": {
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "roles": [
+                "reference"
+              ]
+            }
+          },
+          "seed": {
+            "type": "integer",
+            "x-ui": {
+              "order": 96
+            }
+          },
+          "unet_name": {
+            "default": "flux1-dev.safetensors",
+            "enum": [
+              "flux1-dev.safetensors",
+              "z_image_turbo_bf16.safetensors",
+              "wan2.2_ti2v_5B_fp16.safetensors"
+            ],
+            "title": "SeedVR2 model",
+            "type": "string",
+            "x-ui": {
+              "order": 94
+            }
+          },
+          "vae_name": {
+            "default": "ae.safetensors",
+            "enum": [
+              "ae.safetensors",
+              "wan2.2_vae.safetensors",
+              "wan_2.1_vae.safetensors"
+            ],
+            "title": "VAE",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "width": {
+            "default": 0,
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "upscale"
+      ],
+      "workflow": {
+        "downloads": [
+          {
+            "bytes": 3458259704,
+            "file": "seedvr2_3b_int8_convrot.safetensors",
+            "folder": "diffusion_models",
+            "input": "unet_name",
+            "missing": true,
+            "note": "SeedVR2 (ByteDance Seed), Apache-2.0",
+            "url": "https://huggingface.co/Comfy-Org/SeedVR2/blob/main/diffusion_models/seedvr2_3b_int8_convrot.safetensors"
+          },
+          {
+            "bytes": 501324814,
+            "file": "seedvr2_ema_vae_fp16.safetensors",
+            "folder": "vae",
+            "input": "vae_name",
+            "missing": true,
+            "url": "https://huggingface.co/Comfy-Org/SeedVR2/blob/main/vae/seedvr2_ema_vae_fp16.safetensors"
+          }
+        ],
+        "graph": {
+          "10": {
+            "class_type": "LoadImage",
+            "inputs": {
+              "image": "example.png"
+            }
+          },
+          "48": {
+            "class_type": "VAEEncode",
+            "inputs": {
+              "pixels": [
+                "58",
+                0
+              ],
+              "vae": [
+                "51",
+                0
+              ]
+            }
+          },
+          "51": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "ae.safetensors"
+            }
+          },
+          "52": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "flux1-dev.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "54": {
+            "class_type": "KSampler",
+            "inputs": {
+              "cfg": 1,
+              "denoise": 1,
+              "latent_image": [
+                "48",
+                0
+              ],
+              "model": [
+                "52",
+                0
+              ],
+              "negative": [
+                "61",
+                1
+              ],
+              "positive": [
+                "61",
+                0
+              ],
+              "sampler_name": "euler",
+              "scheduler": "simple",
+              "seed": 1,
+              "steps": 1
+            }
+          },
+          "55": {
+            "class_type": "VAEDecode",
+            "inputs": {
+              "samples": [
+                "54",
+                0
+              ],
+              "vae": [
+                "51",
+                0
+              ]
+            }
+          },
+          "57": {
+            "class_type": "ImageScale",
+            "inputs": {
+              "crop": "center",
+              "height": 2304,
+              "image": [
+                "10",
+                0
+              ],
+              "upscale_method": "lanczos",
+              "width": 0
+            }
+          },
+          "58": {
+            "class_type": "SeedVR2Preprocess",
+            "inputs": {
+              "resized_images": [
+                "57",
+                0
+              ]
+            }
+          },
+          "59": {
+            "class_type": "SeedVR2PostProcessing",
+            "inputs": {
+              "color_correction_method": "lab",
+              "images": [
+                "55",
+                0
+              ],
+              "original_resized_images": [
+                "57",
+                0
+              ]
+            }
+          },
+          "61": {
+            "class_type": "SeedVR2Conditioning",
+            "inputs": {
+              "model": [
+                "52",
+                0
+              ],
+              "vae_conditioning": [
+                "48",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "filename_prefix": "ecru",
+              "images": [
+                "59",
+                0
+              ]
+            }
+          }
+        },
+        "inputs": {
+          "color_correction_method": {
+            "title": "Color correction",
+            "to": "59.inputs.color_correction_method"
+          },
+          "height": {
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "to": "57.inputs.height"
+          },
+          "seed": {
+            "to": "54.inputs.seed"
+          },
+          "unet_name": {
+            "title": "SeedVR2 model",
+            "to": "52.inputs.unet_name"
+          },
+          "vae_name": {
+            "title": "VAE",
+            "to": "51.inputs.vae_name"
+          },
+          "width": {
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "to": "57.inputs.width"
+          }
+        },
+        "lora": null,
+        "loraFiles": [
+          "mock-style.safetensors",
+          "characters/mock-face.safetensors"
+        ],
+        "media": {
+          "image": {
+            "role": "reference",
+            "to": "10.inputs.image"
+          }
+        },
         "missingModels": [],
         "missingNodes": []
       }
@@ -4790,6 +7005,491 @@
           "characters/mock-face.safetensors"
         ],
         "media": {},
+        "missingModels": [],
+        "missingNodes": []
+      }
+    },
+    {
+      "description": "Upscale model, then a light Z-Image Turbo pass (denoise 0.2).",
+      "family": "z-image",
+      "id": "z-image-turbo-hires",
+      "modality": "image",
+      "name": "Z-Image Turbo · Hires",
+      "pricing": [
+        {
+          "price": 0,
+          "unit": "per_request"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "clip_name": {
+            "default": "qwen_3_4b.safetensors",
+            "enum": [
+              "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+              "qwen_3_4b.safetensors"
+            ],
+            "title": "Text encoder",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "denoise": {
+            "default": 0.2,
+            "maximum": 0.6,
+            "minimum": 0.05,
+            "title": "Denoise",
+            "type": "integer",
+            "x-ui": {
+              "order": 91
+            }
+          },
+          "height": {
+            "default": 2304,
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "image": {
+            "format": "uri",
+            "type": "string",
+            "x-ecru": {
+              "roles": [
+                "reference"
+              ]
+            }
+          },
+          "loras": {
+            "items": {
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "strength": {
+                  "default": 1,
+                  "maximum": 2,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "maxItems": 4,
+            "type": "array"
+          },
+          "prompt": {
+            "type": "string",
+            "x-ui": {
+              "order": 100
+            }
+          },
+          "sampler_name": {
+            "default": "res_multistep",
+            "enum": [
+              "euler",
+              "euler_ancestral",
+              "dpmpp_2m",
+              "res_multistep",
+              "uni_pc"
+            ],
+            "title": "Sampler",
+            "type": "string",
+            "x-ui": {
+              "order": 90
+            }
+          },
+          "scheduler": {
+            "default": "simple",
+            "enum": [
+              "normal",
+              "karras",
+              "simple",
+              "beta"
+            ],
+            "title": "Scheduler",
+            "type": "string",
+            "x-ui": {
+              "order": 89
+            }
+          },
+          "seed": {
+            "type": "integer",
+            "x-ui": {
+              "order": 96
+            }
+          },
+          "shift": {
+            "default": 3,
+            "maximum": 10,
+            "minimum": 0,
+            "title": "Shift",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "steps": {
+            "default": 8,
+            "maximum": 60,
+            "minimum": 1,
+            "type": "integer",
+            "x-ui": {
+              "order": 93
+            }
+          },
+          "unet_name": {
+            "default": "z_image_turbo_bf16.safetensors",
+            "enum": [
+              "flux1-dev.safetensors",
+              "z_image_turbo_bf16.safetensors",
+              "wan2.2_ti2v_5B_fp16.safetensors"
+            ],
+            "title": "Diffusion model",
+            "type": "string",
+            "x-ui": {
+              "order": 94
+            }
+          },
+          "upscale_model": {
+            "default": "4xNomos2_hq_dat2.safetensors",
+            "enum": [
+              "4xNomos2_hq_dat2.safetensors",
+              "RealESRGAN_x4plus.pth"
+            ],
+            "title": "Upscale model",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "vae_name": {
+            "default": "ae.safetensors",
+            "enum": [
+              "ae.safetensors",
+              "wan2.2_vae.safetensors",
+              "wan_2.1_vae.safetensors"
+            ],
+            "title": "VAE",
+            "type": "string",
+            "x-ui": {
+              "order": 0
+            }
+          },
+          "width": {
+            "default": 0,
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "type": "integer",
+            "x-ui": {
+              "order": 0
+            }
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "hires"
+      ],
+      "workflow": {
+        "downloads": [
+          {
+            "bytes": 12309866400,
+            "file": "z_image_turbo_bf16.safetensors",
+            "folder": "diffusion_models",
+            "input": "unet_name",
+            "missing": false,
+            "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/diffusion_models/z_image_turbo_bf16.safetensors"
+          },
+          {
+            "bytes": 8044982048,
+            "file": "qwen_3_4b.safetensors",
+            "folder": "text_encoders",
+            "input": "clip_name",
+            "missing": false,
+            "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/text_encoders/qwen_3_4b.safetensors"
+          },
+          {
+            "bytes": 335304388,
+            "file": "ae.safetensors",
+            "folder": "vae",
+            "input": "vae_name",
+            "missing": false,
+            "url": "https://huggingface.co/Comfy-Org/Z-Image-Turbo/blob/main/split_files/vae/ae.safetensors"
+          },
+          {
+            "bytes": 139792588,
+            "file": "4xNomos2_hq_dat2.safetensors",
+            "folder": "upscale_models",
+            "input": "upscale_model",
+            "missing": false,
+            "note": "Quality: 4xNomos2_hq_dat2 by Philip Hofmann (Phhofm), CC-BY-4.0",
+            "url": "https://huggingface.co/Phips/4xNomos2_hq_dat2/blob/main/4xNomos2_hq_dat2.safetensors"
+          },
+          {
+            "bytes": 29641748,
+            "file": "4xNomos2_realplksr_dysample.safetensors",
+            "folder": "upscale_models",
+            "input": "upscale_model",
+            "missing": false,
+            "note": "Fast: 4xNomos2_realplksr_dysample by Philip Hofmann (Phhofm), CC-BY-4.0",
+            "url": "https://huggingface.co/Phips/4xNomos2_realplksr_dysample/blob/main/4xNomos2_realplksr_dysample.safetensors"
+          }
+        ],
+        "graph": {
+          "10": {
+            "class_type": "LoadImage",
+            "inputs": {
+              "image": "example.png"
+            }
+          },
+          "11": {
+            "class_type": "ModelSamplingAuraFlow",
+            "inputs": {
+              "model": [
+                "28",
+                0
+              ],
+              "shift": 3
+            }
+          },
+          "20": {
+            "class_type": "UpscaleModelLoader",
+            "inputs": {
+              "model_name": "4xNomos2_hq_dat2.safetensors"
+            }
+          },
+          "21": {
+            "class_type": "ImageUpscaleWithModel",
+            "inputs": {
+              "image": [
+                "10",
+                0
+              ],
+              "upscale_model": [
+                "20",
+                0
+              ]
+            }
+          },
+          "22": {
+            "class_type": "ImageScale",
+            "inputs": {
+              "crop": "center",
+              "height": 2304,
+              "image": [
+                "21",
+                0
+              ],
+              "upscale_method": "lanczos",
+              "width": 0
+            }
+          },
+          "23": {
+            "class_type": "VAEEncodeTiled",
+            "inputs": {
+              "overlap": 64,
+              "pixels": [
+                "22",
+                0
+              ],
+              "temporal_overlap": 8,
+              "temporal_size": 64,
+              "tile_size": 1024,
+              "vae": [
+                "29",
+                0
+              ]
+            }
+          },
+          "27": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {
+              "clip": [
+                "30",
+                0
+              ],
+              "text": ""
+            }
+          },
+          "28": {
+            "class_type": "UNETLoader",
+            "inputs": {
+              "unet_name": "z_image_turbo_bf16.safetensors",
+              "weight_dtype": "default"
+            }
+          },
+          "29": {
+            "class_type": "VAELoader",
+            "inputs": {
+              "vae_name": "ae.safetensors"
+            }
+          },
+          "3": {
+            "class_type": "KSampler",
+            "inputs": {
+              "cfg": 1,
+              "denoise": 0.2,
+              "latent_image": [
+                "23",
+                0
+              ],
+              "model": [
+                "11",
+                0
+              ],
+              "negative": [
+                "33",
+                0
+              ],
+              "positive": [
+                "27",
+                0
+              ],
+              "sampler_name": "res_multistep",
+              "scheduler": "simple",
+              "seed": 1,
+              "steps": 8
+            }
+          },
+          "30": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+              "clip_name": "qwen_3_4b.safetensors",
+              "device": "default",
+              "type": "lumina2"
+            }
+          },
+          "33": {
+            "class_type": "ConditioningZeroOut",
+            "inputs": {
+              "conditioning": [
+                "27",
+                0
+              ]
+            }
+          },
+          "8": {
+            "class_type": "VAEDecodeTiled",
+            "inputs": {
+              "overlap": 64,
+              "samples": [
+                "3",
+                0
+              ],
+              "temporal_overlap": 8,
+              "temporal_size": 64,
+              "tile_size": 1024,
+              "vae": [
+                "29",
+                0
+              ]
+            }
+          },
+          "9": {
+            "class_type": "SaveImage",
+            "inputs": {
+              "filename_prefix": "ecru",
+              "images": [
+                "8",
+                0
+              ]
+            }
+          }
+        },
+        "inputs": {
+          "clip_name": {
+            "title": "Text encoder",
+            "to": "30.inputs.clip_name"
+          },
+          "denoise": {
+            "default": 0.2,
+            "maximum": 0.6,
+            "minimum": 0.05,
+            "title": "Denoise",
+            "to": "3.inputs.denoise"
+          },
+          "height": {
+            "maximum": 4096,
+            "minimum": 512,
+            "title": "Target height",
+            "to": "22.inputs.height"
+          },
+          "prompt": {
+            "to": "27.inputs.text"
+          },
+          "sampler_name": {
+            "title": "Sampler",
+            "to": "3.inputs.sampler_name"
+          },
+          "scheduler": {
+            "title": "Scheduler",
+            "to": "3.inputs.scheduler"
+          },
+          "seed": {
+            "to": "3.inputs.seed"
+          },
+          "shift": {
+            "maximum": 10,
+            "minimum": 0,
+            "title": "Shift",
+            "to": "11.inputs.shift"
+          },
+          "steps": {
+            "default": 8,
+            "maximum": 60,
+            "minimum": 1,
+            "to": "3.inputs.steps"
+          },
+          "unet_name": {
+            "title": "Diffusion model",
+            "to": "28.inputs.unet_name"
+          },
+          "upscale_model": {
+            "title": "Upscale model",
+            "to": "20.inputs.model_name"
+          },
+          "vae_name": {
+            "title": "VAE",
+            "to": "29.inputs.vae_name"
+          },
+          "width": {
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Width (0 keeps the ratio)",
+            "to": "22.inputs.width"
+          }
+        },
+        "lora": {
+          "clip": null,
+          "families": [
+            "z-image"
+          ],
+          "max": 4,
+          "model": [
+            "28",
+            0
+          ]
+        },
+        "loraFiles": [
+          "mock-style.safetensors",
+          "characters/mock-face.safetensors"
+        ],
+        "media": {
+          "image": {
+            "role": "reference",
+            "to": "10.inputs.image"
+          }
+        },
         "missingModels": [],
         "missingNodes": []
       }
