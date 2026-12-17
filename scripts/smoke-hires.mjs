@@ -1,6 +1,5 @@
-// Hires smoke in WebKit against the browser preview (sample catalog and assets, mock chat LLM;
-// nothing is generated or paid): the Hires dialog from the asset menu, the Composer toggle with its
-// chip and settings, the Tools page, and a chat plan step with task hires. Saves screenshots.
+// Hires smoke in WebKit against the browser preview (sample data, mock chat; nothing paid): dialog,
+// Composer toggle, Tools page, chat plan step; saves screenshots.
 // Usage: `pnpm exec vite --port 5642`, then
 // `node scripts/smoke-hires.mjs http://localhost:5642 docs/report-hires`.
 import { webkit } from "playwright";
