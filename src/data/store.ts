@@ -56,6 +56,7 @@ import {
   podOrphans,
   trainersList,
   trainingsList,
+  onChainEvent,
   onJobEvent,
   onRouterStatus,
   projectCreate,
@@ -121,7 +122,7 @@ import {
 import { monthStart } from "./spend";
 import { inputKind } from "../features/tools/tools";
 import { inGraphHires } from "../features/hires/hires";
-import { followUp as hiresFollowUp } from "../features/hires/run";
+import { followUp as hiresFollowUp, hiresRuns, stepError } from "../features/hires/run";
 import { hiresState } from "../features/hires/state";
 import { SAMPLE_LORA_LIBRARY } from "./prompt-ai";
 import { autoTagOn, autoTags, vocabularyOf } from "../prompt-ai/autotag";
@@ -1921,6 +1922,25 @@ export const live = {
       started = true;
       void onJobEvent(live.onJob);
       void onSpendChanged(() => void live.loadSpend());
+      // Chain steps make assets without a job event (local upscale, edits): reload the library when
+      // a run has new results, and report the end of hires runs started here.
+      const seen = new Map<string, number>();
+      void onChainEvent((run) => {
+        const made = run.states.reduce((n, s) => n + s.assetIds.length, 0);
+        if (made > (seen.get(run.id) ?? 0)) void live.loadLibrary(true);
+        seen.set(run.id, made);
+        if (!hiresRuns.has(run.id) || run.state === "running") return;
+        hiresRuns.delete(run.id);
+        if (run.state === "done") toast({ tone: "ok", title: t("hires.done") });
+        else if (run.state === "failed") {
+          const err = run.states.find((s) => s.state === "failed")?.error;
+          toast({
+            tone: "err",
+            title: t("hires.failed"),
+            description: err ? stepError(err) : undefined,
+          });
+        }
+      });
       void onTrainingEvent((tr) => {
         void live.loadSpend();
         set((s) => ({

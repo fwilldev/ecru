@@ -3726,6 +3726,7 @@
     "startedBody_one": "{{count}} step; the result lands next to the source.",
     "startedBody_other": "{{count}} steps; the result lands next to the source.",
     "failed": "Hires failed",
+    "done": "Hires done",
     "free": "Free · runs on this computer or your ComfyUI",
     "price_one": "≈ {{price}} for {{count}} step",
     "price_other": "≈ {{price}} for {{count}} steps",

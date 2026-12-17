@@ -39,6 +39,17 @@ export async function promptFor(src: HiresSource, s: HiresSettings): Promise<str
   return hiresPrompt(s, src, needs ? await describe(src.id) : null);
 }
 
+/** Hires runs started in this session: their end is reported with a toast (`watchHires`). */
+export const hiresRuns = new Set<string>();
+
+/** The readable part of a failed step's error: the provider's message without router hints. */
+export function stepError(msg: string): string {
+  const first = msg.split("\n")[0] ?? msg;
+  const provider = /HTTP \d{3}: ([^;{]+)/.exec(first)?.[1]?.trim();
+  const text = provider || first;
+  return text.length > 300 ? `${text.slice(0, 297)}…` : text;
+}
+
 export async function startHires(
   src: HiresSource,
   s: HiresSettings,
@@ -48,7 +59,9 @@ export async function startHires(
   const r = resolved(s, catalog, src);
   const plan = hiresSteps(src, r, catalog, isGenerator(r.refiner) ? "" : await promptFor(src, s));
   if ("error" in plan) throw new Error(plan.error);
-  return chainStart({ name: "Hires", steps: plan.steps }, project);
+  const run = await chainStart({ name: "Hires", steps: plan.steps }, project);
+  hiresRuns.add(run.id);
+  return run;
 }
 
 /** Composer follow-up: each finished image of the generation gets its hires run. */
