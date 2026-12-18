@@ -299,5 +299,10 @@ export function gradient(
 
 /** Writes one side of a patch back into a canvas (undo / redo). */
 export function applyPatch(c: HTMLCanvasElement, p: Patch, side: "before" | "after") {
-  ctx2d(c).putImageData(side === "before" ? p.before : p.after, p.x, p.y);
+  const img = side === "before" ? p.before : p.after;
+  if (p.full && (c.width !== img.width || c.height !== img.height)) {
+    c.width = img.width;
+    c.height = img.height;
+  }
+  ctx2d(c).putImageData(img, p.x, p.y);
 }

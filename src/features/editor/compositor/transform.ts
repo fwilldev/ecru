@@ -99,3 +99,57 @@ export function snapBox(
   if (y) guides.push({ axis: "y", at: y.at });
   return { dx: x?.off ?? 0, dy: y?.off ?? 0, guides };
 }
+
+/**
+ * The transform after dragging corner `k` (0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left)
+ * to canvas point `p` while the opposite corner stays put. `free` scales the axes independently;
+ * otherwise the aspect ratio stays.
+ */
+export function scaleFromCorner(
+  t: Transform,
+  w: number,
+  h: number,
+  k: number,
+  p: [number, number],
+  free: boolean,
+): Transform {
+  const pts = corners(t, w, h);
+  const q = pts[(k + 2) % 4] as [number, number];
+  const c = pts[k] as [number, number];
+  const r = (t.rotation * Math.PI) / 180;
+  const cos = Math.cos(r);
+  const sin = Math.sin(r);
+  // Into the layer's rotated frame.
+  const local = (x: number, y: number): [number, number] => [cos * x + sin * y, -sin * x + cos * y];
+  const d = local(c[0] - q[0], c[1] - q[1]);
+  const v0 = local(p[0] - q[0], p[1] - q[1]);
+  let v: [number, number];
+  if (free) {
+    const keep = (n: number, ref: number) => (Math.sign(n) === Math.sign(ref) && Math.abs(n) > 1 ? n : Math.sign(ref) || 1);
+    v = [keep(v0[0], d[0]), keep(v0[1], d[1])];
+  } else {
+    const s = Math.max(0.01, (v0[0] * d[0] + v0[1] * d[1]) / (d[0] * d[0] + d[1] * d[1] || 1));
+    v = [d[0] * s, d[1] * s];
+  }
+  const fx = v[0] / (d[0] || 1);
+  const fy = v[1] / (d[1] || 1);
+  // Back to canvas space: the new centre is halfway between the fixed corner and the dragged one.
+  const half: [number, number] = [v[0] / 2, v[1] / 2];
+  return {
+    ...t,
+    scaleX: t.scaleX * fx,
+    scaleY: t.scaleY * fy,
+    x: q[0] + cos * half[0] - sin * half[1],
+    y: q[1] + sin * half[0] + cos * half[1],
+  };
+}
+
+/** Rotation after dragging from `from` to `to` around the layer centre; `snap` rounds to 15°. */
+export function rotateBy(t: Transform, from: [number, number], to: [number, number], snap: boolean): Transform {
+  const a0 = Math.atan2(from[1] - t.y, from[0] - t.x);
+  const a1 = Math.atan2(to[1] - t.y, to[0] - t.x);
+  let deg = t.rotation + ((a1 - a0) * 180) / Math.PI;
+  if (snap) deg = Math.round(deg / 15) * 15;
+  deg = ((((deg + 180) % 360) + 360) % 360) - 180;
+  return { ...t, rotation: deg };
+}

@@ -16,6 +16,7 @@ import {
 } from "./document";
 import { invert, layerMatrix } from "./compositor/transform";
 import { layout, type LocalOp } from "./localEdit";
+import { BLACK } from "./colors";
 
 /** Splits a source-pixel → canvas-pixel affine map into a layer transform (no shear assumed). */
 export function decompose(m: Affine, w: number, h: number): Transform {
@@ -109,7 +110,7 @@ export function fromLocalOps(
       filters: [{ enabled: true, type: "blur", radius: Math.max(W, H) / 24 }],
     });
     layers.push({
-      ...shapeLayer("Veil", { op: "shape", w_pct: 100, h_pct: 100, x_pct: 0, y_pct: 0, fill: "#000000" }, W, H),
+      ...shapeLayer("Veil", { op: "shape", w_pct: 100, h_pct: 100, x_pct: 0, y_pct: 0, fill: BLACK }, W, H),
       opacity: 0.18,
     });
   }

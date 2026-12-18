@@ -24,7 +24,7 @@ export const docList = (): Promise<DocRow[]> =>
     ? invoke<DocRow[]>("editor_docs_list")
     : Promise.resolve(
         [...mem.docs.values()]
-          .map(({ data: _data, ...r }) => r)
+          .map((r) => ({ ...r, data: undefined }))
           .sort((a, b) => b.updatedAt - a.updatedAt),
       );
 

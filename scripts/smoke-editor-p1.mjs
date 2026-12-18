@@ -1,0 +1,17 @@
+import { webkit } from "playwright";
+const [base, out] = process.argv.slice(2);
+const b = await webkit.launch();
+const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const errors = [];
+p.on("pageerror", (e) => errors.push(e.message));
+p.on("console", (m) => m.type() === "error" && errors.push("console: " + m.text()));
+await p.goto(`${base}/#/library`);
+const tile = p.locator(".tile:has(.tile-media img)").nth(4);
+await tile.waitFor({ timeout: 20000 });
+await tile.click();
+await p.keyboard.press("e");
+await p.locator(".edp-stage").waitFor({ timeout: 15000 });
+await p.waitForTimeout(1500);
+await p.screenshot({ path: `${out}/a-open.png` });
+console.log(errors.join("\n"));
+await b.close();

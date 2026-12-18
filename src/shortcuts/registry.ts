@@ -20,7 +20,7 @@ function currentPlatform(): Platform {
 
 export const platform: Platform = currentPlatform();
 
-export type ShortcutGroup = "general" | "navigation" | "studio" | "timeline";
+export type ShortcutGroup = "general" | "navigation" | "studio" | "timeline" | "editor";
 
 /** Every shortcut lives here so the palette, tooltips, menus and the `?` overview agree. */
 export const SHORTCUTS = {
@@ -59,6 +59,45 @@ export const SHORTCUTS = {
   // "," and "." are unshifted on both US and German layouts.
   "timeline.timeIn": { keys: ".", group: "timeline" },
   "timeline.timeOut": { keys: ",", group: "timeline" },
+  // Image editor (handled by the editor itself while it is open). Photoshop's keys where they do not
+  // collide with the ones above: eraser, eyedropper, lasso and brush size move to a modified key.
+  "editor.move": { keys: "v", group: "editor" },
+  "editor.marquee": { keys: "m", group: "editor" },
+  "editor.ellipse": { keys: "shift+m", group: "editor" },
+  "editor.lasso": { keys: "shift+l", group: "editor" },
+  "editor.polygon": { keys: "alt+l", group: "editor" },
+  "editor.wand": { keys: "w", group: "editor" },
+  "editor.selbrush": { keys: "q", group: "editor" },
+  "editor.crop": { keys: "c", group: "editor" },
+  "editor.eyedropper": { keys: "shift+i", group: "editor" },
+  "editor.brush": { keys: "b", group: "editor" },
+  "editor.eraser": { keys: "shift+e", group: "editor" },
+  "editor.fill": { keys: "g", group: "editor" },
+  "editor.gradient": { keys: "shift+g", group: "editor" },
+  "editor.text": { keys: "t", group: "editor" },
+  "editor.shape": { keys: "u", group: "editor" },
+  "editor.hand": { keys: "h", group: "editor" },
+  "editor.zoom": { keys: "z", group: "editor" },
+  "editor.brushSmaller": { keys: "alt+[", group: "editor" },
+  "editor.brushBigger": { keys: "alt+]", group: "editor" },
+  "editor.swapColors": { keys: "x", group: "editor" },
+  "editor.defaultColors": { keys: "d", group: "editor" },
+  "editor.redo": { keys: "mod+shift+z", group: "editor" },
+  "editor.selectAll": { keys: "mod+a", group: "editor" },
+  "editor.deselect": { keys: "mod+d", group: "editor" },
+  "editor.invertSelection": { keys: "mod+shift+i", group: "editor" },
+  "editor.newLayer": { keys: "mod+shift+n", group: "editor" },
+  "editor.duplicate": { keys: "mod+j", group: "editor" },
+  "editor.mergeDown": { keys: "mod+e", group: "editor" },
+  "editor.group": { keys: "mod+g", group: "editor" },
+  "editor.ungroup": { keys: "mod+shift+g", group: "editor" },
+  "editor.deleteLayer": { keys: "backspace", alt: "delete", group: "editor" },
+  "editor.zoomIn": { keys: "mod+=", alt: "mod++", group: "editor" },
+  "editor.zoomOut": { keys: "mod+-", group: "editor" },
+  "editor.fit": { keys: "mod+0", group: "editor" },
+  "editor.actualSize": { keys: "mod+alt+0", group: "editor" },
+  "editor.compare": { keys: "\\", group: "editor" },
+  "editor.save": { keys: "mod+s", group: "editor" },
 } as const satisfies Record<
   string,
   { keys: string; alt?: string; group: ShortcutGroup; capture?: boolean; fields?: boolean }
@@ -124,14 +163,22 @@ export function matches(e: KeyLike, keys: string, os: Platform = platform): bool
   const symbol = key.length === 1 && !/[a-z0-9]/i.test(key);
   if (!symbol && e.shiftKey !== want.has("shift")) return false;
   if (/^[0-9]$/.test(key) && e.code) return e.code === `Digit${key}`;
-  return e.key.toLowerCase() === key.toLowerCase() || (!!e.code && e.code === PHYSICAL[key]);
+  // Option on macOS turns letters into symbols ("¬" for alt+l): match those by the physical key.
+  const altLetter = want.has("alt") && /^[a-z]$/.test(key) && e.code === `Key${key.toUpperCase()}`;
+  return e.key.toLowerCase() === key.toLowerCase() || (!!e.code && e.code === PHYSICAL[key]) || altLetter;
 }
 
 /**
  * Physical key of punctuation, so a combo still fires when a layout or a held modifier reports
  * another character for it (e.g. Cmd+, reported as ";" or "<" on some layouts).
  */
-const PHYSICAL: Record<string, string> = { ",": "Comma", ".": "Period" };
+const PHYSICAL: Record<string, string> = {
+  ",": "Comma",
+  ".": "Period",
+  "[": "BracketLeft",
+  "]": "BracketRight",
+  "0": "Digit0",
+};
 
 export function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;

@@ -10,6 +10,7 @@ import { useSyncExternalStore } from "react";
 import type { EditorDocument, Layer } from "./document";
 import { findLayer } from "./document";
 import type { Sel, SelectMode } from "./selection/selection";
+import { BLACK, WHITE } from "./colors";
 
 export type ToolId =
   | "move"
@@ -37,6 +38,8 @@ export interface Patch {
   y: number;
   before: ImageData;
   after: ImageData;
+  /** The whole canvas, whose size may differ between the sides (canvas turns). */
+  full?: boolean;
 }
 
 export interface Entry {
@@ -134,8 +137,8 @@ export function initialState(
     active: top,
     target: "content",
     tool: mode === "mask" ? "selbrush" : "move",
-    fg: "#000000",
-    bg: "#ffffff",
+    fg: BLACK,
+    bg: WHITE,
     sel: null,
     selShow: "ants",
     selectMode: "replace",
@@ -188,7 +191,9 @@ export class EdStore {
 
   subscribe = (l: Listener) => {
     this.listeners.add(l);
-    return () => this.listeners.delete(l);
+    return () => {
+      this.listeners.delete(l);
+    };
   };
 
   set(patch: Partial<EdState> | ((s: EdState) => Partial<EdState>)) {

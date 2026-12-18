@@ -69,6 +69,12 @@ export class Pixels {
     this.upload(key, feather);
   }
 
+  /** A canvas that already matches its stored ref (not written again until painted on). */
+  seed(key: string, c: HTMLCanvasElement) {
+    this.canvases.set(key, c);
+    this.upload(key);
+  }
+
   /** Copies the canvas of `from` to `to` (duplicate layer). */
   copy(from: string, to: string) {
     const c = this.canvases.get(from);

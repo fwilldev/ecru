@@ -1,0 +1,482 @@
+/**
+ * Document operations that need pixels or the compositor (merge, flatten, rasterise, masks, selection
+ * transfers, canvas turns, imports, export). Pure tree edits live in `document.ts`; these wrap them
+ * with the pixel side and record one undo step each.
+ */
+import type { Compositor } from "./compositor/compositor";
+import { layerMatrix, invert } from "./compositor/transform";
+import {
+  adjustmentLayer,
+  below,
+  cloneLayer,
+  contentSize,
+  cropDocument,
+  findLayer,
+  groupLayers,
+  insertAbove,
+  locate,
+  newId,
+  rasterLayer,
+  removeLayers,
+  shapeLayer,
+  textLayer,
+  turnDocument,
+  turnMaskRect,
+  ungroup,
+  updateLayer,
+  walk,
+  groupLayer,
+  identity,
+  type EditorDocument,
+  type Layer,
+  type RasterLayer,
+} from "./document";
+import { defaultAdjustment, type AdjustmentType } from "./adjustments";
+import { ctx2d, maskId, type Pixels } from "./pixels";
+import {
+  allSel,
+  colorRangeSel,
+  featherSel,
+  fromChannel,
+  growSel,
+  invertSel,
+  isEmpty,
+  shrinkSel,
+  smoothSel,
+  wandSel,
+  type Sel,
+} from "./selection/selection";
+import type { EdStore, Patch } from "./store";
+import { loadSource } from "./renderer";
+import { paintWhole, selectionCanvas } from "./tools/paint";
+import { fullOf } from "../references/common";
+import { DOC_MAX } from "./document";
+import { BLACK, WHITE } from "./colors";
+
+export interface Ctx {
+  store: EdStore;
+  comp: Compositor;
+  pixels: Pixels;
+  /** Layer names in the UI language. */
+  name: (key: "layer" | "adjustment" | "text" | "shape" | "group" | "merged" | "flattened" | "copy" | "image", n?: string) => string;
+}
+
+const canvasOf = (w: number, h: number) => {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, w);
+  c.height = Math.max(1, h);
+  return c;
+};
+
+const docOf = (c: Ctx) => c.store.s.doc;
+
+/** Renders `layers` alone (as a canvas-size raster) with the document's size and seed. */
+export function renderLayers(c: Ctx, layers: Layer[]): HTMLCanvasElement {
+  return c.comp.exportCanvas({ ...docOf(c), layers });
+}
+
+/** A canvas-size raster layer holding `canvas`, placed at identity. */
+function rasterFrom(c: Ctx, name: string, canvas: HTMLCanvasElement): RasterLayer {
+  const id = newId();
+  c.pixels.put(id, canvas);
+  return { ...rasterLayer(name, { file: id }, canvas.width, canvas.height), id };
+}
+
+/* ---------- adding and removing ---------- */
+
+export function addLayer(c: Ctx, l: Layer, label = "add") {
+  const s = c.store.s;
+  const doc = insertAbove(s.doc, l, s.active);
+  c.store.commit(doc, label, null, { picked: [l.id], active: l.id, target: "content" });
+}
+
+export function addEmptyRaster(c: Ctx) {
+  const { width, height } = docOf(c);
+  addLayer(c, rasterFrom(c, c.name("layer"), canvasOf(width, height)));
+}
+
+export function addAdjustment(c: Ctx, type: AdjustmentType) {
+  const { width, height } = docOf(c);
+  addLayer(c, adjustmentLayer(c.name("adjustment", type), defaultAdjustment(type), width, height));
+}
+
+export function addText(c: Ctx, x: number, y: number, text: string) {
+  const { width: W, height: H } = docOf(c);
+  const l = textLayer(
+    text,
+    {
+      op: "text",
+      text,
+      x_pct: (x / W) * 100,
+      y_pct: (y / H) * 100,
+      size_pct: 8,
+      color: c.store.s.fg,
+      font: "archivo",
+      weight: "bold",
+      max_width_pct: 90,
+    },
+    W,
+    H,
+  );
+  addLayer(c, l);
+  return l.id;
+}
+
+export function addShape(c: Ctx, r: { x: number; y: number; w: number; h: number }, kind: "rect" | "ellipse" | "line") {
+  const { width: W, height: H } = docOf(c);
+  const s = c.store.s;
+  addLayer(
+    c,
+    shapeLayer(
+      c.name("shape"),
+      {
+        op: "shape",
+        kind,
+        x_pct: (r.x / W) * 100,
+        y_pct: (r.y / H) * 100,
+        w_pct: (r.w / W) * 100,
+        h_pct: (r.h / H) * 100,
+        fill: kind === "line" ? undefined : s.fg,
+        stroke: kind === "line" ? s.fg : undefined,
+        stroke_pct: kind === "line" ? 0.6 : undefined,
+      },
+      W,
+      H,
+    ),
+  );
+}
+
+export function addGroup(c: Ctx) {
+  const s = c.store.s;
+  const ids = siblingsOf(s.doc, s.picked);
+  if (ids.length) {
+    const doc = groupLayers(s.doc, ids, c.name("group"));
+    const g = locate(doc.layers, ids[0] ?? "")?.parent;
+    c.store.commit(doc, "group", null, g ? { picked: [g.id], active: g.id } : {});
+  } else addLayer(c, groupLayer(c.name("group"), [], s.doc.width, s.doc.height));
+}
+
+/** The picked layers that share the active layer's list (grouping needs siblings). */
+function siblingsOf(doc: EditorDocument, picked: string[]) {
+  const first = picked[0] && locate(doc.layers, picked[0]);
+  if (!first) return [];
+  return first.list.filter((l) => picked.includes(l.id)).map((l) => l.id);
+}
+
+export function ungroupActive(c: Ctx) {
+  const l = c.store.activeLayer();
+  if (l?.kind === "group") c.store.commit(ungroup(docOf(c), l.id), "ungroup");
+}
+
+export function deletePicked(c: Ctx) {
+  const s = c.store.s;
+  if (!s.picked.length) return;
+  const doc = removeLayers(s.doc, s.picked);
+  const top = doc.layers[doc.layers.length - 1]?.id ?? null;
+  c.store.commit(doc, "delete", null, { picked: top ? [top] : [], active: top });
+}
+
+export function duplicatePicked(c: Ctx) {
+  const s = c.store.s;
+  let doc = s.doc;
+  const made: string[] = [];
+  for (const id of s.picked) {
+    const l = findLayer(doc.layers, id);
+    if (!l) continue;
+    const copy = cloneLayer(l, c.name("copy"));
+    // Pixels follow the copy so painting one does not change the other.
+    const pairs: [Layer, Layer][] = [];
+    const pair = (a: Layer, b: Layer) => {
+      pairs.push([a, b]);
+      if (a.kind === "group" && b.kind === "group") a.children.forEach((ch, i) => pair(ch, b.children[i] as Layer));
+    };
+    pair(l, copy);
+    for (const [a, b] of pairs) {
+      c.pixels.copy(a.id, b.id);
+      c.pixels.copy(maskId(a.id), maskId(b.id));
+    }
+    doc = insertAbove(doc, copy, id);
+    made.push(copy.id);
+  }
+  c.store.commit(doc, "duplicate", null, { picked: made, active: made[0] ?? s.active });
+}
+
+/* ---------- merging and rasterising ---------- */
+
+export function canMergeDown(doc: EditorDocument, id: string | null) {
+  const l = id ? findLayer(doc.layers, id) : null;
+  const b = id ? below(doc, id) : null;
+  return !!l && !!b && b.kind !== "adjustment" && !l.locked && !b.locked;
+}
+
+export function mergeDown(c: Ctx) {
+  const s = c.store.s;
+  const l = c.store.activeLayer();
+  const b = l && below(s.doc, l.id);
+  if (!l || !b || !canMergeDown(s.doc, l.id)) return;
+  const canvas = renderLayers(c, [{ ...b, clip: false }, l]);
+  const merged = { ...rasterFrom(c, b.name, canvas) };
+  let doc = insertAbove(s.doc, merged, l.id);
+  doc = removeLayers(doc, [l.id, b.id]);
+  c.store.commit(doc, "merge", null, { picked: [merged.id], active: merged.id });
+}
+
+export function flattenAll(c: Ctx) {
+  const s = c.store.s;
+  const canvas = renderLayers(c, s.doc.layers);
+  const flat = rasterFrom(c, c.name("flattened"), canvas);
+  c.store.commit({ ...s.doc, layers: [flat] }, "flatten", null, { picked: [flat.id], active: flat.id });
+}
+
+export const canRasterize = (l: Layer | null) =>
+  !!l && (l.kind === "text" || l.kind === "shape" || l.kind === "group" || l.filters.length > 0 || (l.kind === "raster" && !!l.look));
+
+/** Text, shape, group or filtered layer → plain pixels; opacity, blend, mask and clip stay. */
+export function rasterizeActive(c: Ctx) {
+  const l = c.store.activeLayer();
+  if (!l || !canRasterize(l)) return;
+  const solo: Layer = { ...l, opacity: 1, blend: "normal", clip: false, visible: true };
+  delete solo.mask;
+  const out = rasterFrom(c, l.name, renderLayers(c, [solo]));
+  const r: RasterLayer = { ...out, opacity: l.opacity, blend: l.blend, clip: l.clip, visible: l.visible };
+  if (l.mask) {
+    r.mask = l.mask;
+    c.pixels.copy(maskId(l.id), maskId(r.id));
+  }
+  let doc = insertAbove(docOf(c), r, l.id);
+  doc = removeLayers(doc, [l.id]);
+  c.store.commit(doc, "rasterize", null, { picked: [r.id], active: r.id });
+}
+
+/* ---------- masks ---------- */
+
+/** Adds a mask: from the selection when there is one, otherwise revealing all (or hiding all). */
+export function addMask(c: Ctx, hide = false) {
+  const s = c.store.s;
+  const l = c.store.activeLayer();
+  if (!l || l.mask) return;
+  const { width: W, height: H } = s.doc;
+  const canvas = canvasOf(W, H);
+  const ctx = ctx2d(canvas);
+  if (s.sel && !isEmpty(s.sel)) {
+    const img = new ImageData(W, H);
+    for (let i = 0; i < W * H; i++) {
+      const v = s.sel.data[i] ?? 0;
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = hide ? 255 - v : v;
+      img.data[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  } else {
+    ctx.fillStyle = hide ? BLACK : WHITE;
+    ctx.fillRect(0, 0, W, H);
+  }
+  c.pixels.put(maskId(l.id), canvas);
+  const doc = updateLayer(s.doc, l.id, (x) => ({
+    ...x,
+    mask: { ref: { file: maskId(l.id).replace(":", ".") }, x: 0, y: 0, w: W, h: H, enabled: true, invert: false, feather: 0, density: 1 },
+  }));
+  c.store.commit(doc, "addMask", null, { target: "mask", sel: s.sel && !isEmpty(s.sel) ? null : s.sel });
+}
+
+export function deleteMask(c: Ctx) {
+  const l = c.store.activeLayer();
+  if (!l?.mask) return;
+  c.store.commit(
+    updateLayer(docOf(c), l.id, (x) => {
+      const out = { ...x };
+      delete out.mask;
+      return out;
+    }),
+    "deleteMask",
+    null,
+    { target: "content" },
+  );
+}
+
+/** Bakes the mask into the layer's pixels (a new raster layer replaces it). */
+export function applyMask(c: Ctx) {
+  const l = c.store.activeLayer();
+  if (!l?.mask || l.kind === "adjustment") return;
+  const solo: Layer = { ...l, opacity: 1, blend: "normal", clip: false, visible: true, filters: [] };
+  const out = rasterFrom(c, l.name, renderLayers(c, [solo]));
+  const r: RasterLayer = { ...out, opacity: l.opacity, blend: l.blend, clip: l.clip, filters: l.filters, visible: l.visible };
+  let doc = insertAbove(docOf(c), r, l.id);
+  doc = removeLayers(doc, [l.id]);
+  c.store.commit(doc, "applyMask", null, { picked: [r.id], active: r.id, target: "content" });
+}
+
+/* ---------- selection ---------- */
+
+export const selectAll = (c: Ctx) => c.store.commitSel(allSel(docOf(c).width, docOf(c).height), "selectAll");
+export const deselect = (c: Ctx) => c.store.s.sel && c.store.commitSel(null, "deselect");
+
+export function invertSelection(c: Ctx) {
+  const { sel, doc } = c.store.s;
+  c.store.commitSel(sel ? invertSel(sel) : allSel(doc.width, doc.height), "invert");
+}
+
+export function modifySelection(c: Ctx, op: "grow" | "shrink" | "feather" | "smooth", px: number) {
+  const sel = c.store.s.sel;
+  if (!sel) return;
+  const fn = { grow: growSel, shrink: shrinkSel, feather: featherSel, smooth: smoothSel }[op];
+  c.store.commitSel(fn(sel, px), op);
+}
+
+/** Selection from the active layer's mask (grey) or its pixels' alpha, in canvas space. */
+export function selectionFrom(c: Ctx, what: "mask" | "alpha") {
+  const l = c.store.activeLayer();
+  if (!l) return;
+  const { width: W, height: H } = docOf(c);
+  let rgba: Uint8ClampedArray;
+  if (what === "mask") {
+    const m = l.mask;
+    const mc = c.pixels.canvas(maskId(l.id));
+    if (!m || !mc) return;
+    const canvas = canvasOf(W, H);
+    const ctx = ctx2d(canvas);
+    ctx.fillStyle = WHITE;
+    ctx.fillRect(0, 0, W, H);
+    ctx.clearRect(m.x, m.y, m.w, m.h);
+    ctx.drawImage(mc, m.x, m.y, m.w, m.h);
+    rgba = ctx.getImageData(0, 0, W, H).data;
+    const s = fromChannel(rgba, W, H, "grey");
+    c.store.commitSel(m.invert ? invertSel(s) : s, "loadMask");
+    return;
+  }
+  const solo: Layer = { ...l, opacity: 1, blend: "normal", clip: false, visible: true };
+  delete solo.mask;
+  rgba = ctx2d(renderLayers(c, [solo])).getImageData(0, 0, W, H).data;
+  c.store.commitSel(fromChannel(rgba, W, H, "alpha"), "loadAlpha");
+}
+
+/** Composite (or active layer) pixels in canvas space, for the wand and colour range. */
+export function sampleRgba(c: Ctx, allLayers: boolean): Uint8ClampedArray {
+  const s = c.store.s;
+  const l = c.store.activeLayer();
+  const layers = allLayers || !l ? s.doc.layers : [{ ...l, opacity: 1, blend: "normal" as const, clip: false, visible: true }];
+  const canvas = renderLayers(c, layers);
+  return ctx2d(canvas).getImageData(0, 0, canvas.width, canvas.height).data;
+}
+
+export function wandAt(c: Ctx, x: number, y: number): Sel {
+  const s = c.store.s;
+  const rgba = sampleRgba(c, s.wand.allLayers);
+  return wandSel(rgba, s.doc.width, s.doc.height, x, y, s.wand.tolerance, s.wand.contiguous);
+}
+
+export function colorRange(c: Ctx, color: [number, number, number], fuzziness: number): Sel {
+  const { width: W, height: H } = docOf(c);
+  return colorRangeSel(sampleRgba(c, true), W, H, color, fuzziness);
+}
+
+/** Delete with a selection: clears the selected pixels of the active raster layer (or mask). */
+export function clearSelected(c: Ctx, key: string, l: Layer): boolean {
+  const s = c.store.s;
+  const canvas = c.pixels.canvas(key);
+  if (!s.sel || !canvas) return false;
+  const onMask = key.endsWith(":mask");
+  const { toTarget } = targetMaps(c, l, onMask ? "mask" : "content");
+  const patch = paintWhole(key, canvas, null, toTarget, () => undefined);
+  const ctx = ctx2d(canvas);
+  ctx.putImageData(patch.before, 0, 0);
+  const cut = selectionCanvas(s.sel, toTarget, canvas.width, canvas.height);
+  ctx.save();
+  if (onMask) {
+    // Masks stay opaque: the cleared area turns black (hidden).
+    const k = ctx2d(cut);
+    k.globalCompositeOperation = "source-in";
+    k.fillStyle = BLACK;
+    k.fillRect(0, 0, cut.width, cut.height);
+  } else ctx.globalCompositeOperation = "destination-out";
+  ctx.drawImage(cut, 0, 0);
+  ctx.restore();
+  const after = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  c.pixels.touched(key);
+  if (onMask && l.mask) c.pixels.upload(key, l.mask.feather);
+  c.store.commitPixels("clear", [{ ...patch, after }]);
+  return true;
+}
+
+/* ---------- canvas ---------- */
+
+export function applyCrop(c: Ctx, r: { x: number; y: number; w: number; h: number }) {
+  const w = Math.round(Math.min(DOC_MAX, r.w));
+  const h = Math.round(Math.min(DOC_MAX, r.h));
+  if (w < 1 || h < 1) return;
+  c.store.commit(cropDocument(docOf(c), { x: r.x, y: r.y, w, h }), "crop", null, { crop: null, sel: null });
+}
+
+/** Turns or flips the canvas: layer transforms turn, mask pixels are turned (undoable patches). */
+export function turnCanvas(c: Ctx, op: "cw" | "ccw" | "h" | "v") {
+  const s = c.store.s;
+  const { width: W, height: H } = s.doc;
+  let doc = turnDocument(s.doc, op);
+  const patches: Patch[] = [];
+  walk(s.doc.layers, (l) => {
+    const m = l.mask;
+    const mc = m && c.pixels.canvas(maskId(l.id));
+    if (!m || !mc) return;
+    const r = turnMaskRect(m, W, H, op);
+    const before = ctx2d(mc).getImageData(0, 0, mc.width, mc.height);
+    const turned = canvasOf(r.w, r.h);
+    const ctx = ctx2d(turned);
+    if (op === "cw") ctx.setTransform(0, 1, -1, 0, r.w, 0);
+    else if (op === "ccw") ctx.setTransform(0, -1, 1, 0, 0, r.h);
+    else if (op === "h") ctx.setTransform(-1, 0, 0, 1, r.w, 0);
+    else ctx.setTransform(1, 0, 0, -1, 0, r.h);
+    ctx.drawImage(mc, 0, 0);
+    const after = ctx2d(turned).getImageData(0, 0, r.w, r.h);
+    patches.push({ key: maskId(l.id), x: 0, y: 0, before, after, full: true });
+    mc.width = r.w;
+    mc.height = r.h;
+    ctx2d(mc).putImageData(after, 0, 0);
+    c.pixels.touched(maskId(l.id));
+    c.pixels.upload(maskId(l.id), m.feather);
+    doc = updateLayer(doc, l.id, (x) => (x.mask ? { ...x, mask: { ...x.mask, ...r } } : x));
+  });
+  c.store.commitPixels(`turn-${op}`, patches, doc);
+  c.store.set({ sel: null });
+}
+
+/* ---------- import ---------- */
+
+/** Places an image as a new layer, centred and scaled down to fit the canvas. */
+export async function importImage(c: Ctx, src: { file: File } | { asset: string }, name: string) {
+  const max = Math.min(DOC_MAX, c.comp.maxTexture);
+  const { bitmap } = await loadSource(
+    "file" in src ? src.file : (fullOf(src.asset) ?? `media://asset/${src.asset}`),
+    max,
+  );
+  const { width: W, height: H } = docOf(c);
+  const k = Math.min(1, W / bitmap.width, H / bitmap.height);
+  let layer: RasterLayer;
+  if ("asset" in src) {
+    layer = rasterLayer(name, { asset: src.asset }, bitmap.width, bitmap.height);
+    bitmap.close();
+  } else {
+    const canvas = canvasOf(bitmap.width, bitmap.height);
+    ctx2d(canvas).drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const id = newId();
+    c.pixels.put(id, canvas);
+    layer = { ...rasterLayer(name, { file: id }, canvas.width, canvas.height), id };
+  }
+  layer.transform = { ...identity(layer.w, layer.h), x: W / 2, y: H / 2, scaleX: k, scaleY: k };
+  addLayer(c, layer, "import");
+}
+
+/* ---------- geometry of the active layer ---------- */
+
+/** Canvas point → the active target's pixel space (layer pixels or its mask) and back. */
+export function targetMaps(c: Ctx, l: Layer, target: "content" | "mask") {
+  const doc = docOf(c);
+  if (target === "mask" && l.mask) {
+    const m = l.mask;
+    const toTarget = { a: 1, b: 0, c: -m.x, d: 0, e: 1, f: -m.y };
+    return { toTarget, scale: 1 };
+  }
+  const { w, h } = contentSize(l, doc);
+  const m = layerMatrix(l.transform, w, h);
+  const toTarget = invert(m);
+  return { toTarget, scale: 1 / Math.max(1e-6, Math.hypot(m.a, m.d)) };
+}

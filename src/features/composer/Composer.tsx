@@ -80,7 +80,7 @@ import { Advanced, Controls } from "./controls";
 import { LoraSection } from "./LoraSection";
 import { modelOptions } from "./options";
 import { planPaste } from "./paste";
-import { MaskEditor } from "./MaskEditor";
+import { openMaskEditor } from "../editor/Editor";
 import { PhraseChip } from "./PhraseChip";
 
 const MAX_PROMPT = 2000;
@@ -624,7 +624,6 @@ function MaskSlot({
   const { t } = useTranslation();
   const mask = useStudio((s) => s.assets.find((a) => a.id === assetId));
   const image = useStudio((s) => s.assets.find((a) => a.id === imageId));
-  const [open, setOpen] = useState(false);
   return (
     <div className={cx("slot", mask && "is-filled")}>
       <div className={cx("slot-box", !mask && "is-empty")}>
@@ -635,7 +634,9 @@ function MaskSlot({
             className="slot-add"
             aria-label={t("mask.open")}
             disabled={!image}
-            onClick={() => setOpen(true)}
+            onClick={() =>
+              image && openMaskEditor(image.id, (file) => void actions.importDropped(file, index))
+            }
           >
             <Brush aria-hidden />
           </button>
@@ -651,14 +652,6 @@ function MaskSlot({
         )}
       </div>
       <span className="slot-label t-label">{t("roles.mask")}</span>
-      {image && open && (
-        <MaskEditor
-          open={open}
-          onOpenChange={setOpen}
-          image={{ id: image.id, src: mediaOf(image).full }}
-          onSave={(file) => void actions.importDropped(file, index)}
-        />
-      )}
     </div>
   );
 }

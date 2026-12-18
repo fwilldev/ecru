@@ -37,6 +37,7 @@ import {
   StepForward,
   Trash2,
   TriangleAlert,
+  Undo2,
   Volume2,
   VolumeX,
   X,
@@ -70,7 +71,7 @@ import { PROVIDERS } from "../../data/catalog";
 import { actions, presetsOf, useBlurred, useProgress, useStudio } from "../../data/store";
 import { useShortcut, type ShortcutId } from "../../shortcuts/registry";
 import { parseTags } from "../library/filter";
-import { openEditor } from "../editor/Editor";
+import { openEditor, useEditorDraft } from "../editor/Editor";
 import { ZoomImage } from "./ZoomImage";
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
@@ -92,7 +93,7 @@ interface HeadAction {
   run: () => void;
 }
 
-function headActions(a: Asset, t: TFunction): HeadAction[] {
+function headActions(a: Asset, t: TFunction, draft = false): HeadAction[] {
   const done = a.status === "done";
   const list: HeadAction[] = [
     {
@@ -161,8 +162,19 @@ function headActions(a: Asset, t: TFunction): HeadAction[] {
         label: t("actions.adjust"),
         shortcut: "asset.adjust",
         disabled: !done || svg,
-        run: () => void openEditor(a.id),
+        run: () => void openEditor(a.id, { fresh: draft }),
       },
+      ...(draft
+        ? [
+            {
+              key: "continueEditing",
+              icon: <Undo2 />,
+              label: t("editorPro.continueEditing"),
+              disabled: !done,
+              run: () => void openEditor(a.id),
+            },
+          ]
+        : []),
       {
         key: "upscale",
         icon: <Maximize2 />,
@@ -213,7 +225,8 @@ function headActions(a: Asset, t: TFunction): HeadAction[] {
  */
 function InspectorActions({ asset }: { asset: Asset }) {
   const { t } = useTranslation();
-  const list = headActions(asset, t);
+  const draft = !!useEditorDraft(asset.id);
+  const list = headActions(asset, t, draft);
   const [row, shown] = useFitActions(`${asset.id}:${asset.status}:${asset.kind}:${list.length}`);
   return (
     <div ref={row} className="insp-actions">
