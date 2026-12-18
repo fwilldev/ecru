@@ -3,7 +3,7 @@
  * one), the variants strip of a generative layer, and the generative layer's Properties section.
  * Every paid step shows its price and runs only on an explicit Run click.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Check, ChevronDown, Eye, RefreshCw, Sparkles, Trash2, X, Plus } from "lucide-react";
@@ -84,7 +84,6 @@ export function PromptBar({ c }: { c: Ctx }) {
   const { t } = useTranslation();
   const store = c.store;
   const sel = useEd(store, (s) => s.sel);
-  const view = useEd(store, (s) => s.view);
   const doc = useEd(store, (s) => s.doc);
   const ai = useAi();
   const catalog = useEditorCatalog();
@@ -221,24 +220,6 @@ export function PromptBar({ c }: { c: Ctx }) {
     if (spec) await startRun(c, spec);
   };
 
-  // Floats under the selection while it is on screen; docks to the bottom otherwise.
-  const stage = document.querySelector(".edp-stage")?.getBoundingClientRect();
-  let place: { left: number; top: number } | null = null;
-  if (bounds && stage) {
-    const box = { w: stage.width, h: stage.height };
-    const [x0] = docToCss(view, { w: doc.width, h: doc.height }, box, bounds.x, bounds.y);
-    const [x1, y1] = docToCss(
-      view,
-      { w: doc.width, h: doc.height },
-      box,
-      bounds.x + bounds.w,
-      bounds.y + bounds.h,
-    );
-    const top = y1 + 12;
-    if (top < box.h - 150 && top > 0)
-      place = { left: Math.min(Math.max(8, (x0 + x1) / 2 - 300), Math.max(8, box.w - 608)), top };
-  }
-
   if (!open)
     return (
       <div className="edp-ai is-docked is-closed">
@@ -249,12 +230,7 @@ export function PromptBar({ c }: { c: Ctx }) {
     );
 
   return (
-    <div
-      className={cx("edp-ai", !place && "is-docked")}
-      style={place ? { left: place.left, top: place.top } : undefined}
-      role="group"
-      aria-label={t("editorAi.title")}
-    >
+    <AiFloat c={c} bounds={bounds} label={t("editorAi.title")}>
       <div className="edp-ai-row">
         <Sparkles className="edp-ai-icon" aria-hidden />
         <div className="edp-ai-action">
@@ -475,6 +451,59 @@ export function PromptBar({ c }: { c: Ctx }) {
           setRefs((r) => [...r, ...ids].slice(0, Math.max(0, slots - 1)));
         }}
       />
+    </AiFloat>
+  );
+}
+
+/**
+ * The bar's frame: floats under the selection while it is on screen, docks to the bottom otherwise.
+ * It alone follows the view, so panning and zooming re-render this box and not the bar's contents
+ * (model lists, prices), which arrive as the same `children` element and are skipped by React.
+ */
+function AiFloat({
+  c,
+  bounds,
+  label,
+  children,
+}: {
+  c: Ctx;
+  bounds: { x: number; y: number; w: number; h: number } | null;
+  label: string;
+  children: ReactNode;
+}) {
+  const view = useEd(c.store, (s) => s.view);
+  const dw = useEd(c.store, (s) => s.doc.width);
+  const dh = useEd(c.store, (s) => s.doc.height);
+  const [stage, setStage] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = document.querySelector(".edp-stage");
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      if (e) setStage({ w: e.contentRect.width, h: e.contentRect.height });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  let place: { left: number; top: number } | null = null;
+  if (bounds && stage) {
+    const D = { w: dw, h: dh };
+    const [x0] = docToCss(view, D, stage, bounds.x, bounds.y);
+    const [x1, y1] = docToCss(view, D, stage, bounds.x + bounds.w, bounds.y + bounds.h);
+    const top = y1 + 12;
+    if (top < stage.h - 150 && top > 0)
+      place = {
+        left: Math.min(Math.max(8, (x0 + x1) / 2 - 300), Math.max(8, stage.w - 608)),
+        top,
+      };
+  }
+  return (
+    <div
+      className={cx("edp-ai", !place && "is-docked")}
+      style={place ? { left: place.left, top: place.top } : undefined}
+      role="group"
+      aria-label={label}
+    >
+      {children}
     </div>
   );
 }

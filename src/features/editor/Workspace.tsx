@@ -536,7 +536,6 @@ function Ready({
   const doc = useEd(store, (x) => x.doc);
   const index = useEd(store, (x) => x.index);
   const historyLen = useEd(store, (x) => x.history.length);
-  const view = useEd(store, (x) => x.view);
   const sel = useEd(store, (x) => x.sel);
   const selShow = useEd(store, (x) => x.selShow);
   const compare = useEd(store, (x) => x.compare);
@@ -821,29 +820,7 @@ function Ready({
           onClick={store.redo}
         />
         <span className="ed-sep" />
-        <IconButton
-          label={t("editorPro.zoomOut")}
-          icon={<ZoomOut />}
-          onClick={() => zoomCentre(c, stepZoom(view.zoom, -1))}
-        />
-        <button
-          type="button"
-          className="edp-zoom t-mono"
-          title={t("editorPro.actualSize")}
-          onClick={() => zoomCentre(c, 1)}
-        >
-          {t("editorPro.zoomPct", { n: Math.round(view.zoom * 100) })}
-        </button>
-        <IconButton
-          label={t("editorPro.zoomIn")}
-          icon={<ZoomIn />}
-          onClick={() => zoomCentre(c, stepZoom(view.zoom, 1))}
-        />
-        <IconButton
-          label={t("editorPro.fit")}
-          icon={<Maximize />}
-          onClick={() => store.set({ view: { ...view, fit: true } })}
-        />
+        <ZoomControls c={c} />
         {!mask && (
           <>
             <span className="ed-sep" />
@@ -1055,6 +1032,42 @@ function Ready({
             </Button>
           </>
         }
+      />
+    </>
+  );
+}
+
+/**
+ * Zoom buttons and the percentage. The only header part that follows the view: keeping the view out
+ * of the workspace means pan and zoom re-render this and the stage, not every panel.
+ */
+function ZoomControls({ c }: { c: Ctx }) {
+  const { t } = useTranslation();
+  const zoom = useEd(c.store, (x) => x.view.zoom);
+  return (
+    <>
+      <IconButton
+        label={t("editorPro.zoomOut")}
+        icon={<ZoomOut />}
+        onClick={() => zoomCentre(c, stepZoom(zoom, -1))}
+      />
+      <button
+        type="button"
+        className="edp-zoom t-mono"
+        title={t("editorPro.actualSize")}
+        onClick={() => zoomCentre(c, 1)}
+      >
+        {t("editorPro.zoomPct", { n: Math.round(zoom * 100) })}
+      </button>
+      <IconButton
+        label={t("editorPro.zoomIn")}
+        icon={<ZoomIn />}
+        onClick={() => zoomCentre(c, stepZoom(zoom, 1))}
+      />
+      <IconButton
+        label={t("editorPro.fit")}
+        icon={<Maximize />}
+        onClick={() => c.store.set({ view: { ...c.store.s.view, fit: true } })}
       />
     </>
   );
