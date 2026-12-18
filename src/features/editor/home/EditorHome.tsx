@@ -5,7 +5,16 @@
  */
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Copy, FileImage, FolderOpen, Image as ImageIcon, Layers, Plus, Trash2, Upload } from "lucide-react";
+import {
+  Copy,
+  FileImage,
+  FolderOpen,
+  Image as ImageIcon,
+  Layers,
+  Plus,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import {
   Button,
   Dialog,
@@ -14,14 +23,21 @@ import {
   Input,
   PanelHeader,
   Section,
-  Segmented,
   Select,
   cx,
   toast,
 } from "../../../components";
 import { actions, findAsset, useStudio } from "../../../data/store";
 import { AssetPicker, thumbOf } from "../../references/common";
-import { canAdjust, openBlank, openDraft, openEditor, openPsd, refreshDrafts, useEditorDocs } from "../Editor";
+import {
+  canAdjust,
+  openBlank,
+  openDraft,
+  openEditor,
+  openPsd,
+  refreshDrafts,
+  useEditorDocs,
+} from "../Editor";
 import { blobGet, docCopy, docDelete, THUMB_FILE, type DocRow } from "../storage";
 import { DOC_MAX } from "../document";
 import { INK, WHITE } from "../colors";
@@ -92,7 +108,7 @@ export function EditorPage() {
       tabIndex={-1}
     >
       <PanelHeader title={t("nav.editor")} meta={t("editorHome.meta")} />
-      <div className="page-body scroll-root edh-body">
+      <div className="edh-body">
         <div className="edh-start">
           <section className="edh-card" aria-labelledby="edh-open">
             <ImageIcon aria-hidden className="edh-icon" />
@@ -220,7 +236,8 @@ function BlankCard() {
         </div>
       )}
       <div className="edh-bg">
-        <Segmented
+        <Select
+          compact
           aria-label={t("editorHome.background")}
           value={bg}
           onValueChange={(v) => setBg(v as typeof bg)}
@@ -246,7 +263,9 @@ function BlankCard() {
           size="sm"
           variant="primary"
           disabled={!ok}
-          onClick={() => openBlank(w, h, bg === "transparent" ? null : bg === "white" ? WHITE : color)}
+          onClick={() =>
+            openBlank(w, h, bg === "transparent" ? null : bg === "white" ? WHITE : color)
+          }
         >
           {t("editorHome.create")}
         </Button>
@@ -297,7 +316,12 @@ function DocCard({ row }: { row: DocRow }) {
       : openDraft(row);
   return (
     <article className="edh-doc">
-      <button type="button" className="edh-thumb" onClick={open} aria-label={t("editorHome.openDoc", { name })}>
+      <button
+        type="button"
+        className="edh-thumb"
+        onClick={open}
+        aria-label={t("editorHome.openDoc", { name })}
+      >
         {thumb ? <img src={thumb} alt="" /> : <Layers aria-hidden />}
       </button>
       <div className="edh-doc-meta">
@@ -325,13 +349,20 @@ function DocCard({ row }: { row: DocRow }) {
               .catch((e: unknown) => toast({ tone: "err", title: String(e) }))
           }
         />
-        <IconButton size="sm" label={t("editorHome.delete")} icon={<Trash2 />} onClick={() => setConfirm(true)} />
+        <IconButton
+          size="sm"
+          label={t("editorHome.delete")}
+          icon={<Trash2 />}
+          onClick={() => setConfirm(true)}
+        />
       </div>
       <Dialog
         open={confirm}
         onOpenChange={setConfirm}
         title={t("editorHome.deleteTitle")}
-        description={t(row.savedAssetId ? "editorHome.deleteSavedBody" : "editorHome.deleteDraftBody")}
+        description={t(
+          row.savedAssetId ? "editorHome.deleteSavedBody" : "editorHome.deleteDraftBody",
+        )}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirm(false)}>

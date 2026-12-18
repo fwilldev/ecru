@@ -291,6 +291,8 @@ export function Workspace({ session: s, onClose }: { session: Session; onClose: 
       onKeyDown={(e) => {
         // The editor is modal: app shortcuts below it (timeline, Inspector) must not fire.
         e.stopPropagation();
+        // Menus and dialogs are portals: their keys (Esc closing a menu) are not editor keys.
+        if (!e.currentTarget.contains(e.target as Node)) return;
         if (loaded.state !== "ready") {
           if (e.key === "Escape") onClose();
           return;
@@ -555,6 +557,25 @@ function Ready({
   const guidesShown = useEd(store, (x) => x.guidesShown);
   const snap = useEd(store, (x) => x.snap);
   useEffect(() => {
+    if (!import.meta.env.DEV || !window.ecruEditor) return;
+    window.ecruEditor.psd = async () => {
+      const { exportPsd, importPsd } = await import("./psd");
+      const { bytes, lost } = exportPsd(c, store.s.doc);
+      const back = importPsd(bytes);
+      const brief = (ls: Layer[]): unknown[] =>
+        ls.map((l) => ({
+          kind: l.kind,
+          name: l.name,
+          blend: l.blend,
+          mask: !!l.mask,
+          effects: l.effects?.map((e) => e.type) ?? [],
+          ...(l.kind === "group" ? { children: brief(l.children) } : {}),
+          ...(l.kind === "adjustment" ? { adjust: l.adjust.type } : {}),
+        }));
+      return { bytes: bytes.byteLength, layers: brief(back.doc.layers), lost: [...lost] };
+    };
+  }, [c, store]);
+  useEffect(() => {
     const open = () => !mask && setExporting(true);
     window.addEventListener(EXPORT_EVENT, open);
     return () => window.removeEventListener(EXPORT_EVENT, open);
@@ -697,10 +718,7 @@ function Ready({
                 </MenuItem>
                 <MenuSeparator />
                 {GRID_SIZES.map((n) => (
-                  <MenuItem
-                    key={n}
-                    onSelect={() => store.set({ grid: { show: true, size: n } })}
-                  >
+                  <MenuItem key={n} onSelect={() => store.set({ grid: { show: true, size: n } })}>
                     {t(grid.size === n ? "editorView.gridSizeOn" : "editorView.gridSize", { n })}
                   </MenuItem>
                 ))}

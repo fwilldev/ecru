@@ -4751,13 +4751,14 @@
     "images": "Images",
     "add": "Add images",
     "remove": "Remove from the batch",
-    "run": "Apply to {{count}} images",
     "running": "Running",
     "done": "Done",
     "failed": "Could not apply to this image",
     "finished_one": "Applied to {{count}} image",
     "finished_other": "Applied to {{count}} images",
-    "assetName": "{{name}} (batch)"
+    "assetName": "{{name}} (batch)",
+    "run_one": "Apply to {{count}} image",
+    "run_other": "Apply to {{count}} images"
   },
   "editorView": {
     "menu": "View",

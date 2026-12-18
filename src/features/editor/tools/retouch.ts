@@ -126,14 +126,15 @@ export function applyDab(
             }
           const cur = src[i + c] as number;
           const avg = sum / n;
-          data[i + c] = o.mode === "blur" ? cur + (avg - cur) * k : cur + (cur - avg) * k * 1.5;
+          data[i + c] = o.mode === "blur" ? cur + (avg - cur) * k : cur + (cur - avg) * k * 0.4;
         }
         continue;
       }
       const out = tonePixel(
         [data[i] as number, data[i + 1] as number, data[i + 2] as number],
         o.mode as "dodge" | "burn" | "sponge",
-        k * 0.35,
+        // Dabs overlap about eight times along a stroke: one stroke at 50 % moves about a third.
+        k * 0.09,
         o.range,
         o.saturate,
       );
@@ -152,7 +153,8 @@ export function loadFinger(img: Img, cx: number, cy: number, r: number): Float32
     for (let fx = 0; fx < size; fx++) {
       const x = Math.min(img.w - 1, Math.max(0, Math.round(cx) - Math.ceil(r) + fx));
       const y = Math.min(img.h - 1, Math.max(0, Math.round(cy) - Math.ceil(r) + fy));
-      for (let c = 0; c < 4; c++) f[(fy * size + fx) * 4 + c] = img.data[(y * img.w + x) * 4 + c] ?? 0;
+      for (let c = 0; c < 4; c++)
+        f[(fy * size + fx) * 4 + c] = img.data[(y * img.w + x) * 4 + c] ?? 0;
     }
   return f;
 }

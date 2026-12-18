@@ -180,6 +180,8 @@ declare global {
       /** The open editor's state and the stage maths, for pointer positions in tests. */
       state: () => EdState | null;
       docToCss: typeof docToCss;
+      /** Set by the open workspace: PSD export → import of the current document. */
+      psd?: () => Promise<{ bytes: number; layers: unknown[]; lost: string[] }>;
     };
   }
 }

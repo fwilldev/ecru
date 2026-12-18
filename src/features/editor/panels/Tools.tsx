@@ -511,7 +511,8 @@ function SlotSwitch({ store }: { store: EdStore }) {
   const slot = slotOf(tool);
   if (!slot) return null;
   return (
-    <Segmented
+    <Select
+      compact
       aria-label={t("editorRetouch.slot")}
       value={tool}
       onValueChange={(v) => store.set({ tool: v as ToolId })}
@@ -526,7 +527,7 @@ function RetouchOptions({ c }: { c: Ctx }) {
   const tool = useEd(store, (s) => s.tool);
   const o = useEd(store, (s) => s.retouch);
   const clone = useEd(store, (s) => s.clone);
-  const erase = useLocalModels((s) => s.list.filter((m) => m.purpose === "erase"));
+  const erase = useLocalModels((s) => s.list).filter((m) => m.purpose === "erase");
   const set = (p: Partial<typeof o>) => store.set({ retouch: { ...store.s.retouch, ...p } });
   const cloning = tool === "clone" || tool === "heal";
   if (tool === "spot") {
@@ -676,11 +677,7 @@ function MoveOptions({ c }: { c: Ctx }) {
         }))}
       />
       {l?.transform.quad && (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => act.resetQuad(c, l.id)}
-        >
+        <Button size="sm" variant="ghost" onClick={() => act.resetQuad(c, l.id)}>
           {t("editorLayout.resetWarp")}
         </Button>
       )}

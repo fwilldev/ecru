@@ -722,3 +722,69 @@
   object-fit: cover;
   display: block;
 }
+
+/* P4: align buttons, user presets, export and batch dialogs */
+.edp-align {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.edp-align .edp-tool {
+  width: 28px;
+  height: 26px;
+}
+.edp-align .edp-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.edp-chip-x {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  cursor: default;
+}
+.edp-chip-x button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.edp-chip-x svg {
+  width: 12px;
+  height: 12px;
+}
+.edp-color-sm {
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+}
+.edp-export,
+.edp-batch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.edp-batch-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-height: 220px;
+  overflow-y: auto;
+}
+.edp-batch-item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.edp-batch-item img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+}
+.edp-batch-item svg {
+  width: 16px;
+  height: 16px;
+}

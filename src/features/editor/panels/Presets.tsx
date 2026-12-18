@@ -88,42 +88,44 @@ export function AdjustPresets({
       "preset",
     );
   return (
-    <Section
-      label={t("editorPresets.mine")}
-      collapsible
-      defaultOpen={mine.length > 0}
-      aux={
-        <IconButton
-          size="sm"
-          label={t("editorPresets.saveCurrent")}
-          icon={<Bookmark />}
-          onClick={() => setSaving(true)}
-        />
-      }
-    >
-      {!mine.length && <p className="t-meta fg-3">{t("editorPresets.none")}</p>}
-      <div className="edp-chips">
-        {mine.map((p) => (
-          <span key={p.id} className="edp-chip edp-chip-x">
-            <button type="button" onClick={() => apply(p)}>
-              {p.name}
-            </button>
-            <button
-              type="button"
-              aria-label={t("editorPresets.remove", { name: p.name })}
-              onClick={() => void removePreset(p.id)}
-            >
-              <X />
-            </button>
-          </span>
-        ))}
-      </div>
+    <>
+      <Section
+        label={t("editorPresets.mine")}
+        aux={
+          <IconButton
+            size="sm"
+            label={t("editorPresets.saveCurrent")}
+            icon={<Bookmark />}
+            onClick={() => setSaving(true)}
+          />
+        }
+      >
+        {!mine.length && <p className="t-meta fg-3">{t("editorPresets.none")}</p>}
+        <div className="edp-chips">
+          {mine.map((p) => (
+            <span key={p.id} className="edp-chip edp-chip-x">
+              <button type="button" onClick={() => apply(p)}>
+                {p.name}
+              </button>
+              <button
+                type="button"
+                aria-label={t("editorPresets.remove", { name: p.name })}
+                onClick={() => void removePreset(p.id)}
+              >
+                <X />
+              </button>
+            </span>
+          ))}
+        </div>
+      </Section>
       <SavePresetDialog
         open={saving}
         onClose={() => setSaving(false)}
-        onSave={(name) => void addPreset({ kind: "adjust", name, adjust: structuredClone(l.adjust) })}
+        onSave={(name) =>
+          void addPreset({ kind: "adjust", name, adjust: structuredClone(l.adjust) })
+        }
       />
-    </Section>
+    </>
   );
 }
 
