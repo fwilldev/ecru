@@ -1,6 +1,4 @@
-// Activity log smoke in WebKit against the browser preview (src/data/activity-mock.ts; nothing paid,
-// no core): topbar popover, Activity page with a preflight failure, a multi-job partial failure, a
-// running training, technical details, the narrow layout and Settings › Data; screenshots.
+// Activity log smoke in WebKit against the browser preview (activity-mock.ts: no core, nothing paid).
 // Usage: `pnpm exec vite --port 5643`, then
 // `node scripts/smoke-activity.mjs http://localhost:5643 docs/report-activity`.
 import { createHash } from "node:crypto";
@@ -133,7 +131,6 @@ await p.waitForTimeout(300);
 await shot("7-narrow-detail");
 await p.setViewportSize({ width: 1440, height: 960 });
 
-/* 8. Settings › Data › Activity history */
 await p.goto(`${base}/#/settings/data#data.activity`);
 await p.getByText("Keep activity history").waitFor({ timeout: 15000 });
 await p.waitForTimeout(1800);
