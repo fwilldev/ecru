@@ -1,10 +1,6 @@
 /**
- * Editor workspace state: the document with its history, the layer selection, the pixel selection,
- * the current tool and its options. One store per open editor (module singleton, like the classic
- * editor's session); React reads it through `useEd`.
- *
- * History is a list of document snapshots (structural sharing: an edit copies only the changed path)
- * plus before/after pixel patches for strokes, bounded by `HISTORY_BYTES`.
+ * Editor state: document and history, layer and pixel selection, tool and options. History = document
+ * snapshots (structural sharing) plus before/after pixel patches, bounded by `HISTORY_BYTES`.
  */
 import { useSyncExternalStore } from "react";
 import type { EditorDocument, Layer } from "./document";

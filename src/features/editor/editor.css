@@ -105,8 +105,6 @@
   cursor: default;
 }
 
-/* ---------- workspace ---------- */
-
 .edp-loading {
   display: grid;
   place-items: center;

@@ -28,8 +28,6 @@ const useSession = () =>
     () => session,
   );
 
-/* ---------- drafts ("Continue editing") ---------- */
-
 let drafts: DocRow[] = [];
 const draftListeners = new Set<() => void>();
 async function refreshDrafts() {

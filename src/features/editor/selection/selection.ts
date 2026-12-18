@@ -213,8 +213,6 @@ export function colorRangeSel(
   return s;
 }
 
-/* ---------- morphology ---------- */
-
 const INF = 1e20;
 
 /** Squared Euclidean distance transform of one line (Felzenszwalb & Huttenlocher). */

@@ -155,8 +155,6 @@ export interface EditorDocument {
   source?: string;
 }
 
-/* ---------- parsing ---------- */
-
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -357,8 +355,6 @@ export function parseDocument(json: string | unknown): EditorDocument | null {
 
 export const serializeDocument = (d: EditorDocument) => JSON.stringify(d);
 
-/* ---------- construction ---------- */
-
 export const newId = () =>
   (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`)
     .replace(/[^A-Za-z0-9]/g, "")
@@ -432,8 +428,6 @@ export function contentSize(l: Layer, doc: Pick<EditorDocument, "width" | "heigh
   if (l.kind === "text" || l.kind === "shape") return l.frame;
   return { w: doc.width, h: doc.height };
 }
-
-/* ---------- tree helpers (pure, return new documents) ---------- */
 
 export function walk(layers: Layer[], fn: (l: Layer, parent: GroupLayer | null) => void) {
   const go = (ls: Layer[], parent: GroupLayer | null) => {

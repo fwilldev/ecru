@@ -139,8 +139,6 @@ export class Compositor {
     );
   }
 
-  /* ---------- resources ---------- */
-
   has = (key: string) => this.tex.has(key);
 
   /** Bytes of layer, mask and LUT textures (mip chains included). */
@@ -272,8 +270,6 @@ export class Compositor {
     });
     this.free = this.free.filter((b) => this.all.includes(b));
   }
-
-  /* ---------- passes ---------- */
 
   private bindTex(unit: number, t: WebGLTexture, target: number = this.gl.TEXTURE_2D) {
     const gl = this.gl;

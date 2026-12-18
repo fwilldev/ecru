@@ -607,8 +607,6 @@ function ShapeEditor({
   );
 }
 
-/* ---------- adjustments ---------- */
-
 function AdjustmentEditor({
   c,
   layer: l,

@@ -1,8 +1,6 @@
-// Editor Pro P1 smoke in WebKit against the browser preview (sample data; nothing paid): open the
-// editor with E, adjustment layers, brush, selection + mask, text, blend modes, crop beyond the
-// canvas, undo, layers panel actions, the Composer's mask mode; checks composite pixels and saves
-// screenshots. Usage: `pnpm exec vite --port 5651`, then
-// `node scripts/smoke-editor-p1.mjs http://localhost:5651 docs/report-editor-pro/p1`.
+// Editor Pro P1 smoke in WebKit against the browser preview (sample data, nothing paid): main
+// editor flows, checked by composite pixels, with screenshots. Usage: `pnpm exec vite --port 5651`,
+// then `node scripts/smoke-editor-p1.mjs http://localhost:5651 docs/report-editor-pro/p1`.
 /* global document, window */
 import { webkit } from "playwright";
 

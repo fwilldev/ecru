@@ -94,8 +94,6 @@ function rasterFrom(c: Ctx, name: string, canvas: HTMLCanvasElement): RasterLaye
   return { ...rasterLayer(name, { file: id }, canvas.width, canvas.height), id };
 }
 
-/* ---------- adding and removing ---------- */
-
 export function addLayer(c: Ctx, l: Layer, label = "add") {
   const s = c.store.s;
   const doc = insertAbove(s.doc, l, s.active);
@@ -218,8 +216,6 @@ export function duplicatePicked(c: Ctx) {
   c.store.commit(doc, "duplicate", null, { picked: made, active: made[0] ?? s.active });
 }
 
-/* ---------- merging and rasterising ---------- */
-
 export function canMergeDown(doc: EditorDocument, id: string | null) {
   const l = id ? findLayer(doc.layers, id) : null;
   const b = id ? below(doc, id) : null;
@@ -278,8 +274,6 @@ export function rasterizeActive(c: Ctx) {
   doc = removeLayers(doc, [l.id]);
   c.store.commit(doc, "rasterize", null, { picked: [r.id], active: r.id });
 }
-
-/* ---------- masks ---------- */
 
 /** Adds a mask: from the selection when there is one, otherwise revealing all (or hiding all). */
 export function addMask(c: Ctx, hide = false) {
@@ -362,8 +356,6 @@ export function applyMask(c: Ctx) {
   doc = removeLayers(doc, [l.id]);
   c.store.commit(doc, "applyMask", null, { picked: [r.id], active: r.id, target: "content" });
 }
-
-/* ---------- selection ---------- */
 
 export const selectAll = (c: Ctx) =>
   c.store.commitSel(allSel(docOf(c).width, docOf(c).height), "selectAll");
@@ -459,8 +451,6 @@ export function clearSelected(c: Ctx, key: string, l: Layer): boolean {
   return true;
 }
 
-/* ---------- canvas ---------- */
-
 export function applyCrop(c: Ctx, r: { x: number; y: number; w: number; h: number }) {
   const w = Math.round(Math.min(DOC_MAX, r.w));
   const h = Math.round(Math.min(DOC_MAX, r.h));
@@ -503,8 +493,6 @@ export function turnCanvas(c: Ctx, op: "cw" | "ccw" | "h" | "v") {
   c.store.set({ sel: null });
 }
 
-/* ---------- import ---------- */
-
 /** Places an image as a new layer, centred and scaled down to fit the canvas. */
 export async function importImage(c: Ctx, src: { file: File } | { asset: string }, name: string) {
   const max = Math.min(DOC_MAX, c.comp.maxTexture);
@@ -529,8 +517,6 @@ export async function importImage(c: Ctx, src: { file: File } | { asset: string 
   layer.transform = { ...identity(layer.w, layer.h), x: W / 2, y: H / 2, scaleX: k, scaleY: k };
   addLayer(c, layer, "import");
 }
-
-/* ---------- geometry of the active layer ---------- */
 
 /** Canvas point → the active target's pixel space (layer pixels or its mask) and back. */
 export function targetMaps(c: Ctx, l: Layer, target: "content" | "mask") {

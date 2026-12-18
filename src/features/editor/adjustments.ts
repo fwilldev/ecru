@@ -266,8 +266,6 @@ export function filterReach(f: Filter): number {
   return 0;
 }
 
-/* ---------- pure maths shared with the shaders ---------- */
-
 /**
  * A monotone cubic (Fritsch–Carlson) through the points, sampled at 0…255 and clamped: the curve
  * never overshoots between points, so a few points cannot produce bands or inversions.

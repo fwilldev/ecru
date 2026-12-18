@@ -1,9 +1,6 @@
 /**
- * Layer blend modes after W3C Compositing and Blending Level 1. The TypeScript functions are the
- * reference the GLSL below must match; `check.ts` (run by scripts/smoke-editor-p1.mjs) checks the GPU
- * against them.
- * Colours are display-encoded (sRGB) values in 0..1: like Photoshop and Affinity, Ecru blends in
- * display space so the modes look the way users know them.
+ * Blend modes after W3C Compositing and Blending Level 1, in display (sRGB) space like Photoshop.
+ * The TypeScript functions are the reference for the GLSL below (`check.ts`, run by the smoke test).
  */
 
 export const BLEND_MODES = [

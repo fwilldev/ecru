@@ -129,8 +129,6 @@ export function Stage({
     store.set({ view: { zoom: fitZoom({ w: D.w, h: D.h }, box), panX: 0, panY: 0, fit: false } });
   }, [box, view.fit, D.w, D.h, store]);
 
-  /* ---------- drawing ---------- */
-
   const draw = () => {
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
@@ -421,8 +419,6 @@ export function Stage({
       [x1, my, "e"],
     ];
   }
-
-  /* ---------- pointer ---------- */
 
   const local = (e: { clientX: number; clientY: number }): Pt => {
     const r = root.current?.getBoundingClientRect();
