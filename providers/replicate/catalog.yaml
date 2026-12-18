@@ -1960,3 +1960,76 @@ models:
           minimum: 1
           maximum: 50
           type: integer
+  # Editor Pro P2 (2026-12-18): inpaint, erase and expand from the model pages (fixtures/raw/models/).
+  - id: black-forest-labs/flux-fill-pro
+    name: FLUX.1 Fill [pro]
+    family: flux-fill
+    modality: image
+    tasks: [inpainting]
+    pricing:
+      - { unit: per_image, price: 0.05 }
+    schema:
+      type: object
+      required: [prompt, image]
+      properties:
+        prompt: { type: string, description: Text prompt for image generation }
+        image:
+          {
+            type: string,
+            format: uri,
+            description: "The image to inpaint. Can contain an alpha mask.",
+          }
+        mask:
+          {
+            type: string,
+            format: uri,
+            description: "Black-and-white mask: white is inpainted, black kept. Same size as the image.",
+          }
+        seed: { type: integer, description: Random seed. Set for reproducible generation }
+        steps: { type: integer, default: 50, minimum: 15, maximum: 50 }
+        prompt_upsampling: { type: boolean, default: false }
+        guidance: { type: number, default: 60, minimum: 1.5, maximum: 100 }
+        safety_tolerance: { type: integer, default: 2, minimum: 1, maximum: 6 }
+        output_format: { type: string, enum: [jpg, png], default: jpg }
+  - id: bria/eraser
+    name: Bria Eraser
+    family: bria
+    modality: image
+    tasks: [object-removal]
+    pricing:
+      - { unit: per_image, price: 0.04 }
+    schema:
+      type: object
+      required: [image, mask]
+      properties:
+        image: { type: string, format: uri, description: Image file }
+        mask: { type: string, format: uri, description: Mask file (white = erase) }
+        sync: { type: boolean, const: true }
+        content_moderation: { type: boolean, default: false }
+        preserve_alpha: { type: boolean, default: true }
+  - id: bria/expand-image
+    name: Bria Expand
+    family: bria
+    modality: image
+    tasks: [outpainting]
+    pricing:
+      - { unit: per_image, price: 0.04 }
+    schema:
+      type: object
+      required: [image]
+      x-ecru:
+        expand: { shape: canvas_and_position, size: canvas_size, position: original_image_location }
+      properties:
+        image: { type: string, format: uri, description: Image file }
+        # Canvas mode: the expand fields decide, not a ratio.
+        aspect_ratio: { type: string, const: none }
+        canvas_size:
+          { type: array, items: { type: integer }, description: "Output canvas [width, height]." }
+        original_image_location:
+          { type: array, items: { type: integer }, description: "Position of the original [x, y]." }
+        prompt: { type: string }
+        negative_prompt: { type: string }
+        seed: { type: integer }
+        preserve_alpha: { type: boolean, default: true }
+        sync: { type: boolean, const: true }
+        content_moderation: { type: boolean, default: false }

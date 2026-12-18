@@ -4428,5 +4428,232 @@
       "prompt",
       "image"
     ]
+  },
+  {
+    "provider": "replicate",
+    "model": "black-forest-labs/flux-fill-pro",
+    "name": "FLUX.1 Fill [pro]",
+    "family": "flux-fill",
+    "modality": "image",
+    "tasks": [
+      "edit"
+    ],
+    "controls": [
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "guidance": {
+        "type": "number",
+        "default": 60,
+        "minimum": 1.5,
+        "maximum": 100
+      },
+      "output_format": {
+        "type": "string",
+        "default": "jpg",
+        "enum": [
+          "jpg",
+          "png"
+        ]
+      },
+      "prompt_upsampling": {
+        "type": "boolean",
+        "default": false
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "default": 2,
+        "minimum": 1,
+        "maximum": 6
+      },
+      "steps": {
+        "type": "integer",
+        "default": 50,
+        "minimum": 15,
+        "maximum": 50
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask"
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.05
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.05
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "required": [
+      "prompt",
+      "image"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "bria/eraser",
+    "name": "Bria Eraser",
+    "family": "bria",
+    "modality": "image",
+    "tasks": [
+      "erase"
+    ],
+    "controls": [],
+    "extra": {
+      "content_moderation": {
+        "type": "boolean",
+        "default": false
+      },
+      "preserve_alpha": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ],
+      "mask": {
+        "field": "mask",
+        "required": true
+      }
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": null,
+    "fixed": {
+      "sync": true
+    },
+    "required": [
+      "image",
+      "mask"
+    ]
+  },
+  {
+    "provider": "replicate",
+    "model": "bria/expand-image",
+    "name": "Bria Expand",
+    "family": "bria",
+    "modality": "image",
+    "tasks": [
+      "outpaint"
+    ],
+    "controls": [
+      {
+        "kind": "negative",
+        "field": "negative_prompt"
+      },
+      {
+        "kind": "seed",
+        "field": "seed"
+      }
+    ],
+    "extra": {
+      "canvas_size": {
+        "type": "json",
+        "description": "Output canvas [width, height]."
+      },
+      "content_moderation": {
+        "type": "boolean",
+        "default": false
+      },
+      "original_image_location": {
+        "type": "json",
+        "description": "Position of the original [x, y]."
+      },
+      "preserve_alpha": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "media": {
+      "images": [
+        {
+          "field": "image",
+          "max": 1,
+          "required": true,
+          "roles": [
+            "reference"
+          ]
+        }
+      ]
+    },
+    "content": "filtered",
+    "priceHint": {
+      "unit": "image",
+      "usd": 0.04
+    },
+    "pricing": {
+      "tiers": [
+        {
+          "variant": {},
+          "unit": "image",
+          "usd": 0.04
+        }
+      ],
+      "variantFields": [],
+      "defaults": {},
+      "floor": false
+    },
+    "promptField": "prompt",
+    "fixed": {
+      "aspect_ratio": "none",
+      "sync": true
+    },
+    "required": [
+      "image"
+    ],
+    "expand": {
+      "position": "original_image_location",
+      "shape": "canvas_and_position",
+      "size": "canvas_size"
+    }
   }
 ]

@@ -1,0 +1,121 @@
+{
+  "source": "https://replicate.com/black-forest-labs/flux-fill-pro (page props, 2026-12-18)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "required": [
+      "prompt",
+      "image"
+    ],
+    "properties": {
+      "mask": {
+        "type": "string",
+        "title": "Mask",
+        "format": "uri",
+        "x-order": 2,
+        "description": "A black-and-white image that describes the part of the image to inpaint. Black areas will be preserved while white areas will be inpainted. Must have the same size as image. Optional if you provide an alpha mask in the original image. Must be jpeg, png, gif, or webp."
+      },
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "x-order": 4,
+        "description": "Random seed. Set for reproducible generation"
+      },
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "format": "uri",
+        "x-order": 1,
+        "description": "The image to inpaint. Can contain an alpha mask. Must be jpeg, png, gif, or webp."
+      },
+      "steps": {
+        "type": "integer",
+        "title": "Steps",
+        "default": 50,
+        "maximum": 50,
+        "minimum": 15,
+        "x-order": 5,
+        "description": "Number of diffusion steps. Higher values yield finer details but increase processing time."
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 0,
+        "description": "Text prompt for image generation"
+      },
+      "guidance": {
+        "type": "number",
+        "title": "Guidance",
+        "default": 60,
+        "maximum": 100,
+        "minimum": 1.5,
+        "x-order": 7,
+        "description": "Controls the balance between adherence to the text prompt and image quality/diversity. Higher values make the output more closely match the prompt but may reduce overall image quality. Lower values allow for more creative freedom but might produce results less relevant to the prompt."
+      },
+      "outpaint": {
+        "enum": [
+          "None",
+          "Zoom out 1.5x",
+          "Zoom out 2x",
+          "Make square",
+          "Left outpaint",
+          "Right outpaint",
+          "Top outpaint",
+          "Bottom outpaint"
+        ],
+        "type": "string",
+        "title": "outpaint",
+        "description": "A quick option for outpainting an input image. Mask will be ignored.",
+        "default": "None",
+        "x-order": 3
+      },
+      "output_format": {
+        "enum": [
+          "jpg",
+          "png"
+        ],
+        "type": "string",
+        "title": "output_format",
+        "description": "Format of the output images.",
+        "default": "jpg",
+        "x-order": 9
+      },
+      "safety_tolerance": {
+        "type": "integer",
+        "title": "Safety Tolerance",
+        "default": 2,
+        "maximum": 6,
+        "minimum": 1,
+        "x-order": 8,
+        "description": "Safety tolerance, 1 is most strict and 6 is most permissive"
+      },
+      "prompt_upsampling": {
+        "type": "boolean",
+        "title": "Prompt Upsampling",
+        "default": false,
+        "x-order": 6,
+        "description": "Automatically modify the prompt for more creative generation"
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [],
+        "description": null,
+        "prices": [
+          {
+            "description": "or 20 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.05",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

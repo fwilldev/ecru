@@ -1,0 +1,91 @@
+{
+  "source": "https://replicate.com/bria/eraser (page props, 2026-12-18)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "properties": {
+      "mask": {
+        "type": "string",
+        "title": "Mask",
+        "format": "uri",
+        "x-order": 1,
+        "nullable": true,
+        "description": "Mask file"
+      },
+      "sync": {
+        "type": "boolean",
+        "title": "Sync",
+        "default": true,
+        "x-order": 4,
+        "description": "Synchronous response mode"
+      },
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "format": "uri",
+        "x-order": 0,
+        "nullable": true,
+        "description": "Image file"
+      },
+      "mask_url": {
+        "type": "string",
+        "title": "Mask Url",
+        "x-order": 3,
+        "nullable": true,
+        "description": "URL of the mask video file defining the area to erase"
+      },
+      "image_url": {
+        "type": "string",
+        "title": "Image Url",
+        "x-order": 2,
+        "nullable": true,
+        "description": "Image URL"
+      },
+      "mask_type": {
+        "enum": [
+          "manual",
+          "automatic"
+        ],
+        "type": "string",
+        "title": "mask_type",
+        "description": "[DEPRECATED] Type of mask: manual or automatic. No longer used in V2 API.",
+        "default": "manual",
+        "x-order": 6
+      },
+      "preserve_alpha": {
+        "type": "boolean",
+        "title": "Preserve Alpha",
+        "default": true,
+        "x-order": 7,
+        "description": "Preserve alpha channel in output. When true, maintains original transparency. When false, output is fully opaque."
+      },
+      "content_moderation": {
+        "type": "boolean",
+        "title": "Content Moderation",
+        "default": false,
+        "x-order": 5,
+        "description": "Enable content moderation"
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [],
+        "description": null,
+        "prices": [
+          {
+            "description": "or 25 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.04",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}

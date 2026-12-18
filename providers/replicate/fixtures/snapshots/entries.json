@@ -3896,6 +3896,198 @@
       "tasks": [
         "image-to-image"
       ]
+    },
+    {
+      "family": "flux-fill",
+      "id": "black-forest-labs/flux-fill-pro",
+      "modality": "image",
+      "name": "FLUX.1 Fill [pro]",
+      "pricing": [
+        {
+          "price": 0.05,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "guidance": {
+            "default": 60,
+            "maximum": 100,
+            "minimum": 1.5,
+            "type": "number"
+          },
+          "image": {
+            "description": "The image to inpaint. Can contain an alpha mask.",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask": {
+            "description": "Black-and-white mask: white is inpainted, black kept. Same size as the image.",
+            "format": "uri",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "jpg",
+            "enum": [
+              "jpg",
+              "png"
+            ],
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Text prompt for image generation",
+            "type": "string"
+          },
+          "prompt_upsampling": {
+            "default": false,
+            "type": "boolean"
+          },
+          "safety_tolerance": {
+            "default": 2,
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "seed": {
+            "description": "Random seed. Set for reproducible generation",
+            "type": "integer"
+          },
+          "steps": {
+            "default": 50,
+            "maximum": 50,
+            "minimum": 15,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "prompt",
+          "image"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "inpainting"
+      ]
+    },
+    {
+      "family": "bria",
+      "id": "bria/eraser",
+      "modality": "image",
+      "name": "Bria Eraser",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "content_moderation": {
+            "default": false,
+            "type": "boolean"
+          },
+          "image": {
+            "description": "Image file",
+            "format": "uri",
+            "type": "string"
+          },
+          "mask": {
+            "description": "Mask file (white = erase)",
+            "format": "uri",
+            "type": "string"
+          },
+          "preserve_alpha": {
+            "default": true,
+            "type": "boolean"
+          },
+          "sync": {
+            "const": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "image",
+          "mask"
+        ],
+        "type": "object"
+      },
+      "tasks": [
+        "object-removal"
+      ]
+    },
+    {
+      "family": "bria",
+      "id": "bria/expand-image",
+      "modality": "image",
+      "name": "Bria Expand",
+      "pricing": [
+        {
+          "price": 0.04,
+          "unit": "per_image"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "aspect_ratio": {
+            "const": "none",
+            "type": "string"
+          },
+          "canvas_size": {
+            "description": "Output canvas [width, height].",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "content_moderation": {
+            "default": false,
+            "type": "boolean"
+          },
+          "image": {
+            "description": "Image file",
+            "format": "uri",
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          },
+          "original_image_location": {
+            "description": "Position of the original [x, y].",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "preserve_alpha": {
+            "default": true,
+            "type": "boolean"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "seed": {
+            "type": "integer"
+          },
+          "sync": {
+            "const": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object",
+        "x-ecru": {
+          "expand": {
+            "position": "original_image_location",
+            "shape": "canvas_and_position",
+            "size": "canvas_size"
+          }
+        }
+      },
+      "tasks": [
+        "outpainting"
+      ]
     }
   ],
   "lora": null,

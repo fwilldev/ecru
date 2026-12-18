@@ -1,0 +1,135 @@
+{
+  "source": "https://replicate.com/bria/expand-image (page props, 2026-12-18)",
+  "input": {
+    "type": "object",
+    "title": "Input",
+    "properties": {
+      "seed": {
+        "type": "integer",
+        "title": "Seed",
+        "x-order": 8,
+        "nullable": true,
+        "description": "Random seed. Set for reproducible generation"
+      },
+      "sync": {
+        "type": "boolean",
+        "title": "Sync",
+        "default": true,
+        "x-order": 10,
+        "description": "Synchronous response mode"
+      },
+      "image": {
+        "type": "string",
+        "title": "Image",
+        "format": "uri",
+        "x-order": 0,
+        "nullable": true,
+        "description": "Image file"
+      },
+      "prompt": {
+        "type": "string",
+        "title": "Prompt",
+        "x-order": 6,
+        "nullable": true,
+        "description": "Text prompt for image generation"
+      },
+      "image_url": {
+        "type": "string",
+        "title": "Image Url",
+        "x-order": 1,
+        "nullable": true,
+        "description": "Image URL"
+      },
+      "canvas_size": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        },
+        "title": "Canvas Size",
+        "x-order": 3,
+        "nullable": true,
+        "description": "Desired output canvas dimensions [width, height]. Default [1000, 1000]. Max 5000x5000 pixels."
+      },
+      "aspect_ratio": {
+        "enum": [
+          "none",
+          "1:1",
+          "2:3",
+          "3:2",
+          "3:4",
+          "4:3",
+          "4:5",
+          "5:4",
+          "9:16",
+          "16:9"
+        ],
+        "type": "string",
+        "title": "aspect_ratio",
+        "description": "Aspect ratio for expansion. Set to 'none' to use canvas mode, which requires canvas_size, original_image_size, and original_image_location. Otherwise, pick a predefined ratio like '1:1' or '16:9'.",
+        "default": "1:1",
+        "x-order": 2
+      },
+      "preserve_alpha": {
+        "type": "boolean",
+        "title": "Preserve Alpha",
+        "default": true,
+        "x-order": 9,
+        "description": "Preserve alpha channel in output. When true, maintains original transparency. When false, output is fully opaque."
+      },
+      "negative_prompt": {
+        "type": "string",
+        "title": "Negative Prompt",
+        "x-order": 7,
+        "nullable": true,
+        "description": "Negative prompt for image generation"
+      },
+      "content_moderation": {
+        "type": "boolean",
+        "title": "Content Moderation",
+        "default": false,
+        "x-order": 11,
+        "description": "Enable content moderation"
+      },
+      "original_image_size": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        },
+        "title": "Original Image Size",
+        "x-order": 4,
+        "nullable": true,
+        "description": "Size of original image in canvas [width, height]"
+      },
+      "original_image_location": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        },
+        "title": "Original Image Location",
+        "x-order": 5,
+        "nullable": true,
+        "description": "Position of original image in canvas [x, y]"
+      }
+    }
+  },
+  "billing": {
+    "current_description": null,
+    "current_tiers": [
+      {
+        "criteria": [],
+        "description": null,
+        "prices": [
+          {
+            "description": "or 25 images for $1",
+            "metric": "image_output_count",
+            "metric_display": "output image",
+            "price": "$0.04",
+            "title": "per output image",
+            "type": "per-unit"
+          }
+        ],
+        "title": null
+      }
+    ]
+  }
+}
