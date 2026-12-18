@@ -7,6 +7,7 @@ import { isDefaultAdjust, type Recipe } from "./recipe";
 import {
   adjustmentLayer,
   identity,
+  DOC_VERSION,
   rasterLayer,
   shapeLayer,
   textLayer,
@@ -68,7 +69,7 @@ export function fromRecipe(
   ];
   if (!isDefaultAdjust(recipe.adjust))
     layers.push(adjustmentLayer("Adjustments", { type: "basic", adjust: recipe.adjust }, W, H));
-  return { v: 1, width: W, height: H, layers, seed: recipe.seed, source };
+  return { v: DOC_VERSION, width: W, height: H, layers, seed: recipe.seed, source };
 }
 
 /**
@@ -180,7 +181,7 @@ export function fromLocalOps(
       });
     }
   });
-  return { v: 1, width: W, height: H, layers, seed: plan.recipe.seed, source };
+  return { v: DOC_VERSION, width: W, height: H, layers, seed: plan.recipe.seed, source };
 }
 
 /** For tests: canvas position of a source pixel in a layer. */

@@ -33,7 +33,7 @@ describe("parseDocument", () => {
   it("fills defaults, clamps, drops unknown keys and bad layers", () => {
     const d = parseDocument(
       JSON.stringify({
-        v: 1,
+        v: 2,
         width: 99999,
         height: 20,
         extra: true,
@@ -113,6 +113,7 @@ describe("layer tree", () => {
                 invert: false,
                 feather: 0,
                 density: 1,
+                linked: true,
               },
             }
           : l,

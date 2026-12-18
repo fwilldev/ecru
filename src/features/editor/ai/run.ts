@@ -570,6 +570,7 @@ export function addMaskedLayer(
         invert: false,
         feather: 0,
         density: 1,
+        linked: true,
       },
     },
     label,

@@ -8,7 +8,8 @@ import { BLEND_MODES, type BlendMode } from "./compositor/blend";
 import { parseAdjustment, parseFilter, type Adjustment, type Filter } from "./adjustments";
 import type { ShapeOp, TextOp } from "./localEdit";
 
-export const DOC_VERSION = 1;
+/** v2 (P4) adds layer effects, perspective quads, liquify fields, guides and linked masks. */
+export const DOC_VERSION = 2;
 /** Longest canvas side; the same limit as the classic editor's `WORK_MAX`. */
 export const DOC_MAX = 8192;
 
@@ -37,6 +38,11 @@ export interface Transform {
   rotation: number;
   flipH: boolean;
   flipV: boolean;
+  /**
+   * Distort / perspective: where the content's corners (top-left, top-right, bottom-right,
+   * bottom-left) land in content pixels before the transform above. Absent = the plain rectangle.
+   */
+  quad?: [number, number][];
 }
 
 /**
@@ -55,6 +61,52 @@ export interface LayerMask {
   feather: number;
   /** 0…1: how strongly black hides. */
   density: number;
+  /** Moves with its layer (Photoshop's default); unlinked masks stay put. */
+  linked: boolean;
+}
+
+export const EFFECT_TYPES = ["drop_shadow", "outer_glow", "stroke", "color_overlay"] as const;
+export type EffectType = (typeof EFFECT_TYPES)[number];
+
+/**
+ * A layer effect (layer style), drawn by the compositor around or over the layer's pixels. Sizes
+ * are canvas pixels; `angle` is where the light comes from (degrees, Photoshop's convention).
+ */
+export interface Effect {
+  type: EffectType;
+  enabled: boolean;
+  color: string;
+  /** 0…1 */
+  opacity: number;
+  /** Blur (shadow, glow) or width (stroke). */
+  size: number;
+  /** Shadow offset. */
+  distance: number;
+  angle: number;
+  /** 0…100: how much of the size is solid before it fades (shadow, glow). */
+  spread: number;
+}
+
+export const defaultEffect = (type: EffectType): Effect => ({
+  type,
+  enabled: true,
+  color: type === "outer_glow" ? "#fff3c4" : type === "color_overlay" ? "#e0569b" : "#000000",
+  opacity: type === "drop_shadow" ? 0.6 : type === "outer_glow" ? 0.75 : 1,
+  size: type === "stroke" ? 3 : 12,
+  distance: type === "drop_shadow" ? 10 : 0,
+  angle: 120,
+  spread: 0,
+});
+
+/**
+ * Liquify: a displacement field over the layer's content (`w`×`h` cells of two floats, content
+ * pixels), stored as a raw `Float32Array` file of the document. A content point q shows the
+ * unwarped content at q + d(q).
+ */
+export interface LiquifyRef {
+  file: string;
+  w: number;
+  h: number;
 }
 
 interface LayerBase {
@@ -71,6 +123,10 @@ interface LayerBase {
   clip: boolean;
   /** Non-destructive filters on the layer's own pixels, in order. */
   filters: Filter[];
+  /** Layer styles (shadow, glow, stroke, colour overlay); absent = none. */
+  effects?: Effect[];
+  /** Liquify field of the layer's content (pixel-bearing layers). */
+  liquify?: LiquifyRef;
 }
 
 /**
@@ -146,8 +202,14 @@ export interface GenerativeLayer extends LayerBase {
 export type Layer =
   RasterLayer | AdjustmentLayer | TextLayer | ShapeLayer | GroupLayer | GenerativeLayer;
 
+export interface Guide {
+  axis: "x" | "y";
+  /** Canvas pixels. */
+  at: number;
+}
+
 export interface EditorDocument {
-  v: 1;
+  v: typeof DOC_VERSION;
   width: number;
   height: number;
   layers: Layer[];
@@ -155,6 +217,8 @@ export interface EditorDocument {
   seed: number;
   /** The asset the document was opened on (the `edit` thread of a saved result). */
   source?: string;
+  /** Ruler guides. */
+  guides?: Guide[];
 }
 
 type Obj = Record<string, unknown>;
@@ -190,7 +254,7 @@ function parseTransform(v: unknown, w: number, h: number): Transform {
     const n = num(x, 1);
     return Math.sign(n || 1) * clamp(Math.abs(n), 0.001, 1000);
   };
-  return {
+  const out: Transform = {
     x: clamp(num(t.x, d.x), -1e6, 1e6),
     y: clamp(num(t.y, d.y), -1e6, 1e6),
     scaleX: scale(t.scaleX),
@@ -198,6 +262,32 @@ function parseTransform(v: unknown, w: number, h: number): Transform {
     rotation: ((((num(t.rotation, 0) + 180) % 360) + 360) % 360) - 180,
     flipH: bool(t.flipH, false),
     flipV: bool(t.flipV, false),
+  };
+  const q = t.quad;
+  if (
+    Array.isArray(q) &&
+    q.length === 4 &&
+    q.every((p) => Array.isArray(p) && p.length === 2 && p.every((n) => Number.isFinite(n)))
+  )
+    out.quad = (q as [number, number][]).map(([x, y]) => [
+      clamp(x, -1e6, 1e6),
+      clamp(y, -1e6, 1e6),
+    ]);
+  return out;
+}
+
+function parseEffect(v: unknown): Effect | null {
+  if (!isObj(v) || !(EFFECT_TYPES as readonly unknown[]).includes(v.type)) return null;
+  const d = defaultEffect(v.type as EffectType);
+  return {
+    type: d.type,
+    enabled: bool(v.enabled, true),
+    color: typeof v.color === "string" && /^#[0-9a-f]{6}$/i.test(v.color) ? v.color : d.color,
+    opacity: clamp(num(v.opacity, d.opacity), 0, 1),
+    size: clamp(num(v.size, d.size), 0, 250),
+    distance: clamp(num(v.distance, d.distance), 0, 1000),
+    angle: clamp(num(v.angle, d.angle), -360, 360),
+    spread: clamp(num(v.spread, d.spread), 0, 100),
   };
 }
 
@@ -215,6 +305,7 @@ function parseMask(v: unknown): LayerMask | undefined {
     invert: bool(v.invert, false),
     feather: clamp(num(v.feather, 0), 0, 250),
     density: clamp(num(v.density, 1), 0, 1),
+    linked: bool(v.linked, true),
   };
 }
 
@@ -253,6 +344,13 @@ function parseLayer(v: unknown, W: number, H: number, depth: number): Layer | nu
   };
   const mask = parseMask(v.mask);
   if (mask) base.mask = mask;
+  if (Array.isArray(v.effects)) {
+    const effects = v.effects.map(parseEffect).filter((e): e is Effect => !!e);
+    if (effects.length) base.effects = effects;
+  }
+  const lq = isObj(v.liquify) ? v.liquify : null;
+  if (lq && kind !== "group" && kind !== "adjustment" && parsePixelRef({ file: lq.file }))
+    base.liquify = { file: lq.file as string, w: size(lq.w), h: size(lq.h) };
   switch (kind) {
     case "raster": {
       const pixels = parsePixelRef(v.pixels);
@@ -346,13 +444,21 @@ export function parseDocument(json: string | unknown): EditorDocument | null {
       return l.kind === "group" ? { ...l, id, children: unique(l.children) } : { ...l, id };
     });
   const doc: EditorDocument = {
-    v: 1,
+    v: DOC_VERSION,
     width,
     height,
     layers: unique(layers),
     seed: Math.trunc(num(raw.seed, 1)),
   };
   if (typeof raw.source === "string" && ID.test(raw.source)) doc.source = raw.source;
+  if (Array.isArray(raw.guides)) {
+    const guides = raw.guides
+      .filter(isObj)
+      .filter((g) => (g.axis === "x" || g.axis === "y") && Number.isFinite(g.at))
+      .slice(0, 200)
+      .map((g) => ({ axis: g.axis as "x" | "y", at: clamp(g.at as number, -1e5, 1e5) }));
+    if (guides.length) doc.guides = guides;
+  }
   return doc;
 }
 
@@ -416,7 +522,7 @@ export const groupLayer = (name: string, children: Layer[], W: number, H: number
 /** A new document with the source image as its only (background) layer. */
 export function newDocument(source: string, w: number, h: number): EditorDocument {
   return {
-    v: 1,
+    v: DOC_VERSION,
     width: w,
     height: h,
     layers: [{ ...rasterLayer("Background", { asset: source }, w, h), id: "background" }],
@@ -611,12 +717,15 @@ export function cropDocument(
     if (!moved.mask) delete moved.mask;
     return moved.kind === "group" ? { ...moved, children: moved.children.map(shift) } : moved;
   };
-  return {
+  const out: EditorDocument = {
     ...doc,
     width: size(r.w),
     height: size(r.h),
     layers: doc.layers.map(shift),
   };
+  if (doc.guides)
+    out.guides = doc.guides.map((g) => ({ ...g, at: g.at - (g.axis === "x" ? dx : dy) }));
+  return out;
 }
 
 /**
@@ -645,7 +754,15 @@ export function turnDocument(doc: EditorDocument, op: "cw" | "ccw" | "h" | "v"):
     const out: Layer = { ...l, transform: next };
     return out.kind === "group" ? { ...out, children: out.children.map(turn) } : out;
   };
-  return { ...doc, width: nw, height: nh, layers: doc.layers.map(turn) };
+  const out: EditorDocument = { ...doc, width: nw, height: nh, layers: doc.layers.map(turn) };
+  if (doc.guides)
+    out.guides = doc.guides.map(({ axis, at }): Guide => {
+      if (op === "cw") return axis === "x" ? { axis: "y", at } : { axis: "x", at: H - at };
+      if (op === "ccw") return axis === "x" ? { axis: "y", at: W - at } : { axis: "x", at };
+      if (op === "h") return axis === "x" ? { axis, at: W - at } : { axis, at };
+      return axis === "y" ? { axis, at: H - at } : { axis, at };
+    });
+  return out;
 }
 
 export function turnMaskRect(
@@ -670,6 +787,7 @@ export function pixelRefs(doc: EditorDocument): PixelRef[] {
     if (l.kind === "generative") refs.push(...l.gen.variants, ...(l.gen.mask ? [l.gen.mask] : []));
     if (l.kind === "adjustment" && l.adjust.type === "lut" && l.adjust.ref) refs.push(l.adjust.ref);
     if (l.mask) refs.push(l.mask.ref);
+    if (l.liquify) refs.push({ file: l.liquify.file });
   });
   return refs;
 }

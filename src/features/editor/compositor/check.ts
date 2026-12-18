@@ -29,7 +29,7 @@ export function checkBlend(): Record<string, number> {
         comp.upload(contentKey("b"), px(b), 1, 1);
         comp.upload(contentKey("s"), px(s), 1, 1);
         const doc: EditorDocument = {
-          v: 1,
+          v: 2,
           width: 1,
           height: 1,
           seed: 1,

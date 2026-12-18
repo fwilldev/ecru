@@ -3,10 +3,11 @@
  * shape layer, kept in step with the compositor's textures. Painting tools draw on these canvases and
  * report the touched rectangle; `persist` writes changed ones as PNG files of the document.
  */
-import { contentKey, lutKey, maskKey, type Compositor } from "./compositor/compositor";
+import { contentKey, fieldKey, lutKey, maskKey, type Compositor } from "./compositor/compositor";
+import type { Field } from "./tools/liquify";
 import { blurCoverage } from "./selection/selection";
 import { parseCube } from "./adjustments";
-import { walk, type EditorDocument, type Layer, type PixelRef } from "./document";
+import { contentSize, walk, type EditorDocument, type Layer, type PixelRef } from "./document";
 import {
   drawImageLayer,
   drawShape,
@@ -23,6 +24,9 @@ import { loadSource } from "./renderer";
 import { DOC_MAX } from "./document";
 
 export const maskId = (layerId: string) => `${layerId}:mask`;
+/** Dirty-set key and file of a layer's liquify field. */
+export const liqId = (layerId: string) => `${layerId}:liq`;
+export const liqFile = (layerId: string) => `${layerId}.liq`;
 
 function newCanvas(w: number, h: number) {
   const c = document.createElement("canvas");
@@ -60,6 +64,31 @@ export class Pixels {
   ) {}
 
   canvas = (key: string) => this.canvases.get(key) ?? null;
+
+  private fields = new Map<string, Field>();
+
+  field = (layerId: string) => this.fields.get(layerId) ?? null;
+
+  /** A new or replaced liquify field, uploaded and marked changed. */
+  putField(layerId: string, f: Field) {
+    this.fields.set(layerId, f);
+    this.dirty.add(liqId(layerId));
+    this.comp.uploadField(fieldKey(layerId), f);
+  }
+
+  /** After a liquify dab: re-upload the touched cells. */
+  touchedField(layerId: string, r?: { x: number; y: number; w: number; h: number }) {
+    const f = this.fields.get(layerId);
+    if (!f) return;
+    this.dirty.add(liqId(layerId));
+    if (r) this.comp.uploadFieldRect(fieldKey(layerId), f, r);
+    else this.comp.uploadField(fieldKey(layerId), f);
+  }
+
+  copyField(from: string, to: string) {
+    const f = this.fields.get(from);
+    if (f) this.putField(to, { ...f, data: f.data.slice() });
+  }
 
   /** A new or replaced canvas for `key` (a layer id or `maskId(id)`), uploaded and marked changed. */
   put(key: string, c: HTMLCanvasElement, feather = 0) {
@@ -135,6 +164,7 @@ export class Pixels {
     walk(doc.layers, (l) => {
       jobs.push(this.syncContent(l));
       if (l.mask) jobs.push(this.syncMask(l));
+      if (l.liquify) jobs.push(this.syncField(l, doc));
       if (
         l.kind === "adjustment" &&
         l.adjust.type === "lut" &&
@@ -220,6 +250,20 @@ export class Pixels {
     });
   }
 
+  private async syncField(l: Layer, doc: EditorDocument) {
+    const ref = l.liquify;
+    if (!ref || this.fields.has(l.id)) return;
+    await this.once(`liq|${l.id}|${ref.file}`, async () => {
+      const buf = await (await blobGet(this.docId, ref.file)).arrayBuffer();
+      const data = new Float32Array(buf);
+      if (data.length !== ref.w * ref.h * 2) throw new Error("liquify field size");
+      if (this.fields.has(l.id)) return;
+      const { w: cw, h: ch } = contentSize(l, doc);
+      this.fields.set(l.id, { w: ref.w, h: ref.h, cw, ch, data });
+      this.comp.uploadField(fieldKey(l.id), this.fields.get(l.id) as Field);
+    });
+  }
+
   private async syncLut(file: string) {
     await this.once(`lut|${file}`, async () => {
       const text = await (await blobGet(this.docId, file)).text();
@@ -245,6 +289,15 @@ export class Pixels {
   async persist(doc: EditorDocument): Promise<EditorDocument> {
     const write = new Map<string, string>();
     for (const key of [...this.dirty]) {
+      if (key.endsWith(":liq")) {
+        const id = key.slice(0, -4);
+        const f = this.fields.get(id);
+        if (!f) continue;
+        await blobPut(this.docId, liqFile(id), new Blob([f.data.slice().buffer]));
+        this.dirty.delete(key);
+        write.set(key, liqFile(id));
+        continue;
+      }
       const c = this.canvases.get(key);
       if (!c) continue;
       const file = key.replace(":", ".");
@@ -267,6 +320,8 @@ export class Pixels {
       }
       const mf = files.get(maskId(l.id));
       if (mf && out.mask) out = { ...out, mask: { ...out.mask, ref: { file: mf } } };
+      const lf = files.get(liqId(l.id));
+      if (lf && out.liquify) out = { ...out, liquify: { ...out.liquify, file: lf } };
       return out.kind === "group" ? { ...out, children: out.children.map(fix) } : out;
     };
     return { ...doc, layers: doc.layers.map(fix) };

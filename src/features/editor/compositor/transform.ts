@@ -45,6 +45,7 @@ export const compose = (m: Affine, n: Affine): Affine => ({
 /** The four content corners in canvas pixels: top-left, top-right, bottom-right, bottom-left. */
 export function corners(t: Transform, w: number, h: number): [number, number][] {
   const m = layerMatrix(t, w, h);
+  if (t.quad) return t.quad.map(([x, y]) => apply(m, x, y));
   return [apply(m, 0, 0), apply(m, w, 0), apply(m, w, h), apply(m, 0, h)];
 }
 

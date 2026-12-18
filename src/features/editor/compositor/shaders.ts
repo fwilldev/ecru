@@ -46,19 +46,73 @@ vec3 toSrgb(vec3 c) {
 vec3 unpremul(vec4 p) { return p.a > 0.0 ? p.rgb / p.a : vec3(0.0); }
 `;
 
-/** A layer's pixels sampled through its placement into a view-size buffer (premultiplied). */
+/**
+ * A layer's pixels sampled through its placement into a view-size buffer (premultiplied). `uInv` is
+ * projective (perspective quads); a liquify field shifts where the content is read.
+ */
 export const CONTENT = `${HEAD}
-uniform sampler2D uSrc;
+uniform sampler2D uSrc, uDisp;
 uniform mat3 uInv;
-uniform vec2 uSize;
-uniform int uNearest;
+uniform vec2 uSize, uContent;
+uniform int uNearest, uHasDisp;
+bool outside(vec2 uv) { return uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0; }
 void main() {
-  vec2 uv = (uInv * vec3(docAt(gl_FragCoord.xy), 1.0)).xy;
-  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { o = vec4(0.0); return; }
+  vec3 h = uInv * vec3(docAt(gl_FragCoord.xy), 1.0);
+  if (h.z <= 0.0) { o = vec4(0.0); return; }
+  vec2 uv = h.xy / h.z;
+  if (outside(uv)) { o = vec4(0.0); return; }
+  if (uHasDisp == 1) {
+    uv += texture(uDisp, uv).rg / uContent;
+    if (outside(uv)) { o = vec4(0.0); return; }
+  }
   vec4 s = uNearest == 1
     ? texelFetch(uSrc, ivec2(min(floor(uv * uSize), uSize - 1.0)), 0)
     : texture(uSrc, uv);
   o = vec4(s.rgb * s.a, s.a);
+}`;
+
+/**
+ * Layer effects on a content buffer (premultiplied, view pixels): 0 tint the alpha shifted by
+ * `uOff` (shadow, glow), 1 tint the alpha dilated by `uA` (outside stroke), 2 colour overlay,
+ * 3 `uSrc` over `uAux`.
+ */
+export const EFFECT = `${HEAD}
+uniform sampler2D uSrc, uAux;
+uniform vec2 uSize, uOff;
+uniform int uType;
+uniform vec3 uColor;
+uniform float uA, uOpacity, uSpread;
+float alphaAt(vec2 fc) {
+  ivec2 p = ivec2(clamp(fc, vec2(0.0), uSize - 1.0));
+  return texelFetch(uSrc, p, 0).a;
+}
+void main() {
+  vec2 fc = gl_FragCoord.xy;
+  vec4 s = texelFetch(uSrc, ivec2(fc), 0);
+  if (uType == 0) {
+    float a = clamp(alphaAt(fc - uOff) / max(0.01, 1.0 - uSpread), 0.0, 1.0) * uOpacity;
+    o = vec4(uColor * a, a);
+  } else if (uType == 1) {
+    float a = s.a;
+    if (uA >= 0.5) {
+      for (int i = 1; i <= 16; i++) {
+        float r = uA * float(i) / 16.0;
+        int n = 8 + 2 * min(i, 8);
+        for (int k = 0; k < 24; k++) {
+          if (k >= n) break;
+          float ang = 6.2831853 * float(k) / float(n);
+          a = max(a, alphaAt(fc + vec2(cos(ang), sin(ang)) * r));
+        }
+      }
+    }
+    a *= uOpacity;
+    o = vec4(uColor * a, a);
+  } else if (uType == 2) {
+    o = vec4(mix(unpremul(s), uColor, uOpacity) * s.a, s.a);
+  } else {
+    vec4 b = texelFetch(uAux, ivec2(fc), 0);
+    o = s + b * (1.0 - s.a);
+  }
 }`;
 
 const MASK = `

@@ -5,8 +5,9 @@
  * and export run the same passes; only the view (origin, scale, size) differs.
  */
 import { BLEND_MODES } from "./blend";
-import { ADJUST, BLEND, CONTENT, FILTER, OUTPUT, SCREEN, VERT } from "./shaders";
-import { invert, layerMatrix, mat3 } from "./transform";
+import { ADJUST, BLEND, CONTENT, EFFECT, FILTER, OUTPUT, SCREEN, VERT } from "./shaders";
+import { mat3 } from "./transform";
+import { contentToCanvas, glMat3, inv, mul } from "./perspective";
 import {
   curvesTexture,
   filterReach,
@@ -16,7 +17,8 @@ import {
   type Adjustment,
   type Filter,
 } from "../adjustments";
-import { contentSize, walk, type EditorDocument, type Layer } from "../document";
+import { contentSize, walk, type Effect, type EditorDocument, type Layer } from "../document";
+import type { Field } from "../tools/liquify";
 
 /** A target pixel (x, y) shows the canvas point (ox + x / scale, oy + y / scale). */
 export interface View {
@@ -72,12 +74,20 @@ const FILTER_INDEX: Record<Filter["type"], number> = {
 export const contentKey = (id: string) => `c:${id}`;
 export const maskKey = (id: string) => `m:${id}`;
 export const lutKey = (file: string) => `l:${file}`;
+export const fieldKey = (id: string) => `d:${id}`;
+
+/** Canvas pixels an effect reaches beyond its layer (export tiles overlap by this). */
+export const effectReach = (e: Effect) =>
+  e.type === "color_overlay" ? 0 : Math.ceil(e.distance + e.size * (e.type === "stroke" ? 1 : 2));
 
 export class Compositor {
   readonly gl: WebGL2RenderingContext;
   readonly maxTexture: number;
   readonly float: boolean;
-  private progs: Record<"content" | "blend" | "adjust" | "filter" | "screen" | "output", Prog>;
+  private progs: Record<
+    "content" | "blend" | "adjust" | "filter" | "effect" | "screen" | "output",
+    Prog
+  >;
   private tex = new Map<string, Tex>();
   private free: Buf[] = [];
   private all: Buf[] = [];
@@ -107,6 +117,7 @@ export class Compositor {
       blend: program(gl, BLEND),
       adjust: program(gl, ADJUST),
       filter: program(gl, FILTER),
+      effect: program(gl, EFFECT),
       screen: program(gl, SCREEN),
       output: program(gl, OUTPUT),
     };
@@ -206,6 +217,37 @@ export class Compositor {
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     this.tex.set(key, { t, w: size, h: size * size, bytes: size ** 3 * 6 });
+  }
+
+  /** A liquify field as an RG16F texture (linear filtering of the displacement). */
+  uploadField(key: string, f: Field) {
+    const gl = this.gl;
+    const t = this.slot(key, f.w, f.h, 4, false);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, f.w, f.h, 0, gl.RG, gl.FLOAT, f.data);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+
+  /** Updates cells `r` of an uploaded field (during a liquify stroke). */
+  uploadFieldRect(key: string, f: Field, r: { x: number; y: number; w: number; h: number }) {
+    const tx = this.tex.get(key);
+    if (!tx || tx.w !== f.w || tx.h !== f.h) return this.uploadField(key, f);
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, tx.t);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, f.w);
+    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, r.x);
+    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, r.y);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, r.x, r.y, r.w, r.h, gl.RG, gl.FLOAT, f.data);
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   }
 
   drop(key: string) {
@@ -327,21 +369,118 @@ export class Compositor {
     if (!tx) return null;
     const gl = this.gl;
     const { w, h } = contentSize(l, doc);
-    const inv = invert(layerMatrix(l.transform, w, h));
+    const toUv = mul([1 / w, 0, 0, 0, 1 / h, 0, 0, 0, 1], inv(contentToCanvas(l.transform, w, h)));
     const p = this.progs.content;
     const out = this.buffer(view.width, view.height);
     this.use(p, view, doc.seed);
     this.bindTex(0, tx.t);
     gl.uniform1i(p.u("uSrc"), 0);
-    gl.uniformMatrix3fv(
-      p.u("uInv"),
-      false,
-      mat3({ a: inv.a / w, b: inv.b / w, c: inv.c / w, d: inv.d / h, e: inv.e / h, f: inv.f / h }),
-    );
+    const disp = l.liquify ? this.tex.get(fieldKey(l.id)) : undefined;
+    this.bindTex(1, disp?.t ?? this.empty);
+    gl.uniform1i(p.u("uDisp"), 1);
+    gl.uniform1i(p.u("uHasDisp"), disp ? 1 : 0);
+    gl.uniform2f(p.u("uContent"), w, h);
+    gl.uniformMatrix3fv(p.u("uInv"), false, glMat3(toUv));
     gl.uniform2f(p.u("uSize"), tx.w, tx.h);
     const px = view.scale * Math.abs(l.transform.scaleX) * (tx.w / w);
-    gl.uniform1i(p.u("uNearest"), px >= 2 && l.transform.rotation === 0 ? 1 : 0);
+    gl.uniform1i(
+      p.u("uNearest"),
+      px >= 2 && l.transform.rotation === 0 && !l.transform.quad && !disp ? 1 : 0,
+    );
     this.draw(out);
+    return out;
+  }
+
+  /** Separable Gaussian of a view buffer, sigma in view pixels. */
+  private gauss(from: Buf, sigma: number, doc: EditorDocument, view: View): Buf {
+    const gl = this.gl;
+    const p = this.progs.filter;
+    const pass = (src: Buf, dx: number, dy: number) => {
+      const out = this.buffer(view.width, view.height);
+      this.use(p, view, doc.seed);
+      this.bindTex(0, src.t);
+      gl.uniform1i(p.u("uSrc"), 0);
+      this.bindTex(1, this.empty);
+      gl.uniform1i(p.u("uAux"), 1);
+      gl.uniform2f(p.u("uSize"), view.width, view.height);
+      gl.uniform2f(p.u("uDoc"), doc.width, doc.height);
+      gl.uniform1i(p.u("uType"), 0);
+      gl.uniform2f(p.u("uDir"), dx, dy);
+      gl.uniform1f(p.u("uA"), sigma);
+      this.draw(out);
+      return out;
+    };
+    const a = pass(from, 1, 0);
+    const b = pass(a, 0, 1);
+    this.release(a);
+    return b;
+  }
+
+  /** Shadow, glow and stroke under the content, colour overlay on it (decisions D8). */
+  private effects(src: Buf, fx: Effect[], doc: EditorDocument, view: View): Buf {
+    const on = fx.filter((e) => e.enabled && e.opacity > 0);
+    if (!on.length) return src;
+    const gl = this.gl;
+    const p = this.progs.effect;
+    const pass = (from: Buf, set: () => void, aux?: Buf): Buf => {
+      const out = this.buffer(view.width, view.height);
+      this.use(p, view, doc.seed);
+      this.bindTex(0, from.t);
+      gl.uniform1i(p.u("uSrc"), 0);
+      this.bindTex(1, aux?.t ?? this.empty);
+      gl.uniform1i(p.u("uAux"), 1);
+      gl.uniform2f(p.u("uSize"), view.width, view.height);
+      set();
+      this.draw(out);
+      return out;
+    };
+    const rgb = (hex: string) => {
+      const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);
+      return [1, 2, 3].map((i) => parseInt(m?.[i] ?? "0", 16) / 255) as [number, number, number];
+    };
+    const tint = (e: Effect, type: number, off: [number, number], a = 0) => () => {
+      gl.uniform1i(p.u("uType"), type);
+      gl.uniform3f(p.u("uColor"), ...rgb(e.color));
+      gl.uniform1f(p.u("uOpacity"), e.opacity);
+      gl.uniform1f(p.u("uSpread"), e.spread / 100);
+      gl.uniform2f(p.u("uOff"), off[0], off[1]);
+      gl.uniform1f(p.u("uA"), a);
+    };
+    let under: Buf | null = null;
+    for (const type of ["drop_shadow", "outer_glow", "stroke"] as const)
+      for (const e of on.filter((x) => x.type === type)) {
+        let piece: Buf;
+        if (type === "stroke") piece = pass(src, tint(e, 1, [0, 0], e.size * view.scale));
+        else {
+          const r = (e.angle * Math.PI) / 180;
+          const d = type === "drop_shadow" ? e.distance * view.scale : 0;
+          const flat = pass(src, tint(e, 0, [-Math.cos(r) * d, Math.sin(r) * d]));
+          piece = e.size * view.scale >= 0.3 ? this.gauss(flat, (e.size / 2) * view.scale, doc, view) : flat;
+          if (piece !== flat) this.release(flat);
+        }
+        if (under) {
+          const top = piece;
+          const below = under;
+          piece = pass(top, tint(e, 3, [0, 0]), below);
+          this.release(top);
+          this.release(below);
+        }
+        under = piece;
+      }
+    let content = src;
+    for (const e of on.filter((x) => x.type === "color_overlay")) {
+      const next = pass(content, tint(e, 2, [0, 0]));
+      if (content !== src) this.release(content);
+      content = next;
+    }
+    if (!under) {
+      if (content !== src) this.release(src);
+      return content;
+    }
+    const out = pass(content, tint(on[0] as Effect, 3, [0, 0]), under);
+    this.release(under);
+    if (content !== src) this.release(content);
+    this.release(src);
     return out;
   }
 
@@ -595,6 +734,7 @@ export class Compositor {
         continue;
       }
       if (l.filters.length) src = this.filters(src, l.filters, doc, view);
+      if (l.effects?.length) src = this.effects(src, l.effects, doc, view);
       acc = this.blendPass(acc, src, l, clip, doc, view);
       if (l.clip) this.release(src);
       else base = src;
@@ -681,6 +821,7 @@ export class Compositor {
     let reach = 2;
     walk(doc.layers, (l) => {
       for (const f of l.filters) reach = Math.max(reach, filterReach(f));
+      for (const e of l.effects ?? []) if (e.enabled) reach = Math.max(reach, effectReach(e));
     });
     const margin = Math.min(512, reach);
     for (let y = 0; y < doc.height; y += TILE)

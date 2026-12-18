@@ -209,6 +209,7 @@ export function duplicatePicked(c: Ctx) {
     for (const [a, b] of pairs) {
       c.pixels.copy(a.id, b.id);
       c.pixels.copy(maskId(a.id), maskId(b.id));
+      c.pixels.copyField(a.id, b.id);
     }
     doc = insertAbove(doc, copy, id);
     made.push(copy.id);
@@ -250,7 +251,13 @@ export const canRasterize = (l: Layer | null) =>
     l.kind === "shape" ||
     l.kind === "group" ||
     l.filters.length > 0 ||
+    !!l.effects?.length ||
+    !!l.liquify ||
+    !!l.transform.quad ||
     (l.kind === "raster" && !!l.look));
+
+/** Painting needs plain pixels: warped content (perspective, liquify) is rasterized first. */
+export const isWarped = (l: Layer) => !!l.transform.quad || !!l.liquify;
 
 /** Text, shape, group or filtered layer → plain pixels; opacity, blend, mask and clip stay. */
 export function rasterizeActive(c: Ctx) {
@@ -308,6 +315,7 @@ export function addMask(c: Ctx, hide = false) {
       invert: false,
       feather: 0,
       density: 1,
+      linked: true,
     },
   }));
   c.store.commit(doc, "addMask", null, {
@@ -343,6 +351,7 @@ export function applyMask(c: Ctx) {
     visible: true,
     filters: [],
   };
+  delete solo.effects;
   const out = rasterFrom(c, l.name, renderLayers(c, [solo]));
   const r: RasterLayer = {
     ...out,
@@ -352,6 +361,7 @@ export function applyMask(c: Ctx) {
     filters: l.filters,
     visible: l.visible,
   };
+  if (l.effects) r.effects = l.effects;
   let doc = insertAbove(docOf(c), r, l.id);
   doc = removeLayers(doc, [l.id]);
   c.store.commit(doc, "applyMask", null, { picked: [r.id], active: r.id, target: "content" });
