@@ -11,8 +11,8 @@
 
 ## Pricing
 
-| Output | Cost |
-|--------|-----:|
+| Output    |  Cost |
+| --------- | ----: |
 | Per image | $0.04 |
 
 ### Billing Rules
@@ -39,8 +39,6 @@ The API accepts the following input parameters:
 
 - **`prompt`** (`string`, _required_):
   Describe what should be generated inside the masked area.
-
-
 
 **Required Parameters Example**:
 
@@ -83,8 +81,6 @@ The `data` object returned by the API has the following fields:
 
 - **`urls`** (`object`, _optional_):
   Object containing related API endpoints.
-
-
 
 **Example `data` Object**:
 

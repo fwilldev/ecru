@@ -40,7 +40,14 @@ export interface ActionDef {
 }
 
 export const ACTION_DEFS: Record<ActionId, ActionDef> = {
-  fill: { id: "fill", selection: "need", prompt: "required", tasks: [], editFallback: true, result: "layer" },
+  fill: {
+    id: "fill",
+    selection: "need",
+    prompt: "required",
+    tasks: [],
+    editFallback: true,
+    result: "layer",
+  },
   remove: {
     id: "remove",
     selection: "need",
@@ -83,7 +90,14 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     editFallback: true,
     result: "layer",
   },
-  detail: { id: "detail", selection: "use", prompt: "optional", tasks: [], editFallback: false, result: "layer" },
+  detail: {
+    id: "detail",
+    selection: "use",
+    prompt: "optional",
+    tasks: [],
+    editFallback: false,
+    result: "layer",
+  },
   face: {
     id: "face",
     selection: "use",
@@ -92,8 +106,22 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     editFallback: false,
     result: "layer",
   },
-  upscale: { id: "upscale", selection: "use", prompt: "none", tasks: ["upscale"], editFallback: false, result: "layer" },
-  instruct: { id: "instruct", selection: "none", prompt: "required", tasks: [], editFallback: true, result: "layer" },
+  upscale: {
+    id: "upscale",
+    selection: "use",
+    prompt: "none",
+    tasks: ["upscale"],
+    editFallback: false,
+    result: "layer",
+  },
+  instruct: {
+    id: "instruct",
+    selection: "none",
+    prompt: "required",
+    tasks: [],
+    editFallback: true,
+    result: "layer",
+  },
   select_text: {
     id: "select_text",
     selection: "none",
@@ -102,7 +130,14 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
     editFallback: false,
     result: "selection",
   },
-  extract: { id: "extract", selection: "need", prompt: "none", tasks: [], editFallback: false, result: "local" },
+  extract: {
+    id: "extract",
+    selection: "need",
+    prompt: "none",
+    tasks: [],
+    editFallback: false,
+    result: "local",
+  },
   split: {
     id: "split",
     selection: "none",
@@ -132,9 +167,7 @@ export function modelsFor(a: ActionId, catalog: CatalogModel[]): CatalogModel[] 
 }
 
 export type Unavailable =
-  | { reason: "local" }
-  | { reason: "selection" }
-  | { reason: "noModel"; tasks: string[] };
+  { reason: "local" } | { reason: "selection" } | { reason: "noModel"; tasks: string[] };
 
 /** Why `a` cannot run now, or null. `extract` is local and only needs a selection. */
 export function unavailable(
@@ -213,7 +246,9 @@ export function expandFields(spec: ExpandSpec, w: number, h: number, sides: Side
         [spec.position]: JSON.stringify([Math.round(sides.left), Math.round(sides.top)]),
       };
     case "aspect_ratio": {
-      const v = spec.options ? nearestRatio(spec.options, W / H) : `${Math.round(W)}:${Math.round(H)}`;
+      const v = spec.options
+        ? nearestRatio(spec.options, W / H)
+        : `${Math.round(W)}:${Math.round(H)}`;
       return v ? { [spec.field]: v } : {};
     }
     case "target_size": {
@@ -279,10 +314,11 @@ export function jobInput(p: JobParts): Record<string, unknown> {
   // An output size near the crop: the size option reaching it, or the model's own choice.
   const fit = sizeFor(m, p.size[0], p.size[1]);
   if (fit && !outpaint) input[fit[0]] = fit[1];
+  const drop = new Set<string>();
   for (const c of m.controls)
     if (c.kind === "aspect_ratio" && c.field && !p.values?.[c.field]) {
       // An outpaint endpoint's own ratio field would override the expand fields (Bria expand).
-      if (outpaint && m.expand?.shape !== "aspect_ratio") delete input[c.field];
+      if (outpaint && m.expand?.shape !== "aspect_ratio") drop.add(c.field);
       else if (!outpaint) {
         const near = c.options.includes("auto")
           ? "auto"
@@ -294,5 +330,7 @@ export function jobInput(p: JobParts): Record<string, unknown> {
   if (p.action === "expand" && m.expand?.shape === "canvas_and_position")
     for (const k of [m.expand.size, m.expand.position])
       if (typeof input[k] === "string") input[k] = JSON.parse(input[k]);
-  return input;
+  return drop.size
+    ? Object.fromEntries(Object.entries(input).filter(([k]) => !drop.has(k)))
+    : input;
 }

@@ -199,9 +199,7 @@ async function plan(c: Ctx, spec: RunSpec): Promise<Plan> {
     const b = selBounds(sel);
     if (b) {
       const region =
-        spec.action === "upscale" || spec.action === "face"
-          ? b
-          : contextRegion(b, W, H);
+        spec.action === "upscale" || spec.action === "face" ? b : contextRegion(b, W, H);
       return { region, cov: cropCoverage(sel, region), source: s.doc };
     }
   }
@@ -235,7 +233,11 @@ async function generate(
   const [sw, sh] = snapSize(area.w, area.h);
   const k = sw / area.w;
   const mode = maskMode(m);
-  const crop = resized(renderCrop(c, p.source, area, spec.action === "expand" && !outpaint), sw, sh);
+  const crop = resized(
+    renderCrop(c, p.source, area, spec.action === "expand" && !outpaint),
+    sw,
+    sh,
+  );
   const grow = growFor(p.region);
   const masks = deriveMasks(p.cov, p.region.w, p.region.h, grow);
   const modelMask = resizeCoverage(masks.model, p.region.w, p.region.h, sw, sh);
@@ -244,14 +246,15 @@ async function generate(
     const img = x.getImageData(0, 0, sw, sh);
     x.putImageData(imageData(encodeMask(modelMask, maskSpec(m), img.data), sw, sh), 0, 0);
   }
-  const sides = outpaint && spec.sides
-    ? {
-        left: spec.sides.left * k,
-        right: spec.sides.right * k,
-        top: spec.sides.top * k,
-        bottom: spec.sides.bottom * k,
-      }
-    : undefined;
+  const sides =
+    outpaint && spec.sides
+      ? {
+          left: spec.sides.left * k,
+          right: spec.sides.right * k,
+          top: spec.sides.top * k,
+          bottom: spec.sides.bottom * k,
+        }
+      : undefined;
   if (!isLive()) {
     onPhase("queue");
     await new Promise((ok) => setTimeout(ok, 400));
@@ -300,7 +303,13 @@ async function generate(
       input,
       estimatedCostUsd: estimateCost(m, input, 1)?.totalUsd ?? null,
       project: getState().project,
-      threads: [{ sourceAssetId: imageId, role: "reference", slotField: m.media.images?.[0]?.field ?? null }],
+      threads: [
+        {
+          sourceAssetId: imageId,
+          role: "reference",
+          slotField: m.media.images?.[0]?.field ?? null,
+        },
+      ],
     },
     Math.max(1, spec.count),
     undefined,
@@ -461,12 +470,18 @@ export async function runAction(
   await blobPut(docId, maskFile, await toBlob(coverageCanvas(p.cov, region.w, region.h)));
   c.pixels.put(id, pixels);
   const layer: GenerativeLayer = {
-    ...rasterLayer(spec.prompt.trim() || spec.name || spec.model.name, { file: id }, pixels.width, pixels.height, {
-      x: region.x + region.w / 2,
-      y: region.y + region.h / 2,
-      scaleX: region.w / pixels.width,
-      scaleY: region.h / pixels.height,
-    }),
+    ...rasterLayer(
+      spec.prompt.trim() || spec.name || spec.model.name,
+      { file: id },
+      pixels.width,
+      pixels.height,
+      {
+        x: region.x + region.w / 2,
+        y: region.y + region.h / 2,
+        scaleX: region.w / pixels.width,
+        scaleY: region.h / pixels.height,
+      },
+    ),
     id,
     kind: "generative",
     gen: {
@@ -516,7 +531,8 @@ export async function chooseVariant(c: Ctx, layerId: string, i: number) {
   const doc = updateLayer(c.store.s.doc, l.id, (x) =>
     x.kind === "generative" ? { ...x, gen: { ...x.gen, chosen: i } } : x,
   );
-  if (before && after) c.store.commitPixels("variant", [{ key: l.id, x: 0, y: 0, before, after }], doc);
+  if (before && after)
+    c.store.commitPixels("variant", [{ key: l.id, x: 0, y: 0, before, after }], doc);
   else c.store.commit(doc, "variant");
 }
 

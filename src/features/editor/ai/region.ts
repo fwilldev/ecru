@@ -64,7 +64,8 @@ export function snapSize(w: number, h: number, rule: SizeRule = DEFAULT_RULE): [
   if (Math.max(w, h) * k > rule.maxSide) k = rule.maxSide / Math.max(w, h);
   if (Math.min(w, h) * k < rule.minSide)
     k = Math.min(rule.minSide / Math.min(w, h), rule.maxSide / Math.max(w, h));
-  const round = (v: number) => Math.max(rule.multiple, Math.round(v / rule.multiple) * rule.multiple);
+  const round = (v: number) =>
+    Math.max(rule.multiple, Math.round(v / rule.multiple) * rule.multiple);
   return [round(w * k), round(h * k)];
 }
 
@@ -140,12 +141,7 @@ export function sidesForAspect(
 }
 
 /** Coverage of the area a canvas growth adds (255 there), grown into the old image by `overlap`. */
-export function expandCoverage(
-  W: number,
-  H: number,
-  old: Rect,
-  overlap: number,
-): Uint8Array {
+export function expandCoverage(W: number, H: number, old: Rect, overlap: number): Uint8Array {
   const out = new Uint8Array(W * H).fill(255);
   const x0 = old.x + (old.x > 0 ? overlap : 0);
   const y0 = old.y + (old.y > 0 ? overlap : 0);

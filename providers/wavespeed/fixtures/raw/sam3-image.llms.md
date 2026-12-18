@@ -13,8 +13,8 @@
 
 Pricing is fixed at **$0.005 per image**.
 
-| Output | Cost |
-|--------|-----:|
+| Output              |   Cost |
+| ------------------- | -----: |
 | One segmented image | $0.005 |
 
 Image size, prompt type, `apply_mask`, and `output_format` do not add separate charges.
@@ -50,8 +50,6 @@ The API accepts the following input parameters:
   Output image format for the segmented result
   - Default: `"png"`
   - Options: "jpeg", "png", "webp"
-
-
 
 **Required Parameters Example**:
 
@@ -95,8 +93,6 @@ The `data` object returned by the API has the following fields:
 
 - **`urls`** (`object`, _optional_):
   Object containing related API endpoints.
-
-
 
 **Example `data` Object**:
 

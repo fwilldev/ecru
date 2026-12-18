@@ -47,13 +47,15 @@ describe("region", () => {
     expect(snapSize(4000, 3000)).toEqual([1680, 1248]);
     const [w, h] = snapSize(200, 100);
     expect(Math.min(w, h)).toBeGreaterThanOrEqual(512);
-    expect(w % 16 + (h % 16)).toBe(0);
+    expect((w % 16) + (h % 16)).toBe(0);
     expect(snapSize(1024, 1024)).toEqual([1024, 1024]);
   });
 
   it("crops coverage and treats outside as unselected", () => {
     const sel = { w: 4, h: 2, data: Uint8Array.from([0, 255, 255, 0, 0, 255, 0, 0]) };
-    expect([...cropCoverage(sel, { x: 1, y: 0, w: 4, h: 2 })]).toEqual([255, 255, 0, 0, 255, 0, 0, 0]);
+    expect([...cropCoverage(sel, { x: 1, y: 0, w: 4, h: 2 })]).toEqual([
+      255, 255, 0, 0, 255, 0, 0, 0,
+    ]);
   });
 
   it("derives a grown model mask, a soft falloff and a blend mask inside it", () => {
@@ -70,7 +72,10 @@ describe("region", () => {
   });
 
   it("keeps pixels outside the blend mask transparent", () => {
-    const out = blendLayer(Uint8ClampedArray.from([10, 20, 30, 255, 40, 50, 60, 255]), Uint8Array.from([0, 128]));
+    const out = blendLayer(
+      Uint8ClampedArray.from([10, 20, 30, 255, 40, 50, 60, 255]),
+      Uint8Array.from([0, 128]),
+    );
     expect([...out]).toEqual([10, 20, 30, 0, 40, 50, 60, 128]);
   });
 
@@ -79,14 +84,24 @@ describe("region", () => {
     expect(sidesForAspect(900, 900, 16 / 9)).toEqual({ left: 350, right: 350, top: 0, bottom: 0 });
     const cov = expandCoverage(6, 1, { x: 2, y: 0, w: 2, h: 1 }, 0);
     expect([...cov]).toEqual([255, 255, 0, 0, 255, 255]);
-    expect([...expandCoverage(6, 1, { x: 2, y: 0, w: 2, h: 1 }, 1)]).toEqual([255, 255, 255, 255, 255, 255]);
+    expect([...expandCoverage(6, 1, { x: 2, y: 0, w: 2, h: 1 }, 1)]).toEqual([
+      255, 255, 255, 255, 255, 255,
+    ]);
   });
 });
 
 describe("actions", () => {
-  const fill = model({ model: "fill", media: { images: [{ field: "image_url", max: 1 }], mask: { field: "mask_url" } } });
+  const fill = model({
+    model: "fill",
+    media: { images: [{ field: "image_url", max: 1 }], mask: { field: "mask_url" } },
+  });
   const instruct = model({ model: "instruct" });
-  const eraser = model({ model: "eraser", tasks: ["erase"], promptField: null, media: { images: [{ field: "image_url", max: 1 }], mask: { field: "mask_url" } } });
+  const eraser = model({
+    model: "eraser",
+    tasks: ["erase"],
+    promptField: null,
+    media: { images: [{ field: "image_url", max: 1 }], mask: { field: "mask_url" } },
+  });
   const video = model({ model: "v", modality: "video", tasks: ["edit"] });
 
   it("offers own-task models first, then edit models with a mask, then without", () => {
@@ -101,26 +116,56 @@ describe("actions", () => {
   it("says why an action is unavailable", () => {
     expect(unavailable("fill", [fill], false)).toEqual({ reason: "selection" });
     expect(unavailable("fill", [fill], true)).toBeNull();
-    expect(unavailable("face", [fill], true)).toEqual({ reason: "noModel", tasks: ["face_restore"] });
+    expect(unavailable("face", [fill], true)).toEqual({
+      reason: "noModel",
+      tasks: ["face_restore"],
+    });
     expect(unavailable("extract", [], true)).toBeNull();
   });
 
   it("knows how a model takes the region", () => {
     expect(maskMode(fill)).toBe("field");
     expect(maskMode(instruct)).toBe("composite");
-    expect(maskMode(model({ media: { mask: { field: "image", format: "alpha_in_image" } } }))).toBe("in_image");
+    expect(maskMode(model({ media: { mask: { field: "image", format: "alpha_in_image" } } }))).toBe(
+      "in_image",
+    );
   });
 
   it("builds inputs with the mask, an auto prompt for stand-ins and none for own models", () => {
-    expect(jobInput({ action: "fill", model: fill, prompt: "tulips", image: "a1", mask: "m1", size: [512, 512] })).toEqual({
+    expect(
+      jobInput({
+        action: "fill",
+        model: fill,
+        prompt: "tulips",
+        image: "a1",
+        mask: "m1",
+        size: [512, 512],
+      }),
+    ).toEqual({
       prompt: "tulips",
       image_url: "{{asset:a1}}",
       mask_url: "{{asset:m1}}",
     });
-    const viaEdit = jobInput({ action: "remove", model: instruct, prompt: "", image: "a1", mask: "m1", size: [512, 512] });
+    const viaEdit = jobInput({
+      action: "remove",
+      model: instruct,
+      prompt: "",
+      image: "a1",
+      mask: "m1",
+      size: [512, 512],
+    });
     expect(viaEdit.prompt).toMatch(/Remove/);
     expect(viaEdit).not.toHaveProperty("mask_url");
-    expect(jobInput({ action: "remove", model: eraser, prompt: "", image: "a1", mask: "m1", size: [512, 512] })).toEqual({
+    expect(
+      jobInput({
+        action: "remove",
+        model: eraser,
+        prompt: "",
+        image: "a1",
+        mask: "m1",
+        size: [512, 512],
+      }),
+    ).toEqual({
       image_url: "{{asset:a1}}",
       mask_url: "{{asset:m1}}",
     });
@@ -128,17 +173,54 @@ describe("actions", () => {
 
   it("maps every expand shape", () => {
     const sides = { left: 100, right: 100, top: 0, bottom: 50 };
-    expect(expandFields({ shape: "pixels_per_side", left: "l", right: "r", top: "t", bottom: "b" }, 800, 600, sides)).toEqual({ l: 100, r: 100, t: 0, b: 50 });
-    expect(expandFields({ shape: "ratio_per_side", left: "l", right: "r", top: "t", bottom: "b" }, 800, 600, sides)).toEqual({ l: 0.13, r: 0.13, t: 0, b: 0.08 });
-    expect(expandFields({ shape: "canvas_and_position", size: "s", position: "p" }, 800, 600, sides)).toEqual({ s: "[1000,650]", p: "[100,0]" });
-    expect(expandFields({ shape: "aspect_ratio", field: "ar", options: ["1:1", "16:9", "3:2"] }, 800, 600, sides)).toEqual({ ar: "3:2" });
-    expect(expandFields({ shape: "target_size", field: "res", options: ["1024x1024", "1536x1024"] }, 800, 600, sides)).toEqual({ res: "1536x1024" });
+    expect(
+      expandFields(
+        { shape: "pixels_per_side", left: "l", right: "r", top: "t", bottom: "b" },
+        800,
+        600,
+        sides,
+      ),
+    ).toEqual({ l: 100, r: 100, t: 0, b: 50 });
+    expect(
+      expandFields(
+        { shape: "ratio_per_side", left: "l", right: "r", top: "t", bottom: "b" },
+        800,
+        600,
+        sides,
+      ),
+    ).toEqual({ l: 0.13, r: 0.13, t: 0, b: 0.08 });
+    expect(
+      expandFields({ shape: "canvas_and_position", size: "s", position: "p" }, 800, 600, sides),
+    ).toEqual({ s: "[1000,650]", p: "[100,0]" });
+    expect(
+      expandFields(
+        { shape: "aspect_ratio", field: "ar", options: ["1:1", "16:9", "3:2"] },
+        800,
+        600,
+        sides,
+      ),
+    ).toEqual({ ar: "3:2" });
+    expect(
+      expandFields(
+        { shape: "target_size", field: "res", options: ["1024x1024", "1536x1024"] },
+        800,
+        600,
+        sides,
+      ),
+    ).toEqual({ res: "1536x1024" });
     expect(nearestRatio(["auto", "9:16", "16:9"], 1.7)).toBe("16:9");
   });
 
   it("sends canvas-and-position expand values as arrays", () => {
     const bria = EDITOR_SAMPLES.find((m) => m.model === "fal-ai/bria/expand") as CatalogModel;
-    const input = jobInput({ action: "expand", model: bria, prompt: "", image: "a", size: [800, 600], sides: { left: 100, right: 100, top: 0, bottom: 0 } });
+    const input = jobInput({
+      action: "expand",
+      model: bria,
+      prompt: "",
+      image: "a",
+      size: [800, 600],
+      sides: { left: 100, right: 100, top: 0, bottom: 0 },
+    });
     expect(input.canvas_size).toEqual([1000, 600]);
     expect(input.original_image_location).toEqual([100, 0]);
   });
@@ -194,41 +276,115 @@ describe("real fal entries (catalog snapshot)", () => {
   const sides = { left: 128, right: 128, top: 0, bottom: 0 };
 
   it("routes every editor action to a fal endpoint except segmentation", () => {
-    for (const a of ["fill", "remove", "expand", "bg_replace", "bg_remove", "relight", "face", "split"] as const)
+    for (const a of [
+      "fill",
+      "remove",
+      "expand",
+      "bg_replace",
+      "bg_remove",
+      "relight",
+      "face",
+      "split",
+    ] as const)
       expect(modelsFor(a, fal).length, a).toBeGreaterThan(0);
     expect(modelsFor("select_text", fal)).toEqual([]);
   });
 
   it("builds Bria expand and FLUX.2 outpaint inputs without a competing ratio", () => {
-    const bria = jobInput({ action: "expand", model: get("fal-ai/bria/expand"), prompt: "", image: "a", size: [1024, 768], sides });
+    const bria = jobInput({
+      action: "expand",
+      model: get("fal-ai/bria/expand"),
+      prompt: "",
+      image: "a",
+      size: [1024, 768],
+      sides,
+    });
     expect(bria).toMatchObject({ canvas_size: [1280, 768], original_image_location: [128, 0] });
     expect(bria).not.toHaveProperty("aspect_ratio");
-    const flux = jobInput({ action: "expand", model: get("fal-ai/flux-2-pro/outpaint"), prompt: "", image: "a", size: [1024, 768], sides });
-    expect(flux).toMatchObject({ expand_left: 128, expand_right: 128, expand_top: 0, expand_bottom: 0 });
+    const flux = jobInput({
+      action: "expand",
+      model: get("fal-ai/flux-2-pro/outpaint"),
+      prompt: "",
+      image: "a",
+      size: [1024, 768],
+      sides,
+    });
+    expect(flux).toMatchObject({
+      expand_left: 128,
+      expand_right: 128,
+      expand_top: 0,
+      expand_bottom: 0,
+    });
   });
 
   it("sends FLUX.1 Fill the mask and the eraser no prompt", () => {
-    expect(jobInput({ action: "fill", model: get("fal-ai/flux-pro/v1/fill"), prompt: "x", image: "a", mask: "m", size: [1024, 1024] })).toMatchObject({ image_url: "{{asset:a}}", mask_url: "{{asset:m}}", prompt: "x" });
-    expect(jobInput({ action: "remove", model: get("fal-ai/bria/eraser"), prompt: "", image: "a", mask: "m", size: [1024, 1024] })).not.toHaveProperty("prompt");
+    expect(
+      jobInput({
+        action: "fill",
+        model: get("fal-ai/flux-pro/v1/fill"),
+        prompt: "x",
+        image: "a",
+        mask: "m",
+        size: [1024, 1024],
+      }),
+    ).toMatchObject({ image_url: "{{asset:a}}", mask_url: "{{asset:m}}", prompt: "x" });
+    expect(
+      jobInput({
+        action: "remove",
+        model: get("fal-ai/bria/eraser"),
+        prompt: "",
+        image: "a",
+        mask: "m",
+        size: [1024, 1024],
+      }),
+    ).not.toHaveProperty("prompt");
   });
 });
 
 describe("other providers' editor entries (catalog snapshots)", () => {
   it("OpenAI edits send the mask as an alpha image in mask.image_url", () => {
-    const m = (openaiModels as unknown as CatalogModel[]).find((x) => x.model === "edit:gpt-image-2.6-flare") as CatalogModel;
+    const m = (openaiModels as unknown as CatalogModel[]).find(
+      (x) => x.model === "edit:gpt-image-2.6-flare",
+    ) as CatalogModel;
     expect(maskMode(m)).toBe("field");
     expect(m.media.mask).toMatchObject({ polarity: "black_edits", format: "alpha" });
-    const input = jobInput({ action: "fill", model: m, prompt: "x", image: "a", mask: "k", size: [1024, 1024] });
+    const input = jobInput({
+      action: "fill",
+      model: m,
+      prompt: "x",
+      image: "a",
+      mask: "k",
+      size: [1024, 1024],
+    });
     expect(input.mask).toEqual({ image_url: "{{asset:k}}" });
     expect(input.images).toEqual([{ image_url: "{{asset:a}}" }]);
   });
 
   it("BFL expand takes pixels per side, WaveSpeed SAM 3 segments without overlay", () => {
-    const bfl = (bflModels as unknown as CatalogModel[]).find((x) => x.model === "flux-pro-1.0-expand") as CatalogModel;
-    expect(jobInput({ action: "expand", model: bfl, prompt: "", image: "a", size: [1000, 1000], sides: { left: 0, right: 0, top: 100, bottom: 100 } })).toMatchObject({ top: 100, bottom: 100, image: "{{asset:a}}" });
+    const bfl = (bflModels as unknown as CatalogModel[]).find(
+      (x) => x.model === "flux-pro-1.0-expand",
+    ) as CatalogModel;
+    expect(
+      jobInput({
+        action: "expand",
+        model: bfl,
+        prompt: "",
+        image: "a",
+        size: [1000, 1000],
+        sides: { left: 0, right: 0, top: 100, bottom: 100 },
+      }),
+    ).toMatchObject({ top: 100, bottom: 100, image: "{{asset:a}}" });
     const ws = wavespeedModels as unknown as CatalogModel[];
     const sam = ws.find((x) => x.model === "wavespeed-ai/sam3-image") as CatalogModel;
     expect(modelsFor("select_text", ws)).toContain(sam);
-    expect(jobInput({ action: "select_text", model: sam, prompt: "the dog", image: "a", size: [1024, 1024] })).toMatchObject({ prompt: "the dog", apply_mask: false, image: "{{asset:a}}" });
+    expect(
+      jobInput({
+        action: "select_text",
+        model: sam,
+        prompt: "the dog",
+        image: "a",
+        size: [1024, 1024],
+      }),
+    ).toMatchObject({ prompt: "the dog", apply_mask: false, image: "{{asset:a}}" });
   });
 });

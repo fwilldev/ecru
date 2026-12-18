@@ -42,10 +42,7 @@
         "description": "Image URL"
       },
       "mask_type": {
-        "enum": [
-          "manual",
-          "automatic"
-        ],
+        "enum": ["manual", "automatic"],
         "type": "string",
         "title": "mask_type",
         "description": "[DEPRECATED] Type of mask: manual or automatic. No longer used in V2 API.",

@@ -1,1 +1,334 @@
-{"openapi":"3.1.0","info":{"title":"Queue OpenAPI for fal-ai/object-removal/mask","version":"1.0.0","description":"The OpenAPI schema for the fal-ai/object-removal/mask queue.","x-fal-metadata":{"endpointId":"fal-ai/object-removal/mask","category":"image-to-image","thumbnailUrl":"https://storage.googleapis.com/fal_cdn/fal/Training-4.jpg","playgroundUrl":"https://fal.ai/models/fal-ai/object-removal/mask","documentationUrl":"https://fal.ai/models/fal-ai/object-removal/mask/api","about":"Remove objects from an image using a provided mask."}},"components":{"securitySchemes":{"apiKeyAuth":{"type":"apiKey","in":"header","name":"Authorization","description":"Fal Key"}},"schemas":{"QueueStatus":{"type":"object","properties":{"status":{"type":"string","enum":["IN_QUEUE","IN_PROGRESS","COMPLETED"]},"request_id":{"type":"string","description":"The request id."},"response_url":{"type":"string","description":"The response url."},"status_url":{"type":"string","description":"The status url."},"cancel_url":{"type":"string","description":"The cancel url."},"logs":{"type":"object","description":"The logs.","additionalProperties":true},"metrics":{"type":"object","description":"The metrics.","additionalProperties":true},"queue_position":{"type":"integer","description":"The queue position."}},"required":["status","request_id"]},"ObjectRemovalMaskInput":{"title":"MaskInput","type":"object","properties":{"model":{"enum":["low_quality","medium_quality","high_quality","best_quality"],"type":"string","default":"best_quality","title":"Model"},"mask_expansion":{"title":"Mask Expansion","type":"integer","default":15,"maximum":50,"minimum":0,"description":"Amount of pixels to expand the mask by. Range: 0-50"},"image_url":{"title":"Image Url","type":"string","examples":["https://v3.fal.media/files/zebra/o0DORfJawy-T9P_-NsvLY.png"],"description":"The URL of the image to remove objects from."},"mask_url":{"title":"Mask Url","type":"string","examples":["https://v3.fal.media/files/tiger/7nq9-v-lJtBCPnK1332fr.png"],"description":"The URL of the mask image. White pixels (255) indicate areas to remove."},"enable_safety_checker":{"title":"Enable Safety Checker","type":"boolean","default":true,"description":"Whether to apply input safety moderation. Disabling it requires account authorization."}},"x-fal-order-properties":["enable_safety_checker","image_url","mask_url","model","mask_expansion"],"required":["image_url","mask_url"]},"ObjectRemovalMaskOutput":{"title":"Output","type":"object","properties":{"images":{"description":"The generated images with objects removed.","type":"array","items":{"$ref":"#/components/schemas/Image"},"examples":[[{"height":768,"file_size":730703,"url":"https://v3.fal.media/files/lion/arYSoJeqWjhbcA8o4budv_85a2309b2c954c85a75120e664adbe17.png","content_type":"image/png","width":1024,"file_name":"85a2309b2c954c85a75120e664adbe17.png"}]],"title":"Images"}},"x-fal-order-properties":["images"],"required":["images"]},"Image":{"required":["url"],"type":"object","title":"Image","properties":{"height":{"title":"Height","anyOf":[{"type":"integer"},{"type":"null"}],"examples":[1024],"description":"The height of the image in pixels."},"file_size":{"title":"File Size","anyOf":[{"type":"integer"},{"type":"null"}],"examples":[4404019],"description":"The size of the file in bytes."},"url":{"title":"Url","type":"string","description":"The URL where the file can be downloaded from."},"content_type":{"title":"Content Type","anyOf":[{"type":"string"},{"type":"null"}],"examples":["image/png"],"description":"The mime type of the file."},"width":{"title":"Width","anyOf":[{"type":"integer"},{"type":"null"}],"examples":[1024],"description":"The width of the image in pixels."},"file_name":{"title":"File Name","anyOf":[{"type":"string"},{"type":"null"}],"examples":["z9RV14K95DvU.png"],"description":"The name of the file. It will be auto-generated if not provided."}},"x-fal-order-properties":["url","content_type","file_name","file_size","width","height"],"description":"Represents an image file."}}},"paths":{"/fal-ai/object-removal/mask/requests/{request_id}/status":{"get":{"parameters":[{"name":"request_id","in":"path","required":true,"schema":{"type":"string","description":"Request ID"}},{"name":"logs","in":"query","required":false,"schema":{"type":"number","description":"Whether to include logs (`1`) in the response or not (`0`)."}}],"responses":{"200":{"description":"The request status.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/QueueStatus"}}}}}}},"/fal-ai/object-removal/mask/requests/{request_id}/cancel":{"put":{"parameters":[{"name":"request_id","in":"path","required":true,"schema":{"type":"string","description":"Request ID"}}],"responses":{"200":{"description":"The request was in the queue. fal removed it from the queue.","content":{"application/json":{"schema":{"type":"object","required":["status"],"properties":{"status":{"type":"string","enum":["OK"],"description":"The result of the cancel request."}}},"example":{"status":"OK"}}}},"202":{"description":"The request is in progress. fal sent a cancellation signal to the runner.","content":{"application/json":{"schema":{"type":"object","required":["status"],"properties":{"status":{"type":"string","enum":["CANCELLATION_REQUESTED"],"description":"The result of the cancel request."}}},"example":{"status":"CANCELLATION_REQUESTED"}}}},"400":{"description":"The request is already complete.","content":{"application/json":{"schema":{"type":"object","required":["status"],"properties":{"status":{"type":"string","enum":["ALREADY_COMPLETED"],"description":"The result of the cancel request."}}},"example":{"status":"ALREADY_COMPLETED"}}}},"404":{"description":"The request was not found, or you do not have access to it.","content":{"application/json":{"schema":{"type":"object","required":["status"],"properties":{"status":{"type":"string","enum":["NOT_FOUND"],"description":"The result of the cancel request."}}},"example":{"status":"NOT_FOUND"}}}}}}},"/fal-ai/object-removal/mask":{"post":{"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ObjectRemovalMaskInput"}}}},"responses":{"200":{"description":"The request status.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/QueueStatus"}}}}}}},"/fal-ai/object-removal/mask/requests/{request_id}":{"get":{"parameters":[{"name":"request_id","in":"path","required":true,"schema":{"type":"string","description":"Request ID"}}],"responses":{"200":{"description":"Result of the request.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ObjectRemovalMaskOutput"}}}}}}}},"servers":[{"url":"https://queue.fal.run"}],"security":[{"apiKeyAuth":[]}]}
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Queue OpenAPI for fal-ai/object-removal/mask",
+    "version": "1.0.0",
+    "description": "The OpenAPI schema for the fal-ai/object-removal/mask queue.",
+    "x-fal-metadata": {
+      "endpointId": "fal-ai/object-removal/mask",
+      "category": "image-to-image",
+      "thumbnailUrl": "https://storage.googleapis.com/fal_cdn/fal/Training-4.jpg",
+      "playgroundUrl": "https://fal.ai/models/fal-ai/object-removal/mask",
+      "documentationUrl": "https://fal.ai/models/fal-ai/object-removal/mask/api",
+      "about": "Remove objects from an image using a provided mask."
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Fal Key"
+      }
+    },
+    "schemas": {
+      "QueueStatus": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["IN_QUEUE", "IN_PROGRESS", "COMPLETED"] },
+          "request_id": { "type": "string", "description": "The request id." },
+          "response_url": { "type": "string", "description": "The response url." },
+          "status_url": { "type": "string", "description": "The status url." },
+          "cancel_url": { "type": "string", "description": "The cancel url." },
+          "logs": { "type": "object", "description": "The logs.", "additionalProperties": true },
+          "metrics": {
+            "type": "object",
+            "description": "The metrics.",
+            "additionalProperties": true
+          },
+          "queue_position": { "type": "integer", "description": "The queue position." }
+        },
+        "required": ["status", "request_id"]
+      },
+      "ObjectRemovalMaskInput": {
+        "title": "MaskInput",
+        "type": "object",
+        "properties": {
+          "model": {
+            "enum": ["low_quality", "medium_quality", "high_quality", "best_quality"],
+            "type": "string",
+            "default": "best_quality",
+            "title": "Model"
+          },
+          "mask_expansion": {
+            "title": "Mask Expansion",
+            "type": "integer",
+            "default": 15,
+            "maximum": 50,
+            "minimum": 0,
+            "description": "Amount of pixels to expand the mask by. Range: 0-50"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string",
+            "examples": ["https://v3.fal.media/files/zebra/o0DORfJawy-T9P_-NsvLY.png"],
+            "description": "The URL of the image to remove objects from."
+          },
+          "mask_url": {
+            "title": "Mask Url",
+            "type": "string",
+            "examples": ["https://v3.fal.media/files/tiger/7nq9-v-lJtBCPnK1332fr.png"],
+            "description": "The URL of the mask image. White pixels (255) indicate areas to remove."
+          },
+          "enable_safety_checker": {
+            "title": "Enable Safety Checker",
+            "type": "boolean",
+            "default": true,
+            "description": "Whether to apply input safety moderation. Disabling it requires account authorization."
+          }
+        },
+        "x-fal-order-properties": [
+          "enable_safety_checker",
+          "image_url",
+          "mask_url",
+          "model",
+          "mask_expansion"
+        ],
+        "required": ["image_url", "mask_url"]
+      },
+      "ObjectRemovalMaskOutput": {
+        "title": "Output",
+        "type": "object",
+        "properties": {
+          "images": {
+            "description": "The generated images with objects removed.",
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Image" },
+            "examples": [
+              [
+                {
+                  "height": 768,
+                  "file_size": 730703,
+                  "url": "https://v3.fal.media/files/lion/arYSoJeqWjhbcA8o4budv_85a2309b2c954c85a75120e664adbe17.png",
+                  "content_type": "image/png",
+                  "width": 1024,
+                  "file_name": "85a2309b2c954c85a75120e664adbe17.png"
+                }
+              ]
+            ],
+            "title": "Images"
+          }
+        },
+        "x-fal-order-properties": ["images"],
+        "required": ["images"]
+      },
+      "Image": {
+        "required": ["url"],
+        "type": "object",
+        "title": "Image",
+        "properties": {
+          "height": {
+            "title": "Height",
+            "anyOf": [{ "type": "integer" }, { "type": "null" }],
+            "examples": [1024],
+            "description": "The height of the image in pixels."
+          },
+          "file_size": {
+            "title": "File Size",
+            "anyOf": [{ "type": "integer" }, { "type": "null" }],
+            "examples": [4404019],
+            "description": "The size of the file in bytes."
+          },
+          "url": {
+            "title": "Url",
+            "type": "string",
+            "description": "The URL where the file can be downloaded from."
+          },
+          "content_type": {
+            "title": "Content Type",
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "examples": ["image/png"],
+            "description": "The mime type of the file."
+          },
+          "width": {
+            "title": "Width",
+            "anyOf": [{ "type": "integer" }, { "type": "null" }],
+            "examples": [1024],
+            "description": "The width of the image in pixels."
+          },
+          "file_name": {
+            "title": "File Name",
+            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "examples": ["z9RV14K95DvU.png"],
+            "description": "The name of the file. It will be auto-generated if not provided."
+          }
+        },
+        "x-fal-order-properties": [
+          "url",
+          "content_type",
+          "file_name",
+          "file_size",
+          "width",
+          "height"
+        ],
+        "description": "Represents an image file."
+      }
+    }
+  },
+  "paths": {
+    "/fal-ai/object-removal/mask/requests/{request_id}/status": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          },
+          {
+            "name": "logs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "description": "Whether to include logs (`1`) in the response or not (`0`)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/object-removal/mask/requests/{request_id}/cancel": {
+      "put": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request was in the queue. fal removed it from the queue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["OK"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "OK" }
+              }
+            }
+          },
+          "202": {
+            "description": "The request is in progress. fal sent a cancellation signal to the runner.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["CANCELLATION_REQUESTED"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "CANCELLATION_REQUESTED" }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is already complete.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["ALREADY_COMPLETED"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "ALREADY_COMPLETED" }
+              }
+            }
+          },
+          "404": {
+            "description": "The request was not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["NOT_FOUND"],
+                      "description": "The result of the cancel request."
+                    }
+                  }
+                },
+                "example": { "status": "NOT_FOUND" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/object-removal/mask": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ObjectRemovalMaskInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request status.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/QueueStatus" } }
+            }
+          }
+        }
+      }
+    },
+    "/fal-ai/object-removal/mask/requests/{request_id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "description": "Request ID" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result of the request.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ObjectRemovalMaskOutput" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [{ "url": "https://queue.fal.run" }],
+  "security": [{ "apiKeyAuth": [] }]
+}

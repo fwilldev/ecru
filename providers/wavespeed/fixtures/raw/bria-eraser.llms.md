@@ -11,7 +11,7 @@
 
 ## Pricing
 
-* **Per run:** **$0.04**
+- **Per run:** **$0.04**
 
 ---
 
@@ -29,8 +29,6 @@ The API accepts the following input parameters:
 
 - **`mask_image`** (`string`, _required_):
   The URL of the mask image to generate an image from.
-
-
 
 **Required Parameters Example**:
 
@@ -71,8 +69,6 @@ The `data` object returned by the API has the following fields:
 
 - **`urls`** (`object`, _optional_):
   Object containing related API endpoints.
-
-
 
 **Example `data` Object**:
 

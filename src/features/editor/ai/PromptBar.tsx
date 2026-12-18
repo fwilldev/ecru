@@ -26,20 +26,19 @@ import { offerKey } from "../../../data/catalog";
 import { modelChoices } from "../../composer/options";
 import { openOnboarding } from "../../onboarding/state";
 import { AssetPicker, fullOf } from "../../references/common";
-import { findLayer, removeLayers, updateLayer, type GenerativeLayer, type PixelRef } from "../document";
+import {
+  findLayer,
+  removeLayers,
+  updateLayer,
+  type GenerativeLayer,
+  type PixelRef,
+} from "../document";
 import { isEmpty, selBounds } from "../selection/selection";
 import { useEd } from "../store";
 import { docToCss } from "../tools/view";
 import type { Ctx } from "../actions";
 import { blobGet } from "../storage";
-import {
-  ACTIONS,
-  ACTION_DEFS,
-  modelsFor,
-  unavailable,
-  type ActionId,
-  type Sides,
-} from "./actions";
+import { ACTIONS, ACTION_DEFS, modelsFor, unavailable, type ActionId, type Sides } from "./actions";
 import { snapSize, sidesForAspect } from "./region";
 import { chooseVariant, estimate } from "./run";
 import { EDITOR_SAMPLES } from "./samples";
@@ -88,7 +87,7 @@ export function PromptBar({ c }: { c: Ctx }) {
       : hasSel
         ? "fill"
         : "instruct";
-  const [prompt, setPrompt] = useState("");
+  const [prompts, setPrompts] = useState<Partial<Record<ActionId, string>>>({});
   const [offers, setOffers] = useState<Partial<Record<ActionId, string>>>({});
   const [count, setCount] = useState(1);
   const [strength, setStrength] = useState(30);
@@ -97,13 +96,15 @@ export function PromptBar({ c }: { c: Ctx }) {
   const [refs, setRefs] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const def = ACTION_DEFS[action];
-
+  // One prompt per action: a selection text is not a fill prompt.
+  const prompt = prompts[action] ?? "";
 
   const models = modelsFor(action, catalog);
   const model = models.find((m) => offerKey(m) === offers[action]) ?? models[0];
   const blocked = unavailable(action, catalog, hasSel);
   // Ratio-only endpoints cannot grow every side alike.
-  const ratioOnly = model?.expand?.shape === "aspect_ratio" || model?.expand?.shape === "target_size";
+  const ratioOnly =
+    model?.expand?.shape === "aspect_ratio" || model?.expand?.shape === "target_size";
   const shape: ExpandPreset = ratioOnly && preset === "grow" ? "1:1" : preset;
   const sides = action === "expand" ? expandSides(shape, doc.width, doc.height) : undefined;
   const bounds = hasSel && sel ? selBounds(sel) : null;
@@ -127,10 +128,24 @@ export function PromptBar({ c }: { c: Ctx }) {
 
   const run = async () => {
     if (local) {
-      await startRun(c, { action, model: models[0] as CatalogModel, prompt: "", count: 1, references: [], strength: 0 });
+      await startRun(c, {
+        action,
+        model: models[0] as CatalogModel,
+        prompt: "",
+        count: 1,
+        references: [],
+        strength: 0,
+      });
       const remover = modelsFor("remove", catalog)[0];
       if (fillHole && remover && c.store.s.sel)
-        await startRun(c, { action: "remove", model: remover, prompt: "", count: 1, references: [], strength: 0 });
+        await startRun(c, {
+          action: "remove",
+          model: remover,
+          prompt: "",
+          count: 1,
+          references: [],
+          strength: 0,
+        });
       return;
     }
     if (spec) await startRun(c, spec);
@@ -191,7 +206,7 @@ export function PromptBar({ c }: { c: Ctx }) {
             aria-label={t("editorAi.prompt")}
             placeholder={t(`editorAi.placeholder.${action}` as TKey)}
             value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
+            onChange={(e) => setPrompts((p) => ({ ...p, [action]: e.target.value }))}
           />
         )}
         {def.prompt === "none" && (

@@ -1,7 +1,8 @@
 /**
  * Sample models of the editor's AI actions for the browser preview and the sample scenarios (the
- * shared sample catalog has no erase, segmentation or cutout models). Shapes follow the fal entries in
- * `providers/fal/catalog.yaml`; they never reach a provider (the preview runs `mock.ts`).
+ * shared sample catalog has no erase, segmentation or cutout models). Shapes follow the entries in
+ * `providers/fal/catalog.yaml` and `providers/wavespeed/catalog.yaml`; they never reach a provider
+ * (the preview runs `mock.ts`).
  */
 import type { CatalogModel } from "../../../catalog/types";
 
@@ -23,7 +24,12 @@ const base = (
   media: { images: [{ field: "image_url", max: 1, roles: ["reference"], required: true }] },
   content: "filtered",
   priceHint: { unit: "image", usd },
-  pricing: { tiers: [{ variant: {}, unit: "image", usd }], variantFields: [], defaults: {}, floor: false },
+  pricing: {
+    tiers: [{ variant: {}, unit: "image", usd }],
+    variantFields: [],
+    defaults: {},
+    floor: false,
+  },
   ...more,
 });
 
@@ -47,12 +53,23 @@ export const EDITOR_SAMPLES: CatalogModel[] = [
       canvas_size: { type: "json" },
       original_image_location: { type: "json" },
     },
-    expand: { shape: "canvas_and_position", size: "canvas_size", position: "original_image_location" },
+    expand: {
+      shape: "canvas_and_position",
+      size: "canvas_size",
+      position: "original_image_location",
+    },
   }),
-  base("fal-ai/sam-3/image", "SAM 3", ["segment"], 0.005, { controls: [] }),
+  base("wavespeed-ai/sam3-image", "SAM 3", ["segment"], 0.005, {
+    provider: "wavespeed",
+    controls: [],
+    media: { images: [{ field: "image", max: 1, roles: ["reference"], required: true }] },
+  }),
   base("fal-ai/birefnet/v2", "BiRefNet v2", ["bg_remove"], 0, { promptField: null, controls: [] }),
   base("fal-ai/iclight-v2", "IC-Light v2", ["relight"], 0.1),
   base("fal-ai/bria/background/replace", "Bria Replace Background", ["bg_replace"], 0.04),
-  base("fal-ai/codeformer", "CodeFormer", ["face_restore"], 0.0021, { promptField: null, controls: [] }),
+  base("fal-ai/codeformer", "CodeFormer", ["face_restore"], 0.0021, {
+    promptField: null,
+    controls: [],
+  }),
   base("fal-ai/qwen-image-layered", "Qwen-Image-Layered", ["layer_decompose"], 0.05),
 ];

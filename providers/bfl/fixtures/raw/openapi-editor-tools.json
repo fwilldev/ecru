@@ -122,9 +122,7 @@
         "title": "Safety Tolerance",
         "description": "Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.",
         "default": 2,
-        "examples": [
-          2
-        ]
+        "examples": [2]
       },
       "webhook_url": {
         "anyOf": [
@@ -155,9 +153,7 @@
       }
     },
     "type": "object",
-    "required": [
-      "image"
-    ],
+    "required": ["image"],
     "title": "FluxProFillInputs"
   },
   "/v1/flux-pro-1.0-expand": {
@@ -331,9 +327,7 @@
         "title": "Safety Tolerance",
         "description": "Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 6.",
         "default": 2,
-        "examples": [
-          2
-        ]
+        "examples": [2]
       },
       "webhook_url": {
         "anyOf": [
@@ -364,9 +358,7 @@
       }
     },
     "type": "object",
-    "required": [
-      "image"
-    ],
+    "required": ["image"],
     "title": "FluxProExpandInputs"
   },
   "/v1/flux-tools/erase-v1": {
@@ -424,9 +416,7 @@
         "title": "Safety Tolerance",
         "description": "Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.",
         "default": 2,
-        "examples": [
-          2
-        ]
+        "examples": [2]
       },
       "output_format": {
         "anyOf": [
@@ -468,10 +458,7 @@
       }
     },
     "type": "object",
-    "required": [
-      "image",
-      "mask"
-    ],
+    "required": ["image", "mask"],
     "title": "Flux2EraseInputs",
     "description": "Input model for public FLUX.2 erase."
   },
@@ -522,9 +509,7 @@
         "title": "Safety Tolerance",
         "description": "Harm moderation tolerance from 0 to 6, with 0 the strictest. Without an approved organization moderation policy the maximum is 5.",
         "default": 2,
-        "examples": [
-          2
-        ]
+        "examples": [2]
       },
       "output_format": {
         "anyOf": [
@@ -575,10 +560,7 @@
       },
       "mode": {
         "type": "string",
-        "enum": [
-          "high",
-          "fast"
-        ],
+        "enum": ["high", "fast"],
         "title": "Mode",
         "description": "Quality/speed trade-off. 'high' (default): highest-fidelity results, recommended whenever fine detail, prompt adherence, or consistency with complex content in the source image matters; slower. 'fast': significantly faster and well-suited for naturally extending most scenes (landscapes, backgrounds, textures, products); may produce lower fidelity in the extended region than 'high'.",
         "default": "high"
@@ -592,11 +574,7 @@
     },
     "additionalProperties": false,
     "type": "object",
-    "required": [
-      "input_image",
-      "width",
-      "height"
-    ],
+    "required": ["input_image", "width", "height"],
     "title": "FluxOutpaintingInputs",
     "description": "Public contract for ``/v1/flux-tools/outpainting-v1``."
   }

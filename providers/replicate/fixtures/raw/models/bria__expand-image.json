@@ -51,18 +51,7 @@
         "description": "Desired output canvas dimensions [width, height]. Default [1000, 1000]. Max 5000x5000 pixels."
       },
       "aspect_ratio": {
-        "enum": [
-          "none",
-          "1:1",
-          "2:3",
-          "3:2",
-          "3:4",
-          "4:3",
-          "4:5",
-          "5:4",
-          "9:16",
-          "16:9"
-        ],
+        "enum": ["none", "1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9"],
         "type": "string",
         "title": "aspect_ratio",
         "description": "Aspect ratio for expansion. Set to 'none' to use canvas mode, which requires canvas_size, original_image_size, and original_image_location. Otherwise, pick a predefined ratio like '1:1' or '16:9'.",

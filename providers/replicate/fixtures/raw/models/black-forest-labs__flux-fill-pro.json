@@ -3,10 +3,7 @@
   "input": {
     "type": "object",
     "title": "Input",
-    "required": [
-      "prompt",
-      "image"
-    ],
+    "required": ["prompt", "image"],
     "properties": {
       "mask": {
         "type": "string",
@@ -70,10 +67,7 @@
         "x-order": 3
       },
       "output_format": {
-        "enum": [
-          "jpg",
-          "png"
-        ],
+        "enum": ["jpg", "png"],
         "type": "string",
         "title": "output_format",
         "description": "Format of the output images.",

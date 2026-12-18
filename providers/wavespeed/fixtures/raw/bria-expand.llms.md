@@ -43,8 +43,6 @@ The API accepts the following input parameters:
 - **`seed`** (`integer`, _optional_):
   Optional random seed for reproducible generation.
 
-
-
 **Required Parameters Example**:
 
 ```json
@@ -88,8 +86,6 @@ The `data` object returned by the API has the following fields:
 
 - **`urls`** (`object`, _optional_):
   Object containing related API endpoints.
-
-
 
 **Example `data` Object**:
 
