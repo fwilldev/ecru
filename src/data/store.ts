@@ -1553,7 +1553,8 @@ export const actions = {
     }
   },
 
-  async tagMany(ids: string[], add: string[], remove: string[]) {
+  /** `quiet`: no toasts (tags the app sets on its own, e.g. editor intermediates). */
+  async tagMany(ids: string[], add: string[], remove: string[], quiet = false) {
     const merge = (tags: string[]) => [
       ...new Set([...tags.filter((x) => !remove.includes(x)), ...add]),
     ];
@@ -1563,9 +1564,9 @@ export const actions = {
     if (state.scenario !== "live") return;
     try {
       applyRouterAssets(await assetsTag(ids, add, remove));
-      toast({ tone: "ok", title: t("library.tagged", { count: ids.length }) });
+      if (!quiet) toast({ tone: "ok", title: t("library.tagged", { count: ids.length }) });
     } catch (e) {
-      toast({ tone: "err", title: t("library.saveFailed"), description: String(e) });
+      if (!quiet) toast({ tone: "err", title: t("library.saveFailed"), description: String(e) });
     }
   },
 

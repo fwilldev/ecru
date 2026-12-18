@@ -399,6 +399,14 @@ async function generate(
     const failed = settled.find((r) => r.status === "rejected");
     throw failed?.status === "rejected" ? failed.reason : new Error("no result");
   }
+  // The model's raw results are crops of the image: intermediates like the uploaded crop and mask.
+  // They stay reachable as variants, in lineage and in the activity log, not in the library grid.
+  await actions.tagMany(
+    made.map((a) => a.id),
+    [EDITOR_INPUT_TAG],
+    [],
+    true,
+  );
   onPhase("composite");
   const canvases: HTMLCanvasElement[] = [];
   for (const a of made) {
