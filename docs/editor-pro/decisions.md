@@ -1,0 +1,169 @@
+# Editor Pro: decisions
+
+Binding for the later phases unless a later entry here replaces one. Measured on an Apple M6
+(macOS 27.0.1, 16 GB), 2026-12-18. P0 = the spikes of BRIEF phase P0.
+
+## D1 Local inference runtime: `ort` in the Rust core, CPU execution provider (P0)
+
+**Decision.** P3 adds `ort = "=2.0.0-rc.15"` (ONNX Runtime 1.31.0, MIT OR Apache-2.0) to
+`src-tauri`, statically linked from pyke's prebuilt binaries (`download-binaries`, the default).
+Sessions are built with `with_auto_device(AutoDevicePolicy::PreferCPU)`: without it ort's default
+auto-device policy silently registers CoreML on macOS, which breaks or slows every model we tried.
+macOS and Linux use the CPU EP; Windows tries DirectML and falls back to CPU (unmeasured, no Windows
+machine here). onnxruntime-web was not evaluated further: `ort` fits, and the app's CSP has no
+`'wasm-unsafe-eval'`, so any WASM runtime in the WebView would need a CSP change.
+
+**Measurements** (release build; spike in `docs/editor-pro/spikes/ort-bench/`; fp32 models).
+
+| Model                                      | CPU EP                     | CoreML EP                                                                                           |
+| ------------------------------------------ | -------------------------- | --------------------------------------------------------------------------------------------------- |
+| SAM 2.1 hiera-tiny, load encoder + decoder | 96 to 299 ms               | 11.5 s (NeuralNetwork format)                                                                       |
+| SAM encoder, 1024², first run              | 544 to 573 ms              | 8.0 s (NeuralNetwork)                                                                               |
+| SAM encoder, warm (mean of 5)              | 473 to 494 ms              | 81.5 s (NeuralNetwork); MLProgram fails to compile (error -14); static shapes fail (shape mismatch) |
+| SAM decoder, one click, warm               | 10.2 to 10.5 ms            | rejected: empty `input_boxes` (zero-element dynamic shape)                                          |
+| MI-GAN pipeline v2, load                   | 44 to 55 ms                | 6.1 s (NeuralNetwork)                                                                               |
+| MI-GAN, 512², first / warm                 | 142 to 155 / 142 to 157 ms | 4.7 s / 1.75 s (NeuralNetwork); MLProgram fails ("Conv: Required param 'pad' is missing")           |
+
+Output checked: SAM picks a red circle on a synthetic image (best `iou_scores` 0.994, clean mask);
+MI-GAN fills a 128² hole plausibly.
+
+**Bundle and signing.**
+
+- macOS (aarch64, the only Mac target): static `libonnxruntime.a` (83.5 MB archive). A stripped LTO
+  hello-world grows from 0.30 MB to 19.1 MB: **+18.8 MB** on the app binary. The binary links only
+  system libraries (libc++, Foundation, CoreML, CoreFoundation, libobjc): nothing extra to bundle or
+  sign. Two link quirks for P3:
+  1. With `lto = true` (Ecru's release profile) the link fails on `___isPlatformVersionAtLeast`.
+     Fix: link `libclang_rt.osx.a` (path from `clang --print-runtime-dir`) through `build.rs`
+     (`cargo:rustc-link-arg`). Verified on the hello-world, not yet on the app's release build.
+  2. ORT's objects target macOS 13.4; the linker warns while Rust targets 11.0. Set
+     `bundle.macOS.minimumSystemVersion` and `MACOSX_DEPLOYMENT_TARGET` to `13.4` (or higher).
+- Windows x86_64: pyke's dist is `x86_64-pc-windows-msvc+directml` (there is no CPU-only build):
+  static `onnxruntime.lib` plus `DirectML.dll` (18.5 MB). ort-sys emits `rustc-link-lib=DirectML`
+  without delay-loading, so `ecru.exe` will **not start** without `DirectML.dll` next to it. P3 ships
+  it beside the exe (Tauri `bundle.resources` into the install dir) and tests the installer on
+  Terra. `DirectML.dll` is Microsoft-signed; its licence (Microsoft Software License Terms,
+  DirectML 1.15.4 NuGet) allows redistribution inside applications on Windows. It is not open
+  source: it gets its own line in the third-party notices.
+- Linux x86_64: static `libonnxruntime.a`, nothing extra.
+- Build machines download the ORT binaries from `cdn.pyke.io` at build time (hash-checked) and
+  cache them (`~/Library/Caches/ort.pyke.io` on macOS). CI and Terra need network for the first
+  build, or `ORT_LIB_LOCATION` pointing at a cached copy.
+
+**Model I/O facts for P3** (`onnx-community/sam2.1-hiera-tiny-ONNX`, `andraniksargsyan/migan`):
+
+- SAM encoder: `pixel_values` f32 `[1,3,1024,1024]`, ImageNet mean/std; outputs
+  `image_embeddings.0..2`. Decoder: `input_points` f32 `[1,1,n,2]` in 1024 space, `input_labels`
+  i64 `[1,1,n]` (1 = add, 0 = remove), `input_boxes` f32 `[1,b,4]` (`[1,0,4]` = none), the three
+  embeddings; outputs `iou_scores` `[1,1,3]`, `pred_masks` `[1,1,3,256,256]` logits (> 0 = inside):
+  take the mask with the best IoU score and upscale it before thresholding. The encoder runs once per
+  document state; clicks only rerun the 10 ms decoder, so hover preview is affordable.
+- MI-GAN `migan_pipeline_v2.onnx`: `image` u8 `[1,3,H,W]`, `mask` u8 `[1,1,H,W]` with **0 = hole**
+  (255 = keep), any size; output `result` u8 `[1,3,H,W]`. In `MaskSpec` terms: `black_edits`, `bw`.
+- Download sizes: SAM fp32 134 + 21 MB, fp16 67 + 10.5 MB. P3 checks fp16 quality on the CPU EP
+  before choosing the default download.
+
+**Left open.** whisper.cpp (P6) was not part of the spike. Recommendation: the bundled-binary
+pattern of `upscale_local.rs` (whisper.cpp is MIT) with the ggml model downloaded on first use,
+since a speech decoder loop on `ort` would be our own code to maintain. MediaPipe (P3 face, hair,
+skin, clothes): tasks-vision needs WASM in the WebView (CSP change), so P3 runs these in the core
+through `ort` if an ONNX export with a usable licence exists, and otherwise hides the targets.
+
+## D2 Compositor: WebGL2, composite at view resolution, blend in display space (P0)
+
+**Measurements** (Playwright WebKit 27.2 = Safari 605.1.15, "Apple GPU", `MAX_TEXTURE_SIZE` 16384,
+`EXT_color_buffer_float` present; `scripts/spike-compositor.mjs`, raw numbers in
+`docs/report-editor-pro/p0/compositor-spike.json`). Each frame: all layer passes through RGBA16F
+ping-pong framebuffers, 2 masked adjustment passes, draw to a 1600² canvas, 1 px readback to sync.
+WebKit's `performance.now()` is clamped to 1 ms.
+
+| Document | Layers | Adjust. | Composite at | Frame median / p95 | Allocate | Upload one layer | Estimated GPU bytes | WebKit RSS before → after |
+| -------- | ------ | ------- | ------------ | ------------------ | -------- | ---------------- | ------------------- | ------------------------- |
+| 4096²    | 12     | 2       | 4096²        | 17 / 18 ms         | 0.7 s    | 60 to 140 ms     | 1056 MB             | 351 → 1489 MB             |
+| 4096²    | 12     | 2       | 1600² view   | 3 / 5 ms           | 0.6 s    | 60 to 70 ms      | 1106 MB (with mips) | 355 → 1321 MB             |
+| 4096²    | 24     | 4       | 1600² view   | 6 / 7 ms           | 1.3 s    | 60 to 140 ms     | 2172 MB             | 355 → 2107 MB             |
+| 8192²    | 4      | 1       | 1600² view   | 1 to 2 / 4 to 6 ms | 0.9 s    | 300 ms           | 1490 MB             | 341 → 2493 MB             |
+| 8192²    | 12     | 2       | 1600² view   | 3 to 4 / 4 to 6 ms | 2.7 s    | 400 to 570 ms    | 4306 MB             | 343 → 2484 MB             |
+
+Nothing failed, no context loss. RSS is a weak proxy on unified memory (the 4.3 GB scenario grew
+the WebKit processes by only 2.1 GB), so the editor counts its texture bytes itself.
+Blend check: all 16 modes on the GPU match the TypeScript reference (`compositor/blend.ts`) within
+1.2e-7.
+
+**Decisions.**
+
+1. **Preview composites at view resolution.** The composite targets are canvas-sized; each layer pass
+   samples its (mipmapped) texture through the view transform. Zooming in past 100 % samples level 0.
+   This makes the preview cost depend on the canvas, not the document (3 ms vs 17 ms above), and is
+   the tiling: no tile scheduler for the preview.
+2. **Export renders in tiles of 2048² document pixels**, each tile one compositor run into an RGBA16F
+   target, read back and stitched in the core; filters with a radius overlap tiles by that radius.
+   No full-size 16F accumulators (8192² would need 1 GB for the pair). Preview and export run the same
+   passes and shaders; only the target rectangle differs.
+3. **Texture budget 1.5 GB** of layer and mask textures (counted analytically: w × h × bytes × 4/3 for
+   mips). Layer textures are sized to the layer's bounds, not the canvas. Over budget, the largest
+   layer textures drop one mip level for the preview, with a visible "Preview reduced" note; export
+   always uploads full-resolution pixels tile by tile. `WORK_MAX` stays 8192.
+4. **Blend in display space.** Layer textures are plain RGBA8 (not `SRGB8_ALPHA8`), blend maths run on
+   sRGB-encoded values as in Photoshop, Affinity and Krita defaults, and the accumulator is RGBA16F
+   premultiplied (no banding over many passes). Adjustments linearise inside their own maths where
+   they need it (exposure, white balance), as the v1 shader does. Deviation from the brief ("linear
+   light where the mode needs it"): none of the 16 modes needs linear light to match what users know;
+   a per-document "blend in linear light" switch is left for later. Without
+   `EXT_color_buffer_float` the accumulator falls back to RGBA8 with a note.
+5. Uploads (60 ms for 4096², up to 0.6 s for 8192²) happen only when a layer's pixels change; text and
+   shape layers are rasterised once per change and cached as textures.
+
+## D3 ffmpeg: system ffmpeg, feature-detected; text and captions by the compositor (P0)
+
+**Today.** Ecru does not bundle ffmpeg. `src-tauri/src/ffmpeg.rs › detect` looks for `ffmpeg` and
+`ffprobe` in `PATH` plus `/opt/homebrew/bin`, `/usr/local/bin`, `/opt/local/bin` (macOS) or
+`/usr/bin`, `/usr/local/bin`, `/snap/bin` (Linux), reads `-version`, and passes absolute paths to
+the router (`FFMPEG` / `FFPROBE`). The UI shows an install hint when it is missing. The user's
+ffmpeg is their own install, run as a separate process; Ecru distributes no ffmpeg, so its licence
+puts no obligation on Ecru.
+
+**This machine.** Homebrew ffmpeg 9.0.2, configured with `--enable-gpl --enable-version3` (a GPLv3
+build), libx264, libx265, libsvtav1, libvpx, VideoToolbox, AudioToolbox; 488 filters.
+
+- Present and usable by P5: `xfade`, `lut3d`, `overlay`, `amix`, `acrossfade`, `afade`, `fade`,
+  `atempo`, `setpts`, `asetpts`, `reverse`, `areverse`, `trim`, `atrim`, `concat`, `apad`, `crop`, `pad`, `rotate`, `hflip`,
+  `transpose`, `eq`, `hue`, `curves`, `colorbalance`, `colorchannelmixer`, `colortemperature`,
+  `vibrance`, `gblur`, `unsharp`, `noise`, `vignette`, `alphamerge`, `zoompan`, `minterpolate`,
+  `framerate`, `silencedetect`, `showwavespic`, `thumbnail`, `tile`, `loudnorm`, `volume`.
+- **Missing: `subtitles`, `ass`, `drawtext`** (Homebrew's formula has no libass / freetype) and
+  `rubberband`.
+- Encoders: `libx264`, `h264_videotoolbox`, `libx265`, `hevc_videotoolbox`, `prores_videotoolbox`,
+  `libsvtav1`, `libvpx-vp9`, `aac`, `aac_at`. Hardware decode: `videotoolbox`.
+
+**Decisions for P5.**
+
+1. Text overlays and burned-in captions never use `drawtext` / `subtitles`: the compositor renders
+   them to PNG (or a PNG sequence for animated text) and ffmpeg overlays them. This works with every
+   build and keeps preview = export.
+2. Speed changes keep pitch with `atempo` (chained for factors outside its range); no rubberband.
+3. `ffmpeg.rs` gets a cached capability probe (`-filters`, `-encoders`) beside `detect`. The export
+   dialog offers only codecs whose encoder exists: H.264 via `libx264`, else `h264_videotoolbox`
+   (macOS) / `h264_mf` (Windows, if the build has it); HEVC via `libx265`, else `hevc_videotoolbox` /
+   `hevc_mf`. A missing
+   required filter fails the export before it starts, with the filter's name.
+4. No bundling change: the install hint stays. Windows and Linux builds (gyan.dev, BtbN, distro) were
+   not inspected; the probe covers them.
+
+## D4 Mask adapters and capability types (P0)
+
+- Internal mask = **coverage**: 8 bits per pixel, 255 = selected = area to change (the selection
+  buffer of the architecture). `src/features/editor/ai/mask.ts` converts it to and from what an
+  endpoint takes: `encodeMask` (bw, alpha, alpha in the image; either polarity) and `decodeMask`
+  (provider masks back into a selection). b/w ↔ alpha goes through coverage.
+- `MaskSpec` in `src/catalog/types.ts`: `polarity` names which carrier value marks the edit area
+  (`white_edits` = 255, `black_edits` = 0); the carrier is the grey value (`bw`), the alpha of a mask
+  image (`alpha`; OpenAI = `alpha` + `black_edits`), or the alpha of the input image
+  (`alpha_in_image`; BFL's alternative). Defaults `white_edits` + `bw` keep every existing catalog
+  entry valid.
+- New tasks: `erase`, `outpaint`, `segment`, `relight`, `bg_replace`, `face_restore`, `interpolate`,
+  `layer_decompose`, `v_erase`, `v_segment`, `v_bg_remove`. **No `v_edit`:** `v2v` already covers
+  prompt video edits (the schema heuristic maps `video-edit` to `v2v`). `media.mask_video` and
+  `expand: ExpandSpec` (five shapes) are typed. Nothing sets them yet: P2 extends
+  `config/schemas/override.schema.json` (task enum, mask fields, `expand`) and the override merge when
+  it wires the first endpoint.
