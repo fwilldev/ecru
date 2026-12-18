@@ -138,12 +138,10 @@ await shot("7-text");
 /* 9. Crop beyond the canvas grows it */
 await p.keyboard.press("Escape");
 const canvasCorner = () =>
-  p.evaluate(async () => {
-    const { edStore } = await import("/src/features/editor/store.ts");
-    const { docToCss } = await import("/src/features/editor/tools/view.ts");
-    const s = edStore().s;
+  p.evaluate(() => {
+    const s = window.ecruEditor.state();
     const st = document.querySelector(".edp-stage").getBoundingClientRect();
-    const [x, y] = docToCss(s.view, { w: s.doc.width, h: s.doc.height }, { w: st.width, h: st.height }, s.doc.width, s.doc.height);
+    const [x, y] = window.ecruEditor.docToCss(s.view, { w: s.doc.width, h: s.doc.height }, { w: st.width, h: st.height }, s.doc.width, s.doc.height);
     return [st.x + x, st.y + y, s.doc.width, s.doc.height];
   });
 const [cx, cy, w0, h0] = await canvasCorner();
@@ -200,6 +198,51 @@ await shot("11-draft-reopened");
 await p.locator(".edp-head").getByRole("button", { name: "Close" }).click();
 await p.getByRole("button", { name: "Discard draft" }).click();
 
+/* 12b. More tools on a fresh document: wand, gradient, shape, eyedropper, filter, merge, rasterize, flatten */
+await p.keyboard.press("e");
+await p.locator(".edp-stage").waitFor();
+await pause(1200);
+const f = await stage();
+await p.keyboard.press("w");
+await p.mouse.click(...f.at(0.5, 0.2));
+await pause(600);
+check(await p.evaluate(() => !!window.ecruEditor.state()?.sel), "magic wand selects");
+await shot("12b-wand");
+await p.keyboard.press("Meta+d");
+await p.keyboard.press("Meta+Shift+n");
+await p.keyboard.press("Shift+g");
+await drag(f.at(0.2, 0.5), f.at(0.8, 0.5));
+await shot("12c-gradient");
+const grad = [await probe(0.25, 0.5, 0.02, 0.02), await probe(0.75, 0.5, 0.02, 0.02)];
+check(grad[0][0] < 40 && grad[1][0] > 200, `gradient from black to white (${grad[0][0].toFixed(0)} → ${grad[1][0].toFixed(0)})`);
+await p.keyboard.press("Shift+i");
+await p.mouse.click(...f.at(0.75, 0.5));
+await pause(300);
+const fg = await p.locator(".edp-swatch.is-fg input").inputValue();
+check(/^#f[0-9a-f]f[0-9a-f]f[0-9a-f]$/i.test(fg) || fg > "#e0e0e0", `eyedropper picks the light end (${fg})`);
+await p.keyboard.press("u");
+await drag(f.at(0.1, 0.1), f.at(0.3, 0.3));
+check((await layerNames())[0] === "Shape", "shape tool adds a shape layer");
+await p.getByRole("button", { name: "Add filter" }).click();
+await p.getByRole("menuitem", { name: "Gaussian blur" }).click();
+await pause(500);
+await shot("12d-shape-blur");
+await p.keyboard.press("Meta+e");
+await pause(800);
+check((await layerNames())[0] === "Layer", "merge down bakes the blurred shape into the layer below");
+await p.locator(".edp-head").getByRole("button", { name: /Image/ }).click();
+await p.getByRole("menuitem", { name: "Flatten image" }).click();
+await pause(800);
+check((await layerNames()).length === 1, "flatten leaves one layer");
+await p.getByRole("button", { name: "History" }).click();
+await shot("12e-flattened");
+await p.keyboard.press("Meta+z");
+await pause(500);
+check((await layerNames()).length === 2, "undo brings the layers back");
+await p.locator(".edp-head").getByRole("button", { name: "Close" }).click();
+await p.getByRole("button", { name: "Discard draft" }).click();
+await pause(400);
+
 /* 13. Composer mask slot opens the editor's mask mode */
 await p.goto(`${base}/#/studio`);
 await pause(800);
@@ -228,7 +271,12 @@ await pause(800);
 const file = await p.evaluate(() => window.__maskFile);
 check(!!file && file.type === "image/png" && file.size > 100, `mask mode returns a PNG (${JSON.stringify(file)})`);
 
-/* 14. Narrow window: nothing cut off */
+/* 14. Every blend mode through the real compositor equals the TypeScript reference */
+const blendErr = await p.evaluate(() => window.ecruEditor.checkBlend());
+const worst = Math.max(...Object.values(blendErr));
+check(Object.keys(blendErr).length === 16 && worst <= 2.5, `16 blend modes on the GPU match the reference (max error ${worst.toFixed(2)} of 255)`);
+
+/* 15. Narrow window: nothing cut off */
 await p.setViewportSize({ width: 960, height: 600 });
 await p.goto(`${base}/#/library`);
 await p.locator(".tile:has(.tile-media img)").nth(2).click();

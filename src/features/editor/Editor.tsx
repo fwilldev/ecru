@@ -9,6 +9,8 @@ import { EDIT_FIELD, storedEdit } from "./save";
 import { docCopy, docList, type DocRow } from "./storage";
 import { Workspace, type Session } from "./Workspace";
 import type { LocalOp } from "./localEdit";
+import { edStore, type EdState } from "./store";
+import { docToCss } from "./tools/view";
 
 let session: Session | null = null;
 const listeners = new Set<() => void>();
@@ -105,7 +107,19 @@ export function EditorHost() {
 declare global {
   interface Window {
     /** Dev builds only: lets the smoke test open the mask mode without an inpaint model. */
-    ecruEditor?: { openMaskEditor: typeof openMaskEditor };
+    ecruEditor?: {
+      openMaskEditor: typeof openMaskEditor;
+      checkBlend: () => Promise<Record<string, number>>;
+      /** The open editor's state and the stage maths, for pointer positions in tests. */
+      state: () => EdState | null;
+      docToCss: typeof docToCss;
+    };
   }
 }
-if (import.meta.env.DEV) window.ecruEditor = { openMaskEditor };
+if (import.meta.env.DEV)
+  window.ecruEditor = {
+    openMaskEditor,
+    checkBlend: () => import("./compositor/check").then((m) => m.checkBlend()),
+    state: () => edStore()?.s ?? null,
+    docToCss,
+  };

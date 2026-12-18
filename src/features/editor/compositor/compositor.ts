@@ -504,6 +504,8 @@ export class Compositor {
       case "invert":
         break;
     }
+    // The curve table may have been created above, which rebinds the active unit: bind the source last.
+    this.bindTex(0, back.t);
     this.setMask(p, l, clip, l.opacity);
     this.draw(out);
     this.release(back);
@@ -580,18 +582,19 @@ export class Compositor {
       height: r.h + 2 * margin,
     };
     const acc = this.stack(doc.layers, doc, view);
-    const out = this.buffer(view.width, view.height);
-    const p = this.progs.output;
-    this.use(p, view, doc.seed);
-    this.bindTex(0, acc.t);
-    gl.uniform1i(p.u("uSrc"), 0);
-    // Output into an RGBA8 target so readPixels gets bytes on every GPU.
+    // Output into an RGBA8 target so readPixels gets bytes on every GPU. Created before binding the
+    // source: creating a texture binds it to the active unit.
     const t8 = must(gl.createTexture());
     gl.bindTexture(gl.TEXTURE_2D, t8);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, view.width, view.height);
     const f8 = must(gl.createFramebuffer());
     gl.bindFramebuffer(gl.FRAMEBUFFER, f8);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t8, 0);
+    const p = this.progs.output;
+    this.use(p, view, doc.seed);
+    this.bindTex(0, acc.t);
+    gl.uniform1i(p.u("uSrc"), 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f8);
     gl.viewport(0, 0, view.width, view.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     const px = new Uint8ClampedArray(r.w * r.h * 4);
@@ -599,7 +602,6 @@ export class Compositor {
     gl.deleteFramebuffer(f8);
     gl.deleteTexture(t8);
     this.release(acc);
-    this.release(out);
     return px;
   }
 
