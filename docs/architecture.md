@@ -374,3 +374,7 @@ Every model choice uses one table, `ModelMenu` in `src/components/model-picker.t
 ## Data export and import
 
 Settings › Data writes everything into one `.ecru` file and merges such a file onto the existing data (never replaces it), with a backup before every import: `src-tauri/src/data_transfer.rs`, details in [`data-transfer.md`](data-transfer.md).
+
+## Activity log
+
+Every user-triggered action (generation, chain, MCP or chat run, retry, local upscale, media tool, training, import and export, editor and video-layer saves) is an entry in app.db (`activities`, `activity_steps`) from the first click on, with steps from the budget check, preflight, LoRA upload, reference preparation and router POST through queue, progress and saving, so a failure before any router job exists is recorded with the step it happened in. `src-tauri/src/activity.rs` stores the entries, emits `activity-event` (throttled to 4 a second per entry), keeps a redacted router debug trace, recovers entries cut off by a restart and prunes them (`activity.retentionDays`, default 30). Contract, step keys and where each action is instrumented: [`activity.md`](activity.md).
