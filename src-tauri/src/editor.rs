@@ -1,6 +1,8 @@
-//! Image editor (feedback G): an adjusted copy is saved as a new router asset with an `edit` thread to
-//! its source. The recipe goes to the app.db setting `editor.recipe.<asset id>`, so the edit can be
-//! reopened from the original. The source asset is never touched.
+//! Image editor: a render is saved as a new router asset with an `edit` thread to its source. What
+//! reopens it goes to the app.db setting `editor.recipe.<asset id>`: a recipe v1 (classic Adjust) or
+//! `{"v":2,"kind":"document","doc":<id>}` naming an editor document. Documents (layer stacks) live in
+//! `editor_documents`, their pixel files in `<app data>/editor/<doc id>/`. The source asset is never
+//! touched.
 
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
@@ -17,8 +19,8 @@ pub fn check(name: &str, source: &str, recipe: &str) -> Result<String, String> {
         .extension()
         .and_then(|e| e.to_str())
         .map(str::to_ascii_lowercase)
-        .filter(|e| matches!(e.as_str(), "png" | "jpg" | "jpeg"))
-        .ok_or("the edit must be a PNG or JPEG")?;
+        .filter(|e| matches!(e.as_str(), "png" | "jpg" | "jpeg" | "webp"))
+        .ok_or("the edit must be a PNG, JPEG or WebP")?;
     let id_ok = !source.is_empty()
         && source
             .chars()
@@ -104,7 +106,13 @@ async fn save_edit(
     }
 
     let path = std::env::temp_dir().join(format!("ecru-edit-{}.{ext}", uuid::Uuid::new_v4()));
-    tokio::fs::write(&path, bytes)
+    // WebKit cannot encode WebP: the editor sends a PNG and the core re-encodes it (lossless).
+    let bytes = if ext == "webp" {
+        std::borrow::Cow::Owned(to_webp(bytes)?)
+    } else {
+        std::borrow::Cow::Borrowed(&bytes[..])
+    };
+    tokio::fs::write(&path, &*bytes)
         .await
         .map_err(|e| e.to_string())?;
     let prefix = if local {
@@ -189,15 +197,221 @@ pub async fn save_file(
     Ok(item)
 }
 
+/// A PNG (or JPEG) as lossless WebP; the `image` crate has no lossy WebP encoder.
+pub fn to_webp(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let img = image::load_from_memory(bytes).map_err(|e| format!("decode: {e}"))?;
+    let mut out = std::io::Cursor::new(Vec::new());
+    img.to_rgba8()
+        .write_to(&mut out, image::ImageFormat::WebP)
+        .map_err(|e| format!("webp: {e}"))?;
+    Ok(out.into_inner())
+}
+
+/* ---------- editor documents ---------- */
+
+const MAX_DOC: usize = 4 * 1024 * 1024;
+const MAX_FILE: usize = 512 * 1024 * 1024;
+
+/// Document and file ids: letters, digits, `-`, `_`, `.` (no leading dot, so no `..`).
+pub fn safe_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 80
+        && !id.starts_with('.')
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+fn check_id(id: &str) -> Result<(), String> {
+    safe_id(id).then_some(()).ok_or_else(|| "invalid id".into())
+}
+
+fn doc_dir(core: &Core, doc: &str) -> std::path::PathBuf {
+    core.data.join("editor").join(doc)
+}
+
+#[tauri::command]
+pub fn editor_docs_list(app: AppHandle) -> Result<Vec<db::EditorDoc>, String> {
+    db::editor_docs(&app.state::<Core>().db.lock().unwrap()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn editor_doc_get(app: AppHandle, id: String) -> Result<Option<db::EditorDoc>, String> {
+    check_id(&id)?;
+    db::editor_doc(&app.state::<Core>().db.lock().unwrap(), &id).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn editor_doc_put(
+    app: AppHandle,
+    id: String,
+    source: Option<String>,
+    data: String,
+) -> Result<(), String> {
+    check_id(&id)?;
+    if let Some(s) = &source {
+        check_id(s)?;
+    }
+    if data.len() > MAX_DOC || !serde_json::from_str::<Value>(&data).is_ok_and(|v| v.is_object()) {
+        return Err("invalid editor document".into());
+    }
+    let at = crate::templates::now_ms();
+    db::put_editor_doc(
+        &app.state::<Core>().db.lock().unwrap(),
+        &id,
+        source.as_deref(),
+        &data,
+        at,
+    )
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn editor_doc_saved(app: AppHandle, id: String, asset_id: String) -> Result<(), String> {
+    check_id(&id)?;
+    check_id(&asset_id)?;
+    db::set_editor_doc_saved(&app.state::<Core>().db.lock().unwrap(), &id, &asset_id)
+        .map_err(|e| e.to_string())
+}
+
+/// A new draft with the data and files of `from` (a saved result is edited as a copy).
+#[tauri::command]
+pub async fn editor_doc_copy(app: AppHandle, from: String) -> Result<String, String> {
+    check_id(&from)?;
+    let core = app.state::<Core>();
+    let row = db::editor_doc(&core.db.lock().unwrap(), &from)
+        .map_err(|e| e.to_string())?
+        .ok_or("unknown editor document")?;
+    let id = uuid::Uuid::new_v4().simple().to_string()[..16].to_owned();
+    let src = doc_dir(&core, &from);
+    let dst = doc_dir(&core, &id);
+    if src.is_dir() {
+        tokio::fs::create_dir_all(&dst)
+            .await
+            .map_err(|e| e.to_string())?;
+        let mut dir = tokio::fs::read_dir(&src).await.map_err(|e| e.to_string())?;
+        while let Some(entry) = dir.next_entry().await.map_err(|e| e.to_string())? {
+            if entry.file_type().await.is_ok_and(|t| t.is_file()) {
+                tokio::fs::copy(entry.path(), dst.join(entry.file_name()))
+                    .await
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+    }
+    let at = crate::templates::now_ms();
+    db::put_editor_doc(
+        &core.db.lock().unwrap(),
+        &id,
+        row.source_asset_id.as_deref(),
+        row.data.as_deref().unwrap_or("{}"),
+        at,
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(id)
+}
+
+#[tauri::command]
+pub async fn editor_doc_delete(app: AppHandle, id: String) -> Result<(), String> {
+    check_id(&id)?;
+    let core = app.state::<Core>();
+    db::drop_editor_doc(&core.db.lock().unwrap(), &id).map_err(|e| e.to_string())?;
+    let dir = doc_dir(&core, &id);
+    if dir.is_dir() {
+        tokio::fs::remove_dir_all(dir)
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Writes a pixel or LUT file of a document; bytes as the raw IPC body, ids in `x-doc` / `x-file`.
+#[tauri::command]
+pub async fn editor_blob_put(
+    app: AppHandle,
+    request: tauri::ipc::Request<'_>,
+) -> Result<(), String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the file bytes".into());
+    };
+    if bytes.len() > MAX_FILE {
+        return Err(format!("file is larger than {} MB", MAX_FILE >> 20));
+    }
+    let header = |k: &str| {
+        request
+            .headers()
+            .get(k)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let (doc, file) = (header("x-doc"), header("x-file"));
+    check_id(&doc)?;
+    check_id(&file)?;
+    let dir = doc_dir(&app.state::<Core>(), &doc);
+    tokio::fs::create_dir_all(&dir)
+        .await
+        .map_err(|e| e.to_string())?;
+    // Write then rename, so a crash never leaves a half-written file behind a draft.
+    let tmp = dir.join(format!(".{file}.tmp"));
+    tokio::fs::write(&tmp, bytes)
+        .await
+        .map_err(|e| e.to_string())?;
+    tokio::fs::rename(&tmp, dir.join(&file))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn editor_blob_get(
+    app: AppHandle,
+    doc: String,
+    file: String,
+) -> Result<tauri::ipc::Response, String> {
+    check_id(&doc)?;
+    check_id(&file)?;
+    let path = doc_dir(&app.state::<Core>(), &doc).join(&file);
+    let bytes = tokio::fs::read(&path)
+        .await
+        .map_err(|e| format!("{file}: {e}"))?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ids_cannot_leave_the_document_folder() {
+        assert!(safe_id("background.png"));
+        assert!(safe_id("a1b2.mask"));
+        assert!(safe_id("lut-x_1"));
+        assert!(!safe_id(""));
+        assert!(!safe_id(".."));
+        assert!(!safe_id("../x"));
+        assert!(!safe_id("a/b"));
+        assert!(!safe_id("a\\b"));
+        assert!(!safe_id(".hidden"));
+        assert!(!safe_id(&"a".repeat(81)));
+    }
+
+    #[test]
+    fn png_becomes_lossless_webp() {
+        let img = image::RgbaImage::from_pixel(3, 2, image::Rgba([10, 20, 30, 128]));
+        let mut png = std::io::Cursor::new(Vec::new());
+        img.write_to(&mut png, image::ImageFormat::Png).unwrap();
+        let webp = to_webp(png.get_ref()).unwrap();
+        assert_eq!(&webp[..4], b"RIFF");
+        let back = image::load_from_memory(&webp).unwrap().to_rgba8();
+        assert_eq!(back.get_pixel(2, 1), &image::Rgba([10, 20, 30, 128]));
+        assert!(to_webp(b"not an image").is_err());
+    }
 
     #[test]
     fn checks_the_request() {
         let r = r#"{"v":1,"adjust":{}}"#;
         assert_eq!(check("edit.PNG", "a1-b_2", r).unwrap(), "png");
         assert_eq!(check("edit.jpg", "a1", r).unwrap(), "jpg");
+        assert_eq!(check("edit.webp", "a1", r).unwrap(), "webp");
         assert!(check("edit.svg", "a1", r).is_err());
         assert!(check("edit", "a1", r).is_err());
         assert!(check("edit.png", "../x", r).is_err());

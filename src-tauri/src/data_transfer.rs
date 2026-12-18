@@ -159,8 +159,9 @@ struct Collected {
     files: Vec<Entry>,
 }
 
-/// Tables in import order (parents before children). `spend`, `trash`, `mcp_jobs`, `lora_uploads` and
-/// the activity log (`activities`, `activity_steps`) are device state and never exported.
+/// Tables in import order (parents before children). `spend`, `trash`, `mcp_jobs`, `lora_uploads`,
+/// the activity log (`activities`, `activity_steps`) and `editor_documents` (their pixel files stay in
+/// the app data dir) are device state and never exported.
 const TABLES: &[&str] = &[
     "settings",
     "llm_endpoints",

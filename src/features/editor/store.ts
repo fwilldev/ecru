@@ -1,0 +1,302 @@
+/**
+ * Editor workspace state: the document with its history, the layer selection, the pixel selection,
+ * the current tool and its options. One store per open editor (module singleton, like the classic
+ * editor's session); React reads it through `useEd`.
+ *
+ * History is a list of document snapshots (structural sharing: an edit copies only the changed path)
+ * plus before/after pixel patches for strokes, bounded by `HISTORY_BYTES`.
+ */
+import { useSyncExternalStore } from "react";
+import type { EditorDocument, Layer } from "./document";
+import { findLayer } from "./document";
+import type { Sel, SelectMode } from "./selection/selection";
+
+export type ToolId =
+  | "move"
+  | "crop"
+  | "brush"
+  | "eraser"
+  | "fill"
+  | "gradient"
+  | "eyedropper"
+  | "text"
+  | "shape"
+  | "marquee"
+  | "ellipse"
+  | "lasso"
+  | "polygon"
+  | "selbrush"
+  | "wand"
+  | "hand"
+  | "zoom";
+
+export interface Patch {
+  /** Pixel canvas key: a layer id or `<id>:mask`. */
+  key: string;
+  x: number;
+  y: number;
+  before: ImageData;
+  after: ImageData;
+}
+
+export interface Entry {
+  label: string;
+  doc: EditorDocument;
+  sel: Sel | null;
+  patches?: Patch[];
+  /** Edits with the same key (one slider drag) collapse into this entry until `seal`. */
+  key?: string | null;
+}
+
+export interface BrushOpts {
+  size: number;
+  /** 0…100 */
+  hardness: number;
+  opacity: number;
+  flow: number;
+  /** 0…100: pulls the stroke behind the pointer like a string. */
+  smoothing: number;
+  pressure: boolean;
+}
+
+export interface View {
+  /** Canvas pixels → CSS pixels. */
+  zoom: number;
+  /** Offset of the canvas centre from the stage centre, CSS pixels. */
+  panX: number;
+  panY: number;
+  /** Fit the canvas into the stage on the next layout. */
+  fit: boolean;
+}
+
+export interface EdState {
+  docId: string;
+  doc: EditorDocument;
+  /** The document as opened ("before"). */
+  opened: EditorDocument;
+  history: Entry[];
+  index: number;
+  /** Selected layers; `active` is the one the tools work on. */
+  picked: string[];
+  active: string | null;
+  /** What painting tools paint on: the layer's pixels or its mask. */
+  target: "content" | "mask";
+  tool: ToolId;
+  fg: string;
+  bg: string;
+  sel: Sel | null;
+  selShow: "ants" | "tint";
+  selectMode: SelectMode;
+  brush: BrushOpts;
+  eraser: BrushOpts;
+  selbrush: BrushOpts;
+  wand: { tolerance: number; contiguous: boolean; allLayers: boolean };
+  fill: { tolerance: number; contiguous: boolean };
+  gradient: { kind: "linear" | "radial"; toTransparent: boolean };
+  shape: "rect" | "ellipse" | "line";
+  crop: { x: number; y: number; w: number; h: number } | null;
+  cropAspect: string;
+  view: View;
+  compare: boolean;
+  split: number | null;
+  /** "mask": the Composer's mask mode (selection tools only, returns the selection). */
+  mode: "full" | "mask";
+  /** Bumped when pixels change without a document change (forces a redraw). */
+  pixelTick: number;
+}
+
+/** Memory budget of undo steps: pixel patches and selection buffers. */
+export const HISTORY_BYTES = 512 * 1024 * 1024;
+const MAX_STEPS = 200;
+
+const brush = (size: number): BrushOpts => ({
+  size,
+  hardness: 80,
+  opacity: 100,
+  flow: 100,
+  smoothing: 20,
+  pressure: true,
+});
+
+export function initialState(
+  docId: string,
+  doc: EditorDocument,
+  mode: EdState["mode"] = "full",
+): EdState {
+  const top = doc.layers[doc.layers.length - 1]?.id ?? null;
+  return {
+    docId,
+    doc,
+    opened: doc,
+    history: [{ label: "open", doc, sel: null }],
+    index: 0,
+    picked: top ? [top] : [],
+    active: top,
+    target: "content",
+    tool: mode === "mask" ? "selbrush" : "move",
+    fg: "#000000",
+    bg: "#ffffff",
+    sel: null,
+    selShow: "ants",
+    selectMode: "replace",
+    brush: brush(40),
+    eraser: brush(40),
+    selbrush: { ...brush(60), hardness: 60 },
+    wand: { tolerance: 32, contiguous: true, allLayers: true },
+    fill: { tolerance: 32, contiguous: true },
+    gradient: { kind: "linear", toTransparent: false },
+    shape: "rect",
+    crop: null,
+    cropAspect: "free",
+    view: { zoom: 1, panX: 0, panY: 0, fit: true },
+    compare: false,
+    split: null,
+    mode,
+    pixelTick: 0,
+  };
+}
+
+const entryBytes = (e: Entry) =>
+  (e.sel?.data.length ?? 0) +
+  (e.patches ?? []).reduce((n, p) => n + p.before.data.length + p.after.data.length, 0);
+
+/** Drops the oldest steps beyond the budget (the current one always stays). */
+export function trimHistory(history: Entry[], index: number, budget = HISTORY_BYTES) {
+  let h = history;
+  let i = index;
+  let bytes = h.reduce((n, e) => n + entryBytes(e), 0);
+  while ((h.length > MAX_STEPS || bytes > budget) && i > 0) {
+    bytes -= entryBytes(h[0] as Entry);
+    h = h.slice(1);
+    i--;
+  }
+  return { history: h, index: i };
+}
+
+type Listener = () => void;
+
+export class EdStore {
+  private listeners = new Set<Listener>();
+  /** Applies pixel patches (undo/redo); set by the workspace. */
+  applyPatches: (patches: Patch[], side: "before" | "after") => void = () => undefined;
+  /** Called after every document or pixel change (autosave). */
+  onChange: () => void = () => undefined;
+
+  constructor(public s: EdState) {}
+
+  get = () => this.s;
+
+  subscribe = (l: Listener) => {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  };
+
+  set(patch: Partial<EdState> | ((s: EdState) => Partial<EdState>)) {
+    const p = typeof patch === "function" ? patch(this.s) : patch;
+    this.s = { ...this.s, ...p };
+    for (const l of this.listeners) l();
+  }
+
+  /** A document change as one undo step (or folded into the last one with the same `key`). */
+  commit(doc: EditorDocument, label: string, key: string | null = null, extra: Partial<EdState> = {}) {
+    const s = this.s;
+    const top = s.history[s.index];
+    if (key !== null && top?.key === key) {
+      const history = [...s.history.slice(0, s.index), { ...top, doc }];
+      this.set({ doc, history, ...extra });
+    } else {
+      const entry: Entry = { label, doc, sel: s.sel, key };
+      const t = trimHistory([...s.history.slice(0, s.index + 1), entry], s.index + 1);
+      this.set({ doc, ...t, ...extra });
+    }
+    this.onChange();
+  }
+
+  /** Ends a run of keyed edits (slider released). */
+  seal() {
+    const s = this.s;
+    const top = s.history[s.index];
+    if (top?.key) {
+      const history = [...s.history];
+      history[s.index] = { ...top, key: null };
+      this.set({ history });
+    }
+  }
+
+  /** A pixel edit (already drawn) as one undo step; `doc` when the document changed too. */
+  commitPixels(label: string, patches: Patch[], doc: EditorDocument = this.s.doc) {
+    const s = this.s;
+    const entry: Entry = { label, doc, sel: s.sel, patches };
+    const t = trimHistory([...s.history.slice(0, s.index + 1), entry], s.index + 1);
+    this.set({ doc, ...t, pixelTick: s.pixelTick + 1 });
+    this.onChange();
+  }
+
+  /** A selection change as one undo step. */
+  commitSel(sel: Sel | null, label: string) {
+    const s = this.s;
+    const entry: Entry = { label, doc: s.doc, sel };
+    const t = trimHistory([...s.history.slice(0, s.index + 1), entry], s.index + 1);
+    this.set({ sel, ...t });
+  }
+
+  /** Jumps to history step `i` (undo, redo or a click in the history panel). */
+  goto(i: number) {
+    const s = this.s;
+    if (i < 0 || i >= s.history.length || i === s.index) return;
+    if (i < s.index)
+      for (let k = s.index; k > i; k--) this.applyPatches([...(s.history[k]?.patches ?? [])].reverse(), "before");
+    else for (let k = s.index + 1; k <= i; k++) this.applyPatches(s.history[k]?.patches ?? [], "after");
+    const e = s.history[i] as Entry;
+    const exists = (id: string | null) => !!findLayer(e.doc.layers, id);
+    const picked = s.picked.filter(exists);
+    this.set({
+      index: i,
+      doc: e.doc,
+      sel: e.sel,
+      picked: picked.length ? picked : e.doc.layers.slice(-1).map((l) => l.id),
+      active: exists(s.active) ? s.active : (e.doc.layers[e.doc.layers.length - 1]?.id ?? null),
+      pixelTick: s.pixelTick + 1,
+    });
+    this.onChange();
+  }
+
+  undo = () => this.goto(this.s.index - 1);
+  redo = () => this.goto(this.s.index + 1);
+
+  pick(id: string, how: "only" | "toggle" | "range" = "only") {
+    const s = this.s;
+    let picked = [id];
+    if (how === "toggle")
+      picked = s.picked.includes(id) ? s.picked.filter((x) => x !== id) : [...s.picked, id];
+    this.set({ picked: picked.length ? picked : [id], active: id, target: "content" });
+  }
+
+  activeLayer(): Layer | null {
+    return findLayer(this.s.doc.layers, this.s.active);
+  }
+}
+
+let current: EdStore | null = null;
+const hostListeners = new Set<Listener>();
+
+export const edStore = () => current;
+
+export function setEdStore(s: EdStore | null) {
+  current = s;
+  for (const l of hostListeners) l();
+}
+
+export const useEdStore = () =>
+  useSyncExternalStore(
+    (l) => {
+      hostListeners.add(l);
+      return () => hostListeners.delete(l);
+    },
+    () => current,
+  );
+
+/** Reads a slice of the open editor's state (re-renders when it changes). */
+export function useEd<T>(store: EdStore, pick: (s: EdState) => T): T {
+  return useSyncExternalStore(store.subscribe, () => pick(store.s));
+}

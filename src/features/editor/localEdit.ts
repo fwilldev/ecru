@@ -539,7 +539,7 @@ export function textDraw(
   return d;
 }
 
-function loadImage(url: string): Promise<HTMLImageElement> {
+export function loadImage(url: string): Promise<HTMLImageElement> {
   const img = new Image();
   // media:// answers with CORS headers; without this the canvas would be tainted.
   img.crossOrigin = "anonymous";
@@ -592,7 +592,7 @@ function context2d(canvas: HTMLCanvasElement) {
   return ctx;
 }
 
-const measurer = (ctx: CanvasRenderingContext2D) => (font: string, s: string) => {
+export const measurer = (ctx: CanvasRenderingContext2D) => (font: string, s: string) => {
   ctx.font = font;
   return ctx.measureText(s).width;
 };
@@ -1058,7 +1058,7 @@ function layerPath(ctx: CanvasRenderingContext2D, d: ImageDraw) {
 }
 
 /** A logo or photo: plain (alpha kept, shadow follows it), or clipped to its box, circle or radius. */
-function drawImageLayer(ctx: CanvasRenderingContext2D, d: ImageDraw, img: HTMLImageElement) {
+export function drawImageLayer(ctx: CanvasRenderingContext2D, d: ImageDraw, img: CanvasImageSource) {
   ctx.globalAlpha = d.opacity;
   const at = d.img ?? d;
   const clipped = !!d.circle || !!d.r || (!!d.img && (d.img.w > d.w + 0.5 || d.img.h > d.h + 0.5));
@@ -1124,7 +1124,7 @@ function roundRect(
   else ctx.rect(x, y, w, h);
 }
 
-function drawShape(ctx: CanvasRenderingContext2D, d: ShapeDraw) {
+export function drawShape(ctx: CanvasRenderingContext2D, d: ShapeDraw) {
   ctx.globalAlpha = d.opacity;
   if (d.gradient) {
     const { x, y, w, h } = d;
@@ -1183,7 +1183,7 @@ function drawLine(
   ctx.textAlign = align;
 }
 
-function drawText(ctx: CanvasRenderingContext2D, d: TextDraw) {
+export function drawText(ctx: CanvasRenderingContext2D, d: TextDraw) {
   if (d.opacity != null) ctx.globalAlpha = d.opacity;
   if (d.box) {
     ctx.fillStyle = d.box.color;

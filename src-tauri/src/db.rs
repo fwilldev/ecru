@@ -5,7 +5,7 @@ use std::{
     path::Path,
 };
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 
 /// Append-only; `PRAGMA user_version` records how many have run. Never edit a shipped entry.
 const MIGRATIONS: &[&str] = &[
@@ -357,6 +357,17 @@ const MIGRATIONS: &[&str] = &[
         job_id TEXT,
         PRIMARY KEY (activity_id, seq)
     );",
+    // Editor documents (src/features/editor/document.ts, docs/editor.md): a draft until a render is
+    // saved (`saved_asset_id`). Pixel files live in `<app data>/editor/<id>/`. Assets live in the
+    // router, so there is no owner row to cascade from; deleting a document removes its folder.
+    "CREATE TABLE editor_documents (
+        id TEXT PRIMARY KEY,
+        source_asset_id TEXT,
+        saved_asset_id TEXT,
+        data TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE INDEX editor_documents_source ON editor_documents (source_asset_id);",
 ];
 
 const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
@@ -832,6 +843,77 @@ pub fn put_lora_draft(
          ON CONFLICT (character_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at",
         (character_id, data, at),
     )?;
+    Ok(())
+}
+
+/// An editor document; `data` (the document JSON) only when asked for.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EditorDoc {
+    pub id: String,
+    pub source_asset_id: Option<String>,
+    pub saved_asset_id: Option<String>,
+    pub updated_at: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data: Option<String>,
+}
+
+fn editor_doc_row(r: &rusqlite::Row<'_>, with_data: bool) -> rusqlite::Result<EditorDoc> {
+    Ok(EditorDoc {
+        id: r.get(0)?,
+        source_asset_id: r.get(1)?,
+        saved_asset_id: r.get(2)?,
+        updated_at: r.get(3)?,
+        data: if with_data { Some(r.get(4)?) } else { None },
+    })
+}
+
+/// Every editor document without its data, newest first.
+pub fn editor_docs(conn: &Connection) -> rusqlite::Result<Vec<EditorDoc>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, source_asset_id, saved_asset_id, updated_at FROM editor_documents
+         ORDER BY updated_at DESC",
+    )?;
+    stmt.query_map([], |r| editor_doc_row(r, false))?.collect()
+}
+
+pub fn editor_doc(conn: &Connection, id: &str) -> rusqlite::Result<Option<EditorDoc>> {
+    conn.query_row(
+        "SELECT id, source_asset_id, saved_asset_id, updated_at, data FROM editor_documents
+         WHERE id = ?1",
+        [id],
+        |r| editor_doc_row(r, true),
+    )
+    .optional()
+}
+
+/// Inserts or updates a document's data; the saved asset stays as it is.
+pub fn put_editor_doc(
+    conn: &Connection,
+    id: &str,
+    source: Option<&str>,
+    data: &str,
+    at: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO editor_documents (id, source_asset_id, data, updated_at) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT (id) DO UPDATE SET source_asset_id = excluded.source_asset_id,
+           data = excluded.data, updated_at = excluded.updated_at",
+        (id, source, data, at),
+    )?;
+    Ok(())
+}
+
+pub fn set_editor_doc_saved(conn: &Connection, id: &str, asset: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE editor_documents SET saved_asset_id = ?2 WHERE id = ?1",
+        (id, asset),
+    )?;
+    Ok(())
+}
+
+pub fn drop_editor_doc(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM editor_documents WHERE id = ?1", [id])?;
     Ok(())
 }
 
@@ -1649,6 +1731,22 @@ mod tests {
         assert_eq!(trashed_ids(&conn).unwrap(), HashSet::from(["a1".into()]));
         drop_trash(&conn, "a1").unwrap();
         assert!(trash(&conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn editor_documents_upsert_keep_their_saved_asset_and_drop() {
+        let dir = tempfile::tempdir().unwrap();
+        let conn = open(&dir.path().join("app.db")).unwrap();
+        put_editor_doc(&conn, "d1", Some("a1"), "{\"v\":1}", 5).unwrap();
+        set_editor_doc_saved(&conn, "d1", "a2").unwrap();
+        put_editor_doc(&conn, "d1", Some("a1"), "{\"v\":2}", 9).unwrap();
+        let row = editor_doc(&conn, "d1").unwrap().unwrap();
+        assert_eq!(row.saved_asset_id.as_deref(), Some("a2"));
+        assert_eq!(row.data.as_deref(), Some("{\"v\":2}"));
+        assert_eq!(row.updated_at, 9);
+        assert_eq!(editor_docs(&conn).unwrap()[0].data, None);
+        drop_editor_doc(&conn, "d1").unwrap();
+        assert!(editor_doc(&conn, "d1").unwrap().is_none());
     }
 
     #[test]
