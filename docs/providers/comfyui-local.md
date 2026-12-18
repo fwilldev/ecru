@@ -127,11 +127,11 @@ license still applies), `comfyanonymous/flux_text_encoders`, `Comfy-Org/Z-Image-
 
 A model with a `mask` media field (ComfyUI templates with `media.mask`, cloud models whose schema has a
 mask field, e.g. NanoGPT's `flux-lora/inpainting` `maskDataUrl`) gets a **Mask** slot after its picture
-slot. The brush (`src/features/composer/MaskEditor.tsx`) paints over the picture at its own pixel size
-(paint/erase, brush size 4–256 px, clear); **Use mask** writes a black/white PNG (white = repaint), which
-is imported like a dropped file and goes into the job as `{{asset:<id>}}` (ComfyUI: uploaded into
-LoadImageMask; cloud: whatever the router's upload does for that provider). The strokes are kept per
-picture for this session. Pickers never drop pictures into the mask slot; Generate is blocked until a
+slot. It opens the image editor's mask mode (`docs/editor.md`): any selection tool (selection brush,
+lasso, rectangle, ellipse, magic wand; Shift adds, Alt subtracts) at the picture's pixel size; **Use
+mask** writes a black/white PNG (white = repaint), which is imported like a dropped file and goes into
+the job as `{{asset:<id>}}` (ComfyUI: uploaded into LoadImageMask; cloud: whatever the router's upload
+does for that provider). Pickers never drop pictures into the mask slot; Generate is blocked until a
 required mask is painted.
 
 - A server that lacks a template's node classes or model files still lists it; the Composer names what is missing ("lacks these nodes: …", "no model file for: unet_name") and blocks Generate.
